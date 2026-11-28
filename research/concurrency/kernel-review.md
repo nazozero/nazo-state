@@ -369,3 +369,151 @@ qualifications remain applicable. The callback non-reentry and generic latency
 column-name documentation findings were not yet changed in the inspected
 revision. No hardware results were reviewed here.
 
+## Final fixed-model audit
+
+Reviewed without executing CPU-intensive work while the hardware matrix ran:
+
+| File | SHA256 |
+|---|---|
+| `models/src/lib.rs` | `1641997fe671128080a4d94429045c9aff69e589c4241dc43651c8367b127440` |
+| `models/README.md` | `ae4e876d237bc500435ee250c130e6ded11d8611638b66ecce8b3d898d0986cb` |
+
+**No additional blocker found.** The 16-event axiomatic IRIW witness matches
+the acquire/release counterexample above. The writer's preparatory loads,
+reservation CAS operations, final release publications, and both full reader
+collections are represented. Modification-order ranks are explicit; successful
+CAS reads have the immediate preceding modification as their source.
+
+The witness constructs synchronizes-with edges for noninitial reads by source
+event rather than by a general memory-order interpreter. In this fixed table,
+the only such sources are events 4 and 7, both release publications read by
+acquire loads. Therefore this simplification is correct **for this table**. It
+would not be a correct generic rule for an arbitrary event table containing
+relaxed writes, but neither the source nor README claims to provide that.
+
+C++20 release-sequence rules add no missing cross-thread edge here. No reader
+reads from the intermediate reservation CAS; the two final release stores
+already supply the relevant synchronization. There is no later RMW extending
+either final publication's release sequence. There are also no SeqCst operations,
+fences, consume dependencies, mixed-size accesses, non-atomic concurrent data
+accesses, or values manufactured through a reads-from cycle. Consequently no
+SC/fence constraint omitted from the fixed checker invalidates this particular
+witness. Initialization precedes all worker actions. Adding thread joins after
+the returned snapshots does not order the earlier observations between readers.
+
+The README appropriately distinguishes: fixed-witness constraint checking;
+capped Loom search; failure of a bounded search to find IRIW; absence of an
+architecture execution; and absence of an unbounded implementation proof. It
+also describes the kernel/model gaps in retries, callback execution, exhaustion,
+and snapshot early exit. The positive modeled-sync test is explicitly confined
+to an in-memory event implication and is not called a disk durability proof.
+
+The SC proof was additionally challenged on four edge cases:
+
+- **Repeated read indices:** the common-gap argument applies to each occurrence.
+  If two first-collection occurrences contain different successful generations,
+  validation cannot return to the earlier generation in S, so that attempt
+  cannot succeed. Accepted repetitions therefore agree in logical value.
+- **Empty footprint:** an empty snapshot returns the empty state, linearizable
+  anywhere in its call. An empty transaction has no state writes and invokes
+  its callback once; no first-store linearization point is needed.
+- **Rollback ABA:** temporary reservation and exact-word restoration can change
+  the physical word without an abstract commit. This is already covered by the
+  logical-version argument. A successful intervening update cannot be hidden,
+  since its generation is never restored or wrapped.
+- **Already-published partial overlap:** after its first publication a writer
+  still owns the unreleased remainder. Later operations on released keys are
+  ordered after that writer; operations on remaining keys cannot return an old
+  post-commit value. No new counterexample arises from that interleaving.
+
+These conclusions remain limited to the reviewed fixed-cell SC specification.
+No new code, model execution, or benchmark was performed for this audit.
+
+## Expanded-generation split-cell review
+
+Reviewed `kernel/src/split.rs` at SHA256
+`2f6b40405df65f1393466aa1bf5f17fb95222557c750a3efe0b45866e3e1eaa2`.
+The source separates a `u32` atomic payload from an atomic stamp containing a
+63-bit nonwrapping generation and reservation bit. Both fields use SeqCst for
+every access. This review did not modify that implementation or execute tests
+or hardware benchmarks.
+
+**Disposition: no correctness blocker found for the declared fixed-scalar
+specification.** It is suitable as a separate, semantically qualified control
+that measures the cost of expanding generation space. It remains a finite
+generation scheme with explicit exhaustion; it does not solve safe generation
+reuse or arbitrary-value lifetime management.
+
+### Publication and snapshot proof
+
+The complete sorted footprint is reserved before callback execution. Existing
+payloads are read only after each reservation succeeds. Every new payload store
+occurs while every stamp in the footprint remains locked. Only after **all**
+payloads are installed does the writer begin publishing new unlocked stamps.
+Choose the first such stamp publication as the transaction's linearization
+point. At that point every physical payload already contains the transaction's
+new state, while stamps prevent access to the not-yet-released remainder.
+Subsequent physical stamp releases reveal this same abstract commit.
+
+For a successful point read, the payload load is surrounded by two equal,
+unlocked stamp observations. A successful writer cannot alter that payload
+inside this interval without making the second stamp locked or advancing its
+generation. Generations do not wrap. A writer that temporarily locks and
+restores the same stamp aborts before any payload store. Therefore the returned
+payload equals the logical value at its SC load, which is a valid point-read
+linearization point.
+
+For a successful multi-cell read, write a_i and b_i for the first and last stamp
+observations of record i. Every payload load occurs after **all** a_i and before
+**all** b_i. Equality of unlocked stamps excludes a committed payload mutation
+inside each corresponding interval; an uncommitted writer that has stored
+payload data still holds the stamp and prevents acceptance. Thus the common
+interval from the end of the first stamp collection to the beginning of the
+second contains every payload load and has stable logical values for every
+requested record. Any point in that interval explains the entire returned
+array. This argument specifically needs the all-stamps/all-payloads/all-stamps
+structure and the fact that abort never mutates payloads.
+
+Repeated read indices do not invalidate this common-interval argument. Empty
+reads return the empty snapshot; an empty transaction invokes its callback
+once and has no state effects. Already-published partial overlaps work as in
+the packed SC proof: another transaction may acquire a released cell and follow
+this commit, but cannot acquire any unreleased cell. The original writer never
+touches an already-released payload again.
+
+### Panic, bounds, and progress audit
+
+- Bounds and duplicate transaction indices are checked before reservations.
+- Exhaustion is detected before invoking the callback. If a later cell is
+  exhausted, the reservation destructor restores previously reserved stamps;
+  no payload has changed.
+- The callback runs once after all reservations. Its unwind restores the
+  stamps; all proposed values remain in local scalar storage until it returns.
+- The complete publication array is computed before the first payload store.
+  Every array index is derived from a validated array position, and the checked
+  old generation is strictly below `MAX_GENERATION`, so `old+1` remains in the
+  unlocked range. The commit phase then contains only scalar SC stores,
+  fixed-array iteration, and the assignment clearing `held`.
+- No user destructor, allocation, callback, checked computation that can fail,
+  or fallible I/O is present between the first payload store and clearing
+  `held`. This invariant is essential: the destructor restores only stamps,
+  so introducing a panic in that interval would expose changed data under old
+  generations. Such a refactor would require a new rollback strategy or proof.
+- The algorithm is blocking. A stalled callback or partially acquired writer
+  can delay other operations; optimistic readers can starve under writes.
+  Ascending reservation order prevents ordinary non-reentrant writer cycles,
+  and the source now explicitly prohibits callback re-entry/waiting on owned
+  cells. No lock-free or wait-free claim is justified.
+
+One nonblocking documentation correction: the header's writer operation list
+omits the initial stamp load before the reservation CAS. The uncontended source
+path uses that load, one successful CAS, an old-payload load, a payload store,
+and a stamp-publication store per cell, plus local bookkeeping. Failed attempts
+add further work. The intended comparison with packed cells still correctly
+adds a separate old-payload load and payload store and expands read validation.
+
+The production path was reread after integration at SHA256
+`53dd9cb6c390e542a1eb9e278dbbbf95fd88d51936e5409839b19f65a8fae9b9`;
+the proof-relevant implementation is unchanged and the disposition remains the
+same. Integration exposes `SplitCells` from the kernel module.
+

@@ -87,3 +87,31 @@ python3 research/concurrency/run_matrix.py --output /tmp/nazo-concurrency-matrix
 
 The SC proof obligations and independent review are recorded at the parent
 research-directory level, together with weak-memory models and counterexamples.
+
+## Targeted follow-up, declared after matrix 1
+
+Matrix 1 exposed two concrete remaining questions: the packed generation has
+only 31 bits, and two independent locks can be a weak control for a workload
+whose accesses always use the same pairs. Contended rows also show large
+run-to-run spread. Before interpreting large ratios, add these controls:
+
+- `split-sc`: a separate SC atomic stamp and SC atomic scalar payload, 63-bit
+  nonwrapping generation, 64 bytes/cell. Reads require 3k loads rather than 2k,
+  and writers perform an additional SC payload store. This is a known sequence
+  validation construction; it does not solve generation reuse or generic borrows.
+- `pair-rwlock` and `pair-mutex`: one competent lock per fixed pair, 128 bytes/pair
+  to match the other controls. These exploit the benchmark's fixed pair footprint
+  and do not implement arbitrary overlapping key-set transactions.
+
+Measure all five controls together on `pair-hot-read`, `pair-hot-95r`,
+`pair-hot-write`, `pair-disjoint-write`, at 1 and 8 workers, three repetitions,
+200 ms warmup and 2 s timed windows (120 runs). Keep the same per-operation
+sampling policy and expose its sometimes-small write sample counts. The longer
+window is not a guarantee of stable tails or fair scheduling.
+
+```sh
+python3 research/concurrency/run_matrix.py --output /tmp/nazo-concurrency-matrix-2 \
+  --milliseconds 2000 --threads 1 8 \
+  --backends packed-sc split-sc rwlock pair-rwlock pair-mutex \
+  --scenarios pair-hot-read pair-hot-95r pair-hot-write pair-disjoint-write
+```

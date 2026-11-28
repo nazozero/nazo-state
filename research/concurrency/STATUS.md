@@ -9,10 +9,12 @@
 - Main must not be merged without independent review.
 - First-round external parallel candidate outputs have not been read.
 
-## Checkpoint 2: counterexamples, independent reviews, measurement gate
+## Checkpoint 3: first hardware matrix and targeted follow-up
 
 Checkpoint 0 is `f44b7effd762804c10d841fc4be78a4e438c83f1`;
 checkpoint 1 is `5d528e253c2dadcbf8b9e0cce5af437ea788c868`.
+Checkpoint 2 is `76764af88a0266097c6f69be996580025c3b6fdf`; both research
+verification jobs and the existing CI passed. Draft PR: <https://github.com/nazozero/nazo-state/pull/9>.
 The baseline all-feature suite passed on Rust 1.100.0: 43 runtime tests plus
 two documentation tests; three ignored tests are subprocess entry points invoked
 by the crash-test parents.
@@ -44,20 +46,36 @@ scc/sdd/saa and parking_lot implementations. [Measurement review](measurement-re
 approved restricted screening after fixing the common timing window and resetting
 measured RNG state. AR is excluded from the measurement CLI. Read/write sampled
 p99 and sample counts are separated; the maximum is labeled sampled. The callback
-non-reentry restriction is documented. No performance result has yet been accepted.
+non-reentry restriction is documented.
+
+[Matrix 1](results/matrix-1/README.md) completed all 216 processes with no invariant
+failure. Essential aggregates and environment metadata total about 42.5 kB.
+The read-side mechanism shows a strong screening signal, but contended runs
+vary substantially and the two-lock control may pay a convoy cost for fixed
+pairs. No huge hot-pair ratio is accepted as a general superiority claim.
+
+Independent review also identified the practical 31-bit-generation budget. A
+separate SC stamp/payload control now provides 63 nonwrapping generation bits;
+it adds payload loads/stores and still has no generic lifetime solution.
+Its four tests and the existing six kernel/history tests pass, Clippy passes,
+and independent SC proof review found no blocker. Pair-specialized Mutex/RwLock
+controls use one lock per pair and the same total padded storage.
 
 Linked independent follow-ups: [owned-value lifetime coordination #6](https://github.com/nazozero/nazo-state/issues/6)
 and [dependency-scoped durable publication #7](https://github.com/nazozero/nazo-state/issues/7).
 
-No performance conclusion, originality claim, or production-code change exists.
+No full-engine performance conclusion, originality claim, or production-code
+change exists. [Claim review](claim-review.md) additionally requires durable
+dependency evidence to be stable before **publication**, not only acknowledgment.
 
 ## Next concrete actions
 
-1. Build the release kernel and run `run_matrix.py` (216 short processes, 3 repeats,
-   1/4/8 workers, SC/RwLock/Store, eight scenarios). Save small aggregates and
-   environment/source digests. Do not run competing CPU experiments concurrently.
-2. Summarize medians/ranges and inspect writer-tail/fairness regressions, without
-   mixing contextual Store ratios with equal-cell mechanism evidence.
+1. Run the frozen targeted matrix: packed SC, split SC, per-cell RwLock,
+   pair RwLock and pair Mutex; hot pair read, 95% read, pure write, and disjoint
+   pair write; 1/8 workers; three repeats; 200 ms warmup + 2 s measurement.
+   This is 120 processes. No competing local CPU experiments.
+2. Summarize medians/ranges and inspect writer-tail/fairness regressions. Preserve
+   tiny sample counts and broad run ranges; do not claim stable tail estimates.
 3. Independently review the results; publish a stage conclusion with supported,
    rejected and unresolved claims. Main remains untouched.
 

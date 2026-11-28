@@ -1,0 +1,64 @@
+{
+  "date_utc": "2026-11-28T17:20:30Z",
+  "baseline_commit": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "research_commit": "76764af88a0266097c6f69be996580025c3b6fdf",
+  "source_sha256": {
+    "research/concurrency/kernel/src/lib.rs": "bf4edaab28cf8ce4b3db26d9257e42854016dd3d62b1bc077e075d675f4e585c",
+    "research/concurrency/kernel/src/bin/measure.rs": "d9a5dfcf6f1bcfcc7485612811e2b345ccd0eb482b0983e64838650e51163217",
+    "research/concurrency/run_matrix.py": "f84dedaeec9ad7047a7fd3bc27af013d312a4efae9a4323ade165a617acf139b"
+  },
+  "binary_sha256": "01f15ca2598c37ad84df53df1a11218a867d853e84a41d242da750c246f14b06",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "kernel": {
+    "system": "Linux",
+    "node": "014309f59f85",
+    "release": "6.18.57",
+    "version": "#1 SMP Tue Oct 20 21:56:04 UTC 2026",
+    "machine": "x86_64",
+    "processor": ""
+  },
+  "cpu_model": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "process_cpu_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "individual_worker_pinning": false,
+  "guest_cpu_count": 9,
+  "guest_memtotal": "MemTotal:       10206468 kB",
+  "cpu_max_available": false,
+  "hardware_counters": "not collected; source/assembly counts are not measured coherence traffic",
+  "milliseconds": 750,
+  "warmup_ms": 200,
+  "repetitions": 3,
+  "threads": [
+    1,
+    4,
+    8
+  ],
+  "scenarios": [
+    "point-hot-read",
+    "pair-hot-read",
+    "pair-uniform-read",
+    "pair-hot-95r",
+    "pair-hot-50r",
+    "pair-hot-write",
+    "pair-disjoint-95r",
+    "pair-disjoint-write"
+  ],
+  "backends": [
+    "packed-sc",
+    "rwlock",
+    "store"
+  ],
+  "base_seed": 9001,
+  "ordering_seed": 61129,
+  "latency": "sampled closed-loop operation + clock overhead; not open-loop service latency",
+  "resources": "wait4 CPU/RSS include startup, warmup, timed phase, validation and sample sorting",
+  "raw_per_operation_samples_retained": false
+}

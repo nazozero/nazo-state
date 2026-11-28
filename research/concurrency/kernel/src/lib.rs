@@ -8,6 +8,9 @@
 use parking_lot::RwLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+mod split;
+pub use split::SplitCells;
+
 const LOCKED: u64 = 1 << 63;
 const MAX_GENERATION: u64 = (1 << 31) - 1;
 

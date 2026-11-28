@@ -14,7 +14,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
-BACKENDS = ("packed-sc", "rwlock", "store")
+BACKENDS = ("packed-sc", "split-sc", "rwlock", "pair-rwlock", "pair-mutex", "store")
 SCENARIOS = (
     "point-hot-read", "pair-hot-read", "pair-uniform-read", "pair-hot-95r",
     "pair-hot-50r", "pair-hot-write", "pair-disjoint-95r", "pair-disjoint-write",
@@ -53,7 +53,7 @@ def main():
     parser.add_argument("--repetitions", type=int, default=3)
     parser.add_argument("--threads", nargs="+", type=int, default=[1, 4, 8])
     parser.add_argument("--scenarios", nargs="+", choices=SCENARIOS, default=list(SCENARIOS))
-    parser.add_argument("--backends", nargs="+", choices=BACKENDS, default=list(BACKENDS))
+    parser.add_argument("--backends", nargs="+", choices=BACKENDS, default=["packed-sc", "rwlock", "store"])
     parser.add_argument("--seed", type=int, default=9001)
     args = parser.parse_args()
     if args.output.exists():
@@ -67,7 +67,7 @@ def main():
     cpuinfo = Path("/proc/cpuinfo").read_text()
     cpu_model = next(line.split(":", 1)[1].strip() for line in cpuinfo.splitlines()
                      if line.startswith("model name"))
-    sources = [HERE / "kernel/src/lib.rs", HERE / "kernel/src/bin/measure.rs", HERE / "run_matrix.py"]
+    sources = [HERE / "kernel/src/lib.rs", HERE / "kernel/src/split.rs", HERE / "kernel/src/bin/measure.rs", HERE / "run_matrix.py"]
     metadata = {
         "date_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "baseline_commit": "306d40af3cbf2fa591ddc7735064078ce2000903",

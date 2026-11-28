@@ -1,12 +1,21 @@
 //! Closed-loop mechanism experiment with equal fixed-cell operations.
 //! Run each configuration in a fresh process; report sampled latency honestly.
-use nazo_concurrency_kernel::{AtomicCells, LockedCells};
+use nazo_concurrency_kernel::{AtomicCells, LockedCells, SplitCells};
 use nazo_state::{Change, Store};
+use parking_lot::{Mutex, RwLock};
 use std::hint::black_box;
 use std::sync::{Barrier, OnceLock};
 use std::time::{Duration, Instant};
 
 const PAIRS: usize = 2048;
+
+// Workload-specialized controls: one lock for the complete fixed pair.
+// 128 bytes/pair matches two 64-byte cells; no compact-layout advantage.
+// These controls do not implement arbitrary overlapping index transactions.
+#[repr(align(128))]
+struct PairLine<T>(T);
+struct PairRw(Box<[PairLine<RwLock<[u32; 2]>>]>);
+struct PairMutex(Box<[PairLine<Mutex<[u32; 2]>>]>);
 
 trait Backend: Sync {
     fn read(&self, key: usize) -> u32;
@@ -14,6 +23,36 @@ trait Backend: Sync {
     fn increment(&self, pair: usize);
     fn total(&self) -> u64 {
         (0..PAIRS * 2).map(|key| u64::from(self.read(key))).sum()
+    }
+}
+
+impl Backend for PairRw {
+    fn read(&self, key: usize) -> u32 {
+        self.0[key / 2].0.read()[key % 2]
+    }
+    fn pair(&self, pair: usize) -> [u32; 2] {
+        *self.0[pair].0.read()
+    }
+    fn increment(&self, pair: usize) {
+        let mut value = self.0[pair].0.write();
+        assert_eq!(value[0], value[1]);
+        let next = value[0].checked_add(1).unwrap();
+        *value = [next; 2];
+    }
+}
+
+impl Backend for PairMutex {
+    fn read(&self, key: usize) -> u32 {
+        self.0[key / 2].0.lock()[key % 2]
+    }
+    fn pair(&self, pair: usize) -> [u32; 2] {
+        *self.0[pair].0.lock()
+    }
+    fn increment(&self, pair: usize) {
+        let mut value = self.0[pair].0.lock();
+        assert_eq!(value[0], value[1]);
+        let next = value[0].checked_add(1).unwrap();
+        *value = [next; 2];
     }
 }
 
@@ -34,6 +73,22 @@ impl<const SC: bool> Backend for AtomicCells<SC> {
 }
 
 impl Backend for LockedCells {
+    fn read(&self, key: usize) -> u32 {
+        self.read(key)
+    }
+    fn pair(&self, pair: usize) -> [u32; 2] {
+        self.snapshot([pair * 2, pair * 2 + 1])
+    }
+    fn increment(&self, pair: usize) {
+        self.transaction([pair * 2, pair * 2 + 1], |[a, b]| {
+            assert_eq!(a, b);
+            ([a.checked_add(1).unwrap(), b.checked_add(1).unwrap()], ())
+        })
+        .unwrap();
+    }
+}
+
+impl Backend for SplitCells {
     fn read(&self, key: usize) -> u32 {
         self.read(key)
     }
@@ -322,12 +377,36 @@ fn main() {
     assert_eq!(
         args.len(),
         6,
-        "usage: measure <packed-sc|rwlock|store> <scenario> <threads> <milliseconds> <seed>"
+        "usage: measure <packed-sc|split-sc|rwlock|pair-rwlock|pair-mutex|store> <scenario> <threads> <milliseconds> <seed>"
     );
     let threads = args[3].parse().unwrap();
     let millis = args[4].parse().unwrap();
     let seed = args[5].parse().unwrap();
     match args[1].as_str() {
+        "split-sc" => run(
+            SplitCells::new(vec![0; PAIRS * 2]),
+            &args[1],
+            &args[2],
+            threads,
+            millis,
+            seed,
+        ),
+        "pair-rwlock" => run(
+            PairRw((0..PAIRS).map(|_| PairLine(RwLock::new([0; 2]))).collect()),
+            &args[1],
+            &args[2],
+            threads,
+            millis,
+            seed,
+        ),
+        "pair-mutex" => run(
+            PairMutex((0..PAIRS).map(|_| PairLine(Mutex::new([0; 2]))).collect()),
+            &args[1],
+            &args[2],
+            threads,
+            millis,
+            seed,
+        ),
         "packed-sc" => run(
             AtomicCells::<true>::new(vec![0; PAIRS * 2]),
             &args[1],
