@@ -1,0 +1,37 @@
+# Data-layout research — recovery entry point
+
+- Issue: https://github.com/nazozero/nazo-state/issues/3
+- Branch: `research/data-layout-20261129`
+- Fixed baseline: `306d40af3cbf2fa591ddc7735064078ce2000903`
+- Stage: 1, independent hypotheses frozen; prototypes and experiments next.
+- Toolchain: **Rust 1.100.0**, official distribution; see `provenance/`.
+- Independence: only baseline main source and public prior art read. No other parallel researcher's candidate branches, Issue bodies or results read.
+- Production changes: none. No merge authorized without independent review.
+
+## Frozen first-round questions
+
+1. **Address-residue pages.** Can a bijective mapping of exact `u64` keys use the page address to omit enough identity bits to fit four native `u64` values and their exact residual identities in one 64-byte page? What is the load / overflow penalty?
+2. **Paired vacancy borrowing.** Can a page borrow vacant lanes from its fixed partner, retaining exact identity with explicit ownership bits, enough to pay for extra lookup traffic? Compare the same representation with borrowing disabled. This is a hypothesis about a layout tradeoff, not an originality claim.
+3. **Rank-addressed dense payloads.** Can occupancy plus local prefix rank replace per-record pointers while retaining native generic values and bounded movement? Account for insert/delete shifts, variable page allocation and repeated reallocation.
+4. **Metadata-free relocation (mathematical candidate).** Can the same compressed residue be moved among multiple home pages without recording home choice? Seek an exact counterexample before any implementation.
+
+These are falsifiable candidates derived here, not claims of new algorithms. Quotienting, two-choice hashing, rank/select and bucket packing are established; source audit must determine whether any residual contribution is new. Do not rename known methods as original research results.
+
+## Work queue
+
+- [x] Create Issue, independent branch and fixed baseline.
+- [x] Inspect baseline point paths and mutation/transaction contracts.
+- [x] Install/verify Rust 1.100.0 without altering shared toolchains.
+- [x] Freeze first-round hypotheses before reading other parallel candidate work.
+- [ ] Complete physical/information model, invariants and counterexamples.
+- [ ] Implement minimal safe Rust prototypes and equivalent dictionary controls.
+- [ ] Differential tests, collision/deletion/resize and payload ownership checks.
+- [ ] Push before timing; capture actual host and repeated raw aggregates.
+- [ ] Run dictionary and full-engine comparisons as separate semantic tiers.
+- [ ] Independent review; retain/reject per candidate using evidence.
+
+## Recovery procedure
+
+Check out this branch, verify baseline above, read this file and `DERIVATION.md`, then read the latest Issue checkpoint comment. Build with `cargo +1.100.0 ...` (or a directly verified 1.100.0 binary). Keep research code in this nested workspace so production is unchanged. Do not open other research branches during this first independent round. Only minimal per-trial aggregates, reproducible inputs/seeds, commands and compact provenance belong in git; no bulk traces, build products or vendored sources.
+
+Next concrete action: implement the three falsifiable prototypes and a shared deterministic operation contract; reject the fourth if a collision witness exists. The overall research remains open even if this stage rejects every candidate.
