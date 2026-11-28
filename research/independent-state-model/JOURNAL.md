@@ -44,3 +44,37 @@ and try to falsify candidate hypotheses before implementation.
 
 Next: complete and validate the seven controls, checkpoint, then run timed and
 counter-instrumented passes separately. Retain failures and strong-control wins.
+
+## Checkpoint 2 — coverage candidate and runnable comparison
+
+- The initial seven controls passed six reference-model tests under Rust 1.100.0.
+- A new hypothesis pays a per-group coverage bitmap and historical minimum on
+  updates to raise a group deadline bound after all live members have reported.
+  `COVERAGE_MODEL.md` records its invariant, proof, counterexamples, actual worst
+  case and pre-measurement hypotheses.
+- Added CoverageTree and the required BlockTree ablation; the latter separates
+  grouping/topology gains from the effect of coverage metadata.
+- Published-prior-art review found Tree RCU masks and Mattern's historical
+  superset-minimum argument. The exact timer specialization was not located, but
+  a broad originality claim remains unsupported. This is not described as a
+  breakthrough or a new general computational model.
+- Independent tests expanded to ten, including bitmap identity, duplicate
+  assignments, deleted historical minima and 64-slot group boundaries.
+- Harness uses exact pre-timing set validation, counter-free timed replays,
+  separate logical work counts, rotated ordering, and mandatory separately
+  reported final drainage. It preserves only compact aggregate evidence.
+- Final Rust 1.100.0 verification: fmt check, all 10 semantic tests, all-target
+  Clippy with warnings denied, and git whitespace check passed. The only lint
+  correction was the test generator's equivalent `is_multiple_of(4)` spelling.
+- Independent implementation/measurement review found no critical sequential
+  correctness defect. Before timing, added sparse occupancy, a cold group member
+  and genuine transient early assignments; balanced all 9 order positions with
+  9 repetitions. There are now 11 scenarios. Review is preserved in
+  `PREMEASUREMENT_REVIEW.md`.
+- Timing has not yet begun. Planned sizes are 1,024, 65,536 and 1,048,576 slots;
+  nine repetitions, one full warmup, 64 active-sweep cap, fixed seed. The runner
+  saves all small per-run aggregates and deterministic work, no large traces.
+
+Next immediately after pushing this checkpoint: build release binary, run the
+serial single-CPU matrix, analyze all favorable/adverse cases, independently
+review conclusions, and push results before any next expensive experiment.

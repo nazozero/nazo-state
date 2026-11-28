@@ -4,7 +4,8 @@
 //! inactive slot; finite ticks and cleanup times must be below it. Every index
 //! must emit exactly the slots whose CURRENT deadlines are <= the cleanup time.
 //! No hashing, concurrent borrowing, transactions, wall clock or persistence is
-//! modeled here. These mechanisms are known controls; see ../PRIOR_ART.md.
+//! modeled here. Known controls and an unproven coverage specialization are
+//! compared; see ../PRIOR_ART.md and ../COVERAGE_MODEL.md.
 #![forbid(unsafe_code)]
 
 pub const NEVER: u64 = u64::MAX;
@@ -18,10 +19,12 @@ pub enum Kind {
     EagerHeap,
     LazyHeap,
     AdaptiveHeap,
+    CoverageTree,
+    BlockTree,
 }
 
 impl Kind {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 9] = [
         Self::Scan,
         Self::BlockScan,
         Self::EagerTree,
@@ -29,6 +32,8 @@ impl Kind {
         Self::EagerHeap,
         Self::LazyHeap,
         Self::AdaptiveHeap,
+        Self::CoverageTree,
+        Self::BlockTree,
     ];
 
     pub fn name(self) -> &'static str {
@@ -40,6 +45,8 @@ impl Kind {
             Self::EagerHeap => "eager_heap",
             Self::LazyHeap => "lazy_heap",
             Self::AdaptiveHeap => "adaptive_heap",
+            Self::CoverageTree => "coverage_tree",
+            Self::BlockTree => "block_tree",
         }
     }
 }
@@ -55,6 +62,7 @@ pub struct Work {
     pub repairs: u64,
     pub expired: u64,
     pub rebuilds: u64,
+    pub certifications: u64,
 }
 
 #[derive(Clone, Copy)]
@@ -63,11 +71,37 @@ struct Node {
     slot: usize,
 }
 
+struct Coverage {
+    active: u64,
+    seen: u64,
+    minimum: u64,
+}
+
 enum Layout {
-    Scan { bound: u64 },
-    Blocks { bounds: Vec<u64>, width: usize },
-    Tree { bounds: Vec<u64>, leaves: usize },
-    Heap { nodes: Vec<Node>, positions: Vec<usize> },
+    Scan {
+        bound: u64,
+    },
+    Blocks {
+        bounds: Vec<u64>,
+        width: usize,
+    },
+    Tree {
+        bounds: Vec<u64>,
+        leaves: usize,
+    },
+    Heap {
+        nodes: Vec<Node>,
+        positions: Vec<usize>,
+    },
+    Covered {
+        bounds: Vec<u64>,
+        leaves: usize,
+        groups: Vec<Coverage>,
+    },
+    BlockTree {
+        bounds: Vec<u64>,
+        leaves: usize,
+    },
 }
 
 /// Actual deadlines are common record storage. Layout metadata is additional.
@@ -115,56 +149,130 @@ impl<const COUNT: bool> Index<COUNT> {
                 }
                 Layout::Heap { nodes, positions }
             }
+            Kind::CoverageTree => {
+                let groups: Vec<_> = deadlines
+                    .chunks(64)
+                    .map(|chunk| Coverage {
+                        active: chunk
+                            .iter()
+                            .enumerate()
+                            .fold(0, |mask, (i, &d)| mask | (u64::from(d != NEVER) << i)),
+                        seen: 0,
+                        minimum: NEVER,
+                    })
+                    .collect();
+                let leaves = groups.len().max(1).next_power_of_two();
+                let mut bounds = vec![NEVER; leaves * 2];
+                for (group, chunk) in deadlines.chunks(64).enumerate() {
+                    bounds[leaves + group] = chunk.iter().copied().min().unwrap_or(NEVER);
+                }
+                for node in (1..leaves).rev() {
+                    bounds[node] = bounds[node * 2].min(bounds[node * 2 + 1]);
+                }
+                Layout::Covered {
+                    bounds,
+                    leaves,
+                    groups,
+                }
+            }
+            Kind::BlockTree => {
+                let leaves = deadlines.len().div_ceil(64).max(1).next_power_of_two();
+                let mut bounds = vec![NEVER; leaves * 2];
+                for (group, chunk) in deadlines.chunks(64).enumerate() {
+                    bounds[leaves + group] = chunk.iter().copied().min().unwrap_or(NEVER);
+                }
+                for node in (1..leaves).rev() {
+                    bounds[node] = bounds[node * 2].min(bounds[node * 2 + 1]);
+                }
+                Layout::BlockTree { bounds, leaves }
+            }
         };
-        Self { kind, actual, layout, work: Work::default() }
+        Self {
+            kind,
+            actual,
+            layout,
+            work: Work::default(),
+        }
     }
 
     #[inline]
     pub fn set(&mut self, slot: usize, deadline: u64) {
         self.actual[slot] = deadline;
-        if COUNT { self.work.record_writes += 1; }
+        if COUNT {
+            self.work.record_writes += 1;
+        }
         match &mut self.layout {
             Layout::Scan { bound } => {
-                if COUNT { self.work.summary_reads += 1; }
+                if COUNT {
+                    self.work.summary_reads += 1;
+                }
                 if deadline < *bound {
                     *bound = deadline;
-                    if COUNT { self.work.summary_writes += 1; }
+                    if COUNT {
+                        self.work.summary_writes += 1;
+                    }
                 }
             }
             Layout::Blocks { bounds, width } => {
                 let bound = &mut bounds[slot / *width];
-                if COUNT { self.work.summary_reads += 1; }
+                if COUNT {
+                    self.work.summary_reads += 1;
+                }
                 if deadline < *bound {
                     *bound = deadline;
-                    if COUNT { self.work.summary_writes += 1; }
+                    if COUNT {
+                        self.work.summary_writes += 1;
+                    }
                 }
             }
             Layout::Tree { bounds, leaves } => {
                 let mut at = *leaves + slot;
-                if COUNT { self.work.summary_reads += 1; }
+                if COUNT {
+                    self.work.summary_reads += 1;
+                }
                 if self.kind == Kind::LazyTree {
-                    if deadline >= bounds[at] { return; }
+                    if deadline >= bounds[at] {
+                        return;
+                    }
                     bounds[at] = deadline;
-                    if COUNT { self.work.summary_writes += 1; }
+                    if COUNT {
+                        self.work.summary_writes += 1;
+                    }
                     at /= 2;
                     while at > 0 {
-                        if COUNT { self.work.summary_reads += 1; }
-                        if bounds[at] <= deadline { break; }
+                        if COUNT {
+                            self.work.summary_reads += 1;
+                        }
+                        if bounds[at] <= deadline {
+                            break;
+                        }
                         bounds[at] = deadline;
-                        if COUNT { self.work.summary_writes += 1; }
+                        if COUNT {
+                            self.work.summary_writes += 1;
+                        }
                         at /= 2;
                     }
                 } else {
-                    if bounds[at] == deadline { return; }
+                    if bounds[at] == deadline {
+                        return;
+                    }
                     bounds[at] = deadline;
-                    if COUNT { self.work.summary_writes += 1; }
+                    if COUNT {
+                        self.work.summary_writes += 1;
+                    }
                     at /= 2;
                     while at > 0 {
                         let next = bounds[at * 2].min(bounds[at * 2 + 1]);
-                        if COUNT { self.work.summary_reads += 3; }
-                        if bounds[at] == next { break; }
+                        if COUNT {
+                            self.work.summary_reads += 3;
+                        }
+                        if bounds[at] == next {
+                            break;
+                        }
                         bounds[at] = next;
-                        if COUNT { self.work.summary_writes += 1; }
+                        if COUNT {
+                            self.work.summary_writes += 1;
+                        }
                         at /= 2;
                     }
                 }
@@ -172,16 +280,73 @@ impl<const COUNT: bool> Index<COUNT> {
             Layout::Heap { nodes, positions } => {
                 let at = positions[slot];
                 let old = nodes[at].bound;
-                if COUNT { self.work.summary_reads += 2; }
+                if COUNT {
+                    self.work.summary_reads += 2;
+                }
                 if deadline == old || (self.kind != Kind::EagerHeap && deadline > old) {
                     return;
                 }
                 nodes[at].bound = deadline;
-                if COUNT { self.work.summary_writes += 1; }
+                if COUNT {
+                    self.work.summary_writes += 1;
+                }
                 if deadline < old {
                     sift_up::<COUNT>(nodes, positions, at, &mut self.work);
                 } else {
                     sift_down::<COUNT>(nodes, positions, at, &mut self.work);
+                }
+            }
+            Layout::Covered {
+                bounds,
+                leaves,
+                groups,
+            } => {
+                let block = slot / 64;
+                let bit = 1 << (slot % 64);
+                let group = &mut groups[block];
+                if deadline == NEVER {
+                    group.active &= !bit;
+                } else {
+                    group.active |= bit;
+                }
+                group.seen |= bit;
+                group.minimum = group.minimum.min(deadline);
+                let mut bound = bounds[*leaves + block].min(deadline);
+                if COUNT {
+                    self.work.summary_reads += 4;
+                    self.work.summary_writes += 3;
+                }
+                if group.active == 0 || group.seen & group.active == group.active {
+                    // Coverage proves every currently finite slot was assigned
+                    // in this epoch. Its latest assignment participates in min.
+                    bound = if group.active == 0 {
+                        NEVER
+                    } else {
+                        group.minimum
+                    };
+                    group.seen = 0;
+                    group.minimum = NEVER;
+                    if COUNT {
+                        self.work.summary_writes += 2;
+                        self.work.certifications += 1;
+                    }
+                }
+                replace_tree_bound::<COUNT>(bounds, *leaves + block, bound, &mut self.work);
+            }
+            Layout::BlockTree { bounds, leaves } => {
+                let mut at = *leaves + slot / 64;
+                while at > 0 {
+                    if COUNT {
+                        self.work.summary_reads += 1;
+                    }
+                    if bounds[at] <= deadline {
+                        break;
+                    }
+                    bounds[at] = deadline;
+                    if COUNT {
+                        self.work.summary_writes += 1;
+                    }
+                    at /= 2;
                 }
             }
         }
@@ -193,34 +358,60 @@ impl<const COUNT: bool> Index<COUNT> {
         assert!(now < NEVER);
         match &mut self.layout {
             Layout::Scan { bound } => {
-                if COUNT { self.work.summary_reads += 1; }
+                if COUNT {
+                    self.work.summary_reads += 1;
+                }
                 if *bound <= now {
                     *bound = scan::<COUNT>(&mut self.actual, 0, now, output, &mut self.work);
-                    if COUNT { self.work.summary_writes += 1; }
+                    if COUNT {
+                        self.work.summary_writes += 1;
+                    }
                 }
             }
             Layout::Blocks { bounds, width } => {
                 for (block, bound) in bounds.iter_mut().enumerate() {
-                    if COUNT { self.work.summary_reads += 1; }
-                    if *bound > now { continue; }
+                    if COUNT {
+                        self.work.summary_reads += 1;
+                    }
+                    if *bound > now {
+                        continue;
+                    }
                     let start = block * *width;
                     let end = (start + *width).min(self.actual.len());
                     *bound = scan::<COUNT>(
-                        &mut self.actual[start..end], start, now, output, &mut self.work,
+                        &mut self.actual[start..end],
+                        start,
+                        now,
+                        output,
+                        &mut self.work,
                     );
-                    if COUNT { self.work.summary_writes += 1; }
+                    if COUNT {
+                        self.work.summary_writes += 1;
+                    }
                 }
             }
             Layout::Tree { bounds, leaves } => {
-                collect_tree::<COUNT>(bounds, *leaves, &mut self.actual, 1, now, output, &mut self.work);
+                collect_tree::<COUNT>(
+                    bounds,
+                    *leaves,
+                    &mut self.actual,
+                    1,
+                    now,
+                    output,
+                    &mut self.work,
+                );
             }
             Layout::Heap { nodes, positions } => {
                 let height = nodes.len().max(2).ilog2() as usize + 1;
                 let limit = (nodes.len() / height).max(1);
                 let mut processed = 0;
                 loop {
-                    if COUNT { self.work.summary_reads += 1; }
-                    if nodes.first().is_none_or(|node| node.bound > now) { break; }
+                    if COUNT {
+                        self.work.summary_reads += 1;
+                    }
+                    if nodes.first().is_none_or(|node| node.bound > now) {
+                        break;
+                    }
                     if self.kind == Kind::AdaptiveHeap && processed >= limit {
                         // Strong control: cap repeated heap repair by scanning and
                         // heapifying once. There is still one node per fixed slot.
@@ -235,12 +426,16 @@ impl<const COUNT: bool> Index<COUNT> {
                         for at in (0..nodes.len() / 2).rev() {
                             sift_down::<COUNT>(nodes, positions, at, &mut self.work);
                         }
-                        if COUNT { self.work.rebuilds += 1; }
+                        if COUNT {
+                            self.work.rebuilds += 1;
+                        }
                         break;
                     }
                     let slot = nodes[0].slot;
                     let actual = self.actual[slot];
-                    if COUNT { self.work.record_reads += 1; }
+                    if COUNT {
+                        self.work.record_reads += 1;
+                    }
                     if actual <= now {
                         self.actual[slot] = NEVER;
                         nodes[0].bound = NEVER;
@@ -251,44 +446,227 @@ impl<const COUNT: bool> Index<COUNT> {
                         }
                     } else {
                         nodes[0].bound = actual;
-                        if COUNT { self.work.repairs += 1; }
+                        if COUNT {
+                            self.work.repairs += 1;
+                        }
                     }
-                    if COUNT { self.work.summary_writes += 1; }
+                    if COUNT {
+                        self.work.summary_writes += 1;
+                    }
                     sift_down::<COUNT>(nodes, positions, 0, &mut self.work);
                     processed += 1;
                 }
             }
+            Layout::Covered {
+                bounds,
+                leaves,
+                groups,
+            } => {
+                collect_covered::<COUNT>(
+                    bounds,
+                    *leaves,
+                    groups,
+                    &mut self.actual,
+                    1,
+                    now,
+                    output,
+                    &mut self.work,
+                );
+            }
+            Layout::BlockTree { bounds, leaves } => {
+                collect_blocks::<COUNT>(
+                    bounds,
+                    *leaves,
+                    &mut self.actual,
+                    1,
+                    now,
+                    output,
+                    &mut self.work,
+                );
+            }
         }
     }
 
-    pub fn deadline(&self, slot: usize) -> u64 { self.actual[slot] }
+    pub fn deadline(&self, slot: usize) -> u64 {
+        self.actual[slot]
+    }
 
-    pub fn work(&self) -> Work { self.work }
+    pub fn work(&self) -> Work {
+        self.work
+    }
 
-    pub fn reset_work(&mut self) { self.work = Work::default(); }
+    pub fn reset_work(&mut self) {
+        self.work = Work::default();
+    }
 
     /// Allocated vector payload bytes plus scalar index bounds (not allocator
     /// headers, stack objects, record storage, RSS, or a complete engine footprint).
     pub fn metadata_bytes(&self) -> usize {
         match &self.layout {
             Layout::Scan { .. } => size_of::<u64>(),
-            Layout::Blocks { bounds, .. } | Layout::Tree { bounds, .. } =>
-                bounds.capacity() * size_of::<u64>(),
-            Layout::Heap { nodes, positions } =>
-                nodes.capacity() * size_of::<Node>() + positions.capacity() * size_of::<usize>(),
+            Layout::Blocks { bounds, .. }
+            | Layout::Tree { bounds, .. }
+            | Layout::BlockTree { bounds, .. } => bounds.capacity() * size_of::<u64>(),
+            Layout::Heap { nodes, positions } => {
+                nodes.capacity() * size_of::<Node>() + positions.capacity() * size_of::<usize>()
+            }
+            Layout::Covered { bounds, groups, .. } => {
+                bounds.capacity() * size_of::<u64>() + groups.capacity() * size_of::<Coverage>()
+            }
         }
     }
 
-    pub fn record_bytes(&self) -> usize { self.actual.capacity() * size_of::<u64>() }
+    pub fn record_bytes(&self) -> usize {
+        self.actual.capacity() * size_of::<u64>()
+    }
+}
+
+fn collect_blocks<const COUNT: bool>(
+    bounds: &mut [u64],
+    leaves: usize,
+    actual: &mut [u64],
+    node: usize,
+    now: u64,
+    output: &mut Vec<usize>,
+    work: &mut Work,
+) {
+    if COUNT {
+        work.summary_reads += 1;
+    }
+    if bounds[node] > now {
+        return;
+    }
+    if node >= leaves {
+        let start = (node - leaves) * 64;
+        let end = (start + 64).min(actual.len());
+        bounds[node] = scan::<COUNT>(&mut actual[start..end], start, now, output, work);
+    } else {
+        collect_blocks::<COUNT>(bounds, leaves, actual, node * 2, now, output, work);
+        collect_blocks::<COUNT>(bounds, leaves, actual, node * 2 + 1, now, output, work);
+        bounds[node] = bounds[node * 2].min(bounds[node * 2 + 1]);
+        if COUNT {
+            work.summary_reads += 2;
+        }
+    }
+    if COUNT {
+        work.summary_writes += 1;
+    }
+}
+
+fn replace_tree_bound<const COUNT: bool>(
+    bounds: &mut [u64],
+    mut at: usize,
+    bound: u64,
+    work: &mut Work,
+) {
+    if COUNT {
+        work.summary_reads += 1;
+    }
+    if bounds[at] == bound {
+        return;
+    }
+    bounds[at] = bound;
+    if COUNT {
+        work.summary_writes += 1;
+    }
+    at /= 2;
+    while at > 0 {
+        let next = bounds[at * 2].min(bounds[at * 2 + 1]);
+        if COUNT {
+            work.summary_reads += 3;
+        }
+        if bounds[at] == next {
+            break;
+        }
+        bounds[at] = next;
+        if COUNT {
+            work.summary_writes += 1;
+        }
+        at /= 2;
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn collect_covered<const COUNT: bool>(
+    bounds: &mut [u64],
+    leaves: usize,
+    groups: &mut [Coverage],
+    actual: &mut [u64],
+    node: usize,
+    now: u64,
+    output: &mut Vec<usize>,
+    work: &mut Work,
+) {
+    if COUNT {
+        work.summary_reads += 1;
+    }
+    if bounds[node] > now {
+        return;
+    }
+    if node >= leaves {
+        let block = node - leaves;
+        let start = block * 64;
+        let end = (start + 64).min(actual.len());
+        let mut active = 0;
+        let mut minimum = NEVER;
+        for (offset, deadline) in actual[start..end].iter_mut().enumerate() {
+            if COUNT {
+                work.record_reads += 1;
+            }
+            if *deadline <= now {
+                *deadline = NEVER;
+                output.push(start + offset);
+                if COUNT {
+                    work.record_writes += 1;
+                    work.expired += 1;
+                }
+            }
+            minimum = minimum.min(*deadline);
+            active |= u64::from(*deadline != NEVER) << offset;
+        }
+        bounds[node] = minimum;
+        groups[block] = Coverage {
+            active,
+            seen: 0,
+            minimum: NEVER,
+        };
+        if COUNT {
+            work.summary_writes += 3;
+        }
+    } else {
+        collect_covered::<COUNT>(bounds, leaves, groups, actual, node * 2, now, output, work);
+        collect_covered::<COUNT>(
+            bounds,
+            leaves,
+            groups,
+            actual,
+            node * 2 + 1,
+            now,
+            output,
+            work,
+        );
+        bounds[node] = bounds[node * 2].min(bounds[node * 2 + 1]);
+        if COUNT {
+            work.summary_reads += 2;
+        }
+    }
+    if COUNT {
+        work.summary_writes += 1;
+    }
 }
 
 fn scan<const COUNT: bool>(
-    actual: &mut [u64], offset: usize, now: u64,
-    output: &mut Vec<usize>, work: &mut Work,
+    actual: &mut [u64],
+    offset: usize,
+    now: u64,
+    output: &mut Vec<usize>,
+    work: &mut Work,
 ) -> u64 {
     let mut bound = NEVER;
     for (slot, deadline) in actual.iter_mut().enumerate() {
-        if COUNT { work.record_reads += 1; }
+        if COUNT {
+            work.record_reads += 1;
+        }
         if *deadline <= now {
             *deadline = NEVER;
             output.push(offset + slot);
@@ -303,16 +681,27 @@ fn scan<const COUNT: bool>(
 }
 
 fn collect_tree<const COUNT: bool>(
-    bounds: &mut [u64], leaves: usize, actual: &mut [u64], node: usize,
-    now: u64, output: &mut Vec<usize>, work: &mut Work,
+    bounds: &mut [u64],
+    leaves: usize,
+    actual: &mut [u64],
+    node: usize,
+    now: u64,
+    output: &mut Vec<usize>,
+    work: &mut Work,
 ) {
-    if COUNT { work.summary_reads += 1; }
-    if bounds[node] > now { return; }
+    if COUNT {
+        work.summary_reads += 1;
+    }
+    if bounds[node] > now {
+        return;
+    }
     if node >= leaves {
         let slot = node - leaves;
         // Padding leaves are NEVER and cannot reach this branch for finite now.
         let deadline = actual[slot];
-        if COUNT { work.record_reads += 1; }
+        if COUNT {
+            work.record_reads += 1;
+        }
         if deadline <= now {
             actual[slot] = NEVER;
             bounds[node] = NEVER;
@@ -323,19 +712,29 @@ fn collect_tree<const COUNT: bool>(
             }
         } else {
             bounds[node] = deadline;
-            if COUNT { work.repairs += 1; }
+            if COUNT {
+                work.repairs += 1;
+            }
         }
     } else {
         collect_tree::<COUNT>(bounds, leaves, actual, node * 2, now, output, work);
         collect_tree::<COUNT>(bounds, leaves, actual, node * 2 + 1, now, output, work);
         bounds[node] = bounds[node * 2].min(bounds[node * 2 + 1]);
-        if COUNT { work.summary_reads += 2; }
+        if COUNT {
+            work.summary_reads += 2;
+        }
     }
-    if COUNT { work.summary_writes += 1; }
+    if COUNT {
+        work.summary_writes += 1;
+    }
 }
 
 fn swap_nodes<const COUNT: bool>(
-    nodes: &mut [Node], positions: &mut [usize], a: usize, b: usize, work: &mut Work,
+    nodes: &mut [Node],
+    positions: &mut [usize],
+    a: usize,
+    b: usize,
+    work: &mut Work,
 ) {
     nodes.swap(a, b);
     positions[nodes[a].slot] = a;
@@ -347,30 +746,54 @@ fn swap_nodes<const COUNT: bool>(
 }
 
 fn sift_up<const COUNT: bool>(
-    nodes: &mut [Node], positions: &mut [usize], mut at: usize, work: &mut Work,
+    nodes: &mut [Node],
+    positions: &mut [usize],
+    mut at: usize,
+    work: &mut Work,
 ) {
     while at > 0 {
         let parent = (at - 1) / 2;
-        if COUNT { work.summary_reads += 2; }
-        if nodes[parent].bound <= nodes[at].bound { break; }
+        if COUNT {
+            work.summary_reads += 2;
+        }
+        if nodes[parent].bound <= nodes[at].bound {
+            break;
+        }
         swap_nodes::<COUNT>(nodes, positions, at, parent, work);
         at = parent;
     }
 }
 
 fn sift_down<const COUNT: bool>(
-    nodes: &mut [Node], positions: &mut [usize], mut at: usize, work: &mut Work,
+    nodes: &mut [Node],
+    positions: &mut [usize],
+    mut at: usize,
+    work: &mut Work,
 ) {
     loop {
         let left = at * 2 + 1;
-        if left >= nodes.len() { break; }
+        if left >= nodes.len() {
+            break;
+        }
         let right = left + 1;
         let child = if right < nodes.len() {
-            if COUNT { work.summary_reads += 2; }
-            if nodes[right].bound < nodes[left].bound { right } else { left }
-        } else { left };
-        if COUNT { work.summary_reads += 2; }
-        if nodes[at].bound <= nodes[child].bound { break; }
+            if COUNT {
+                work.summary_reads += 2;
+            }
+            if nodes[right].bound < nodes[left].bound {
+                right
+            } else {
+                left
+            }
+        } else {
+            left
+        };
+        if COUNT {
+            work.summary_reads += 2;
+        }
+        if nodes[at].bound <= nodes[child].bound {
+            break;
+        }
         swap_nodes::<COUNT>(nodes, positions, at, child, work);
         at = child;
     }

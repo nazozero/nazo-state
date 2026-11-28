@@ -4,9 +4,11 @@
 - Branch: `research/independent-state-model-20261129`
 - Fixed baseline: `306d40af3cbf2fa591ddc7735064078ce2000903`
 - Toolchain: Rust **1.100.0** (actual available rustc: `0ef1bc386`, LLVM 23.1.5).
-- Status: contract/literature analysis complete; deferred-deadline control lab in
-  preparation. Basic invention claims rejected by published precedents. No
-  performance claim; prototype not yet validated at checkpoint 1.
+- Status: nine deadline components implemented, including a coverage-based
+  candidate and its group-tree ablation. Basic invention claims rejected by
+  published precedents; coverage specialization's originality is not established.
+  Checkpoint 2 passes fmt, 10 model tests and all-target Clippy. Independent
+  pre-measurement review is recorded. Ready for timed matrix; no timing claims yet.
 - Research is **open**. A checkpoint or completed prototype does not conclude it.
 
 ## Isolation
@@ -32,10 +34,15 @@ infrastructure, not candidate evidence.
 
 ## Next concrete actions
 
-1. Read `LIMITS.md`, `PRIOR_ART.md` and `DEADLINE_MODEL.md`.
-2. Finish `deadline-lab` reference-model tests and deterministic benchmark harness.
-3. Validate all variants with Rust 1.100.0, then save a checkpoint BEFORE timing.
-4. Test H1-H4 using total maintenance costs and strong controls. If no distinct
+1. Read `LIMITS.md`, `PRIOR_ART.md`, `DEADLINE_MODEL.md`, `COVERAGE_MODEL.md` and
+   `deadline-lab/README.md`.
+2. Verification is complete at checkpoint 2; inspect the exact source SHA and
+   retain it with the matrix results.
+3. After the runnable checkpoint is pushed, build release bench with Rust
+   1.100.0 and run `python deadline-lab/scripts/run_matrix.py --output results/round1`
+   from this research directory. The runner pins to one available CPU and writes
+   compact per-run timing, deterministic work and environment records.
+4. Test H1-H4 and C1-C4 using total maintenance costs and strong controls. If no distinct
    new contribution survives, record failure and derive the next independent
    problem rather than integrating a merely renamed known mechanism.
 

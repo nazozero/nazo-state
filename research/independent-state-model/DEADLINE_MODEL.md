@@ -78,13 +78,20 @@ record-only-update lower bound in `LIMITS.md` explains why this case matters.
 
 ## Planned controls and validation
 
-`deadline-lab` has seven std-only Rust controls: one conservative scan, a
+The first lab checkpoint contained seven std-only Rust controls: one conservative scan, a
 64-slot-block conservative scan, eager/lazy tournament, eager/lazy indexed
 binary heap, and a lazy heap with dense rebuild after about n/log2(n) repairs.
 All store one actual deadline per slot; no renewal event accumulation. The heap
 has one fixed node per slot and an inverse-position array. Eager and lazy tree
 share the same traversal, isolating deferral. Adaptive heap is a strong control,
 not a claimed optimal adaptive policy.
+
+The next iteration adds `CoverageTree` and `BlockTree`, bringing the executable
+comparison to nine variants. Their separate invariant, O(log G) worst-case
+assignment cost and coverage-sensitive claims are in `COVERAGE_MODEL.md`.
+`BlockTree` is the same 64-slot group tournament without coverage metadata,
+so an apparent improvement cannot be attributed to coverage when grouping alone
+explains it.
 
 Before timing: exhaustive tiny sequences and seeded traces against a Vec
 reference, including earlier assignments, extension, deletion/reuse, boundary

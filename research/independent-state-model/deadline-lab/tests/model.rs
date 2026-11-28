@@ -140,6 +140,104 @@ fn repeated_extensions_coalesce_without_losing_expiry() {
     check_trace(&initial, &trace);
 }
 
+#[test]
+fn coverage_requires_slot_identity_after_deletion() {
+    let mut initial = vec![NEVER; 64];
+    initial[0] = 5;
+    initial[1] = 5;
+    check_trace(
+        &initial,
+        &[
+            Op::Set(0, 100),
+            Op::Set(0, NEVER),
+            // One assigned slot and one active slot are different identities.
+            // Counting bits instead of checking set inclusion would miss slot 1.
+            Op::Collect(5),
+            Op::Set(0, 9),
+            Op::Collect(8),
+            Op::Collect(9),
+        ],
+    );
+}
+
+#[test]
+fn duplicate_assignments_and_reinsertions_contribute_to_coverage() {
+    let initial = vec![100; 64];
+    let mut trace = Vec::new();
+    for slot in 0..64 {
+        trace.push(Op::Set(slot, 200));
+    }
+    trace.extend([
+        Op::Set(0, 300),
+        Op::Set(0, 1),
+        Op::Set(1, 300),
+        Op::Set(1, NEVER),
+        Op::Set(1, 2),
+    ]);
+    for slot in 2..64 {
+        trace.push(Op::Set(slot, 300));
+    }
+    // Every slot was assigned, but slots 0 and 1 were subsequently shortened.
+    // Recording only each slot's first assignment would incorrectly hide both.
+    trace.extend([
+        Op::Collect(0),
+        Op::Collect(1),
+        Op::Collect(2),
+        Op::Collect(299),
+        Op::Collect(300),
+    ]);
+    check_trace(&initial, &trace);
+}
+
+#[test]
+fn deleted_and_overwritten_epoch_minima_are_not_current_expirations() {
+    let initial = vec![50; 64];
+    let mut trace = vec![
+        Op::Set(0, 1),
+        Op::Set(0, NEVER),
+        Op::Set(1, 2),
+        Op::Set(1, 1000),
+    ];
+    for slot in 2..64 {
+        trace.push(Op::Set(slot, 1000));
+    }
+    trace.extend([
+        Op::Collect(1),
+        Op::Collect(2),
+        Op::Set(0, 7),
+        Op::Collect(6),
+        Op::Collect(7),
+        Op::Collect(999),
+        Op::Collect(1000),
+    ]);
+    check_trace(&initial, &trace);
+}
+
+#[test]
+fn empty_group_reuse_and_partial_group_padding_preserve_deadlines() {
+    for size in [63, 64, 65, 127, 128, 129] {
+        let initial = vec![2; size];
+        let mut trace = Vec::new();
+        for slot in 0..size {
+            trace.push(Op::Set(slot, 100 + slot as u64));
+        }
+        for slot in (0..size).rev() {
+            trace.push(Op::Set(slot, NEVER));
+        }
+        trace.extend([
+            Op::Set(size - 1, 0),
+            Op::Collect(0),
+            Op::Set(size - 1, NEVER),
+            Op::Set(0, 2),
+            Op::Set(size - 1, 2),
+            Op::Collect(1),
+            Op::Collect(2),
+            Op::Collect(NEVER - 1),
+        ]);
+        check_trace(&initial, &trace);
+    }
+}
+
 fn enumerate_tiny(initial: &[u64], prefix: &mut Vec<Op>, remaining: usize, last_collection: u64) {
     if remaining == 0 {
         check_trace(initial, prefix);
@@ -187,7 +285,7 @@ fn randomized_shortening_extension_deletion_and_reuse() {
             let mut trace = Vec::new();
             let mut now = 0u64;
             for _ in 0..2048 {
-                if size == 0 || random(&mut rng) % 4 == 0 {
+                if size == 0 || random(&mut rng).is_multiple_of(4) {
                     now += random(&mut rng) % 5;
                     trace.push(Op::Collect(now));
                     for deadline in &mut generated {

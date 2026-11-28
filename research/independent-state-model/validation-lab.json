@@ -1,0 +1,19 @@
+{
+  "toolchain": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "commands": [
+    "cargo +1.100.0 fmt --check",
+    "cargo +1.100.0 test --offline --locked --release",
+    "cargo +1.100.0 clippy --offline --locked --all-targets -- -D warnings",
+    "git diff --check"
+  ],
+  "model_tests_passed": 10,
+  "failures": 0,
+  "variants": 9,
+  "counterexample_tests": [
+    "coverage_requires_slot_identity_after_deletion",
+    "duplicate_assignments_and_reinsertions_contribute_to_coverage",
+    "deleted_and_overwritten_epoch_minima_are_not_current_expirations",
+    "empty_group_reuse_and_partial_group_padding_preserve_deadlines"
+  ],
+  "scope": "Fixed stable slots and externally serialized deadline operations only; no concurrent engine or durable publication validation is implied."
+}
