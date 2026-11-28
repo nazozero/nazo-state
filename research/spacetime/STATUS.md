@@ -64,18 +64,17 @@ no-due speedup as evidence that a hierarchy is necessary.
    `final-results-review.md`; arithmetic and matched outcomes pass. Mathematical
    review is saved in `factorization-review.md`, with all stated qualifications
    incorporated in `factorization.md`.
-4. One final minimality correction removes SharedDomain's always-zero per-member
-   captured generation. Its fixed-membership semantics are unchanged; unit tests,
-   Clippy and smoke pass. Publish this source, then run only:
-   `python3 research/spacetime/run_cohorts.py --suite strengthened --trials 5 --out research/spacetime/results/minimal-cohorts`
-   This is 50 additional trials. Do not rerun unchanged expiry experiments.
-5. The final report should use strengthened expiry data and minimal-cohorts data,
-   preserving older source/result pairs as diagnostic evidence. Avoid attributing
-   cross-round timing drift to any one optimization.
-6. Complete the independent final cohort review, write the stage report and
-   finalize recovery actions/PR #10. #11 tracks TTL-only renewal; #12 tracks
-   concurrent certificate repair. Main remains unchanged; #5 remains open for the
-   broader unresolved research objective.
+4. The final 50 minimal-cohort trials are complete at source
+   `7ae9493afe1af0db9b8464ea41007cb502fcfdd2`; data and provenance are in
+   `results/minimal-cohorts/`. All outcome checks passed. Total measured trials:
+   **1,150**, retained compact result files about 250 KB.
+5. Final report interpretation uses strengthened expiry data (source `36367bb`)
+   and minimal-cohorts data (source `7ae9493`). Older rounds remain diagnostic
+   records; no cross-round speed ratio is a controlled causal comparison.
+6. Independent final-cohort review and final report text are being completed.
+   No more performance work is planned unless review identifies a concrete risk.
+7. Finalize recovery actions and PR #10; #11 tracks metadata-only renewal and #12
+   safe concurrent certificate repair. Keep broader #5 open and do not merge main.
 
 ## Recovery commands
 
