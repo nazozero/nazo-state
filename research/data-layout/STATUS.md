@@ -3,7 +3,7 @@
 - Issue: https://github.com/nazozero/nazo-state/issues/3
 - Branch: `research/data-layout-20261129`
 - Fixed baseline: `306d40af3cbf2fa591ddc7735064078ce2000903`
-- Stage: 1, reviewed frozen prototypes; 1,200 first-matrix trials and 60 longer/larger read-confirmation trials complete. All 108 unchanged-engine reference trials have also completed; numerical analysis and finite-theory checks are next.
+- Stage: 1 concluded with independently reviewed, scoped evidence: 1,368 hardware trials, mathematical bounds, exact finite witnesses and preserved failed searches. The overall original-research objective remains open.
 - Toolchain: **Rust 1.100.0**, official distribution; see `provenance/`.
 - Independence: only baseline main source and public prior art read. No other parallel researcher's candidate branches, Issue bodies or results read.
 - Production changes: none. No merge authorized without independent review.
@@ -29,13 +29,13 @@ These are falsifiable candidates derived here, not claims of new algorithms. Quo
 - [x] Push before timing; capture actual host and repeated raw aggregates.
 - [x] Run dictionary matrix and separate read confirmation with complete manifests.
 - [x] Run the separate full-engine reference screen (108 trials, zero reported errors; invariant checks passed).
-- [ ] Independent review; retain/reject per candidate using evidence.
+- [x] Independent implementation, methodology, numerical, mathematical and final synthesis review; explicit retain/reject decisions are in `README.md`.
 
 ## Recovery procedure
 
 Check out this branch, verify baseline above, read this file and `DERIVATION.md`, then read the latest Issue checkpoint comment. Build with `cargo +1.100.0 ...` (or a directly verified 1.100.0 binary). Keep research code in this nested workspace so production is unchanged. Do not open other research branches during this first independent round. Only minimal per-trial aggregates, reproducible inputs/seeds, commands and compact provenance belong in git; no bulk traces, build products or vendored sources.
 
-Next concrete action: run the unchanged full-engine reference screen using `scripts/engine_controls.py`, then the bounded finite origin/movement synthesis specified in `SECOND_ROUND.md`. The overall research remains open even if this stage rejects every candidate.
+Next concrete action after this stage: read `README.md` for accepted findings and gates, then continue #8 (contextual origin decoding) or #14 (history-dependent space and bounded repair) from their precise open questions. The existing frozen timing phases and bounded searches are complete; do not rerun them simply to seek favorable results.
 
 ## Checkpoint 2 evidence
 
@@ -84,3 +84,19 @@ Syntax checks passed, but no solver or K4 enumeration has run before this checkp
 The K4 construction passed exact enumeration: 151 layouts, all 57 allowed logical key sets and 846 legal updates, at most one old-record movement. The last-hole proof rules out zero movements for the same four-slot/three-residue model. The numerical m4q3d1 search reached its 30-second limit without a witness; this unsuccessful outcome is retained. The known construction also satisfies the original MILP activation constraints, so the timeout does not refute it. `theory/RESULTS.md` retains proofs, compact witnesses, negative anchors, source identity and reproducing commands.
 
 `ENGINE_CONTROLS.md` and `analysis/engine_summary.py` provide checked 36-cell full-engine summaries, including raw ranges and sampling/transport/transaction-adapter limits. All 108 rows and arithmetic/invariants have been independently reviewed. Next: the single predeclared m4q4d1 probe after this checkpoint is pushed, then final stage synthesis and independent disposition.
+
+## Checkpoint 10: stage synthesis ready for final disposition
+
+`README.md` is the outcome-led entry point: a narrow dependent-read lead, broad performance/space counterexamples, no established original general-purpose structure, no equivalent-feature engine win, and the scoped information/movement results. The predeclared m4q4d1 contextual probe reached 30.082 seconds with no witness; its 3,393 variables, 557 visible layouts and 20,981 constraints were independently checked. It remains unresolved.
+
+The independent reviewer verified the complete hardware evidence, mathematical arguments and standard-library witnesses. It also reconciled the original CRLF first-matrix review hashes with the final canonical LF bytes; the rows and values are unchanged. The final synthesis passed separate agent review after correcting an unisolated timing attribution and specifying that 846 state/request pairs each have an allowed successor. All work is on the research branch; no production source changed, and no merge has occurred.
+
+New related Issue #14: https://github.com/nazozero/nazo-state/issues/14. It retains the measured same-final-map space amplification and defines charged repair experiments, without claiming a new repair algorithm. #8 remains https://github.com/nazozero/nazo-state/issues/8.
+
+### Final stage disposition and recovery
+
+The independent reviewer accepted `README.md` (SHA-256 `b0829eb8d9cfee3e1c38123f791c6e3b27307e44c2dd0d4a51a5571cde10c1a9`), `theory/RESULTS.md` (`37a9b3c0c2446845929247286c14123eab113c33db2c0091e0199fc3f89da032`) and `theory/FINITE_K4.md` (`983ab8c4f4c2308335055a079106560935851ec6e9ad88aa9c3d59b5bf61275f`). No blocking issue remains for the stated stage findings. This is independent agent review, not external human peer review, originality certification or production merge approval.
+
+No experiment or solver is still running. The full-engine sources and all frozen dictionary source/scripts remain unchanged from their identified freezes. Both ordinary CI and research correctness CI (including the finite mathematical checks) passed at checkpoint `9192d8ea62082072582dfdc82e909998e59b8c9b`; the parent Issue records the final pushed checkpoint, exact final CI links and review PR. No main-branch merge was performed.
+
+Resume by reading this file, `README.md`, and the latest #3 body/comment. Choose the first explicit discriminator in #8 or #14; preserve the already accepted evidence, use a new source freeze for new experiments and retain any negative outcome. Do not reinterpret this stage as completion of the general originality or full-engine superiority goal.

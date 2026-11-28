@@ -20,9 +20,10 @@ were no retries to seek a favorable result. All compact JSON is retained in
 |---:|---:|---:|---|---|
 | 2 | 3 | 0 | Infeasible, no formal certificate | Impossible by independent static counting. |
 | 2 | 3 | 1 | Infeasible, no formal certificate | Impossible by the same static count, regardless of movement. |
-| 4 | 2 | 0 | Verified feasible witness: 16 states, 64 update branches | Possible; fixed dedicated positions also give a direct construction. |
+| 4 | 2 | 0 | Verified feasible witness: 16 states, 64 state/request pairs | Possible; fixed dedicated positions also give a direct construction. |
 | 4 | 3 | 0 | Infeasible, no formal certificate | Impossible by the last-hole proof. |
 | 4 | 3 | 1 | 30.023-second search reached limit without a witness | Possible by the separate K4 construction, despite the unsuccessful search. |
+| 4 | 4 | 1 | 30.082-second search reached limit without a witness | Contextual-decoder feasibility remains unresolved. |
 
 Numerical infeasibility is not used as a proof. In the negative anchor cases,
 the accepted impossibility comes from the separately reviewed mathematical
@@ -41,13 +42,15 @@ are injective; excluding 12 invalid three-edge-star orientations leaves 151
 selected layouts. Counts by live population are 1, 12, 48, 60 and 30. Every
 subset of at most four keys from six is represented: 57 logical key sets.
 
-The separate keyset/position checker verified every one of 846 legal update
-branches. Surviving identities retain their opaque values, visible states have
-unique decoders, and at most one surviving record changes position. Both
+The separate keyset/position checker verified that each of 846 legal
+state/request pairs has at least one allowed successor. It does not claim to
+verify every possible physical successor. Surviving identities retain their
+opaque values, visible states have unique decoders, and at most one surviving
+record changes position in the selected transition. Both
 successful and unsuccessful queries follow from the fixed endpoint decoder.
 Replacement and absent deletion preserve the layout.
 
-Because the numerical search did not discover this known feasible solution,
+Because the numerical search did not discover this independently constructed feasible solution,
 we additionally evaluated its selected activation variables against the
 original model's successor generator. All 846 active closure rows passed;
 the empty activation and decoder uniqueness passed. Inactive rows have
@@ -65,6 +68,8 @@ Evidence:
   `origin-m4-q3-d0.json`: numerical negative statuses, explicitly without
   formal UNSAT certificates.
 - `origin-m4-q3-d1.json`: retained unsuccessful 30-second search.
+- `origin-m4-q4-d1.json`: the single predeclared larger-alphabet probe; search
+  limit reached with no verified witness, not an infeasibility result.
 - `k4-model-crosscheck.json`: exact activation/closure check against the
   original generated model.
 
@@ -95,7 +100,16 @@ home to exclude that slot; all records would have to fit in `m-1` positions.
 This limitation is why reusing K4's three endpoint partitions is insufficient.
 
 A contextual decoder can use the entire visible arrangement. Neither argument
-rules out that more general one-move model. The one predeclared next probe is
-`m=4,u=4,d=1`, using the unchanged source and 30-second search limit. Its outcome
-will be retained even if it produces no feasibility decision. A general-universe
-construction, formal refutation or tighter movement/state bound remains open.
+rules out that more general one-move model. The one predeclared `m=4,u=4,d=1`
+probe used unchanged source and reached its 30-second search limit without a
+verified witness. It generated 3,393 variables, 557 visible layouts, 20,424
+closure rows, 20,981 total constraints and 123,337 matrix nonzeros. These counts
+and the no-decision classification were independently checked. No budget was
+extended and no second search was run. The outcome does not rule out a
+contextual decoder.
+
+This finite stage is concluded at the stated evidence boundary. A
+general-universe construction, formal refutation or tighter movement/state
+bound remains open on #8. The next useful step is to derive stronger structural
+constraints or use a proof-producing finite solver with the K4 positive anchor,
+not to report a numerical timeout as a lower bound.

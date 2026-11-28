@@ -646,3 +646,386 @@ The remaining stage gate is the separately scoped full-engine reference screen
 and its evidence review. No candidate production integration occurred, so even
 a successful engine-control run cannot establish that these candidates beat
 Nazo, Kevy Embedded or Valkey under equivalent full-engine semantics.
+
+The subsequently published `READ_CONFIRMATION.md` was cross-checked against
+these independently computed values. Its median/range table, percentage
+differences, matched-seed ratio summaries and LLC limitation agree. Reviewed
+SHA-256: `071914528956fda9a123a983c23a6470bc7835077b4038006323ad8b99950ed7`.
+
+## Post-measurement review: complete engine controls
+
+Independently audited all **108** engine records and their manifest, using only
+lightweight CSV arithmetic and the previously reviewed unchanged harness. The
+36 cells contain three repetitions each: three engines, six workloads and one
+or four client threads. Reconstructed the product and shuffle independently;
+both the manifest's job list and every CSV row match it exactly.
+
+The fixed runner requests numeric seeds `20261129 + repeat`, giving 20261129,
+20261130 and 20261131. These are seed integers, not dates. The CSV retains repeat
+identifiers rather than a separate seed column, so this seed mapping is verified
+through the frozen runner and requested job identity, not independently through
+a returned per-row configuration field.
+
+For every row the reviewer checked `attempted == successful > 0`, zero errors,
+true invariant status, positive duration and
+`ops_per_second == successful / seconds`. Compiler and reference versions agree
+with the stated Rust 1.100.0 / Kevy 7.0.0 / Valkey 9.2.1 configuration. All
+reported sampled quantiles are ordered and their sample counts are positive.
+
+Additional workload checks were independently reconstructed:
+
+- A 64-byte payload of byte `x` has inspection checksum `64+120+120=304`.
+  Every read and live-TTL-read checksum equals `304 * successful` modulo 2^64;
+  overwrite checksums are zero as the implementation specifies.
+- Every NX row satisfies `claimed + rejected == successful` and checksum
+  `304 * claimed` modulo 2^64. One-thread runs have no rejected claims. Rejected
+  claims in four-thread runs remain successful decisions, not successful
+  acquisitions; claim/reject counts must accompany this workload's rate.
+- Every increment row has `integer_sum_after - integer_sum_before == successful`.
+  Every transaction row preserves the integer total. Those are useful
+  aggregate checks; conservation alone does not independently prove atomicity,
+  linearizability or all failure-path behavior.
+
+### Independently recomputed throughput
+
+Each entry is median **million successful logical operations/second**, followed
+by the minimum–maximum of three trial rates. NX counts one claim decision plus
+its conditional release as the existing logical workload; a transaction counts
+one requested two-key pair operation. These units must not be mixed with the
+dictionary matrix's individual API-call denominator.
+
+| Workload | Client threads | Nazo baseline | Kevy Embedded | Valkey loopback |
+|---|---:|---|---|---|
+| read | 1 | 5.549734 [5.172250–6.322365] | 6.072034 [3.784790–6.475555] | 0.021763 [0.015322–0.027041] |
+| read | 4 | 15.024976 [10.783970–15.126636] | 18.643899 [17.958683–18.778263] | 0.060600 [0.053156–0.065278] |
+| ttl_read | 1 | 4.289249 [3.937842–4.772713] | 4.587094 [3.535752–4.638686] | 0.024025 [0.019461–0.025362] |
+| ttl_read | 4 | 12.900374 [12.865852–13.702181] | 13.727489 [13.470233–14.635284] | 0.051945 [0.050203–0.066634] |
+| write | 1 | 5.651926 [5.317394–6.079918] | 3.976232 [3.750691–4.225707] | 0.019539 [0.017603–0.020626] |
+| write | 4 | 8.630581 [8.287066–11.096155] | 5.799966 [5.452458–6.246318] | 0.050628 [0.050232–0.062365] |
+| incr | 1 | 9.120920 [8.776050–9.586809] | 5.279166 [5.047961–5.555360] | 0.026969 [0.018496–0.029032] |
+| incr | 4 | 9.569615 [9.114803–11.348296] | 6.701640 [6.358217–6.856053] | 0.054624 [0.054221–0.067001] |
+| nx | 1 | 5.888101 [5.470950–6.834809] | 4.254260 [2.625300–4.300072] | 0.010308 [0.009326–0.013324] |
+| nx | 4 | 6.025050 [5.821194–7.103989] | 6.323541 [1.959166–6.471864] | 0.025933 [0.022622–0.030911] |
+| txn | 1 | 4.231236 [4.140647–4.476766] | 0.158038 [0.153706–0.161873] | 0.018503 [0.017892–0.019070] |
+| txn | 4 | 5.151477 [4.580728–5.639988] | 0.064538 [0.062506–0.064972] | 0.045082 [0.041556–0.046362] |
+
+These rates describe the fixed benchmark configuration. Kevy's selected
+cross-shard pair implementation uses its `atomic_all_shards` route, whereas
+Nazo's existing baseline has its own transaction implementation. The large pair
+gap must be accompanied by that route description. Native `i64` versus numeric
+string processing and Valkey's loopback protocol are likewise part of the
+selected implementations. They are not measured improvements introduced by
+the candidate layouts. No protocol cost has been subtracted from Valkey.
+
+The screen uses 0.25-second warmup and roughly one-second measured phases.
+Three trial ranges reveal variation but do not establish long-run stability or
+cross-machine confidence. Closed-loop latency is sampled at approximately one
+in 64 operations. Actual per-trial sample counts span **159–293,482**; a p99.9
+in the smallest samples is dominated by the extreme one or few observations.
+Do not call it a stable request-tail guarantee. A median of three trial p99
+values is not the p99 of a merged request distribution. Resource peaks are
+100-ms samples, not exact allocation peaks.
+
+**Disposition:** accept these records as the separate, configured full-engine
+reference screen. They complete the planned engine-context measurement gate.
+They neither integrate a candidate nor establish candidate superiority under
+equivalent full-engine semantics.
+
+Audited artifacts and executables:
+
+- `results/engine-controls.csv` (LF-normalized), SHA-256
+  `50f62ee2d8f23fbdebdeeac05b496dd2b8b34f9d049dffc0004c80327cc1a16a`.
+- `results/engine-controls.manifest.json`, SHA-256
+  `59623704c6c0b7f58d27711c65a45fd154d763067cc3c05fea78aa87adcad2fd`.
+- Benchmark binary SHA-256 in that manifest:
+  `b70175ef02149a78c963c55931a93ef4ea09ca293932072563caaf1fc90b5fa0`.
+- Valkey server SHA-256 in that manifest:
+  `8cc017f08079d4561883d5e6bf5302f85e22ec420c9456dd659776a881db4937`.
+
+## Static review of the finite MILP model and exact checker
+
+Read the prepared `theory/origin_solver.py` and `theory/README.md` without
+running MILP, importing SciPy or launching further benchmarks. The reviewer
+authored neither implementation. No model-equivalence defect was identified
+under the note's strict opaque-value, read-only-decoder assumptions.
+
+A concrete state annotates each stored residue with the exact key identity
+that the fixed decoder would assign to its slot. Those home labels are witness
+annotations, not bits retained in the hypothetical stored record. For each
+visible residue/empty array, allowing at most one active annotated state is
+necessary for one fixed decoder that cannot inspect payloads or consult hidden
+history. It does **not** require one physical representation per logical map;
+the model allows many distinct visible arrays for the same map.
+
+Conversely, a selected family with unique visible projections defines a decoder
+on its valid observations. Fixing empty active and requiring, for every active
+state and legal operation, at least one active physical successor gives a
+closed family. Choosing the lexicographically first permitted successor supplies
+a deterministic policy. Any correct algorithm in the stated model supplies
+such a family by taking its reachable states. Extra unreachable selected states
+do not invalidate a positive witness; closure from empty is sufficient. This
+establishes the intended equivalence, with arbitrary fixed read-only decoder
+tables and unbounded computation allowed by the model.
+
+The physical successor generator preserves exact identities. Its insertion
+cases cover direct placement and one existing record entering any old hole,
+followed by insertion into any remaining hole. Deletion covers erasure and one
+survivor entering any old or newly created hole. Absent deletions and replacements
+need no structural transition. Requests exceeding full capacity are correctly
+outside the guarantee.
+
+The exact checker is a separate verification path: it does not invoke the MILP,
+constraint builder or action-successor generator. It compares final key sets
+and surviving keys' positions. For at most one moved survivor, this is
+equivalent to an actual allowed transition: all other survivors stay fixed, so
+the moved record's destination must have been an old hole or the deleted
+record's position. The unchanged record and its payload can be transferred
+there directly. Thus two equal residues cannot silently exchange opaque values.
+This is algorithmic independence of checking from generation, **not** an
+independently authored implementation or a proof assistant.
+
+Numerical solver statuses remain evidentially weaker than exact witnesses.
+A finite witness must pass the integer checker regardless of solver success
+status. A timeout, fractional vector or numerical infeasibility is not a
+formal negative result. The reviewed final revision also gives an exact
+verified positive witness precedence over a contradictory numerical infeasible
+status, recording the contradiction rather than hiding the witness.
+
+Reviewed prepared artifacts:
+
+- `theory/origin_solver.py`, SHA-256
+  `15a9b99564562de789b6d41ac9d287d7342cd092950f41a7158dc20f4268f12b`.
+- `theory/README.md`, SHA-256
+  `b0360ba95e6475f74fda10cac8076998f6fb8e8e58cdd054edf6dd8ba2413156`.
+
+## Independent mathematical review of the finite K4 construction
+
+The unique-hole impossibility argument is valid. With four slots and three
+residues, three exact keys can avoid both homes of a fourth key's residue.
+There is one hole. With no movement or rewriting, either origin of that new
+residue with the same payload produces the same complete physical state.
+An exact decoder cannot represent both resulting maps. The generalized
+condition `2*(U-1) >= m-1` is sufficient for this full-capacity obstruction;
+it is distinct from the earlier half-capacity bound.
+
+The K4 positive construction uses each residue's two disjoint matching edges
+as the two origins' allowed slot pairs. Therefore residue plus absolute slot
+determines origin independently of payload. Both origins of a residue can
+coexist with different values. All movement is along the record's own edge.
+
+The star-center invariant supplies the needed one-relocation update policy.
+The reviewer checked each case independently:
+
+- On an insertion forming a three-edge star, any center record must first move
+  to its own empty leaf; the new record goes to the previously unused leaf.
+  This covers the otherwise easily missed two-to-three-record transition.
+- A three-edge triangle has its isolated vertex empty; every new edge reaches
+  it. A star has its center empty; a leaf record can move to the center to make
+  space for a new leaf-to-leaf edge.
+- A three-edge path is rooted at its empty vertex. If a new edge avoids that
+  root, one of its endpoints is a root neighbor. Its assigned path edge can
+  move into the root, freeing that endpoint. The leaf-root case relies on the
+  two non-neighbors already being joined by an existing path edge.
+- Deleting from four records needs a repair only when the remainder is a star.
+  The full graph was that star plus a leaf chord. Its pendant edge must occupy
+  its leaf, and the remaining triangle occupies a directed cycle. The center
+  record's edge reaches exactly the leaf newly freed by deleting the chord,
+  so moving it there restores an empty center.
+
+These cases cover all reachable graph types and preserve the entire surviving
+opaque record. No hidden decoder state or payload reassignment is used. The
+construction proves the finite `m=4,U=3,d=1` capability under the stated model;
+it does not supply an arbitrary-residue algorithm.
+
+The endpoint-enumeration generator matches the invariant and does not reuse
+the MILP state/successor enumeration. Independently derived selected-state
+counts are `1,12,48,60,30` by live count, totaling **151**, covering **57**
+logical key subsets. There are **12** excluded bad star placements and the
+exact closure checker should examine **846** operations. These were analytical
+predictions at this static-review point, not executions by this reviewer.
+
+The additional local-decoder limitation is also valid: fix a slot `v`; for
+every residue, at least one origin's allowed set excludes `v`. If `U >= m`,
+select that origin for each of `m` distinct residues. No local decoder of this
+form can place all records in the remaining `m-1` slots, regardless of allowed
+movement. This excludes a direct unrestricted extension of the K4 endpoint
+rule, while leaving contextual permutation decoders outside the argument.
+
+Reviewed mathematical note SHA-256:
+`theory/FINITE_K4.md` =
+`75d41f84f482d06ed2c06f91b248dab809dc17d8e8f2650ebb37b60bcd604c77`.
+These arguments use established matching/two-choice mechanisms and make no
+literature originality claim. Exact generated-witness results remain a separate
+artifact-validation step after the checkpointed execution.
+
+## Final artifact checks: engine report and finite witnesses
+
+The completed `ENGINE_CONTROLS.md` and its 36-cell summary were cross-checked
+against the independently audited raw rows. All **540** median/minimum/maximum
+fields across throughput, sampled p99, CPU, RSS and PSS reproduced exactly.
+The additional **180** sample-count and NX-derived summary fields also matched.
+The report correctly labels medians of sampled trial percentiles and the
+cross-workload resource envelope. Source reinspection confirmed that the Kevy
+adapter chooses `atomic_all_shards` whenever its configured shard count is
+greater than one; all these engine trials use 256 shards.
+
+- `ENGINE_CONTROLS.md`, reviewed SHA-256:
+  `3ec2bf5c897bd00f24aeaacf525352cc1056f7d1cc4b4e2ab0bcad5ec6ad97f4`.
+- `results/engine-controls-summary.csv`, reviewed SHA-256:
+  `4b2beea8b080f25f2ddc80d7792f36d6afff6f2607d24ae17ba7eef7afa6972b`.
+
+Following source checkpoint `58cb0d329141f4bd25780f9cb29ef6a306de0924`, root
+ran the finite construction and five predeclared solver anchors. This reviewer
+did **not** run MILP. The reviewer inspected their JSON and independently ran
+the standard-library-only witness checker on the K4 artifact and on the positive
+four-slot/two-residue control.
+
+The K4 witness passed this independent execution: **151** selected/visible
+states, **846** verified updates and at most **one** surviving-record relocation.
+Its analytical state counts `1,12,48,60,30`, all **57** logical key subsets,
+**473** endpoint assignments, **163** injective assignments and **12** excluded
+bad-star assignments agree with the generated artifact. Its generator and
+checker source hashes match the actual source files. The generator's final
+docstring avoids implying that this exact finite construction has already been
+identified in the literature.
+
+The two-residue control also passed an independent checker invocation: **16**
+states, **64** updates and **zero** relocations. Solver state/constraint counts
+for the anchor cases agree with the closed-form predictions in the reviewed
+README.
+
+| Model | Recorded solver outcome | Independently supported interpretation |
+|---|---|---|
+| `m=2,U=3,d=0` | Numerical infeasibility | Negative by the separate static counting proof; the numerical status is not itself a certificate. |
+| `m=2,U=3,d=1` | Numerical infeasibility | The same static impossibility holds regardless of movement; again the proof is mathematical, not the status code. |
+| `m=4,U=2,d=0` | Verified finite witness | Positive; the retained witness was independently rechecked and agrees with the dedicated-slot construction. |
+| `m=4,U=3,d=0` | Numerical infeasibility | Negative by the independently reviewed unique-hole proof; no formal solver UNSAT certificate was supplied. |
+| `m=4,U=3,d=1` | 30-second limit, no verified witness | The search failed to find a witness in budget. The separately constructed and checked K4 witness proves this finite case positive. There is no contradiction. |
+
+Root also saved `k4-model-crosscheck.json`, reporting that the independently
+constructed K4 family satisfies the original activation/closure constraints:
+151 active variables, unique projections, empty active and 846 active closure
+rows. Inactive closure rows are automatically satisfied when their left-hand
+activation is zero. This is reported root execution; this reviewer independently
+verified the witness by the different keyset/position method and reviewed why
+that method is equivalent for `d<=1`.
+
+Reviewed finite-result fingerprints:
+
+| Artifact | SHA-256 |
+|---|---|
+| `theory/k4_witness.py` | `819f36e58241df5b4ebd7cd106ff5d42b95ca9b853bba7c74592c8710c534245` |
+| `results/theory/origin-k4-construction.json` | `253e9cc4f28ea81be227f02ea9040f6323bfb1c56cc9a9d5bca2e05b4d2dd7e1` |
+| `results/theory/k4-model-crosscheck.json` | `174c13642061f90676692c743785c945ed2cdcd4572c379ac9bd2d84f5ba80ca` |
+| `results/theory/origin-m2-q3-d0.json` | `5427e5be17ab884d912e3aed5c30fd9de42fadaea30de97c8e4233d82056eeac` |
+| `results/theory/origin-m2-q3-d1.json` | `6beb1a1ab33489d0ae301ef941f2183f4a07a4ce42d2765b74a99b7897fd9e1f` |
+| `results/theory/origin-m4-q2-d0.json` | `56c1a2dc2778e1b77ee8985d485569b377fa8627cec8f73f8ff9754e0701bd9d` |
+| `results/theory/origin-m4-q3-d0.json` | `7644573dad871898a62e0f6234d2382c0a2086bd0605b6ba34b13298e0c13feb` |
+| `results/theory/origin-m4-q3-d1.json` | `3b8db96eee62757d203bbac79f131d92ca81cc85153f47b1b803d48d9f1e3abf` |
+
+The finite separation is now supported by a human-readable proof, an explicit
+finite witness, an independently executed exact checker and a different
+constraint-path cross-check. These support the specified six-key construction,
+not an efficient general dictionary or a literature novelty claim. The solver's
+failure on a known positive instance is a concrete reason to keep all later
+timeouts and uncertified negative statuses separate from mathematical results.
+
+### Additional predeclared four-residue case
+
+The later `m=4,U=4,d=1` record was inspected without rerunning the solver. It
+reports a 30-second search limit, status 1 and `no_verified_witness`, with no
+selected-state certificate. That classification is correct: the contextual
+decoder case remains unresolved by this experiment.
+
+Independent combinatorial calculation gives 3,393 concrete states, 557 visible
+patterns, 20,424 closure rows and 20,981 total rows, agreeing with the artifact.
+Summing the direct/one-relocation successor counts by live count also gives its
+123,337 matrix nonzeros. Those checks support the generated finite instance;
+they do not turn a search timeout into an impossibility proof.
+
+The local-decoder obstruction for `U >= m` excludes the K4-style rule that
+decodes each home from only its own residue and slot. This solver permits a
+decoder depending on the entire visible array. Applying the local-decoder
+obstruction to this more general instance would be invalid.
+
+Reviewed artifact: `results/theory/origin-m4-q4-d1.json`, SHA-256
+`627d171451921a99cb0edfe2cccc27afb877031c67edeae53d7ffcda53ca1361`.
+No budget extension or additional solver run was performed by this reviewer.
+
+## Stage review disposition
+
+The 1,200-trial dictionary screen, separate 60-trial read confirmation and
+108-trial full-engine reference screen are accepted within their documented
+contracts and measurement limits. The restricted lower bounds, parity rejection
+and finite K4 separation are supported by the reviewed arguments and identified
+checks. The repeated dependent-read improvement is a narrow empirical result
+with independent-read and mutation/space tradeoffs. It is not evidence of a
+new general data structure or a full-engine replacement.
+
+The four-residue contextual case and the unbounded-universe origin/movement
+tradeoff remain open. No formal UNSAT certificate was supplied for any numerical
+solver status. This completes the independent **agent** evidence review of the
+current stage; it supplies no human-review claim and no authorization to merge
+the research work into the production branch.
+
+## Final provenance clarification: canonical LF files
+
+The first-matrix audit above fingerprinted the CSV writer's original **CRLF**
+bytes. The published/current first-matrix files were subsequently normalized to
+**LF**. Their old audit hashes are intentionally preserved as historical
+identities; they are not the hashes of the final canonical files.
+
+The reviewer independently verified that both current files contain no CR
+bytes, end in LF, and that replacing every LF with CRLF reproduces the exact
+earlier SHA-256 values. Parsing both byte forms yields identical CSV records and
+fields: 1,201 records including the raw header and 241 including the summary
+header. This establishes a line-ending-only normalization, with no changed
+measurement, ordering, cell, excluded row or recomputed statistic.
+
+| Artifact | Final canonical LF SHA-256 | Original reviewed CRLF SHA-256 |
+|---|---|---|
+| `results/dictionary.csv` | `88f2a525809fa26aabfa6e2fe5ec089b40151edb642a62281e1716f57bc27d77` | `108117779e2a74bb09ec06517fe4c55885e0c839cbae4340e0b921aadae125da` |
+| `results/dictionary-summary.csv` | `c0563a2e042c97eccbfea2de13e8406f28224e2ad2f4d68c66e366148ff8a9fd` | `37c6145d3e5ba2d789c7270f43e0bbcc7a01f390dfdeae084ad6dea0ef29ca30` |
+
+The final engine report was also re-fingerprinted after its Byte-hit/overwrite
+wording corrections. Its current SHA-256 is still the reviewed
+`3ec2bf5c897bd00f24aeaacf525352cc1056f7d1cc4b4e2ab0bcad5ec6ad97f4`.
+The current engine summary, read-confirmation report and read/engine raw hashes
+continue to match the identities recorded in their respective review sections.
+No earlier audit identity has been silently replaced.
+
+## Final stage-report review
+
+At `2026-11-28T18:13:42Z`, the reviewer read the stage `README.md`, updated
+`theory/RESULTS.md` and final wording in `theory/FINITE_K4.md`. They accurately
+refer to the accepted experimental and mathematical evidence. The hardware
+trial classification is correct: seven exact-dictionary backends contribute
+`7*6*4*5 = 840` trials; three contextual backends contribute `3*6*4*5 = 360`;
+the separate confirmation contributes 60 and the unchanged-engine screen 108,
+for **1,368** in total. Solver cases and witness checks are not counted as
+hardware benchmark trials.
+
+Two wording findings were corrected before this final disposition. Rank's
+shift/descriptor/capacity costs are now described as included costs whose
+individual timing contributions were not isolated. The 846 K4 checks are
+precisely **state/request pairs, each with at least one allowed successor**,
+rather than a claim to have verified every possible physical successor.
+
+Candidate accept/reject decisions, history-dependent space findings, the
+finite/unbounded and local/contextual distinctions, and both numerical timeout
+classifications are consistent with this review. The documents preserve the
+absence of a demonstrated original general-purpose structure or equivalent-
+feature engine improvement. The unresolved questions and unimplemented repair
+experiments remain future work. CI-status statements refer to root's verified
+checkpoint records; this final document pass did not independently refresh
+remote CI state or rerun tests, benchmarks or solvers.
+
+**Final disposition:** accept these documents as the scoped stage conclusion
+and recovery record. The broader research remains open. This remains an
+independent agent review, with no human peer-review or main-branch merge claim.
+
+| Final reviewed document | SHA-256 |
+|---|---|
+| `README.md` | `b0829eb8d9cfee3e1c38123f791c6e3b27307e44c2dd0d4a51a5571cde10c1a9` |
+| `theory/RESULTS.md` | `37a9b3c0c2446845929247286c14123eab113c33db2c0091e0199fc3f89da032` |
+| `theory/FINITE_K4.md` | `983ab8c4f4c2308335055a079106560935851ec6e9ad88aa9c3d59b5bf61275f` |
