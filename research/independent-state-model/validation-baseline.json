@@ -1,0 +1,10 @@
+{
+  "baseline_sha": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "toolchain": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "command": "cargo +1.100.0 test --locked --offline --all-features",
+  "passed_regular_tests": 43,
+  "passed_doctests": 2,
+  "ignored_subprocess_entrypoints": 3,
+  "failures": 0,
+  "note": "Ignored entrypoints are invoked by passing parent process-kill tests. No timing result or exhaustive proof is inferred from this test suite."
+}

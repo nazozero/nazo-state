@@ -4,7 +4,9 @@
 - Branch: `research/independent-state-model-20261129`
 - Fixed baseline: `306d40af3cbf2fa591ddc7735064078ce2000903`
 - Toolchain: Rust **1.100.0** (actual available rustc: `0ef1bc386`, LLVM 23.1.5).
-- Status: initialization; no algorithm selected, no originality or speedup claim.
+- Status: contract/literature analysis complete; deferred-deadline control lab in
+  preparation. Basic invention claims rejected by published precedents. No
+  performance claim; prototype not yet validated at checkpoint 1.
 - Research is **open**. A checkpoint or completed prototype does not conclude it.
 
 ## Isolation
@@ -30,12 +32,12 @@ infrastructure, not candidate evidence.
 
 ## Next concrete actions
 
-1. Run baseline tests with all features and the fixed compiler.
-2. Complete source cost inventory and primary-source literature comparison.
-3. Select several falsifiable hypotheses, prove necessary constraints and attempt
-   counterexamples before writing a prototype.
-4. Implement the smallest useful candidate and a separate semantic reference;
-   validate before measuring, then compare against known strong alternatives.
+1. Read `LIMITS.md`, `PRIOR_ART.md` and `DEADLINE_MODEL.md`.
+2. Finish `deadline-lab` reference-model tests and deterministic benchmark harness.
+3. Validate all variants with Rust 1.100.0, then save a checkpoint BEFORE timing.
+4. Test H1-H4 using total maintenance costs and strong controls. If no distinct
+   new contribution survives, record failure and derive the next independent
+   problem rather than integrating a merely renamed known mechanism.
 
 ## Local initialization environment
 
@@ -45,7 +47,7 @@ and package-cache infrastructure is reused from that location. This is not a
 portable dependency: another session may instead install `rustup toolchain
 install 1.100.0 --profile minimal`.
 
-Initial command for the baseline test (not yet run at checkpoint 0):
+Baseline command (completed: 43 regular tests and 2 doctests passed):
 
 ```sh
 cargo +1.100.0 test --locked --all-features
