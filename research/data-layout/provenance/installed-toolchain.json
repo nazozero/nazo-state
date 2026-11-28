@@ -1,0 +1,16 @@
+{
+  "install_directory": "/workspace/scratch/6b879e95fae8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu",
+  "versions": {
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "rustfmt": "rustfmt 1.11.0-stable (0ef1bc3860 2026-11-09)",
+    "clippy-driver": "clippy 0.1.100 (0ef1bc3860 2026-11-09)"
+  },
+  "binary_sha256": {
+    "rustc": "5073422953727c9427a76b7fce03aa9404da46315e5a1e4965389512a41e8db0",
+    "cargo": "84d55d77232a921da96bcf2e1f78532ef5c5221803aae4448d9e220d48ebd808",
+    "rustfmt": "6e2d5b048877b33b14d5da5670381516b7ec3ee22572b8aff933d090fe6cb664",
+    "clippy-driver": "b20543523b921c8c57b14fb80e04209a6d9e7290c935e0bb5d50f622c45b9160"
+  },
+  "manifest_sha256": "3051e859570f64a8c5acb9d09e87425db52c7d97287c67e8f6d57d7d34ef9258"
+}

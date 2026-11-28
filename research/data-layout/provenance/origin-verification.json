@@ -1,0 +1,41 @@
+{
+  "scope": "finite combinatorial checks, not algorithm enumeration",
+  "cases": [
+    {
+      "slots": 2,
+      "partial_pairs_checked": 2,
+      "completed_patterns": 2,
+      "guaranteed_capacity_upper_bound": 1,
+      "sufficient_residue_universe": 3,
+      "witness_distinct_residues": 2,
+      "witness_home": 0,
+      "witness_allowed_slots": 1,
+      "static_split_count_distributions_checked": 3,
+      "two_run_transitions_checked": 14
+    },
+    {
+      "slots": 4,
+      "partial_pairs_checked": 50,
+      "completed_patterns": 14,
+      "guaranteed_capacity_upper_bound": 2,
+      "sufficient_residue_universe": 29,
+      "witness_distinct_residues": 3,
+      "witness_home": 0,
+      "witness_allowed_slots": 2,
+      "static_split_count_distributions_checked": 6,
+      "two_run_transitions_checked": 60
+    },
+    {
+      "slots": 8,
+      "partial_pairs_checked": 6050,
+      "completed_patterns": 254,
+      "guaranteed_capacity_upper_bound": 4,
+      "sufficient_residue_universe": 1017,
+      "witness_distinct_residues": 5,
+      "witness_home": 0,
+      "witness_allowed_slots": 4,
+      "static_split_count_distributions_checked": 15,
+      "two_run_transitions_checked": 312
+    }
+  ]
+}

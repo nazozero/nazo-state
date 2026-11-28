@@ -1,0 +1,28 @@
+{
+  "cpu_model": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "kernel": "6.18.57",
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "memory_total_kib": "10206468 kB",
+  "cache_bytes": {
+    "LEVEL1_DCACHE_SIZE": 49152,
+    "LEVEL2_CACHE_SIZE": 2097152,
+    "LEVEL3_CACHE_SIZE": 272629760,
+    "LEVEL1_DCACHE_LINESIZE": 64
+  },
+  "topology_limit": "/sys and cgroup files unavailable; cache sharing, frequency governor, CPU quotas and exclusive allocation unverified",
+  "hardware_counters": "perf could not provide hardware cycles/instructions/cache-misses; not measured",
+  "dictionary_affinity": "0",
+  "engine_affinity": "0-7",
+  "compiler_target_flags": "Cargo release thin LTO, codegen-units=1; default x86_64 target; no target-cpu=native",
+  "loadavg_before": "0.57 1.00 0.71 1/416 11"
+}
