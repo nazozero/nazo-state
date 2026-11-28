@@ -536,3 +536,17 @@ classes above, then measure both coalescing-friendly and adversarial workloads.
 Before any concurrency or durable-store claim, separately prove the summary
 repair protocol and the commit/recovery ordering. No merge or originality claim
 is justified by this note alone.
+
+## Implementation refinement after independent review
+
+The bounded-leaf `B` formulas above describe a candidate with a hard leaf size
+bound. The implemented component uses unbounded HashMap cells instead. Its
+cleanup bound includes the sum of the capacities of selected cells, plus visited
+summary nodes. `examined` counts resident entries and is not a count of empty
+buckets, cache lines, or all heap-repair reads. Hash concentration can put all
+records in one leaf. See `prototype/README.md` for exact implementation scope.
+
+Tree versus flat shares the same record layout. The indexed heap also changes
+record placement to an arena and therefore is a separate representation, not
+a pure timer-index ablation. These distinctions were identified in independent
+review before the measured run.

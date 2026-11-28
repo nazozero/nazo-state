@@ -33,15 +33,29 @@ independent mathematical counterexamples in parallel.
 
 ## Immediate next actions
 
-1. Baseline audit and literature/model notes are saved; do not repeat discovery.
-2. Rust 1.100.0 is available via `~/.cargo/bin/cargo +1.100.0`.
-3. Finish implementing minimal deterministic research prototypes and an independent scan
-   oracle. Keep prototype changes out of `src/`.
-4. Test exact deadlines, renewals, deadline decreases, replacement, deletion,
-   sparse expiry, hash concentration and group invalidation.
-5. Commit and push before running longer experiments. Compare equal operations
-   and semantics; record all compact per-trial aggregate results, including losses.
-6. Obtain independent review and determine the supported stage conclusion.
+1. Component B is implemented and independently reviewed: `prototype/README.md`,
+   `prototype/src/lib.rs`, `prototype/src/bin/bench.rs`, and
+   `prototype/tests/differential.rs`.
+2. Rust 1.100.0 baseline all-feature tests passed (45 passed, 3 ignored subprocess
+   entrypoints). Component tests pass: 14 unit tests and 4 independent differential
+   tests, including 112,344 bounded histories and 36,864 random steps. All 120
+   smoke cases passed. `review.md` records independent checks and scope corrections.
+3. Candidate C is implemented with matched contiguous static groups, exact TTL,
+   no resurrection and checked generation overflow. Its 7 unit tests and final
+   four-case smoke passed. Both candidates passed release tests and all-target
+   Clippy. No performance results are claimed until the frozen measured runs.
+4. Before timing, finish/freeze all source changes and stop other CPU-heavy work.
+   Execute `python3 research/spacetime/run.py --trials 5 --out
+   research/spacetime/results/components` from the repository root. The runner
+   records exact provenance and refuses uncommitted timing sources.
+5. Run `python3 research/spacetime/summarize.py research/spacetime/results/components`.
+   Also run `python3 research/spacetime/run_cohorts.py --trials 5 --out
+   research/spacetime/results/cohorts` sequentially, not concurrently.
+   Inspect all wins and losses, capacities, renewal cleanup debt and concentrated
+   hashes. Preserve compact per-trial aggregates and publish the result checkpoint.
+6. Review results independently; write the supported stage conclusion and create
+   linked issues for independent open questions. Keep the research issue open
+   while the broader objective remains unresolved. No merge to main.
 
 ## Recovery commands
 

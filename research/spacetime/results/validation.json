@@ -1,0 +1,18 @@
+{
+  "toolchain": "1.100.0",
+  "baseline_sha": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "baseline_command": "cargo +1.100.0 test --all-features --locked",
+  "baseline_passed": 45,
+  "baseline_ignored_subprocess_entrypoints": 3,
+  "component_unit_tests": 14,
+  "component_independent_tests": 4,
+  "bounded_histories": 112344,
+  "oracle_bounded_operations": 545688,
+  "random_steps": 36864,
+  "smoke_matrix_cases": 120,
+  "clippy": "all-targets, -D warnings: passed",
+  "scope": "sequential volatile component correctness; baseline concurrency/durability tested separately",
+  "hardware_counters": "perf executable unavailable; no hardware counter claims",
+  "release_tests": "14 unit + 4 independent tests passed",
+  "cohort_smoke_final_contiguous_layout": 4
+}
