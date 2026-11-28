@@ -1,0 +1,29 @@
+name: Space-time research (Rust 1.100.0)
+
+on:
+  push:
+    branches: [research/spacetime-model-20261129]
+    paths: [research/spacetime/**, .github/workflows/spacetime-research.yml]
+  pull_request:
+    paths: [research/spacetime/**, .github/workflows/spacetime-research.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  component-correctness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rustfmt, clippy
+      - run: rustc +1.100.0 -Vv
+      - run: python3 research/spacetime/model_checks.py
+      - run: cargo +1.100.0 fmt --manifest-path research/spacetime/prototype/Cargo.toml -- --check
+      - run: cargo +1.100.0 clippy --manifest-path research/spacetime/prototype/Cargo.toml --all-targets --locked -- -D warnings
+      - run: cargo +1.100.0 test --manifest-path research/spacetime/prototype/Cargo.toml --locked
+      - run: cargo +1.100.0 test --manifest-path research/spacetime/prototype/Cargo.toml --release --locked
+      - run: python3 research/spacetime/run.py --suite strengthened --smoke --trials 1 --out research/spacetime/work/ci-smoke
+      - run: python3 research/spacetime/run_cohorts.py --suite strengthened --smoke --trials 1 --out research/spacetime/work/ci-cohort-smoke

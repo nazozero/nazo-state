@@ -1,0 +1,23 @@
+[package]
+name = "spacetime-prototype"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+autobins = false
+description = "Falsifiable, sequential component experiments for nazo-state issue 5"
+
+[workspace]
+
+[profile.release]
+debug = 1
+lto = "thin"
+codegen-units = 1
+
+[[bin]]
+name = "spacetime-bench"
+path = "src/bin/bench.rs"
+
+[[bin]]
+name = "cohort-bench"
+path = "src/bin/cohort_bench.rs"
