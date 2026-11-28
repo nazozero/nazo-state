@@ -1,0 +1,50 @@
+name: CPU profiles (diagnostic)
+
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "benchmarks/src/**"
+      - "benchmarks/build.rs"
+      - "benchmarks/Cargo.toml"
+      - "benchmarks/Cargo.lock"
+      - "benchmarks/scripts/profile.sh"
+      - ".github/workflows/profile.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cpu-profile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  software-callstacks:
+    name: Software CPU callstacks (independent CI host)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Profiler availability must not become a correctness gate. The artifact
+    # records unsupported/error states instead of claiming that sampling worked.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build and sample only the benchmark process tree
+        env:
+          PROFILE_INSTALL_PERF: "1"
+          PROFILE_ALLOW_SUDO: "1"
+        run: bash benchmarks/scripts/profile.sh target/profiles
+      - name: Preserve diagnostic reports and raw samples for 14 days
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cpu-profiles-${{ github.run_id }}-${{ github.run_attempt }}
+          path: target/profiles/
+          retention-days: 14
+          if-no-files-found: warn
+

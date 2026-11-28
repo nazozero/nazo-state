@@ -1,0 +1,51 @@
+name: Extended retained-state observations
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: extended-stability-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  retained-state:
+    name: 30 minute observation (${{ matrix.profile }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [nazo, kevy, valkey, checkpoint]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: benchmarks
+      - name: Build frozen benchmark executables
+        run: cargo build --release --locked --manifest-path benchmarks/Cargo.toml --target-dir benchmarks/target --bin soak --bin checkpoint_soak
+      - name: Build pinned Valkey reference
+        if: matrix.profile == 'valkey'
+        run: |
+          curl --fail --location https://github.com/valkey-io/valkey/archive/refs/tags/9.2.1.tar.gz -o /tmp/valkey-9.2.1.tar.gz
+          echo 'fec5d34ac6f5c7f35cddcaae368734d8a789f1af2f7c29853e790f093d848d71  /tmp/valkey-9.2.1.tar.gz' | sha256sum --check
+          tar -xzf /tmp/valkey-9.2.1.tar.gz -C /tmp
+          make -C /tmp/valkey-9.2.1 -j4 BUILD_TLS=no
+      - name: Observe one retained instance and validate every result
+        run: python3 benchmarks/scripts/stability_ci.py --profile '${{ matrix.profile }}' --output target/stability --valkey-server /tmp/valkey-9.2.1/src/valkey-server
+      - name: Preserve commands, provenance and all observed windows
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stability-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            target/stability/*.json
+            target/stability/*.jsonl
+            target/stability/*.txt
+          retention-days: 30
+          if-no-files-found: warn
