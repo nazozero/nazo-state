@@ -226,3 +226,39 @@ generation bump, abort restoration and memory orderings match. Important gaps:
 - Neither implementation models dynamic keys, generic borrowed values, TTL,
   generation recycling, real disk persistence or memory reclamation. An engine
   incorporating those features needs additional models and proofs.
+
+## Follow-up: split SC stamp and payload
+
+After matrix 2 finished, two additional finite Loom models were executed for
+`../kernel/src/split.rs`. They use separate `AtomicU64` stamps and `AtomicU32`
+payloads, with SeqCst for every atomic operation. Writers reserve the entire
+ordered footprint, stage changes, store **all payloads**, then publish **all
+unlocked generations**. Readers collect all stamps, all payloads and all stamps,
+accepting only identical unlocked stamp collections. Abort restores acquired
+stamps without storing payloads.
+
+| Split model | Executions | Preemption bound | Permutation parameter | Outcome |
+|---|---:|---:|---:|---|
+| Two writers on `{0,1}` / `{1,2}`, three-cell `b=a+c` snapshot | 715 | 2 | 50,000 | No counterexample |
+| Prepublication abort with a concurrent reader | 17 | 2 | 50,000 | No counterexample |
+
+Both models completed below the cap and 256-branch limit, in 0.60 seconds total
+on Rust 1.100.0 and the same Loom lockfile. Only these two models were run for
+this addition; no broad sweep was repeated. Formatting and Clippy with
+`-D warnings` also passed. The suite now contains 18 ordinary/expected-failure
+tests and 2 ignored diagnostics.
+
+```sh
+cargo +1.100.0 test --manifest-path research/concurrency/models/Cargo.toml --locked split_ -- --test-threads=1 --nocapture
+```
+
+The bridge restrictions above still apply: one strong-CAS reservation attempt
+in the model versus weak-CAS retry while retaining reservations in the hardware
+kernel; no progress guarantee; explicit prepublication guard drop rather than
+actual panic unwinding; fixed scalar identities and no reclamation or persistence.
+The model uses the kernel's 63-bit nonwrapping stamp representation but these
+small runs do not approach exhaustion. Its publication section, like the kernel,
+must remain free of fallible/user work after the first payload store because
+rollback restores only stamps. These local finite checks supplement the separate
+SC global-order proof; they do not supersede the IRIW lesson or establish a
+generic-value algorithm.

@@ -4,7 +4,7 @@
 #[cfg(test)]
 mod tests {
     use loom::sync::Arc;
-    use loom::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+    use loom::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
     use loom::thread;
     use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
     use std::sync::Arc as HostArc;
@@ -184,6 +184,148 @@ mod tests {
                 }
             }
         }
+    }
+
+    struct SplitModel<const N: usize> {
+        stamps: [AtomicU64; N],
+        values: [AtomicU32; N],
+    }
+
+    impl<const N: usize> SplitModel<N> {
+        fn new(values: [u32; N]) -> Self {
+            Self {
+                stamps: std::array::from_fn(|_| AtomicU64::new(0)),
+                values: values.map(AtomicU32::new),
+            }
+        }
+
+        fn reserve<const K: usize>(&self, ids: [usize; K]) -> Option<SplitHeld<'_, N, K>> {
+            assert!(ids.windows(2).all(|w| w[0] < w[1]));
+            let mut held = SplitHeld {
+                owner: self,
+                ids,
+                stamps: [0; K],
+                values: [0; K],
+                count: 0,
+            };
+            for (i, id) in ids.into_iter().enumerate() {
+                let stamp = self.stamps[id].load(Ordering::SeqCst);
+                if stamp & LOCK != 0 || stamp == LOCK - 1 {
+                    return None;
+                }
+                if self.stamps[id]
+                    .compare_exchange(stamp, stamp | LOCK, Ordering::SeqCst, Ordering::SeqCst)
+                    .is_err()
+                {
+                    return None;
+                }
+                held.stamps[i] = stamp;
+                held.count += 1;
+                held.values[i] = self.values[id].load(Ordering::SeqCst);
+            }
+            Some(held)
+        }
+
+        fn scan<const K: usize>(&self, ids: [usize; K]) -> Option<[u32; K]> {
+            let first = ids.map(|id| {
+                thread::yield_now();
+                self.stamps[id].load(Ordering::SeqCst)
+            });
+            if first.iter().any(|stamp| stamp & LOCK != 0) {
+                return None;
+            }
+            let values = ids.map(|id| {
+                thread::yield_now();
+                self.values[id].load(Ordering::SeqCst)
+            });
+            let second = ids.map(|id| {
+                thread::yield_now();
+                self.stamps[id].load(Ordering::SeqCst)
+            });
+            (first == second).then_some(values)
+        }
+    }
+
+    struct SplitHeld<'a, const N: usize, const K: usize> {
+        owner: &'a SplitModel<N>,
+        ids: [usize; K],
+        stamps: [u64; K],
+        values: [u32; K],
+        count: usize,
+    }
+
+    impl<const N: usize, const K: usize> SplitHeld<'_, N, K> {
+        fn publish(mut self, values: [u32; K]) {
+            // All arithmetic, staged changes and exhaustion checks precede data
+            // stores. No modeled fallible operation remains during publication.
+            let generations = self.stamps.map(|stamp| stamp + 1);
+            for (id, value) in self.ids.into_iter().zip(values) {
+                self.owner.values[id].store(value, Ordering::SeqCst);
+            }
+            for (id, generation) in self.ids.into_iter().zip(generations) {
+                self.owner.stamps[id].store(generation, Ordering::SeqCst);
+            }
+            self.count = 0;
+        }
+    }
+
+    impl<const N: usize, const K: usize> Drop for SplitHeld<'_, N, K> {
+        fn drop(&mut self) {
+            for i in 0..self.count {
+                self.owner.stamps[self.ids[i]].store(self.stamps[i], Ordering::SeqCst);
+            }
+        }
+    }
+
+    #[test]
+    fn split_overlapping_seqcst() {
+        check("split_overlapping_seqcst", || {
+            let cells = Arc::new(SplitModel::new([0, 0, 0]));
+            let left = cells.clone();
+            let right = cells.clone();
+            let one = thread::spawn(move || {
+                if let Some(held) = left.reserve([0, 1]) {
+                    let [a, b] = held.values;
+                    held.publish([a + 1, b + 1]);
+                    true
+                } else {
+                    false
+                }
+            });
+            let two = thread::spawn(move || {
+                if let Some(held) = right.reserve([1, 2]) {
+                    let [b, c] = held.values;
+                    held.publish([b + 1, c + 1]);
+                    true
+                } else {
+                    false
+                }
+            });
+            if let Some([a, b, c]) = cells.scan([0, 1, 2]) {
+                assert_eq!(b, a + c, "fractured split-payload transaction");
+            }
+            let a = u32::from(one.join().unwrap());
+            let c = u32::from(two.join().unwrap());
+            assert_eq!(cells.scan([0, 1, 2]), Some([a, a + c, c]));
+        });
+    }
+
+    #[test]
+    fn split_abort_before_payload_seqcst() {
+        check("split_abort_before_payload_seqcst", || {
+            let cells = Arc::new(SplitModel::new([7, 11]));
+            let writer = cells.clone();
+            let task = thread::spawn(move || {
+                let held = writer.reserve([0, 1]).unwrap();
+                let _staged = held.values.map(|value| value + 1);
+                drop(held);
+            });
+            if let Some(values) = cells.scan([0, 1]) {
+                assert_eq!(values, [7, 11]);
+            }
+            task.join().unwrap();
+            assert_eq!(cells.scan([0, 1]), Some([7, 11]));
+        });
     }
 
     fn equal_pair(mode: Mode) {

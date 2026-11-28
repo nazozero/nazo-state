@@ -6,10 +6,20 @@ Fixed baseline: `306d40af3cbf2fa591ddc7735064078ce2000903`.
 Independent branch: `research/concurrency-transactions-20261129`.
 Research toolchain: **Rust 1.100.0**, not the baseline's older minimum version.
 
+**Phase 1 conclusion:** [RESULTS.md](RESULTS.md). Fixed scalar reads can avoid
+shared synchronization writes, but both tested atomic candidates lose to competent
+pair locks on write-heavy workloads. The AR variant is rejected by a weak-memory
+counterexample. No original general algorithm or complete-engine win is claimed.
+The research program remains open; the next gates are generic ownership and
+durable publication. [Draft PR #9](https://github.com/nazozero/nazo-state/pull/9)
+contains the reviewable checkpoints and is not merged.
+
 Evidence: [baseline audit](baseline-audit.md), [theory and prior art](theory.md),
 [pinned reference source](reference-source.md), [kernel proof/review](kernel-review.md),
 [models and counterexamples](models/README.md), [measurement review](measurement-review.md),
 and [kernel reproduction](kernel/README.md).
+Result audits: [first matrix](results-review.md),
+[targeted matrix](results-matrix-2-review.md), and [claim review](claim-review.md).
 
 Start with [STATUS.md](STATUS.md) when resuming. This directory records hypotheses,
 proof assumptions, executable counterexamples, small reproducible experiments,
@@ -47,7 +57,7 @@ Removing any of these constraints must be explicit in an experiment's scope.
    bounded reclamation and progress under indefinitely stalled readers.
 3. **Dependency-scoped durable publication.** Replace a universal durable
    completion frontier only if independent write footprints can retain atomic
-   recovery and read-after-ack ordering. Investigate per-domain logs or dependency
+   recovery and sync-before-publication ordering. Investigate per-domain logs or dependency
    certificates; count all additional persistence barriers, decision records,
    and recovery work. Existing group commit and dependency-ordered logging are
    prior art. A volatile release store is never a durability barrier.

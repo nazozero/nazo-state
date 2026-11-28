@@ -517,3 +517,71 @@ The production path was reread after integration at SHA256
 the proof-relevant implementation is unchanged and the disposition remains the
 same. Integration exposes `SplitCells` from the kernel module.
 
+## Final phase-conclusion audit
+
+Reviewed `RESULTS.md` at SHA256
+`24432e787279b3f25261d4580c133312134622855ba6c4d237aa8c9623ba8877`
+and `STATUS.md` at SHA256
+`030fadb5eabd82e8f66ad03b9f6b7503e9d793da49a24cfa6942fdd7e010d8b3`.
+This is a claim/evidence-scope audit. Recalculation of the complete numerical
+tables is assigned to another independent reviewer. No additional benchmark
+or CPU-intensive process was run.
+
+**Disposition:** the report's substantive conclusions are supported at the
+declared fixed-scalar, single-host scope. The stronger single-lock pair controls
+are appropriate for the operations actually measured, and their limited
+footprint capability is disclosed. They falsify an across-the-board replacement
+claim for the two tested SC candidates; the report does not incorrectly average
+away their writer regressions. Retaining the read-side hypothesis for a harder
+generic-lifetime study is a defensible next step rather than a whole-engine
+performance claim.
+
+The memory-model rejection, finite-generation limits, known-algorithm
+attribution, sampled-latency restrictions, whole-process CPU measurement, and
+absence of storage-memory gains are appropriately bounded. The stopped-reader
+ownership discussion correctly requires waiting or an explicit contract change
+before moving the same arbitrary value out from under a live borrow. Durable
+publication is correctly tied to this baseline's sync-before-visibility
+contract, not just eventual durable acknowledgment. Existing process-kill tests
+are not offered as proof of a new power-loss-safe durability protocol.
+
+Two concrete corrections are required before the final checkpoint:
+
+1. Narrow the title “read coordination can be removed” to **shared read-side
+   writes for fixed scalar cells**. Loads, SC ordering, validation, retries and
+   cache traffic remain; the heading must not suggest all read coordination has
+   vanished. Likewise, tie the final “universal replacement hypothesis” rejection
+   to **these two tested scalar candidates**, rather than to every possible
+   future concurrency algorithm.
+2. Update the recovery status from checkpoint 3's “run the 120-process matrix”
+   next action to the completed two-matrix evidence, final review disposition,
+   and exact next phase. The old next action would cause a resumed session to
+   repeat completed work and contradict the user-facing phase report.
+
+These are claim precision and continuity corrections, not additional
+implementation defects. With them applied, this experiment has an evidence-based
+phase stop: the additional control answered the outstanding writer-comparison
+question, while further repetitions of the same scalar workload would not
+resolve borrowed-value ownership or durable publication. The report explicitly
+keeps those research questions open and does not claim that the overarching
+original-algorithm objective has been achieved. No new benchmark is required
+to address the corrections above.
+
+### Final resolution
+
+Rechecked `RESULTS.md` at SHA256
+`dfc08ec2e6ebdcfacc41170760c20ee6dfcaa41ab45a52aaef4879bdaf579de9`
+and `STATUS.md` at SHA256
+`46a9243e314ef36ef468cace76fdbb4dbfc8ee49a1d5a21f07b2a367da621f20`.
+**Both requested corrections are resolved.** The title now explicitly concerns
+fixed-scalar reads avoiding shared writes; the final rejection is limited to
+the two tested scalar candidates. The recovery status records both completed
+matrices and the phase decision, removes the obsolete benchmark action, and
+gives concrete ownership/reclamation and durable-publication next steps.
+
+The revised status distinguishes the completed evidence-based phase from the
+still-open original-algorithm research program and points resumed sessions to
+the correct checkpoints and outstanding issues. This reviewer has no remaining
+claim-precision or continuity blocker for publishing the phase checkpoint.
+No experiment was rerun and no other file was modified for this resolution.
+
