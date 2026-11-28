@@ -72,3 +72,9 @@ All 60 additional trials passed the same oracle and coverage validation, with un
 All 108 unchanged Nazo/Kevy Embedded/Valkey reference trials completed with zero errors, attempted=successful and every workload invariant passing. Raw minimal aggregates are `results/engine-controls.csv` (SHA-256 `50f62ee2d8f23fbdebdeeac05b496dd2b8b34f9d049dffc0004c80327cc1a16a`) and `results/engine-controls.manifest.json`. The source/binary guards passed; production and benchmark sources still match the fixed baseline. Numerical summarization and independent evidence review are in progress. No candidate is integrated into these engines.
 
 All hardware timing has ended. The next expensive operation is the bounded finite origin/movement synthesis, to begin only after its source and recovery commands are pushed. New theoretical files live under `theory/`, outside the frozen measurement inputs.
+
+## Checkpoint 8: finite-theory source freeze
+
+`theory/` contains a reviewed finite closed-state MILP model, a separate exact witness-verification path, and a K4 endpoint construction with a human-readable case proof. The last-hole obstruction rules out full four-slot capacity at three residues with zero relocation. The proposed K4 construction permits one relocation for that finite six-key universe; it is not an arbitrary-residue algorithm or a literature novelty claim. A local-decoder obstruction identifies why extending it by reusing endpoint partitions cannot work.
+
+Syntax checks passed, but no solver or K4 enumeration has run before this checkpoint. The bounded command list, actual Python/SciPy runtime and failure/recovery policy are in `theory/README.md`. Run the five anchors sequentially, retain their compact evidence, verify the K4 witness, and only then make the one predeclared 30-second four-residue probe. CI now checks the standard-library mathematical verifier and K4 witness without requiring a numerical solver.
