@@ -13,7 +13,7 @@ results. Keep other benchmark workloads off the selected CPUs.
 
 ```sh
 cargo +1.100.0 build --release --locked --bin bench
-./target/release/bench --n 65536 --ops 1048576 --sweeps 64 --reps 9 > bench.csv
+./target/release/bench --n 65536 --ops 1048576 --sweeps 64 --reps 11 --seed 7953778656936710516 > bench.csv
 ```
 
 `--seed` accepts a decimal `u64`. `--scenario NAME` selects one scenario; the
@@ -25,13 +25,37 @@ trace uses fewer calls than the requested upper bound. `--ops >= --n + 1` is
 required so that full-universe scenarios can execute at least one cycle.
 `poisoned_epoch` needs `--ops >= n + ceil(n/64) + 1`; this stronger minimum also
 applies when all scenarios are selected. Smaller budgets are rejected instead
-of silently measuring an empty active trace. The default is nine repetitions;
-with the current nine algorithms, each algorithm occupies every run-order
+of silently measuring an empty active trace. The default is eleven repetitions;
+with the current eleven algorithms, each algorithm occupies every run-order
 position exactly once within each scenario.
+
+The explicit seed in the example matches the matrix runner. The direct binary's
+default seed differs; use the recorded command and source commit to reproduce a
+retained run rather than assuming that defaults have remained identical.
 
 No synthetic dataset or per-operation log needs to be retained. The CSV, exact
 command, seed, source commit, compiler and machine information reproduce the
 trace. Redirect stderr separately if validation/progress messages are wanted.
+
+## Confirmation controls and matrix runner
+
+`active_heap` is an ordinary indexed heap containing only finite timers, with an
+inverse position per universe slot. `occupancy_tree` adds one active bitmap per
+64-slot group to the conservative group tournament and maintains an exact bound
+when the group has zero or one active member. It has no update-coverage history.
+These controls test the representation confound identified in round1; neither
+is presented as a novel algorithm. See `../CONFIRMATION_PLAN.md` for invariants
+and the predeclared confirmation matrix.
+
+The matrix runner defaults to eleven repetitions and accepts `--scenarios` as
+`all` or a comma-separated subset. It runs serially, pins one allowed logical
+CPU, validates each variant and preserves small per-run aggregates. Build first,
+then for the targeted confirmation:
+
+```sh
+python scripts/run_matrix.py --output ../results/round2 --cpu 4 --sizes 1048576 --reps 11 --scenarios sparse_occupancy,dense_renew,hot_renew
+python scripts/analyze.py --input ../results/round2 --output ../results/round2/summary.md
+```
 
 ## Workloads
 
@@ -53,7 +77,8 @@ Clustered/scattered differ only in spatial placement. Renewals and shortenings
 are classified by comparing finite stored deadlines, even when a deadline is
 already logically due before cleanup. Activations are `NEVER -> finite`;
 cancellations are `finite -> NEVER`. Inactive slots remain part of the fixed
-capacity; this is not an allocation/deallocation workload.
+record capacity; this is not a record-slot allocation/deallocation workload.
+An active-only index may still grow its metadata during activation.
 There are eleven scenarios. The three coverage stress cases above distinguish
 low occupancy, historical-minimum contamination and incomplete coverage from
 the favorable dense-renewal case. The final partial group uses only valid slots.
@@ -115,9 +140,12 @@ to have been freed by deadline collection.
 ## Memory and logical work
 
 `record_bytes` is the allocated vector payload for actual deadlines.
-`metadata_bytes` is the algorithm's additional index metadata as defined by
-`Index::metadata_bytes`; neither includes allocator headers, stack objects,
-the trace/reference fixture, RSS, keys, values or a complete engine footprint.
+`initial_metadata_bytes` records additional index metadata after construction.
+`metadata_bytes` is measured after final drainage. The current implementations
+never shrink capacity, so it reports retained peak metadata payload, including
+growth during activation. These values use `Index::metadata_bytes` and exclude
+transient overlap during reallocation, allocator headers, stack objects, the
+trace/reference fixture, RSS, keys, values or a complete engine footprint.
 `output_bytes` reports the common preallocated collection-output buffer.
 
 `record_reads`, `record_writes`, `summary_reads`, `summary_writes`, `repairs`,

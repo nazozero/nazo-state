@@ -238,6 +238,80 @@ fn empty_group_reuse_and_partial_group_padding_preserve_deadlines() {
     }
 }
 
+#[test]
+fn cancellation_never_hides_remaining_due_slots() {
+    let initial = [0, 10, 1, 20, 11, 4, 2, 21, 22, 12, 13, 5, 6, 7, 3];
+    // This deadline arrangement exercises upward repair when a compact index
+    // moves a final entry into a cancelled slot. Without correct repair, slot
+    // 14 can become hidden behind a later deadline at Collect(3).
+    check_trace(
+        &initial,
+        &[
+            Op::Set(7, NEVER),
+            Op::Collect(3),
+            Op::Set(14, 50),
+            Op::Set(7, 2),
+            Op::Collect(3),
+            Op::Set(1, 0),
+            Op::Collect(3),
+            Op::Collect(NEVER - 1),
+        ],
+    );
+    // Cancelling a different slot instead requires downward repair. Reusing
+    // both a cancelled identity and an identity moved by compaction also
+    // detects stale inverse positions without inspecting representation.
+    check_trace(
+        &initial,
+        &[
+            Op::Set(2, NEVER),
+            Op::Collect(2),
+            Op::Set(14, NEVER),
+            Op::Set(2, 3),
+            Op::Collect(3),
+            Op::Collect(NEVER - 1),
+        ],
+    );
+}
+
+#[test]
+fn empty_to_full_activation_cancellation_and_drain_retain_metadata_capacity() {
+    const SIZE: usize = 129;
+    for kind in Kind::ALL {
+        let mut index = Index::<true>::new(kind, &[NEVER; SIZE]);
+        let initial_metadata = index.metadata_bytes();
+        for slot in (0..SIZE).rev() {
+            index.set(slot, (slot % 11) as u64);
+        }
+        let full_metadata = index.metadata_bytes();
+        assert!(full_metadata >= initial_metadata, "kind {kind:?}");
+        if kind == Kind::ActiveHeap {
+            assert!(full_metadata > initial_metadata);
+        }
+        for slot in (1..SIZE).step_by(2) {
+            index.set(slot, NEVER);
+        }
+        let mut output = Vec::new();
+        index.collect(NEVER - 1, &mut output);
+        output.sort_unstable();
+        assert_eq!(output, (0..SIZE).step_by(2).collect::<Vec<_>>());
+        assert_eq!(index.metadata_bytes(), full_metadata, "kind {kind:?}");
+        for slot in 0..SIZE {
+            assert_eq!(index.deadline(slot), NEVER, "kind {kind:?}, slot {slot}");
+            index.set(slot, NEVER - 1);
+        }
+        output.clear();
+        index.collect(NEVER - 2, &mut output);
+        assert!(output.is_empty(), "kind {kind:?}");
+        index.collect(NEVER - 1, &mut output);
+        output.sort_unstable();
+        assert_eq!(output, (0..SIZE).collect::<Vec<_>>());
+        assert_eq!(index.metadata_bytes(), full_metadata, "kind {kind:?}");
+        output.clear();
+        index.collect(NEVER - 1, &mut output);
+        assert!(output.is_empty(), "kind {kind:?}");
+    }
+}
+
 fn enumerate_tiny(initial: &[u64], prefix: &mut Vec<Op>, remaining: usize, last_collection: u64) {
     if remaining == 0 {
         check_trace(initial, prefix);

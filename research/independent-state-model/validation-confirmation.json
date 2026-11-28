@@ -1,0 +1,19 @@
+{
+  "toolchain": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "commands": [
+    "cargo +1.100.0 fmt --check",
+    "cargo +1.100.0 test --release --offline --locked",
+    "cargo +1.100.0 clippy --offline --locked --all-targets -- -D warnings",
+    "python -m py_compile scripts/run_matrix.py",
+    "git diff --check"
+  ],
+  "model_tests_passed": 12,
+  "variants": 11,
+  "failures": 0,
+  "added_counterexample_tests": [
+    "cancellation_never_hides_remaining_due_slots",
+    "empty_to_full_activation_cancellation_and_drain_retain_metadata_capacity"
+  ],
+  "independent_reviews": "CONFIRMATION_REVIEW.md",
+  "scope": "Sequential fixed-slot deadline component; no complete engine or concurrency/durability claim."
+}

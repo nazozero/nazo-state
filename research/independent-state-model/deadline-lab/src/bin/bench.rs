@@ -56,7 +56,7 @@ impl Config {
     fn parse() -> Result<Option<Self>, String> {
         let mut c = Self {
             n: 65_536,
-            reps: 9,
+            reps: 11,
             ops: 1_048_576,
             sweeps: 64,
             seed: 0x6e61_7a6f_7374_6174,
@@ -66,7 +66,7 @@ impl Config {
         while let Some(arg) = args.next() {
             if arg == "--help" || arg == "-h" {
                 println!(
-                    "deadline-lab bench [--n 65536] [--reps 9] [--ops 1048576]\n\
+                    "deadline-lab bench [--n 65536] [--reps 11] [--ops 1048576]\n\
                      [--sweeps 64] [--seed {}] [--scenario NAME|all]\n\n\
                      Scenarios: {}\n\
                      --ops bounds explicit set+collect calls, not internal work.\n\
@@ -539,6 +539,7 @@ struct Measurement {
     set_ns: u128,
     cleanup_ns: u128,
     max_cleanup_ns: u128,
+    initial_metadata_bytes: usize,
     metadata_bytes: usize,
     record_bytes: usize,
     output_bytes: usize,
@@ -559,6 +560,7 @@ fn measure(kind: Kind, t: &Trace, expected: &Expected) -> Measurement {
         set_ns: 0,
         cleanup_ns: 0,
         max_cleanup_ns: 0,
+        initial_metadata_bytes: index.metadata_bytes(),
         metadata_bytes: index.metadata_bytes(),
         record_bytes: index.record_bytes(),
         output_bytes: output.capacity() * size_of::<usize>(),
@@ -602,6 +604,10 @@ fn measure(kind: Kind, t: &Trace, expected: &Expected) -> Measurement {
     black_box(&mut index);
     black_box(m.drain_digest);
     m.drain_ns = drain_start.elapsed().as_nanos();
+    // Current layouts never shrink capacity. After final drainage this is the
+    // retained peak metadata payload, including growth during activation.
+    // It excludes allocator headers and transient realloc overlap.
+    m.metadata_bytes = index.metadata_bytes();
     assert_eq!(
         m.digest,
         expected.output_digest,
@@ -626,7 +632,7 @@ fn measure(kind: Kind, t: &Trace, expected: &Expected) -> Measurement {
 
 fn run(c: &Config) {
     println!(
-        "scenario,kind,n,seed,rep,order,op_budget,sweep_cap,sets,renewals,shortenings,unchanged,activations,cancellations,collections,removed,trace_digest,output_digest,elapsed_ns,setup_ns,set_ns,cleanup_ns,max_cleanup_ns,metadata_bytes,record_bytes,output_bytes,record_reads,record_writes,summary_reads,summary_writes,repairs,certifications,expired,rebuilds,drain_ns,drain_removed,drain_digest,lifecycle_ns,drain_record_reads,drain_record_writes,drain_summary_reads,drain_summary_writes,drain_repairs,drain_certifications,drain_expired,drain_rebuilds"
+        "scenario,kind,n,seed,rep,order,op_budget,sweep_cap,sets,renewals,shortenings,unchanged,activations,cancellations,collections,removed,trace_digest,output_digest,elapsed_ns,setup_ns,set_ns,cleanup_ns,max_cleanup_ns,metadata_bytes,record_bytes,output_bytes,record_reads,record_writes,summary_reads,summary_writes,repairs,certifications,expired,rebuilds,drain_ns,drain_removed,drain_digest,lifecycle_ns,drain_record_reads,drain_record_writes,drain_summary_reads,drain_summary_writes,drain_repairs,drain_certifications,drain_expired,drain_rebuilds,initial_metadata_bytes"
     );
     for (scenario_no, scenario) in SCENARIOS.into_iter().enumerate() {
         if c.scenario.as_deref().is_some_and(|s| s != scenario) {
@@ -658,7 +664,7 @@ fn run(c: &Config) {
                 let d = work[at].drain;
                 let x = &expected.counts;
                 println!(
-                    "{scenario},{},{},{},{rep},{order},{},{},{},{},{},{},{},{},{},{},{:016x},{:016x},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{:016x},{},{},{},{},{},{},{},{},{}",
+                    "{scenario},{},{},{},{rep},{order},{},{},{},{},{},{},{},{},{},{},{:016x},{:016x},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{:016x},{},{},{},{},{},{},{},{},{},{}",
                     kind.name(),
                     c.n,
                     c.seed,
@@ -702,6 +708,7 @@ fn run(c: &Config) {
                     d.certifications,
                     d.expired,
                     d.rebuilds,
+                    m.initial_metadata_bytes,
                 );
             }
         }

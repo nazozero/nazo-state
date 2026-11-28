@@ -6,7 +6,9 @@
 - Toolchain: Rust **1.100.0** (actual available rustc: `0ef1bc386`, LLVM 23.1.5).
 - Status: first matrix complete (2,673 rows), no general breakthrough. Coverage
   loses 32/33 measured size/scenario cells to a stronger control. One apparent
-  sparse-occupancy win awaits active-only-heap and occupancy-only-tree ablations.
+  sparse-occupancy win awaits the predeclared confirmation with two stronger
+  controls. All eleven variants pass twelve reference-model tests; independent
+  cross-review is complete. Timing has not begun for this next checkpoint.
   Substantial originality remains unestablished; main is unchanged.
 - Research is **open**. A checkpoint or completed prototype does not conclude it.
 
@@ -38,12 +40,16 @@ infrastructure, not candidate evidence.
 2. Read `ROUND1.md` and inspect `results/round1/`; executed source is
    `a3263478b8bbd093a6e593ce64d702f080c7c446`. Do not rerun the full matrix without
    a concrete unresolved risk.
-3. Finish finite-only heap and occupancy-only group-tree controls, validate,
-   checkpoint, then target the low-occupancy exception plus dense/hot renewal on
-   a second allowed CPU. Account retained capacity growth of the heap.
+3. Execute `CONFIRMATION_PLAN.md`: the finite-only heap and occupancy-only tree
+   are implemented and reviewed; all twelve tests and lint checks pass. After
+   this checkpoint is pushed, build and run the three fixed scenarios at
+   1,048,576 slots, eleven repetitions, CPU 4. Retained capacity is accounted.
 4. Resolve H1-H4 and C1-C4 using total maintenance costs and strong controls. If no distinct
    new contribution survives, record failure and derive the next independent
    problem rather than integrating a merely renamed known mechanism.
+5. Follow-up question #13 (<https://github.com/nazozero/nazo-state/issues/13>) is
+   specified in `NEXT_QUESTION.md`; establish its optimistic cost budget before
+   committing to another implementation.
 
 ## Local initialization environment
 

@@ -8,6 +8,9 @@
 //! compared; see ../PRIOR_ART.md and ../COVERAGE_MODEL.md.
 #![forbid(unsafe_code)]
 
+mod active_heap;
+use active_heap::ActiveHeap;
+
 pub const NEVER: u64 = u64::MAX;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -21,10 +24,12 @@ pub enum Kind {
     AdaptiveHeap,
     CoverageTree,
     BlockTree,
+    ActiveHeap,
+    OccupancyTree,
 }
 
 impl Kind {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 11] = [
         Self::Scan,
         Self::BlockScan,
         Self::EagerTree,
@@ -34,6 +39,8 @@ impl Kind {
         Self::AdaptiveHeap,
         Self::CoverageTree,
         Self::BlockTree,
+        Self::ActiveHeap,
+        Self::OccupancyTree,
     ];
 
     pub fn name(self) -> &'static str {
@@ -47,6 +54,8 @@ impl Kind {
             Self::AdaptiveHeap => "adaptive_heap",
             Self::CoverageTree => "coverage_tree",
             Self::BlockTree => "block_tree",
+            Self::ActiveHeap => "active_heap",
+            Self::OccupancyTree => "occupancy_tree",
         }
     }
 }
@@ -101,6 +110,12 @@ enum Layout {
     BlockTree {
         bounds: Vec<u64>,
         leaves: usize,
+    },
+    ActiveHeap(ActiveHeap),
+    Occupied {
+        bounds: Vec<u64>,
+        leaves: usize,
+        masks: Vec<u64>,
     },
 }
 
@@ -185,6 +200,31 @@ impl<const COUNT: bool> Index<COUNT> {
                     bounds[node] = bounds[node * 2].min(bounds[node * 2 + 1]);
                 }
                 Layout::BlockTree { bounds, leaves }
+            }
+            Kind::ActiveHeap => Layout::ActiveHeap(ActiveHeap::new(deadlines)),
+            Kind::OccupancyTree => {
+                let masks: Vec<_> = deadlines
+                    .chunks(64)
+                    .map(|chunk| {
+                        chunk
+                            .iter()
+                            .enumerate()
+                            .fold(0, |mask, (i, &d)| mask | (u64::from(d != NEVER) << i))
+                    })
+                    .collect();
+                let leaves = masks.len().max(1).next_power_of_two();
+                let mut bounds = vec![NEVER; leaves * 2];
+                for (group, chunk) in deadlines.chunks(64).enumerate() {
+                    bounds[leaves + group] = chunk.iter().copied().min().unwrap_or(NEVER);
+                }
+                for node in (1..leaves).rev() {
+                    bounds[node] = bounds[node * 2].min(bounds[node * 2 + 1]);
+                }
+                Layout::Occupied {
+                    bounds,
+                    leaves,
+                    masks,
+                }
             }
         };
         Self {
@@ -349,6 +389,45 @@ impl<const COUNT: bool> Index<COUNT> {
                     at /= 2;
                 }
             }
+            Layout::ActiveHeap(heap) => heap.set::<COUNT>(slot, deadline, &mut self.work),
+            Layout::Occupied {
+                bounds,
+                leaves,
+                masks,
+            } => {
+                let block = slot / 64;
+                let bit = 1 << (slot % 64);
+                let mask = &mut masks[block];
+                if deadline == NEVER {
+                    *mask &= !bit;
+                } else {
+                    *mask |= bit;
+                }
+                if COUNT {
+                    self.work.summary_reads += 1;
+                    self.work.summary_writes += 1;
+                }
+                let bound = if *mask == 0 {
+                    NEVER
+                } else if mask.is_power_of_two() {
+                    // A single live member makes the exact group minimum known
+                    // without any historical update-coverage bookkeeping.
+                    if *mask == bit {
+                        deadline
+                    } else {
+                        if COUNT {
+                            self.work.record_reads += 1;
+                        }
+                        self.actual[block * 64 + mask.trailing_zeros() as usize]
+                    }
+                } else {
+                    if COUNT {
+                        self.work.summary_reads += 1;
+                    }
+                    bounds[*leaves + block].min(deadline)
+                };
+                replace_tree_bound::<COUNT>(bounds, *leaves + block, bound, &mut self.work);
+            }
         }
     }
 
@@ -484,6 +563,25 @@ impl<const COUNT: bool> Index<COUNT> {
                     &mut self.work,
                 );
             }
+            Layout::ActiveHeap(heap) => {
+                heap.collect::<COUNT>(&mut self.actual, now, output, &mut self.work)
+            }
+            Layout::Occupied {
+                bounds,
+                leaves,
+                masks,
+            } => {
+                collect_occupied::<COUNT>(
+                    bounds,
+                    *leaves,
+                    masks,
+                    &mut self.actual,
+                    1,
+                    now,
+                    output,
+                    &mut self.work,
+                );
+            }
         }
     }
 
@@ -513,11 +611,80 @@ impl<const COUNT: bool> Index<COUNT> {
             Layout::Covered { bounds, groups, .. } => {
                 bounds.capacity() * size_of::<u64>() + groups.capacity() * size_of::<Coverage>()
             }
+            Layout::ActiveHeap(heap) => heap.metadata_bytes(),
+            Layout::Occupied { bounds, masks, .. } => {
+                (bounds.capacity() + masks.capacity()) * size_of::<u64>()
+            }
         }
     }
 
     pub fn record_bytes(&self) -> usize {
         self.actual.capacity() * size_of::<u64>()
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn collect_occupied<const COUNT: bool>(
+    bounds: &mut [u64],
+    leaves: usize,
+    masks: &mut [u64],
+    actual: &mut [u64],
+    node: usize,
+    now: u64,
+    output: &mut Vec<usize>,
+    work: &mut Work,
+) {
+    if COUNT {
+        work.summary_reads += 1;
+    }
+    if bounds[node] > now {
+        return;
+    }
+    if node >= leaves {
+        let block = node - leaves;
+        let start = block * 64;
+        let end = (start + 64).min(actual.len());
+        let mut mask = 0;
+        let mut minimum = NEVER;
+        for (offset, deadline) in actual[start..end].iter_mut().enumerate() {
+            if COUNT {
+                work.record_reads += 1;
+            }
+            if *deadline <= now {
+                *deadline = NEVER;
+                output.push(start + offset);
+                if COUNT {
+                    work.record_writes += 1;
+                    work.expired += 1;
+                }
+            }
+            minimum = minimum.min(*deadline);
+            mask |= u64::from(*deadline != NEVER) << offset;
+        }
+        bounds[node] = minimum;
+        masks[block] = mask;
+        if COUNT {
+            work.summary_writes += 1;
+        }
+    } else {
+        collect_occupied::<COUNT>(bounds, leaves, masks, actual, node * 2, now, output, work);
+        collect_occupied::<COUNT>(
+            bounds,
+            leaves,
+            masks,
+            actual,
+            node * 2 + 1,
+            now,
+            output,
+            work,
+        );
+        bounds[node] = bounds[node * 2].min(bounds[node * 2 + 1]);
+        if COUNT {
+            work.summary_reads += 2;
+        }
+    }
+    if COUNT {
+        work.summary_writes += 1;
     }
 }
 

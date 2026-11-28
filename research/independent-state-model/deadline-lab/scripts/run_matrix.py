@@ -15,6 +15,10 @@ ROOT = Path(__file__).resolve().parents[1]
 TIMING = ["scenario", "kind", "n", "rep", "order", "elapsed_ns", "setup_ns", "set_ns",
           "cleanup_ns", "max_cleanup_ns", "drain_ns", "lifecycle_ns"]
 IDENTITY = ["scenario", "kind", "n"]
+SCENARIOS = ("sparse", "dense_renew", "hot_renew", "mass_expiry", "mixed",
+             "stale_clustered", "stale_scattered", "long_pause",
+             "sparse_occupancy", "poisoned_epoch", "cold_anchor")
+KINDS = 11
 
 
 def read_optional(path):
@@ -29,10 +33,16 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--cpu", type=int, default=None)
     parser.add_argument("--sizes", default="1024,65536,1048576")
-    parser.add_argument("--reps", type=int, default=9)
+    parser.add_argument("--reps", type=int, default=11)
+    parser.add_argument("--scenarios", default="all",
+                        help="all or comma-separated scenario names")
     parser.add_argument("--sweeps", type=int, default=64)
     parser.add_argument("--seed", type=int, default=7953778656936710516)
     args = parser.parse_args()
+    scenarios = args.scenarios.split(",")
+    if scenarios != ["all"] and (len(set(scenarios)) != len(scenarios)
+                                  or any(s not in SCENARIOS for s in scenarios)):
+        raise SystemExit(f"Unknown or repeated scenario; choose from {SCENARIOS}")
     allowed = sorted(os.sched_getaffinity(0))
     cpu = args.cpu if args.cpu is not None else allowed[min(2, len(allowed) - 1)]
     if cpu not in allowed:
@@ -63,20 +73,22 @@ def main():
     (args.output / "environment.json").write_text(json.dumps(env, indent=2) + "\n")
     os.sched_setaffinity(0, {cpu})
     timing_rows, static_rows = [], []
-    for n in map(int, args.sizes.split(",")):
+    for n, scenario in ((n, s) for n in map(int, args.sizes.split(",")) for s in scenarios):
         ops = max(1_048_576, n * 4)
         command = [str(binary), "--n", str(n), "--reps", str(args.reps), "--ops", str(ops),
-                   "--sweeps", str(args.sweeps), "--seed", str(args.seed)]
+                   "--sweeps", str(args.sweeps), "--seed", str(args.seed),
+                   "--scenario", scenario]
         env["commands"].append(command)
-        print(f"Running n={n}, ops={ops}, reps={args.reps}, cpu={cpu}", flush=True)
+        print(f"Running n={n}, scenario={scenario}, ops={ops}, reps={args.reps}, cpu={cpu}", flush=True)
         before = resource.getrusage(resource.RUSAGE_CHILDREN)
         start = time.monotonic()
         completed = subprocess.run(command, cwd=ROOT, text=True, stdout=subprocess.PIPE,
                                    stderr=subprocess.PIPE, check=False)
         after = resource.getrusage(resource.RUSAGE_CHILDREN)
-        (args.output / f"validation-{n}.txt").write_text(completed.stderr)
+        label = str(n) if scenario == "all" else f"{n}-{scenario}"
+        (args.output / f"validation-{label}.txt").write_text(completed.stderr)
         if completed.returncode:
-            (args.output / f"failed-{n}.csv").write_text(completed.stdout)
+            (args.output / f"failed-{label}.csv").write_text(completed.stdout)
             raise SystemExit(f"benchmark n={n} failed ({completed.returncode}): {completed.stderr[-2000:]}")
         rows = list(csv.DictReader(completed.stdout.splitlines()))
         static = {}
@@ -88,10 +100,10 @@ def main():
                 raise AssertionError(f"non-deterministic work/trace evidence for {key}")
             static[key] = data
         static_rows.extend(static.values())
-        expected_rows = 11 * 9 * args.reps
+        expected_rows = (len(SCENARIOS) if scenario == "all" else 1) * KINDS * args.reps
         if len(rows) != expected_rows:
             raise AssertionError(f"expected {expected_rows} rows, received {len(rows)}")
-        env["runs"].append({"n": n, "seconds": time.monotonic() - start,
+        env["runs"].append({"n": n, "scenario": scenario, "seconds": time.monotonic() - start,
                             "child_user_seconds": after.ru_utime - before.ru_utime,
                             "child_system_seconds": after.ru_stime - before.ru_stime,
                             "cumulative_child_peak_rss_kib": after.ru_maxrss,
@@ -102,7 +114,7 @@ def main():
                 writer.writeheader()
                 writer.writerows(records)
         (args.output / "environment.json").write_text(json.dumps(env, indent=2) + "\n")
-        print(f"Completed n={n}: {len(rows)} timed aggregates; exact-set checks passed", flush=True)
+        print(f"Completed n={n}, {scenario}: {len(rows)} timed aggregates; exact-set checks passed", flush=True)
 
 
 if __name__ == "__main__":

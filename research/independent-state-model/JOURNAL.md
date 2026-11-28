@@ -96,3 +96,25 @@ review conclusions, and push results before any next expensive experiment.
 
 Next: save source/validation for the two stronger controls, then a targeted
 confirmation on a second allowed CPU. Research remains open.
+
+## Checkpoint 4 — stronger controls validated before confirmation
+
+- Added finite-only ActiveHeap and OccupancyTree, with explicit invariants and
+  predeclared confirmation in `CONFIRMATION_PLAN.md`.
+- Independent cross-review found no correctness defects. Two targeted tests add
+  cancellation repair/identity reuse and empty-to-full capacity/drain coverage.
+- All 12 reference-model tests pass for all 11 variants with Rust 1.100.0; fmt,
+  Clippy with warnings denied, Python compile and whitespace checks pass.
+- Default repetitions are eleven, preserving all order positions. The runner can
+  select a fixed scenario subset. Initial and retained peak metadata are both
+  reported, including finite-heap growth; transient allocation overlap is not.
+- Round1 numeric audit and control review are in `CONFIRMATION_REVIEW.md`.
+- Created linked issue #13 for the independent fixed-metadata horizon-advance
+  question. `NEXT_QUESTION.md` records classical coverage-age calculations,
+  known threshold-count alternatives, a cost budget and falsifiable next steps.
+- No confirmation timings have been run at this checkpoint. Do not interpret the
+  new controls' existence as a measured result.
+
+Next: push/verify this checkpoint, build its release binary, execute exactly the
+three-scenario confirmation matrix, preserve every repetition, then independently
+review whether any coverage-specific performance advantage remains.
