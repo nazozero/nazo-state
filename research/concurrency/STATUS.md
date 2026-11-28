@@ -9,23 +9,38 @@
 - Main must not be merged without independent review.
 - First-round external parallel candidate outputs have not been read.
 
-## Checkpoint 0: initialized
+## Checkpoint 1: independent findings and executable kernel
 
-Repository and branch exist. Initial hypotheses and acceptance gates are frozen
-in README. Rust 1.100.0 is installed and its exact version verified. The baseline
-uses `parking_lot` shard read/write locks and caller-driven synchronous group
-commit. Source audit and independent prior-art study are in progress.
+Checkpoint 0 is published as `f44b7effd762804c10d841fc4be78a4e438c83f1`.
+The baseline all-feature suite passed on Rust 1.100.0: 43 runtime tests plus
+two documentation tests; three ignored tests are subprocess entry points invoked
+by the crash-test parents.
+
+Independent [source audit](baseline-audit.md) and [theory study](theory.md) are
+complete. The source audit found no established baseline defect. The central
+generic-API constraints are once-only mutation callbacks and owned old-value
+return while read callbacks borrow arbitrary native values. These constraints
+rule out transparent callback retries and immediate ownership transfer while
+old borrowers remain alive.
+
+The restricted [kernel](kernel/src/lib.rs) has sequentially consistent and
+Acquire/Release variants plus an equal-cell-layout `RwLock` control. Four native
+tests pass: contended pair invariants for both orderings, rollback/duplicate/
+generation exhaustion, and callback cardinality/input order. No performance run
+has yet been accepted. The Acquire/Release variant remains a research candidate,
+not a generally proven replacement. Independent review and finite models are
+in progress.
 
 No performance conclusion, originality claim, or production-code change exists.
 
 ## Next concrete actions
 
-1. Run the baseline correctness suite with Rust 1.100.0.
-2. Finish source cost inventory and prior-art matrix.
-3. Implement the restricted packed-cell kernel and a matching lock baseline.
-4. Check positive and intentionally broken models; preserve smallest traces.
-5. Run short, repeated experiments on recorded hardware after correctness gates.
-6. Independently review evidence, limitations and proposed next research stage.
+1. Complete the kernel proof/review and weak-memory model bridge.
+2. Finish pinned Papaya/scc/reclamation-source comparison.
+3. Publish all model outcomes, including failed falsification attempts.
+4. Run the predeclared short, repeated experiment matrix after correctness gates.
+5. Independently review measurements and create linked issues for unresolved
+   ownership/reclamation and dependency-scoped durability problems.
 
 ## Local execution context
 

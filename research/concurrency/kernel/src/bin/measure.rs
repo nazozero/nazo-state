@@ -1,0 +1,320 @@
+//! Closed-loop mechanism experiment with equal fixed-cell operations.
+//! Run each configuration in a fresh process; report sampled latency honestly.
+use nazo_concurrency_kernel::{AtomicCells, LockedCells};
+use nazo_state::{Change, Store};
+use std::hint::black_box;
+use std::sync::Barrier;
+use std::time::{Duration, Instant};
+
+const PAIRS: usize = 2048;
+
+trait Backend: Sync {
+    fn read(&self, key: usize) -> u32;
+    fn pair(&self, pair: usize) -> [u32; 2];
+    fn increment(&self, pair: usize);
+    fn total(&self) -> u64 {
+        (0..PAIRS * 2).map(|key| u64::from(self.read(key))).sum()
+    }
+}
+
+impl<const SC: bool> Backend for AtomicCells<SC> {
+    fn read(&self, key: usize) -> u32 {
+        self.read(key)
+    }
+    fn pair(&self, pair: usize) -> [u32; 2] {
+        self.snapshot([pair * 2, pair * 2 + 1])
+    }
+    fn increment(&self, pair: usize) {
+        self.transaction([pair * 2, pair * 2 + 1], |[a, b]| {
+            assert_eq!(a, b);
+            ([a.checked_add(1).unwrap(), b.checked_add(1).unwrap()], ())
+        })
+        .unwrap();
+    }
+}
+
+impl Backend for LockedCells {
+    fn read(&self, key: usize) -> u32 {
+        self.read(key)
+    }
+    fn pair(&self, pair: usize) -> [u32; 2] {
+        self.snapshot([pair * 2, pair * 2 + 1])
+    }
+    fn increment(&self, pair: usize) {
+        self.transaction([pair * 2, pair * 2 + 1], |[a, b]| {
+            assert_eq!(a, b);
+            ([a.checked_add(1).unwrap(), b.checked_add(1).unwrap()], ())
+        })
+        .unwrap();
+    }
+}
+
+impl Backend for Store<usize, u32> {
+    fn read(&self, key: usize) -> u32 {
+        self.read(&key, |value| *value.unwrap())
+    }
+    fn pair(&self, pair: usize) -> [u32; 2] {
+        self.transaction([pair * 2, pair * 2 + 1], |entries| {
+            (
+                [Change::Keep, Change::Keep],
+                entries.map(|e| *e.unwrap().value),
+            )
+        })
+        .unwrap()
+    }
+    fn increment(&self, pair: usize) {
+        self.transaction([pair * 2, pair * 2 + 1], |entries| {
+            let [a, b] = entries.map(|e| *e.unwrap().value);
+            assert_eq!(a, b);
+            (
+                [a.checked_add(1).unwrap(), b.checked_add(1).unwrap()].map(Change::set),
+                (),
+            )
+        })
+        .unwrap();
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Footprint {
+    Hot,
+    Uniform,
+    Disjoint,
+}
+
+#[derive(Clone, Copy)]
+struct Scenario {
+    footprint: Footprint,
+    write_percent: u64,
+    point: bool,
+}
+
+fn scenario(name: &str) -> Scenario {
+    match name {
+        "point-hot-read" => Scenario {
+            footprint: Footprint::Hot,
+            write_percent: 0,
+            point: true,
+        },
+        "pair-hot-read" => Scenario {
+            footprint: Footprint::Hot,
+            write_percent: 0,
+            point: false,
+        },
+        "pair-uniform-read" => Scenario {
+            footprint: Footprint::Uniform,
+            write_percent: 0,
+            point: false,
+        },
+        "pair-hot-95r" => Scenario {
+            footprint: Footprint::Hot,
+            write_percent: 5,
+            point: false,
+        },
+        "pair-hot-50r" => Scenario {
+            footprint: Footprint::Hot,
+            write_percent: 50,
+            point: false,
+        },
+        "pair-hot-write" => Scenario {
+            footprint: Footprint::Hot,
+            write_percent: 100,
+            point: false,
+        },
+        "pair-disjoint-95r" => Scenario {
+            footprint: Footprint::Disjoint,
+            write_percent: 5,
+            point: false,
+        },
+        "pair-disjoint-write" => Scenario {
+            footprint: Footprint::Disjoint,
+            write_percent: 100,
+            point: false,
+        },
+        _ => panic!("unknown scenario: {name}"),
+    }
+}
+
+struct Counts {
+    operations: u64,
+    writes: u64,
+    nanos: Vec<u64>,
+    elapsed: Duration,
+}
+
+fn workload<B: Backend>(
+    backend: &B,
+    scenario: Scenario,
+    worker: usize,
+    duration: Duration,
+    sample: bool,
+    seed: &mut u64,
+) -> Counts {
+    let mut result = Counts {
+        operations: 0,
+        writes: 0,
+        nanos: Vec::new(),
+        elapsed: Duration::ZERO,
+    };
+    let start = Instant::now();
+    loop {
+        for _ in 0..256 {
+            *seed ^= *seed << 13;
+            *seed ^= *seed >> 7;
+            *seed ^= *seed << 17;
+            let pair = match scenario.footprint {
+                Footprint::Hot => 0,
+                Footprint::Uniform => (*seed as usize >> 16) % PAIRS,
+                Footprint::Disjoint => worker,
+            };
+            let write = *seed % 100 < scenario.write_percent;
+            // Stagger sampling by worker so measurement writes do not synchronize.
+            let sampled = sample && (result.operations + worker as u64 * 73) & 1023 == 0;
+            let before = sampled.then(Instant::now);
+            if write {
+                backend.increment(pair);
+                result.writes += 1;
+            } else if scenario.point {
+                black_box(backend.read(pair * 2));
+            } else {
+                let values = backend.pair(pair);
+                assert_eq!(values[0], values[1], "fractured transaction snapshot");
+                black_box(values);
+            }
+            if let Some(before) = before {
+                result.nanos.push(before.elapsed().as_nanos() as u64);
+            }
+            result.operations += 1;
+        }
+        if start.elapsed() >= duration {
+            result.elapsed = start.elapsed();
+            return result;
+        }
+    }
+}
+
+fn run<B: Backend>(
+    backend: B,
+    backend_name: &str,
+    name: &str,
+    threads: usize,
+    millis: u64,
+    seed: u64,
+) {
+    assert!((1..=PAIRS).contains(&threads));
+    let scenario = scenario(name);
+    let start = Barrier::new(threads);
+    let (mut rows, warm_writes) = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..threads)
+            .map(|worker| {
+                let backend = &backend;
+                let start = &start;
+                scope.spawn(move || {
+                    let mut seed = seed.wrapping_add(worker as u64 * 1_000_003).max(1);
+                    let warm = workload(
+                        backend,
+                        scenario,
+                        worker,
+                        Duration::from_millis(200),
+                        false,
+                        &mut seed,
+                    );
+                    start.wait();
+                    let measured = workload(
+                        backend,
+                        scenario,
+                        worker,
+                        Duration::from_millis(millis),
+                        true,
+                        &mut seed,
+                    );
+                    (measured, warm.writes)
+                })
+            })
+            .collect();
+        let mut rows = Vec::with_capacity(threads);
+        let mut warm_writes = 0;
+        for handle in handles {
+            let (row, warm) = handle.join().unwrap();
+            rows.push(row);
+            warm_writes += warm;
+        }
+        (rows, warm_writes)
+    });
+    let operations: u64 = rows.iter().map(|row| row.operations).sum();
+    let writes: u64 = rows.iter().map(|row| row.writes).sum();
+    let elapsed = rows
+        .iter()
+        .map(|row| row.elapsed)
+        .max()
+        .unwrap()
+        .as_secs_f64();
+    assert_eq!(backend.total(), 2 * (warm_writes + writes), "lost update");
+    let mut nanos: Vec<_> = rows
+        .iter_mut()
+        .flat_map(|row| std::mem::take(&mut row.nanos))
+        .collect();
+    nanos.sort_unstable();
+    let percentile = |q: f64| nanos[((nanos.len() as f64 * q).ceil() as usize).saturating_sub(1)];
+    let min = rows.iter().map(|row| row.operations).min().unwrap();
+    let max = rows.iter().map(|row| row.operations).max().unwrap();
+    println!(
+        "backend,scenario,threads,seed,seconds,operations,writes,ops_per_second,sample_count,p50_ns,p95_ns,p99_ns,p999_ns,max_ns,min_worker_ops,max_worker_ops"
+    );
+    println!(
+        "{backend_name},{name},{threads},{seed},{elapsed:.9},{operations},{writes},{:.3},{},{},{},{},{},{},{min},{max}",
+        operations as f64 / elapsed,
+        nanos.len(),
+        percentile(0.5),
+        percentile(0.95),
+        percentile(0.99),
+        percentile(0.999),
+        nanos.last().unwrap()
+    );
+}
+
+fn main() {
+    let args: Vec<_> = std::env::args().collect();
+    assert_eq!(
+        args.len(),
+        6,
+        "usage: measure <packed-sc|packed-ar|rwlock|store> <scenario> <threads> <milliseconds> <seed>"
+    );
+    let threads = args[3].parse().unwrap();
+    let millis = args[4].parse().unwrap();
+    let seed = args[5].parse().unwrap();
+    match args[1].as_str() {
+        "packed-sc" => run(
+            AtomicCells::<true>::new(vec![0; PAIRS * 2]),
+            &args[1],
+            &args[2],
+            threads,
+            millis,
+            seed,
+        ),
+        "packed-ar" => run(
+            AtomicCells::<false>::new(vec![0; PAIRS * 2]),
+            &args[1],
+            &args[2],
+            threads,
+            millis,
+            seed,
+        ),
+        "rwlock" => run(
+            LockedCells::new(vec![0; PAIRS * 2]),
+            &args[1],
+            &args[2],
+            threads,
+            millis,
+            seed,
+        ),
+        "store" => {
+            let store = Store::with_capacity(PAIRS * 2);
+            for key in 0..PAIRS * 2 {
+                store.insert(key, 0);
+            }
+            run(store, &args[1], &args[2], threads, millis, seed)
+        }
+        _ => panic!("unknown backend"),
+    }
+}

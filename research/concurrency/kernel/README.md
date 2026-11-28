@@ -1,0 +1,78 @@
+# Fixed-cell synchronization experiment
+
+This is a restricted concurrency kernel, not a replacement for `Store<K,V>`.
+The first comparison isolates shared read-side writes. It combines established
+ordered two-phase reservation and versioned double collection, with no novelty
+claim. Rust 1.100.0 and the Cargo lockfile are required for reproduction.
+
+## Exact object and cost hypothesis
+
+The object is a fixed array of `u32` values. A read returns a scalar; a snapshot
+returns an owned array; a transaction reserves its complete distinct index set,
+calls `FnOnce` once, and publishes replacements together from an observer's
+perspective. A callback panic leaves the old state. There is no insertion,
+deletion, reclamation, arbitrary `V`, borrowed zero-copy payload, TTL, or disk I/O.
+
+An atomic cell packs value bits 0..31, generation bits 32..62 and a writer bit 63.
+A generation is incremented on every successful writer transaction, even if
+the value is unchanged. Generation exhaustion is rejected **before** callback
+execution; it never wraps. At one million writes/second to one cell, 31 bits
+last only about 35.8 minutes. This representation is therefore not a general
+long-running engine representation. It exists to isolate a physical cost.
+
+Writers lock all declared cells in increasing index order. A successful CAS
+retains each old packed word for rollback. After the callback, all remaining
+steps are fixed-size integer operations and atomic stores; no user code runs.
+All cells were reserved before the first new cell is published. Readers reject
+locked words and require two identical full collections for multi-cell results.
+
+| Operation | Packed kernel, no contention | Equal-cell `RwLock` control |
+|---|---|---|
+| Point read | One unlocked atomic load | Shared-lock acquire and release RMWs |
+| k-cell snapshot | 2k loads and equality validation | k shared acquisitions and k shared releases |
+| k-cell transaction | k successful CAS, k publication stores, sorting | k exclusive acquisitions/releases, sorting |
+| Reclamation | Absent because identities/storage never change | Absent for the same reason |
+
+The SC reference uses SeqCst for every atomic operation. The AR experiment uses
+Acquire loads, AcqRel successful CAS and Release stores. Their hardware costs may
+differ. Finite Loom checks and native stress do not alone prove AR correctness.
+No lock-free/wait-free claim is made: stopped writers can block their cells,
+readers can retry indefinitely, and sorted ownership prevents circular waits
+but not scheduler starvation.
+
+## Predeclared measurement matrix
+
+- Backends: packed SC, packed AR (experimental), per-cell `parking_lot 0.13.0`
+  `RwLock`, and the fixed-baseline full `Store` as a **context** comparison.
+- Identical fixed logical cells: 4,096 scalar cells, pair i = `(2i, 2i+1)`.
+- Identical padding for packed and per-cell locks: 64 bytes/cell, 262,144 bytes
+  total. Padding is intentionally charged to both; it is not a compact-layout win.
+- Scenarios: point hot reads; hot pair reads; uniformly selected pair reads;
+  hot pairs at 95/50/0 percent reads; disjoint pairs at 95/0 percent reads.
+- Threads: 1, 4, 8. Three repetitions, shuffled backend/scenario order with
+  recorded seeds. Each process warms for 200 ms and measures for 750 ms.
+- Every pair read checks equal values. Each update increments both cells.
+  The final sum must equal twice the total warmup + measured update count.
+- Latencies are closed-loop, sampled every 1,024 operations with worker offsets.
+  Report sample counts and p50/p95/p99/p99.9; low-count p99.9 is not a stable tail
+  estimate. This experiment does not measure fixed-arrival end-to-end latency.
+- Report per-worker operation extrema to expose unfairness; the stop check is
+  every 256 operations, so elapsed time may exceed the nominal interval.
+- The full `Store` includes hashing, hash-table probes, transaction allocations,
+  and exclusive locks for its existing all-`Keep` transaction API. This is why
+  mechanism claims must use the per-cell shared-lock control, not only `Store`.
+
+Independent review may change the plan to fix a concrete correctness or fairness
+defect; changes must be recorded before accepting measurements.
+
+## Commands
+
+```sh
+cargo +1.100.0 test --manifest-path research/concurrency/kernel/Cargo.toml --locked
+cargo +1.100.0 clippy --manifest-path research/concurrency/kernel/Cargo.toml --all-targets --locked -- -D warnings
+cargo +1.100.0 build --release --manifest-path research/concurrency/kernel/Cargo.toml --locked --bin measure
+research/concurrency/kernel/target/release/measure packed-sc pair-hot-95r 4 750 9001
+```
+
+The SC proof obligations and independent review are recorded at the parent
+research-directory level, together with weak-memory models and counterexamples.
