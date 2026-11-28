@@ -44,7 +44,9 @@ fn pause(attempt: &mut usize) {
 }
 
 /// Per-cell packed state. SC=true is the sequentially consistent reference.
-/// SC=false is a separately qualified Acquire/Release experimental variant.
+/// SC=false is a REJECTED Acquire/Release variant retained for falsification.
+/// Two readers can accept contradictory IRIW snapshots of independent writers.
+/// Passing local invariant stress tests is not sufficient for linearizability.
 pub struct AtomicCells<const SC: bool> {
     cells: Box<[Line<AtomicU64>]>,
 }
@@ -113,6 +115,7 @@ impl<const SC: bool> AtomicCells<SC> {
 
     /// Execute the callback once, after the complete footprint is reserved.
     /// A callback panic restores all original words. Generations never wrap.
+    /// Callbacks must not re-enter this object or wait on their own reserved cells.
     pub fn transaction<const N: usize, R>(
         &self,
         keys: [usize; N],

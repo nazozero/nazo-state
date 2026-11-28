@@ -33,16 +33,19 @@ locked words and require two identical full collections for multi-cell results.
 | k-cell transaction | k successful CAS, k publication stores, sorting | k exclusive acquisitions/releases, sorting |
 | Reclamation | Absent because identities/storage never change | Absent for the same reason |
 
-The SC reference uses SeqCst for every atomic operation. The AR experiment uses
-Acquire loads, AcqRel successful CAS and Release stores. Their hardware costs may
-differ. Finite Loom checks and native stress do not alone prove AR correctness.
+The SC reference uses SeqCst for every atomic operation. The AR experiment used
+Acquire loads, AcqRel successful CAS and Release stores. Independent review
+**rejected AR before accepted measurements**: two readers can double-collect
+opposite orders of two independent writes (IRIW). Native pair stress and initial
+finite pair models passed, demonstrating the insufficiency of those properties.
+AR remains in source only for falsification; the measurement CLI excludes it.
 No lock-free/wait-free claim is made: stopped writers can block their cells,
 readers can retry indefinitely, and sorted ownership prevents circular waits
 but not scheduler starvation.
 
 ## Predeclared measurement matrix
 
-- Backends: packed SC, packed AR (experimental), per-cell `parking_lot 0.13.0`
+- Backends: packed SC, per-cell `parking_lot 0.13.0`
   `RwLock`, and the fixed-baseline full `Store` as a **context** comparison.
 - Identical fixed logical cells: 4,096 scalar cells, pair i = `(2i, 2i+1)`.
 - Identical padding for packed and per-cell locks: 64 bytes/cell, 262,144 bytes
@@ -51,19 +54,26 @@ but not scheduler starvation.
   hot pairs at 95/50/0 percent reads; disjoint pairs at 95/0 percent reads.
 - Threads: 1, 4, 8. Three repetitions, shuffled backend/scenario order with
   recorded seeds. Each process warms for 200 ms and measures for 750 ms.
+  Measurement resets each worker's RNG to the recorded per-run seed and uses
+  a common start instant/deadline after every warmup completes; backend speed
+  cannot shift the measured request prefix through a longer warmup prefix.
 - Every pair read checks equal values. Each update increments both cells.
   The final sum must equal twice the total warmup + measured update count.
 - Latencies are closed-loop, sampled every 1,024 operations with worker offsets.
   Report sample counts and p50/p95/p99/p99.9; low-count p99.9 is not a stable tail
   estimate. This experiment does not measure fixed-arrival end-to-end latency.
+  Pooled percentiles are accompanied by separate read/write sample counts and
+  p99 values. `sampled_max_ns` is only the maximum sampled operation.
 - Report per-worker operation extrema to expose unfairness; the stop check is
   every 256 operations, so elapsed time may exceed the nominal interval.
 - The full `Store` includes hashing, hash-table probes, transaction allocations,
   and exclusive locks for its existing all-`Keep` transaction API. This is why
   mechanism claims must use the per-cell shared-lock control, not only `Store`.
 
-Independent review may change the plan to fix a concrete correctness or fairness
-defect; changes must be recorded before accepting measurements.
+Plan change before measurement: remove AR after the independent IRIW counterexample.
+Independent measurement review also corrected warmup-dependent measured RNG state
+and per-worker-clock denominators before runs. Further changes must address a
+recorded correctness or fairness defect.
 
 ## Commands
 
@@ -72,6 +82,7 @@ cargo +1.100.0 test --manifest-path research/concurrency/kernel/Cargo.toml --loc
 cargo +1.100.0 clippy --manifest-path research/concurrency/kernel/Cargo.toml --all-targets --locked -- -D warnings
 cargo +1.100.0 build --release --manifest-path research/concurrency/kernel/Cargo.toml --locked --bin measure
 research/concurrency/kernel/target/release/measure packed-sc pair-hot-95r 4 750 9001
+python3 research/concurrency/run_matrix.py --output /tmp/nazo-concurrency-matrix
 ```
 
 The SC proof obligations and independent review are recorded at the parent

@@ -3,7 +3,7 @@
 use nazo_concurrency_kernel::{AtomicCells, LockedCells};
 use nazo_state::{Change, Store};
 use std::hint::black_box;
-use std::sync::Barrier;
+use std::sync::{Barrier, OnceLock};
 use std::time::{Duration, Instant};
 
 const PAIRS: usize = 2048;
@@ -138,7 +138,7 @@ fn scenario(name: &str) -> Scenario {
 struct Counts {
     operations: u64,
     writes: u64,
-    nanos: Vec<u64>,
+    nanos: Vec<(u64, bool)>,
     elapsed: Duration,
 }
 
@@ -149,14 +149,19 @@ fn workload<B: Backend>(
     duration: Duration,
     sample: bool,
     seed: &mut u64,
+    common_start: Option<Instant>,
 ) -> Counts {
     let mut result = Counts {
         operations: 0,
         writes: 0,
-        nanos: Vec::new(),
+        nanos: if sample {
+            Vec::with_capacity(32768)
+        } else {
+            Vec::new()
+        },
         elapsed: Duration::ZERO,
     };
-    let start = Instant::now();
+    let start = common_start.unwrap_or_else(Instant::now);
     loop {
         for _ in 0..256 {
             *seed ^= *seed << 13;
@@ -182,7 +187,9 @@ fn workload<B: Backend>(
                 black_box(values);
             }
             if let Some(before) = before {
-                result.nanos.push(before.elapsed().as_nanos() as u64);
+                result
+                    .nanos
+                    .push((before.elapsed().as_nanos() as u64, write));
             }
             result.operations += 1;
         }
@@ -203,12 +210,17 @@ fn run<B: Backend>(
 ) {
     assert!((1..=PAIRS).contains(&threads));
     let scenario = scenario(name);
-    let start = Barrier::new(threads);
+    let ready = Barrier::new(threads + 1);
+    let start = Barrier::new(threads + 1);
+    let measured_start = OnceLock::new();
+    let seed_for_run = seed;
     let (mut rows, warm_writes) = std::thread::scope(|scope| {
         let handles: Vec<_> = (0..threads)
             .map(|worker| {
                 let backend = &backend;
+                let ready = &ready;
                 let start = &start;
+                let measured_start = &measured_start;
                 scope.spawn(move || {
                     let mut seed = seed.wrapping_add(worker as u64 * 1_000_003).max(1);
                     let warm = workload(
@@ -218,8 +230,12 @@ fn run<B: Backend>(
                         Duration::from_millis(200),
                         false,
                         &mut seed,
+                        None,
                     );
+                    ready.wait();
                     start.wait();
+                    // Warmup length must not alter the recorded measured request prefix.
+                    seed = seed_for_run.wrapping_add(worker as u64 * 1_000_003).max(1);
                     let measured = workload(
                         backend,
                         scenario,
@@ -227,11 +243,15 @@ fn run<B: Backend>(
                         Duration::from_millis(millis),
                         true,
                         &mut seed,
+                        Some(*measured_start.get().unwrap()),
                     );
                     (measured, warm.writes)
                 })
             })
             .collect();
+        ready.wait();
+        measured_start.set(Instant::now()).unwrap();
+        start.wait();
         let mut rows = Vec::with_capacity(threads);
         let mut warm_writes = 0;
         for handle in handles {
@@ -250,26 +270,50 @@ fn run<B: Backend>(
         .unwrap()
         .as_secs_f64();
     assert_eq!(backend.total(), 2 * (warm_writes + writes), "lost update");
-    let mut nanos: Vec<_> = rows
+    let samples: Vec<_> = rows
         .iter_mut()
         .flat_map(|row| std::mem::take(&mut row.nanos))
         .collect();
+    let mut reads: Vec<_> = samples
+        .iter()
+        .filter(|(_, write)| !write)
+        .map(|(ns, _)| *ns)
+        .collect();
+    let mut writes_ns: Vec<_> = samples
+        .iter()
+        .filter(|(_, write)| *write)
+        .map(|(ns, _)| *ns)
+        .collect();
+    reads.sort_unstable();
+    writes_ns.sort_unstable();
+    let p99 = |samples: &[u64]| -> String {
+        if samples.is_empty() {
+            String::new()
+        } else {
+            samples[((samples.len() as f64 * 0.99).ceil() as usize).saturating_sub(1)].to_string()
+        }
+    };
+    let mut nanos: Vec<_> = samples.into_iter().map(|(ns, _)| ns).collect();
     nanos.sort_unstable();
     let percentile = |q: f64| nanos[((nanos.len() as f64 * q).ceil() as usize).saturating_sub(1)];
     let min = rows.iter().map(|row| row.operations).min().unwrap();
     let max = rows.iter().map(|row| row.operations).max().unwrap();
     println!(
-        "backend,scenario,threads,seed,seconds,operations,writes,ops_per_second,sample_count,p50_ns,p95_ns,p99_ns,p999_ns,max_ns,min_worker_ops,max_worker_ops"
+        "backend,scenario,threads,seed,seconds,operations,writes,ops_per_second,sample_count,p50_ns,p95_ns,p99_ns,p999_ns,sampled_max_ns,min_worker_ops,max_worker_ops,read_sample_count,write_sample_count,read_p99_ns,write_p99_ns"
     );
     println!(
-        "{backend_name},{name},{threads},{seed},{elapsed:.9},{operations},{writes},{:.3},{},{},{},{},{},{},{min},{max}",
+        "{backend_name},{name},{threads},{seed},{elapsed:.9},{operations},{writes},{:.3},{},{},{},{},{},{},{min},{max},{},{},{},{}",
         operations as f64 / elapsed,
         nanos.len(),
         percentile(0.5),
         percentile(0.95),
         percentile(0.99),
         percentile(0.999),
-        nanos.last().unwrap()
+        nanos.last().unwrap(),
+        reads.len(),
+        writes_ns.len(),
+        p99(&reads),
+        p99(&writes_ns)
     );
 }
 
@@ -278,7 +322,7 @@ fn main() {
     assert_eq!(
         args.len(),
         6,
-        "usage: measure <packed-sc|packed-ar|rwlock|store> <scenario> <threads> <milliseconds> <seed>"
+        "usage: measure <packed-sc|rwlock|store> <scenario> <threads> <milliseconds> <seed>"
     );
     let threads = args[3].parse().unwrap();
     let millis = args[4].parse().unwrap();
@@ -286,14 +330,6 @@ fn main() {
     match args[1].as_str() {
         "packed-sc" => run(
             AtomicCells::<true>::new(vec![0; PAIRS * 2]),
-            &args[1],
-            &args[2],
-            threads,
-            millis,
-            seed,
-        ),
-        "packed-ar" => run(
-            AtomicCells::<false>::new(vec![0; PAIRS * 2]),
             &args[1],
             &args[2],
             threads,

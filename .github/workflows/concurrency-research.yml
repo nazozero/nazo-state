@@ -1,0 +1,34 @@
+name: Concurrency research
+
+on:
+  push:
+    branches:
+      - 'research/concurrency-*'
+  pull_request:
+    paths:
+      - 'research/concurrency/**'
+      - '.github/workflows/concurrency-research.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [kernel, models]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: research/concurrency/${{ matrix.package }}
+      - run: cargo +1.100.0 fmt --manifest-path research/concurrency/${{ matrix.package }}/Cargo.toml -- --check
+      - run: cargo +1.100.0 clippy --manifest-path research/concurrency/${{ matrix.package }}/Cargo.toml --all-targets --locked -- -D warnings
+      - run: cargo +1.100.0 test --manifest-path research/concurrency/${{ matrix.package }}/Cargo.toml --locked -- --test-threads=1

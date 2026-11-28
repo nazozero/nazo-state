@@ -6,6 +6,11 @@ Fixed baseline: `306d40af3cbf2fa591ddc7735064078ce2000903`.
 Independent branch: `research/concurrency-transactions-20261129`.
 Research toolchain: **Rust 1.100.0**, not the baseline's older minimum version.
 
+Evidence: [baseline audit](baseline-audit.md), [theory and prior art](theory.md),
+[pinned reference source](reference-source.md), [kernel proof/review](kernel-review.md),
+[models and counterexamples](models/README.md), [measurement review](measurement-review.md),
+and [kernel reproduction](kernel/README.md).
+
 Start with [STATUS.md](STATUS.md) when resuming. This directory records hypotheses,
 proof assumptions, executable counterexamples, small reproducible experiments,
 and rejected paths. A prototype is not a production replacement. No originality

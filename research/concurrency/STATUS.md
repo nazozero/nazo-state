@@ -9,9 +9,10 @@
 - Main must not be merged without independent review.
 - First-round external parallel candidate outputs have not been read.
 
-## Checkpoint 1: independent findings and executable kernel
+## Checkpoint 2: counterexamples, independent reviews, measurement gate
 
-Checkpoint 0 is published as `f44b7effd762804c10d841fc4be78a4e438c83f1`.
+Checkpoint 0 is `f44b7effd762804c10d841fc4be78a4e438c83f1`;
+checkpoint 1 is `5d528e253c2dadcbf8b9e0cce5af437ea788c868`.
 The baseline all-feature suite passed on Rust 1.100.0: 43 runtime tests plus
 two documentation tests; three ignored tests are subprocess entry points invoked
 by the crash-test parents.
@@ -26,21 +27,39 @@ old borrowers remain alive.
 The restricted [kernel](kernel/src/lib.rs) has sequentially consistent and
 Acquire/Release variants plus an equal-cell-layout `RwLock` control. Four native
 tests pass: contended pair invariants for both orderings, rollback/duplicate/
-generation exhaustion, and callback cardinality/input order. No performance run
-has yet been accepted. The Acquire/Release variant remains a research candidate,
-not a generally proven replacement. Independent review and finite models are
-in progress.
+generation exhaustion, and callback cardinality/input order. Two additional
+history-checker tests now pass (200 overlapping SC histories and a known-bad
+history). Kernel Clippy with `-D warnings` passes.
+
+**Acquire/Release is rejected.** The independent [kernel review](kernel-review.md)
+found an IRIW execution with two independent writers and opposite accepted
+reader snapshots. [Models](models/README.md) preserve the concrete axiomatic
+witness and the unsuccessful capped Loom search. Initial pair/conservation
+models passed but did not establish a global serialization order. The SC
+reference has an explicit restricted linearizability argument; bounded models
+are supplemental, not the proof.
+
+The [reference-source report](reference-source.md) traces pinned Papaya/Seize,
+scc/sdd/saa and parking_lot implementations. [Measurement review](measurement-review.md)
+approved restricted screening after fixing the common timing window and resetting
+measured RNG state. AR is excluded from the measurement CLI. Read/write sampled
+p99 and sample counts are separated; the maximum is labeled sampled. The callback
+non-reentry restriction is documented. No performance result has yet been accepted.
+
+Linked independent follow-ups: [owned-value lifetime coordination #6](https://github.com/nazozero/nazo-state/issues/6)
+and [dependency-scoped durable publication #7](https://github.com/nazozero/nazo-state/issues/7).
 
 No performance conclusion, originality claim, or production-code change exists.
 
 ## Next concrete actions
 
-1. Complete the kernel proof/review and weak-memory model bridge.
-2. Finish pinned Papaya/scc/reclamation-source comparison.
-3. Publish all model outcomes, including failed falsification attempts.
-4. Run the predeclared short, repeated experiment matrix after correctness gates.
-5. Independently review measurements and create linked issues for unresolved
-   ownership/reclamation and dependency-scoped durability problems.
+1. Build the release kernel and run `run_matrix.py` (216 short processes, 3 repeats,
+   1/4/8 workers, SC/RwLock/Store, eight scenarios). Save small aggregates and
+   environment/source digests. Do not run competing CPU experiments concurrently.
+2. Summarize medians/ranges and inspect writer-tail/fairness regressions, without
+   mixing contextual Store ratios with equal-cell mechanism evidence.
+3. Independently review the results; publish a stage conclusion with supported,
+   rejected and unresolved claims. Main remains untouched.
 
 ## Local execution context
 
