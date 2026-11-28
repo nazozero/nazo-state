@@ -1,0 +1,11 @@
+{
+  "method": "evaluate original MILP activation constraints on independently constructed K4 witness",
+  "source_sha256": "15a9b99564562de789b6d41ac9d287d7342cd092950f41a7158dc20f4268f12b",
+  "witness_sha256": "253e9cc4f28ea81be227f02ea9040f6323bfb1c56cc9a9d5bca2e05b4d2dd7e1",
+  "active_variables": 151,
+  "unique_visible_layouts": 151,
+  "active_closure_rows_checked": 846,
+  "empty_active": true,
+  "all_constraints_satisfied": true,
+  "inactive_rows": "A_s=0 implies every closure inequality automatically; unselected visible layouts satisfy uniqueness"
+}

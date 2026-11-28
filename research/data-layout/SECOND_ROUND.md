@@ -54,7 +54,7 @@ The candidate also leaves tie handling unspecified for equal residues from oppos
 
 ## Exact finite constraint problem for the next discriminator
 
-The next useful computation is a finite synthesis/refutation problem, not a timing benchmark. It has not been run in this stage.
+The next useful computation was formulated as a finite synthesis/refutation problem, not a timing benchmark. The frozen formulation follows; executed outcomes are now in `theory/RESULTS.md`.
 
 ### State variables
 

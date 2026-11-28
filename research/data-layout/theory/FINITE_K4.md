@@ -2,7 +2,7 @@
 
 Tracker: https://github.com/nazozero/nazo-state/issues/8
 
-This note proposes human-readable arguments to cross-review and independently check. It makes no literature novelty claim. The positive construction uses established two-choice placement/matching ideas. Its universe contains exactly six keys, not an arbitrary set of integer residues. The general zero-state/one-relocation frontier remains open.
+This note records human-readable arguments independently reviewed by a separate agent and checked by finite state enumeration. It makes no literature novelty claim. The positive construction uses established two-choice placement/matching ideas. Its universe contains exactly six keys, not an arbitrary set of integer residues. The general zero-state/one-relocation frontier remains open. See `RESULTS.md` for executed evidence and its limits.
 
 Use the strict model in `README.md`: one unchanged `(residue, opaque payload)` record per exact key; canonical empties; no persistent origin metadata; fixed slots; exact read-only queries; no interpretation of opaque payload data. Counts and control decisions can be derived by scanning the four slots and need not be retained between operations.
 
@@ -66,9 +66,9 @@ Every move transfers the entire unchanged record along its own edge. Its home an
 
 ### Consequence and verification scope
 
-These cases give a proposed complete sequential strategy with no origin state and at most one existing-record relocation per insertion or deletion, supporting all subsets of at most four keys from this six-key universe. Combined with the unique-hole obstruction, it yields a finite zero-versus-one-movement separation if the arguments and generated witness pass independent review.
+These cases give a complete sequential strategy with no origin state and at most one existing-record relocation per insertion or deletion, supporting all subsets of at most four keys from this six-key universe. Combined with the unique-hole obstruction, it yields a finite zero-versus-one-movement separation. The mathematical argument passed independent agent review; execution verified the complete selected-state closure.
 
-`k4_witness.py` independently enumerates endpoint-injective layouts and applies only the three-edge-star invariant. It does not synthesize an arbitrary decoder and does not use the MILP successor generator. It then calls the independent exact keyset/position checker to verify closure under **every** legal user update. The expected selected-state counts by live count, derived from graph cases, are `1,12,48,60,30`, totaling 151; these remain predicted counts until execution confirms them.
+`k4_witness.py` independently enumerates endpoint-injective layouts and applies only the three-edge-star invariant. It does not synthesize an arbitrary decoder and does not use the MILP successor generator. It then calls the independent exact keyset/position checker to verify closure under **every** legal user update. Execution confirmed the predicted selected-state counts by live count `1,12,48,60,30`, totaling 151; all 57 logical key subsets and 846 update branches are covered. This is exact finite checking, not a proof-assistant formalization or a practical large-universe algorithm.
 
 Prepare a source checkpoint before running:
 
