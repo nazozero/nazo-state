@@ -362,3 +362,287 @@ a gap in the lemma. The result is meaningful evidence for rejecting this
 particular metadata-free, movement-free route; its originality relative to the
 broader literature is unestablished. It proves neither an engine performance
 limit nor impossibility for unrestricted dictionaries.
+
+## Post-measurement review: first matrix
+
+Review time: `2026-11-28T17:49:47Z`. Root saved the completed first matrix at
+commit `76dc1beab9421c6d057cd06e7074105c8966988a`. Its manifest identifies the
+measurement source freeze as `4282ab1429a7881bde9cec80fc1c1e56ab9e3963` and binary
+SHA-256 `7d73f6037da3c41c23117a5b77c2015e484136c9f586b57d4e8423deddacfb9a`.
+The source hashes for the reviewed implementations and scripts match the
+pre-measurement fingerprints above. The targeted read confirmation was still
+running when this review was written; this reviewer read its predeclared
+manifest, not its partial results. The separate engine matrix was still pending.
+
+**Disposition:** accept the first matrix as a complete, internally consistent
+record of this configured screen. Accept its descriptive arithmetic and its
+reported tradeoffs. Do not yet accept a stable hardware speedup, an asymptotic
+improvement, an original data structure or an equivalent-feature engine win.
+
+### Independent numerical verification
+
+Using a separate lightweight CSV audit, without importing the authors' row
+validator or summarizer, the reviewer reconstructed the requested Cartesian
+product and randomized job order and checked:
+
+- All **1,200** rows appear exactly once in the expected order: ten backends,
+  six scenarios, four sizes and five seeds, with one repeat.
+- Every row has the requested identity, iteration/warmup counts, CPU, final
+  length, one/two API-operation denominator and expected presence/absence
+  counts. The checksum equals its recorded oracle. All ten backends agree on
+  the same signature for each of the **120** common workload contracts.
+- Every displayed `ns_per_op` agrees with `elapsed_ns / operations` within its
+  six-decimal output precision.
+- All **240** summary cells have five seeds and five trials. Their timing
+  median, minimum and maximum, initial/final reserved-space medians and page
+  metadata medians reproduce exactly from the raw rows.
+- In all **240** matched packed/word representation pairs, reserved bytes,
+  overflow count, borrowed count and primary-slot count are identical. This
+  supports the stated equal-space encoding ablation; it does not isolate a
+  particular instruction or SIMD effect.
+- At the two large sizes, same-key churn preserves the fresh-fill reserved
+  bytes and placement counters for every seed in the six dictionary layouts
+  with comparable counters. Rotation has different consequences, below.
+
+The CSV contains aggregate oracles and final lengths, not a trace of all values.
+The assertion that final present/absent payload checks passed relies on the
+reviewed executable checking them before emitting its row and on the runner
+accepting only successful exit. This audit did not regenerate millions of keys
+or rerun any timed operation while the confirmation experiment was active.
+
+Audited artifacts:
+
+| Artifact | SHA-256 |
+|---|---|
+| `results/dictionary.csv` | `108117779e2a74bb09ec06517fe4c55885e0c839cbae4340e0b921aadae125da` |
+| `results/dictionary-summary.csv` | `37c6145d3e5ba2d789c7270f43e0bbcc7a01f390dfdeae084ad6dea0ef29ca30` |
+| `results/dictionary.csv.manifest.json` | `e7074c9bdd27e07c25187077c0543f4b17eaeb1fd2d99b5768ae3218c36eb435` |
+| `results/dictionary-summary.csv.manifest.json` | `5671031bcc0ef3aae0b4909a0472a9c7acdb3f04306f9a3500207f5a2bf94810` |
+
+The summary configuration identifier is `7adcb616ba793f5d`.
+
+### Space claims require both loads and operation histories
+
+The following independently recomputed medians use requested container storage,
+with the exclusions already documented. The page layouts' nominal loads are
+0.75 at 786,432 keys and 0.50 at 1,048,576 keys; these are not the rank layout's
+own occupancy parameter.
+
+| Keys | History | Hashbrown bytes | Word bytes | Word-paired bytes | Rank bytes |
+|---:|---|---:|---:|---:|---:|
+| 786,432 | Fresh fill / same-key churn | 17,825,840 | 19,005,520 | 17,891,408 | 21,222,944 |
+| 786,432 | Four complete rotation passes | 35,651,632 | 25,690,192 | 21,233,744 | 23,771,936 |
+| 1,048,576 | Fresh fill / same-key churn | 35,651,632 | 34,668,624 | 33,833,040 | 29,676,320 |
+| 1,048,576 | Four complete rotation passes | 35,651,632 | 38,010,960 | 34,668,624 | 37,532,704 |
+
+Rank uses **19.06% more** than hashbrown at the 786,432-key fresh-fill setting,
+but **16.76% less** at the 1,048,576-key fresh-fill setting. After rotation at
+1,048,576 keys it instead uses **5.28% more**. These reversals reject a general
+claim that the current rank representation is more space-efficient. They are
+consistent with capacity rounding and retained per-page vector allocations;
+this matrix alone does not decompose the individual causes quantitatively.
+
+The rotation iteration count is exactly `4*n` at both large sizes. Therefore
+the final logical key/value map is the **original** map, after four complete
+alternations with disjoint twins. Increased overflow and reserved capacity
+cannot be explained merely by ending with a different sampled key set. They
+demonstrate a cost of update history for the implemented policies.
+
+Median overflow changes as follows:
+
+| Keys | Unpaired, fresh → rotated | Paired, fresh → rotated |
+|---:|---:|---:|
+| 786,432 | 83,890 → 163,675 | 41,088 → 96,320 |
+| 1,048,576 | 39,387 → 101,217 | 8,827 → 32,198 |
+
+The observed hashbrown allocation at 786,432 keys changes from 17,825,840 to
+35,651,632 bytes for every seed. Under its reviewed `17*C + 48` total-byte
+formula these values imply a bucket-count change from 1,048,576 to 2,097,152.
+The data establish the capacity change; they do not contain a trace of the
+exact insertion that triggered it. At that setting the rotated word-paired
+layout uses 40.44% fewer reserved bytes than hashbrown but takes 54.450 versus
+45.529 median ns/API call. This is a measured tradeoff, not dominance.
+
+### Read lead and its uncertainty
+
+At 1,048,576 keys, the first-matrix dependent-hit medians reproduce as
+127.401346 ns for hashbrown, 82.556133 ns for word and 79.757031 ns for
+word-paired. Their full five-trial ranges are respectively 106.801760–433.657626,
+79.490684–89.902287 and 77.629768–375.558063 ns. Word is faster than hashbrown
+in all five seed-matched aggregates; word-paired is faster in four of five.
+Those matches share the dataset seed, not measurement time or independently
+controlled machine conditions. Neither ratio of medians nor the matched ratios
+should be represented as a confidence interval or request-tail statistic.
+
+The independent-hit comparison points the other way at that size: medians are
+23.169976 ns for hashbrown, 32.695848 ns for word and 40.478882 ns for
+word-paired. The current evidence supports investigating a specific dependent
+access effect while rejecting a claim of broad measured superiority. It does
+not identify whether the large trial outliers come from scheduling, frequency,
+shared resources, allocator placement or another cause; those causes are not
+recorded by this aggregate dataset.
+
+Before reading confirmation results, the reviewer sets these acceptance rules:
+
+1. Require all 60 predeclared trials and their per-row validations. Retain every
+   trial, including slow ones; no outlier removal or parameter retuning based
+   on which backend benefits.
+2. Confirm matching binary/source/compiler identities. Keep this configuration
+   separate: its iteration/pass settings differ from the first matrix, so
+   their rows must not be pooled into one median.
+3. Report both access patterns and both sizes with all five seeds and ranges.
+   Assess each size separately. A reversed or unstable effect limits the
+   claim at that size; it is not grounds to erase that case or change the
+   acceptance criterion. Consistent descriptive replication is useful but
+   does not supply independent host-level repetitions or formal statistical
+   confidence that were never collected.
+4. Attribute no cache-miss or DRAM mechanism without corresponding evidence.
+   At 8,388,608 keys, paired primary storage is 256 MiB and a typical overflow
+   allocation puts its container near 258.125 MiB, slightly below the reported
+   260 MiB LLC. The dependent loop does not stream all permanent input vectors.
+   Total allocated container plus workload bytes exceeding LLC does not prove
+   that every timed dependent working set exceeds it. Cache ownership and
+   residency remain unknown.
+5. Review the separate full-engine context on its own contracts after it runs.
+   No candidate has acquired TTL, synchronization, transaction or durability
+   semantics through these dictionary measurements.
+
+The numerical table and qualified claims in the reviewed
+`PRELIMINARY_RESULTS.md` are supported. The reviewer requested explicit inclusion
+of the rank-space reversals and clarification of its “complete working set”
+wording as above. Reviewed document SHA-256:
+`8441a4cd76e3b45bb1438fad1aa09cc5e58821639f4a954fbd3b58894f4570a4`.
+
+## Independent review of second-round parity rejection and cost model
+
+Read `SECOND_ROUND.md` independently of its derivation author. The static
+condition `P(m,n) >= 2^n` is a valid necessary condition for distinct residues
+and equal opaque values, not a sufficient dynamic encoding. At full occupancy,
+`m! >= 2^m` rules out the stated two/three-slot cases and leaves four/eight-slot
+cases open. Repeated residues and value ownership remain additional obligations.
+
+The parity rejection is correct. For sorted rank `i`, let the counts of lower
+ranks before it, higher ranks before it and lower ranks after it be `a`, `b`
+and `c`. Then `p_i=a+b`, `i=a+c`, and removing the item removes `b+c`
+inversions. Its parity is therefore `(p_i+i) mod 2`, giving the stated
+leave-one-out formula. Since exactly `g` positions are odd, both choices of
+full permutation parity require `H_even=H_odd`. Vandermonde's identity gives
+the upper bound `sum_k C(g,k)^2 = C(2g,g)`: six and seventy assignments for the
+four/eight-slot cases. Assigning home one only to rank zero violates the
+necessary condition, providing a valid distinct-residue counterexample.
+
+This rejection does not settle the general `b=0,d=1` problem. The note correctly
+explains why deletion-to-singleton no longer fixes the current allowed slot
+when a survivor may move. Its proposed finite constraint problem preserves
+per-record decoder identity, includes pre-existing holes in legal transitions
+and permits multiple physical representations of one logical map. These are
+necessary safeguards for any eventual synthesis/refutation. No solver result,
+finite-alphabet construction, UNSAT certificate or extension to arbitrary
+residues is accepted here, because none was presented. Literature originality
+is unestablished.
+
+Also read `PHYSICAL_MODEL.md`. The stated fixed-size entropy count, page and
+hashbrown capacity formulas, conditional binomial/Poisson overflow calculation,
+source-level primary-region count and geometric growth-allocation calculation
+are consistent with the reviewed implementation. Its distinction between
+allocated bytes, active timed data, hardware traffic and measured latency is
+essential. The 64*n permanent workload-element count, 192*B simultaneously live
+primary bytes during a doubling and 67,076,096-byte initialization extent in
+the worked example are algebraically consistent. These are models and source
+properties, not newly collected cache or allocation measurements. No model
+correction was required by this review.
+
+Reviewed documentation fingerprints:
+
+- `SECOND_ROUND.md`:
+  `00feff24836fb85d9ce71a288c5b0b3bfb3fed499bbfe93dc7f8e38eadd3171a`.
+- `PHYSICAL_MODEL.md`:
+  `e87176fda0a82458b2a27056ba8dc00066b527db4a45179111f971c772585b1c`.
+
+## Post-measurement review: completed read confirmation
+
+After the preceding acceptance conditions were recorded, root reported the
+60-trial confirmation complete. The reviewer independently recomputed its
+coverage, job order, operation/presence counts, final lengths, checksum agreement,
+timing arithmetic, medians and ranges directly from its CSV. All **60 rows**,
+**12 summary cells** and **20 common workload-oracle contracts** passed.
+Every cell has exactly the five specified seeds. Binary, source fingerprints,
+compiler identity and semantic/space definitions match the first matrix.
+
+The iteration settings differ: 8,000,000 timed lookups at 1,048,576 keys and
+16,777,216 timed lookups at 8,388,608 keys, with one full warmup pass. This
+configuration has been analyzed separately; no rows were pooled with the first
+matrix, no slow trial was excluded, and no implementation/build was changed.
+
+### Aggregate timings, all five seeds retained
+
+Units are elapsed ns/API lookup. Ranges are minimum–maximum **trial aggregates**,
+not per-request percentiles or confidence intervals.
+
+| Keys | Scenario | Backend | Median | Minimum | Maximum |
+|---:|---|---|---:|---:|---:|
+| 1,048,576 | hit | hashbrown | 14.789006 | 14.653046 | 16.388499 |
+| 1,048,576 | hit | word | 28.411968 | 27.758065 | 30.247477 |
+| 1,048,576 | hit | word-paired | 29.071984 | 28.287595 | 29.626915 |
+| 1,048,576 | dependent-hit | hashbrown | 137.194272 | 118.887248 | 312.065894 |
+| 1,048,576 | dependent-hit | word | 77.951568 | 76.606411 | 96.076719 |
+| 1,048,576 | dependent-hit | word-paired | 81.401728 | 71.467621 | 90.033849 |
+| 8,388,608 | hit | hashbrown | 35.262155 | 34.537791 | 35.822444 |
+| 8,388,608 | hit | word | 50.061153 | 47.320880 | 64.423612 |
+| 8,388,608 | hit | word-paired | 47.517822 | 46.659621 | 75.580832 |
+| 8,388,608 | dependent-hit | hashbrown | 295.883138 | 278.778776 | 323.442412 |
+| 8,388,608 | dependent-hit | word | 210.808163 | 200.135929 | 214.185312 |
+| 8,388,608 | dependent-hit | word-paired | 202.504542 | 193.330674 | 206.546214 |
+
+### Matched-seed comparison
+
+Each entry below is `hashbrown ns/op / candidate ns/op` for that same dataset
+seed. Above one favors the candidate. The final column is the median of these
+five ratios, **not** the ratio of the two timing medians. Matching the seed does
+not match the wall-clock time or eliminate host variation.
+
+| Keys | Scenario | Candidate | Seed 1 | Seed 2 | Seed 3 | Seed 4 | Seed 5 | Median ratio |
+|---:|---|---|---:|---:|---:|---:|---:|---:|
+| 1,048,576 | hit | word | 0.503 | 0.515 | 0.590 | 0.517 | 0.521 | 0.517 |
+| 1,048,576 | hit | word-paired | 0.516 | 0.518 | 0.553 | 0.514 | 0.509 | 0.516 |
+| 1,048,576 | dependent-hit | word | 1.783 | 4.003 | 1.535 | 1.629 | 1.446 | 1.629 |
+| 1,048,576 | dependent-hit | word-paired | 1.678 | 4.367 | 1.510 | 1.524 | 1.698 | 1.678 |
+| 8,388,608 | hit | word | 0.701 | 0.686 | 0.730 | 0.556 | 0.717 | 0.701 |
+| 8,388,608 | hit | word-paired | 0.737 | 0.764 | 0.457 | 0.754 | 0.747 | 0.747 |
+| 8,388,608 | dependent-hit | word | 1.478 | 1.395 | 1.585 | 1.329 | 1.322 | 1.395 |
+| 8,388,608 | dependent-hit | word-paired | 1.433 | 1.471 | 1.597 | 1.468 | 1.400 | 1.468 |
+
+Both candidates beat hashbrown in **all five** matched dependent-hit trials at
+**both sizes**. Both lose to hashbrown in **all five** matched independent-hit
+trials at both sizes. The 1,048,576-key hashbrown dependent case still contains
+a large slow trial at 312.065894 ns; the direction of every matched comparison
+does not depend on excluding it. At the larger size, the dependent ratios span
+1.322–1.585 for word and 1.400–1.597 for word-paired. These are observed sample
+effects, not guarantees for arbitrary environments or workloads.
+
+The confirmation supports a reproducible **configured dependent-read lead**
+for these word-encoded layouts, accompanied by an independent-read regression.
+The first matrix already supplies mutation and space counterexamples to a
+broader win. This is sufficient to retain the narrow empirical lead for further
+research without calling the mechanism original or claiming engine replacement.
+It does not establish that partner borrowing is intrinsically better: the
+candidate ordering changes with size and phase, and the ordinary eight-slot
+control needed to isolate that attribution is still absent.
+
+At 8,388,608 keys the observed median reserved bytes are 285,212,720 for
+hashbrown, 277,348,432 for word and 270,663,760 for word-paired. The latter is
+approximately 258.125 MiB, confirming the earlier warning about inferring an
+LLC boundary from total allocation. No cache-residency or hardware-miss result
+was obtained by this confirmation.
+
+Audited confirmation artifacts:
+
+- `results/read-confirmation.csv`, SHA-256
+  `c30cd91399c7e7fed8abd26c5c1a6271a4033727a584beb7af66d671e4c45255`.
+- `results/read-confirmation.csv.manifest.json`, SHA-256
+  `41728d6701ad34f1c2003eee51acd022e8c28c844d8a337992b226be2eda378e`.
+
+The remaining stage gate is the separately scoped full-engine reference screen
+and its evidence review. No candidate production integration occurred, so even
+a successful engine-control run cannot establish that these candidates beat
+Nazo, Kevy Embedded or Valkey under equivalent full-engine semantics.
