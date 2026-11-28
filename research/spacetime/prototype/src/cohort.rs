@@ -92,7 +92,6 @@ struct Counters {
 struct SharedMember {
     value: u64,
     group: usize,
-    captured_generation: u64,
 }
 
 pub struct SharedDomain {
@@ -121,7 +120,6 @@ impl SharedDomain {
             records.push(SharedMember {
                 value: member.value,
                 group: member.group,
-                captured_generation: 0,
             });
         }
         Self {
@@ -137,7 +135,9 @@ impl DomainStore for SharedDomain {
     fn get(&self, key: u64, now: u64) -> Option<&u64> {
         let record = &self.records[*self.index.get(&key)?];
         let group = self.groups[record.group];
-        (record.captured_generation == group.generation && group.live(now)).then_some(&record.value)
+        // All members are created in generation zero; this fixed-membership API
+        // cannot rebind them, so a captured generation per member is redundant.
+        (group.generation == 0 && group.live(now)).then_some(&record.value)
     }
 
     fn renew(&mut self, group: usize, deadline: Option<u64>, now: u64) -> bool {

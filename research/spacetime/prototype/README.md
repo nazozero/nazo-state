@@ -159,3 +159,14 @@ python3 research/spacetime/run.py --suite strengthened --trials 5 --out research
 python3 research/spacetime/summarize.py research/spacetime/results/strengthened
 python3 research/spacetime/run_cohorts.py --suite strengthened --trials 5 --out research/spacetime/results/strengthened-cohorts
 ```
+
+### Final shared-domain simplification
+
+Because this experiment never adds or rebinds members, every member was born in
+generation zero. The per-member captured-generation field was therefore removed;
+SharedDomain checks the current group generation against zero. Its remaining
+member fields are only the value and group identifier. A final 50-trial domain
+run validates this smaller representation against the same materialized and
+direct-singleton comparators. Earlier domain data remains a labeled diagnostic
+record. Expiry code was unchanged, so its 520-trial strengthened matrix need not
+be repeated.

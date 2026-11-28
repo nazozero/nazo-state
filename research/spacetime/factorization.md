@@ -22,15 +22,17 @@ It does not prevent tuple encoding or conservative summaries.
 ## Sharing a lifetime requires an invariant about future updates
 
 Suppose the API declares that all members of a known domain receive the same
-lease updates. For each member `i` in group `g`, let `L_g(t)` be that lease's
-current validity and let `M_i(generation_g)` test its captured incarnation.
+lease updates. At state position `sigma`, for each member `i` in group `g`, let
+`L_g(sigma,t)` be that lease's validity and let `M_i(generation_g(sigma))` test
+its captured incarnation.
 Then its lifetime predicate factors as
 
-`valid_i(t) = L_g(t) AND M_i(generation_g)`.
+`valid_i(sigma,t) = L_g(sigma,t) AND M_i(generation_g(sigma))`.
 
-Store `L_g` once and evaluate it during lookup. Updating that shared value gives
-exactly the same member predicates as materializing the update into every
-member. This follows by substitution into the expression, not by a probabilistic
+Store `L_g` once and evaluate it during lookup. At sequential API-operation
+boundaries (or with equivalent atomic publication on both sides), updating that
+shared value gives exactly the same member predicates as materializing the update
+into every member. This follows by substitution into the expression, not by a probabilistic
 assumption. The shared representation removes repeated metadata assignments;
 it may add a dependent read, retained domain state and synchronization.
 
@@ -58,13 +60,19 @@ the cost of finding candidate cells. It does not make stale candidates precise
 or bound the occupancy of an unbounded cell. Repeatedly renewing one minimum per
 cell can force every resident record to be inspected while removing none.
 
-One extra global minimum already gives a constant-work no-due shortcut. A tree
+One extra global minimum gives a constant-work shortcut when `now < global_bound`.
+Actually having no expired records is insufficient when the bound is stale. A tree
 must therefore justify itself by useful sparse discovery after the global
 minimum becomes due, relative to its insertion/shortening/repair work.
 
 ## Why the sequential global certificate is not a concurrent algorithm
 
 A concrete counterexample rules out an appealing but incomplete repair scheme:
+
+Assume the scan-to-CAS interval does not exclude writers, the writer only lowers
+the scalar with atomic_min, and the cleaner validates no version, dirty state or
+handshake besides equality of that scalar. The interleaving is possible even
+under sequentially consistent memory ordering.
 
 1. The global certificate is stale at `3`; the cleaner observes existing
    records with actual earliest deadline `100`.
@@ -79,7 +87,9 @@ Correct upward repair needs some additional change evidence or exclusion
 protocol. Version counters, locks, dirty-state handshakes or a different
 representation may work, but each has its own proof and physical cost. This
 counterexample is executable in `model_checks.py`; it is not a bug in the
-sequential `GlobalFlatStore`, which uses exclusive `&mut self` access.
+sequential `GlobalFlatStore`, which uses exclusive `&mut self` access. It concerns
+complete expiry discovery; a `get` that checks the record's own deadline can still
+reject the expired value. It does not rule out every CAS or scalar protocol.
 
 ## Persistence is a separate witness
 

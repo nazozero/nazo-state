@@ -60,16 +60,22 @@ no-due speedup as evidence that a hierarchy is necessary.
    rounds. Initial results are diagnostic; final comparisons use the stronger
    baselines within the second round. Cross-round timings are not controlled
    evidence of a tie-break optimization gain: other baselines changed too.
-3. Independent final-results and mathematical reviews are in progress. No further
-   timed experiment is required unless they identify a concrete unresolved risk.
-4. Write the stage report using only supported findings: common validity model,
-   restricted scalar-prefix impossibility, real sparse-discovery/update tradeoff,
-   persistent stale-minimum debt, strict shared-lease benefit versus singleton
-   fusion, and the missing concurrency/retention/durability proofs.
-5. The concurrency-repair question is tracked independently in #12:
-   <https://github.com/nazozero/nazo-state/issues/12>. Metadata-only renewal is #11.
-6. Finalize recovery actions and PR #10 with independent review and final CI
-   status. Keep #5 open for the broader research program; no main merge.
+3. Independent review of the strengthened expiry data is complete and saved in
+   `final-results-review.md`; arithmetic and matched outcomes pass. Mathematical
+   review is saved in `factorization-review.md`, with all stated qualifications
+   incorporated in `factorization.md`.
+4. One final minimality correction removes SharedDomain's always-zero per-member
+   captured generation. Its fixed-membership semantics are unchanged; unit tests,
+   Clippy and smoke pass. Publish this source, then run only:
+   `python3 research/spacetime/run_cohorts.py --suite strengthened --trials 5 --out research/spacetime/results/minimal-cohorts`
+   This is 50 additional trials. Do not rerun unchanged expiry experiments.
+5. The final report should use strengthened expiry data and minimal-cohorts data,
+   preserving older source/result pairs as diagnostic evidence. Avoid attributing
+   cross-round timing drift to any one optimization.
+6. Complete the independent final cohort review, write the stage report and
+   finalize recovery actions/PR #10. #11 tracks TTL-only renewal; #12 tracks
+   concurrent certificate repair. Main remains unchanged; #5 remains open for the
+   broader unresolved research objective.
 
 ## Recovery commands
 
