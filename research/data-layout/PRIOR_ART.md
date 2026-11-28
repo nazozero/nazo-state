@@ -150,20 +150,38 @@ and reclamation obligations must remain in a concurrent comparison.
 ### S5. scc
 
 Verified package documentation: **3.9.3**, dated **2026-11-23**.
-Evidence: **documentation-only for this release**.
+Evidence: **source-inspected**, upgraded during the pre-measurement review.
+Packaged source VCS SHA: `0225d01d5c809f28da3f7efa80b7bbee85e5fa5d`.
 
 - [Versioned package documentation](https://docs.rs/crate/scc/3.9.3)
 - [Archived GitHub repository](https://github.com/wvwwvwwv/scalable-concurrent-containers)
 - [Current upstream named by its README](https://codeberg.org/wvwwvwwv/scalable-concurrent-containers)
+- [Versioned crate archive](https://static.crates.io/crates/scc/scc-3.9.3.crate)
 
 The package documents PAX layout, SIMD lookup, bucket read/write locks and
 lock-free bucket-array resizing with incremental relocation. `HashIndex` uses
 deferred reclamation; removed objects can remain until reader and epoch
 conditions allow a later write or array destruction to reclaim them. Immediate
 physical deletion is not equivalent to that contract. GitHub metadata confirmed
-the old repository is archived and its README points to Codeberg. Current
-Codeberg source retrieval was unavailable during this audit, so no current
-source-level claim or source SHA is supplied for scc.
+the old repository is archived and its README points to Codeberg. Direct web
+retrieval remained unavailable, but the package cache subsequently supplied the
+actual 3.9.3 source. The reviewer independently read `src/data_block.rs` and the
+layout definitions in `src/hash_table/bucket.rs`. `DataBlock` stores separate
+key and value arrays of `MaybeUninit<T>` behind `UnsafeCell`; the primary bucket
+has 32 slots, occupancy/removed bitmaps, partial-hash metadata and a reader/writer
+lock. Overflow uses linked eight-slot blocks. `MAP` and `INDEX` explicitly
+select lock-protected and lock-free-read bucket access respectively. This is
+source evidence for PAX-style field separation, bitmap vacancy metadata and
+smaller linked overflow blocks, not merely terminology from the README.
+
+The local source files were byte-compared with the cached crate archive; its
+SHA-256 `e861fed1e7de8e481d9a1c05bb8f8a08eceb8d172dca86ddfbfb28f0376fe43f`
+matches the research `Cargo.lock`. Source SHA-256 values are
+`315e364e9413cf1fa549fb8efebb092b4272a5478b42dde45b66c66bc35d7718`
+for `src/data_block.rs` and
+`125f47d00b66be3e9706671ad3465672844d65c375cb3a0493ca83c3cc3f9c9f`
+for `src/hash_table/bucket.rs`. The VCS identifier comes from the packaged
+`.cargo_vcs_info.json`; no unverified GitHub mirror is used as the current source.
 
 ## Mathematical and algorithmic literature
 

@@ -263,9 +263,10 @@ impl<P: PageStorage> LayoutMap<P> {
         let home = self.home(mapped);
         if let Some((page, lane)) = self.location(home, mapped >> self.bits) {
             let page = &mut self.pages[page];
+            let value = *page.value(lane);
             page.clear(lane);
             self.len -= 1;
-            return Some(*page.value(lane));
+            return Some(value);
         }
         let entry = self.overflow.find_entry(mapped, |e| e.0 == mapped).ok()?;
         let value = entry.remove().0.1;
@@ -338,6 +339,40 @@ mod tests {
         assert_eq!(align_of::<PackedPage>(), 64);
         assert_eq!(size_of::<WordPage>(), 64);
         assert_eq!(align_of::<WordPage>(), 64);
+    }
+
+    #[test]
+    fn certificate_extremes_and_reuse_keep_occupancy_and_owner() {
+        fn check<P: PageStorage>() {
+            let mut page = P::default();
+            assert_eq!(page.find(0, false), None);
+            assert_eq!(page.find(0, true), None);
+            for (lane, (q, owner)) in [
+                (0, false),
+                (0, true),
+                ((1 << 56) - 1, false),
+                ((1 << 56) - 1, true),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                page.put(lane, q, lane as u64, owner);
+                assert_eq!(page.find(q, owner), Some(lane));
+                assert_eq!(page.residue(lane), q);
+                assert_eq!(page.is_borrowed(lane), owner);
+                assert!(page.is_occupied(lane));
+            }
+            page.clear(0);
+            page.clear(1);
+            assert_eq!(page.find(0, false), None);
+            assert_eq!(page.find(0, true), None);
+            page.put(0, 0, 99, true);
+            assert_eq!(page.find(0, false), None);
+            assert_eq!(page.find(0, true), Some(0));
+            assert_eq!(*page.value(0), 99);
+        }
+        check::<PackedPage>();
+        check::<WordPage>();
     }
 
     #[test]

@@ -10,9 +10,6 @@ hashbrown = { version = "=0.17.2", default-features = false, features = ["inline
 nazo-state = { path = "../.." }
 papaya = "=0.2.5"
 scc = "=3.9.3"
-parking_lot = "=0.13.0"
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
 
 [profile.release]
 debug = 1

@@ -1,0 +1,36 @@
+name: Layout research correctness
+
+on:
+  push:
+    paths:
+      - 'research/data-layout/**'
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/research-layout.yml'
+  pull_request:
+    paths:
+      - 'research/data-layout/**'
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/research-layout.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  exact-layouts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: research/data-layout
+      - run: cargo fmt --manifest-path research/data-layout/Cargo.toml --all -- --check
+      - run: cargo clippy --manifest-path research/data-layout/Cargo.toml --all-targets --locked -- -D warnings
+      - run: cargo test --manifest-path research/data-layout/Cargo.toml --locked
+      - run: cargo test --manifest-path research/data-layout/Cargo.toml --locked --release
