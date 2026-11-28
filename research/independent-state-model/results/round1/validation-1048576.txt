@@ -1,0 +1,22 @@
+sparse: validating all 9 algorithms against exact reference sets
+sparse: measuring 9 repetitions, rotating order
+dense_renew: validating all 9 algorithms against exact reference sets
+dense_renew: measuring 9 repetitions, rotating order
+hot_renew: validating all 9 algorithms against exact reference sets
+hot_renew: measuring 9 repetitions, rotating order
+mass_expiry: validating all 9 algorithms against exact reference sets
+mass_expiry: measuring 9 repetitions, rotating order
+mixed: validating all 9 algorithms against exact reference sets
+mixed: measuring 9 repetitions, rotating order
+stale_clustered: validating all 9 algorithms against exact reference sets
+stale_clustered: measuring 9 repetitions, rotating order
+stale_scattered: validating all 9 algorithms against exact reference sets
+stale_scattered: measuring 9 repetitions, rotating order
+long_pause: validating all 9 algorithms against exact reference sets
+long_pause: measuring 9 repetitions, rotating order
+sparse_occupancy: validating all 9 algorithms against exact reference sets
+sparse_occupancy: measuring 9 repetitions, rotating order
+poisoned_epoch: validating all 9 algorithms against exact reference sets
+poisoned_epoch: measuring 9 repetitions, rotating order
+cold_anchor: validating all 9 algorithms against exact reference sets
+cold_anchor: measuring 9 repetitions, rotating order

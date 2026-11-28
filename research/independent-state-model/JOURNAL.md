@@ -78,3 +78,21 @@ counter-instrumented passes separately. Retain failures and strong-control wins.
 Next immediately after pushing this checkpoint: build release binary, run the
 serial single-CPU matrix, analyze all favorable/adverse cases, independently
 review conclusions, and push results before any next expensive experiment.
+
+## Checkpoint 3 — complete first matrix; apparent exception needs an ablation
+
+- Completed all 2,673 timed rows (9 variants, 11 scenarios, 3 sizes, 9 balanced
+  repetitions) from source `a3263478b8bbd093a6e593ce64d702f080c7c446`.
+- All exact-output prechecks and timed digest/drain checks passed. Raw compact
+  aggregate evidence and commands/hashes are in `results/round1/`.
+- Coverage eliminated the expected dense-renewal reads, but lost to the fastest
+  measured control in 32/33 cells. Detailed findings and limits are in `ROUND1.md`.
+- One apparent win (1,048,576 slots with one active timer per group) may come
+  from inactive-node heap overhead or simply knowing the group has one live
+  timer. Add finite-only heap and occupancy-only tree controls before accepting
+  that win. No baseline engine change is justified.
+- Some short traces show large dispersion; do not present their nanosecond
+  diagnostics as production latency. Independent numeric review is underway.
+
+Next: save source/validation for the two stronger controls, then a targeted
+confirmation on a second allowed CPU. Research remains open.

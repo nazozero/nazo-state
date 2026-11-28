@@ -1,0 +1,108 @@
+{
+  "uname": {
+    "system": "Linux",
+    "node": "014309f59f85",
+    "release": "6.18.57",
+    "version": "#1 SMP Tue Oct 20 21:56:04 UTC 2026",
+    "machine": "x86_64",
+    "processor": ""
+  },
+  "initial_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "benchmark_affinity": [
+    2
+  ],
+  "cpuinfo_first_processor": "processor\t: 0\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 207\nmodel name\t: INTEL(R) XEON(R) PLATINUM 8573C\nstepping\t: 2\nmicrocode\t: 0x1\ncpu MHz\t\t: 2299.998\ncache size\t: 266240 KB\nphysical id\t: 0\nsiblings\t: 9\ncore id\t\t: 0\ncpu cores\t: 9\napicid\t\t: 0\ninitial apicid\t: 0\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 28\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 arat avx512vbmi umip waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid cldemote movdiri movdir64b fsrm serialize tsxldtrk avx512_fp16 arch_capabilities\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs retbleed bhi spectre_v2_user its\nbogomips\t: 4599.99\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 46 bits physical, 57 bits virtual\npower management:",
+  "meminfo": "MemTotal:       10206468 kB\nMemFree:         7043292 kB\nMemAvailable:    7955192 kB\nBuffers:            7844 kB\nCached:          1681036 kB\nSwapCached:            0 kB\nActive:          1318620 kB\nInactive:        1165140 kB\nActive(anon):     680932 kB\nInactive(anon):   824536 kB\nActive(file):     637688 kB\nInactive(file):   340604 kB\nUnevictable:       29944 kB\nMlocked:               0 kB\nSwapTotal:             0 kB\nSwapFree:              0 kB\nDirty:              7032 kB\nWriteback:             0 kB\nAnonPages:        825400 kB\nMapped:            97440 kB\nShmem:            680692 kB\nKReclaimable:     247308 kB\nSlab:             320764 kB\nSReclaimable:     247308 kB\nSUnreclaim:        73456 kB\nKernelStack:        7008 kB\nPageTables:        26032 kB\nSecPageTables:         0 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:     5103232 kB\nCommitted_AS:    3176676 kB\nVmallocTotal:   34359738367 kB\nVmallocUsed:        8336 kB\nVmallocChunk:          0 kB\nPercpu:             3456 kB\nAnonHugePages:         0 kB\nShmemHugePages:        0 kB\nShmemPmdMapped:        0 kB\nFileHugePages:     32768 kB\nFilePmdMapped:         0 kB\nBalloon:               0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nHugetlb:               0 kB\nDirectMap4k:      272384 kB\nDirectMap2M:     8017920 kB\nDirectMap1G:    18874368 kB\n",
+  "cpu_quota": "[Errno 2] No such file or directory: '/sys/fs/cgroup/cpu.max'",
+  "cpu_stat": "[Errno 2] No such file or directory: '/sys/fs/cgroup/cpu.stat'",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "source_sha": "a3263478b8bbd093a6e593ce64d702f080c7c446",
+  "working_tree_status": "",
+  "binary_sha256": "48020015438795ffa1d44fafc4d3a602b5938dbf2bca2aa73c9be4e62ba22bcd",
+  "source_hashes": {
+    "src/bin/bench.rs": "b603d6a7f54dd14fddeef02c18cf0fdb76b9a64de48fd7c58ce0ff8a75bd2be1",
+    "src/lib.rs": "c2f38e845260a5c33b2dbae2df27d298288d68223e23bfef056343047334eae9"
+  },
+  "rustflags": "",
+  "commands": [
+    [
+      "/workspace/scratch/03279438d773/nazo-state/research/independent-state-model/deadline-lab/target/release/bench",
+      "--n",
+      "1024",
+      "--reps",
+      "9",
+      "--ops",
+      "1048576",
+      "--sweeps",
+      "64",
+      "--seed",
+      "7953778656936710516"
+    ],
+    [
+      "/workspace/scratch/03279438d773/nazo-state/research/independent-state-model/deadline-lab/target/release/bench",
+      "--n",
+      "65536",
+      "--reps",
+      "9",
+      "--ops",
+      "1048576",
+      "--sweeps",
+      "64",
+      "--seed",
+      "7953778656936710516"
+    ],
+    [
+      "/workspace/scratch/03279438d773/nazo-state/research/independent-state-model/deadline-lab/target/release/bench",
+      "--n",
+      "1048576",
+      "--reps",
+      "9",
+      "--ops",
+      "4194304",
+      "--sweeps",
+      "64",
+      "--seed",
+      "7953778656936710516"
+    ]
+  ],
+  "runs": [
+    {
+      "n": 1024,
+      "seconds": 3.77161442200304,
+      "child_user_seconds": 3.15955,
+      "child_system_seconds": 0.072245,
+      "cumulative_child_peak_rss_kib": 37348,
+      "rows": 891,
+      "exit_status": 0
+    },
+    {
+      "n": 65536,
+      "seconds": 25.193660534001538,
+      "child_user_seconds": 23.803829,
+      "child_system_seconds": 0.34308799999999995,
+      "cumulative_child_peak_rss_kib": 37348,
+      "rows": 891,
+      "exit_status": 0
+    },
+    {
+      "n": 1048576,
+      "seconds": 220.93074104400148,
+      "child_user_seconds": 205.640886,
+      "child_system_seconds": 9.005073,
+      "cumulative_child_peak_rss_kib": 170028,
+      "rows": 891,
+      "exit_status": 0
+    }
+  ],
+  "method": "Serial single-affinity-CPU component runs; visible VM hardware only; no physical exclusivity claimed."
+}
