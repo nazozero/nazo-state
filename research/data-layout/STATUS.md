@@ -53,3 +53,9 @@ Related active subproblem: #8, origin-information versus movement. `ORIGIN_MOVEM
 The separate reviewer accepted the restricted singleton-deletion / partition / pigeonhole argument in `ORIGIN_MOVEMENT.md` and independently ran its finite verifier. `INDEPENDENT_REVIEW.md` records exact scope and final source hashes. The full H1 map is explicitly outside the fixed-region theorem because it has overflow. Both baseline CI and the dedicated Rust1.100.0 research workflow passed on measurement freeze `4282ab1429a7881bde9cec80fc1c1e56ab9e3963`.
 
 The dictionary matrix is actively running from that exact frozen source/binary; only documentation and small verification output change in this checkpoint. No measurement conclusion yet. Resume with the command/manifest in `results/dictionary.csv.manifest.json`; no input source or binary may change during this phase.
+
+## Checkpoint 5: complete first measurement phase
+
+All1,200 trials and coverage validation completed successfully. `PRELIMINARY_RESULTS.md` gives exact first-matrix medians and limitations; `results/dictionary.csv` contains all minimal per-trial aggregates. Word-encoded page dependent reads remain a signal worth confirmation, while hit/miss/churn/growth results rule out a broad win in this screen. Churn measurably increases overflow and can reverse the initial space advantage.
+
+Next concrete action: run the predeclared 60-trial larger-footprint/longer-read confirmation on the same frozen binary, then the separate full-engine control matrix. Keep the two configurations separately summarized. `SECOND_ROUND.md` independently rejects a permutation-parity candidate and specifies the exact finite information/movement synthesis problem for #8. A small finite solver is being prepared outside frozen inputs and has not been run.
