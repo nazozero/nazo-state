@@ -1,0 +1,39 @@
+{
+  "config_id": "c45edc6b90065f78",
+  "configuration": {
+    "binary_sha256": "7d73f6037da3c41c23117a5b77c2015e484136c9f586b57d4e8423deddacfb9a",
+    "source_sha256": {
+      "../../Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+      "../../Cargo.toml": "6dce571e7f406e3ad5849ea703b86a967045af688f28852fd11557c364b98f39",
+      "Cargo.lock": "9cf6fcb9014944bb1b10f12055d94a65d45533e014e93ebea7613099183918c6",
+      "Cargo.toml": "8931755a0d535aeafb4be61958bbad343b30426cd61a95223231f0c6fc829239",
+      "scripts/engine_controls.py": "24c7b67a3b7a0a88f209530ae5dba18afa50dceef966f252e22ae7cd25bccf84",
+      "scripts/run.py": "c2487d88a9ee52bda8ae0d7eb0628344684e69fcc8177f7503479e6775e5b636",
+      "scripts/summarize.py": "eb7307753316c7d480c00ad4fed18efd9a1598faf4ae876b338d860634a37ef0",
+      "scripts/verify_origin_movement.py": "26f778df7c3b57bd0069a07f7abfda83374f4e22af53adc18327a0f6bf4f0291",
+      "src/lib.rs": "7ce78fee80af3588708041c94c0eaa1206b4efb4e99b5b2c9ba8934334575ff3",
+      "src/main.rs": "d59b506ad12073d2555618263995a30428ed840b1814e640c651d673f0386d19",
+      "src/pages.rs": "0495c4c48b9f064c7205394774d0da3fbbd3f03ce731058f53309d235d244f82",
+      "src/rank.rs": "00df5d8e1c6466dab227813416269dc77c5b4c1969b79f97f0808c0a617cfc28",
+      "../../src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+      "../../src/durable.rs": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+      "../../src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+      "../../src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+      "../../src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4"
+    },
+    "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "semantics": "exact single-thread u64 dictionary; baseline and concurrent maps are explicitly separate context tiers",
+    "memory_scope": "inline header + actual owned reserved allocations; excludes allocator metadata, inputs, RSS and peak growth memory",
+    "growth_semantics": "post-construction insertion and resizing; construction is outside the timer, initial reserved allocation is reported separately",
+    "measurement_parameters": {
+      "cpu": 0,
+      "minimum_iterations": 8000000,
+      "passes": 2,
+      "warmup_passes": 1,
+      "order_seed": 20261129
+    }
+  },
+  "inputs": [
+    "research/data-layout/results/read-confirmation.csv"
+  ]
+}

@@ -3,7 +3,7 @@
 - Issue: https://github.com/nazozero/nazo-state/issues/3
 - Branch: `research/data-layout-20261129`
 - Fixed baseline: `306d40af3cbf2fa591ddc7735064078ce2000903`
-- Stage: 1, exact prototypes implemented and 14 focused library tests and all-backend workload oracle passed; preparing the reviewed measurement freeze.
+- Stage: 1, reviewed frozen prototypes; 1,200 first-matrix trials and 60 longer/larger read-confirmation trials complete. Full-engine reference screen is next.
 - Toolchain: **Rust 1.100.0**, official distribution; see `provenance/`.
 - Independence: only baseline main source and public prior art read. No other parallel researcher's candidate branches, Issue bodies or results read.
 - Production changes: none. No merge authorized without independent review.
@@ -26,15 +26,16 @@ These are falsifiable candidates derived here, not claims of new algorithms. Quo
 - [x] Complete physical/information model, invariants and counterexamples.
 - [x] Implement minimal safe Rust prototypes; word-certificate ablation added before timing.
 - [x] Differential tests, collision/deletion/resize and payload ownership checks (14 library tests plus 1 all-backend oracle test).
-- [ ] Push before timing; capture actual host and repeated raw aggregates.
-- [ ] Run dictionary and full-engine comparisons as separate semantic tiers.
+- [x] Push before timing; capture actual host and repeated raw aggregates.
+- [x] Run dictionary matrix and separate read confirmation with complete manifests.
+- [ ] Run the separate full-engine reference screen.
 - [ ] Independent review; retain/reject per candidate using evidence.
 
 ## Recovery procedure
 
 Check out this branch, verify baseline above, read this file and `DERIVATION.md`, then read the latest Issue checkpoint comment. Build with `cargo +1.100.0 ...` (or a directly verified 1.100.0 binary). Keep research code in this nested workspace so production is unchanged. Do not open other research branches during this first independent round. Only minimal per-trial aggregates, reproducible inputs/seeds, commands and compact provenance belong in git; no bulk traces, build products or vendored sources.
 
-Next concrete action: implement the three falsifiable prototypes and a shared deterministic operation contract; reject the fourth if a collision witness exists. The overall research remains open even if this stage rejects every candidate.
+Next concrete action: run the unchanged full-engine reference screen using `scripts/engine_controls.py`, then the bounded finite origin/movement synthesis specified in `SECOND_ROUND.md`. The overall research remains open even if this stage rejects every candidate.
 
 ## Checkpoint 2 evidence
 
@@ -59,3 +60,9 @@ The dictionary matrix is actively running from that exact frozen source/binary; 
 All1,200 trials and coverage validation completed successfully. `PRELIMINARY_RESULTS.md` gives exact first-matrix medians and limitations; `results/dictionary.csv` contains all minimal per-trial aggregates. Word-encoded page dependent reads remain a signal worth confirmation, while hit/miss/churn/growth results rule out a broad win in this screen. Churn measurably increases overflow and can reverse the initial space advantage.
 
 Next concrete action: run the predeclared 60-trial larger-footprint/longer-read confirmation on the same frozen binary, then the separate full-engine control matrix. Keep the two configurations separately summarized. `SECOND_ROUND.md` independently rejects a permutation-parity candidate and specifies the exact finite information/movement synthesis problem for #8. A small finite solver is being prepared outside frozen inputs and has not been run.
+
+## Checkpoint 6: read confirmation complete
+
+All 60 additional trials passed the same oracle and coverage validation, with unchanged measurement source and binary. `READ_CONFIRMATION.md` gives the separately summarized evidence: word layouts win dependent hits for every matched seed in this screen, and lose independent hits for every matched seed. The 8,388,608-key word-paired median is 202.505 ns versus 295.883 ns for hashbrown on dependent hits, and 47.518 ns versus 35.262 ns on independent hits. No PMU or general engine claim follows.
+
+`PHYSICAL_MODEL.md` now accounts for information, reserved capacity, overflow, initialization, movement and transient growth. Save this checkpoint before the 108-trial unchanged-engine reference phase. Its command is in `RUNBOOK.md`; all measurement scripts and source remain frozen. The first and confirmation CSVs are retained as minimal aggregates with LF line endings; no payload or measured value was changed by line-ending normalization.

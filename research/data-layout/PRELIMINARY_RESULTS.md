@@ -58,7 +58,8 @@ is included; the result must not be calculated only from occupied payloads.
   to these prototypes.
 - A follow-up will compare word/word-paired/hashbrown hit and dependent-hit at
   1,048,576 and 8,388,608 keys, five seeds, at least 8,000,000 iterations or two
-  passes, with the same frozen binary and distinct manifest. The large complete
-  working set exceeds the reported LLC; cache ownership/miss counts remain
-  unverified.
+passes, with the same frozen binary and distinct manifest. Total container and
+  workload allocation exceeds the reported LLC; this does not establish that
+  the active dependent-read working set exceeds it. Cache ownership and miss
+  counts remain unverified. Results are now in `READ_CONFIRMATION.md`.
 - Full-engine Nazo/Kevy/Valkey context still needs its separate run.
