@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "source_commit": "36367bb76f39c442255c6cd2c212ca1cd66927bc",
+  "baseline_commit": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "source_dirty": false,
+  "source_status": "",
+  "started_utc": "2026-11-28T17:42:39.041945+00:00",
+  "smoke": false,
+  "suite": "strengthened",
+  "trials_per_case": 5,
+  "randomized_order_seed": 20261129,
+  "selected_cpu": 0,
+  "original_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "case_count": 520,
+  "executable_sha256": "f35a019b049ade2ec3179d19981e67d5c850431f3f326df7be9ee98d3a40d6db",
+  "environment": {
+    "schema": 1,
+    "captured_utc": "2026-11-28T17:42:39.032758+00:00",
+    "kernel": {
+      "system": "Linux",
+      "node": "014309f59f85",
+      "release": "6.18.57",
+      "version": "#1 SMP Tue Oct 20 21:56:04 UTC 2026",
+      "machine": "x86_64",
+      "processor": ""
+    },
+    "libc": [
+      "glibc",
+      "2.41"
+    ],
+    "cpu": "processor\t: 0\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 207\nmodel name\t: INTEL(R) XEON(R) PLATINUM 8573C\nstepping\t: 2\nmicrocode\t: 0x1\ncpu MHz\t\t: 2299.998\ncache size\t: 266240 KB\nphysical id\t: 0\nsiblings\t: 9\ncore id\t\t: 0\ncpu cores\t: 9\napicid\t\t: 0\ninitial apicid\t: 0\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 28\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 arat avx512vbmi umip waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid cldemote movdiri movdir64b fsrm serialize tsxldtrk avx512_fp16 arch_capabilities\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs retbleed bhi spectre_v2_user its\nbogomips\t: 4599.99\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 46 bits physical, 57 bits virtual\npower management:",
+    "available_affinity": [
+      0
+    ],
+    "memory": "MemTotal:       10206468 kB\nMemAvailable:    8099556 kB\nSwapTotal:             0 kB",
+    "cgroup_cpu_max": {
+      "unavailable": "[Errno 2] No such file or directory: '/sys/fs/cgroup/cpu.max'"
+    },
+    "cgroup_memory_max": {
+      "unavailable": "[Errno 2] No such file or directory: '/sys/fs/cgroup/memory.max'"
+    },
+    "toolchain": {
+      "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+      "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)"
+    },
+    "scope": "virtualized x86_64 execution host; no dedicated-host or frequency-isolation claim"
+  },
+  "timing_contract": "one child at a time; setup/warmup/validation excluded; explicit logical clock; no concurrent/persistent claim",
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "research/spacetime/run.py",
+    "--suite",
+    "strengthened",
+    "--trials",
+    "5",
+    "--out",
+    "research/spacetime/results/strengthened"
+  ],
+  "finished_utc": "2026-11-28T17:43:21.152897+00:00",
+  "wall_seconds": 42.10042638199957,
+  "completed_cases": 520
+}

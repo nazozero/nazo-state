@@ -52,26 +52,24 @@ comparator: a single conservative global minimum over the flat certificates may
 supply the tree's no-expiration shortcut without a tree. Do not report the large
 no-due speedup as evidence that a hierarchy is necessary.
 
-1. Stronger comparators are implemented: GlobalFlatStore; deadline-only heap
-   ordering; SingletonDomain with one shared member/group record. Independent
-   review of the stronger baselines is in `results-review.md`.
-2. All 22 unit tests and four independent differential tests pass; the latter
-   cover all five expiry representations. The singleton tests add 12,288 random
-   oracle steps. Release and Clippy pass. The strengthened smoke matrices pass.
-3. Freeze/publish this source, then execute (serially):
-   `python3 research/spacetime/run.py --suite strengthened --trials 5 --out research/spacetime/results/strengthened`
-   `python3 research/spacetime/summarize.py research/spacetime/results/strengthened`
-   `python3 research/spacetime/run_cohorts.py --suite strengthened --trials 5 --out research/spacetime/results/strengthened-cohorts`
-   The expected counts are 520 expiry trials plus 50 lifetime-domain trials.
-4. Preserve initial and follow-up compact aggregates. Independently review the
-   new results, then write supported stage findings. Do not claim a hierarchy
-   benefit that a scalar sentinel gives, or a lease-sharing benefit caused by
-   redundant singleton metadata.
-5. `factorization.md` records the precise shared-update contract and a counterexample
-   to concurrent upward repair using only atomic_min plus a value CAS. Concurrent
-   integration needs a separate proof; the sequential prototypes make none.
-6. Keep #5 open for unresolved broader questions. The draft PR remains a research
-   record; production `src/` is unchanged and main is not merged.
+1. The strengthened run is complete at source
+   `36367bb76f39c442255c6cd2c212ca1cd66927bc`: **520/520** expiry trials and
+   **50/50** lifetime-domain trials passed all outcome checks. Data and provenance
+   are in `results/strengthened/` and `results/strengthened-cohorts/`.
+2. Across both rounds there are **1,100 compact measured trials**. Preserve both
+   rounds. Initial results are diagnostic; final comparisons use the stronger
+   baselines within the second round. Cross-round timings are not controlled
+   evidence of a tie-break optimization gain: other baselines changed too.
+3. Independent final-results and mathematical reviews are in progress. No further
+   timed experiment is required unless they identify a concrete unresolved risk.
+4. Write the stage report using only supported findings: common validity model,
+   restricted scalar-prefix impossibility, real sparse-discovery/update tradeoff,
+   persistent stale-minimum debt, strict shared-lease benefit versus singleton
+   fusion, and the missing concurrency/retention/durability proofs.
+5. The concurrency-repair question is tracked independently in #12:
+   <https://github.com/nazozero/nazo-state/issues/12>. Metadata-only renewal is #11.
+6. Finalize recovery actions and PR #10 with independent review and final CI
+   status. Keep #5 open for the broader research program; no main merge.
 
 ## Recovery commands
 
