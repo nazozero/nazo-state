@@ -47,3 +47,9 @@ The nested workspace is pinned to Rust1.100.0 and has a dedicated correctness CI
 Plan: 1,200 dictionary/context trials (10 backends x 6 scenarios x 4 sizes x 5 seeded layouts), then a separate 108-trial unchanged-engine reference screen. No source or binary edits during either phase; stop on oracle/errors. Any large-footprint follow-up will get its own manifest and summary. Results are compact per-trial aggregates, never per-request dumps.
 
 Related active subproblem: #8, origin-information versus movement. `ORIGIN_MOVEMENT.md` proves a restricted zero-origin-state / zero-relocation capacity bound and supplies a known-technique constructive upper bound when one relocation is permitted. No literature originality claim. `scripts/verify_origin_movement.py` checks finite combinatorial steps (not all algorithms). The independent reviewer will scrutinize the mathematical model as well.
+
+## Checkpoint 4: independent mathematical review
+
+The separate reviewer accepted the restricted singleton-deletion / partition / pigeonhole argument in `ORIGIN_MOVEMENT.md` and independently ran its finite verifier. `INDEPENDENT_REVIEW.md` records exact scope and final source hashes. The full H1 map is explicitly outside the fixed-region theorem because it has overflow. Both baseline CI and the dedicated Rust1.100.0 research workflow passed on measurement freeze `4282ab1429a7881bde9cec80fc1c1e56ab9e3963`.
+
+The dictionary matrix is actively running from that exact frozen source/binary; only documentation and small verification output change in this checkpoint. No measurement conclusion yet. Resume with the command/manifest in `results/dictionary.csv.manifest.json`; no input source or binary may change during this phase.

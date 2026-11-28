@@ -9,6 +9,13 @@ script. This is an independent **agent** review, not an independent human review
 No other research branch, parallel researcher's Issue or candidate artifact was
 consulted.
 
+**Current disposition after corrections:** the scoped measurement plan is
+accepted for a frozen, pushed research screen, conditional on retaining the
+matching compiler/build provenance and validating the resulting manifests and
+complete rows. R1–R6 have been resolved or explicitly scoped as recorded in the
+follow-up below. R7–R9 remain interpretation limits. No measured superiority,
+originality or merge approval follows from this disposition.
+
 **Initial disposition:** the reviewed prototypes have no identified exactness
 defect under their documented single-threaded `u64` dictionary contract.
 Experiment acceptance is pending the concrete runner corrections below and
@@ -226,3 +233,132 @@ bucket is not sufficient to establish such a contribution.
 4. Review measured evidence, failure cases and novelty claims independently
    after measurement. Keep the research stage open until those conclusions are
    supported; this pre-measurement review is not that final conclusion.
+
+## Follow-up: corrections reviewed before measurement
+
+At `2026-11-28T17:29:07Z`, the reviewer read the changed source and accepted the
+following dispositions. These supersede the pending statuses in the historical
+initial findings table.
+
+- **R1 resolved.** The seed-derived base replaces adjacent translated windows;
+  hit/miss intervals remain disjoint under wrapping translation and the
+  permutation. The comments correctly avoid an IID claim.
+- **R2 resolved for the planned workflow.** The dictionary runner validates the
+  exact header, final newline, contiguous row order, requested backend/scenario /
+  seed/iterations, count oracle, final length, timing arithmetic and page
+  metadata shape. The engine runner validates its fixed schema, final newline,
+  unique in-range job identity and successful/invariant status. Invalid input is
+  rejected without silently discarding or editing existing evidence. The
+  dictionary author reported temporary fixtures covering missing newline,
+  truncated columns and incorrect job identity; these fixture runs were not
+  independently repeated here.
+- **R3 resolved.** The summary reads manifests, checks compatible binary,
+  source, compiler, CPU, iteration/warmup/order settings and semantic/space
+  definitions, requires complete runs, rejects duplicate seed/repeat trials,
+  and checks equal seed/repeat coverage among compared backends. It preserves a
+  configuration identifier in its output. Differing configurations must be
+  summarized separately.
+- **R4 resolved by source inspection.** Each engine trial creates an owned
+  process session. The exception path sends TERM to its process group, waits
+  briefly and sends KILL to the group even if the parent has already exited.
+  This addresses descendants surviving a parent timeout. Root reported its
+  cleanup check left no owned orphan; this reviewer did not launch another
+  server to duplicate that check.
+- **R5 resolved with an artifact condition.** The dictionary runner fingerprints
+  its own scripts, research source and production path dependency, checks source
+  and binary before/after each trial, and requires matching source, binary,
+  compiler and arguments on resume. The engine runner fingerprints its own
+  script and baseline source as well as the benchmark/server executables,
+  checks unchanged inputs before jobs, compares compiler identity on resume,
+  and checks Rust 1.100.0 both in the manifest and in the benchmark's embedded
+  compiler report. A recorded compiler command is still not a substitute for
+  the actual build log; retain that log with the frozen artifacts.
+- **R6 resolved by scope.** `initial_reserved_bytes` is recorded before
+  population, and the manifest calls growth post-construction insertion and
+  resizing. Construction remains outside timing by design. The initial space
+  floor must remain visible when interpreting that scenario.
+
+The page implementation also now reads the removed value before clearing its
+slot, making the intended storage-trait order explicit. The added certificate
+test covers zero/maximal 56-bit residues, both origins, cleared occupancy and
+reuse in both encodings. The author reports the full 14 library tests plus one
+binary contract test, strict Clippy and release build passing with Rust 1.100.0.
+These remain reported executions, distinct from this reviewer's source audit.
+
+Final reviewed source fingerprints for this follow-up:
+
+| File | SHA-256 |
+|---|---|
+| `src/lib.rs` | `7ce78fee80af3588708041c94c0eaa1206b4efb4e99b5b2c9ba8934334575ff3` |
+| `src/pages.rs` | `0495c4c48b9f064c7205394774d0da3fbbd3f03ce731058f53309d235d244f82` |
+| `src/rank.rs` | `00df5d8e1c6466dab227813416269dc77c5b4c1969b79f97f0808c0a617cfc28` |
+| `src/main.rs` | `d59b506ad12073d2555618263995a30428ed840b1814e640c651d673f0386d19` |
+| `scripts/run.py` | `c2487d88a9ee52bda8ae0d7eb0628344684e69fcc8177f7503479e6775e5b636` |
+| `scripts/summarize.py` | `eb7307753316c7d480c00ad4fed18efd9a1598faf4ae876b338d860634a37ef0` |
+| `scripts/engine_controls.py` | `24c7b67a3b7a0a88f209530ae5dba18afa50dceef966f252e22ae7cd25bccf84` |
+
+The pending post-measurement gate is evidence review, not another request for
+permission to run the already authorized experiments.
+
+## Independent review of the restricted origin/movement bound
+
+The root agent proposed the argument in `ORIGIN_MOVEMENT.md`; another agent
+developed the proof and verifier. This reviewer authored neither. Directly read
+both the proof and `scripts/verify_origin_movement.py`, then independently ran
+the small verifier once. No proof gap was found in the stated restricted model.
+
+The decisive reduction is valid: after deleting every other record, canonical
+erasure and no survivor movement leave a singleton whose complete physical
+state is determined by its fixed slot, unchanged residue and chosen constant
+payload. With no retained auxiliary origin state, the same singleton cannot
+decode as two different exact keys. The record's slot in every reachable
+multi-record state must therefore belong to its origin's singleton-allowed
+set. Contextual decoding from other live records cannot avoid the required
+deletion continuation.
+
+The proof correctly handles partially assigned slot sets. It does **not** count
+arbitrary disjoint pairs as only `2^m`: it first completes them to nonempty
+binary partitions by assigning unused slots to side zero. This enlarges the
+allowed sets, so a contradiction within the enlarged smaller side remains a
+contradiction for the original allowed sets. There are `2^m - 2` labeled
+nontrivial partitions. For `r = floor(m/2) + 1`, the strict condition
+`U > (r-1)(2^m-2)` guarantees `r` residues with one partition; choosing its
+smaller home forces `r` records into at most `r-1` slots. The static split
+achieves the claimed worst-case capacity under arbitrary insertion/deletion
+histories. The universe threshold is sufficient, not claimed optimal.
+
+The one-movement construction preserves a packed prefix/suffix by swapping the
+appropriate run boundary record into a deletion hole. Insertion moves no
+existing record and deletion moves at most one. Its explicit-origin upper bound
+assumes occupancy or total count is separately available and charged, as the
+note says. The proof does not establish a positive lower bound for the
+one-movement case or an exact optimum for either parameter.
+
+Independent executable observations:
+
+| Slots `m` | Partial pairs checked | Completed partitions | Sufficient `U` | Guaranteed capacity bound | Two-run transitions checked |
+|---|---:|---:|---:|---:|---:|
+| 2 | 2 | 2 | 3 | 1 | 14 |
+| 4 | 50 | 14 | 29 | 2 | 60 |
+| 8 | 6,050 | 254 | 1,017 | 4 | 312 |
+
+The program enumerates the finite partial-set combinatorics and representative
+two-run states for every home-count distribution, checking every occupied
+position's deletion and each possible home insertion. It does not enumerate
+all dictionary algorithms or mechanically prove the singleton reduction. Its
+description makes this distinction correctly.
+
+Reviewed mathematical artifact SHA-256 values:
+
+- `ORIGIN_MOVEMENT.md`:
+  `165847cf8a5c3182ed1e9b793ccf8d91d19931bad4dda8282fce3e4d47439583`.
+- `scripts/verify_origin_movement.py`:
+  `26f778df7c3b57bd0069a07f7abfda83374f4e22af53adc18327a0f6bf4f0291`.
+
+One wording clarification was requested: the connection to H1 concerns its
+**primary page pair**. The complete prototype has an overflow table and hence
+is not confined to this fixed-slot region. This is a scope clarification, not
+a gap in the lemma. The result is meaningful evidence for rejecting this
+particular metadata-free, movement-free route; its originality relative to the
+broader literature is unestablished. It proves neither an engine performance
+limit nor impossibility for unrestricted dictionaries.

@@ -1,6 +1,6 @@
 # Prior-art audit: exact dictionaries and native record layouts
 
-Audit date: 2026-11-29. Fixed nazo-state baseline:
+Audit date: 2026-11-28 UTC. Fixed nazo-state baseline:
 `306d40af3cbf2fa591ddc7735064078ce2000903`.
 
 This audit supports the frozen hypotheses in [DERIVATION.md](DERIVATION.md).
