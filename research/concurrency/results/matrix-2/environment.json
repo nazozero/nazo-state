@@ -1,0 +1,62 @@
+{
+  "date_utc": "2026-11-28T17:31:52Z",
+  "baseline_commit": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "research_commit": "087b3227e839d79943a42fedcbf7c4706c5dc147",
+  "source_sha256": {
+    "research/concurrency/kernel/src/lib.rs": "49e5a4909e879ba360b2b8b95b107ed1492b50a9138b380ab24f7911af0a8fe9",
+    "research/concurrency/kernel/src/split.rs": "550ba2cce90b2d7bfa4bae6cd052ad4958bd238b2b1252af84e76cfe1fbded11",
+    "research/concurrency/kernel/src/bin/measure.rs": "59b567bae9d44ad5c4e6f96289dc7cdc98ab7dd7fe65c2ef3c4e78171314786f",
+    "research/concurrency/run_matrix.py": "925f3be598f8c7a317aa1a5775a73a27671d67f0cfee68a5d3c0c4c69149bc10"
+  },
+  "binary_sha256": "f53f7d75c518512cac0adc89fc1f9bd5710d2b73c9186ec5f7dce9f072a0a0ea",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "kernel": {
+    "system": "Linux",
+    "node": "014309f59f85",
+    "release": "6.18.57",
+    "version": "#1 SMP Tue Oct 20 21:56:04 UTC 2026",
+    "machine": "x86_64",
+    "processor": ""
+  },
+  "cpu_model": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "process_cpu_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "individual_worker_pinning": false,
+  "guest_cpu_count": 9,
+  "guest_memtotal": "MemTotal:       10206468 kB",
+  "cpu_max_available": false,
+  "hardware_counters": "not collected; source/assembly counts are not measured coherence traffic",
+  "milliseconds": 2000,
+  "warmup_ms": 200,
+  "repetitions": 3,
+  "threads": [
+    1,
+    8
+  ],
+  "scenarios": [
+    "pair-hot-read",
+    "pair-hot-95r",
+    "pair-hot-write",
+    "pair-disjoint-write"
+  ],
+  "backends": [
+    "packed-sc",
+    "split-sc",
+    "rwlock",
+    "pair-rwlock",
+    "pair-mutex"
+  ],
+  "base_seed": 9001,
+  "ordering_seed": 61129,
+  "latency": "sampled closed-loop operation + clock overhead; not open-loop service latency",
+  "resources": "wait4 CPU/RSS include startup, warmup, timed phase, validation and sample sorting",
+  "raw_per_operation_samples_retained": false
+}
