@@ -1,0 +1,11 @@
+/target/
+**/__pycache__/
+/benchmarks/work/
+/benchmark-data/
+/experiments/target/
+/benchmarks/target/
+*.profraw
+perf.data*
+/benchmarks/results/
+/benchmarks/reproduction/
+/experiments/results/
