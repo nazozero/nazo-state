@@ -118,3 +118,38 @@ confirmation on a second allowed CPU. Research remains open.
 Next: push/verify this checkpoint, build its release binary, execute exactly the
 three-scenario confirmation matrix, preserve every repetition, then independently
 review whether any coverage-specific performance advantage remains.
+
+## Checkpoint 5 — confirmation rejects the candidate; next theory gate executed
+
+- Executed the exact predeclared confirmation from
+  `2c3ea0cba241b79029218a9138df04b04d465b12`: 363 retained rows, 33 groups,
+  eleven balanced repetitions, CPU4, all exact outputs and final drains passed.
+- Coverage loses all three selected observed-median comparisons. The low-
+  occupancy exception is removed by OccupancyTree (12.099766 ms vs coverage
+  14.336686 ms active), not by ActiveHeap alone (19.847339 ms).
+- Independent numeric/provenance review reproduced every generated table value,
+  checked source/binary hashes, traces and paired lifecycle arithmetic. It records
+  material dispersion and does not claim stable hardware ranking or significance.
+- `ROUND2.md` resolves H1-H4 and C1-C4. Correct read elimination survives, while
+  substantive originality and a total-cost breakthrough do not. Baseline engine
+  files remain byte-identical to the fixed baseline; no integration or main merge.
+- Data checkpoint whitespace check recognizes the CSV writer's CRLF line
+  terminators with Git's cr-at-eol option; retained CSV byte hashes stay intact.
+- Corrected a prose-only round1 typo: BlockTree dense n=1,048,576 median is
+  14.544900 ms (rounded 14.545), not 14.551. Raw CSVs and generated summary were
+  already correct and are unchanged. Numeric audits covered generated tables.
+- `COST_BUDGET.md` evaluates an explicitly optimistic cleanup-free scenario from
+  paired retained runs. Hot and low-occupancy controls already spend almost no
+  active time in cleanup, so that saving cannot fund broad extra bookkeeping.
+- Continued #13 by separating mixed-trace required emissions (1,891,319) from
+  Scan non-output inspections (65,217,545). Existing eager/lazy trees already
+  reduce inspections but lose total time; read count alone is again insufficient.
+- First theory step for #13: `HORIZON_LIMIT.md` formalizes count-only information
+  loss as the horizon advances. It is an elementary specialization of the existing
+  record-only counterexample, not a new general lower bound. Exact-minimum
+  metadata is an explicit counterexample to overbroad space-only claims.
+
+Next: continue #13 by separating required output cost from avoidable inspections
+in a regime with a real cost budget, then compare known summaries and integer/
+timer structures under an explicit metadata/update model. No further prototype
+is justified merely by a new name or a zero reread count. Research remains open.

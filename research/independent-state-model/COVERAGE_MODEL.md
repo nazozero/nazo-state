@@ -1,7 +1,9 @@
 # Candidate: raising group bounds from complete update coverage
 
-Status before measurement: correctness argument reviewed, executable validation
-pending. Substantial originality is **not established**. See the strong
+This is the premeasurement model and hypothesis record. Subsequent validation
+and measurements are in `ROUND1.md` and `ROUND2.md`; the current candidate is
+rejected as a demonstrated performance breakthrough. Substantial originality
+is **not established**. See the strong
 distributed-snapshot and RCU antecedents below. This candidate arose after the
 record-only-update counterexample; it deliberately pays extra metadata writes
 to remove some later negative-result scans.

@@ -63,7 +63,7 @@ merely to eliminating record reads, and is not statistically established here.
 
 For 1,048,576 slots in dense renewal, the candidate performs **zero** active
 cleanup record reads; BlockTree performs **3,145,728**. Yet coverage active time
-is 18.593 ms versus BlockTree's 14.551 ms (ratio 1.278). At 65,536 slots the
+is 18.593 ms versus BlockTree's 14.545 ms (ratio 1.278). At 65,536 slots the
 corresponding read counts are 0 versus 983,040 and the time ratio is 1.596.
 
 This falsifies the claim that removing those reads is sufficient to make this

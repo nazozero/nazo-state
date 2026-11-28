@@ -1,0 +1,2 @@
+hot_renew: validating all 11 algorithms against exact reference sets
+hot_renew: measuring 11 repetitions, rotating order

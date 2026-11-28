@@ -1,0 +1,2 @@
+sparse_occupancy: validating all 11 algorithms against exact reference sets
+sparse_occupancy: measuring 11 repetitions, rotating order

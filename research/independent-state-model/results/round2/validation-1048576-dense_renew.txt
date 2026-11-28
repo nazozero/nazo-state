@@ -1,0 +1,2 @@
+dense_renew: validating all 11 algorithms against exact reference sets
+dense_renew: measuring 11 repetitions, rotating order
