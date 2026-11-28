@@ -10,8 +10,9 @@ Research compiler: **Rust 1.100.0**, not floating `stable`.
 
 ## Current stage
 
-2026-11-29, Asia/Shanghai. Stage 1 is in progress. This checkpoint freezes the
-initial scope and candidate hypotheses before implementation and extended work.
+2026-11-29, Asia/Shanghai. Stage 1 is in progress. Initial candidates are frozen; the primary-source audit, baseline audit and
+independent model/refutation notes are now complete. Bounded witnesses execute
+successfully. Rust 1.100.0 was installed and verified on the execution host.
 No main-branch merge is authorized by this research record. Independent review
 is required before any merge. No discovery or performance breakthrough is claimed.
 
@@ -24,14 +25,17 @@ independent mathematical counterexamples in parallel.
 
 1. `README.md`: stage gates and experimental contract.
 2. `candidates.md`: frozen hypotheses and rejection criteria.
-3. This file, then subsequent evidence files once present.
+3. `model.md`, `model_checks.py`, `results/model-checks.json`: proofs and witnesses.
+4. `prior-art.md`: primary sources and originality boundaries.
+5. `baseline-audit.md`: source-level contract and costs.
+6. `results/environment.json`: actual compiler and host provenance.
+7. This file for the next actions.
 
 ## Immediate next actions
 
-1. Install/verify exactly Rust 1.100.0; preserve `rustc -Vv`, CPU, kernel,
-   affinity/cgroup and memory provenance before measurements.
-2. Finish baseline audit and primary-source comparison; preserve counterexamples.
-3. Implement minimal deterministic research prototypes and an independent scan
+1. Baseline audit and literature/model notes are saved; do not repeat discovery.
+2. Rust 1.100.0 is available via `~/.cargo/bin/cargo +1.100.0`.
+3. Finish implementing minimal deterministic research prototypes and an independent scan
    oracle. Keep prototype changes out of `src/`.
 4. Test exact deadlines, renewals, deadline decreases, replacement, deletion,
    sparse expiry, hash concentration and group invalidation.

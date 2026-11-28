@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "claim": "one_scalar_threshold_for_product_cuts",
+      "rejected": true,
+      "exhaustive_orders": 2,
+      "satisfying_orders": 0
+    },
+    {
+      "claim": "key_order_alone_predicts_expiry",
+      "rejected": true,
+      "deadline_permutations": 24,
+      "possible_first_due_ranks": 4
+    },
+    {
+      "claim": "conservative_cell_minimum_never_misses_due_record",
+      "checked_transitions": 500,
+      "passed": true
+    },
+    {
+      "claim": "extension_can_leave_false_due_certificate",
+      "witness": true
+    },
+    {
+      "claim": "deadline_decrease_without_summary_update",
+      "rejected": true
+    },
+    {
+      "claim": "expired_implies_safe_to_free",
+      "rejected": true,
+      "reason": "reader may still hold a borrow"
+    },
+    {
+      "claim": "wrapping_generation_never_resurrects",
+      "rejected": true,
+      "modulus": 4,
+      "invalidations": 4
+    },
+    {
+      "claim": "one_lease_for_independent_deadlines",
+      "rejected": true,
+      "deadlines": [
+        3,
+        8
+      ],
+      "observation_time": 5
+    },
+    {
+      "claim": "volatile_publication_implies_durability",
+      "rejected": true
+    },
+    {
+      "claim": "key_only_stale_expiry_token_can_delete_current_version",
+      "witness": true
+    }
+  ]
+}
