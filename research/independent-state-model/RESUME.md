@@ -1,0 +1,56 @@
+# Independent state-model research: resume here
+
+- Tracking issue: <https://github.com/nazozero/nazo-state/issues/4>
+- Branch: `research/independent-state-model-20261129`
+- Fixed baseline: `306d40af3cbf2fa591ddc7735064078ce2000903`
+- Toolchain: Rust **1.100.0** (actual available rustc: `0ef1bc386`, LLVM 23.1.5).
+- Status: initialization; no algorithm selected, no originality or speedup claim.
+- Research is **open**. A checkpoint or completed prototype does not conclude it.
+
+## Isolation
+
+Read only this branch, the fixed baseline, and published prior art. Do not inspect
+other parallel research branches, PRs, issues, candidates, experiment outputs, or
+workspace research directories. Supporting investigators belong to this track
+and obey the same restriction. Shared, unmodified compiler/dependency caches are
+infrastructure, not candidate evidence.
+
+## Recovery procedure
+
+1. Clone this branch, verify `git status`, and read the latest comment on issue #4.
+2. Read `CHARTER.md`, `SEMANTICS.md`, `JOURNAL.md`, then the files linked by the
+   latest journal entry. Distinguish planned runs from completed runs.
+3. Use Rust 1.100.0. Record compiler, target, CPU visibility, affinity and run
+   conditions. Do not silently substitute an older compiler.
+4. Execute the next concrete action below. Before expensive work, commit and push
+   a recovery checkpoint, including commands, inputs and expected outputs.
+5. After each independently valuable step, commit/push and update issue #4.
+6. No merge to main without independent review. Do not close the issue because
+   a conversation ends or a local experiment finishes.
+
+## Next concrete actions
+
+1. Run baseline tests with all features and the fixed compiler.
+2. Complete source cost inventory and primary-source literature comparison.
+3. Select several falsifiable hypotheses, prove necessary constraints and attempt
+   counterexamples before writing a prototype.
+4. Implement the smallest useful candidate and a separate semantic reference;
+   validate before measuring, then compare against known strong alternatives.
+
+## Local initialization environment
+
+The initial checkout is `/workspace/scratch/03279438d773/nazo-state`. The existing
+compiler/cache is at `/workspace/scratch/f24e11454917/toolchain/`. Only compiler
+and package-cache infrastructure is reused from that location. This is not a
+portable dependency: another session may instead install `rustup toolchain
+install 1.100.0 --profile minimal`.
+
+Initial command for the baseline test (not yet run at checkpoint 0):
+
+```sh
+cargo +1.100.0 test --locked --all-features
+```
+
+Keep small raw per-run aggregates, seeds, exact commands, source checksums and
+counterexamples. Do not commit build directories, binaries, large traces or
+redundant synthetic datasets.
