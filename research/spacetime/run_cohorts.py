@@ -44,6 +44,7 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--trials", type=int, default=5)
     parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--suite", choices=["initial", "strengthened"], default="initial")
     parser.add_argument("--cpu", type=int)
     args = parser.parse_args()
     if args.trials < 1:
@@ -69,15 +70,20 @@ def main():
         parser.error("chosen CPU unavailable")
     os.sched_setaffinity(0, {cpu})
     shapes = [(16, 4), (16, 16)] if args.smoke else [(65_536, 256), (65_536, 65_536), (262_144, 256), (262_144, 262_144)]
-    cases = [dict(n=n, groups=groups, engine=engine, trial=trial,
-                  seed=0x5EED+trial, reads=128 if args.smoke else 500_000,
-                  renews=32 if args.smoke else 2000)
-             for (n, groups), engine, trial in itertools.product(shapes, ["shared", "materialized"], range(args.trials))]
+    cases = []
+    for n, groups in shapes:
+        engines = ["shared", "materialized"]
+        if args.suite == "strengthened" and n == groups:
+            engines.append("singleton")
+        for engine, trial in itertools.product(engines, range(args.trials)):
+            cases.append(dict(n=n, groups=groups, engine=engine, trial=trial,
+                              seed=0x5EED+trial, reads=128 if args.smoke else 500_000,
+                              renews=32 if args.smoke else 2000))
     random.Random(20261129).shuffle(cases)
     manifest = dict(schema=1, experiment="fixed_membership_lifetime_domains",
                     source_commit=git("rev-parse", "HEAD"), source_dirty=bool(dirty),
                     started_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),
-                    smoke=args.smoke, trials_per_case=args.trials,
+                    smoke=args.smoke, suite=args.suite, trials_per_case=args.trials,
                     selected_cpu=cpu, original_affinity=affinity,
                     case_count=len(cases), randomized_order_seed=20261129,
                     executable_sha256=hashlib.sha256(executable.read_bytes()).hexdigest(),
@@ -101,7 +107,7 @@ def main():
             row["sequence"] = sequence
             rows.append(row)
             if writer is None:
-                writer = csv.DictWriter(file, fieldnames=list(row))
+                writer = csv.DictWriter(file, fieldnames=list(row), lineterminator="\n")
                 writer.writeheader()
             writer.writerow(row)
             file.flush()

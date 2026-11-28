@@ -61,6 +61,20 @@ def main():
     assert stale_min > 1 and any(d <= 1 for d in deadlines)
     results.append(dict(claim="deadline_decrease_without_summary_update", rejected=True))
 
+    # Even atomic_min followed by CAS cannot safely raise a stale global bound
+    # without detecting updates that leave the old minimum numerically unchanged.
+    global_bound = 3
+    cleaner_observation = 100
+    newly_published_deadline = 5
+    global_bound = min(global_bound, newly_published_deadline)  # remains 3
+    cas_expected = 3
+    if global_bound == cas_expected:
+        global_bound = cleaner_observation
+    assert newly_published_deadline <= 5 < global_bound
+    results.append(dict(claim="atomic_min_plus_value_cas_is_sufficient_for_upward_repair",
+                        rejected=True, stale_bound=3, concurrent_deadline=5,
+                        incorrectly_published_bound=100))
+
     reader_entered_at, deadline, now, reader_exited = 1, 2, 3, False
     assert reader_entered_at < deadline <= now and not reader_exited
     results.append(dict(claim="expired_implies_safe_to_free", rejected=True,

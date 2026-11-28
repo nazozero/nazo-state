@@ -27,6 +27,13 @@
       "rejected": true
     },
     {
+      "claim": "atomic_min_plus_value_cas_is_sufficient_for_upward_repair",
+      "rejected": true,
+      "stale_bound": 3,
+      "concurrent_deadline": 5,
+      "incorrectly_published_bound": 100
+    },
+    {
       "claim": "expired_implies_safe_to_free",
       "rejected": true,
       "reason": "reader may still hold a borrow"

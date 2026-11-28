@@ -7,7 +7,8 @@
 use std::collections::BTreeMap;
 
 use spacetime_prototype::{
-    FlatStore, HeapStore, Partition, ScanStore, StateStore, StoreConfig, TreeStore, cell_for,
+    FlatStore, GlobalFlatStore, HeapStore, Partition, ScanStore, StateStore, StoreConfig,
+    TreeStore, cell_for,
 };
 
 #[derive(Clone, Copy, Debug)]
@@ -83,6 +84,7 @@ impl Harness {
             stores: vec![
                 ("scan", Box::new(ScanStore::new(config))),
                 ("flat", Box::new(FlatStore::new(config))),
+                ("global_flat", Box::new(GlobalFlatStore::new(config))),
                 ("tree", Box::new(TreeStore::new(config))),
                 ("heap", Box::new(HeapStore::new(config))),
             ],

@@ -52,17 +52,26 @@ comparator: a single conservative global minimum over the flat certificates may
 supply the tree's no-expiration shortcut without a tree. Do not report the large
 no-due speedup as evidence that a hierarchy is necessary.
 
-1. Add GlobalFlatStore (same cells/flat summaries plus one conservative global
-   certificate), with identical API and the independent oracle tests.
-2. Extend the runner and repeat only comparisons needed to separate a global
-   shortcut from hierarchical discovery, including shortening and renewal debt.
-   Freeze/publish all source before timing again.
-3. Independently inspect singleton cohort results for representation overhead
-   unrelated to shared lifetime multiplicity; add a shorter comparator if needed.
-4. Read independent results review, preserve initial and follow-up compact trial
-   data, then write the supported mathematical/empirical stage findings.
-5. Keep #5 open for unresolved broader questions. The draft PR is a research
-   record; production `src/` remains unchanged and main is not merged.
+1. Stronger comparators are implemented: GlobalFlatStore; deadline-only heap
+   ordering; SingletonDomain with one shared member/group record. Independent
+   review of the stronger baselines is in `results-review.md`.
+2. All 22 unit tests and four independent differential tests pass; the latter
+   cover all five expiry representations. The singleton tests add 12,288 random
+   oracle steps. Release and Clippy pass. The strengthened smoke matrices pass.
+3. Freeze/publish this source, then execute (serially):
+   `python3 research/spacetime/run.py --suite strengthened --trials 5 --out research/spacetime/results/strengthened`
+   `python3 research/spacetime/summarize.py research/spacetime/results/strengthened`
+   `python3 research/spacetime/run_cohorts.py --suite strengthened --trials 5 --out research/spacetime/results/strengthened-cohorts`
+   The expected counts are 520 expiry trials plus 50 lifetime-domain trials.
+4. Preserve initial and follow-up compact aggregates. Independently review the
+   new results, then write supported stage findings. Do not claim a hierarchy
+   benefit that a scalar sentinel gives, or a lease-sharing benefit caused by
+   redundant singleton metadata.
+5. `factorization.md` records the precise shared-update contract and a counterexample
+   to concurrent upward repair using only atomic_min plus a value CAS. Concurrent
+   integration needs a separate proof; the sequential prototypes make none.
+6. Keep #5 open for unresolved broader questions. The draft PR remains a research
+   record; production `src/` is unchanged and main is not merged.
 
 ## Recovery commands
 

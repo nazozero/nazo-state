@@ -25,4 +25,5 @@ jobs:
       - run: cargo +1.100.0 clippy --manifest-path research/spacetime/prototype/Cargo.toml --all-targets --locked -- -D warnings
       - run: cargo +1.100.0 test --manifest-path research/spacetime/prototype/Cargo.toml --locked
       - run: cargo +1.100.0 test --manifest-path research/spacetime/prototype/Cargo.toml --release --locked
-      - run: python3 research/spacetime/run.py --smoke --trials 1 --out research/spacetime/work/ci-smoke
+      - run: python3 research/spacetime/run.py --suite strengthened --smoke --trials 1 --out research/spacetime/work/ci-smoke
+      - run: python3 research/spacetime/run_cohorts.py --suite strengthened --smoke --trials 1 --out research/spacetime/work/ci-cohort-smoke

@@ -25,8 +25,16 @@ is presented as a direct production-versus-candidate speedup.
 | --- | --- | --- | --- |
 | scan | HashMap in each spatial cell | Scan every cell | Work proportional to all table capacities |
 | flat | The same cell/HashMap layout | One conservative minimum per cell | Checks every cell summary; due cells are scanned |
+| global | The same cell/HashMap layout | Flat summaries plus one conservative global minimum | Constant no-due shortcut; scans flat summaries when global bound is due |
 | tree | The same cell/HashMap layout | Binary minimum tree over conservative cell summaries | Earlier deadlines propagate; stale due cells still need scans |
 | heap | One key-to-slot HashMap plus reusable arena | Indexed binary heap of finite deadlines | Exact maintenance on renewal; extra arena indirection |
+
+After the initial measured round, independent review required two stronger
+comparators. GlobalFlatStore tests whether a hierarchy is needed to obtain the
+no-due shortcut at all. HeapStore no longer orders equal deadlines by key: the
+API does not require that ordering, and it exaggerated initial equal-deadline
+cleanup costs. The initial results retain the original source SHA and are a
+diagnostic record, not the final comparative evidence.
 
 **Tree versus flat is the same-layout index ablation.** Heap is a complete
 alternative representation, not merely a swapped timer index. Its read/update
@@ -132,4 +140,22 @@ known Vec storage, not HashMap internals, allocator overhead, or total RSS.
 ```sh
 python3 research/spacetime/run_cohorts.py --smoke --trials 1 --out research/spacetime/work/cohort-smoke
 python3 research/spacetime/run_cohorts.py --trials 5 --out research/spacetime/results/cohorts
+```
+
+## Stronger follow-up experiment
+
+`singleton.rs` supplies a minimal comparator only for one fixed member per
+group. Its key index points directly to a record containing value, deadline and
+generation. The group and member are the same object: there is no second group
+read, copied deadline, captured generation, validity bit or reverse member list.
+Each physical lifecycle assignment is counted once. This separates costs of the
+initial materialized representation from benefits of actual multi-member sharing.
+
+```sh
+python3 research/spacetime/run.py --suite strengthened --smoke --trials 1 --out research/spacetime/work/strengthened-smoke
+python3 research/spacetime/run_cohorts.py --suite strengthened --smoke --trials 1 --out research/spacetime/work/strengthened-cohort-smoke
+# After publishing the source checkpoint:
+python3 research/spacetime/run.py --suite strengthened --trials 5 --out research/spacetime/results/strengthened
+python3 research/spacetime/summarize.py research/spacetime/results/strengthened
+python3 research/spacetime/run_cohorts.py --suite strengthened --trials 5 --out research/spacetime/results/strengthened-cohorts
 ```

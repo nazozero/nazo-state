@@ -2,8 +2,8 @@
 #![forbid(unsafe_code)]
 
 use spacetime_prototype::{
-    FlatStore, HeapStore, Partition, ScanStore, StateStore, StoreConfig, SweepStats, TreeStore,
-    cell_for,
+    FlatStore, GlobalFlatStore, HeapStore, Partition, ScanStore, StateStore, StoreConfig,
+    SweepStats, TreeStore, cell_for,
 };
 use std::hint::black_box;
 use std::time::Instant;
@@ -295,6 +295,7 @@ fn main() {
     match args.engine.as_str() {
         "scan" => run(ScanStore::new(config), &args, config),
         "flat" => run(FlatStore::new(config), &args, config),
+        "global" => run(GlobalFlatStore::new(config), &args, config),
         "tree" => run(TreeStore::new(config), &args, config),
         "heap" => run(HeapStore::new(config), &args, config),
         _ => panic!("unknown engine"),

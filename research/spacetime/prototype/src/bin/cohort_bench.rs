@@ -4,6 +4,7 @@
 use spacetime_prototype::cohort::{
     CohortMetrics, DomainStore, MaterializedDomain, Member, SharedDomain,
 };
+use spacetime_prototype::singleton::SingletonDomain;
 use std::error::Error;
 use std::fmt::Write;
 use std::hint::black_box;
@@ -18,6 +19,7 @@ enum Engine {
     Both,
     Shared,
     Materialized,
+    Singleton,
 }
 
 struct Args {
@@ -59,7 +61,10 @@ fn parse_args() -> Result<Args, Box<dyn Error>> {
                     "both" => Engine::Both,
                     "shared" => Engine::Shared,
                     "materialized" => Engine::Materialized,
-                    _ => return Err("engine must be shared, materialized or both".into()),
+                    "singleton" => Engine::Singleton,
+                    _ => {
+                        return Err("engine must be shared, materialized, singleton or both".into());
+                    }
                 }
             }
             "--order" => {
@@ -269,6 +274,12 @@ fn main() -> Result<(), Box<dyn Error>> {
         )
     };
     let runs = match args.engine {
+        Engine::Singleton => vec![run(
+            "singleton",
+            || SingletonDomain::new(&workload.members, args.groups, Some(INITIAL_DEADLINE)),
+            &args,
+            &workload,
+        )],
         Engine::Shared => vec![shared()],
         Engine::Materialized => vec![materialized()],
         Engine::Both if args.shared_first => vec![shared(), materialized()],
@@ -286,6 +297,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let order = match args.engine {
         Engine::Shared => "shared",
         Engine::Materialized => "materialized",
+        Engine::Singleton => "singleton",
         Engine::Both if args.shared_first => "shared-first",
         Engine::Both => "materialized-first",
     };

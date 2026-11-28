@@ -28,22 +28,24 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
 
-def plans(smoke, trials):
+def plans(smoke, trials, suite):
     cases = []
+    engines = ENGINES if suite == "initial" else ["flat", "global", "tree", "heap"]
+    focused_engines = ["flat", "tree", "heap"] if suite == "initial" else engines
     if smoke:
-        shapes = [(256, 16, "uniform", SCENARIOS, ENGINES),
-                  (256, 16, "concentrated", SCENARIOS, ENGINES),
-                  (64, 16, "colliding", SCENARIOS, ENGINES)]
+        shapes = [(256, 16, "uniform", SCENARIOS, engines),
+                  (256, 16, "concentrated", SCENARIOS, engines),
+                  (64, 16, "colliding", SCENARIOS, engines)]
     else:
         shapes = [
-            (262_144, 256, "uniform", SCENARIOS, ENGINES),
-            (262_144, 4096, "uniform", SCENARIOS, ENGINES),
+            (262_144, 256, "uniform", SCENARIOS, engines),
+            (262_144, 4096, "uniform", SCENARIOS, engines),
             (1_048_576, 4096, "uniform",
              ["one_due_sweep", "sparse_sweep", "renew_min_sweep"],
-             ["flat", "tree", "heap"]),
+             focused_engines),
             (65_536, 4096, "concentrated",
              ["one_due_sweep", "sparse_sweep", "renew_min_sweep"],
-             ["flat", "tree", "heap"]),
+             focused_engines),
         ]
     for n, cells, partition, scenarios, engines in shapes:
         for scenario, engine, trial in itertools.product(scenarios, engines, range(trials)):
@@ -58,6 +60,7 @@ def plans(smoke, trials):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--suite", choices=["initial", "strengthened"], default="initial")
     parser.add_argument("--trials", type=int, default=5)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--cpu", type=int)
@@ -84,14 +87,14 @@ def main():
     if cpu not in affinity:
         parser.error(f"CPU {cpu} is outside available affinity {affinity}")
     os.sched_setaffinity(0, {cpu})
-    cases = plans(args.smoke, args.trials)
+    cases = plans(args.smoke, args.trials, args.suite)
     environment = json.loads(subprocess.check_output(
         [sys.executable, str(HERE / "capture_environment.py")], text=True))
     manifest = dict(schema=1, source_commit=git("rev-parse", "HEAD"),
                     baseline_commit="306d40af3cbf2fa591ddc7735064078ce2000903",
                     source_dirty=bool(dirty), source_status=dirty,
                     started_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),
-                    smoke=args.smoke, trials_per_case=args.trials,
+                    smoke=args.smoke, suite=args.suite, trials_per_case=args.trials,
                     randomized_order_seed=20261129, selected_cpu=cpu,
                     original_affinity=affinity, case_count=len(cases),
                     executable_sha256=hashlib.sha256(executable.read_bytes()).hexdigest(),
@@ -119,7 +122,7 @@ def main():
             row["sequence"] = sequence
             row["sweep_ns"] = json.dumps(row["sweep_ns"], separators=(",", ":"))
             if writer is None:
-                writer = csv.DictWriter(file, fieldnames=list(row))
+                writer = csv.DictWriter(file, fieldnames=list(row), lineterminator="\n")
                 writer.writeheader()
             writer.writerow(row)
             file.flush()

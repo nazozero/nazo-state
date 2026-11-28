@@ -39,7 +39,7 @@ def main():
         entry["process_high_water_kib_median"] = statistics.median(rss) if rss else None
         summaries.append(entry)
     with (args.directory / "summary.csv").open("w", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=list(summaries[0]))
+        writer = csv.DictWriter(file, fieldnames=list(summaries[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(summaries)
 
@@ -53,20 +53,22 @@ def main():
              "These sequential volatile component timings do not establish a full-engine concurrency or durability gain.", ""]
     for n, cells, partition in sorted({key[:3] for key in lookup}):
         lines += [f"## n={n:,}; cells={cells:,}; {partition}", "",
-                  "| Scenario | Flat ns/op [range] | Tree ns/op [range] | Flat / tree | Heap ns/op [range] |",
-                  "| --- | ---: | ---: | ---: | ---: |"]
+                  "| Scenario | Flat ns/op [range] | Global-flat ns/op [range] | Tree ns/op [range] | Global-flat / tree | Heap ns/op [range] |",
+                  "| --- | ---: | ---: | ---: | ---: | ---: |"]
         for scenario in ORDER:
             flat = lookup.get((n, cells, partition, scenario, "flat"))
             tree = lookup.get((n, cells, partition, scenario, "tree"))
             heap = lookup.get((n, cells, partition, scenario, "heap"))
+            global_flat = lookup.get((n, cells, partition, scenario, "global"))
             if not flat or not tree:
                 continue
             def fmt(row):
                 if row is None:
                     return "—"
                 return f"{row['ns_per_op_median']:,.2f} [{row['ns_per_op_min']:,.2f}–{row['ns_per_op_max']:,.2f}]"
-            ratio = flat["ns_per_op_median"] / tree["ns_per_op_median"]
-            lines.append(f"| {scenario} | {fmt(flat)} | {fmt(tree)} | {ratio:.3f}× | {fmt(heap)} |")
+            ratio = (global_flat or flat)["ns_per_op_median"] / tree["ns_per_op_median"]
+            ratio_text = f"{ratio:.3f}×" if global_flat else f"n/a (flat/tree {ratio:.3f}×)"
+            lines.append(f"| {scenario} | {fmt(flat)} | {fmt(global_flat)} | {fmt(tree)} | {ratio_text} | {fmt(heap)} |")
         lines += ["", "Ratios above 1 mean the tree took less time for this specific measured sequence; they are not overall scores.", ""]
     lines += ["## Counter interpretation", "",
               "`examined` counts resident records passed to filtering, or expired heap roots removed; it omits empty buckets and heap repair reads.",

@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 
 pub mod cohort;
+pub mod singleton;
 
 use std::collections::HashMap;
 use std::hash::{BuildHasher, Hasher};
@@ -395,6 +396,104 @@ impl StateStore for FlatStore {
     }
 }
 
+/// The flat-cell component plus one global minimum certificate.
+///
+/// The global value is the minimum of the conservative leaf certificates.
+/// Renewal/deletion may leave both levels early. A non-due global certificate
+/// skips every cell; a due one uses the ordinary flat scan and rebuilds the
+/// global minimum in the same leaf pass. This comparator tests whether a
+/// no-due speedup needs a tree or only one extra aggregate field.
+pub struct GlobalFlatStore {
+    flat: FlatStore,
+    global: Option<u64>,
+    global_writes: usize,
+}
+
+impl GlobalFlatStore {
+    pub fn new(config: StoreConfig) -> Self {
+        Self {
+            flat: FlatStore::new(config),
+            global: None,
+            global_writes: 0,
+        }
+    }
+
+    fn set_global(&mut self, next: Option<u64>) {
+        if self.global != next {
+            self.global = next;
+            self.global_writes += 1;
+        }
+    }
+
+    fn lower_global(&mut self, deadline: Option<u64>) {
+        self.set_global(minimum(self.global, deadline));
+    }
+}
+
+impl StateStore for GlobalFlatStore {
+    fn put(&mut self, key: u64, value: u64, deadline: Option<u64>) {
+        self.flat.put(key, value, deadline);
+        self.lower_global(deadline);
+    }
+
+    fn renew(&mut self, key: u64, deadline: Option<u64>, now: u64) -> bool {
+        if self.flat.renew(key, deadline, now) {
+            self.lower_global(deadline);
+            true
+        } else {
+            false
+        }
+    }
+
+    fn get(&self, key: u64, now: u64) -> Option<&u64> {
+        self.flat.get(key, now)
+    }
+
+    fn remove(&mut self, key: u64) -> Option<u64> {
+        self.flat.remove(key)
+    }
+
+    fn sweep(&mut self, now: u64) -> SweepStats {
+        let mut stats = SweepStats {
+            summary_reads: 1,
+            ..SweepStats::default()
+        };
+        if !due(self.global, now) {
+            return stats;
+        }
+        let before = self.flat.writes + self.global_writes;
+        let mut next_global = None;
+        for cell in 0..self.flat.cells.config.cells {
+            stats.cells += 1;
+            stats.summary_reads += 1;
+            if due(self.flat.minima[cell], now) {
+                let next = self.flat.cells.scan(cell, now, &mut stats);
+                self.flat.set_bound(cell, next);
+            }
+            next_global = minimum(next_global, self.flat.minima[cell]);
+        }
+        self.set_global(next_global);
+        stats.summary_writes = self.flat.writes + self.global_writes - before;
+        stats
+    }
+
+    fn len(&self) -> usize {
+        self.flat.len()
+    }
+
+    fn metrics(&self) -> Metrics {
+        let mut metrics = self.flat.metrics();
+        metrics.summary_nodes += 1;
+        metrics.summary_writes += self.global_writes;
+        metrics
+    }
+
+    fn reset_metrics(&mut self) {
+        self.flat.reset_metrics();
+        self.global_writes = 0;
+    }
+}
+
 /// A binary minimum hierarchy over the same conservative cell certificates.
 /// Internal bounds are exact minima of child bounds, not exact key deadlines.
 pub struct TreeStore {
@@ -547,7 +646,9 @@ impl HeapStore {
     fn earlier(&self, left: usize, right: usize) -> bool {
         let left = self.record(self.heap[left]);
         let right = self.record(self.heap[right]);
-        (left.deadline.unwrap(), left.key) < (right.deadline.unwrap(), right.key)
+        // The API does not order keys with the same expiration. Breaking ties
+        // by key would impose unnecessary heap repair on equal-deadline bursts.
+        left.deadline.unwrap() < right.deadline.unwrap()
     }
 
     fn swap(&mut self, left: usize, right: usize) {
@@ -740,6 +841,7 @@ mod tests {
         vec![
             Box::new(ScanStore::new(config)),
             Box::new(FlatStore::new(config)),
+            Box::new(GlobalFlatStore::new(config)),
             Box::new(TreeStore::new(config)),
             Box::new(HeapStore::new(config)),
         ]
@@ -844,6 +946,90 @@ mod tests {
     }
 
     #[test]
+    fn a_global_certificate_skips_empty_and_not_yet_due_cells_with_one_probe() {
+        let config = StoreConfig {
+            cells: 1024,
+            partition: Partition::Uniform,
+        };
+        let mut store = GlobalFlatStore::new(config);
+        assert_eq!(store.metrics().summary_nodes, 1025);
+        for now in [0, u64::MAX] {
+            let stats = store.sweep(now);
+            assert_eq!(stats.summary_reads, 1);
+            assert_eq!(stats.cells, 0);
+            assert_eq!(stats.examined, 0);
+            assert_eq!(stats.summary_writes, 0);
+        }
+        store.put(1, 7, Some(u64::MAX));
+        store.put(2, 9, None);
+        let stats = store.sweep(u64::MAX - 1);
+        assert_eq!(stats.summary_reads, 1);
+        assert_eq!(stats.cells, 0);
+        assert_eq!(stats.examined, 0);
+        assert_eq!(store.get(1, u64::MAX), None);
+        assert_eq!(store.sweep(u64::MAX).removed, 1);
+        assert_eq!(store.get(2, u64::MAX), Some(&9));
+        assert_eq!(store.global, None);
+        assert_eq!(store.sweep(u64::MAX).summary_reads, 1);
+    }
+
+    #[test]
+    fn stale_global_and_leaf_minima_repair_without_removing_renewed_values() {
+        let config = StoreConfig {
+            cells: 4,
+            partition: Partition::Concentrated,
+        };
+        let mut store = GlobalFlatStore::new(config);
+        store.put(1, 7, Some(10));
+        store.put(2, 9, Some(30));
+        assert!(store.renew(1, Some(20), 9));
+        assert_eq!(store.remove(2), Some(9));
+        assert_eq!(store.global, Some(10));
+        store.reset_metrics();
+        let stats = store.sweep(10);
+        assert_eq!(stats.removed, 0);
+        assert_eq!(stats.examined, 1);
+        assert_eq!(stats.cells, 4);
+        assert_eq!(stats.summary_reads, 5);
+        assert_eq!(stats.summary_writes, 2); // One leaf and the global field.
+        assert_eq!(store.metrics().summary_writes, 2);
+        assert_eq!(store.global, Some(20));
+        assert_eq!(store.sweep(19).summary_reads, 1);
+        assert_eq!(store.remove(1), Some(7));
+        store.put(1, 11, None);
+        assert_eq!(store.sweep(20).removed, 0);
+        assert_eq!(store.global, None);
+        assert_eq!(store.get(1, u64::MAX), Some(&11));
+    }
+
+    #[test]
+    fn shorter_deadlines_lower_both_certificates_and_failed_renewal_changes_neither() {
+        let mut store = GlobalFlatStore::new(StoreConfig {
+            cells: 8,
+            partition: Partition::Uniform,
+        });
+        store.put(1, 7, Some(100));
+        store.reset_metrics();
+        assert!(store.renew(1, Some(5), 0));
+        assert_eq!(store.global, Some(5));
+        assert_eq!(store.metrics().summary_writes, 2);
+        assert_eq!(store.get(1, 4), Some(&7));
+        assert_eq!(store.get(1, 5), None);
+        store.reset_metrics();
+        assert!(!store.renew(1, Some(0), 5));
+        assert_eq!(store.global, Some(5));
+        assert_eq!(store.metrics().summary_writes, 0);
+        assert_eq!(store.sweep(5).removed, 1);
+        assert_eq!(store.global, None);
+        store.put(2, 9, Some(50));
+        store.put(3, 11, Some(0));
+        assert_eq!(store.global, Some(0));
+        assert_eq!(store.sweep(0).removed, 1);
+        assert_eq!(store.global, Some(50));
+        assert_eq!(store.get(2, 0), Some(&9));
+    }
+
+    #[test]
     fn concentrated_renewal_still_forces_a_full_cell_scan() {
         let config = StoreConfig {
             cells: 256,
@@ -928,6 +1114,35 @@ mod tests {
             }
         }
         assert_eq!(heap.sweep(u64::MAX).removed, oracle.sweep(u64::MAX).removed);
+        validate_heap(&heap);
+    }
+
+    #[test]
+    fn equal_deadlines_need_no_key_order_or_heap_swaps() {
+        let count = 128usize;
+        let mut heap = HeapStore::new(StoreConfig::default());
+        // Descending keys would force needless sift-up with a key tie-break.
+        for key in (0..count as u64).rev() {
+            heap.put(key, key * 3, Some(100));
+        }
+        validate_heap(&heap);
+        assert_eq!(heap.metrics().timer_nodes, count);
+        assert_eq!(heap.metrics().summary_writes, count * 2);
+        heap.reset_metrics();
+        for key in 0..count as u64 {
+            assert!(heap.renew(key, Some(100), 0));
+            assert_eq!(heap.get(key, 99), Some(&(key * 3)));
+        }
+        assert_eq!(heap.metrics().summary_writes, 0);
+        assert_eq!(heap.sweep(99).removed, 0);
+        let stats = heap.sweep(100);
+        assert_eq!(stats.removed, count);
+        assert_eq!(stats.examined, count);
+        // Root replacement and its back-pointer require constant work per
+        // removal; equal priorities cause no additional sift swaps.
+        assert_eq!(stats.summary_writes, count * 4 - 2);
+        assert!(heap.is_empty());
+        assert_eq!(heap.metrics().timer_nodes, 0);
         validate_heap(&heap);
     }
 }
