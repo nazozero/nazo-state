@@ -3,7 +3,7 @@
 - Issue: https://github.com/nazozero/nazo-state/issues/3
 - Branch: `research/data-layout-20261129`
 - Fixed baseline: `306d40af3cbf2fa591ddc7735064078ce2000903`
-- Stage: 1, independent hypotheses frozen; prototypes and experiments next.
+- Stage: 1, exact prototypes implemented and 13 focused tests passed; benchmark harness and review in progress.
 - Toolchain: **Rust 1.100.0**, official distribution; see `provenance/`.
 - Independence: only baseline main source and public prior art read. No other parallel researcher's candidate branches, Issue bodies or results read.
 - Production changes: none. No merge authorized without independent review.
@@ -23,9 +23,9 @@ These are falsifiable candidates derived here, not claims of new algorithms. Quo
 - [x] Inspect baseline point paths and mutation/transaction contracts.
 - [x] Install/verify Rust 1.100.0 without altering shared toolchains.
 - [x] Freeze first-round hypotheses before reading other parallel candidate work.
-- [ ] Complete physical/information model, invariants and counterexamples.
-- [ ] Implement minimal safe Rust prototypes and equivalent dictionary controls.
-- [ ] Differential tests, collision/deletion/resize and payload ownership checks.
+- [x] Complete physical/information model, invariants and counterexamples.
+- [x] Implement minimal safe Rust prototypes; word-certificate ablation added before timing.
+- [x] Differential tests, collision/deletion/resize and payload ownership checks (13 tests).
 - [ ] Push before timing; capture actual host and repeated raw aggregates.
 - [ ] Run dictionary and full-engine comparisons as separate semantic tiers.
 - [ ] Independent review; retain/reject per candidate using evidence.
@@ -35,3 +35,7 @@ These are falsifiable candidates derived here, not claims of new algorithms. Quo
 Check out this branch, verify baseline above, read this file and `DERIVATION.md`, then read the latest Issue checkpoint comment. Build with `cargo +1.100.0 ...` (or a directly verified 1.100.0 binary). Keep research code in this nested workspace so production is unchanged. Do not open other research branches during this first independent round. Only minimal per-trial aggregates, reproducible inputs/seeds, commands and compact provenance belong in git; no bulk traces, build products or vendored sources.
 
 Next concrete action: implement the three falsifiable prototypes and a shared deterministic operation contract; reject the fourth if a collision witness exists. The overall research remains open even if this stage rejects every candidate.
+
+## Checkpoint 2 evidence
+
+`PRIOR_ART.md` classifies H1–H3 as established mechanism families, not original algorithms. H4 has a concrete indistinguishability witness. H1b uses full-word certificates at identical 64-byte page size to isolate bit unpacking costs. Both layouts and both placement policies pass the same differential/collision/growth tests. `RANK_NOTES.md` gives ownership proofs and exact bounds; `REVIEW_COMPONENTS.md` records a separate reviewer and identifies stale overflow after primary deletions. Primary-file mutation is still zero. Next: finish/review the deterministic harness, run it only after a pushed freeze, then obtain independent methodology review.

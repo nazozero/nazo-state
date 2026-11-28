@@ -45,3 +45,9 @@ If two homes a!=b have equal residue q, then moving both into the same physical 
 ## Acceptance gates
 
 Correctness first, then median and per-trial repeatability over multiple sizes, hit/miss/mixed updates, occupancy, collision distributions and growth. Retain only results that survive exact-semantic comparison. A faster specialized hit path does not establish broad engine superiority, adversarial protection, or originality. Unsupported candidates are rejected with their witness and next discriminating experiment.
+
+## H1b ablation frozen before measurements: full-word certificates
+
+The p address bits also free state bits in a full 64-bit residual word. At p>=2, encode `code=(q<<2)|2|owner`; zero is vacant. Four 8-byte codes and four 8-byte values fill exactly one 64-byte line without an extra header. q=0 remains occupied because bit1 is set. `(physical page XOR owner, code>>2)` reconstructs the mapped identity. This removes the 7-byte unpack and separate occupancy test, while preserving the same allocation, overflow and pairing policies. We keep the >=256-page floor for both layouts to isolate this choice in the first matrix. It is an explicit quotienting layout ablation, not a novelty claim.
+
+Prediction: packed bits can cost more instructions than they save traffic when both representations already fit one cache line. Test full-word vs seven-byte certificates before blaming the abstract bucket mechanism. No SIMD intrinsics or unsafe loads are assumed.
