@@ -31,31 +31,38 @@ independent mathematical counterexamples in parallel.
 6. `results/environment.json`: actual compiler and host provenance.
 7. This file for the next actions.
 
-## Immediate next actions
+## Completed measurements and next actions
 
-1. Component B is implemented and independently reviewed: `prototype/README.md`,
-   `prototype/src/lib.rs`, `prototype/src/bin/bench.rs`, and
-   `prototype/tests/differential.rs`.
-2. Rust 1.100.0 baseline all-feature tests passed (45 passed, 3 ignored subprocess
-   entrypoints). Component tests pass: 14 unit tests and 4 independent differential
-   tests, including 112,344 bounded histories and 36,864 random steps. All 120
-   smoke cases passed. `review.md` records independent checks and scope corrections.
-3. Candidate C is implemented with matched contiguous static groups, exact TTL,
-   no resurrection and checked generation overflow. Its 7 unit tests and final
-   four-case smoke passed. Both candidates passed release tests and all-target
-   Clippy. No performance results are claimed until the frozen measured runs.
-4. Before timing, finish/freeze all source changes and stop other CPU-heavy work.
-   Execute `python3 research/spacetime/run.py --trials 5 --out
-   research/spacetime/results/components` from the repository root. The runner
-   records exact provenance and refuses uncommitted timing sources.
-5. Run `python3 research/spacetime/summarize.py research/spacetime/results/components`.
-   Also run `python3 research/spacetime/run_cohorts.py --trials 5 --out
-   research/spacetime/results/cohorts` sequentially, not concurrently.
-   Inspect all wins and losses, capacities, renewal cleanup debt and concentrated
-   hashes. Preserve compact per-trial aggregates and publish the result checkpoint.
-6. Review results independently; write the supported stage conclusion and create
-   linked issues for independent open questions. Keep the research issue open
-   while the broader objective remains unresolved. No merge to main.
+Initial source checkpoint: `beb66218b8b0ede5d3619b82b5ab6bbf7d27964a`.
+Draft PR: <https://github.com/nazozero/nazo-state/pull/10>.
+Independent API follow-up: <https://github.com/nazozero/nazo-state/issues/11>.
+
+- Initial component matrix: **490/490 trials**, five per case, completed without
+  a validation failure. Results and exact provenance: `results/components/`.
+- Shared lifetime domains: **40/40 trials**, five per case, completed without a
+  validation failure. Results and exact provenance: `results/cohorts/`.
+- All runs were serialized and pinned to CPU 0 of the available virtualized
+  Xeon 8573C execution host. Component matrix wall time was about 121 seconds.
+- The exact-source PR CI and Rust 1.100.0 research CI both passed:
+  <https://github.com/nazozero/nazo-state/actions/runs/46170759408> and
+  <https://github.com/nazozero/nazo-state/actions/runs/46170759404>.
+
+**Stage conclusion is not frozen yet.** Initial data exposes a missing stronger
+comparator: a single conservative global minimum over the flat certificates may
+supply the tree's no-expiration shortcut without a tree. Do not report the large
+no-due speedup as evidence that a hierarchy is necessary.
+
+1. Add GlobalFlatStore (same cells/flat summaries plus one conservative global
+   certificate), with identical API and the independent oracle tests.
+2. Extend the runner and repeat only comparisons needed to separate a global
+   shortcut from hierarchical discovery, including shortening and renewal debt.
+   Freeze/publish all source before timing again.
+3. Independently inspect singleton cohort results for representation overhead
+   unrelated to shared lifetime multiplicity; add a shorter comparator if needed.
+4. Read independent results review, preserve initial and follow-up compact trial
+   data, then write the supported mathematical/empirical stage findings.
+5. Keep #5 open for unresolved broader questions. The draft PR is a research
+   record; production `src/` remains unchanged and main is not merged.
 
 ## Recovery commands
 
