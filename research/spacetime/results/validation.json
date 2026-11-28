@@ -18,5 +18,11 @@
   "strengthened_smoke": 120,
   "strengthened_cohort_smoke": 5,
   "singleton_random_steps": 12288,
-  "oracle_implementations": 5
+  "oracle_implementations": 5,
+  "measured_trials_total": 1150,
+  "final_expiry_source": "36367bb76f39c442255c6cd2c212ca1cd66927bc",
+  "final_domain_source": "7ae9493afe1af0db9b8464ea41007cb502fcfdd2",
+  "measured_outcome_failures": 0,
+  "final_minimal_cohort_smoke": 5,
+  "final_independent_data_review": "accepted within sequential volatile component scope"
 }

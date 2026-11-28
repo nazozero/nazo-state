@@ -8,12 +8,15 @@ There is a real narrow benefit from hierarchical discovery when one leaf is due 
 
 This review supports closing this **local falsification and comparator-validation stage** with those conclusions. It does not establish that every possible space–time model is impossible, does not establish an original performance breakthrough, and does not endorse integration into the production engine or a main-branch merge. Concurrent visibility, transaction isolation, persistence, reader reclamation, and recovery remain outside the measured implementation.
 
-Reviewed source commit: **`36367bb76f39c442255c6cd2c212ca1cd66927bc`**. Production baseline: `306d40af3cbf2fa591ddc7735064078ce2000903`.
+Final expiration-component source: **`36367bb76f39c442255c6cd2c212ca1cd66927bc`**. Final minimal-cohort source: **`7ae9493afe1af0db9b8464ea41007cb502fcfdd2`**. Production baseline: `306d40af3cbf2fa591ddc7735064078ce2000903`.
+
+The cohort conclusions in Sections 7–8 use the final `minimal-cohorts` round, after removal of the redundant captured-generation field. The earlier `strengthened-cohorts` round remains an independently checked intermediate record; its timings and layout are not silently substituted into the final comparison. Expiration was not rerun for the cohort-only layout change.
 
 Reviewed data:
 
 - `research/spacetime/results/strengthened/{trials.csv,summary.csv,summary.md,manifest.json}`.
 - `research/spacetime/results/strengthened-cohorts/{trials.csv,summary.md,manifest.json}`.
+- `research/spacetime/results/minimal-cohorts/{trials.csv,summary.md,manifest.json}`.
 - First-round CSV only for explicitly labeled cross-round diagnostic checks.
 
 The reviewer used read-only source inspection and Python analysis of retained data. No new performance experiment, repository-source edit, or outside parallel-research inspection was performed.
@@ -28,6 +31,7 @@ The reviewer used read-only source inspection and Python analysis of retained da
 | Matched component outcomes | Checksums, removed counts, resident counts, and timed operation counts agree for every matched group |
 | Strengthened cohort rows | 50 |
 | Distinct cohort engine/workload groups | 10, each with exactly trials 0–4 |
+| Final minimal-cohort rows | A separate 50, forming 10 groups, each with exactly trials 0–4 |
 | Matched cohort inputs | 10 singleton input/trial groups containing all three engines; 10 shared-group input/trial groups containing both applicable engines |
 | Matched cohort outcomes | Checksums, read/renew/invalidate operation counts, retained residents, and boundary/no-revival check flags agree throughout |
 | Sequence coverage | Exactly 0–519 and 0–49, respectively, without duplicates or omissions |
@@ -36,6 +40,8 @@ The reviewer used read-only source inspection and Python analysis of retained da
 | Raw timing normalization | Maximum difference between printed ns/op and `elapsed_ns / timed_ops` is approximately 0.00005 ns, consistent with rounding |
 
 Both manifests record a clean source, the strengthened suite, five trials per case, Rust 1.100.0, a deterministic shuffled case order, and execution pinned to CPU 0. The component binary SHA-256 is `f35a019b049ade2ec3179d19981e67d5c850431f3f326df7be9ee98d3a40d6db`; the cohort binary SHA-256 is `45b7216b26974d779ef63e826e04bad52ee51fb104e579d81699c6a97b572cf2`. All requested cases completed.
+
+The final minimal-cohort manifest separately records source `7ae9493afe1af0db9b8464ea41007cb502fcfdd2`, a clean tree, 50/50 completed cases, the same five-trial plan, and binary SHA-256 `3816489e91b79e1826b59d2b1abdd5b5e525a8fb32401d4f3a4d46ad788dff59`. Its sequences cover exactly 0–49. All 10 three-engine and 10 two-engine matched input/trial groups agree in visible results and operation counts. Every final summary row was independently recomputed without discrepancy. The final `cohort.rs` SHA-256 is `c1221f7c4cd7aac7d209e0fa2eb9d726014b76e4dd1907b1342da15fbf303df4`.
 
 The reviewed frozen `lib.rs`, `singleton.rs`, `cohort_bench.rs`, and independent differential test file match the SHA-256 identities recorded in the preceding stronger-comparator code review. This connects the earlier correctness review to the actual measured source rather than assuming that an evolving working tree stayed unchanged.
 
@@ -131,21 +137,23 @@ The strengthened dense flat/global/tree medians are nearly equal at both cell co
 
 ## 7. Direct singleton comparison resolves the earlier weak baseline
 
-For `n=262144, groups=n`:
+The final source removes `SharedMember.captured_generation`, which was initialized to zero for every record and could never change through the fixed-membership API. Replacing its comparison with `group.generation == 0` is semantically equivalent. The reviewer inspected this exact source diff; no new correctness or performance command was run during the final data review.
+
+For `n=262144, groups=n`, within the final minimal-cohort round:
 
 | Engine | Median read ns | Median renew ns | Median invalidate ns/group | Record + group + reverse-index bytes |
 | --- | ---: | ---: | ---: | ---: |
-| Materialized | 25.2182 | 36.3420 | 5.0318 | 23,068,672 |
-| Shared | 43.2767 | 6.1455 | 1.2914 | 12,582,912 |
-| Direct singleton | 26.0715 | 5.3380 | 1.5654 | 8,388,608 |
+| Materialized | 25.3805 | 33.5710 | 5.0448 | 23,068,672 |
+| Shared | 38.1829 | 6.2885 | 1.3557 | 10,485,760 |
+| Direct singleton | 25.2621 | 5.2480 | 1.5899 | 8,388,608 |
 
 The direct representation preserves the same fixed membership, exact lease boundary, checked generation, and no-revival semantics. Both direct and shared perform one group-field change per renewal/invalidation, with no separate member materialization. The direct representation eliminates the second group dereference and the duplicated group/member placement.
 
-For these rows, the shared read range is 40.178–99.444 ns and the direct range is 25.324–29.485 ns; direct renewal is also lower across the observed ranges. At n=65,536 the same direction holds for reads and renewal. Thus the previous shared-versus-materialized singleton renewal advantage does not survive comparison with a shorter valid representation.
+For these rows, the shared read range is 35.102–38.684 ns and the direct range is 24.845–28.239 ns; direct renewal is also lower across the observed ranges (5.171–5.341 ns versus 5.979–6.819 ns). At n=65,536 the same direction holds for reads and renewal. Thus the previous shared-versus-materialized singleton renewal advantage does not survive comparison with a shorter valid representation, even after removing the shared record's redundant field.
 
-**Direct does not dominate every phase.** Shared invalidation is lower by median: 1.291 versus 1.565 ns/group at n=262,144, and 1.094 versus 1.323 at n=65,536. These are sequential group-array passes. The experiment supports a representation tradeoff and the failure of a universal sharing advantage; it does not support “direct is always faster.” No application throughput has been measured with an interleaved mix of these phases.
+**Direct does not dominate every phase.** Shared invalidation is lower by median: 1.356 versus 1.590 ns/group at n=262,144, and 1.105 versus 1.287 at n=65,536. These are sequential group-array passes, and the larger shape's raw ranges partly overlap. The experiment supports a representation tradeoff and the failure of a universal sharing advantage; it does not support “direct is always faster.” No application throughput has been measured with an interleaved mix of these phases.
 
-The allocation totals exclude the key hash table and allocator metadata. They compare concrete layouts, not minimum space requirements. In particular, under the fixed-membership API every `SharedMember.captured_generation` is always zero and never rebound. A different shared implementation could replace that field with the same constant-zero visibility predicate used by the singleton implementation. Therefore, the current `48n` shared versus `32n` direct singleton byte comparison is not a lower bound for all shared-domain designs. This remaining specialization opportunity does not undo the shown indirection tradeoff or require a further experiment to establish the present limited conclusion.
+The allocation totals exclude the key hash table and allocator metadata. They compare concrete layouts, not minimum space requirements. The final shared record is 16 bytes rather than the intermediate round's 24 bytes. With one group per record, final shared allocation is `16n + 24n = 40n` bytes, versus `32n` for direct singleton. This is not a lower bound for every shared-domain design. No timing change between the intermediate and final rounds is attributed causally to the field removal; all final performance comparisons above are within the final round.
 
 ## 8. True shared lifetimes still remove member-update multiplicity
 
@@ -155,12 +163,14 @@ The medians show the resulting tradeoff:
 
 | Engine | Read ns | Renew ns | Invalidate ns/group |
 | --- | ---: | ---: | ---: |
-| Materialized | 23.1454 | 1,623.2430 | 2,810.2461 |
-| Shared | 28.5998 | 2.3870 | 1.7539 |
+| Materialized | 23.4611 | 1,682.6335 | 2,653.2500 |
+| Shared | 24.4291 | 2.2300 | 1.7852 |
 
-Reads become more expensive while group updates avoid work proportional to group membership. The membership is fixed, groups are contiguous, all leases in one group are exactly shared, and invalidated records remain resident. This is the known benefit of shared metadata under correlated lifetimes, not a discovery that independent per-key TTLs can be compressed with no extra assumption.
+Group updates avoid work proportional to group membership. The shared read median is about 0.97 ns higher, but the raw read ranges overlap: materialized 22.310–31.244 ns, shared 23.593–26.606 ns. This small difference does not establish a stable read penalty for the 256-group case and must not be used as a precise break-even denominator. The smaller n=65,536/256-group case also has overlapping read ranges. The extra group dereference is a structural fact; its net timing cost depends on the actual layout and workload.
 
-Very short aggregate phases remain a precision limit. The median shared invalidation time above comes from only 256 invalidations—approximately 449 ns in total. It should be described as a short path observed in this executable, not a universal two-cycle primitive or a stable many-thousand-fold speedup. Logical operation counts are the stronger evidence.
+The membership is fixed, groups are contiguous, all leases in one group are exactly shared, and invalidated records remain resident. This is the known benefit of shared metadata under correlated lifetimes, not a discovery that independent per-key TTLs can be compressed with no extra assumption.
+
+Very short aggregate phases remain a precision limit. The median shared invalidation time above comes from only 256 invalidations—457 ns in total. It should be described as a short path observed in this executable, not a universal two-cycle primitive or a stable many-thousand-fold speedup. Logical operation counts are the stronger evidence.
 
 The summaries show medians, while raw cohort ranges still include outliers. Keeping the CSV and ranges available is necessary. Separately timed read/update phases cannot establish a combined workload gain without specifying their frequency and locality. No physical collection occurs in either implementation.
 
@@ -188,3 +198,13 @@ The following stronger claims are not supported:
 Exact visibility here means explicit logical-time reads reject a finite deadline at `now >= deadline`; complete sweeps remove all expired residents when called. Physical memory safety under outstanding readers and durable state publication are separate obligations absent from these components.
 
 The next research step should be justified by a new hypothesis that survives these counterexamples or by a concrete target workload whose update/read/expiry mix favors a particular surviving mechanism. Further retiming of the same broad claim is not needed to establish this stage's negative results. Any integration experiment must add and independently verify the missing full-engine semantics before describing its performance as equivalent to the production baseline.
+
+## Final report review
+
+The independent reviewer read `REPORT.md` after the final data review and accepted
+its figures, two final source SHAs, 1,150 total / 580 diagnostic trial accounting,
+eight representations and scoped stage conclusion. One wording issue was corrected:
+internal durable-ticket completion occurs before in-memory publication; the public
+API return follows publication. The report no longer suggests that public success
+is returned before the memory change. No further mandatory report correction was
+identified.

@@ -3,6 +3,17 @@
 This is an exploratory research track for nazo-state, tracked in [issue #5](https://github.com/nazozero/nazo-state/issues/5).
 The baseline is `306d40af3cbf2fa591ddc7735064078ce2000903`.
 
+## Stage 1 outcome and evidence
+
+[Read the full stage report](REPORT.md). The local falsification and measurement
+stage is complete, with 1,150 measured trials and independent review. It found
+conditional sharing opportunities and explicit counterexamples, not evidence of
+an original general storage breakthrough. Production source and main are unchanged.
+
+Final evidence uses `results/strengthened/` (expiry source `36367bb`) and
+`results/minimal-cohorts/` (lifetime source `7ae9493`). Earlier rounds remain
+labeled diagnostic evidence. Read `STATUS.md` to resume the broader research.
+
 ## Question
 
 Can arbitrary-key location, exact TTL, frequent renewal, sparse expiration,
