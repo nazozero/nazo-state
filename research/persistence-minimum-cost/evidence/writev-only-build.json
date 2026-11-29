@@ -1,0 +1,181 @@
+{
+  "elf_path": "/tmp/nazo-d49-writev-only",
+  "elf_sha256": "dd48d0ecc5482d3eccd41118b742c93b152973b22be3e7f3b99b2a52c2b4902a",
+  "git_head": "93af9d04ef24ed2d861cefd7aeef18f4f89dc821",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "build_command": "CARGO_HOME=/workspace/scratch/f24e11454917/toolchain/cargo CARGO_TARGET_DIR=/tmp/nazo-d49-bench-target cargo build --release --offline --manifest-path research/persistence-minimum-cost/bench/Cargo.toml",
+  "source_sha256": {
+    "src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/journal.rs": "d2ec90b41ad88d6525d04d2b827be44c1d5fa9d486e6d857ce3be672fa8baa01",
+    "src/durable.rs": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "research/persistence-minimum-cost/baseline/src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+    "research/persistence-minimum-cost/baseline/src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "research/persistence-minimum-cost/baseline/src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "research/persistence-minimum-cost/baseline/src/durable.rs": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+    "research/persistence-minimum-cost/baseline/src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "research/persistence-minimum-cost/baseline/Cargo.toml": "ecbbeb56a2b7aa49f0c55250a32b739d5c1afcd3edcd31f4d0eda9b767f87bc6",
+    "research/persistence-minimum-cost/baseline/Cargo.lock": "0c402571f80fd03959366a910357d8c84487578d61d6588b1826b26db6e98ee5",
+    "research/persistence-minimum-cost/bench/src/main.rs": "c703a1476a840e7d3674efbc4b02ce9a90cc41b0cec08f27c9eb8afb77f277c2",
+    "research/persistence-minimum-cost/bench/Cargo.toml": "8fbfd108de92113c9db2a025b23b443b91b687471565ef8212b6a3082f7c4456",
+    "research/persistence-minimum-cost/bench/Cargo.lock": "199033e6789f5aee2d0ca452821cf5f791fe3b1f4da6bf27a829165c101cab36",
+    "benchmarks/src/resources.rs": "ae7275299d1846bbeb00bbc772f321bfa347a5eda836e0f4089b8ce8c33360ae",
+    "benchmarks/src/resp.rs": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8"
+  },
+  "smoke": [
+    {
+      "engine": "candidate",
+      "workload": "write",
+      "payload": 4096,
+      "operations": 32,
+      "verified_keys": 8,
+      "recovered_keys": 8,
+      "cardinality_checked": true
+    },
+    {
+      "engine": "candidate",
+      "workload": "tx2",
+      "payload": 64,
+      "operations": 32,
+      "verified_keys": 8,
+      "recovered_keys": 8,
+      "cardinality_checked": true
+    },
+    {
+      "engine": "candidate",
+      "workload": "mixed50",
+      "payload": 64,
+      "operations": 32,
+      "verified_keys": 8,
+      "recovered_keys": 8,
+      "cardinality_checked": true
+    },
+    {
+      "engine": "baseline",
+      "workload": "write",
+      "payload": 4096,
+      "operations": 32,
+      "verified_keys": 8,
+      "recovered_keys": 8,
+      "cardinality_checked": true
+    },
+    {
+      "engine": "baseline",
+      "workload": "tx2",
+      "payload": 64,
+      "operations": 32,
+      "verified_keys": 8,
+      "recovered_keys": 8,
+      "cardinality_checked": true
+    },
+    {
+      "engine": "baseline",
+      "workload": "mixed50",
+      "payload": 64,
+      "operations": 32,
+      "verified_keys": 8,
+      "recovered_keys": 8,
+      "cardinality_checked": true
+    },
+    {
+      "engine": "kevy",
+      "workload": "write",
+      "payload": 4096,
+      "operations": 32,
+      "verified_keys": 8,
+      "recovered_keys": 8,
+      "cardinality_checked": true
+    },
+    {
+      "engine": "kevy",
+      "workload": "tx2",
+      "payload": 64,
+      "operations": 32,
+      "verified_keys": 8,
+      "recovered_keys": 8,
+      "cardinality_checked": true
+    },
+    {
+      "engine": "kevy",
+      "workload": "mixed50",
+      "payload": 64,
+      "operations": 32,
+      "verified_keys": 8,
+      "recovered_keys": 8,
+      "cardinality_checked": true
+    },
+    {
+      "engine": "redis",
+      "workload": "write",
+      "payload": 4096,
+      "operations": 32,
+      "verified_keys": 8,
+      "recovered_keys": 8,
+      "cardinality_checked": true
+    },
+    {
+      "engine": "redis",
+      "workload": "tx2",
+      "payload": 64,
+      "operations": 32,
+      "verified_keys": 8,
+      "recovered_keys": 8,
+      "cardinality_checked": true
+    },
+    {
+      "engine": "redis",
+      "workload": "mixed50",
+      "payload": 64,
+      "operations": 32,
+      "verified_keys": 8,
+      "recovered_keys": 8,
+      "cardinality_checked": true
+    },
+    {
+      "engine": "valkey",
+      "workload": "write",
+      "payload": 4096,
+      "operations": 32,
+      "verified_keys": 8,
+      "recovered_keys": 8,
+      "cardinality_checked": true
+    },
+    {
+      "engine": "valkey",
+      "workload": "tx2",
+      "payload": 64,
+      "operations": 32,
+      "verified_keys": 8,
+      "recovered_keys": 8,
+      "cardinality_checked": true
+    },
+    {
+      "engine": "valkey",
+      "workload": "mixed50",
+      "payload": 64,
+      "operations": 32,
+      "verified_keys": 8,
+      "recovered_keys": 8,
+      "cardinality_checked": true
+    },
+    {
+      "engine": "candidate",
+      "workload": "checkpoint",
+      "operations": 32,
+      "verified_keys": 8,
+      "recovered_keys": 8
+    },
+    {
+      "engine": "baseline",
+      "workload": "checkpoint",
+      "operations": 32,
+      "verified_keys": 8,
+      "recovered_keys": 8
+    }
+  ],
+  "smoke_scope": "semantic smoke only; not performance evidence; each 32 measured operations; 15 operation/config cases and two checkpoint cases",
+  "prior_smoke_failure": "First 12 cases passed, Valkey write exited 1; its stderr was not retained by first script. Direct same-source retry and complete same-source rerun passed. No performance run excluded."
+}

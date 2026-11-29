@@ -10,6 +10,9 @@ use std::path::{Path, PathBuf};
 
 const MAGIC: &[u8; 8] = b"NZSTATE1";
 const FRAME_HEADER_LEN: usize = 20;
+// Eight iovecs fit Linux's small-vector import path. This only groups frames
+// already ready to write; it introduces no batching delay or larger transaction.
+const WRITE_BATCH_FRAMES: usize = 4;
 const WAL_NAME: &str = "state.wal";
 const TEMP_NAME: &str = "checkpoint.tmp";
 const LOCK_NAME: &str = ".lock";
@@ -107,8 +110,31 @@ impl Journal {
     ) -> io::Result<()> {
         self.check_healthy()?;
         self.poisoned = true;
-        for payload in payloads {
-            write_frame(&mut self.file, payload)?;
+        let mut payloads = payloads.into_iter();
+        loop {
+            let mut headers = [[0; FRAME_HEADER_LEN]; WRITE_BATCH_FRAMES];
+            let mut data = [&[][..]; WRITE_BATCH_FRAMES];
+            let mut count = 0;
+            for (header, slot) in headers.iter_mut().zip(&mut data) {
+                let Some(payload) = payloads.next() else {
+                    break;
+                };
+                *header = frame_header(payload);
+                *slot = payload;
+                count += 1;
+            }
+            if count == 0 {
+                break;
+            }
+            let mut slices = [IoSlice::new(&[]); WRITE_BATCH_FRAMES * 2];
+            for i in 0..count {
+                slices[2 * i] = IoSlice::new(&headers[i]);
+                slices[2 * i + 1] = IoSlice::new(data[i]);
+            }
+            write_slices(&mut self.file, &mut slices[..2 * count])?;
+            if count < WRITE_BATCH_FRAMES {
+                break;
+            }
         }
         self.file.sync_data()?;
         #[cfg(test)]
@@ -165,17 +191,24 @@ impl Journal {
     }
 }
 
-fn write_frame(file: &mut File, payload: &[u8]) -> io::Result<()> {
+fn frame_header(payload: &[u8]) -> [u8; FRAME_HEADER_LEN] {
     let length = payload.len() as u64;
     let mut header = [0; FRAME_HEADER_LEN];
     header[..8].copy_from_slice(&length.to_le_bytes());
     header[8..16].copy_from_slice(&(!length).to_le_bytes());
     header[16..].copy_from_slice(&crc32fast::hash(payload).to_le_bytes());
+    header
+}
+
+fn write_frame(file: &mut File, payload: &[u8]) -> io::Result<()> {
+    let header = frame_header(payload);
+    write_slices(file, &mut [IoSlice::new(&header), IoSlice::new(payload)])
+}
+
+fn write_slices(file: &mut File, mut remaining: &mut [IoSlice<'_>]) -> io::Result<()> {
     // One syscall on the normal path, without copying the serialized payload.
     // A vectored write may stop inside either slice; only advance bytes actually
     // written. The enclosing append/checkpoint retains the sync and poison rules.
-    let mut slices = [IoSlice::new(&header), IoSlice::new(payload)];
-    let mut remaining = &mut slices[..];
     while !remaining.is_empty() {
         match file.write_vectored(remaining) {
             Ok(0) => return Err(io::ErrorKind::WriteZero.into()),

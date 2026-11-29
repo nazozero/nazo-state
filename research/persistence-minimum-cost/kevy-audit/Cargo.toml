@@ -1,0 +1,11 @@
+[package]
+name = "durability-semantics-probe"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[dependencies]
+kevy-embedded = { version = "=7.0.0", default-features = false, features = ["core", "persist"] }
+
+[workspace]

@@ -1,0 +1,198 @@
+{
+  "kind": "linux_syscall_faults",
+  "cases": [
+    {
+      "action": "append",
+      "fault": "writev_short7",
+      "acknowledged": true,
+      "transaction_recovered": true,
+      "passed": true,
+      "injection": [
+        "writev short inside header"
+      ]
+    },
+    {
+      "action": "append",
+      "fault": "writev_short20",
+      "acknowledged": true,
+      "transaction_recovered": true,
+      "passed": true,
+      "injection": [
+        "writev short at header boundary"
+      ]
+    },
+    {
+      "action": "append",
+      "fault": "writev_short23",
+      "acknowledged": true,
+      "transaction_recovered": true,
+      "passed": true,
+      "injection": [
+        "writev short inside payload"
+      ]
+    },
+    {
+      "action": "append",
+      "fault": "writev_eintr",
+      "acknowledged": true,
+      "transaction_recovered": true,
+      "passed": true,
+      "injection": [
+        "writev EINTR"
+      ]
+    },
+    {
+      "action": "append",
+      "fault": "writev_zero",
+      "acknowledged": false,
+      "transaction_recovered": false,
+      "passed": true,
+      "injection": [
+        "writev zero"
+      ]
+    },
+    {
+      "action": "append",
+      "fault": "writev_eio",
+      "acknowledged": false,
+      "transaction_recovered": false,
+      "passed": true,
+      "injection": [
+        "writev EIO"
+      ]
+    },
+    {
+      "action": "append",
+      "fault": "writev_partial_error",
+      "acknowledged": false,
+      "transaction_recovered": false,
+      "passed": true,
+      "injection": [
+        "writev partial 23 bytes",
+        "writev EIO after partial"
+      ]
+    },
+    {
+      "action": "checkpoint",
+      "fault": "writev_short7",
+      "acknowledged": true,
+      "transaction_recovered": false,
+      "passed": true,
+      "injection": [
+        "writev short inside header"
+      ]
+    },
+    {
+      "action": "checkpoint",
+      "fault": "writev_short20",
+      "acknowledged": true,
+      "transaction_recovered": false,
+      "passed": true,
+      "injection": [
+        "writev short at header boundary"
+      ]
+    },
+    {
+      "action": "checkpoint",
+      "fault": "writev_short23",
+      "acknowledged": true,
+      "transaction_recovered": false,
+      "passed": true,
+      "injection": [
+        "writev short inside payload"
+      ]
+    },
+    {
+      "action": "checkpoint",
+      "fault": "writev_eintr",
+      "acknowledged": true,
+      "transaction_recovered": false,
+      "passed": true,
+      "injection": [
+        "writev EINTR"
+      ]
+    },
+    {
+      "action": "checkpoint",
+      "fault": "writev_zero",
+      "acknowledged": false,
+      "transaction_recovered": false,
+      "passed": true,
+      "injection": [
+        "writev zero"
+      ]
+    },
+    {
+      "action": "checkpoint",
+      "fault": "writev_eio",
+      "acknowledged": false,
+      "transaction_recovered": false,
+      "passed": true,
+      "injection": [
+        "writev EIO"
+      ]
+    },
+    {
+      "action": "checkpoint",
+      "fault": "writev_partial_error",
+      "acknowledged": false,
+      "transaction_recovered": false,
+      "passed": true,
+      "injection": [
+        "writev partial 23 bytes",
+        "writev EIO after partial"
+      ]
+    },
+    {
+      "action": "append",
+      "fault": "fdatasync_eio",
+      "acknowledged": false,
+      "transaction_recovered": true,
+      "passed": true,
+      "injection": [
+        "fdatasync EIO"
+      ]
+    },
+    {
+      "action": "checkpoint",
+      "fault": "checkpoint_fsync_eio",
+      "acknowledged": false,
+      "transaction_recovered": false,
+      "passed": true,
+      "injection": [
+        "replacement fsync EIO"
+      ]
+    },
+    {
+      "action": "checkpoint",
+      "fault": "rename_eio",
+      "acknowledged": false,
+      "transaction_recovered": false,
+      "passed": true,
+      "injection": [
+        "rename EIO"
+      ]
+    },
+    {
+      "action": "checkpoint",
+      "fault": "directory_fsync_eio",
+      "acknowledged": false,
+      "transaction_recovered": false,
+      "passed": true,
+      "injection": [
+        "directory fsync EIO after rename"
+      ]
+    }
+  ],
+  "passed": true,
+  "source_revision": "93af9d04ef24ed2d861cefd7aeef18f4f89dc821",
+  "source_sha256": {
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+    "src/journal.rs": "d2ec90b41ad88d6525d04d2b827be44c1d5fa9d486e6d857ce3be672fa8baa01",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+    "research/persistence-minimum-cost/tests/Cargo.lock": "2c3165016af9e725513721c26ce0b1be29c8bf2c2564590ba420f2b8c2eb0366"
+  },
+  "physical_power_loss": false
+}
