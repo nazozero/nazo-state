@@ -1,0 +1,115 @@
+{
+  "source_checkpoint": "01fcd51f4ba5439d2ee532cbad2cbc0be26fcf3a",
+  "rust": "1.100.0",
+  "RUSTFLAGS": "",
+  "runs": [
+    {
+      "file": "generic-short.csv",
+      "binary": "bench",
+      "binary_sha256": "de92d6a23c35416f36ad9a128bac8400a4f78d2a7aac4d550382514843d1137b",
+      "command": [
+        "python3",
+        "/workspace/scratch/a4754a05a4cb/nazo-state/research/cache-line-orbits/measurement/run_pinned.py",
+        "--cpu",
+        "0",
+        "--",
+        "/workspace/scratch/a4754a05a4cb/nazo-state/research/cache-line-orbits/prototype/target/release/bench",
+        "--sizes",
+        "128,16384,262144",
+        "--rounds",
+        "3",
+        "--ops",
+        "262144",
+        "--key-len",
+        "8"
+      ],
+      "exit": 0,
+      "seconds": 11.504873275756836,
+      "csv_sha256": "3ae4070ab16ea8a282c7f6d0b7e5e15e1f40d30a9f630855179722e4c9d13086"
+    },
+    {
+      "file": "generic-long.csv",
+      "binary": "bench",
+      "binary_sha256": "de92d6a23c35416f36ad9a128bac8400a4f78d2a7aac4d550382514843d1137b",
+      "command": [
+        "python3",
+        "/workspace/scratch/a4754a05a4cb/nazo-state/research/cache-line-orbits/measurement/run_pinned.py",
+        "--cpu",
+        "0",
+        "--",
+        "/workspace/scratch/a4754a05a4cb/nazo-state/research/cache-line-orbits/prototype/target/release/bench",
+        "--sizes",
+        "128,16384",
+        "--rounds",
+        "3",
+        "--ops",
+        "131072",
+        "--key-len",
+        "256"
+      ],
+      "exit": 0,
+      "seconds": 10.182563304901123,
+      "csv_sha256": "98323d8d34028896babb2e1f84b006001845584bd90190fd3f558a747a9b8733"
+    },
+    {
+      "file": "word-small.csv",
+      "binary": "word_bench",
+      "binary_sha256": "77eb190db8d243a77c73013dfa68afa5a0bdc1502f1da5a605c4beb326e1f06f",
+      "command": [
+        "python3",
+        "/workspace/scratch/a4754a05a4cb/nazo-state/research/cache-line-orbits/measurement/run_pinned.py",
+        "--cpu",
+        "0",
+        "--",
+        "/workspace/scratch/a4754a05a4cb/nazo-state/research/cache-line-orbits/prototype/target/release/word_bench",
+        "--sizes",
+        "128,16384,262144",
+        "--rounds",
+        "3",
+        "--ops",
+        "262144"
+      ],
+      "exit": 0,
+      "seconds": 5.986011505126953,
+      "csv_sha256": "aa0194e83629b4bef9d67e6c31ac117f69d30c2e0e30ad596d568f08d95441d8"
+    },
+    {
+      "file": "cell-small.csv",
+      "binary": "cell_bench",
+      "binary_sha256": "2a8a0a34a1332db3ffe04b21b132ce4f27a32feb3a63477115911c694d412f8b",
+      "command": [
+        "python3",
+        "/workspace/scratch/a4754a05a4cb/nazo-state/research/cache-line-orbits/measurement/run_pinned.py",
+        "--cpu",
+        "0",
+        "--",
+        "/workspace/scratch/a4754a05a4cb/nazo-state/research/cache-line-orbits/prototype/target/release/cell_bench",
+        "--cells=64",
+        "--rounds=3",
+        "--iterations=1000000"
+      ],
+      "exit": 0,
+      "seconds": 0.7342193126678467,
+      "csv_sha256": "07a4678795a055647ca91de1a2421a0976272fede25060e9fe264527383c54d6"
+    },
+    {
+      "file": "cell-medium.csv",
+      "binary": "cell_bench",
+      "binary_sha256": "2a8a0a34a1332db3ffe04b21b132ce4f27a32feb3a63477115911c694d412f8b",
+      "command": [
+        "python3",
+        "/workspace/scratch/a4754a05a4cb/nazo-state/research/cache-line-orbits/measurement/run_pinned.py",
+        "--cpu",
+        "0",
+        "--",
+        "/workspace/scratch/a4754a05a4cb/nazo-state/research/cache-line-orbits/prototype/target/release/cell_bench",
+        "--cells=16384",
+        "--rounds=3",
+        "--iterations=1000000"
+      ],
+      "exit": 0,
+      "seconds": 1.082456350326538,
+      "csv_sha256": "f435aaca175f34209b506e77e6e8bb2f09092de4d6078f63a0ec24ebea860891"
+    }
+  ]
+}

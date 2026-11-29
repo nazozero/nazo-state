@@ -1,0 +1,434 @@
+000000000001e490 <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy>:
+   1e490:	55                   	push   %rbp
+   1e491:	41 57                	push   %r15
+   1e493:	41 56                	push   %r14
+   1e495:	41 55                	push   %r13
+   1e497:	41 54                	push   %r12
+   1e499:	53                   	push   %rbx
+   1e49a:	50                   	push   %rax
+   1e49b:	4c 8b 4f 20          	mov    0x20(%rdi),%r9
+   1e49f:	4d 85 c9             	test   %r9,%r9
+   1e4a2:	40 0f 94 c5          	sete   %bpl
+   1e4a6:	4c 8b 07             	mov    (%rdi),%r8
+   1e4a9:	48 8b 4f 08          	mov    0x8(%rdi),%rcx
+   1e4ad:	48 8b 47 28          	mov    0x28(%rdi),%rax
+   1e4b1:	48 85 c0             	test   %rax,%rax
+   1e4b4:	41 0f 94 c6          	sete   %r14b
+   1e4b8:	49 39 c8             	cmp    %rcx,%r8
+   1e4bb:	0f 95 c2             	setne  %dl
+   1e4be:	4c 8b 6f 30          	mov    0x30(%rdi),%r13
+   1e4c2:	4c 8b 57 10          	mov    0x10(%rdi),%r10
+   1e4c6:	4d 39 d0             	cmp    %r10,%r8
+   1e4c9:	0f 95 c3             	setne  %bl
+   1e4cc:	4c 39 d1             	cmp    %r10,%rcx
+   1e4cf:	41 0f 95 c4          	setne  %r12b
+   1e4d3:	4c 8b 5f 18          	mov    0x18(%rdi),%r11
+   1e4d7:	4d 39 d8             	cmp    %r11,%r8
+   1e4da:	40 0f 95 c6          	setne  %sil
+   1e4de:	4c 39 d9             	cmp    %r11,%rcx
+   1e4e1:	41 0f 95 c7          	setne  %r15b
+   1e4e5:	40 08 ea             	or     %bpl,%dl
+   1e4e8:	40 08 eb             	or     %bpl,%bl
+   1e4eb:	45 08 f4             	or     %r14b,%r12b
+   1e4ee:	48 83 7f 38 00       	cmpq   $0x0,0x38(%rdi)
+   1e4f3:	74 70                	je     1e565 <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0xd5>
+   1e4f5:	40 08 f5             	or     %sil,%bpl
+   1e4f8:	45 08 fe             	or     %r15b,%r14b
+   1e4fb:	4d 85 ed             	test   %r13,%r13
+   1e4fe:	0f 84 ca 00 00 00    	je     1e5ce <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x13e>
+   1e504:	88 54 24 07          	mov    %dl,0x7(%rsp)
+   1e508:	4d 85 c9             	test   %r9,%r9
+   1e50b:	0f 84 04 01 00 00    	je     1e615 <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x185>
+   1e511:	4d 39 da             	cmp    %r11,%r10
+   1e514:	0f 95 c2             	setne  %dl
+   1e517:	48 85 c0             	test   %rax,%rax
+   1e51a:	40 0f 95 c6          	setne  %sil
+   1e51e:	4c 39 c1             	cmp    %r8,%rcx
+   1e521:	40 0f 92 c7          	setb   %dil
+   1e525:	40 20 f7             	and    %sil,%dil
+   1e528:	40 0f b6 f7          	movzbl %dil,%esi
+   1e52c:	40 fe c7             	inc    %dil
+   1e52f:	40 0f b6 ff          	movzbl %dil,%edi
+   1e533:	41 f6 c4 01          	test   $0x1,%r12b
+   1e537:	0f 44 fe             	cmove  %esi,%edi
+   1e53a:	4d 39 c2             	cmp    %r8,%r10
+   1e53d:	0f 43 fe             	cmovae %esi,%edi
+   1e540:	4d 39 c3             	cmp    %r8,%r11
+   1e543:	40 0f 92 c6          	setb   %sil
+   1e547:	40 20 d6             	and    %dl,%sil
+   1e54a:	44 20 f6             	and    %r14b,%sil
+   1e54d:	40 00 fe             	add    %dil,%sil
+   1e550:	48 85 c0             	test   %rax,%rax
+   1e553:	0f 84 5a 01 00 00    	je     1e6b3 <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x223>
+   1e559:	49 39 c8             	cmp    %rcx,%r8
+   1e55c:	41 0f 92 c5          	setb   %r13b
+   1e560:	e9 c2 00 00 00       	jmp    1e627 <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x197>
+   1e565:	4d 85 c9             	test   %r9,%r9
+   1e568:	0f 84 dd 00 00 00    	je     1e64b <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x1bb>
+   1e56e:	48 85 c0             	test   %rax,%rax
+   1e571:	40 0f 95 c6          	setne  %sil
+   1e575:	4c 39 c1             	cmp    %r8,%rcx
+   1e578:	40 0f 92 c7          	setb   %dil
+   1e57c:	40 20 f7             	and    %sil,%dil
+   1e57f:	44 0f b6 df          	movzbl %dil,%r11d
+   1e583:	40 fe c7             	inc    %dil
+   1e586:	40 0f b6 f7          	movzbl %dil,%esi
+   1e58a:	41 f6 c4 01          	test   $0x1,%r12b
+   1e58e:	41 0f 44 f3          	cmove  %r11d,%esi
+   1e592:	4d 39 c2             	cmp    %r8,%r10
+   1e595:	41 0f 43 f3          	cmovae %r11d,%esi
+   1e599:	4d 85 ed             	test   %r13,%r13
+   1e59c:	41 0f 44 f3          	cmove  %r11d,%esi
+   1e5a0:	48 85 c0             	test   %rax,%rax
+   1e5a3:	0f 84 bd 00 00 00    	je     1e666 <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x1d6>
+   1e5a9:	49 39 c8             	cmp    %rcx,%r8
+   1e5ac:	40 0f 92 c7          	setb   %dil
+   1e5b0:	4d 85 ed             	test   %r13,%r13
+   1e5b3:	0f 84 a5 00 00 00    	je     1e65e <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x1ce>
+   1e5b9:	49 39 ca             	cmp    %rcx,%r10
+   1e5bc:	41 0f 92 c3          	setb   %r11b
+   1e5c0:	41 20 db             	and    %bl,%r11b
+   1e5c3:	44 00 df             	add    %r11b,%dil
+   1e5c6:	41 89 ff             	mov    %edi,%r15d
+   1e5c9:	e9 a9 00 00 00       	jmp    1e677 <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x1e7>
+   1e5ce:	4d 85 c9             	test   %r9,%r9
+   1e5d1:	0f 84 6f 01 00 00    	je     1e746 <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x2b6>
+   1e5d7:	48 85 c0             	test   %rax,%rax
+   1e5da:	40 0f 95 c6          	setne  %sil
+   1e5de:	4c 39 c1             	cmp    %r8,%rcx
+   1e5e1:	40 0f 92 c7          	setb   %dil
+   1e5e5:	40 20 f7             	and    %sil,%dil
+   1e5e8:	40 0f b6 f7          	movzbl %dil,%esi
+   1e5ec:	40 fe c7             	inc    %dil
+   1e5ef:	40 0f b6 df          	movzbl %dil,%ebx
+   1e5f3:	41 f6 c6 01          	test   $0x1,%r14b
+   1e5f7:	0f 44 de             	cmove  %esi,%ebx
+   1e5fa:	4d 39 c3             	cmp    %r8,%r11
+   1e5fd:	0f 43 de             	cmovae %esi,%ebx
+   1e600:	48 85 c0             	test   %rax,%rax
+   1e603:	0f 84 5c 01 00 00    	je     1e765 <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x2d5>
+   1e609:	49 39 c8             	cmp    %rcx,%r8
+   1e60c:	41 0f 92 c7          	setb   %r15b
+   1e610:	e9 41 01 00 00       	jmp    1e756 <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x2c6>
+   1e615:	40 b6 ff             	mov    $0xff,%sil
+   1e618:	45 31 ed             	xor    %r13d,%r13d
+   1e61b:	40 b7 ff             	mov    $0xff,%dil
+   1e61e:	48 85 c0             	test   %rax,%rax
+   1e621:	0f 84 c1 00 00 00    	je     1e6e8 <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x258>
+   1e627:	4d 39 da             	cmp    %r11,%r10
+   1e62a:	41 0f 95 c7          	setne  %r15b
+   1e62e:	49 39 ca             	cmp    %rcx,%r10
+   1e631:	0f 92 c2             	setb   %dl
+   1e634:	20 da                	and    %bl,%dl
+   1e636:	44 00 ea             	add    %r13b,%dl
+   1e639:	49 39 cb             	cmp    %rcx,%r11
+   1e63c:	40 0f 92 c7          	setb   %dil
+   1e640:	44 20 ff             	and    %r15b,%dil
+   1e643:	40 20 ef             	and    %bpl,%dil
+   1e646:	40 00 d7             	add    %dl,%dil
+   1e649:	eb 6b                	jmp    1e6b6 <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x226>
+   1e64b:	40 b6 ff             	mov    $0xff,%sil
+   1e64e:	48 85 c0             	test   %rax,%rax
+   1e651:	74 13                	je     1e666 <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x1d6>
+   1e653:	31 ff                	xor    %edi,%edi
+   1e655:	4d 85 ed             	test   %r13,%r13
+   1e658:	0f 85 5b ff ff ff    	jne    1e5b9 <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x129>
+   1e65e:	41 b7 ff             	mov    $0xff,%r15b
+   1e661:	e9 35 01 00 00       	jmp    1e79b <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x30b>
+   1e666:	41 b7 ff             	mov    $0xff,%r15b
+   1e669:	b3 ff                	mov    $0xff,%bl
+   1e66b:	40 b7 ff             	mov    $0xff,%dil
+   1e66e:	4d 85 ed             	test   %r13,%r13
+   1e671:	0f 84 26 01 00 00    	je     1e79d <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x30d>
+   1e677:	4d 85 c9             	test   %r9,%r9
+   1e67a:	40 0f 95 c7          	setne  %dil
+   1e67e:	4d 39 d0             	cmp    %r10,%r8
+   1e681:	41 0f 92 c0          	setb   %r8b
+   1e685:	41 20 f8             	and    %dil,%r8b
+   1e688:	45 0f b6 c8          	movzbl %r8b,%r9d
+   1e68c:	41 fe c0             	inc    %r8b
+   1e68f:	41 0f b6 d8          	movzbl %r8b,%ebx
+   1e693:	f6 c2 01             	test   $0x1,%dl
+   1e696:	41 0f 44 d9          	cmove  %r9d,%ebx
+   1e69a:	44 89 ff             	mov    %r15d,%edi
+   1e69d:	4c 39 d1             	cmp    %r10,%rcx
+   1e6a0:	41 0f 43 d9          	cmovae %r9d,%ebx
+   1e6a4:	48 85 c0             	test   %rax,%rax
+   1e6a7:	41 0f 44 d9          	cmove  %r9d,%ebx
+   1e6ab:	41 b7 ff             	mov    $0xff,%r15b
+   1e6ae:	e9 ea 00 00 00       	jmp    1e79d <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x30d>
+   1e6b3:	40 b7 ff             	mov    $0xff,%dil
+   1e6b6:	4d 85 c9             	test   %r9,%r9
+   1e6b9:	0f 95 c2             	setne  %dl
+   1e6bc:	4d 39 d0             	cmp    %r10,%r8
+   1e6bf:	41 0f 92 c7          	setb   %r15b
+   1e6c3:	41 20 d7             	and    %dl,%r15b
+   1e6c6:	41 0f b6 d7          	movzbl %r15b,%edx
+   1e6ca:	41 fe c7             	inc    %r15b
+   1e6cd:	45 0f b6 ef          	movzbl %r15b,%r13d
+   1e6d1:	f6 44 24 07 01       	testb  $0x1,0x7(%rsp)
+   1e6d6:	44 0f 44 ea          	cmove  %edx,%r13d
+   1e6da:	4c 39 d1             	cmp    %r10,%rcx
+   1e6dd:	44 0f 43 ea          	cmovae %edx,%r13d
+   1e6e1:	48 85 c0             	test   %rax,%rax
+   1e6e4:	44 0f 44 ea          	cmove  %edx,%r13d
+   1e6e8:	4d 85 c9             	test   %r9,%r9
+   1e6eb:	0f 95 c2             	setne  %dl
+   1e6ee:	4d 39 d3             	cmp    %r10,%r11
+   1e6f1:	41 0f 92 c1          	setb   %r9b
+   1e6f5:	41 20 e9             	and    %bpl,%r9b
+   1e6f8:	4d 39 da             	cmp    %r11,%r10
+   1e6fb:	41 0f 95 c2          	setne  %r10b
+   1e6ff:	41 0f 92 c7          	setb   %r15b
+   1e703:	45 20 d6             	and    %r10b,%r14b
+   1e706:	45 20 ce             	and    %r9b,%r14b
+   1e709:	45 00 ee             	add    %r13b,%r14b
+   1e70c:	4d 39 d8             	cmp    %r11,%r8
+   1e70f:	41 0f 92 c0          	setb   %r8b
+   1e713:	41 20 d0             	and    %dl,%r8b
+   1e716:	41 0f b6 d0          	movzbl %r8b,%edx
+   1e71a:	41 fe c0             	inc    %r8b
+   1e71d:	45 0f b6 c0          	movzbl %r8b,%r8d
+   1e721:	f6 44 24 07 01       	testb  $0x1,0x7(%rsp)
+   1e726:	44 0f 44 c2          	cmove  %edx,%r8d
+   1e72a:	4c 39 d9             	cmp    %r11,%rcx
+   1e72d:	44 0f 43 c2          	cmovae %edx,%r8d
+   1e731:	48 85 c0             	test   %rax,%rax
+   1e734:	44 0f 44 c2          	cmove  %edx,%r8d
+   1e738:	41 20 df             	and    %bl,%r15b
+   1e73b:	45 20 e7             	and    %r12b,%r15b
+   1e73e:	45 00 c7             	add    %r8b,%r15b
+   1e741:	44 89 f3             	mov    %r14d,%ebx
+   1e744:	eb 57                	jmp    1e79d <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x30d>
+   1e746:	b3 ff                	mov    $0xff,%bl
+   1e748:	45 31 ff             	xor    %r15d,%r15d
+   1e74b:	40 b7 ff             	mov    $0xff,%dil
+   1e74e:	40 b6 ff             	mov    $0xff,%sil
+   1e751:	48 85 c0             	test   %rax,%rax
+   1e754:	74 47                	je     1e79d <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x30d>
+   1e756:	49 39 cb             	cmp    %rcx,%r11
+   1e759:	40 0f 92 c7          	setb   %dil
+   1e75d:	40 20 ef             	and    %bpl,%dil
+   1e760:	44 00 ff             	add    %r15b,%dil
+   1e763:	eb 03                	jmp    1e768 <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x2d8>
+   1e765:	40 b7 ff             	mov    $0xff,%dil
+   1e768:	4d 85 c9             	test   %r9,%r9
+   1e76b:	40 0f 95 c6          	setne  %sil
+   1e76f:	4d 39 d8             	cmp    %r11,%r8
+   1e772:	41 0f 92 c0          	setb   %r8b
+   1e776:	41 20 f0             	and    %sil,%r8b
+   1e779:	45 0f b6 c8          	movzbl %r8b,%r9d
+   1e77d:	41 fe c0             	inc    %r8b
+   1e780:	45 0f b6 f8          	movzbl %r8b,%r15d
+   1e784:	f6 c2 01             	test   $0x1,%dl
+   1e787:	45 0f 44 f9          	cmove  %r9d,%r15d
+   1e78b:	89 de                	mov    %ebx,%esi
+   1e78d:	4c 39 d9             	cmp    %r11,%rcx
+   1e790:	45 0f 43 f9          	cmovae %r9d,%r15d
+   1e794:	48 85 c0             	test   %rax,%rax
+   1e797:	45 0f 44 f9          	cmove  %r9d,%r15d
+   1e79b:	b3 ff                	mov    $0xff,%bl
+   1e79d:	b8 03 00 00 00       	mov    $0x3,%eax
+   1e7a2:	48 8b 0d 37 29 04 00 	mov    0x42937(%rip),%rcx        # 610e0 <_DYNAMIC+0x380>
+   1e7a9:	ba ff 00 00 00       	mov    $0xff,%edx
+   1e7ae:	eb 10                	jmp    1e7c0 <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x330>
+   1e7b0:	48 83 c0 04          	add    $0x4,%rax
+   1e7b4:	48 3d 3f 01 00 00    	cmp    $0x13f,%rax
+   1e7ba:	0f 84 c9 00 00 00    	je     1e889 <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x3f9>
+   1e7c0:	44 0f b6 54 01 fd    	movzbl -0x3(%rcx,%rax,1),%r10d
+   1e7c6:	45 89 d0             	mov    %r10d,%r8d
+   1e7c9:	41 d0 e8             	shr    $1,%r8b
+   1e7cc:	45 84 d2             	test   %r10b,%r10b
+   1e7cf:	45 0f b6 c0          	movzbl %r8b,%r8d
+   1e7d3:	44 0f 48 c2          	cmovs  %edx,%r8d
+   1e7d7:	41 38 f0             	cmp    %sil,%r8b
+   1e7da:	75 d4                	jne    1e7b0 <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x320>
+   1e7dc:	44 0f b6 5c 01 fe    	movzbl -0x2(%rcx,%rax,1),%r11d
+   1e7e2:	45 89 d8             	mov    %r11d,%r8d
+   1e7e5:	41 d0 e8             	shr    $1,%r8b
+   1e7e8:	45 84 db             	test   %r11b,%r11b
+   1e7eb:	45 0f b6 c0          	movzbl %r8b,%r8d
+   1e7ef:	44 0f 48 c2          	cmovs  %edx,%r8d
+   1e7f3:	41 38 f8             	cmp    %dil,%r8b
+   1e7f6:	75 b8                	jne    1e7b0 <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x320>
+   1e7f8:	44 0f b6 4c 01 ff    	movzbl -0x1(%rcx,%rax,1),%r9d
+   1e7fe:	45 89 c8             	mov    %r9d,%r8d
+   1e801:	41 d0 e8             	shr    $1,%r8b
+   1e804:	45 84 c9             	test   %r9b,%r9b
+   1e807:	45 0f b6 c0          	movzbl %r8b,%r8d
+   1e80b:	44 0f 48 c2          	cmovs  %edx,%r8d
+   1e80f:	41 38 d8             	cmp    %bl,%r8b
+   1e812:	75 9c                	jne    1e7b0 <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x320>
+   1e814:	44 0f b6 04 01       	movzbl (%rcx,%rax,1),%r8d
+   1e819:	44 89 c5             	mov    %r8d,%ebp
+   1e81c:	40 d0 ed             	shr    $1,%bpl
+   1e81f:	45 84 c0             	test   %r8b,%r8b
+   1e822:	40 0f b6 ed          	movzbl %bpl,%ebp
+   1e826:	0f 48 ea             	cmovs  %edx,%ebp
+   1e829:	44 38 fd             	cmp    %r15b,%bpl
+   1e82c:	75 82                	jne    1e7b0 <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decoded_homes_legacy+0x320>
+   1e82e:	41 0f b6 c2          	movzbl %r10b,%eax
+   1e832:	31 c9                	xor    %ecx,%ecx
+   1e834:	45 84 d2             	test   %r10b,%r10b
+   1e837:	0f 4e c1             	cmovle %ecx,%eax
+   1e83a:	24 01                	and    $0x1,%al
+   1e83c:	43 8d 14 1b          	lea    (%r11,%r11,1),%edx
+   1e840:	80 e2 02             	and    $0x2,%dl
+   1e843:	45 84 db             	test   %r11b,%r11b
+   1e846:	0f b6 d2             	movzbl %dl,%edx
+   1e849:	0f 48 d1             	cmovs  %ecx,%edx
+   1e84c:	08 c2                	or     %al,%dl
+   1e84e:	42 8d 04 8d 00 00 00 	lea    0x0(,%r9,4),%eax
+   1e855:	00 
+   1e856:	24 04                	and    $0x4,%al
+   1e858:	45 84 c9             	test   %r9b,%r9b
+   1e85b:	0f b6 f0             	movzbl %al,%esi
+   1e85e:	0f 48 f1             	cmovs  %ecx,%esi
+   1e861:	40 08 d6             	or     %dl,%sil
+   1e864:	42 8d 04 c5 00 00 00 	lea    0x0(,%r8,8),%eax
+   1e86b:	00 
+   1e86c:	24 08                	and    $0x8,%al
+   1e86e:	45 84 c0             	test   %r8b,%r8b
+   1e871:	0f b6 c0             	movzbl %al,%eax
+   1e874:	0f 48 c1             	cmovs  %ecx,%eax
+   1e877:	40 08 f0             	or     %sil,%al
+   1e87a:	48 83 c4 08          	add    $0x8,%rsp
+   1e87e:	5b                   	pop    %rbx
+   1e87f:	41 5c                	pop    %r12
+   1e881:	41 5d                	pop    %r13
+   1e883:	41 5e                	pop    %r14
+   1e885:	41 5f                	pop    %r15
+   1e887:	5d                   	pop    %rbp
+   1e888:	c3                   	ret
+   1e889:	48 8d 3d f9 8b fe ff 	lea    -0x17407(%rip),%rdi        # 7489 <anon.649ecabb9e332bb1a240e71ce869be46.751.llvm.17552640369805532478+0x2f1>
+   1e890:	48 8d 15 c1 04 04 00 	lea    0x404c1(%rip),%rdx        # 5ed58 <anon.cf6f674292e2a017b5d72c6faa48e642.61.llvm.6184456788655724013+0x310>
+   1e897:	be 24 00 00 00       	mov    $0x24,%esi
+   1e89c:	ff 15 46 28 04 00    	call   *0x42846(%rip)        # 610e8 <_DYNAMIC+0x388>
+   1e8a2:	cc                   	int3
+   1e8a3:	cc                   	int3
+   1e8a4:	cc                   	int3
+   1e8a5:	cc                   	int3
+   1e8a6:	cc                   	int3
+   1e8a7:	cc                   	int3
+   1e8a8:	cc                   	int3
+   1e8a9:	cc                   	int3
+   1e8aa:	cc                   	int3
+   1e8ab:	cc                   	int3
+   1e8ac:	cc                   	int3
+   1e8ad:	cc                   	int3
+   1e8ae:	cc                   	int3
+   1e8af:	cc                   	int3
+
+
+000000000001e8b0 <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decode>:
+   1e8b0:	53                   	push   %rbx
+   1e8b1:	48 83 ec 10          	sub    $0x10,%rsp
+   1e8b5:	4c 8b 0f             	mov    (%rdi),%r9
+   1e8b8:	48 8b 57 08          	mov    0x8(%rdi),%rdx
+   1e8bc:	48 8b 47 10          	mov    0x10(%rdi),%rax
+   1e8c0:	48 8b 4f 18          	mov    0x18(%rdi),%rcx
+   1e8c4:	66 0f ef c0          	pxor   %xmm0,%xmm0
+   1e8c8:	66 0f 6f 4f 20       	movdqa 0x20(%rdi),%xmm1
+   1e8cd:	66 0f 76 c8          	pcmpeqd %xmm0,%xmm1
+   1e8d1:	66 0f 70 d1 b1       	pshufd $0xb1,%xmm1,%xmm2
+   1e8d6:	66 0f db d1          	pand   %xmm1,%xmm2
+   1e8da:	66 0f 76 c9          	pcmpeqd %xmm1,%xmm1
+   1e8de:	66 0f ef ca          	pxor   %xmm2,%xmm1
+   1e8e2:	0f c6 ca a0          	shufps $0xa0,%xmm2,%xmm1
+   1e8e6:	66 0f 72 f1 1f       	pslld  $0x1f,%xmm1
+   1e8eb:	66 0f 72 e1 1f       	psrad  $0x1f,%xmm1
+   1e8f0:	66 0f 6f d1          	movdqa %xmm1,%xmm2
+   1e8f4:	66 0f df 15 e4 85 fe 	pandn  -0x17a1c(%rip),%xmm2        # 6ee0 <anon.69792fb876d220eab60152b786feefbd.190.llvm.2672811731617726288+0x245>
+   1e8fb:	ff 
+   1e8fc:	66 0f db 0d 0c 87 fe 	pand   -0x178f4(%rip),%xmm1        # 7010 <anon.af0ccb9108eddc4c5519810828b65255.410.llvm.6902587646649311522+0x120>
+   1e903:	ff 
+   1e904:	66 0f eb ca          	por    %xmm2,%xmm1
+   1e908:	66 0f 76 47 30       	pcmpeqd 0x30(%rdi),%xmm0
+   1e90d:	66 0f 70 d0 b1       	pshufd $0xb1,%xmm0,%xmm2
+   1e912:	66 0f db d0          	pand   %xmm0,%xmm2
+   1e916:	66 0f df 15 92 86 fe 	pandn  -0x1796e(%rip),%xmm2        # 6fb0 <anon.af0ccb9108eddc4c5519810828b65255.410.llvm.6902587646649311522+0xc0>
+   1e91d:	ff 
+   1e91e:	66 0f eb d1          	por    %xmm1,%xmm2
+   1e922:	66 0f 70 c2 ee       	pshufd $0xee,%xmm2,%xmm0
+   1e927:	66 0f eb c2          	por    %xmm2,%xmm0
+   1e92b:	66 48 0f 7e c6       	movq   %xmm0,%rsi
+   1e930:	48 69 f6 d9 02 00 00 	imul   $0x2d9,%rsi,%rsi
+   1e937:	31 ff                	xor    %edi,%edi
+   1e939:	45 31 c0             	xor    %r8d,%r8d
+   1e93c:	49 39 d1             	cmp    %rdx,%r9
+   1e93f:	40 0f 92 c7          	setb   %dil
+   1e943:	41 0f 97 c0          	seta   %r8b
+   1e947:	4e 8d 04 47          	lea    (%rdi,%r8,2),%r8
+   1e94b:	31 ff                	xor    %edi,%edi
+   1e94d:	45 31 d2             	xor    %r10d,%r10d
+   1e950:	49 39 c1             	cmp    %rax,%r9
+   1e953:	41 0f 97 c2          	seta   %r10b
+   1e957:	40 0f 92 c7          	setb   %dil
+   1e95b:	4a 8d 3c 57          	lea    (%rdi,%r10,2),%rdi
+   1e95f:	4c 8d 14 7f          	lea    (%rdi,%rdi,2),%r10
+   1e963:	31 ff                	xor    %edi,%edi
+   1e965:	45 31 db             	xor    %r11d,%r11d
+   1e968:	49 39 c9             	cmp    %rcx,%r9
+   1e96b:	41 0f 97 c3          	seta   %r11b
+   1e96f:	40 0f 92 c7          	setb   %dil
+   1e973:	4a 8d 3c 5f          	lea    (%rdi,%r11,2),%rdi
+   1e977:	4c 8d 0c ff          	lea    (%rdi,%rdi,8),%r9
+   1e97b:	31 ff                	xor    %edi,%edi
+   1e97d:	45 31 db             	xor    %r11d,%r11d
+   1e980:	48 39 c2             	cmp    %rax,%rdx
+   1e983:	41 0f 97 c3          	seta   %r11b
+   1e987:	40 0f 92 c7          	setb   %dil
+   1e98b:	4a 8d 3c 5f          	lea    (%rdi,%r11,2),%rdi
+   1e98f:	48 8d 3c ff          	lea    (%rdi,%rdi,8),%rdi
+   1e993:	4c 8d 1c 7f          	lea    (%rdi,%rdi,2),%r11
+   1e997:	31 ff                	xor    %edi,%edi
+   1e999:	31 db                	xor    %ebx,%ebx
+   1e99b:	48 39 ca             	cmp    %rcx,%rdx
+   1e99e:	40 0f 92 c7          	setb   %dil
+   1e9a2:	0f 97 c3             	seta   %bl
+   1e9a5:	48 8d 14 5f          	lea    (%rdi,%rbx,2),%rdx
+   1e9a9:	48 8d 14 d2          	lea    (%rdx,%rdx,8),%rdx
+   1e9ad:	48 8d 3c d2          	lea    (%rdx,%rdx,8),%rdi
+   1e9b1:	31 d2                	xor    %edx,%edx
+   1e9b3:	31 db                	xor    %ebx,%ebx
+   1e9b5:	48 39 c8             	cmp    %rcx,%rax
+   1e9b8:	0f 92 c2             	setb   %dl
+   1e9bb:	0f 97 c3             	seta   %bl
+   1e9be:	48 8d 04 5a          	lea    (%rdx,%rbx,2),%rax
+   1e9c2:	48 69 c0 f3 00 00 00 	imul   $0xf3,%rax,%rax
+   1e9c9:	4d 01 c2             	add    %r8,%r10
+   1e9cc:	4d 01 da             	add    %r11,%r10
+   1e9cf:	4c 01 cf             	add    %r9,%rdi
+   1e9d2:	4c 01 d7             	add    %r10,%rdi
+   1e9d5:	48 01 c7             	add    %rax,%rdi
+   1e9d8:	48 01 f7             	add    %rsi,%rdi
+   1e9db:	48 81 ff 8f 2d 00 00 	cmp    $0x2d8f,%rdi
+   1e9e2:	77 40                	ja     1ea24 <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decode+0x174>
+   1e9e4:	48 8b 05 95 26 04 00 	mov    0x42695(%rip),%rax        # 61080 <_DYNAMIC+0x320>
+   1e9eb:	0f b7 04 78          	movzwl (%rax,%rdi,2),%eax
+   1e9ef:	66 89 44 24 0e       	mov    %ax,0xe(%rsp)
+   1e9f4:	66 83 f8 ff          	cmp    $0xffff,%ax
+   1e9f8:	74 06                	je     1ea00 <<line_orbits::orbit_cell::OrbitCell<core::num::nonzero::NonZero<u64>>>::decode+0x150>
+   1e9fa:	48 83 c4 10          	add    $0x10,%rsp
+   1e9fe:	5b                   	pop    %rbx
+   1e9ff:	c3                   	ret
+   1ea00:	48 8d 35 a7 8a fe ff 	lea    -0x17559(%rip),%rsi        # 74ae <anon.649ecabb9e332bb1a240e71ce869be46.751.llvm.17552640369805532478+0x316>
+   1ea07:	48 8d 15 7b 8a fe ff 	lea    -0x17585(%rip),%rdx        # 7489 <anon.649ecabb9e332bb1a240e71ce869be46.751.llvm.17552640369805532478+0x2f1>
+   1ea0e:	4c 8d 05 73 03 04 00 	lea    0x40373(%rip),%r8        # 5ed88 <anon.cf6f674292e2a017b5d72c6faa48e642.61.llvm.6184456788655724013+0x340>
+   1ea15:	48 8d 7c 24 0e       	lea    0xe(%rsp),%rdi
+   1ea1a:	b9 49 00 00 00       	mov    $0x49,%ecx
+   1ea1f:	e8 28 d1 ff ff       	call   1bb4c <core::panicking::assert_failed::<u16, u16>>
+   1ea24:	48 8d 15 45 03 04 00 	lea    0x40345(%rip),%rdx        # 5ed70 <anon.cf6f674292e2a017b5d72c6faa48e642.61.llvm.6184456788655724013+0x328>
+   1ea2b:	be 90 2d 00 00       	mov    $0x2d90,%esi
+   1ea30:	ff 15 6a 25 04 00    	call   *0x4256a(%rip)        # 60fa0 <_DYNAMIC+0x240>
+   1ea36:	cc                   	int3
+   1ea37:	cc                   	int3
+   1ea38:	cc                   	int3
+   1ea39:	cc                   	int3
+   1ea3a:	cc                   	int3
+   1ea3b:	cc                   	int3
+   1ea3c:	cc                   	int3
+   1ea3d:	cc                   	int3
+   1ea3e:	cc                   	int3
+   1ea3f:	cc                   	int3
+
