@@ -73,11 +73,14 @@ branch heads. Baseline code is in the repository root.
 12. `COMPARISON_CONTRACT.md` freezes current Valkey/Kevy source identities,
     isolates mismatched durability/ownership semantics, and states physical
     resource admission requirements. No whole-engine timing has been admitted.
+13. `ADAPTIVE_REVIEW.md` independently permits the targeted diagnostic batch
+    with no blocking defect. All 42 seven-control smoke cases passed and are
+    retained in `results/adaptive-smoke/`. Do not claim threshold optimality.
 
 ## Next executable actions
 
-1. Finish the targeted independent adaptive review and save a source checkpoint
-   before timings. Keep the original five controls and their initial evidence.
+1. Adaptive source, review and smoke checks are saved. Keep the original five
+   controls and their initial evidence; do not change code during the next batch.
 2. Run the strengthened suite explicitly with all seven variants:
    `python3 research/math-physics-round2/run_diagnostics.py --out results/strengthened --suite strengthened --trials 3 --variants scan,flat,tree,heap,inbox,inbox_bulk,heap_bulk`.
    It contains 294 runs covering dense/stale/dirty, quiet/sparse regression,
