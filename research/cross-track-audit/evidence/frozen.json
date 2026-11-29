@@ -1,0 +1,66 @@
+[
+  {
+    "issue": 2,
+    "name": "concurrency",
+    "sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b",
+    "path": "research/concurrency",
+    "research_files": 34,
+    "archive_root": "/workspace/scratch/b380895b962a/frozen/2"
+  },
+  {
+    "issue": 3,
+    "name": "data-layout",
+    "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671",
+    "path": "research/data-layout",
+    "research_files": 55,
+    "archive_root": "/workspace/scratch/b380895b962a/frozen/3"
+  },
+  {
+    "issue": 4,
+    "name": "independent-state-model",
+    "sha": "077272bbb76d34bf13019087d81b9240439d0a9b",
+    "path": "research/independent-state-model",
+    "research_files": 44,
+    "archive_root": "/workspace/scratch/b380895b962a/frozen/4"
+  },
+  {
+    "issue": 5,
+    "name": "spacetime-model",
+    "sha": "9353124e2b9ad346e434d823a42eb5c6b073d64f",
+    "path": "research/spacetime",
+    "research_files": 48,
+    "archive_root": "/workspace/scratch/b380895b962a/frozen/5"
+  },
+  {
+    "issue": 16,
+    "name": "round2-math-foundations",
+    "sha": "01e9e2854fe21bc0289307db580907ab8b51921b",
+    "path": "research/round2-math-foundations",
+    "research_files": 244,
+    "archive_root": "/workspace/scratch/b380895b962a/frozen/16"
+  },
+  {
+    "issue": 17,
+    "name": "math-physics-round2",
+    "sha": "1a39d0574fcad0a918adee4995b790296e4b6292",
+    "path": "research/math-physics-round2",
+    "research_files": 73,
+    "archive_root": "/workspace/scratch/b380895b962a/frozen/17"
+  },
+  {
+    "issue": 18,
+    "name": "number-theory-algebra",
+    "sha": "ab9326a93272ba72ffbbf5184d9ee17a2ba768be",
+    "path": "research/number-theory-algebra",
+    "research_files": 56,
+    "archive_root": "/workspace/scratch/b380895b962a/frozen/18"
+  },
+  {
+    "issue": 19,
+    "name": "round2-complexity",
+    "sha": "1b5bcdfc0eb781f31b51ea8292c8fd1b339af120",
+    "path": "research/round2-complexity",
+    "research_files": 39,
+    "archive_root": "/workspace/scratch/b380895b962a/frozen/19"
+  }
+]
