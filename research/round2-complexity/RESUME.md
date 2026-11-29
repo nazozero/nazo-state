@@ -23,7 +23,7 @@ Rust 1.100.0 actually runs and the baseline passed 43 runtime tests plus 2 docte
 
 ## Next exact actions
 
-**C9 immediate action:** numerical verification is complete; do not repeat the matrix. Publish and review the graphic proof/certificate source before running it. Continue mathematical construction/quotient work under the scientific-maturity policy.
+**C10 immediate action:** numerical verification is complete; do not repeat the matrix. Graphic proof/certificate source and independent rank reviewer are now frozen; after publication run the exact bounded generation command and conditional replay commands in JOURNAL C10. No unverified UNSAT premise. Continue mathematical construction/quotient work under the scientific-maturity policy.
 
 1. Preserve `evidence/build-screen.json`, `screen.manifest.json`, all 228 `screen.jsonl` rows and 228 lossless `screen.samples.jsonl` records. Do not rerun the completed matrix. Its source HEAD is C5, not the later evidence commit; that is intentional.
 2. Completed at C9: independent numerical reconstruction, all samples/quantiles/counts, and complete three-repetition summaries. Teardown is unmeasured; retain that limitation. Early mathematical progress is evaluated separately from eventual full-engine equivalence.

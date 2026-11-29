@@ -97,3 +97,20 @@ The frozen checker ran once from C8 `f369a076f23ef8396a2f23d820f7a4a55403f396`, 
 `evidence/numerical-validation.json` retains every derived run ledger and all 76 three-repetition summaries. SHA256: `581d7937f080cb89182e20f0fa7ab93012a08b4f4f56a1622183da616f26e8b9`. `NUMERICAL-VALIDATION.md` reports the results and fully scoped costs. For k=3,d=1 at requested 95% reads, repetition 0 had 6,572 writes and 124,500 reads. Both eager and lazy eventually apply 26,288 hint RMWs; lazy8/lazy64 additionally scan 558,451/4,049,259 log entries. These are exact costs of the retained representations, not an impossibility claim for other mathematical relations.
 
 Root reviewed the source, cost examples and report. Successful checking establishes evidence consistency, not new timing observations or collision-free read proofs. Isolated destruction remains unmeasured; GroupParity preparation and whole-child scope are corrected. Current hardware metrics remain exploratory. Next publish graphic certificate/search source and its separate rank-based reviewer, then produce and independently replay a finite certificate. Two constructive transfer directions continue beyond these prototype costs.
+
+## C10 — graphic reduction and complete-certificate source freeze
+
+`GRAPHIC-OBSTRUCTION.md` derives the general equivalence between exact recovery from weight-at-most-two columns and a bridge in the forbidden-edge multigraph. For the finite H=5 instance, four anchor columns form one of six forest types on six graph vertices, and their decoder cuts give 16 cases per forest. `REVIEW-GRAPHIC.md` independently accepts the mathematical reduction and both verification approaches. Root and the proof author also reviewed the standalone rank checker. Metadata-only schema/target checks were added before freezing.
+
+No new search or certificate replay has run at C10. After publication, run the bounded standard-library producer:
+
+    python research/round2-complexity/scripts/check_graphic_obstruction.py generate --seconds 120
+
+Expected: 96 complete per-case preorder trees in `evidence/graphic-obstruction.json`, or an explicitly incomplete/witness status. Each completed case is saved before advancing. Stop at 120 seconds or one million nodes per case; never relabel timeout as impossibility. Preserve and publish incomplete state before considering any resume. The old Z3 record is not read by these programs.
+
+If and only if a complete negative certificate is produced, replay it by both independent implementations:
+
+    python research/round2-complexity/scripts/check_graphic_obstruction.py verify
+    python research/round2-complexity/scripts/review_graphic_certificate.py
+
+The first uses set/BFS connectivity instead of bitset production. The second imports no producer code, uses binary rank with another ground row, and checks all 1,365 four-edge subsets for six-type forest coverage. Both must consume every certified branch and reject concealed complete assignments. Partial rank-review output has `passed=false`; never call it a completed proof. These are exact finite mathematical checks, not performance experiments. New mathematical decoder/quotient work continues separately.
