@@ -278,3 +278,23 @@ before the longer concurrent campaign. No current-source change has been made.
 An independent result audit is still pending; retain both current/post-setup
 and complete-lifecycle endpoints and the reverse cases before drawing conclusions.
 Next run the already frozen concurrent command above into `edge-concurrent`.
+
+The C3 concurrent campaign also completed:144 processes /432 raw rows /144
+summaries in78.401s. Run HEAD was `666b5077a90808df71d96b3d487ede3555fbac27`;
+all executable sources are byte-identical to the C3 source freeze above.
+Runtime source/binary and final-state gates passed. Raw data is preserved in
+`results/edge-concurrent/` before any C4 implementation changes. Nothing is
+running. Independent audit is finishing. Preserve the decisive reversals:
+constant-hash16,384-key old-Root membership is slower, and edge-support does
+not uniformly improve genuine4-writer contention or final drain. Eliminated
+marking is not synonymous with eliminated collection cost.
+
+C4 is a separate theory under review: can unique ownership be partitioned
+between current membership, unconsumed death edges, pending deaths and a
+temporary destruction batch, without persistent birth ownership/index? Its
+finite model must include a successful publisher paused while later commits
+and collection reclaim its own proposed View/native object. Any successful
+post-CAS cleanup may then touch only local Vec metadata, never that proposal
+or its possibly freed entries. No C4 Rust or timing claim exists at this data
+checkpoint. Read `OWNERSHIP_PARTITION.md` when completed; do not reinterpret
+C3 measurements as evidence for that different ownership representation.
