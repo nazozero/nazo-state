@@ -12,7 +12,7 @@
     "-C",
     "opt-level=2"
   ],
-  "prototype_binary_sha256": "6619ca33a672cedc6d424c4d741c622db519b4e95f006f0c6a351ca03158d756",
+  "prototype_binary_sha256": "158fdf928fcd0e1f37735b78382b4b63846ae283f4efd0e51e698dd07675fd58",
   "accepted_summary": {
     "normalized_states": 79,
     "concrete_states": 273,
@@ -31,6 +31,11 @@
   ],
   "files": [
     {
+      "path": "ORDERED_PRODUCT.md",
+      "bytes": 14121,
+      "sha256": "fb0d5e145f97fd659904f8f9b3b0fb8e085e3d7d33f5d33f709172764584c2ca"
+    },
+    {
       "path": "PLAN.md",
       "bytes": 4365,
       "sha256": "cc4a1071fddef03d1cd16b45d35901412bca09a992e7ed9518354c82868046b8"
@@ -47,8 +52,8 @@
     },
     {
       "path": "VERIFY.md",
-      "bytes": 4382,
-      "sha256": "1423565e500ef58b32710376cea6eec3aab83a0ad88341a91b6802ae02809f1f"
+      "bytes": 4851,
+      "sha256": "a87de06cbd1e72a1f911b84b92920649e497025769449300392345da9ef9903e"
     },
     {
       "path": "check_rank_two.py",
@@ -62,8 +67,8 @@
     },
     {
       "path": "generate_family.py",
-      "bytes": 794,
-      "sha256": "a9a6e6456f9608c3c6508d662a773e3b4964637403e928da951588d6b6b5ad06"
+      "bytes": 795,
+      "sha256": "bf99d8a738df327b9a3f7e89c20c7de538abec69401c8e820080dfc4241b84ae"
     },
     {
       "path": "rank-blocks-results.json",
@@ -73,7 +78,7 @@
     {
       "path": "rank-rust-verification.json",
       "bytes": 783,
-      "sha256": "dc37a0422ca62916f98520b18c80b9309c445dc35028dfa11721cbc98042535e"
+      "sha256": "3c47bc40bfd72d4a4c66d8fd3289e9d6f51834fdf5a0e04d11c04743f89fee3e"
     },
     {
       "path": "rank-two-candidate.json",
@@ -112,8 +117,8 @@
     },
     {
       "path": "rank_blocks.rs",
-      "bytes": 13532,
-      "sha256": "5ce01909c2f7a36349a6a07ea588d538d649f9f10076fab38a0001e6f587190f"
+      "bytes": 13534,
+      "sha256": "c4b35c101448011c91356620c11a2a4cff87503510026679cc213e25dfb5e708"
     },
     {
       "path": "rank_two.py",
@@ -122,8 +127,8 @@
     },
     {
       "path": "rank_two_family.rs",
-      "bytes": 1670,
-      "sha256": "f6d469125b9bf57207bcff16c2a970543000b31983914c1975cbd003a7a1054b"
+      "bytes": 1671,
+      "sha256": "024668798777f182da2642ce8712b017457f0b20312fc0fdeb0d9400badbaece"
     },
     {
       "path": "rank_two_vacancy.py",
@@ -134,6 +139,24 @@
       "path": "verify_rank_rust.py",
       "bytes": 5252,
       "sha256": "0f083ef53b7dfaa46dbc1bd25de8e9092731a6dea835aad1430b0d7e5005b353"
+    }
+  ],
+  "receipt_bindings": {
+    "rank-blocks-results.json": {
+      "core_source_sha256": "5ce01909c2f7a36349a6a07ea588d538d649f9f10076fab38a0001e6f587190f",
+      "binary_sha256": "6619ca33a672cedc6d424c4d741c622db519b4e95f006f0c6a351ca03158d756",
+      "stage": "Before constant-table-to-static-table-only change; prior product oracle receipt retained unchanged"
+    },
+    "rank-rust-verification.json": {
+      "core_source_sha256": "c4b35c101448011c91356620c11a2a4cff87503510026679cc213e25dfb5e708",
+      "binary_sha256": "158fdf928fcd0e1f37735b78382b4b63846ae283f4efd0e51e698dd07675fd58",
+      "stage": "After static-table borrowed-iteration change; all 8190 native cases replayed to bind exact new binary"
+    }
+  },
+  "proof_only_followups": [
+    {
+      "path": "ORDERED_PRODUCT.md",
+      "scope": "Fixed physical block order; exact-key range ordering; logarithmic lookup, <=5B-3 fused surviving-record cell relocations per update, and B-1 forced crossings lower bound. No prototype or new experiment."
     }
   ]
 }

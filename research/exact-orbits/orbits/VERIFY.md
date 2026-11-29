@@ -77,6 +77,14 @@ binary hash; the source/compiler identity, mathematical counts, transcript
 hash and observable behavior must be inspected rather than normalized away.
 The exact proof is `RANK_TWO_THEOREM.md`.
 
+The final cost review changed the generated table from a by-value `const`
+array to a shared `static` array and made successor selection iterate by
+reference. The 8,190-case native receipt was replayed against that exact
+new binary and produced the same complete output transcript. The earlier
+80,000-request product receipt is retained with its original source/binary
+identity in `MANIFEST.json`'s `receipt_bindings`; it is not relabeled as a
+run of the final binary.
+
 `SEPARATOR_THEOREM.md` is a separate human-readable parameterized proof of
 the charged-slack control. It has **not** received an independent finite
 implementation/check in this subtask and is not included in the Rust

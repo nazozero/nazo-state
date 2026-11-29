@@ -11,6 +11,6 @@
   "full_insert_rejection_and_absent_operations_checked": true,
   "nonconsecutive_labels_and_external_absent_residue_checked": true,
   "output_sha256": "fb2a8b004c15c96fefb366ebe09f653f67fd59c354533f073faca1b93b90ac95",
-  "binary_sha256": "6619ca33a672cedc6d424c4d741c622db519b4e95f006f0c6a351ca03158d756",
+  "binary_sha256": "158fdf928fcd0e1f37735b78382b4b63846ae283f4efd0e51e698dd07675fd58",
   "checker_sha256": "0f083ef53b7dfaa46dbc1bd25de8e9092731a6dea835aad1430b0d7e5005b353"
 }

@@ -1,0 +1,72 @@
+{
+  "fixed_parent": "e4743a0748e783bebbd7746edddb78c878ee7ef4",
+  "scope": "Read-only frozen dependencies, not live research branches. Hashes identify proof inputs; no claim of new authorship or repeated proof-assistant builds.",
+  "sources": [
+    {
+      "commit": "5fc11dd75f7d51daad150d85bee7c238cb87e671",
+      "path": "research/data-layout/theory/FINITE_K4.md",
+      "bytes": 9461,
+      "sha256": "983ab8c4f4c2308335055a079106560935851ec6e9ad88aa9c3d59b5bf61275f"
+    },
+    {
+      "commit": "5fc11dd75f7d51daad150d85bee7c238cb87e671",
+      "path": "research/data-layout/ORIGIN_MOVEMENT.md",
+      "bytes": 11700,
+      "sha256": "73079477001812ccb770e4f8d9a68a43435c93a8176be29de61f054756b730bd"
+    },
+    {
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/FINITE_MODEL.md",
+      "bytes": 7734,
+      "sha256": "6b0f9ad0f2af6d583ccc3d3735cf9c1c7d4ec6ff7b9d6e0dbe4f5de7fcfecdda"
+    },
+    {
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/RANK_MODEL.md",
+      "bytes": 20264,
+      "sha256": "3c8c7ab54b7fd8e6421e1ab647b13d519c39c9418d553d20b8258fcca70e7641"
+    },
+    {
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/RANK_THEOREM.md",
+      "bytes": 28516,
+      "sha256": "56029b285e6d8e9b123101035628aa03b49919a9f8041cee81d62b03d1d6522a"
+    },
+    {
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/PERMUTATION_RELAXATION.md",
+      "bytes": 12399,
+      "sha256": "3de9e1c581acda0ce47aa8eeb85dfe83468d57ef7603bd9c1b2c4b2ceea5cc80"
+    },
+    {
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/ORIGIN_PRIOR_ART.md",
+      "bytes": 26165,
+      "sha256": "4dd39c4080bb2c2c329f8389ff25c839628c65360953d73988aa2342f7569ccf"
+    },
+    {
+      "commit": "e4743a0748e783bebbd7746edddb78c878ee7ef4",
+      "path": "research/cross-track-audit/CONTRACT.md",
+      "bytes": 3142,
+      "sha256": "7b8d71a570ef865a67372872c35269b7515e0bce0e6c9f3b878b1878de7deb83"
+    },
+    {
+      "commit": "e4743a0748e783bebbd7746edddb78c878ee7ef4",
+      "path": "research/cross-track-audit/NEXT_RESEARCH.md",
+      "bytes": 11976,
+      "sha256": "f9f12b77def438ed2895f039ef3b111d3d4b9d69e42e8c7ff01db6008316b6e2"
+    },
+    {
+      "commit": "e4743a0748e783bebbd7746edddb78c878ee7ef4",
+      "path": "research/cross-track-audit/CONNECTIONS.md",
+      "bytes": 14076,
+      "sha256": "16ee849759bf55fd5b89efed3e99b6fb3b41867f1362a3287c3d5dcb98b033f2"
+    },
+    {
+      "commit": "e4743a0748e783bebbd7746edddb78c878ee7ef4",
+      "path": "research/cross-track-audit/sources/DYNAMIC_REPRESENTATION_INTERFACES.md",
+      "bytes": 12752,
+      "sha256": "5fe32a7bd3a2e7cfe93d9e52e414426170e062b34a1abe17032be57f5f194249"
+    }
+  ]
+}

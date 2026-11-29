@@ -1,6 +1,6 @@
 // Generated from rank-two-vacancy-candidate.json; candidate SHA256 4b7207d7c386a966caf0dfdb73a411c171962d844732096d12fd6a15f2662fca
 const VACANCY_ONLY: bool = true;
-const FAMILY: [[i8; 4]; 79] = [
+static FAMILY: [[i8; 4]; 79] = [
     [-1, -1, -1, -1],
     [-1, -1, -1, 0],
     [-1, -1, 1, -1],

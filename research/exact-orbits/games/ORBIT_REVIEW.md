@@ -153,6 +153,14 @@ survivor is reported. All nine passed with Rust 1.100.0, Edition 2024 and
 warnings as errors. The source, Rust table, candidate, binary, checker and output
 hashes are recorded in `rank-targeted-review.json`.
 
+The final narrow source revision declares `FAMILY` as static storage and uses
+`for &exact in &FAMILY`, borrowing the shared table and copying one four-byte row
+at a time rather than materializing the 316-byte array per plan. The targeted
+parser explicitly checks the static declaration. The same nine cases were
+replayed after this revision; their output transcript is unchanged, and the
+receipt now binds the final source, table and binary. The original larger
+product-history receipt is not reattributed to this new binary.
+
 These targeted checks supplement the reviewed complete certificate and proof;
 they are not presented as the arbitrary-universe proof or as a hardware
 performance measurement. No worldwide originality or production-engine claim

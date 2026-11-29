@@ -92,7 +92,7 @@ impl<V> Block<V> {
             .flatten()
             .fold(0_u16, |mask, key| mask | (1 << normalized(*key)));
         let mut best: Option<([i8; 4], Plan)> = None;
-        for exact in FAMILY {
+        for &exact in &FAMILY {
             let actual_mask = exact
                 .iter()
                 .filter(|x| **x >= 0)

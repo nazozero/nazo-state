@@ -1,11 +1,12 @@
 {
   "scope": "Nine targeted boundary/identity/vacancy-path cases; complete coverage belongs to the separate accepted orbit certificate checker.",
   "candidate_sha256": "4b7207d7c386a966caf0dfdb73a411c171962d844732096d12fd6a15f2662fca",
-  "rust_table_sha256": "f6d469125b9bf57207bcff16c2a970543000b31983914c1975cbd003a7a1054b",
-  "rust_source_sha256": "5ce01909c2f7a36349a6a07ea588d538d649f9f10076fab38a0001e6f587190f",
-  "binary_sha256": "6619ca33a672cedc6d424c4d741c622db519b4e95f006f0c6a351ca03158d756",
-  "review_checker_sha256": "e4fe1430cd5cf376210631df1d58a707be1bd41bc011495841d5a152dc45aaf4",
+  "rust_table_sha256": "024668798777f182da2642ce8712b017457f0b20312fc0fdeb0d9400badbaece",
+  "rust_source_sha256": "c4b35c101448011c91356620c11a2a4cff87503510026679cc213e25dfb5e708",
+  "binary_sha256": "158fdf928fcd0e1f37735b78382b4b63846ae283f4efd0e51e698dd07675fd58",
+  "review_checker_sha256": "a4fdfcc6ac79eaccf1d6732ead86ce5ba6e068b73aec7b799c9cdbebea8315ac",
   "generated_rust_table_matches_79_certificate_rows": true,
+  "family_storage": "static",
   "counterexample_attempts_rejected_by_correct_results": [
     {
       "name": "delete_smallest_renumbers_all_survivors",

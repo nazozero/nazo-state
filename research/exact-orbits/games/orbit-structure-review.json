@@ -1,0 +1,9 @@
+{
+  "candidate_sha256": "4b7207d7c386a966caf0dfdb73a411c171962d844732096d12fd6a15f2662fca",
+  "structural_receipt_sha256": "abcd76b9b5cdbbc08941bb553c2cea267fa9432934fa0e2f96920bb376bd765b",
+  "independent_quadratic_parity_obstructions": 4,
+  "independent_cubic_functions_checked_on_all_permutations": 4,
+  "full_permutations": 24,
+  "no_linear_algebra_solver_or_synthesis_used": true,
+  "scope": "Direct witness evaluation in the specified six order-comparison variables, not a bound on arbitrary decoders."
+}

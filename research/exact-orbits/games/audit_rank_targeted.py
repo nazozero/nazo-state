@@ -19,7 +19,10 @@ def main():
     candidate = ORBITS / "rank-two-vacancy-candidate.json"
     family = [tuple(s) for s in json.loads(candidate.read_text())["selected_normalized_exact_states"]]
     rust_table = ORBITS / "rank_two_family.rs"
-    parsed = [tuple(map(int, line.split(","))) for line in re.findall(r"^\s*\[([^\]]+)\],$", rust_table.read_text(), re.M)]
+    table_text = rust_table.read_text()
+    declaration = re.search(r"\b(static|const) FAMILY:\s*\[\[i8; 4\]; 79\]", table_text)
+    assert declaration and declaration.group(1) == "static"
+    parsed = [tuple(map(int, line.split(","))) for line in re.findall(r"^\s*\[([^\]]+)\],$", table_text, re.M)]
     assert parsed == family and len(family) == 79
     decoder = {tuple(-1 if k < 0 else k // 2 for k in s): s for s in family}
     assert len(decoder) == len(family)
@@ -95,6 +98,7 @@ def main():
         "binary_sha256": digest(binary.read_bytes()),
         "review_checker_sha256": digest(Path(__file__).read_bytes()),
         "generated_rust_table_matches_79_certificate_rows": True,
+        "family_storage": "static",
         "counterexample_attempts_rejected_by_correct_results": checked,
         "output_sha256": digest(output.encode())}, indent=2))
 

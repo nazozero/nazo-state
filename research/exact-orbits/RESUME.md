@@ -3,7 +3,7 @@
 Issue #26 is the authoritative latest checkpoint pointer. This branch starts
 from `e4743a0748e783bebbd7746edddb78c878ee7ef4` and preserves all inherited files.
 
-## Checkpoint C3: complete vacancy construction, product and native prototypes
+## Checkpoint C4: closed families, structural proofs and final source bindings
 
 Completed: read Issue #26, the parent's contract, R2 acceptance/runbook,
 cross-track assessment/interfaces, original K4, exact finite model and S4
@@ -40,15 +40,33 @@ Accepted since C0:
 - Keeping the original 48-state S4 seed while allowing nonseed decoder conflicts
   leaves a nonempty overapproximate game. This test is inconclusive for exact
   seed extension and the unrestricted zero-metadata numeric model.
+- `s4/ORBIT_STRUCTURE.md`: exact single-hole/no-repeat cycle set A(q,d),
+  common-face criterion, analytic A(q,2)A(q,2)^-1=S4 at four slots, and the
+  parameterized fixed-q support bound 2d-1. The fixed 79-row decoder's full
+  fibers and exact cubic degree in six comparison bits have separate direct
+  verification. `games/ORBIT_STRUCTURE_REVIEW.md` accepts the scoped proofs.
+- Final core uses a shared static 316-byte table and borrowed iteration.
+  The 8,190-case native checker and nine independent targeted controls were
+  rerun against that exact binary, preserving behavior transcripts. The
+  80,000-request product receipt remains bound to the earlier source version,
+  explicitly recorded in `orbits/MANIFEST.json`.
+- `orbits/ORDERED_PRODUCT.md`: a proof-only ordered composition eliminates
+  linear lookup without stored routing/count fields. O(log(B+1)) exact
+  queries use derived maxima; fused local plans give <=5B-3 survivor transfers.
+  The dense ordered invariant itself requires Omega(B) on a new-minimum
+  insertion. This does not retain the unordered product's two-global-move bound.
 
 Undecided and next executable actions:
 
 1. Read `REPORT.zh_CN.md`, `orbits/RANK_TWO_THEOREM.md`, and the independent
    `games/ORBIT_REVIEW.md`. Reproduce accepted evidence with `orbits/VERIFY.md`;
    no solver is needed. Re-run checks only for a concrete new correctness risk.
-2. Finish extracting the S4 face-bridge structure, then use the accepted local
-   family to define searchable two/three-block transition games. Charge block
-   discovery and exact negative queries; seek a route beyond O(B) global scans.
+2. Implement the already proved ordered composition, then independently check
+   fused donor/recipient plans, negative queries, repeated residues across block
+   boundaries, extreme native labels and exact old-value returns. Only then use
+   the unordered and ordered baselines as controls for two/three-block games
+   with explicitly charged slack or routing. Avoid imposing the dense global
+   order if the goal is to beat its proved Omega(B) update movement.
 3. The reduced two-slice zero-bit search reported UNSAT without an independently
    checked proof. `s4/zero-results.json` has no accepted verdict. A future proof
    must be input-bound; even then it would decide only that restricted family.
@@ -56,7 +74,9 @@ Undecided and next executable actions:
    its exact model, source, formula digest, budget and independent acceptance.
 
 No claim yet: full zero-metadata numeric `(4,4,1)` feasibility, concurrent
-publication, torn-image recovery, fast key location, or engine speedup.
+publication, torn-image recovery, logarithmic lookup combined with constant
+global movement, or engine speedup. Logarithmic lookup alone now has the
+proof-only ordered baseline above.
 
 ## Pushed checkpoint history
 
@@ -67,4 +87,6 @@ publication, torn-image recovery, fast key location, or engine speedup.
   finite selector family, parameterized capacity theorem; stricter search frozen.
 - C2a: `2c99b67bf4c0132015e86ec4df3de7ad7c7d4b3b` — independent selector
   contrast and reduced zero-bit search frozen.
-- C3 and later: exact SHA in Issue #26; this file cannot contain its own hash.
+- C3: `24379ead2013faa7ad7f091f16ced8786c67af15` — complete vacancy
+  certificate, arbitrary fixed block product, native prototypes and reviews.
+- C4 and later: exact SHA in Issue #26; this file cannot contain its own hash.

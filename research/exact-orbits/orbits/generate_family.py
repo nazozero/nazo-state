@@ -12,7 +12,7 @@ rows = data['selected_normalized_exact_states']
 text = ('// Generated from rank-two-vacancy-candidate.json; candidate SHA256 '
         + hashlib.sha256(candidate.read_bytes()).hexdigest() + '\n')
 text += 'const VACANCY_ONLY: bool = true;\n'
-text += f'const FAMILY: [[i8; 4]; {len(rows)}] = [\n'
+text += f'static FAMILY: [[i8; 4]; {len(rows)}] = [\n'
 text += ''.join('    [' + ', '.join(map(str, a)) + '],\n' for a in rows)
 text += '];\n'
 (base / 'rank_two_family.rs').write_text(text)
