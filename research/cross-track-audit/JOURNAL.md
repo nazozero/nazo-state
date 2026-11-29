@@ -44,3 +44,10 @@
 - Lifecycle review independently checked #2/#4/#5/#17 retained numerical records, with the setup-cost distinction preserved. Saved connected-prefix tree residual theorem and counterexamples to both naive metadata/edge publication orders. A two-support mathematical residual is not yet a concurrent certificate protocol.
 - Source review saved finite safety-game, legal Markov path, fixed N-fold Graver, and recursive Hirsch construction interfaces with their actual scope; original online chain sources were extended to the full author paper.
 - Root derived GRAPHIC_DECODER.md: #18 component potentials turn #19 fixed sparse retrieval into exact minimum cuts, including a zero-transcript adaptive worst-case argument. Preliminary independent source review found the stated model consistent and identified established graph-cut prior art. Root Rust prototype and independent adversarial check are next. This does not prove the unresolved H=5 global encoding question.
+
+## C6 — sparse-decoder implementation freeze and completed lifecycle ledger
+
+- Safe standalone Rust1.100.0/Edition2024 contracted minimum-cut decoder compiled with warnings denied; independent Python exhaustive-q oracle and 40,735-case plan are frozen before execution. There is no global sparse-G search or timing benchmark.
+- Independent source reviewers accepted the numerical checker arithmetic and fixed-G cut proof, preserving all-zero independent-input/adaptive worst-case assumptions and classical graph-cut prior art.
+- Lifecycle claim and measurement ledgers saved. Cross-review caught a useful implementation boundary: the first tree prototype's two-ended path order can expose four boundary defects; the at-most-two residual theorem requires a single connected prefix. Endpoint correctness is unchanged. An ordered variant with explicit path-space cost is being checked, and the original method/results remain preserved.
+- Next: run only the new finite cut verifier; finish three cross-reviews and complete source/encoding ledgers; formulate exact staged follow-up issues without converting early prototype costs into impossibility claims.

@@ -17,3 +17,15 @@ The complete proofs in `FRONTIER_DERIVATION.md` were checked against 5,231 natur
 `MIGRATION_BARRIER.md` proves a fixed-slot scan can preserve due-target coverage during arbitrary relocation if crossing migrations cooperate and the cursor is advanced under the scanned slot's lock. Independent finite microsteps checked 11 positive cases and preserved two negative variants, including the otherwise data-race-free cursor-after-unlock failure (2,473 states / 4,061 transitions total). This is a restricted positive control derived from known barrier reasoning; no original algorithm claim or full-engine performance claim is made.
 
 Next: independent numerical audit and the remaining source/claim ledger; then challenge the encoding construction's publication and ownership requirements.
+
+## L2 — path-boundary residual and two publication-gap counterexamples
+
+The encoding reviewer independently confirmed that the new three-probe tree construction uses full vertex-edge incidence, so its affine offset cancels in update differences. This is distinct from the transposed grounded-cycle structure used for the two-probe lower bound. `PATH_BOUNDARY_CERTIFICATES.md` proves both the internal-ghost obstruction and the positive constant-support residual for ordered prefixes. Independent checks cover 32,766 edge subsets / 119 prefix states; both edge-first and certificate-first split updates admit a three-vertex false decode. The residual is useful evidence, but no concurrent descriptor protocol has been proved.
+
+## L3 — numerical audit and result classifications
+
+`audit_numbers.py` independently processes #2's 336 runs, #4's 3,036 timed rows, #5's 1,150 rows and #17's 651 rows (including smoke). It recomputes 663,564 raw latency samples from #17, all retained comparison medians, and 30 measurement-source SHA-256 identities against frozen Git objects. Original headline arithmetic is consistent. The parser initially rejected blank sample quantiles in maintenance-only rows; this legitimate zero-sample schema case was handled explicitly, with no data alteration.
+
+Adding #4's recorded setup changes one early 65,536-slot sparse-occupancy comparison from a loss to a descriptive median win, whereas the strengthened three-case matrix still has no win under active, active+drain, or setup+active+drain. Missing constructor/destructor scopes are not replaced by zero. `MEASUREMENT_AUDIT.md` and `CLAIM_LEDGER.md` give the exact findings and unresolved gates.
+
+No full engine or originality breakthrough is claimed. Root review of the new migration and path-boundary proofs remains the next gate before final synthesis.

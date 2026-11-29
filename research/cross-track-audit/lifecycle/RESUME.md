@@ -13,22 +13,23 @@ Parent issue: #21. All evidence is frozen; no original research branch or Issue 
 
 Read-only archives are under the root audit's `frozen/{issue}` directory. Linked issues #6, #7, #11, #12, #13, #14 are in `../evidence/github-snapshot.json`.
 
-## Current effective step
+## Completed effective steps
 
 Read the central proof and source of the fixed-scalar SC kernel and the AR IRIW witness; the count-only expiry-horizon argument; the space-time factorization and product-order model; the staged-minimum/dirty-inventory proofs; and the dynamic-directory proof, critique and primary-source mapping. These yield no new blocker in those explicitly restricted results.
 
-Two cross-track propositions are being proved and independently finite-checked:
+Three cross-track propositions have parameterized proofs and independent finite checks:
 
 1. Exact asynchronous dependency frontiers are order ideals under stated reachability assumptions. Width gives an information bound and a *fixed prefix-stream partition* bound, not a general vector-clock/order-dimension bound.
-2. A physical scan can retain its finite work bound despite migration without a prebuilt incarnation list if every move crossing out of the unscanned domain either discharges the due obligation or publishes a sound witness before it escapes. A concrete slot-lock/cursor ordering will be tested, including an incorrect cursor-after-unlock variant.
+2. A physical scan can retain its finite work bound despite migration without a prebuilt incarnation list when a crossing migration discharges the continuously due target under source/destination protection and the scanner advances its cursor before unlocking. The notification-transfer alternative is only a future hypothesis. The exact slot-lock/cursor order and an incorrect cursor-after-unlock variant have been checked.
+3. The encoding audit's tree-incidence swap has transient internal ghost labels, while an ordered prefix has a constant-support boundary residual. Binding that residual to the physical representation is a distinct open concurrent-protocol problem.
 
 These are mathematical transfer results / new audit deductions, not established original algorithms. Published collector barriers are mandatory prior art. No timing experiment is started or required.
 
 ## Next concrete actions
 
-- Finish complete proofs and independent finite checks, preserve counterexamples.
-- Independently reaggregate the four tracks' retained timing files and check claimed winners/cost denominators.
-- Finish the result ledger with accepted, refuted, unresolved, and stage-appropriate follow-up tasks.
-- Review the encoding agent's new sequential construction for concurrent publication/borrow obligations; do not conflate a correct endpoint transform with a correct concurrent operation.
+- Root or another independent reviewer should challenge `MIGRATION_BARRIER.md`, `PATH_BOUNDARY_CERTIFICATES.md` and their finite checkers. Reproduce to temporary outputs; no timing reruns are needed.
+- Use `CLAIM_LEDGER.md` for the accepted/refuted/unresolved classifications and `MEASUREMENT_AUDIT.md` for complete numeric scope.
+- The next research task is a mathematically specified pending-correction protocol with a charged descriptor locator and lifetime scheme; do not promote the constant-support algebraic residual into an implemented concurrency claim.
+- Keep #19 fixed at the root snapshot, and preserve its incomplete status.
 
 The parent performs every commit and push. No agent-owned Git mutation is performed here.
