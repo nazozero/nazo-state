@@ -1,0 +1,12 @@
+{
+  "model": "m4_u4_rank_equivariant_no_origin_two_vacancy_transfers",
+  "source_sha256": "7b944a351447bf89d1d5280c92fc813e4ee6806ce9cf35e0a121f114343ebc93",
+  "formula_sha256": "3f1c47eb91ced2dc5ee71ce40961925518e6896a3e544320c3b6fb9940bedeed",
+  "variables": 1053,
+  "clauses": 11825,
+  "z3_version": "5.4.1",
+  "timeout_ms": 40000,
+  "status": "prepared_not_solved",
+  "negative_verdict_allowed": false,
+  "wall_seconds_diagnostic_only": 0.664551
+}

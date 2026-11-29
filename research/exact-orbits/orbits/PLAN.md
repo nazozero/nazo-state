@@ -52,3 +52,34 @@ do not describe that as two physical transfers or stable borrowed addresses.
 
 Bound each experiment to 45 seconds. Retain compact result JSON and failed
 hypotheses. No engine benchmark or other research branch is touched.
+
+## Second, strictly stronger physical-movement hypothesis
+
+The first search succeeded and its separate checker accepted 74 normalized
+states. However, 201 of 1,844 concrete state/request pairs in that family
+require exchanging two survivors. Endpoint recourse is two, but such a
+cycle takes one temporary record and three transfers. This is a real cost
+distinction, not a failure of the first certificate.
+
+Preregister one separate experiment retaining the same exact states and
+decoder constraints, but excluding two-survivor cycles from every allowed
+edge. With at most two moved survivors, every remaining directed movement
+graph is a vacancy path or independent vacancy paths; each survivor can
+then transfer directly to its final empty slot once. New placement occurs
+last on insert; requested deletion occurs first on delete.
+
+Source: `rank_two_vacancy.py`. Independent checker:
+`check_rank_two_vacancy.py` (it imports no search module). Preserve the first
+source and certificate unchanged. After parent pushes this specification,
+the strict prepared formula and both sources, execute exactly once:
+
+```sh
+timeout 45 python3 research/exact-orbits/orbits/rank_two_vacancy.py \
+  --timeout-ms 40000 --out research/exact-orbits/orbits/rank-two-vacancy-candidate.json
+python3 research/exact-orbits/orbits/check_rank_two_vacancy.py \
+  research/exact-orbits/orbits/rank-two-vacancy-candidate.json \
+  --out research/exact-orbits/orbits/rank-two-vacancy-verification.json
+```
+
+The second command is only meaningful after a positive solver response.
+Any other response remains without an accepted mathematical verdict.

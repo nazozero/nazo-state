@@ -61,3 +61,28 @@ This enumerates only this specific two-slice local family, not arbitrary
 selector-dependent contextual decoders. Budget: one invocation, <=45 seconds.
 If none survives, retain the exact count and smallest obstruction; do not
 generalize beyond the fixed slice and balanced slot partitions.
+
+## Reduced zero-selector synthesis, after the one-bit positive
+
+The selected two local slices admit 697 exact arrays, but 266 pairs of arrays
+have the same visible residues and disagree about residue 2's hidden homes.
+Now remove the physical selector from the representation and retain that union
+only as a **candidate set**. Choose an active subset with at most one exact
+interpretation per visible array, containing empty and closed under every
+legal request with at most one survivor move. This preserves multiple layouts
+per logical set and all numeric residue/duplicate/lower-layer obligations.
+
+`synthesize_zero.py --prepare` freezes the ordered CNF hash and counts without
+solving. After root pushes that source and plan, `--run` permits one Z3 call
+with a 20-second internal limit and a 40-second process limit. SAT needs an
+independent exact-key closure/decoder checker. UNSAT from Z3 alone is recorded
+as **unverified, no accepted negative verdict**; timeout is also inconclusive.
+No repeated solve, increased budget, or hidden rank restriction is authorized
+by this plan. It is a restricted candidate-family question; a positive answer
+would be a full numeric `(4,4,1)` zero-selector construction, while a checked
+negative could rule out only this union of two slices.
+
+The discriminating one-bit negative control is fixed separately to slice 1
+`(3,5,9,12)`. It statically represents every full four-key set but loses the
+entire finite safety game. The complete elimination certificate is retained
+and independently checked; that negative is about this fixed decoder only.
