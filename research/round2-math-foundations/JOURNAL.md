@@ -290,3 +290,28 @@
 - The suggested compact witness-only run was not launched and is superseded by
   the new structural work. Next: collision proofs and independently proved finite
   branch normalization, with no unsupported singleton/full simultaneous fixing.
+
+
+## CP14 — complete analytic rank obstruction, independently reviewed
+
+- Excluded edge cores by a mixed-family decoder collision. Proved middle-core
+  mixed partial010/101 and balanced full0110/1001 multiplicities; the full24
+  permutations are exactly exhausted, forcing alternating0101/1010 uniqueness.
+- The alternating layouts must be A=(s,x,t,y), B=(x,s,y,t). Their partialfamily
+  P010 is forced to a middlepair. Two of the four0100 candidates are already0110,
+  a third is alreadyA0101, leaving at mostone despite the established≥2 bound.
+- Saved a self-contained finite theorem and representation corollary. Two agents
+  independently reviewed the complete chain. One caught a missing |U|≥4 scope
+  qualification; the author corrected two sentences and reviewers rebound to
+  exact manuscript56029b...6522a. Finite theorem and proof steps were unchanged.
+- Root rebuilt two independent safe standard-onlyRust coordinate audits and
+  reproduced outputs byteforbyte. All576 full A/B pairs,576 partial pairs and
+ 24 candidate-set cases are retained with source/compiler/output identities.
+  A negative control guards the separate multiplicity premise needed in the
+  terminal argument; a two-element candidate set alone would not force both.
+- Rank m4/u4/d1 is now analytically IMPOSSIBLE. This is not a solver UNSAT result,
+  a Lean/kernel formalization, external academic priority acceptance or engine
+  performance result. Earlier timed/capped searches keep their no-verdict status.
+- Unrestricted finiteu4 remains open. Valid case-normalization work is archived
+  as an unused intermediate; no case solve was needed or launched. Next save the
+  independently reviewed Ramsey lift and investigate the finite-universe boundary.

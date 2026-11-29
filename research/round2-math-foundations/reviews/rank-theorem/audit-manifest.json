@@ -1,0 +1,55 @@
+{
+  "started_utc": "2026-11-29T03:14:56.922138+00:00",
+  "scope": "tiny coordinate predicates only; no SAT solver",
+  "toolchain": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "source_sha256": "8bdf01dbef0f6921821a8f06f86c3a60afb783e259747b49d2ee1dbab70e6baa",
+  "build_command": [
+    "/home/agent/.cargo/bin/rustc",
+    "+1.100.0",
+    "--edition=2024",
+    "-O",
+    "-D",
+    "warnings",
+    "/workspace/scratch/cc4c10fe9090/rank-geometry-audit/coordinate_audit.rs",
+    "-o",
+    "/workspace/scratch/cc4c10fe9090/rank-geometry-audit/coordinate_audit"
+  ],
+  "status": "all_finite_coordinate_assertions_passed",
+  "build_exit_code": 0,
+  "binary_sha256": "73e8bbe010ea6337fde28006f436af6f0d71fa1ad4abf375ba253f8ce51bc04c",
+  "run_exit_code": 0,
+  "summary": {
+    "partial_vector_count": 24,
+    "full_permutation_count": 24,
+    "ordered_partial_pair_checks": 576,
+    "partial_pair_counts_by_hamming_distance": [
+      24,
+      72,
+      216,
+      264
+    ],
+    "alternating_full_checks": 24,
+    "middle_pair_candidate_checks": 24
+  },
+  "raw_output_sha256": "8bc07d0936b193cded1b7cc1424499f089949b4a1988edf0210aa74de4175c79",
+  "finished_utc": "2026-11-29T03:14:57.970234+00:00",
+  "manuscript_review": {
+    "completed_utc": "2026-11-29T03:21:49.541636+00:00",
+    "manuscript_path": "/workspace/scratch/cc4c10fe9090/rank-four-slot-impossibility.md",
+    "manuscript_sha256": "56029b285e6d8e9b123101035628aa03b49919a9f8041cee81d62b03d1d6522a",
+    "review_path": "/workspace/scratch/cc4c10fe9090/rank-geometry-audit-review.md",
+    "review_sha256": "e5dbfee35f81b946fee02934dc2fbb09c4229f93f2a19d6fb2870467e046ab5a",
+    "verdict": "accepted finite analytic theorem; no remaining mathematical blocker found",
+    "corrected_scope_qualification": "representation corollary requires a residue universe with at least four distinct values",
+    "initial_manuscript_sha256": "5cb52c6f945c4b79993ec0bbdc61a2e0050d2cfdb871c3f520f39135ea0ba92f",
+    "local_audit_mapping": [
+      "Lemma 1",
+      "Lemma 2",
+      "Section 10"
+    ],
+    "F0110_multiplicity_premise_independently_derived_in_manuscript_section": 8,
+    "kernel_checked_formalization": false,
+    "new_solver_run": false,
+    "enumerated_predicates_changed": false
+  }
+}

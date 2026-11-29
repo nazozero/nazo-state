@@ -1,0 +1,50 @@
+{
+  "manuscript_sha256": "56029b285e6d8e9b123101035628aa03b49919a9f8041cee81d62b03d1d6522a",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "runs": [
+    {
+      "source": "coordinate_audit.rs",
+      "source_sha256": "8bdf01dbef0f6921821a8f06f86c3a60afb783e259747b49d2ee1dbab70e6baa",
+      "command": [
+        "/home/agent/.cargo/bin/rustc",
+        "+1.100.0",
+        "--edition=2024",
+        "-D",
+        "warnings",
+        "-O",
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/reviews/rank-theorem/coordinate_audit.rs",
+        "-o",
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/work/rank-theorem-root/coordinate_audit"
+      ],
+      "build_exit_code": 0,
+      "binary_sha256": "2bbc8241ca882c89f7b7629edf465f676c4111538170426760c0cb8b01dc13b8",
+      "raw_output": "coordinate-results.json",
+      "raw_output_sha256": "8bc07d0936b193cded1b7cc1424499f089949b4a1988edf0210aa74de4175c79",
+      "run_exit_code": 0,
+      "stdout_byte_equal_to_author": true
+    },
+    {
+      "source": "final_rank_collision_audit.rs",
+      "source_sha256": "79a720509830d622fc2d3e2f60d964ddd348baf75734ada133c7baf45dbe42df",
+      "command": [
+        "/home/agent/.cargo/bin/rustc",
+        "+1.100.0",
+        "--edition=2024",
+        "-D",
+        "warnings",
+        "-O",
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/reviews/rank-theorem/final_rank_collision_audit.rs",
+        "-o",
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/work/rank-theorem-root/final_rank_collision_audit"
+      ],
+      "build_exit_code": 0,
+      "binary_sha256": "a6a32a202a8c78cd7c489dbef7fd073c58ab85e3b914f9d46244bc86a725e51c",
+      "raw_output": "final-rank-collision-results.json",
+      "raw_output_sha256": "3c55278f99988a9988afdc58b2aade538ed6bb0b660db92916322faff4ed33a7",
+      "run_exit_code": 0,
+      "stdout_byte_equal_to_author": true
+    }
+  ],
+  "scope": "independent coordinate controls; full theorem rests on the reviewed analytic chain, not these runs alone",
+  "completed_utc": "2026-11-29T03:23:24.389378+00:00"
+}

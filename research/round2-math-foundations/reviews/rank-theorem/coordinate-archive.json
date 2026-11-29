@@ -1,0 +1,10 @@
+{
+  "archive": "coordinate-results.json.xz",
+  "bytes": 3236,
+  "sha256": "d14461048a1dabd9b8f54c3eeeac0b5decc058692a21b468ffdbad6f34d46d8e",
+  "raw_file": "coordinate-results.json",
+  "raw_bytes": 56595,
+  "raw_sha256": "8bc07d0936b193cded1b7cc1424499f089949b4a1988edf0210aa74de4175c79",
+  "restore": "xz -dk coordinate-results.json.xz",
+  "roundtrip_byte_equality_checked": true
+}

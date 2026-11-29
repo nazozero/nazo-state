@@ -1,0 +1,65 @@
+{
+  "frozen_at_utc": "2026-11-29T03:18:47.965342+00:00",
+  "reviewer": "millennium_sources",
+  "review_status": "accepted_scope_limited_analytic_proof",
+  "manuscript_read_extent": "all 497 lines",
+  "sat_solver_used": false,
+  "theorem_prover_kernel_check": false,
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "compile_command": "/home/agent/.cargo/bin/rustc +1.100.0 --edition=2024 -D warnings -O final_rank_collision_audit.rs -o final_rank_collision_audit",
+  "execution_command": "./final_rank_collision_audit > final-rank-collision-results.json",
+  "previously_observed_compile_exit_code": 0,
+  "previously_observed_execution_exit_code": 0,
+  "terminal_audit": {
+    "full_pairs": 576,
+    "eligible_pairs": 24,
+    "all_24_pairs_leave_exactly_one_F0100_candidate": true
+  },
+  "artifacts": [
+    {
+      "path": "rank-four-slot-impossibility.md",
+      "bytes": 28419,
+      "sha256": "5cb52c6f945c4b79993ec0bbdc61a2e0050d2cfdb871c3f520f39135ea0ba92f"
+    },
+    {
+      "path": "FINAL_RANK_OBSTRUCTION_REVIEW.md",
+      "bytes": 12993,
+      "sha256": "3f886ce2d34acaf011c17ecad9b435eb5e3f0d9d6571cfced77cf4828c3f840f"
+    },
+    {
+      "path": "final_rank_collision_audit.rs",
+      "bytes": 3386,
+      "sha256": "79a720509830d622fc2d3e2f60d964ddd348baf75734ada133c7baf45dbe42df"
+    },
+    {
+      "path": "final_rank_collision_audit",
+      "bytes": 4510704,
+      "sha256": "5fc05d525b029711da4d1c401ccedf90ed443053064097e0dee6e9b761ef62f0"
+    },
+    {
+      "path": "final-rank-collision-results.json",
+      "bytes": 7149,
+      "sha256": "3c55278f99988a9988afdc58b2aade538ed6bb0b660db92916322faff4ed33a7"
+    },
+    {
+      "path": "HOMOGENEOUS_CORE_INDEPENDENT_REVIEW.md",
+      "bytes": 15979,
+      "sha256": "f604df1f5ce6e0f8781bd561646031f0c399555feb55e2d7bca1c3dd66587600"
+    },
+    {
+      "path": "EDGE_CORE_ELIMINATION_REVIEW.md",
+      "bytes": 7096,
+      "sha256": "0fd56f0a80b9fe09b5a2a13f86ce2a6da8356c304626e2286c7fba372edf0d1b"
+    },
+    {
+      "path": "MIDDLE_CORE_BUDGET_REVIEW.md",
+      "bytes": 7328,
+      "sha256": "fcf3cab3a6c76a9610d8fd4ff191eaac3fc2d67cea7ab63ee8e960a0634cb202"
+    },
+    {
+      "path": "rank-star-independent-manifest.json",
+      "bytes": 1483,
+      "sha256": "b7cf797be756857cff0a1eacf673b3e459ee4d1291f57c094d8d7d4c87ce6dde"
+    }
+  ]
+}

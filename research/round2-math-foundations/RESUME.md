@@ -112,14 +112,27 @@ Independent standard-onlyRust audits check all23 relative full cores, dual pairs
 star subsets. Root rebuilt/reproduced all saved outputs exactly. No new solver
 run was used. reviews/homogeneous/ preserves code, raw tables and identities.
 
-Next: review further collision deductions for the two surviving core types, and
-prove a complete finite case normalization before any restricted search. Earlier
-singleton canonical units must not be silently combined with a new full-layout
-normalization. No new solve is declared. RANK_SEARCH_DIAGNOSTICS.md separately
-records exact direct-context clause-set equality, duplicate removal, native-proof
-byte overhead, and sound/unsound symmetry distinctions; its proposed compact
-witness run is superseded by this theorem-led path and was never started.
-The unrestricted finite model remains open regardless of a restricted negative.
+CP14 completes the analytic impossibility theorem. Read RANK_THEOREM_STATUS.md,
+RANK_THEOREM.md, RANK_THEOREM_REVIEW.md and RANK_GEOMETRY_REVIEW.md. The accepted
+manuscript SHA is56029b285e6d8e9b123101035628aa03b49919a9f8041cee81d62b03d1d6522a.
+Both homogeneous cores must be middle; mixed multiplicities exhaust24 layouts;
+the two unique alternating words then leave at mostone layout where at leasttwo
+are required. This rules out the rank-coupled m4/u4/d1 family analytically.
+
+The scope explicitly requires at least4 distinct residues. That qualification
+was found by independent review and corrected before acceptance. Two full-chain
+team reviews and two independent standard-onlyRust terminal audits are saved;
+root rebuilt and exactly reproduced all raw outputs. No Lean/kernel theorem or
+successful SAT refutation is claimed. All earlier resource failures remain
+computational no-verdict records; they are not premises of the new proof.
+
+Next: save the separately reviewed Ramsey signature extension and its original/
+formal-source audit, keeping the infinite-universe claim and huge finite Ramsey
+threshold separate from machine-word universes. Then formulate the finite-
+universe boundary question: u3 is feasible, unrestrictedu4 remains open, while
+sufficiently large universes will be excluded by the extension. An S4-seeded
+positive extension experiment may be proposed after duplicate-research screening;
+no new source/search protocol or run is yet frozen or authorized by this note.
 
 Read ORIGIN_PRIOR_ART.md and sources/origin-prior-art-manifest.json. Implicit
 permutation encoding, multiple rewrite representations and small coset codes
@@ -145,7 +158,7 @@ results/origin/permutation-*.json. It covers128 primitive transitions and is
 only a necessary subsystem, not complete-model feasibility. It is not rank-
 equivariant; the explicit normalization collision is saved with the rank audit.
 
-No long process is running at CP13; no next solver run is yet declared. No concurrent/durable/full-engine candidate
+No long process is running at CP14; no next solver run is yet declared. No concurrent/durable/full-engine candidate
 exists. This guest cannot establish exclusive physical CPU resources: formal
 Baseline/Valkey/Kevy performance comparisons are blocked. Affinity is not
 isolation. Keep the programme open, checkpoint each effective step, and never

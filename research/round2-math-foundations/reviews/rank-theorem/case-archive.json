@@ -1,0 +1,39 @@
+{
+  "archive": "case-normalization.tar.xz",
+  "bytes": 8672,
+  "sha256": "e7b6be09153ae6082ef067fbaaaf5f4460fe1be2b52348567765485286328388",
+  "members": [
+    {
+      "path": "all-core-normalizations.json",
+      "bytes": 133550,
+      "sha256": "e5dde7dcf3a4916e51938824bf8832b735714b8b2a3bead4d4b1778b98450c91"
+    },
+    {
+      "path": "artifact-manifest.json",
+      "bytes": 1512,
+      "sha256": "c5a843f211e737ac6a69996f9574d8f5d458d4a18182668c9241d0cd76fb12aa"
+    },
+    {
+      "path": "case-split-results.json",
+      "bytes": 17542,
+      "sha256": "592c334a1246017c01efd9658fa23e145f1a2ccdd4828fd58f93ca2b83091153"
+    },
+    {
+      "path": "middle-orbit-transforms.json",
+      "bytes": 9101,
+      "sha256": "a6fc9df15e185eca8c75cf1aff585fb7398251eab76fe5da0658677ecfcae318"
+    },
+    {
+      "path": "verify_core_case_split.py",
+      "bytes": 5321,
+      "sha256": "25a51d788a1c6dbc23d5f6203b5cbebfaaeec4b863cb0d5a2cb3d51b9601fe08"
+    },
+    {
+      "path": "verify_middle_orbits.py",
+      "bytes": 3368,
+      "sha256": "d751fc07114b537749fcab5e55a47d161630a74948b98f106014eba405f435f9"
+    }
+  ],
+  "roundtrip_verified": true,
+  "status": "valid intermediate normalization; no case solve was launched; universal analytic obstruction supersedes search"
+}
