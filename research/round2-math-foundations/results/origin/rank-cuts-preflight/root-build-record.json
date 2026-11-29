@@ -1,0 +1,99 @@
+{
+  "status": "preflight passed; no open model solve",
+  "source_sha256": "d10e7b422476e32d87ba5560c359836b50a2a8581bfe7a001f7f93bec9519c10",
+  "lockfile_sha256": "bdd3dc58292e24604f3425442b89483787eaee5b45bdc58b6f51b9d2fddc14be",
+  "cargo_toml_sha256": "5c2e5e7b9450bc52159fcd485528afa2fdfe2082a8d24483ade825a0ba6cd45c",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "flags": {
+    "RUSTFLAGS": null,
+    "CARGO_ENCODED_RUSTFLAGS": null,
+    "CARGO_PROFILE_RELEASE_LTO": null
+  },
+  "commands": [
+    {
+      "name": "tests",
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "+1.100.0",
+        "test",
+        "--locked",
+        "--offline",
+        "--bin",
+        "origin"
+      ],
+      "start_utc": "2026-11-29T02:39:48.716223+00:00",
+      "exit_code": 0,
+      "log_sha256": "a803f0bf3ee652cdd97bb189e8410f51eaf1da1523bf4151fd28b9b3f6d891ba"
+    },
+    {
+      "name": "clippy",
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "+1.100.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--bin",
+        "origin",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "start_utc": "2026-11-29T02:39:49.762767+00:00",
+      "exit_code": 0,
+      "log_sha256": "b425162e32d6cc192220001d4672bb9857210e9bb8496d22167006f294bf612c"
+    },
+    {
+      "name": "release",
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "+1.100.0",
+        "build",
+        "--locked",
+        "--offline",
+        "--release",
+        "--bin",
+        "origin"
+      ],
+      "start_utc": "2026-11-29T02:39:50.257135+00:00",
+      "exit_code": 0,
+      "log_sha256": "2ea245a7dd6534dce2b0985c7c62c657a32a24eb4f9d0dfabd072e7f6982fd55"
+    },
+    {
+      "name": "export",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/prototype/target/release/origin",
+        "rank-cuts-cnf",
+        "4",
+        "4",
+        "1",
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/results/origin/rank-cuts-preflight/target.cnf",
+        "canonical"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "tiny-negative-check",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/prototype/target/release/origin",
+        "check",
+        "/workspace/scratch/cc4c10fe9090/rank-cuts-prototype/validation/cuts-negative-proved.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "rup-replay",
+      "command": [
+        "python3",
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/replay_rank_cuts.py",
+        "/workspace/scratch/cc4c10fe9090/rank-cuts-prototype/validation"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "binary_sha256": "f057db6823e2df2092725b79aeff67e7f1712d261585b3a4c90f25e8559a3b7f",
+  "target_cnf_sha256": "569f3586bb9d06a57863c3b9aba9e6e058f3419dd0206be9bd19c073357eee68",
+  "target_cnf_bytes": 657130,
+  "finished_utc": "2026-11-29T02:39:53.500642+00:00"
+}

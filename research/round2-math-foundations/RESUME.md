@@ -32,18 +32,9 @@ Read with `git show COMMIT:PATH`; do not resolve mutable research branch heads.
 
 ## Immediate next actions
 
-1. Install and verify Rust 1.100.0; record physical CPU, allowed CPU set, cgroup,
-   isolation capabilities. Shared-hardware microbenchmarks cannot establish a
-   formal engine-level superiority claim.
-2. Read frozen reports and baseline source. Save a deduplication/failure ledger.
-3. Finish dated source audits: all seven Millennium problems; other important
-   mathematics/Lean proofs; dynamic data structure and complexity literature.
-   Separate theorem scope from verification status and prize recognition.
-4. Select candidate questions only after a precise finite-computation mapping;
-   derive invariants, costs, falsifiable predictions and counterexamples first.
-5. Implement/prove/model-check promising finite candidates. Commit and push each
-   effective step and update the issue body. Save pending commands before long
-   operations; retain compact complete raw output and reproduction scripts.
+Follow the latest checkpoint section below. The initial literature/toolchain/
+baseline audit is complete; do not restart it or repeat exhausted solver runs.
+Checkpoint each distinct effective step and keep all model scopes explicit.
 
 ## Recovery
 
@@ -91,13 +82,22 @@ CP10 records the rank-open attempt as **UNDECIDED after proof-output cap**:
 results/origin/rank-open/; archive.json restores both raw CNF and unchecked proof
 stream. Do not rerun this mode or treat the prefix as an accepted certificate.
 
-Next: independently prove/review model-implied coverage clauses and necessary
-homogeneous-layout multiplicity clauses; expose them in a distinct strengthened
-rank encoding with explicit certificate dispatch. Its formula is not byte-
-identical to the base CNF: equivalence requires the recorded mathematical
-lemmas. Freeze source/build/controls/protocol before any new open search.
-The unrestricted finite model remains open even if a restricted rank theorem
-is eventually obtained.
+CP11 freezes the reviewed 145-cut rank experiment. Read RANK_CUTS.md and
+RANK_CUTS_REVIEW.md. All 145 clauses are independently RUP against the original
+rank formula; the exact saved reason trails replayed independently and at root.
+No earlier cut is used as an assumption. This proves equivalence, not feasibility.
+The final source is d10e7b42... and root binary f057db68...; the exact target CNF
+is 657,130 bytes, 1,053 variables / 31,724 clauses, SHA-256
+569f3586bb9d06a57863c3b9aba9e6e058f3419dd0206be9bd19c073357eee68.
+
+Next, after CP11 is pushed and issue updated, run exactly once:
+`python3 research/round2-math-foundations/run_origin.py rank-cuts`.
+The declared run has 300s wall budget and 32MiB per-file limit. The runner refuses
+an unexpected formula hash or an existing manifest. Negative conclusions require
+both exact native proof replay and the saved cut implication certificates;
+positive conclusions require full rank embedding closure and independent replay.
+Archive/review the actual result; all incomplete outcomes mean no verdict.
+The unrestricted finite model remains open regardless of a restricted negative.
 
 Read COMPARATOR_SEMANTICS.md before any futurebenchmark. It pins Valkey9.2.1 and
 Kevy Embedded7.0.0 and separates native support, required adapters and unsupported
@@ -113,10 +113,10 @@ a real variable-length component and a charged online repair invariant exist.
 CP7 saves the verified48-state permutation/three-record-face construction in
 PERMUTATION_RELAXATION.md, prototype/src/permutation_audit.rs and
 results/origin/permutation-*.json. It covers128 primitive transitions and is
-only a necessary subsystem, not complete-model feasibility. The rank-equivariant
-finite-to-unbounded bridge is the next separately reviewed analytical work.
+only a necessary subsystem, not complete-model feasibility. It is not rank-
+equivariant; the explicit normalization collision is saved with the rank audit.
 
-No long process is running at CP10. No concurrent/durable/full-engine candidate
+No long process is running at CP11; the new declared run has not begun. No concurrent/durable/full-engine candidate
 exists. This guest cannot establish exclusive physical CPU resources: formal
 Baseline/Valkey/Kevy performance comparisons are blocked. Affinity is not
 isolation. Keep the programme open, checkpoint each effective step, and never

@@ -214,3 +214,27 @@
 - COMPARATOR_SEMANTICS.md records common workloads, full adapter costs, nativeC
   toolchain requirements forValkey, and physicalCPU/storage isolation gates. No
   engine benchmark was run, and no generic/native API equivalence was assumed.
+
+
+## CP11 — mechanically certified 145-cut equivalence and experiment freeze
+
+- Proved logical-keyset coverage (49 clauses), homogeneous full-layout multiplicity
+  (48 clauses), and its partial-layout dual (48 clauses). The latter two require
+  rank coupling and m>2d+1. No unique-layout restriction is imposed.
+- Every exact added clause independently passed base-only RUP; 35,161 propagation
+  steps and all clause reasons are saved. A separate reviewed direct replayer
+  accepted all145 persisted trails, both by an independent reviewer and by root.
+  Exact prefix/delta checks bind the original31579 and augmented31724 clauses.
+  This establishes equivalence only, not SAT/UNSAT. No proof-input guard changed.
+- Independent source review accepted final d10e7b42...; root rebuilt on1.100,
+  passed8 tests and strict Clippy, matched exact targetCNF569f3586..., and replayed
+  the148-byte tiny negative certificate. Root binary is f057db68....
+- All final and superseded97-cut preflight evidence is preserved in a deterministic
+  tar.xz, with129 member byte hashes verified after extraction. Complete RUP
+  trails, producer/replayer, old source, raw controls and logs are retained.
+- New suite rank-cuts requires the exact independently certified formula before
+  search; one `(4,4,1)` invocation,300s,32MiB/file, no retries. Save this checkpoint
+  and issue before starting. Scope stays the uniform rank-equivariant family.
+- No open four-slot cut solve has run at this checkpoint. No engine implementation
+  or formal performance claim is made. Existing unrestricted/rank cap results
+  stay immutable and undecided.

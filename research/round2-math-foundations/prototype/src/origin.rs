@@ -306,6 +306,67 @@ fn rank_encode(m: usize, moves: usize, canonical: bool) -> Instance {
     }
 }
 
+// These clauses are consequences of the rank-coupled inductive family, not a
+// restriction to one representation per logical keyset. Keep the entire base
+// formula unchanged and append only the reviewed necessary conditions.
+fn rank_cuts_encode(m: usize, moves: usize, canonical: bool) -> Instance {
+    let mut instance = rank_encode(m, moves, canonical);
+    let base_clauses = instance.formula.iter().count();
+    let mut by_keyset = BTreeMap::<BTreeSet<i16>, Vec<Lit>>::new();
+    for (i, state) in instance.states.iter().enumerate() {
+        by_keyset
+            .entry(keyset(state))
+            .or_default()
+            .push(Lit::from_dimacs((i + 1) as isize));
+    }
+    // Starting at empty, legal insertions can build every exact keyset.
+    for group in by_keyset.values() {
+        instance.formula.add_clause(group);
+    }
+    let coverage = by_keyset.len();
+    let mut full_multiplicity = 0;
+    let mut partial_multiplicity = 0;
+    if m > 2 * moves + 1 {
+        for occupancy in [m, m - 1] {
+            for home in 0..2 {
+                let homogeneous: BTreeSet<_> =
+                    (0..occupancy).map(|q| (2 * q + home) as i16).collect();
+                let group = &by_keyset[&homogeneous];
+                // OR(G excluding x) for each x means at least two active
+                // layouts. Extreme insertions prove the full-state bound;
+                // extreme deletions prove the (m-1)-state bound. Both require
+                // rank membership coupling and m > 2*d+1.
+                for omitted in 0..group.len() {
+                    let clause: Vec<_> = group
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(i, &lit)| (i != omitted).then_some(lit))
+                        .collect();
+                    instance.formula.add_clause(&clause);
+                    if occupancy == m {
+                        full_multiplicity += 1;
+                    } else {
+                        partial_multiplicity += 1;
+                    }
+                }
+            }
+        }
+    }
+    instance.stats["base_clauses"] = json!(base_clauses);
+    instance.stats["coverage_cut_clauses"] = json!(coverage);
+    instance.stats["full_homogeneous_multiplicity_cut_clauses"] = json!(full_multiplicity);
+    instance.stats["partial_homogeneous_multiplicity_cut_clauses"] = json!(partial_multiplicity);
+    instance.stats["homogeneous_multiplicity_cut_clauses"] =
+        json!(full_multiplicity + partial_multiplicity);
+    instance.stats["homogeneous_multiplicity_condition"] = json!(m > 2 * moves + 1);
+    instance.stats["clauses"] = json!(instance.formula.iter().count());
+    instance.stats["encoding"] = json!(
+        "rank substitution plus derived coverage and full/partial homogeneous multiplicity clauses"
+    );
+    instance.stats["encoding_variant"] = json!("rank_coverage_full_partial_multiplicity_v1");
+    instance
+}
+
 fn binomial(n: usize, k: usize) -> usize {
     (0..k).fold(1, |acc, i| acc * (n - i) / (i + 1))
 }
@@ -379,16 +440,39 @@ fn certificate_scope(input: &Value) -> Result<bool> {
     }
 }
 
-fn positive_class(rank: bool) -> &'static str {
-    if rank {
+fn encoding_variant(rank: bool, cuts: bool) -> &'static str {
+    if cuts {
+        "rank_coverage_full_partial_multiplicity_v1"
+    } else if rank {
+        "rank_substitution_v1"
+    } else {
+        "finite_concrete_v1"
+    }
+}
+
+fn certificate_cuts(input: &Value, rank: bool) -> Result<bool> {
+    match input["model"].get("encoding_variant") {
+        None => Ok(false), // Historical certificates use their original formula.
+        Some(Value::String(kind)) if *kind == encoding_variant(rank, false) => Ok(false),
+        Some(Value::String(kind)) if rank && *kind == encoding_variant(true, true) => Ok(true),
+        Some(other) => bail!("unknown or mismatched encoding variant: {other}"),
+    }
+}
+
+fn positive_class(rank: bool, cuts: bool) -> &'static str {
+    if cuts {
+        "rank_cuts_feasible_witness_verified"
+    } else if rank {
         "rank_equivariant_feasible_witness_verified"
     } else {
         "finite_feasible_witness_verified"
     }
 }
 
-fn negative_class(rank: bool) -> &'static str {
-    if rank {
+fn negative_class(rank: bool, cuts: bool) -> &'static str {
+    if cuts {
+        "rank_cuts_unsat_with_checked_proof"
+    } else if rank {
         "rank_equivariant_unsat_with_checked_proof"
     } else {
         "finite_unsat_with_checked_proof"
@@ -482,8 +566,9 @@ fn main() -> Result<()> {
             "outside bounded model"
         );
         let rank = certificate_scope(&input)?;
+        let cuts = certificate_cuts(&input, rank)?;
         ensure!(!rank || u == m, "rank model requires u=m");
-        if input["classification"] == positive_class(rank) {
+        if input["classification"] == positive_class(rank, cuts) {
             let selected: Vec<State> = serde_json::from_value(input["selected_states"].clone())?;
             let verification = if rank {
                 verify_rank(m, d, &selected)?
@@ -491,9 +576,11 @@ fn main() -> Result<()> {
                 verify(m, u, d, &selected)?
             };
             println!("{verification}");
-        } else if input["classification"] == negative_class(rank) {
+        } else if input["classification"] == negative_class(rank, cuts) {
             let canonical = input["counts"]["canonical_singletons"].as_bool().unwrap();
-            let instance = if rank {
+            let instance = if cuts {
+                rank_cuts_encode(m, d, canonical)
+            } else if rank {
                 rank_encode(m, d, canonical)
             } else {
                 encode(m, u, d, canonical)
@@ -507,18 +594,30 @@ fn main() -> Result<()> {
     }
     ensure!(
         args.len() == 6 || args.len() == 7,
-        "usage: origin solve|witness|cnf|rank-solve|rank-witness|rank-cnf m u moves output [canonical] | origin check result.json"
+        "usage: origin solve|witness|cnf|rank-solve|rank-witness|rank-cnf|rank-cuts-solve|rank-cuts-witness|rank-cuts-cnf m u moves output [canonical] | origin check result.json"
     );
     ensure!(
         matches!(
             args[1].as_str(),
-            "solve" | "witness" | "cnf" | "rank-solve" | "rank-witness" | "rank-cnf"
+            "solve"
+                | "witness"
+                | "cnf"
+                | "rank-solve"
+                | "rank-witness"
+                | "rank-cnf"
+                | "rank-cuts-solve"
+                | "rank-cuts-witness"
+                | "rank-cuts-cnf"
         ),
         "expected solve, witness, cnf or rank-prefixed version"
     );
     ensure!(args.len() == 6 || args[6] == "canonical", "unknown option");
     let rank = args[1].starts_with("rank-");
-    let action = args[1].strip_prefix("rank-").unwrap_or(&args[1]);
+    let cuts = args[1].starts_with("rank-cuts-");
+    let action = args[1]
+        .strip_prefix("rank-cuts-")
+        .or_else(|| args[1].strip_prefix("rank-"))
+        .unwrap_or(&args[1]);
     let proof_enabled = action == "solve";
     let m: usize = args[2].parse()?;
     let u: usize = args[3].parse()?;
@@ -531,7 +630,9 @@ fn main() -> Result<()> {
     let canonical = args.get(6).is_some_and(|s| s == "canonical");
     let output = Path::new(&args[5]);
     let proof_path = output.with_extension("proof");
-    let instance = if rank {
+    let instance = if cuts {
+        rank_cuts_encode(m, d, canonical)
+    } else if rank {
         rank_encode(m, d, canonical)
     } else {
         encode(m, u, d, canonical)
@@ -543,7 +644,8 @@ fn main() -> Result<()> {
     }
     let model = json!({"slots":m,"residues":u,"moves":d,"explicit_origin_bits":0,
         "key_encoding":"2*residue+home; empty=-1","opaque_payload_identity_preserved":true,
-        "representation":if rank { "uniform_rank_equivariant" } else { "finite_alphabet" }});
+        "representation":if rank { "uniform_rank_equivariant" } else { "finite_alphabet" },
+        "encoding_variant":encoding_variant(rank, cuts)});
     write_json(
         output,
         &json!({"model":model,"counts":instance.stats,
@@ -587,14 +689,14 @@ fn main() -> Result<()> {
             verify(m, u, d, &selected)?
         };
         report["selected_states"] = json!(selected);
-        report["classification"] = json!(positive_class(rank));
+        report["classification"] = json!(positive_class(rank, cuts));
         // The compact satisfying assignment is the complete necessary certificate.
         if proof_enabled {
             fs::remove_file(&proof_path)?;
         }
     } else if proof_enabled {
         report["verification"] = check_proof(&instance.formula, &proof_path)?;
-        report["classification"] = json!(negative_class(rank));
+        report["classification"] = json!(negative_class(rank, cuts));
         report["proof_file"] = json!(proof_path.file_name().unwrap().to_str().unwrap());
     } else {
         report["classification"] = json!("solver_reported_unsat_without_certificate_no_verdict");
@@ -641,8 +743,31 @@ mod tests {
         );
         assert!(certificate_scope(&json!({"model":{"representation":true}})).is_err());
         assert!(certificate_scope(&json!({"model":{"representation":"unknown"}})).is_err());
-        assert_ne!(positive_class(false), positive_class(true));
-        assert_ne!(negative_class(false), negative_class(true));
+        assert_ne!(positive_class(false, false), positive_class(true, false));
+        assert_ne!(positive_class(true, false), positive_class(true, true));
+        assert_ne!(negative_class(false, false), negative_class(true, false));
+        assert_ne!(negative_class(true, false), negative_class(true, true));
+    }
+
+    #[test]
+    fn cut_variant_dispatch_requires_rank_scope() {
+        assert!(!certificate_cuts(&json!({"model":{}}), true).unwrap());
+        assert!(
+            certificate_cuts(
+                &json!({"model":{"encoding_variant":"rank_coverage_full_partial_multiplicity_v1"}}),
+                true
+            )
+            .unwrap()
+        );
+        assert!(
+            certificate_cuts(
+                &json!({"model":{"encoding_variant":"rank_coverage_full_partial_multiplicity_v1"}}),
+                false
+            )
+            .is_err()
+        );
+        assert!(certificate_cuts(&json!({"model":{"encoding_variant":true}}), true).is_err());
+        assert!(certificate_cuts(&json!({"model":{"encoding_variant":"unknown"}}), true).is_err());
     }
 
     #[test]
