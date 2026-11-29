@@ -234,3 +234,37 @@ and higher-dimensional frames sharpen the locality-redundancy gap. These
 are under separate proof development and have not been included silently in
 the C15 executed source. They will be frozen and checked at their next
 checkpoint. #19/#24 remain active; #22/#23 retain their state.
+
+## C17 — second source freeze, with independent mathematical review
+
+The new periodic quotient represents a dense periodic difference background
+by a minimum-rank d-coordinate core, with one-coordinate residual reads and
+updates. Current sparse defects handle every ordinary point mutation exactly;
+the full raw factors and ordinary-product carries remain available and charged.
+The partition migration theorem gives an explicit optimum for arbitrary new
+linear observations from old weighted partition sums. For fixed factor weights
+and periods d,e dividing q, its information deficit is e-gcd(d,e), whereas
+the exact supplementary raw-read cost is v*q*(1-gcd(d,e)/e). An explicit
+O(d+e+tau) decoder attains the latter bound without a generic sparse search.
+
+The compatible frame now has an all-characteristic rank proof in every fixed
+dimension. Its exact one-write field-cell requirement is
+(binom(d,2)+1)*N, exceeding logical dimension d*N-d by
+binom(d-1,2)*N+d. A two-charge graph-flow example and an explicit canonical-path
+repair example separate small defect information from large materialized
+support. These are precisely scoped representation barriers, not universal
+lower bounds on all implicit designs.
+
+Independent reviews checked the periodic algebra/implementation and migration
+theorems, and the higher-frame proof/checker. Review found a GF(2) finite-check
+coverage gap in deterministic test potentials before any execution; corrected
+potentials include explicit nonzero assertions. The executable source adds
+only four periodic Rust tests and two new exact checkers. The first nine tests
+and three C15 checkers are not scheduled again. See
+`issue24/EXTENSIONS-VALIDATION.md` and `scripts/run_extensions.py` for the
+published source identity gate, command budget and exclusive evidence output.
+
+All second-stage results remain unexecuted at this source freeze. Pure theory
+on future-visible coefficient changes and equality in one-write storage is
+being developed separately; it must not be silently attributed to the Rust
+module. No production engine modification or main merge is involved.

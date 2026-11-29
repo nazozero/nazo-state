@@ -3,6 +3,24 @@
 Date: 2026-11-29, Asia/Shanghai. Status: **ACTIVE**. This is a continuation,
 not completion, of the foundational program in #19.
 
+## Next source freeze: periodic quotient, migration and higher frames
+
+C16 is published at `98b754b71b2f4b9fa478ea56052f30a8b81b4c95`. The next
+source checkpoint adds `PERIODIC-QUOTIENT.md`, `PERIODIC-TRANSITIONS.md`,
+`HIGHER-DIMENSIONAL-FRAMES.md`, their independent reviews, the new periodic
+Rust module and two new bounded checkers. The source checkpoint's actual SHA
+will be recorded in Issues #24/#19 after publication.
+
+After that publication, follow `EXTENSIONS-VALIDATION.md` and execute only
+`scripts/run_extensions.py`. It selects the four new periodic tests and
+filters out the nine completed C15 tests. It also runs only the two new
+mathematical checkers; prior checks and historical measurements are not
+repeated. No second-stage check is claimed at this source freeze.
+
+Further proof-only work on active background coefficients and equality in
+the one-write bound is distinct from this executable witness. Read its
+eventual separate review and status before accepting a claim as established.
+
 ## Latest completed evidence: C15 source, C16 results
 
 Source checkpoint C15 is `544862f8652e6e9621567d6999e9c80831fbe036`.
@@ -13,11 +31,9 @@ and compact counters; `REVIEW-ROOT.md` gives the independent review and
 interpretation. Do not repeat that successful run on recovery. The result
 checkpoint's actual SHA is recorded in Issues #24/#19 after publication.
 
-Current work continues on `PERIODIC-QUOTIENT.md`, `PERIODIC-TRANSITIONS.md`
-and `HIGHER-DIMENSIONAL-FRAMES.md`. Those proof drafts and new source are a
-separate checkpoint. No periodic witness or higher-dimensional finite check
-has executed at C16. Read their eventual validation instructions only after
-their source freeze is published. Do not treat C16 as program completion.
+At C16, the periodic witness and higher-dimensional finite checks had not
+executed. Their separate source freeze and execution are described above.
+Neither checkpoint is program completion.
 
 ## Historical source freeze: C15, before its execution
 
