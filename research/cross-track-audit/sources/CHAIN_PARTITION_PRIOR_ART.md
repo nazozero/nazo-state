@@ -1,6 +1,6 @@
 # Dependency frontiers: prior art and the online gap
 
-Audit date: 2026-11-29 (Asia/Shanghai). This note supports the independent
+Audit date: 2026-11-29 (UTC). This note supports the independent
 cross-track audit #21. It does not modify or complete any original track.
 
 ## What is already known
@@ -61,8 +61,17 @@ Primary author record and original abstract inspected:
 <https://www.inf.fu-berlin.de/inst/pubs/tr-b-94-21.abstract.html>.
 Author publication list:
 <https://page.math.tu-berlin.de/~felsner/publist.html>.
-The full journal endpoint returned HTTP 403 in this audit; the independent
-four-element argument below needs neither that access nor the general bound.
+The journal endpoint returned HTTP 403, but the author's full original PDF
+was subsequently located and read:
+<https://page.math.tu-berlin.de/~felsner/Paper/on-line.pdf>.
+The inspected scope is the model definition, Theorem 3 and its recursive
+private-color lower-bound construction, and Section 3.2's upper-bound
+invariant. The latter keeps highest maximum antichains, virtual colors,
+and matchings between antichains while leaving actual old chain assignments
+unchanged. This is a constructive tool, not only a negative bound. It
+suggests separating stable event identities from a mutable active-frontier
+certificate. Whether that separation is compact, cheap to maintain, and
+durable is an additional research problem, not a consequence of the paper.
 
 For broader context, Bosek–Krawczyk's original 2021 article,
 *On-line partitioning of width w posets into w^{O(log log w)} chains*,

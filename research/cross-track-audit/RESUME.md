@@ -7,14 +7,16 @@ The exact latest pushed SHA is maintained in the Issue body (a file cannot embed
 
 ## Current state
 
-C3: analytic two-probe theorem, three-probe tree construction, finite Python and safe Rust verification artifacts, frontier derivation and an online width-two obstruction are saved. Root independent integration review is pending. C0 inventory and research contract published at 80a3e8ae17506d4f47fdb3187f8bca901eda2400. Eight remote heads frozen. Associated research Issues: #6 #7 #8 #11 #12 #13 #14; review PRs #9 #10 #15 #20; baseline PR #1. Original #19 is still active, audited only at its immutable published snapshot.
+C5 results and new derivations are saved. Read complexity/NUMERIC_AUDIT.md, complexity/GRAPHIC_DECODER.md, encoding/ proofs and receipts, lifecycle/ proofs and receipts, sources/ interfaces. Original eight-track audit and root integration review are still in progress.
 
-Three independent sub-audits have started: encoding/algebra (#3 #16 #18), lifecycle/concurrency (#2 #4 #5 #17), primary mathematical sources (all round-two). Root handles #19, synthesis and integration. No performance experiment is running here and no production source is edited.
+#19 is frozen at 1b5bcdf. Its 228 rows and 933,888 samples passed our independent numerical audit; this does not finish or alter its active research. All other frozen evidence remains unchanged. No original timing matrix has been rerun. New Rust construction is exact 1.100.0 / Edition2024 and finite-only.
+
+Three sub-audits are finishing source/proof coverage and cross-review. Root is deriving and verifying the fixed sparse decoder minimum-cut construction and preparing final synthesis, staged follow-up Issues and review artifact. No production source changes or merge.
 
 ## Next exact actions
 
-1. Finish immutable GitHub PR/comment capture and source inventory; check all source-referenced paths, proofs, failed searches and numerical evidence.
-2. Independently inspect #19 MODEL/SPARSE-SEARCH/prototype/runner and reconstruct relevant numerical evidence without repeating its 228 runs. Its original research remains unfinished.
+1. Finish full claim ledgers and coverage records from the three sub-audits; independently cross-review new theorems and counterexamples.
+2. Implement and verify the recovery-to-minimum-cut construction in Rust1.100.0 / Edition2024; compare with independent exhaustive decoder enumeration. Do not try to settle #19 via its uncertified UNSAT.
 3. Review sub-audit results, then construct and falsify explicit cross-track propositions; do not infer originality from shared terminology.
 4. Commit/push every valid step, update Issue #21, then create staged follow-up tasks with exact recovery commands.
 

@@ -1,0 +1,162 @@
+{
+  "safety_game": {
+    "static_surjection": true,
+    "every_logical_edge_has_a_physical_witness": true,
+    "elimination_layers": [
+      [
+        "A",
+        "B",
+        "C"
+      ],
+      [
+        "A",
+        "C"
+      ],
+      [
+        "A"
+      ],
+      []
+    ],
+    "winning_kernel": [],
+    "winning_kernel_after_one_edge_repair": [
+      "A",
+      "B",
+      "C"
+    ]
+  },
+  "structural_zero_cycles": [
+    {
+      "n": 3,
+      "legal_layouts": [
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          1,
+          2,
+          0
+        ]
+      ],
+      "legal_two_record_swaps": 0,
+      "minimum_completed_transition_record_changes": 3
+    },
+    {
+      "n": 4,
+      "legal_layouts": [
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          1,
+          2,
+          3,
+          0
+        ]
+      ],
+      "legal_two_record_swaps": 0,
+      "minimum_completed_transition_record_changes": 4
+    },
+    {
+      "n": 5,
+      "legal_layouts": [
+        [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        [
+          1,
+          2,
+          3,
+          4,
+          0
+        ]
+      ],
+      "legal_two_record_swaps": 0,
+      "minimum_completed_transition_record_changes": 5
+    },
+    {
+      "n": 6,
+      "legal_layouts": [
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        [
+          1,
+          2,
+          3,
+          4,
+          5,
+          0
+        ]
+      ],
+      "legal_two_record_swaps": 0,
+      "minimum_completed_transition_record_changes": 6
+    },
+    {
+      "n": 7,
+      "legal_layouts": [
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          0
+        ]
+      ],
+      "legal_two_record_swaps": 0,
+      "minimum_completed_transition_record_changes": 7
+    },
+    {
+      "n": 8,
+      "legal_layouts": [
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          0
+        ]
+      ],
+      "legal_two_record_swaps": 0,
+      "minimum_completed_transition_record_changes": 8
+    }
+  ],
+  "scope": "Exact finite checks; general cycle argument is in the accompanying note."
+}

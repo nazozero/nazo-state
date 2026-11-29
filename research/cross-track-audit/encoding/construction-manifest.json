@@ -2,13 +2,6 @@
   "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
   "edition": "2024",
   "compiler_binary_sha256": "5073422953727c9427a76b7fce03aa9404da46315e5a1e4965389512a41e8db0",
-  "commands": [
-    "python3 verify_encoding.py > verification.json",
-    "rustc +1.100.0 --edition=2024 -D warnings -C opt-level=2 tree_locator.rs -o /tmp/nazo-tree-check",
-    "/tmp/nazo-tree-check > tree-locator-results.json",
-    "rustc +1.100.0 --edition=2024 -D warnings -C opt-level=1 --test tree_locator.rs -o /tmp/nazo-tree-tests",
-    "/tmp/nazo-tree-tests"
-  ],
   "files": {
     "PERMUTATION_TWO_PROBE.md": "6c9878b5b4c41f560ce606689a542abd51777192f9263b6bae112bcb5e4e1202",
     "EXCHANGE_TREES.md": "5e715ab4584029e80f982a6338fbd2bf79654dce224de21ba50fd589ea08a7b4",
@@ -35,5 +28,49 @@
     "Python and Rust use different tree shapes; algebra verifier is independent of Rust repair path",
     "finite checks are not proof-kernel formalization",
     "no claim of literature priority"
-  ]
+  ],
+  "portable_rustup_commands": [
+    "python3 verify_encoding.py > verification.json",
+    "rustc +1.100.0 --edition=2024 -D warnings -C opt-level=2 tree_locator.rs -o /tmp/nazo-tree-check",
+    "/tmp/nazo-tree-check > tree-locator-results.json",
+    "rustc +1.100.0 --edition=2024 -D warnings -C opt-level=1 --test tree_locator.rs -o /tmp/nazo-tree-tests",
+    "/tmp/nazo-tree-tests"
+  ],
+  "executed_commands": [
+    [
+      "python",
+      "research/cross-track-audit/encoding/verify_encoding.py"
+    ],
+    [
+      "/workspace/scratch/d692b3b2d8c8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "--edition=2024",
+      "-D",
+      "warnings",
+      "-C",
+      "opt-level=2",
+      "research/cross-track-audit/encoding/tree_locator.rs",
+      "-o",
+      "research/cross-track-audit/encoding/.tree-locator-check"
+    ],
+    [
+      "research/cross-track-audit/encoding/.tree-locator-check"
+    ],
+    [
+      "/workspace/scratch/d692b3b2d8c8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "--edition=2024",
+      "-D",
+      "warnings",
+      "-C",
+      "opt-level=1",
+      "--test",
+      "research/cross-track-audit/encoding/tree_locator.rs",
+      "-o",
+      "research/cross-track-audit/encoding/.tree-locator-tests"
+    ],
+    [
+      "research/cross-track-audit/encoding/.tree-locator-tests"
+    ]
+  ],
+  "execution_workdir": "/workspace/scratch/b380895b962a/nazo-state",
+  "actual_compiler_path": "/workspace/scratch/d692b3b2d8c8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc"
 }
