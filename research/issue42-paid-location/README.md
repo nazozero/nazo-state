@@ -54,8 +54,12 @@ reservation, topology or NUMA evidence are not inferred from timings. Throughput
 and closed-loop per-operation latency are separate passes, not service-arrival
 claims. CPU/RSS/PSS scope and sampling resolution are explicit.
 
-## Current checkpoint
+## Objective correction and current checkpoint
 
-C0 restores the source lineage and partitions implementation from review.
-No new performance result is available at this checkpoint.
+The user's latest direction makes minimum necessary cost and best actual
+performance the sole highest objective; originality is optional. See DECISIONS.md.
+C1's complete 210-throughput / 75-tail matrix is measured at `4a1eaea` and
+independently checked. It does not establish an overall advantage over Baseline.
+The next direct controls include the physical-native table and a conventional
+logical hash-grouped Swiss table. Mature algorithms are retained when stronger.
 See `RESUME.md` for the next action and `EXPERIMENTS.md` for the declared plan.
