@@ -1,0 +1,16 @@
+{
+  "problem": "UTF-8 publication helper used universal-newline decoding, changing CSV CRLF to LF; numerical fields were unchanged. Corrective publication preserves original byte hashes.",
+  "affected_commit": "97fd0e5f3fb5f94ce1cbe42f40dc637b3c97e729",
+  "files": {
+    "research/native-lifetime/results/runs.csv": {
+      "incorrect_remote_sha256": "665d29a54d3afc3b27ffb3d937efcfa18b34db4188a38772d3a30aa5d308fc37",
+      "original_restored_sha256": "157b1d03e986643bfc9ea32307da852cb9f9a64124d05f14321944b93bd71129",
+      "changed_only_CRLF": true
+    },
+    "research/native-lifetime/results/summary.csv": {
+      "incorrect_remote_sha256": "e3cd8516817349b3b4dbeeb0ee05243c2eaa501717fa130d699caa2cf342cc23",
+      "original_restored_sha256": "eda1ce02c20e0e88c22b4bed39671e7615b58d8e7e106c30b215a28d1a5c1c6e",
+      "changed_only_CRLF": true
+    }
+  }
+}
