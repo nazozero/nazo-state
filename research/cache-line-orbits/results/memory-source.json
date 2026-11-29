@@ -1,0 +1,55 @@
+{
+  "checkpoint": "C6 memory lifecycle inputs, before formal measurement",
+  "rust": "1.100.0",
+  "edition": 2024,
+  "source_sha256": {
+    "prototype/src/bin/memory_lifecycle.rs": "68e096828891e70889d36d1fd3cfe92f53fd7c4573bbc1cbca5609c6a8a3ce13",
+    "prototype/src/lib.rs": "79360b6993abc5494aa75ffc8a21f1516fca106483bcc61b16914e5edd6baa35",
+    "prototype/src/orbit_cell.rs": "e51f17db70e83ff53381a92e8543ce3b30595a60c3f0fd7d1f251ba3f14fe1df",
+    "prototype/src/orbit_tables.rs": "89a93bc0447dff36f11493f5ccc2f93cf835f1e4408d6a1490f32d113a0a5564",
+    "prototype/Cargo.toml": "e46a98e0ec89a22431a3c6feed78dc531d2912c75116dabfdf85dba37b70c798",
+    "prototype/Cargo.lock": "a0035d0c7d21c73a9aa6daf6a973f8fc899166478d364f114f623a7f491d4f6f",
+    "prototype/rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d"
+  },
+  "binary_sha256": "830cb1f8107d692d8a579f8f62d1cfe430f855ff2f1e92bf746f19d53833f6b1",
+  "checks": [
+    {
+      "structure": "orbit",
+      "stages": 6,
+      "final_created": 386,
+      "final_dropped": 386,
+      "shrink_address_checks": 128,
+      "all_memory_reads_succeeded": true
+    },
+    {
+      "structure": "explicit",
+      "stages": 6,
+      "final_created": 386,
+      "final_dropped": 386,
+      "shrink_address_checks": 128,
+      "all_memory_reads_succeeded": true
+    },
+    {
+      "structure": "residue",
+      "stages": 6,
+      "final_created": 386,
+      "final_dropped": 386,
+      "shrink_address_checks": 128,
+      "all_memory_reads_succeeded": true
+    },
+    {
+      "structure": "hashbrown_boxed",
+      "stages": 6,
+      "final_created": 386,
+      "final_dropped": 386,
+      "shrink_address_checks": 128,
+      "all_memory_reads_succeeded": true
+    }
+  ],
+  "validation": [
+    "cargo +1.100.0 build --offline --release --bin memory_lifecycle: passed",
+    "cargo +1.100.0 clippy --offline --all-targets -- -D warnings: passed",
+    "four isolated n=257 processes: passed"
+  ],
+  "formal_measurement_pending": true
+}

@@ -17,8 +17,9 @@ order, branch control and serialization through an allocator or lock.
 
 The primitive region in this experiment is an **aligned 64-byte line**, as
 reported for this host. A contiguous 64-byte object without alignment may
-straddle two lines. A one-word owning descriptor allows a four-entry cell to
-fit this region; an arbitrary Rust `T` does not. Larger designs may use a
+straddle two lines. A one-word owning handle plus one 64-bit residue per
+entry allows four 16-byte descriptors to fit this region; an arbitrary Rust
+`T` does not. Larger designs may use a
 sector, page, NUMA region or target-specific vector group, but must charge the
 actual lines and instructions that implement it. The abstraction cannot make
 cross-region traffic disappear.
@@ -51,8 +52,9 @@ object's lifetime; deletion or replacement may end that lifetime.
 | Address stability | Which pointees survive growth, compaction, deletion of other keys and replacement | Exact addresses, value identities and destruction counts checked |
 | Multicore | Conflicting line ownership, false sharing, lock/fence cost, publication and reclamation | Equal outer-lock controls and immutable snapshots; no native concurrent publication theorem |
 
-For an execution graph with calibrated node latencies and resource demands,
-the critical path and resource throughput provide lower bounds of the form
+For a declared scheduling model whose event durations are valid lower bounds
+and whose resource service rates are valid upper bounds, the critical path
+and resource throughput provide lower bounds of the form
 
 \[
 T\ge\max\{\operatorname{CP}(G,H),
@@ -61,8 +63,11 @@ T\ge\max\{\operatorname{CP}(G,H),
 \]
 
 `B_j` is traffic at level `j`, not simply the bytes named in source code.
-This formula is a scheduling lower bound under the declared calibration,
-not an equality or a measured value here. Summing every nominal load latency
+This formula is a lower bound inside that declared scheduling model, not an
+equality or a measured value here. Typical or median calibration latencies
+and observed bandwidth alone do not certify those bounds for the real CPU;
+event latency can change as hardware state evolves during the execution.
+Summing every nominal load latency
 would double-count work that an out-of-order core overlaps. Conversely,
 counting distinct lines alone would ignore repeated invalidations and long
 dependent chains. The same set of lines can have very different costs.
@@ -86,6 +91,16 @@ fixed-class, equal-weight and region-layout assumptions. The finite oracle
 checks the componentwise domination directly; it does not just choose five
 convenient scalar weights.
 
+Here `R(P)` and `W(P)` belong to the **endpoint relocation plan**: they name
+the source and destination fields of retained transfers. `B_handle(P)` counts
+the corresponding fixed-width endpoint transfers. They are not automatically
+the complete execution graph's read/write events or bus bytes. Finder probes,
+in-block compaction, temporary staging, publication/validation, allocator
+accesses, and repeated ownership transfers must be included separately when
+present. The physical-line subset result requires the fixed class-slot lift
+or an actually one-line region specified in `METRIC_MOVES.md`. A cheaper
+endpoint may still need a slower execution policy to find and realize it.
+
 This surrogate separates **how far a handle is moved** from **which lines are
 activated**. It justifies a bounded witness in its model, not a bounded-time
 finder. It also does not identify physical address difference with latency.
@@ -104,8 +119,9 @@ pointee reads. It does not prove the whole map is in the fixed-class model.
 
 1. **Spend permutation information on a necessary decision.** If a complete
    key is stored elsewhere and a hash bit is never used for routing, recovering
-   that bit is unnecessary. The ResidueMap counterexample invalidates the
-   first generic candidate's proposed advantage. Exact-word identities or an
+   that bit is unnecessary. The ResidueMap control shows that reclaiming this
+   unused bit alone does not establish an advantage for the generic candidate.
+   Exact-word identities or an
    essential continuation certificate are meaningful alternative targets.
 2. **Optimize read and write regions jointly.** Two or three descriptor moves
    within the already-owned line may be cheaper than one cross-line update.

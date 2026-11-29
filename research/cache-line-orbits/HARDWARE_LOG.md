@@ -59,14 +59,70 @@ ns/load with independent addresses (three-round medians). This exposes the
 importance of dependency depth and memory-level parallelism in this VM. It is
 not a transferable DRAM latency constant, nor a PMU cache-miss count.
 
-## Next frozen experiment
+## C5: compact and query-local decoding, including a full large set
 
-1. Finish the full-set large-scale maps beyond visible LLC-sized working sets.
-2. Compile only live residue comparisons: sum over occupancies is 860 decoder
-   entries rather than 11,664. Measure the branch/space tradeoff.
-3. For exact-word queries, decode only the matched slot's home using a small
-   bit plane when live residues are distinct; preserve exact fallback for
-   repeated residues and all occupancies. Table addresses can then be independent
-   of the comparison result. This proposed overlap must be checked in codegen
-   and timing, not asserted from source alone.
-4. Keep the ordinary explicit-word and boxed hashbrown controls throughout.
+Source `374bf7acaf5e5fa81a69294442eda2a94e32c712` was frozen before all
+measurements. `results/c5-runs.json` binds the five sequential subprocesses,
+source gate, binaries, raw CSVs, affinity and whole-process CPU/context-switch
+evidence. The large word run accesses all 8,388,608 resident keys per uniform
+or dependent pass; it is not a small cached sample from a large allocation.
+
+Median wall ns/op, three rotated rounds, 8,388,608 exact u64 keys:
+
+| Scenario | First compiled orbit | Compact | Query-local | Full-key explicit | Boxed hashbrown |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Successful query | 374.750 | 344.239 | 285.981 | 282.450 | 287.707 |
+| Negative query | 217.428 | 181.118 | 193.996 | 194.454 | 84.711 |
+| Dependent successful query | 254.031 | 246.786 | 256.803 | 288.712 | 321.504 |
+| Replace existing native value | 389.912 | 354.003 | 318.583 | 293.212 | 340.016 |
+| Delete/reinsert | 327.860 | 324.051 | 329.235 | 221.322 | 226.949 |
+| Grow after eight initial keys | 430.147 | 454.309 | 460.509 | 316.633 | 264.013 |
+
+The query-local path reduces the successful-query median by about 24% against
+the first compiled orbit in this run, but does not outperform the explicit
+control reliably. The first, second and third orbit variants all retain
+material mutation and negative-query costs. Compact tables reduce active
+shared table bytes; their occupancy-dependent branch work can cost more.
+At 16,384 local cells the compact full decoder median is 30.837 ns, versus
+14.587 ns for the first compiled decoder. This rejects a blanket claim that
+smaller tables are faster. At 64 local cells their ranges overlap heavily.
+
+There is substantial between-round variation, including ordinary explicit
+and Swiss controls. The large-run subprocess used 321.326 s user CPU and
+18.484 s system CPU over 340.760 s wall time. Those aggregate numbers do not
+explain each row's drift, establish isolation, or identify a hardware cause.
+Do not discard inconvenient rounds or treat the median as a confidence bound.
+
+### Equal outer-lock experiment
+
+`results/contention.csv` contains 108 observations: three structures, two
+distributions, two concurrency contracts, three thread counts and three
+rounds. Workers used guest CPUs 1–8. The mixed contract uses the same outer
+RwLock and exactly floor(operations/10) increments per worker; the immutable
+contract shares an Arc without per-operation locking or mutation.
+
+For uniform keys at eight threads, mixed-mode wall ns/op medians are
+296.261 (first orbit), 273.944 (explicit) and 253.857 (boxed hashbrown).
+The corresponding immutable read medians are 12.866, 7.191 and 6.337.
+These are different semantics, so their ratio is not a lock-cost estimate.
+The gap reinforces that a bounded single-line local transition does not
+solve concurrent ownership and publication. Every final per-key increment
+and immutable checksum was verified; no new native concurrency protocol is
+claimed. Coarse CPU ticks and optional lock samples have their own caveats
+in `measurement/CONTENTION.md`.
+
+## Next representation, chosen from these failures
+
+1. Preserve the exact full-width word in each descriptor and encode the one
+   necessary region continuation certificate by legal local arrangement.
+   Query identity then needs no omitted-bit decoder. Pair-order encoding is
+   established prior art; the proposed contribution is this exact dynamically
+   closed cell family and its fully charged hardware comparison.
+2. Prove all occupancy transitions and flag changes, including an empty cell
+   whose continuation flag is true. Permit more same-line field writes if
+   they remove a more expensive lookup path. Keep native Box addresses fixed.
+3. Measure allocation lifecycle in separate processes with variable-size full
+   keys and exact destruction/address checks. Endpoint RSS/PSS does not show
+   peak rehash memory or an exact fragmentation quantity.
+4. Keep the explicit and boxed hashbrown controls, source freezing and complete
+   negative results through this next iteration.
