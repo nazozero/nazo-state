@@ -106,29 +106,58 @@ actual starts and a scheduler floor. **Always retain an otherwise identical
 `noop` run.** The floor is never subtracted from latency. Optional spinning is
 explicit, counted in CPU, and is not used to claim a lower-cost tail win.
 
-The process snapshot starts at the wall-clock measurement boundary and ends
-after all workers/background tasks finish, before histogram aggregation or
-final payload verification. Process CPU includes load generation, histogram
-recording, pacing, all embedded engine threads, and maintenance. Per-worker
-CPU/context-switch/fault deltas and complete-process deltas are also reported.
-Worker CPU starts with its first measured call; the process aggregate is the
-primary CPU cost because it also includes background work and cross-boundary
-work. The snapshots have finite resolution and may wake late.
+Two CPU views are retained; the second does not rewrite or "correct" the first.
 
-`warmup_backlog_ns` is the latest warmup completion past the measurement epoch.
-`cpu_snapshot_late_ns` reports delayed CPU sampling. The mechanical
-`cpu_accounting_qualified` gate requires zero foreground warmup backlog and a
-snapshot no more than 1 ms late. A false gate keeps the entire observation but
-forbids treating its CPU/op as a clean comparison. A true gate is necessary,
-not sufficient: rate stability, all drain, scheduling, hardware control, and
-repeated-range checks still matter. Per-worker first measured starts are saved.
+**Wall-clock process view.** The process snapshot is attempted at the measurement
+boundary and ends after all workers/background tasks finish, before histogram
+aggregation or final payload verification. It includes load generation,
+histogram recording, pacing, engine threads, maintenance and controller work
+that happens within its actual sampled interval. `/proc` server snapshots are
+separate calls. `cpu_sample_brackets` records `Instant` immediately before and
+after **each of the four calls**, relative to the measurement epoch. A late
+wake-up or preemption inside a sampling call is therefore visible; the single
+pre-call timestamp is not assumed to locate the CPU sample exactly.
 
-With RESP, the process metric is the client; `--server-pid` adds separately
-sampled server CPU and memory. Total CPU is null if the external server was not
-measured. `/proc` server CPU has scheduler-tick resolution. Memory includes
-generator keys/payloads and histograms, so this is not an engine-only allocation
-census. Whole-store final destruction is outside timing; replacement old-value
-destruction occurs within the full operation.
+`warmup_backlog_ns` is the latest foreground warmup completion past the
+measurement epoch. The original `cpu_snapshot_late_ns`, process/server raw CPU,
+and `cpu_accounting_qualified` flag remain. That legacy flag uses zero foreground
+warmup backlog and a pre-call timestamp at most 1 ms late. It is not a certificate
+for the now-visible sampling interval: inspect the complete brackets as well.
+A false flag remains false; raw CPU/op cannot be rehabilitated by a simple
+wall-time-overhang formula. No observation is dropped.
+
+**Calling-thread cohort view.** Each load lane samples `RUSAGE_THREAD` immediately
+before its first call whose intended arrival belongs to measurement and again
+after completing all its work. Each explicit background thread does the same
+for its first event whose intended start is at or after the measurement epoch.
+`background_usage` contains its CPU/context-switch/fault delta and measured event
+count. A lane/thread with no measured calls/events contributes zero. For embedded
+engines, `cohort_native_cpu_ns` is exactly the sum of `cohort_worker_cpu_ns` and
+`cohort_background_cpu_ns`; its per-completed-operation form is also emitted.
+All measured jobs/events, including their late drain, are covered. This view
+excludes warmup calling intervals, controller setup and aggregation. It includes
+worker-side generation/instrumentation between measured calls and explicit
+background-event bookkeeping. Pacing before each lane's first measured call is
+outside that lane's interval; subsequent pacing CPU is inside.
+
+This is **calling-thread execution-interval accounting**, not exact CPU attribution
+to individual logical requests. With caller-led group commit, a warmup caller may
+perform a shared sync for another lane's measured operation, or the reverse.
+Those boundary effects remain explicit; the cohort metric is not a proof that
+all shared work can be assigned to one request. Blocking I/O time is latency,
+not CPU, while the caller's actual kernel CPU for that I/O is included.
+Known Nazo work runs in caller threads and the explicit checkpoint thread.
+Any additional internal engine thread would require additional accounting;
+process totals and brackets remain available for that check.
+
+For RESP, cohort CPU is **client-only** and is named `cohort_client_cpu_ns` (with
+its per-completed form); `cohort_native_cpu_ns` is null. `--server-pid` supplies
+separately sampled server CPU/memory. The original total CPU is null if that
+server was not measured. Server CPU has scheduler-tick resolution, and its
+wall-clock interval must not be treated as a calling-thread cohort. Memory
+includes generator keys/payloads and histograms, so it is not an engine-only
+allocation census. Whole-store final destruction is outside timing;
+replacement old-value destruction occurs within the full operation.
 
 ## Semantic and statistical limits
 

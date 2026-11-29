@@ -1,4 +1,5 @@
 //! Fixed-arrival, fully drained whole-API benchmark. Never reset a late schedule.
+#![recursion_limit = "256"]
 #[allow(dead_code)]
 #[path = "../../../42-baseline-round7/baseline_store.rs"]
 mod baseline;
@@ -610,7 +611,6 @@ fn run(c: Config) -> Result<Value> {
             let origin = *epoch.get().unwrap();
             let measured_start = origin + Duration::from_millis(c.warmup_ms);
             let measured_end = origin + total_duration;
-            let thread_before = usage(libc::RUSAGE_THREAD);
             let mut measured_thread_before = None;
             let mut checksum = 0u64;
             let mut warm_errors = 0;
@@ -672,7 +672,7 @@ fn run(c: Config) -> Result<Value> {
                     .as_nanos() as u64,
                 first_measured_start
                     .map(|t| t.saturating_duration_since(measured_start).as_nanos() as u64),
-                usage_delta(measured_thread_before.unwrap_or(thread_before), after),
+                usage_delta(measured_thread_before.unwrap_or(after), after),
             ))
         }));
     }
@@ -698,16 +698,26 @@ fn run(c: Config) -> Result<Value> {
             let origin=*epoch.get().unwrap();
             let measured=origin+Duration::from_millis(c.warmup_ms);
             let mut events=Vec::new();
+            let mut cohort_before=None;
+            let mut cohort_events=0u64;
             for i in 1..=total_ms.saturating_sub(1)/period_ms {
                 let due=origin+Duration::from_millis(i*period_ms);
                 wait_until(due,0);
+                if due>=measured {
+                    if cohort_before.is_none() { cohort_before=Some(usage(libc::RUSAGE_THREAD)); }
+                    cohort_events+=1;
+                }
                 let start=Instant::now();
                 let result=if kind=="checkpoint" { e.checkpoint() } else { e.maintain(&c) };
                 let end=Instant::now();
                 let rel=|t:Instant| if t>=measured { t.duration_since(measured).as_nanos() as i64 } else { -(measured.duration_since(t).as_nanos() as i64) };
                 events.push(json!({"kind":kind,"scheduled_ns":rel(due),"start_ns":rel(start),"end_ns":rel(end),"duration_ns":end.duration_since(start).as_nanos() as u64,"error":result.err()}));
             }
-            Ok::<_,String>(events)
+            let after=usage(libc::RUSAGE_THREAD);
+            let mut cohort_usage=usage_delta(cohort_before.unwrap_or(after),after);
+            cohort_usage["kind"]=json!(kind);
+            cohort_usage["scheduled_measurement_events"]=json!(cohort_events);
+            Ok::<_,String>((events,cohort_usage))
         }));
     }
     ready.wait();
@@ -719,7 +729,10 @@ fn run(c: Config) -> Result<Value> {
     wait_until(measured_start, 0);
     let snapshot_time = Instant::now();
     let before = usage(libc::RUSAGE_SELF);
+    let process_before_end = Instant::now();
+    let server_before_start = Instant::now();
     let server_before = server_cpu(c.server_pid);
+    let server_before_end = Instant::now();
     let memory_before = memory(std::process::id());
     let server_memory_before = c.server_pid.map(memory);
     let mut checksum = 0u64;
@@ -734,12 +747,19 @@ fn run(c: Config) -> Result<Value> {
         outputs.push(h.join().map_err(|_| "worker panicked")??);
     }
     let mut events = Vec::new();
+    let mut bg_usage = Vec::new();
     for h in bg_handles {
-        events.extend(h.join().map_err(|_| "background panicked")??);
+        let (thread_events, thread_usage) = h.join().map_err(|_| "background panicked")??;
+        events.extend(thread_events);
+        bg_usage.push(thread_usage);
     }
     let joined = Instant::now();
+    let process_after_start = Instant::now();
     let after = usage(libc::RUSAGE_SELF);
+    let process_after_end = Instant::now();
+    let server_after_start = Instant::now();
     let server_after = server_cpu(c.server_pid);
+    let server_after_end = Instant::now();
     let memory_after = memory(std::process::id());
     let server_memory_after = c.server_pid.map(memory);
     let mut all = Measurements::new();
@@ -778,7 +798,29 @@ fn run(c: Config) -> Result<Value> {
         .zip(server_after)
         .map(|(a, b)| b.saturating_sub(a));
     let per_window:Vec<_>=per_window.iter().enumerate().map(|(i,m)|json!({"scheduled_window":i,"duration_ms":1000.min(c.duration_ms-i as u64*1000),"metrics":m.value()})).collect();
-    let total_cpu = if matches!(engine.as_ref(), Engine::Resp(_)) {
+    let cohort_worker_cpu_ns: u64 = thread_usage
+        .iter()
+        .map(|u| u["cpu_ns"].as_u64().unwrap())
+        .sum();
+    let cohort_background_cpu_ns: u64 =
+        bg_usage.iter().map(|u| u["cpu_ns"].as_u64().unwrap()).sum();
+    let cohort_cpu_ns = cohort_worker_cpu_ns + cohort_background_cpu_ns;
+    let is_external = matches!(engine.as_ref(), Engine::Resp(_));
+    let cohort_native_cpu_ns = (!is_external).then_some(cohort_cpu_ns);
+    let cohort_client_cpu_ns = is_external.then_some(cohort_cpu_ns);
+    let rel = |t: Instant| {
+        if t >= measured_start {
+            t.duration_since(measured_start).as_nanos() as i64
+        } else {
+            -(measured_start.duration_since(t).as_nanos() as i64)
+        }
+    };
+    let bracket = |start: Instant, end: Instant| json!({"start_ns":rel(start),"end_ns":rel(end),"duration_ns":end.duration_since(start).as_nanos() as u64});
+    let cpu_sample_brackets = json!({"relative_to":"measurement_start",
+        "process_before":bracket(snapshot_time,process_before_end),"process_after":bracket(process_after_start,process_after_end),
+        "server_before":bracket(server_before_start,server_before_end),"server_after":bracket(server_after_start,server_after_end),
+        "server_samples_available":server_before.is_some() && server_after.is_some()});
+    let total_cpu = if is_external {
         server_cpu_delta.map(|s| cpu + s)
     } else {
         Some(cpu)
@@ -806,8 +848,13 @@ fn run(c: Config) -> Result<Value> {
         "cpu_snapshot_late_ns":snapshot_late_ns,
         "process":usage_delta(before,after),"process_cpu_ns_per_completed":(completed>0).then(||cpu as f64/completed as f64),
         "server_cpu_ns":server_cpu_delta,"total_cpu_ns_per_completed":total_cpu.filter(|_|completed>0).map(|s|s as f64/completed as f64),
+        "cpu_sample_brackets":cpu_sample_brackets,
+        "cohort_worker_cpu_ns":cohort_worker_cpu_ns,"cohort_background_cpu_ns":cohort_background_cpu_ns,
+        "cohort_native_cpu_ns":cohort_native_cpu_ns,"cohort_native_cpu_ns_per_completed":cohort_native_cpu_ns.filter(|_|completed>0).map(|s|s as f64/completed as f64),
+        "cohort_client_cpu_ns":cohort_client_cpu_ns,"cohort_client_cpu_ns_per_completed":cohort_client_cpu_ns.filter(|_|completed>0).map(|s|s as f64/completed as f64),
+        "cohort_cpu_scope":"Sum of calling-thread execution intervals from first measured job/event to thread end; excludes warmup calling intervals, controller setup/aggregation and external server CPU; group-commit boundary attribution is not per-request exact",
         "memory_before":memory_before,"memory_after":memory_after,"server_memory_before":server_memory_before,"server_memory_after":server_memory_after,"worker_usage":thread_usage,
-        "windows":per_window,"background_events":events,
+        "windows":per_window,"background_events":events,"background_usage":bg_usage,
         "limits":["Virtualized shared host unless independently proven otherwise; not a physical-core or PMU proof",
         "Scheduled arrivals are fixed, independent of completion; per-worker FIFO queues are implicit; every scheduled request drains",
         "Sleep pacing and all instrumentation are charged; noop identifies the pacing floor, never subtract it",

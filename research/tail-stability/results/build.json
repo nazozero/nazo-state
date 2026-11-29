@@ -1,6 +1,12 @@
 {
-  "candidate_revision": "b773d5b43de18db186f505821bb8c94f9f41eca2",
-  "parent_revision": "ac8f72426d1563c524b933df5c50b9980f461033",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "flags": {
+    "profile": "release",
+    "lto": "thin",
+    "codegen_units": 1,
+    "debug": 1,
+    "jobs": 1
+  },
   "inputs": {
     "candidate": {
       "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
@@ -14,7 +20,7 @@
       "research/42-baseline-round7/baseline_store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
       "research/tail-stability/bench/Cargo.toml": "869618f656ef7608719d52f3c4b04fa07185a8f0214e6ea7512b3745bef4010f",
       "research/tail-stability/bench/Cargo.lock": "51e485c4ea6064074f3e6b0bf01e1a20ba3e649703b02d75b46ef07daace96c0",
-      "research/tail-stability/bench/src/main.rs": "6dafd1ffc20375debdb91ff0e458a77678b338bb615d0173314af5a8636da2d1"
+      "research/tail-stability/bench/src/main.rs": "de4c05062fd252d0f06613a975704fb87d64eca23168b7ef26e79d5c5ca683b6"
     },
     "parent": {
       "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
@@ -28,20 +34,19 @@
       "research/42-baseline-round7/baseline_store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
       "research/tail-stability/bench/Cargo.toml": "869618f656ef7608719d52f3c4b04fa07185a8f0214e6ea7512b3745bef4010f",
       "research/tail-stability/bench/Cargo.lock": "51e485c4ea6064074f3e6b0bf01e1a20ba3e649703b02d75b46ef07daace96c0",
-      "research/tail-stability/bench/src/main.rs": "6dafd1ffc20375debdb91ff0e458a77678b338bb615d0173314af5a8636da2d1"
+      "research/tail-stability/bench/src/main.rs": "de4c05062fd252d0f06613a975704fb87d64eca23168b7ef26e79d5c5ca683b6"
     }
   },
-  "candidate_binary_sha256": "c80cd0844186bca2f4e1d1c46156f3d646264fcfb1bbcde74f4cc4ff37c20fc9",
-  "build_flags": {
-    "profile": "release",
-    "lto": "thin",
-    "codegen_units": 1,
-    "debug": 1,
-    "jobs": 1
+  "binaries": {
+    "candidate": {
+      "sha256": "54d037ea11ab3ad0009bb0869167ec2b1774991c2c628dc0b65c15abda93f212",
+      "size": 14346104
+    },
+    "parent": {
+      "sha256": "a35b63fd2946fab186f7d0c8bfe19095b396ca9ea473cee3eaab5678c208c4d8",
+      "size": 14327744
+    }
   },
-  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
-  "parent_binary_sha256": "ed4f58b75b525e30187af8fcb193534ca745994d50384060ec19144d89a6258b",
-  "publication_note": "Local measurement source/tree is frozen; authenticated GitHub connector publication preserves the same tree but may give a different commit SHA.",
-  "candidate_published_revision": "51b780acc063c5a5d9b55d2b107d75860e7ce448",
-  "candidate_published_tree": "3a81434fcec854d93888b3e82d350b58b0baac56"
+  "source_head_before_build": "e35483161a254c9a21c8908686df5e6e8f82f047",
+  "source_state": "measurement-only additions before formal timing; exact inputs bound here"
 }

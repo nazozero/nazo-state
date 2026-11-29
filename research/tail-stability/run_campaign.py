@@ -99,7 +99,7 @@ def execute(row, args, identities):
                     raise RuntimeError("benchmark binary changed after campaign start")
                 engine = row.get("engine", "nazo")
                 options = {k: v for k, v in row.items() if k not in
-                           {"variant", "repeat", "run_id", "durable", "note", "source_identity"}}
+                           {"variant", "repeat", "run_id", "durable", "note", "source_identity", "server_io_threads"}}
                 workers = int(options.get("workers", 4))
                 if not 1 <= workers <= 4:
                     raise ValueError("campaign workers must be in 1..4 for CPU allocation 0..3")
@@ -119,7 +119,7 @@ def execute(row, args, identities):
                     expected = {"save": "", "appendonly": "yes" if row.get("durable", False) else "no",
                                 "appendfsync": "always", "no-appendfsync-on-rewrite": "no",
                                 "auto-aof-rewrite-percentage": "0", "maxmemory": "0",
-                                "io-threads": "4", "lazyfree-lazy-eviction": "no",
+                                "io-threads": str(row.get("server_io_threads", 4)), "lazyfree-lazy-eviction": "no",
                                 "lazyfree-lazy-expire": "no", "lazyfree-lazy-server-del": "no",
                                 "lazyfree-lazy-user-del": "no", "lazyfree-lazy-user-flush": "no",
                                 "replica-lazy-flush": "no"}

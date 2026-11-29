@@ -168,6 +168,22 @@
     "spin_ns": 0
   },
   {
+    "run_id": "mem-read-redis-r0-io1",
+    "repeat": 0,
+    "engine": "redis",
+    "work": "read",
+    "keys": 8192,
+    "shards": 256,
+    "workers": 4,
+    "rate": 15000,
+    "duration_ms": 10000,
+    "warmup_ms": 1000,
+    "value_bytes": 64,
+    "spin_ns": 0,
+    "server_io_threads": 1,
+    "note": "Strong low-load control: one I/O thread versus fixed four; added before formal timing."
+  },
+  {
     "run_id": "mem-read-valkey-r0",
     "repeat": 0,
     "engine": "valkey",
@@ -180,6 +196,22 @@
     "warmup_ms": 1000,
     "value_bytes": 64,
     "spin_ns": 0
+  },
+  {
+    "run_id": "mem-read-valkey-r0-io1",
+    "repeat": 0,
+    "engine": "valkey",
+    "work": "read",
+    "keys": 8192,
+    "shards": 256,
+    "workers": 4,
+    "rate": 15000,
+    "duration_ms": 10000,
+    "warmup_ms": 1000,
+    "value_bytes": 64,
+    "spin_ns": 0,
+    "server_io_threads": 1,
+    "note": "Strong low-load control: one I/O thread versus fixed four; added before formal timing."
   },
   {
     "run_id": "mem-mixed20-nazo-r0",
@@ -224,6 +256,22 @@
     "spin_ns": 0
   },
   {
+    "run_id": "mem-mixed20-redis-r0-io1",
+    "repeat": 0,
+    "engine": "redis",
+    "work": "mixed20",
+    "keys": 8192,
+    "shards": 256,
+    "workers": 4,
+    "rate": 15000,
+    "duration_ms": 10000,
+    "warmup_ms": 1000,
+    "value_bytes": 64,
+    "spin_ns": 0,
+    "server_io_threads": 1,
+    "note": "Strong low-load control: one I/O thread versus fixed four; added before formal timing."
+  },
+  {
     "run_id": "mem-mixed20-valkey-r0",
     "repeat": 0,
     "engine": "valkey",
@@ -236,6 +284,22 @@
     "warmup_ms": 1000,
     "value_bytes": 64,
     "spin_ns": 0
+  },
+  {
+    "run_id": "mem-mixed20-valkey-r0-io1",
+    "repeat": 0,
+    "engine": "valkey",
+    "work": "mixed20",
+    "keys": 8192,
+    "shards": 256,
+    "workers": 4,
+    "rate": 15000,
+    "duration_ms": 10000,
+    "warmup_ms": 1000,
+    "value_bytes": 64,
+    "spin_ns": 0,
+    "server_io_threads": 1,
+    "note": "Strong low-load control: one I/O thread versus fixed four; added before formal timing."
   },
   {
     "run_id": "hot50-nazo-r0",
@@ -282,6 +346,22 @@
     "spin_ns": 0
   },
   {
+    "run_id": "mem-read-redis-r1-io1",
+    "repeat": 1,
+    "engine": "redis",
+    "work": "read",
+    "keys": 8192,
+    "shards": 256,
+    "workers": 4,
+    "rate": 15000,
+    "duration_ms": 10000,
+    "warmup_ms": 1000,
+    "value_bytes": 64,
+    "spin_ns": 0,
+    "server_io_threads": 1,
+    "note": "Strong low-load control: one I/O thread versus fixed four; added before formal timing."
+  },
+  {
     "run_id": "mem-read-redis-r1",
     "repeat": 1,
     "engine": "redis",
@@ -294,6 +374,22 @@
     "warmup_ms": 1000,
     "value_bytes": 64,
     "spin_ns": 0
+  },
+  {
+    "run_id": "mem-read-valkey-r1-io1",
+    "repeat": 1,
+    "engine": "valkey",
+    "work": "read",
+    "keys": 8192,
+    "shards": 256,
+    "workers": 4,
+    "rate": 15000,
+    "duration_ms": 10000,
+    "warmup_ms": 1000,
+    "value_bytes": 64,
+    "spin_ns": 0,
+    "server_io_threads": 1,
+    "note": "Strong low-load control: one I/O thread versus fixed four; added before formal timing."
   },
   {
     "run_id": "mem-read-valkey-r1",
@@ -338,6 +434,22 @@
     "spin_ns": 0
   },
   {
+    "run_id": "mem-mixed20-redis-r1-io1",
+    "repeat": 1,
+    "engine": "redis",
+    "work": "mixed20",
+    "keys": 8192,
+    "shards": 256,
+    "workers": 4,
+    "rate": 15000,
+    "duration_ms": 10000,
+    "warmup_ms": 1000,
+    "value_bytes": 64,
+    "spin_ns": 0,
+    "server_io_threads": 1,
+    "note": "Strong low-load control: one I/O thread versus fixed four; added before formal timing."
+  },
+  {
     "run_id": "mem-mixed20-redis-r1",
     "repeat": 1,
     "engine": "redis",
@@ -350,6 +462,22 @@
     "warmup_ms": 1000,
     "value_bytes": 64,
     "spin_ns": 0
+  },
+  {
+    "run_id": "mem-mixed20-valkey-r1-io1",
+    "repeat": 1,
+    "engine": "valkey",
+    "work": "mixed20",
+    "keys": 8192,
+    "shards": 256,
+    "workers": 4,
+    "rate": 15000,
+    "duration_ms": 10000,
+    "warmup_ms": 1000,
+    "value_bytes": 64,
+    "spin_ns": 0,
+    "server_io_threads": 1,
+    "note": "Strong low-load control: one I/O thread versus fixed four; added before formal timing."
   },
   {
     "run_id": "mem-mixed20-valkey-r1",
@@ -424,6 +552,22 @@
     "spin_ns": 0
   },
   {
+    "run_id": "mem-read-redis-r2-io1",
+    "repeat": 2,
+    "engine": "redis",
+    "work": "read",
+    "keys": 8192,
+    "shards": 256,
+    "workers": 4,
+    "rate": 15000,
+    "duration_ms": 10000,
+    "warmup_ms": 1000,
+    "value_bytes": 64,
+    "spin_ns": 0,
+    "server_io_threads": 1,
+    "note": "Strong low-load control: one I/O thread versus fixed four; added before formal timing."
+  },
+  {
     "run_id": "mem-read-valkey-r2",
     "repeat": 2,
     "engine": "valkey",
@@ -436,6 +580,22 @@
     "warmup_ms": 1000,
     "value_bytes": 64,
     "spin_ns": 0
+  },
+  {
+    "run_id": "mem-read-valkey-r2-io1",
+    "repeat": 2,
+    "engine": "valkey",
+    "work": "read",
+    "keys": 8192,
+    "shards": 256,
+    "workers": 4,
+    "rate": 15000,
+    "duration_ms": 10000,
+    "warmup_ms": 1000,
+    "value_bytes": 64,
+    "spin_ns": 0,
+    "server_io_threads": 1,
+    "note": "Strong low-load control: one I/O thread versus fixed four; added before formal timing."
   },
   {
     "run_id": "mem-read-nazo-r2",
@@ -480,6 +640,22 @@
     "spin_ns": 0
   },
   {
+    "run_id": "mem-mixed20-redis-r2-io1",
+    "repeat": 2,
+    "engine": "redis",
+    "work": "mixed20",
+    "keys": 8192,
+    "shards": 256,
+    "workers": 4,
+    "rate": 15000,
+    "duration_ms": 10000,
+    "warmup_ms": 1000,
+    "value_bytes": 64,
+    "spin_ns": 0,
+    "server_io_threads": 1,
+    "note": "Strong low-load control: one I/O thread versus fixed four; added before formal timing."
+  },
+  {
     "run_id": "mem-mixed20-valkey-r2",
     "repeat": 2,
     "engine": "valkey",
@@ -492,6 +668,22 @@
     "warmup_ms": 1000,
     "value_bytes": 64,
     "spin_ns": 0
+  },
+  {
+    "run_id": "mem-mixed20-valkey-r2-io1",
+    "repeat": 2,
+    "engine": "valkey",
+    "work": "mixed20",
+    "keys": 8192,
+    "shards": 256,
+    "workers": 4,
+    "rate": 15000,
+    "duration_ms": 10000,
+    "warmup_ms": 1000,
+    "value_bytes": 64,
+    "spin_ns": 0,
+    "server_io_threads": 1,
+    "note": "Strong low-load control: one I/O thread versus fixed four; added before formal timing."
   },
   {
     "run_id": "mem-mixed20-nazo-r2",

@@ -91,6 +91,7 @@
     "ignored_external_resp": 1,
     "fmt": "pass",
     "strict_clippy": "pass",
-    "main_sha256": "6dafd1ffc20375debdb91ff0e458a77678b338bb615d0173314af5a8636da2d1"
+    "main_sha256": "de4c05062fd252d0f06613a975704fb87d64eca23168b7ef26e79d5c5ca683b6",
+    "scope": "Final measurement-only CPU additions; author check/tests/fmt/strict Clippy passed; production tests unchanged."
   }
 }
