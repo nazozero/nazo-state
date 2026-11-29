@@ -5,7 +5,7 @@
 //! Recovery discards only an incomplete final frame, never a checksum failure.
 
 use std::fs::{self, File, OpenOptions, TryLockError};
-use std::io::{self, BufReader, Read, Seek, SeekFrom, Write};
+use std::io::{self, BufReader, IoSlice, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
 const MAGIC: &[u8; 8] = b"NZSTATE1";
@@ -171,8 +171,20 @@ fn write_frame(file: &mut File, payload: &[u8]) -> io::Result<()> {
     header[..8].copy_from_slice(&length.to_le_bytes());
     header[8..16].copy_from_slice(&(!length).to_le_bytes());
     header[16..].copy_from_slice(&crc32fast::hash(payload).to_le_bytes());
-    file.write_all(&header)?;
-    file.write_all(payload)
+    // One syscall on the normal path, without copying the serialized payload.
+    // A vectored write may stop inside either slice; only advance bytes actually
+    // written. The enclosing append/checkpoint retains the sync and poison rules.
+    let mut slices = [IoSlice::new(&header), IoSlice::new(payload)];
+    let mut remaining = &mut slices[..];
+    while !remaining.is_empty() {
+        match file.write_vectored(remaining) {
+            Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+            Ok(written) => IoSlice::advance_slices(&mut remaining, written),
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(())
 }
 
 fn recover(file: &mut File, replay: &mut impl FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
