@@ -85,12 +85,16 @@ Run separate throughput and latency processes. Throughput does not place a
 clock or shared diagnostic counter inside each operation. Check the deadline
 in declared fixed-size blocks and report actual elapsed time, including the
 last block's overrun. Sample every write in latency processes so batched
-maintenance cannot alias a periodic sampler; use a disclosed read sampling
-policy and retain its sample count. P95/P99/P99.9 and maximum are
+maintenance cannot alias a periodic sampler; read sampling uses deterministic
+xorshift admission at approximately 1/16 and retains its actual sample count.
+Its seed depends on the participant, and sampling occurs outside the service
+timestamp. P95/P99/P99.9 and maximum are
 operation-service observations with clock overhead included. No service SLO,
 external-arrival queue, or open-loop claim follows from saturated worker loops.
 
-Use at least three repetitions and balanced variant order. Keep every run,
+Use three repetitions and rotate the four variants through three of four
+positions per condition; this is partial order balance, not a complete Latin
+square. Keep every run,
 including reversals and unusually long tails. Quantiles may pool samples from
 workers within one run; summary medians/minima/maxima combine per-run
 statistics, not pooled cross-run latency samples. Never treat inverse

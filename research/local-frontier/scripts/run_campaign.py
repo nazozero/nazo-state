@@ -124,6 +124,7 @@ def main():
         ('disjoint4_1024', 1024, 64, 0, 4, 'disjoint', 'point'),
         ('hot4_1024', 1024, 64, 0, 4, 'hot', 'point'),
         ('mixed3r4w_disjoint', 1024, 64, 3, 4, 'disjoint', 'point'),
+        ('mixed3r4w_large', 16384, 64, 3, 4, 'disjoint', 'point'),
         ('mixed3r4w_hot', 1024, 64, 3, 4, 'hot', 'point'),
         ('mixed3r4w_90hot', 1024, 64, 3, 4, 'mixed', 'point'),
         ('native4k_disjoint', 1024, 4096, 3, 4, 'disjoint', 'point'),
@@ -131,10 +132,18 @@ def main():
         ('pair_hot', 1024, 64, 3, 4, 'hot', 'pair'),
     ]
     if args.smoke:
-        conditions = [conditions[i] for i in (0, 6, 11)]
+        conditions = [condition for condition in conditions
+                      if condition[0] in ('read64', 'mixed3r4w_disjoint', 'pair_hot')]
     conditions = random.Random(args.seed).sample(conditions, len(conditions))
-    backends = ['candidate', 'same_layout_lock', 'baseline']
+    backends = ['candidate', 'scoped', 'same_layout_lock', 'baseline']
     manifest = {str(p.relative_to(REPO)): digest(p) for p in source_paths()}
+    if not args.smoke:
+        paths = list(manifest)
+        subprocess.run(['git', 'ls-files', '--error-unmatch', '--', *paths],
+                       cwd=REPO, check=True, stdout=subprocess.DEVNULL)
+        changed = capture(['git', 'diff', '--name-only', 'HEAD', '--', *paths])
+        if changed:
+            parser.error(f'freeze executable source before the full campaign: {changed}')
     receipt = {
         'scope': 'round-six exploratory native ordinary-operation experiment',
         'source_commit': capture(['git', 'rev-parse', 'HEAD']),

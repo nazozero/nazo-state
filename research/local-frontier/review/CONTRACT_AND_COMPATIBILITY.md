@@ -63,12 +63,16 @@ is one correct known construction. This argument does not mandate a global
 lock, a particular atomic primitive, or serialization of disjoint footprints.
 
 The implementation currently holds shard guards during callbacks; its docs
-warn that blocking callbacks retain their key protection and cannot re-enter
-the store. Linearizability alone does not require every writer overlapping an
-ordinary read invocation to wait until the invocation returns: the read may
-linearize before that writer. Any such overlap must nevertheless preserve
-native lifetime and the stated protected-callback contract. Allowing unrelated
-writers to progress is compatible with both.
+warn that blocking callbacks retain their protection and cannot re-enter the
+store. This does not make the exact lock holding schedule an application-visible
+ordering primitive. The promised borrow remains valid through its callback;
+the contract explicitly excludes external aliases, interior mutations and
+callback side effects from rollback/isolation. A writer overlapping an ordinary
+read invocation may complete while the read retains the old immutable value:
+the read can linearize before that writer. This preserves read results and
+native lifetime without preserving the Baseline implementation's incidental
+blocking. In particular, a callback's external logging or channel operation
+does not strengthen the state API into a guaranteed whole-callback mutex.
 
 ### Owned return exposes the lifetime boundary
 
@@ -187,9 +191,11 @@ introduced unless a required API creates a real remaining capability.
 
 Using standard per-shard RwLocks to satisfy these premises is established
 reader-writer exclusion and strict footprint locking. It is a necessary strong
-control, not a new algorithm. A distinct contribution must identify the new
-maintained witness or transition rule, show which physical work it removes,
-and compare it with the same native layout under competent locks.
+control, not a new algorithm. The user's latest direction puts performance and
+minimum necessary cost first; originality is not an acceptance requirement.
+An ordinary known mechanism is the right result when it is the smallest correct
+fast path. Any claimed improvement still needs to identify the physical work
+removed and compare against the same native layout under competent locks.
 
 ## 5. F and Q can share a frontier only when their actual supports match
 
@@ -244,6 +250,8 @@ The following primary sources were checked directly during this review:
 - [Harris et al., DISC 2002, practical multi-word CAS](https://www.microsoft.com/en-us/research/publication/a-practical-multi-word-compare-and-swap-operation/): nonoverlapping descriptor-mediated updates were already allowed to proceed concurrently. This is not a new property of the proposed frontier.
 - [Guerraoui et al., DISC 2020, Efficient Multi-Word Compare and Swap](https://drops.dagstuhl.de/storage/00lipics/lipics-vol179-disc2020/LIPIcs.DISC.2020.4/LIPIcs.DISC.2020.4.pdf): deferred descriptor detachment and reclamation are distinct stages; stale installers and ABA require a protocol, with epoch-based reclamation given as one solution. The distinct-location CAS bound is restricted to lock-free DAP MCAS, not arbitrary native callback stores.
 - [Michael, 2004, hazard pointers](https://research.ibm.com/publications/hazard-pointers-safe-memory-reclamation-for-lock-free-objects): reader-announced protection and delayed reclamation are established techniques; removing a per-object Arc does not itself establish originality.
+- [Dice and Kogan, ATC 2019, BRAVO](https://www.usenix.org/conference/atc19/presentation/dice), also [the authors' manuscript](https://arxiv.org/pdf/1810.01553): distributing visible reader indications and making writers scan them is established. Reducing centralized reader writes trades space and writer scanning work; it is not a new consequence of using local-frontier terminology.
+- [Lev, Luchangco and Olszewski, SPAA 2009, Scalable Reader-Writer Locks](https://people.csail.mit.edu/mareko/spaa09-scalablerwlocks.pdf): C-SNZI explicitly provides reader arrival/departure plus Open/Close. A closed indicator that reaches zero cannot admit new readers before reopening. A close-and-drain gate therefore needs a more specific contribution than that abstract property.
 - [MemC3, NSDI 2013](https://www.cs.cmu.edu/~dga/papers/memc3-nsdi2013.pdf): compact filtering, relocation planning and optimistic version validation are relevant layout/publication controls; a relocation-induced false miss is a known concern.
 - [Rust atomic memory model](https://doc.rust-lang.org/std/sync/atomic/): plain accesses racing writes are undefined behavior, and incompatible overlapping atomic widths are restricted. The inspected live documentation reports 1.100.1; the executable experiment must still use the separately pinned 1.100.0 compiler. Later validation cannot legitimize an earlier data race.
 
@@ -283,5 +291,104 @@ immediate unique owner transfer. This can remove Root rebuilding and retained
 history by construction without pretending that every form of nonblocking
 retained snapshot has been solved. The open scientific question is a physically
 cheaper, proved admission/frontier mechanism, followed by a full native matched
-comparison. Ordinary sharding, ordered locks, MCAS, hazard pointers and expiry
-minima remain attributed prior art.
+comparison. This mechanism may use established techniques: there is no reason
+to add a novel layer when a smaller known construction wins. Ordinary sharding,
+ordered locks, MCAS, hazard pointers and expiry minima remain attributed prior
+art. Descriptor unification is not an objective independent of paid path cost.
+
+## Addendum: review of the proposed lookup-to-entry projection
+
+This addendum reviews the root author's proposed protocol before seeing its
+Rust implementation. It does not constitute code acceptance or a completed
+memory-order proof. The proposal uses fixed shards and fixed participant
+slots; a reader first announces directory-lookup permission, then narrows the
+same slot to one exact immutable native Node. A writer closes affected shard
+gates, drains directory-lookup permission, stages/applies its once-only update,
+opens all gates, and waits only for native Nodes in its exact death bundle
+before synchronously returning/destroying them. It publishes no shared
+transaction descriptor and delegates no installation to helpers.
+
+### Contract assessment
+
+This construction can implement Baseline's ordinary outcomes without a global
+Root or persistent metadata history. An already projected reader of unrelated
+Node `a` does not require blocking replacement of `b`, even if both share a
+directory shard. The same read of `a` postpones returning/destroying that exact
+incarnation when `a` itself is removed. Reopening directories before waiting
+for this native death avoids holding directory admission during a long
+callback or slow Drop. These costs remain in operation completion latency.
+
+Required implementation conditions are:
+
+1. **One atomic permission transition.** Directory permission must change to
+   exact Node permission without a gap. Clearing directory permission and
+   subsequently publishing the Node pointer permits a writer to reclaim in
+   between. A single appropriately ordered tagged slot is one possible repair.
+2. **No directory access after projection.** Finish hash-table, Key, route and
+   negative evidence use before narrowing. Thereafter access only immutable
+   bytes covered by the exact Node grant. A directory Key, bucket pointer or
+   lazily resumed iterator is not protected merely by a value Node address.
+3. **No mutation of granted native bytes.** Replace a Node rather than mutating
+   its granted value/deadline in place. Moving the owning handle is allowed;
+   moving its pointee while a callback borrows it is not. Direct directory keys
+   may move only after directory permissions drain.
+4. **No late old-Node acquisition.** After close/drain and physical removal,
+   no outstanding capability may turn into a grant of that old Node. A delayed
+   lookup must validate admission before first table access, or retry from the
+   new table after reopening. A stale pointer obtained before admission cannot
+   simply be reused. No transfer of grants between slots is allowed unless the
+   scanner proof explicitly covers it.
+5. **Exact once-only writer responsibility.** A removed Node moves from the
+   current table to exactly one operation-local owning death bundle. On every
+   unwind/return path, that owner must wait for its exact grants before freeing
+   or unboxing. Another writer may replace a later incarnation while the first
+   waits; the two owners and pointer identities remain distinct.
+6. **Full transaction staging.** Acquire/close the complete sorted footprint
+   before its single callback and shared TTL instant. Stage user work before
+   applying any change; complete all writes before opening any involved gate.
+   Read-only declared keys still participate in isolation.
+7. **Explicit capacity and waiting contract.** Fixed participant slots are a
+   current prototype limit, not a Baseline restriction. Per-shard slot padding,
+   registration, scan cost, gates, waits and native allocations are charged.
+   A paused lookup can block its directory writer; a paused exact borrow can
+   block the returning/dropping operation. Neither path is lock-free merely
+   because no Mutex type appears in its Rust source.
+
+The first scanner/reader admission handshake must reject the standard store
+buffering execution: reader announces but sees gate open while writer closes
+but sees the old empty slot. Acquire/Release on unrelated locations alone is
+not proof that this execution is impossible. A conservative SC construction
+is a reasonable first implementation; a reduced-order variant needs its own
+relation argument and counterexample controls.
+
+Plain open/closed reuse does not automatically need a numeric generation:
+if no table pointer is obtained until after successful validation, a reader
+that validates after a complete close/change/reopen cycle can use the new
+table. That is specific to this acquisition grammar, not permission to reuse
+captured expected pointers or descriptor phases across the cycle.
+
+### Descriptor obligations are removed by scope, not solved for helping
+
+The ordinary proposal does not expose partially installed descriptors to
+readers; a paused exclusive installer still owns the gates, and nobody else
+can declare its shared descriptor retired. Thus the inherited changing-status
+and late-helper witnesses have no corresponding transition in this grammar.
+Cross-shard atomicity comes from complete footprint exclusion. This is a
+legitimate smaller construction, but does not establish a lock-free helped
+MCAS protocol or safe descriptor recycling. A separate helped protocol still
+needs the inherited interpretation-closure and delayed-installer proofs.
+
+### Originality assessment
+
+The components overlap distributed read indicators, hazard protection and
+strict footprint locking. Under the user's performance-first correction,
+global originality is not required. At this stage the defensible result is a
+precisely delimited composition question: whether narrowing directory rights
+to exact native rights lets one local admission prove both safe in-place
+directory evolution and unique operation-local death responsibility, while
+avoiding unnecessary historical versions. This exact path should be tested
+against a same-layout nonprojecting admission mode and competent RwLock
+control. Its name and removal of the previous overgeneral Root interface do
+not establish worldwide novelty or performance superiority. If the smaller
+nonprojecting or ordinary lock path wins a workload, retain that result rather
+than adding protocol machinery solely to keep a theory-unification story.
