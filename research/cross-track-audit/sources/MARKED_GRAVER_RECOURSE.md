@@ -123,8 +123,13 @@ Primary N-fold source: De Loera, Hemmecke, Onn and Weismantel, *N-fold
 integer programming*, Discrete Optimization 5 (2008), DOI
 <https://doi.org/10.1016/j.disopt.2006.06.006>, author PDF
 <https://www.math.ucdavis.edu/~deloera/RECENT_WORK/nfold1.pdf>.
-The bounded-type stabilization and constructive lifting are established
-there. The general augmentation definitions and fixed-block use were also
+Proposition 4.1 states bounded-type stabilization, crediting earlier work
+of Hosten–Sullivant and the Higher Lawrence theory of Santos–Sturmfels.
+Theorem 4.2 proves the constructive lifting from all placements of the
+fixed `g`-block basis; that direct construction has `O(N^g)` vectors and
+`O(N^(g+1))` total encoding length. This explicitly demonstrates that a
+bounded support theorem need not supply cheap move discovery.
+The general augmentation definitions and fixed-block use were also
 read in Hemmecke–Onn–Weismantel, <https://arxiv.org/pdf/0710.3003>.
 Sensitivity/proximity theory is an obvious prior-art family; a search found
 Cook–Gerards–Schrijver–Tardos (1986) and later block-structured proximity

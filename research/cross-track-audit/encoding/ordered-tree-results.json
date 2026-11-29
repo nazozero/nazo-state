@@ -1,0 +1,8 @@
+{"schema":1,"scope":"sequential ordered prefixes; no concurrent publication or timing","scratch_vec_headers_bytes":48,"usize_bytes":8,"two_ended_negative_control":{"n":5,"swap":[2,4],"written_child_edges":[4,2],"boundary":[0,1,2,4],"labels_before":[1,2,4,8,15],"labels_intermediate":[10,9,15,8,4]},"cases":[
+{"n":3,"permutations":6,"swap_cases":18,"prefix_states":24,"label_checks":180,"max_boundary":2,"max_swap_label_probes":3,"max_changed_symbols":2,"max_scratch_initialized_words":4,"max_scratch_capacity_words":8},
+{"n":4,"permutations":24,"swap_cases":144,"prefix_states":216,"label_checks":2016,"max_boundary":2,"max_swap_label_probes":4,"max_changed_symbols":2,"max_scratch_initialized_words":4,"max_scratch_capacity_words":8},
+{"n":5,"permutations":120,"swap_cases":1200,"prefix_states":2160,"label_checks":22800,"max_boundary":2,"max_swap_label_probes":5,"max_changed_symbols":3,"max_scratch_initialized_words":5,"max_scratch_capacity_words":8},
+{"n":6,"permutations":720,"swap_cases":10800,"prefix_states":20880,"label_checks":254880,"max_boundary":2,"max_swap_label_probes":6,"max_changed_symbols":3,"max_scratch_initialized_words":5,"max_scratch_capacity_words":8},
+{"n":7,"permutations":5040,"swap_cases":105840,"prefix_states":231840,"label_checks":3104640,"max_boundary":2,"max_swap_label_probes":6,"max_changed_symbols":4,"max_scratch_initialized_words":6,"max_scratch_capacity_words":8},
+{"n":8,"permutations":40320,"swap_cases":1128960,"prefix_states":2620800,"label_checks":39029760,"max_boundary":2,"max_swap_label_probes":6,"max_changed_symbols":4,"max_scratch_initialized_words":6,"max_scratch_capacity_words":8}
+]}

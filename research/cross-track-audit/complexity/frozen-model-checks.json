@@ -1,0 +1,171 @@
+{
+  "status": "passed",
+  "scope": "frozen restricted identity/locality claims only",
+  "basis_coefficients": 338396,
+  "pending_coefficients": 338396,
+  "shape_counts": [
+    {
+      "k": 1,
+      "d": 0,
+      "L": 2,
+      "H": 1,
+      "F": 1,
+      "Q": 2
+    },
+    {
+      "k": 2,
+      "d": 0,
+      "L": 6,
+      "H": 1,
+      "F": 1,
+      "Q": 6
+    },
+    {
+      "k": 2,
+      "d": 1,
+      "L": 6,
+      "H": 5,
+      "F": 3,
+      "Q": 4
+    },
+    {
+      "k": 3,
+      "d": 0,
+      "L": 20,
+      "H": 1,
+      "F": 1,
+      "Q": 20
+    },
+    {
+      "k": 3,
+      "d": 1,
+      "L": 20,
+      "H": 7,
+      "F": 4,
+      "Q": 13
+    },
+    {
+      "k": 3,
+      "d": 2,
+      "L": 20,
+      "H": 22,
+      "F": 7,
+      "Q": 8
+    },
+    {
+      "k": 4,
+      "d": 0,
+      "L": 70,
+      "H": 1,
+      "F": 1,
+      "Q": 70
+    },
+    {
+      "k": 4,
+      "d": 1,
+      "L": 70,
+      "H": 9,
+      "F": 5,
+      "Q": 42
+    },
+    {
+      "k": 4,
+      "d": 2,
+      "L": 70,
+      "H": 37,
+      "F": 11,
+      "Q": 28
+    },
+    {
+      "k": 4,
+      "d": 3,
+      "L": 70,
+      "H": 93,
+      "F": 15,
+      "Q": 16
+    },
+    {
+      "k": 5,
+      "d": 0,
+      "L": 252,
+      "H": 1,
+      "F": 1,
+      "Q": 252
+    },
+    {
+      "k": 5,
+      "d": 1,
+      "L": 252,
+      "H": 11,
+      "F": 6,
+      "Q": 131
+    },
+    {
+      "k": 5,
+      "d": 2,
+      "L": 252,
+      "H": 56,
+      "F": 16,
+      "Q": 141
+    },
+    {
+      "k": 5,
+      "d": 3,
+      "L": 252,
+      "H": 176,
+      "F": 26,
+      "Q": 51
+    },
+    {
+      "k": 5,
+      "d": 4,
+      "L": 252,
+      "H": 386,
+      "F": 31,
+      "Q": 32
+    }
+  ],
+  "johnson_6_3": {
+    "legal_quadruples": 30,
+    "complete_five_group_cover_nodes": 107,
+    "five_group_cover": false,
+    "six_coloring": [
+      3,
+      4,
+      5,
+      0,
+      5,
+      0,
+      1,
+      1,
+      2,
+      3,
+      0,
+      1,
+      2,
+      2,
+      3,
+      4,
+      3,
+      4,
+      5,
+      0
+    ]
+  },
+  "partial_parity_ghost": {
+    "raw_first": {
+      "a": 0,
+      "b": 1,
+      "parity": 0
+    },
+    "hint_first": {
+      "a": 0,
+      "b": 0,
+      "parity": 1
+    },
+    "target_always_zero": true,
+    "decoded_target": 1
+  },
+  "H5_weight2_UNSAT_verified": false,
+  "source_sha256": "190cd4b7a2bacef5c8715593c81bfed195c50804ff3091d9f522fc859809e765"
+}

@@ -1,0 +1,450 @@
+{
+  "schema": 1,
+  "baseline": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "frozen_root": "/workspace/scratch/b380895b962a/frozen",
+  "inventory": [
+    {
+      "issue": 3,
+      "files_in_frozen_subtree": 55,
+      "bytes_in_frozen_subtree": 676204,
+      "meaning": "inventory only; does not assert every file read verbatim"
+    },
+    {
+      "issue": 16,
+      "files_in_frozen_subtree": 244,
+      "bytes_in_frozen_subtree": 36553836,
+      "meaning": "inventory only; does not assert every file read verbatim"
+    },
+    {
+      "issue": 18,
+      "files_in_frozen_subtree": 56,
+      "bytes_in_frozen_subtree": 1572938,
+      "meaning": "inventory only; does not assert every file read verbatim"
+    }
+  ],
+  "proof_critical_coverage": [
+    {
+      "issue": 3,
+      "commit": "5fc11dd75f7d51daad150d85bee7c238cb87e671",
+      "path": "research/data-layout/ORIGIN_MOVEMENT.md",
+      "bytes": 11700,
+      "sha256": "73079477001812ccb770e4f8d9a68a43435c93a8176be29de61f054756b730bd",
+      "coverage": "complete_mathematical_text"
+    },
+    {
+      "issue": 3,
+      "commit": "5fc11dd75f7d51daad150d85bee7c238cb87e671",
+      "path": "research/data-layout/theory/FINITE_K4.md",
+      "bytes": 9461,
+      "sha256": "983ab8c4f4c2308335055a079106560935851ec6e9ad88aa9c3d59b5bf61275f",
+      "coverage": "complete_mathematical_text"
+    },
+    {
+      "issue": 3,
+      "commit": "5fc11dd75f7d51daad150d85bee7c238cb87e671",
+      "path": "research/data-layout/DERIVATION.md",
+      "bytes": 7179,
+      "sha256": "012d7fc34d8449c68878d80a728354b401a59b3d9e8f1311c858604fa35548ee",
+      "coverage": "complete_mathematical_text"
+    },
+    {
+      "issue": 3,
+      "commit": "5fc11dd75f7d51daad150d85bee7c238cb87e671",
+      "path": "research/data-layout/theory/RESULTS.md",
+      "bytes": 6505,
+      "sha256": "37a9b3c0c2446845929247286c14123eab113c33db2c0091e0199fc3f89da032",
+      "coverage": "complete_mathematical_text"
+    },
+    {
+      "issue": 3,
+      "commit": "5fc11dd75f7d51daad150d85bee7c238cb87e671",
+      "path": "research/data-layout/RANK_NOTES.md",
+      "bytes": 5761,
+      "sha256": "d617edad857953807920ce35fbd6054336a91c0012e95a1d569a5633d1e352b8",
+      "coverage": "complete_mathematical_text"
+    },
+    {
+      "issue": 3,
+      "commit": "5fc11dd75f7d51daad150d85bee7c238cb87e671",
+      "path": "research/data-layout/src/pages.rs",
+      "bytes": 17117,
+      "sha256": "0495c4c48b9f064c7205394774d0da3fbbd3f03ce731058f53309d235d244f82",
+      "coverage": "complete_proof_critical_source"
+    },
+    {
+      "issue": 3,
+      "commit": "5fc11dd75f7d51daad150d85bee7c238cb87e671",
+      "path": "research/data-layout/theory/origin_solver.py",
+      "bytes": 12757,
+      "sha256": "15a9b99564562de789b6d41ac9d287d7342cd092950f41a7158dc20f4268f12b",
+      "coverage": "complete_proof_critical_source"
+    },
+    {
+      "issue": 3,
+      "commit": "5fc11dd75f7d51daad150d85bee7c238cb87e671",
+      "path": "research/data-layout/theory/k4_witness.py",
+      "bytes": 3735,
+      "sha256": "819f36e58241df5b4ebd7cd106ff5d42b95ca9b853bba7c74592c8710c534245",
+      "coverage": "complete_proof_critical_source"
+    },
+    {
+      "issue": 3,
+      "commit": "5fc11dd75f7d51daad150d85bee7c238cb87e671",
+      "path": "research/data-layout/src/rank.rs",
+      "bytes": 15224,
+      "sha256": "00df5d8e1c6466dab227813416269dc77c5b4c1969b79f97f0808c0a617cfc28",
+      "coverage": "implementation_read_tests_not_reexecuted"
+    },
+    {
+      "issue": 3,
+      "commit": "5fc11dd75f7d51daad150d85bee7c238cb87e671",
+      "path": "research/data-layout/results/dictionary.csv",
+      "bytes": 181841,
+      "sha256": "88f2a525809fa26aabfa6e2fe5ec089b40151edb642a62281e1716f57bc27d77",
+      "coverage": "raw_numerical_rows_recomputed"
+    },
+    {
+      "issue": 3,
+      "commit": "5fc11dd75f7d51daad150d85bee7c238cb87e671",
+      "path": "research/data-layout/results/read-confirmation.csv",
+      "bytes": 11278,
+      "sha256": "c30cd91399c7e7fed8abd26c5c1a6271a4033727a584beb7af66d671e4c45255",
+      "coverage": "raw_numerical_rows_recomputed"
+    },
+    {
+      "issue": 3,
+      "commit": "5fc11dd75f7d51daad150d85bee7c238cb87e671",
+      "path": "research/data-layout/results/engine-controls.csv",
+      "bytes": 28771,
+      "sha256": "50f62ee2d8f23fbdebdeeac05b496dd2b8b34f9d049dffc0004c80327cc1a16a",
+      "coverage": "raw_numerical_rows_recomputed"
+    },
+    {
+      "issue": 3,
+      "commit": "5fc11dd75f7d51daad150d85bee7c238cb87e671",
+      "path": "research/data-layout/results/dictionary-summary.csv",
+      "bytes": 29131,
+      "sha256": "c0563a2e042c97eccbfea2de13e8406f28224e2ad2f4d68c66e366148ff8a9fd",
+      "coverage": "raw_numerical_rows_recomputed"
+    },
+    {
+      "issue": 3,
+      "commit": "5fc11dd75f7d51daad150d85bee7c238cb87e671",
+      "path": "research/data-layout/results/read-confirmation-summary.csv",
+      "bytes": 1922,
+      "sha256": "9d7dca1373e28eafd6d336b3506f9f743f5c6d7fcd0ef504dbf9af2e60b37a79",
+      "coverage": "raw_numerical_rows_recomputed"
+    },
+    {
+      "issue": 3,
+      "commit": "5fc11dd75f7d51daad150d85bee7c238cb87e671",
+      "path": "research/data-layout/results/theory/origin-k4-construction.json",
+      "bytes": 2955,
+      "sha256": "253e9cc4f28ea81be227f02ea9040f6323bfb1c56cc9a9d5bca2e05b4d2dd7e1",
+      "coverage": "new_independent_witness_validation"
+    },
+    {
+      "issue": 16,
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/RESUME.md",
+      "bytes": 10221,
+      "sha256": "689b58a5f33d7234ab4d3b9f16f26dc09a6dba904a3912683851a79e9e92ef55",
+      "coverage": "complete_mathematical_text"
+    },
+    {
+      "issue": 16,
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/RANK_THEOREM.md",
+      "bytes": 28516,
+      "sha256": "56029b285e6d8e9b123101035628aa03b49919a9f8041cee81d62b03d1d6522a",
+      "coverage": "complete_mathematical_text"
+    },
+    {
+      "issue": 16,
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/FINITE_MODEL.md",
+      "bytes": 7734,
+      "sha256": "6b0f9ad0f2af6d583ccc3d3735cf9c1c7d4ec6ff7b9d6e0dbe4f5de7fcfecdda",
+      "coverage": "complete_mathematical_text"
+    },
+    {
+      "issue": 16,
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/PERMUTATION_RELAXATION.md",
+      "bytes": 12399,
+      "sha256": "3de9e1c581acda0ce47aa8eeb85dfe83468d57ef7603bd9c1b2c4b2ceea5cc80",
+      "coverage": "complete_mathematical_text"
+    },
+    {
+      "issue": 16,
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/MOMENT_THEOREM_REVIEW.md",
+      "bytes": 13760,
+      "sha256": "ba1f84d25c23957cfea444905a9b58306ff90222572ff52a495a42122fface40",
+      "coverage": "complete_mathematical_text"
+    },
+    {
+      "issue": 16,
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/ALLOCATOR_RESERVE_REVIEW.md",
+      "bytes": 5795,
+      "sha256": "20b5f3e384b1471daa72cd2bad8ab36087b582a7da69cb53d7ef4f9c444ddde5",
+      "coverage": "complete_mathematical_text"
+    },
+    {
+      "issue": 16,
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/ALLOCATOR_TRANSFER_REVIEW.md",
+      "bytes": 19406,
+      "sha256": "c440491d4d661938390b65f7bf8925efecb9c472e56c1a474cfa83b9a85184e9",
+      "coverage": "substantial_targeted_math_sections"
+    },
+    {
+      "issue": 16,
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/prototype/src/origin.rs",
+      "bytes": 33345,
+      "sha256": "d10e7b422476e32d87ba5560c359836b50a2a8581bfe7a001f7f93bec9519c10",
+      "coverage": "proof_critical_model_encoder_checker_and_guard_source"
+    },
+    {
+      "issue": 16,
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/prototype/src/moment_audit.rs",
+      "bytes": 7044,
+      "sha256": "f9bc905d1d11d8f201a70899d3f8e63615fe48b3f584ecc722928812ab33ab24",
+      "coverage": "same_source_certificate_rebuilt"
+    },
+    {
+      "issue": 16,
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/prototype/src/allocator_audit.rs",
+      "bytes": 7085,
+      "sha256": "668c67b7528d54e1dbc0799df54a186730c6e98004bbccd1d06eff1991630250",
+      "coverage": "same_source_certificate_rebuilt"
+    },
+    {
+      "issue": 16,
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/prototype/src/permutation_audit.rs",
+      "bytes": 5290,
+      "sha256": "f77af4cdab567bdc059754b5c0e62a3dcf2c9c228ff66176c9959fe31369ad93",
+      "coverage": "same_source_certificate_rebuilt"
+    },
+    {
+      "issue": 16,
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/reviews/homogeneous/homogeneous_core_audit.rs",
+      "bytes": 4421,
+      "sha256": "c9a0a160bd55602c1732e2227d5b0715521915afb2f3227c96214f8072fe7d89",
+      "coverage": "same_source_certificate_rebuilt"
+    },
+    {
+      "issue": 16,
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/reviews/homogeneous/three_full_center_audit.rs",
+      "bytes": 4279,
+      "sha256": "bd7d09663cc6a34e8985810875d1a7c554e231e66c29aa2b0e7075895a3aee9f",
+      "coverage": "same_source_certificate_rebuilt"
+    },
+    {
+      "issue": 16,
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/reviews/homogeneous/rank-star-independent.rs",
+      "bytes": 9245,
+      "sha256": "8d4cfa219ac5467c486b643443ce066c62d6c3bec1e83cbbd7411e09c78ee646",
+      "coverage": "same_source_certificate_rebuilt"
+    },
+    {
+      "issue": 16,
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/reviews/rank-theorem/final_rank_collision_audit.rs",
+      "bytes": 3386,
+      "sha256": "79a720509830d622fc2d3e2f60d964ddd348baf75734ada133c7baf45dbe42df",
+      "coverage": "same_source_certificate_rebuilt"
+    },
+    {
+      "issue": 16,
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/reviews/rank-cuts/verify_added_cuts_rup.py",
+      "bytes": 9146,
+      "sha256": "e9045d4eddcc5a21c411c37d774d05f2faa62ee0627ad6857c7f33c4ffa3d5d8",
+      "coverage": "complete_checker_source_read"
+    },
+    {
+      "issue": 16,
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/reviews/rank-cuts/preflight-raw.tar.xz",
+      "bytes": 141628,
+      "sha256": "c91ac156898090992e2b4dbe9ef5191af18d8788c325ccd171c58ed155cc614f",
+      "coverage": "new_independent_rup_reason_replay"
+    },
+    {
+      "issue": 16,
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/RANK_RESULT_REVIEW.md",
+      "bytes": 6572,
+      "sha256": "f3adbb766cca589894dbde06e1db18b63761c3958de754e18f28a2cabc6ff9e6",
+      "coverage": "failure_record_scope_review"
+    },
+    {
+      "issue": 16,
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/RANK_CUTS_RESULT_REVIEW.md",
+      "bytes": 8875,
+      "sha256": "68306345f5d12797172920fe824a142dcc848dc853385388234e0202ebe8e1b1",
+      "coverage": "failure_record_scope_review"
+    },
+    {
+      "issue": 16,
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/ORIGIN_RESULT_REVIEW.md",
+      "bytes": 10741,
+      "sha256": "729849cd684d8f46509fc23e222abc70cba4be4be41d2392d12c64feb4f5208e",
+      "coverage": "failure_record_scope_review"
+    },
+    {
+      "issue": 18,
+      "commit": "ab9326a93272ba72ffbbf5184d9ee17a2ba768be",
+      "path": "research/number-theory-algebra/INTERPOLATION_PROOF.md",
+      "bytes": 34905,
+      "sha256": "6ab950c488f53f7dc2c02666afad9faf22a4f4df89d50dcd6c6b0b0019d3a056",
+      "coverage": "complete_mathematical_text"
+    },
+    {
+      "issue": 18,
+      "commit": "ab9326a93272ba72ffbbf5184d9ee17a2ba768be",
+      "path": "research/number-theory-algebra/SPARSE_BOUNDARY.md",
+      "bytes": 26303,
+      "sha256": "867264b71a9213dd799abbe8b706036e913e6ab0895bfcac8817129031b8d619",
+      "coverage": "complete_mathematical_text"
+    },
+    {
+      "issue": 18,
+      "commit": "ab9326a93272ba72ffbbf5184d9ee17a2ba768be",
+      "path": "research/number-theory-algebra/SPARSE_REPAIR.md",
+      "bytes": 30719,
+      "sha256": "35806f02cc786e6085d74c5267ae1bd41342d8f420aaab875dbfb046537e8511",
+      "coverage": "complete_mathematical_text"
+    },
+    {
+      "issue": 18,
+      "commit": "ab9326a93272ba72ffbbf5184d9ee17a2ba768be",
+      "path": "research/number-theory-algebra/SLOT_LABEL_SPAN.md",
+      "bytes": 6450,
+      "sha256": "0a44a38ab52bb8ad61d2815ad26adf60540b28a1529f8629bff267fefdcb72aa",
+      "coverage": "complete_mathematical_text"
+    },
+    {
+      "issue": 18,
+      "commit": "ab9326a93272ba72ffbbf5184d9ee17a2ba768be",
+      "path": "research/number-theory-algebra/kernel/src/lib.rs",
+      "bytes": 45171,
+      "sha256": "84f7fd34042f887bf938dfcb5b3e4b2e5c3df9129045d89323551d4dc600925f",
+      "coverage": "complete_proof_critical_source"
+    },
+    {
+      "issue": 18,
+      "commit": "ab9326a93272ba72ffbbf5184d9ee17a2ba768be",
+      "path": "research/number-theory-algebra/kernel/src/bin/page_screen.rs",
+      "bytes": 11258,
+      "sha256": "9ade57ef0c80141a58872f67dcb52cff6f84dc562b8bc867f1ba9164a7600789",
+      "coverage": "complete_proof_critical_source"
+    },
+    {
+      "issue": 18,
+      "commit": "ab9326a93272ba72ffbbf5184d9ee17a2ba768be",
+      "path": "research/number-theory-algebra/summarize_screen.py",
+      "bytes": 9042,
+      "sha256": "6c5c562c22102f434605e5151a812eeb1dc0cea104f29da030d5cc9860f38461",
+      "coverage": "complete_proof_critical_source"
+    },
+    {
+      "issue": 18,
+      "commit": "ab9326a93272ba72ffbbf5184d9ee17a2ba768be",
+      "path": "research/number-theory-algebra/review/sparse_boundary_check.rs",
+      "bytes": 14150,
+      "sha256": "497bbc5d6f0f7d07cce5e11c3ddfb94b543f13cd0551dc3413e99a89d95a593b",
+      "coverage": "same_source_certificate_rebuilt"
+    },
+    {
+      "issue": 18,
+      "commit": "ab9326a93272ba72ffbbf5184d9ee17a2ba768be",
+      "path": "research/number-theory-algebra/review/sparse_repair_check.rs",
+      "bytes": 18567,
+      "sha256": "187e4deab9d124be994a2ec8e69715080b257fd0a12b2f267fd3054e535dda26",
+      "coverage": "same_source_certificate_rebuilt"
+    },
+    {
+      "issue": 18,
+      "commit": "ab9326a93272ba72ffbbf5184d9ee17a2ba768be",
+      "path": "research/number-theory-algebra/results/diagnostic-01/trials.csv",
+      "bytes": 428942,
+      "sha256": "3a76bf1a5c7d2d938d179aac7a497f497828b9523b5ad92a5ce15dbb0f325d16",
+      "coverage": "raw_numerical_rows_and_digests_independently_recomputed"
+    },
+    {
+      "issue": 18,
+      "commit": "ab9326a93272ba72ffbbf5184d9ee17a2ba768be",
+      "path": "research/number-theory-algebra/results/diagnostic-01/summary.csv",
+      "bytes": 99841,
+      "sha256": "e8910a924b505d73234e4678e41edcb4903b0636c1f95a99fbefdb2977f81fac",
+      "coverage": "raw_numerical_rows_and_digests_independently_recomputed"
+    },
+    {
+      "issue": 18,
+      "commit": "ab9326a93272ba72ffbbf5184d9ee17a2ba768be",
+      "path": "research/number-theory-algebra/results/diagnostic-01/comparisons.csv",
+      "bytes": 22984,
+      "sha256": "e2bc6e7f658f64bee6fe095276cdba3b9a24da61c1d284c18117337fc17f2f4e",
+      "coverage": "raw_numerical_rows_and_digests_independently_recomputed"
+    },
+    {
+      "issue": 18,
+      "commit": "ab9326a93272ba72ffbbf5184d9ee17a2ba768be",
+      "path": "research/number-theory-algebra/results/diagnostic-01/lifecycle.csv",
+      "bytes": 26145,
+      "sha256": "e60034a4b7bf26911148c432022269f34f8623dcbb7a06b826102b0da49c62bb",
+      "coverage": "raw_numerical_rows_and_digests_independently_recomputed"
+    },
+    {
+      "issue": 18,
+      "commit": "ab9326a93272ba72ffbbf5184d9ee17a2ba768be",
+      "path": "research/number-theory-algebra/results/diagnostic-01/lifecycle_summary.csv",
+      "bytes": 7677,
+      "sha256": "2ca8aee07166be42feabf9d615f5a943858c9193de9c4ca7fbb19186eb477f5b",
+      "coverage": "raw_numerical_rows_and_digests_independently_recomputed"
+    },
+    {
+      "issue": 18,
+      "commit": "ab9326a93272ba72ffbbf5184d9ee17a2ba768be",
+      "path": "research/number-theory-algebra/results/diagnostic-01/lifecycle_comparisons.csv",
+      "bytes": 2721,
+      "sha256": "e862f967a8e6fe8c39228d4dfdec23492337c5e1dac38a82e0eb6261378bb5ac",
+      "coverage": "raw_numerical_rows_and_digests_independently_recomputed"
+    },
+    {
+      "issue": 16,
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/results/origin/anchors/m4-u2-d0.json",
+      "bytes": 1579,
+      "sha256": "f4d423c0366731a7290f12e77293440b13ec8b4812af3fbebedf5e363365a7b0",
+      "coverage": "new_independent_complete_positive_witness_validation"
+    },
+    {
+      "issue": 16,
+      "commit": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations/results/origin/anchors/m4-u3-d1.json",
+      "bytes": 7070,
+      "sha256": "1d49b05bf0a5831a8464ba2d5a947a401c4affd7a3d8ae0901bd38d68935ea1e",
+      "coverage": "new_independent_complete_positive_witness_validation"
+    }
+  ],
+  "limits": [
+    "No claim every redundant review file read verbatim",
+    "No local Lean/Isabelle replay",
+    "Native Varisat proof chain not rebuilt;145 RUP cuts independently checked",
+    "Nine std-only Rust certificates replayed from original source; not nine independently rewritten checkers",
+    "No hardware benchmark matrix repeated"
+  ]
+}

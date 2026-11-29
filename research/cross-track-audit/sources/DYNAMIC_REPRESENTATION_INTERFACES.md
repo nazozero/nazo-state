@@ -50,7 +50,8 @@ environment model; refusing an otherwise legal input changes the problem.
 Primary precedent: Alur, Henzinger, Kupferman and Vardi, *Alternating
 Refinement Relations*, CONCUR 1998, introduction and Theorem 3. The paper
 explicitly separates environment and implementation choices and computes
-alternating simulation by a greatest fixed point. Full primary source read:
+alternating simulation by a greatest fixed point. The primary introduction
+and Theorem 3 were inspected:
 <https://www.cs.huji.ac.il/~ornak/publications/concur98.pdf>.
 
 **Executable research task.** For each small finite decoder already
@@ -142,6 +143,9 @@ Several costs remain separate: encoding and finding the move, visiting its
 blocks, actual bytes moved, descriptor updates, reader consistency, and
 durable publication. A request that changes `b` is not a same-fiber move;
 it requires its own augmented formulation or cross-fiber transition proof.
+The subsequent `MARKED_GRAVER_RECOURSE.md` supplies exactly such a proof for
+fixed request templates and an unchanged coordinate box, with explicit
+identity and move-selection limitations.
 Nor does a bound on total path length bound the latency of discovering a
 particular next endpoint.
 

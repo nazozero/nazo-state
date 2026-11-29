@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "actual_compiler_path": "/workspace/scratch/d692b3b2d8c8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "edition": "2024",
+  "compiler_sha256": "5073422953727c9427a76b7fce03aa9404da46315e5a1e4965389512a41e8db0",
+  "execution_workdir": "/workspace/scratch/b380895b962a/nazo-state",
+  "executed_commands": [
+    [
+      "/workspace/scratch/d692b3b2d8c8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "--edition=2024",
+      "-D",
+      "warnings",
+      "-C",
+      "opt-level=2",
+      "research/cross-track-audit/encoding/ordered_tree_locator.rs",
+      "-o",
+      "research/cross-track-audit/encoding/.tree-ordered-check"
+    ],
+    [
+      "research/cross-track-audit/encoding/.tree-ordered-check"
+    ]
+  ],
+  "source_sha256": "5562448d74e79156f95682dc811bc3b055e74ffba15cf185cedf045908d048ca",
+  "binary_sha256": "29e5ad3fcf5356eb4c1752f273c51edc48b5e80c3d72341fdba9c8d705508fe2",
+  "stdout_sha256": "bf96c73d8713bbc7ee56554db2715fe21222835af7cf24bf639a3405c1801571",
+  "stdout_exit_code": 0,
+  "original_unchanged_source_sha256": "a32a8a7c032aee7034b38e823f7b8fa94f2401426eb12b38ecfe39abe691ba82",
+  "original_receipt": "construction-manifest.json",
+  "totals": {
+    "permutations": 46230,
+    "swap_cases": 1246962,
+    "prefix_states": 2875920,
+    "label_checks": 42414276
+  },
+  "accounting": {
+    "stored_words": "n-1 u64 edge coordinates plus Vec header/allocation",
+    "fixed_sum": "compile-time const generic",
+    "scratch": "two temporary Vec<usize> paths; d+2 initialized words, actual capacity separately reported; two headers total 48 bytes on this target",
+    "scratch_bound": "O(log n) for this fixed bounded-degree balanced tree",
+    "parent_steps": "exactly distance d to discover path",
+    "encoded_writes": "exactly d RMW after discovery; one selected edge per prefix",
+    "label_reads": "at most 6 before swap, does not include RMW reads",
+    "verification_reads": "callback reads all vertices after each prefix, not part of a proposed production algorithm",
+    "publication": "no atomics/descriptor/protocol; only sequential algebraic residual verified",
+    "performance": "no hardware timings or superiority claim",
+    "schedule_tradeoff": "ordered: residual support<=2 with O(log n) temporary paths; original two-ended: residual support<=4 with O(1) scratch, proved and independently checked in lifecycle/CROSS_PROOF_REVIEW.md; neither has safe concurrent evidence binding"
+  },
+  "two_ended_negative_control": {
+    "n": 5,
+    "swap": [
+      2,
+      4
+    ],
+    "written_child_edges": [
+      4,
+      2
+    ],
+    "boundary": [
+      0,
+      1,
+      2,
+      4
+    ],
+    "labels_before": [
+      1,
+      2,
+      4,
+      8,
+      15
+    ],
+    "labels_intermediate": [
+      10,
+      9,
+      15,
+      8,
+      4
+    ],
+    "meaning": "refutes <=2 boundary for former schedule, not constant-support residual"
+  }
+}

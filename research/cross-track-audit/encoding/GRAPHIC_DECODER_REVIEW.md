@@ -13,7 +13,16 @@ all queries, including #19's open `H=5` question.
 Reviewed document SHA-256:
 `37dfd40fe69be946e166682549e3e5feb7822cb83e37a94744d065a95ffcec67`.
 The parent derivation was reviewed independently after completing the #18
-source/proof audit. The reviewer did not read or modify any live #19 research.
+source/proof audit. The initial review hash above precedes the lifecycle
+reviewer's implementation-cost correction. The corrected document reviewed
+subsequently has SHA-256
+`fc22b88f4b2484b788d8edb391441139091e29ca65d0d8993f6a1cee580b1e92`.
+Its sparse graph algorithm can use `O(V E^2)` Edmonds–Karp, while the actual
+dense finite verifier scans `O(V^2)` entries per BFS and has conservative bound
+`O(V^3 E+V^2)`; its contraction implementation also has separately charged
+linear component-label searches. This correction does not affect the proof
+of cut equivalence or adaptive optimality. This review did not independently
+rebuild the parent's cut prototype. The reviewer did not read or modify any live #19 research.
 
 ## 1. Why the graph is exact
 

@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "source_sha256": "72123c9f087920dcc60bf837b2cab98ca1ab8b5193f336ccf4835db05aade190",
+  "positive_witnesses": [
+    {
+      "file": "m4-u2-d0.json",
+      "sha256": "f4d423c0366731a7290f12e77293440b13ec8b4812af3fbebedf5e363365a7b0",
+      "states": 16,
+      "logical_sets": 16,
+      "requests": 64,
+      "minimum_moves_histogram": {
+        "0": 64
+      }
+    },
+    {
+      "file": "m4-u3-d1.json",
+      "sha256": "1d49b05bf0a5831a8464ba2d5a947a401c4affd7a3d8ae0901bd38d68935ea1e",
+      "states": 128,
+      "logical_sets": 57,
+      "requests": 698,
+      "minimum_moves_histogram": {
+        "0": 264,
+        "1": 434
+      }
+    }
+  ],
+  "negative_anchors": {
+    "m2-u3-d0_and_d1": "Independent analytic count: four home words for two distinct residues but only two visible full permutations.",
+    "m4-u3-d0": "Independent analytic unique-hole obstruction from #3 FINITE_K4.md.",
+    "native_proof_replayed_here": false
+  }
+}

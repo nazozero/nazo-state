@@ -29,3 +29,31 @@ The encoding reviewer independently confirmed that the new three-probe tree cons
 Adding #4's recorded setup changes one early 65,536-slot sparse-occupancy comparison from a loss to a descriptive median win, whereas the strengthened three-case matrix still has no win under active, active+drain, or setup+active+drain. Missing constructor/destructor scopes are not replaced by zero. `MEASUREMENT_AUDIT.md` and `CLAIM_LEDGER.md` give the exact findings and unresolved gates.
 
 No full engine or originality breakthrough is claimed. Root review of the new migration and path-boundary proofs remains the next gate before final synthesis.
+
+## L4 — adversarial cross-proof review and a positive refinement
+
+Read the new cycle-rigidity and exchange-tree proofs, the actual Rust tree
+locator, fixed-code minimum-cut proof and Rust implementation, and the marked
+Graver recourse note. No proof blocker was found inside their stated models.
+The cut verifier's dense BFS does not have the usual sparse Edmonds–Karp
+implementation bound; root accepted and corrected the document to distinguish
+the mathematical algorithm from the finite verifier. The former document hash
+and corrected-document/current-source hashes are preserved in the review and
+independent check receipt.
+
+The original two-ended tree traversal writes two disconnected prefixes. Its
+smallest four-boundary witness is n=5, swap(2,4), with partial edges (4,1),(2,0).
+This prevents applying the single-prefix two-boundary claim to that source.
+The reviewer then derived the positive invariant
+`boundary(F)=e_s+e_a+e_t+e_b`: the same old traversal always has at most four
+boundary vertices and needs only constant temporary path state. This provides
+a legitimate alternative to the new ordered two-boundary implementation and
+its explicit logarithmic temporary path, without resolving either publication
+protocol. Root and the encoding reviewer were notified before any selection.
+
+Independent checks examined 62,770 two-sparse row sets, 8,163 exact swap-support
+cases, all 349,503 tree endpoint pairs for n=3..128 with 2,502,739 partial states,
+5,856 exact adaptive-vs-linear decoding instances, and a direct marked-Graver
+update with an unnecessary silent summand removed. All passed. A bounded static
+transcript-hitting-set lemma is recorded with an explicit exclusion of general
+reader-synchronization claims. No original benchmark was rerun.

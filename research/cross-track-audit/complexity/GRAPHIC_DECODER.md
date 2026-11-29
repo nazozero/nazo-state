@@ -1,7 +1,8 @@
 # Sparse retrieval decoders are component cuts: an exact optimization reduction
 
 Status: new cross-track derivation within this research program; complete proof
-below, independent review and finite verification to follow. No global priority
+below, independently cross-reviewed and finitely checked (see `graphic-manifest.json`,
+`graphic-decoder-checks.json`, and the encoding/lifecycle reviews). No global priority
 claim. This does **not** prove the pending #19 H=5 UNSAT claim.
 
 ## 1. The actual connection
@@ -26,7 +27,7 @@ Each nonzero column g_t has one or two ones. For query s, a fixed set F_s of oth
 raw cells is forbidden; A_s consists of the allowed other cells. The target raw
 cell is also forbidden. No extra persistent value-dependent metadata, previous
 transcript, or restriction on x is available. Hints and allowed raw cells each
-cost one probe. Decoding computation is free in this cell-probe model. Positive
+cost one probe. Decoding computation is free in this cell-probe model. Fixed nonnegative
 integer per-cell costs are also allowed by the weighted variant below.
 
 The decoder may choose which hints/raw cells to read, and may adapt to their
@@ -105,12 +106,23 @@ is made. Bitwise lifting to XOR words preserves the construction.
 
 ## 5. Costs and limits
 
-Component contraction costs O(H+|F_s|) elementary graph work. The cut has at
-most H+1 components, H unary arcs, and |A_s| raw-edge occurrences. Any exact
-integer max-flow algorithm gives polynomial preprocessing; the verification
-prototype uses Edmonds–Karp, O(V E²), with dense-capacity storage accounted
-separately. The query must still obtain the selected hints and all selected
-raw cells. Keeping support lists for every query costs their total length;
+A DFS implementation can contract components in O(H+|F_s|) graph work. The
+cut has at most H+1 components, H unary arcs, and |A_s| raw-edge occurrences.
+Any exact integer max-flow algorithm gives polynomial preprocessing; standard
+sparse-adjacency Edmonds–Karp gives O(V E²) graph work.
+
+The finite Rust verifier intentionally uses a simpler representation and must
+not inherit that implementation bound. Its unranked union/find plus linear
+component-label search admits the conservative bound O(H|F_s|+H²). Its dense
+capacity matrix occupies O(V²) words, and each augmenting BFS scans O(V²)
+entries. If a augmentations occur, this is O(V²(a+1)); the standard
+Edmonds–Karp bound a=O(VE) yields O(V³E+V²). Capacities in this executable are
+bounded integers that fit u64. This implementation-cost correction was found
+in independent cross-review; the cut equivalence and polynomial theorem are
+unchanged. It is a verification prototype, not an optimized query planner.
+
+The actual query must still obtain the selected hints and all selected raw
+cells. Keeping support lists for every query costs their total length;
 keeping only q masks costs H bits per query but needs extra work to find raw
 support. Neither representation is free.
 

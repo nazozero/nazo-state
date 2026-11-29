@@ -7,18 +7,18 @@ The exact latest pushed SHA is maintained in the Issue body (a file cannot embed
 
 ## Current state
 
-C5 results and new derivations are saved. Read complexity/NUMERIC_AUDIT.md, complexity/GRAPHIC_DECODER.md, encoding/ proofs and receipts, lifecycle/ proofs and receipts, sources/ interfaces. Original eight-track audit and root integration review are still in progress.
+C8 results, original-track claim ledgers, source provenance and independent cross-reviews are saved. Read complexity/CLAIM_LEDGER.md, encoding/AUDIT.md, lifecycle/CLAIM_LEDGER.md and sources/MATHEMATICAL_SOURCE_AUDIT.md. The new two/three-probe theorems, both tree traversal variants, fixed-code minimum-cut decoder, bounded-support residuals, marked-request Graver corollary and online-frontier counterexample are complete within their stated models. Integrated reporting and executable follow-up Issues are next.
 
 #19 is frozen at 1b5bcdf. Its 228 rows and 933,888 samples passed our independent numerical audit; this does not finish or alter its active research. All other frozen evidence remains unchanged. No original timing matrix has been rerun. New Rust construction is exact 1.100.0 / Edition2024 and finite-only.
 
-Three sub-audits are finishing source/proof coverage and cross-review. Root is deriving and verifying the fixed sparse decoder minimum-cut construction and preparing final synthesis, staged follow-up Issues and review artifact. No production source changes or merge.
+The three independent sub-audits have delivered their mathematical, source and numerical evidence. Root has independently compiled/replayed the ordered tree and validated the minimum-cut implementation against an independent exhaustive oracle. The dense-verifier complexity correction and two-ended residual counterexample remain recorded. No production source changes or merge.
 
 ## Next exact actions
 
-1. Finish full claim ledgers and coverage records from the three sub-audits; independently cross-review new theorems and counterexamples.
-2. Implement and verify the recovery-to-minimum-cut construction in Rust1.100.0 / Edition2024; compare with independent exhaustive decoder enumeration. Do not try to settle #19 via its uncertified UNSAT.
-3. Review sub-audit results, then construct and falsify explicit cross-track propositions; do not infer originality from shared terminology.
-4. Commit/push every valid step, update Issue #21, then create staged follow-up tasks with exact recovery commands.
+1. Finish the integrated report, mathematical connection graph, challenged assumptions and prioritized stage-specific task descriptions.
+2. Create independent follow-up Issues for residual publication, exact dynamic representation families, fixed-code construction and online frontier recourse. Do not take over #19's active global encoding search.
+3. Cross-review the synthesis against the claim ledgers and preserve unknowns, scope restrictions and failed attempts.
+4. Commit/push each effective step, update Issue #21, then create a draft review PR and record final recovery links.
 
 ## Recover frozen evidence
 

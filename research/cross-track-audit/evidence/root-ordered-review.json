@@ -1,0 +1,24 @@
+{
+  "reviewer": "root; independent of encoding prototype author",
+  "ordered_source_sha256": "5562448d74e79156f95682dc811bc3b055e74ffba15cf185cedf045908d048ca",
+  "actual_compile_argv": [
+    "/workspace/scratch/d692b3b2d8c8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "--edition=2024",
+    "-D",
+    "warnings",
+    "-C",
+    "opt-level=2",
+    "research/cross-track-audit/encoding/ordered_tree_locator.rs",
+    "-o",
+    "/workspace/scratch/b380895b962a/check-binaries/ordered-tree-root"
+  ],
+  "stdout_sha256": "bf96c73d8713bbc7ee56554db2715fe21222835af7cf24bf639a3405c1801571",
+  "byte_identical_to_author_receipt": true,
+  "performance_measurement": false,
+  "findings": [
+    "fixed SUM is a type-level premise, not a mutable dynamic-key solution",
+    "prefix path uses explicitly charged O(log n) scratch",
+    "end-state correctness is distinct from concurrent publication",
+    "original two-ended order remains a separate valid endpoint construction"
+  ]
+}

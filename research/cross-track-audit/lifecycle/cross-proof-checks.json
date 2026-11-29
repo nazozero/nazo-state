@@ -1,0 +1,276 @@
+{
+  "status": "passed",
+  "source_sha256_at_check": {
+    "encoding/PERMUTATION_TWO_PROBE.md": "6c9878b5b4c41f560ce606689a542abd51777192f9263b6bae112bcb5e4e1202",
+    "encoding/EXCHANGE_TREES.md": "5e715ab4584029e80f982a6338fbd2bf79654dce224de21ba50fd589ea08a7b4",
+    "encoding/tree_locator.rs": "a32a8a7c032aee7034b38e823f7b8fa94f2401426eb12b38ecfe39abe691ba82",
+    "complexity/GRAPHIC_DECODER.md": "fc22b88f4b2484b788d8edb391441139091e29ca65d0d8993f6a1cee580b1e92",
+    "complexity/graphic_decoder.rs": "caa5073754f184b3316944f3b856436ca8b84abc8eeff94bf2ccd9fd1e529a63",
+    "sources/MARKED_GRAVER_RECOURSE.md": "b707e800413d783b06180283c066ed903e5f42819a1784ca9207e61c1349f7cf"
+  },
+  "two_probe_rigidity": [
+    {
+      "n": 3,
+      "available_symbol_columns": 2,
+      "distinct_row_sets_examined": 1,
+      "rank_n_minus_one_zero_sum_sets": 1,
+      "grounded_cycles": 1,
+      "ungrounded_cycles": 0,
+      "swap_support_checks": 3
+    },
+    {
+      "n": 3,
+      "available_symbol_columns": 3,
+      "distinct_row_sets_examined": 20,
+      "rank_n_minus_one_zero_sum_sets": 4,
+      "grounded_cycles": 3,
+      "ungrounded_cycles": 1,
+      "swap_support_checks": 12
+    },
+    {
+      "n": 4,
+      "available_symbol_columns": 3,
+      "distinct_row_sets_examined": 15,
+      "rank_n_minus_one_zero_sum_sets": 3,
+      "grounded_cycles": 3,
+      "ungrounded_cycles": 0,
+      "swap_support_checks": 18
+    },
+    {
+      "n": 4,
+      "available_symbol_columns": 4,
+      "distinct_row_sets_examined": 210,
+      "rank_n_minus_one_zero_sum_sets": 15,
+      "grounded_cycles": 12,
+      "ungrounded_cycles": 3,
+      "swap_support_checks": 90
+    },
+    {
+      "n": 5,
+      "available_symbol_columns": 4,
+      "distinct_row_sets_examined": 252,
+      "rank_n_minus_one_zero_sum_sets": 12,
+      "grounded_cycles": 12,
+      "ungrounded_cycles": 0,
+      "swap_support_checks": 120
+    },
+    {
+      "n": 5,
+      "available_symbol_columns": 5,
+      "distinct_row_sets_examined": 3003,
+      "rank_n_minus_one_zero_sum_sets": 72,
+      "grounded_cycles": 60,
+      "ungrounded_cycles": 12,
+      "swap_support_checks": 720
+    },
+    {
+      "n": 6,
+      "available_symbol_columns": 5,
+      "distinct_row_sets_examined": 5005,
+      "rank_n_minus_one_zero_sum_sets": 60,
+      "grounded_cycles": 60,
+      "ungrounded_cycles": 0,
+      "swap_support_checks": 900
+    },
+    {
+      "n": 6,
+      "available_symbol_columns": 6,
+      "distinct_row_sets_examined": 54264,
+      "rank_n_minus_one_zero_sum_sets": 420,
+      "grounded_cycles": 360,
+      "ungrounded_cycles": 60,
+      "swap_support_checks": 6300
+    }
+  ],
+  "two_ended_four_boundary_witness": {
+    "n": 5,
+    "swap": [
+      2,
+      4
+    ],
+    "partial_edge_sequence": [
+      [
+        4,
+        1
+      ],
+      [
+        2,
+        0
+      ]
+    ],
+    "boundary": [
+      0,
+      1,
+      2,
+      4
+    ],
+    "distinct_labels": [
+      1,
+      2,
+      4,
+      8,
+      15
+    ],
+    "fixed_sum": 0,
+    "delta": 11,
+    "intermediate_decode": [
+      10,
+      9,
+      15,
+      8,
+      4
+    ],
+    "cases_without_four_boundary_before_first": 17,
+    "scope": "Original two-ended tree_locator.rs, not ordered_tree_locator.rs."
+  },
+  "two_frontier_positive_control": {
+    "n_min": 3,
+    "n_max": 128,
+    "all_endpoint_pairs": 349503,
+    "intermediate_steps": 2502739,
+    "maximum_boundary_support": 4,
+    "identity": "boundary(F) = e_s + e_a + e_t + e_b over characteristic two",
+    "scope": "The original two-ended walk has a constant four-vertex residual without a stored full path; publication is not checked."
+  },
+  "adaptive_vs_linear": [
+    {
+      "hint_rows": 1,
+      "independent_raw_bits": 3,
+      "instances_by_cost_model": {
+        "unit": 12,
+        "nonnegative_weighted": 12
+      },
+      "infeasible_by_cost_model": {
+        "unit": 9,
+        "nonnegative_weighted": 9
+      }
+    },
+    {
+      "hint_rows": 2,
+      "independent_raw_bits": 3,
+      "instances_by_cost_model": {
+        "unit": 324,
+        "nonnegative_weighted": 324
+      },
+      "infeasible_by_cost_model": {
+        "unit": 117,
+        "nonnegative_weighted": 117
+      }
+    },
+    {
+      "hint_rows": 3,
+      "independent_raw_bits": 3,
+      "instances_by_cost_model": {
+        "unit": 2592,
+        "nonnegative_weighted": 2592
+      },
+      "infeasible_by_cost_model": {
+        "unit": 486,
+        "nonnegative_weighted": 486
+      }
+    }
+  ],
+  "marked_graver_example": {
+    "old": [
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "chosen_target_with_extra_rearrangement": [
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "marked_graver_summand": [
+      [
+        0,
+        1,
+        1
+      ],
+      [
+        1,
+        -1,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "silent_graver_summand": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        -1,
+        1,
+        0
+      ],
+      [
+        1,
+        -1,
+        0
+      ]
+    ],
+    "direct_post_state_from_marked_only": [
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "data_blocks_changed_by_marked": 2,
+    "scope": "One exact positive example; no general basis or stabilization constant computed."
+  },
+  "scope": "Finite independent adversarial checks supplement analytic proofs; no benchmark."
+}
