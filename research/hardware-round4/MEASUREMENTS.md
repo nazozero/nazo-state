@@ -1,6 +1,8 @@
 # Executed exploratory evidence and its mathematical consequences
 
-All numbers on this page are **exploratory_unisolated**. The host advertises a
+All numbers on this page are exploratory: the main harness labels them
+**exploratory_unisolated**, and the supplemental screen uses
+**exploratory_shared_host**. The host advertises a
 virtual Xeon model, but physical backing, topology and exclusivity are unverified.
 `perf_event_open` cycles returns ENOENT. Cycles, retired instructions, cache/branch
 misses, TLB and coherence events are unavailable; none is estimated from time.
@@ -11,6 +13,8 @@ misses, TLB and coherence events are unavailable; none is estimated from time.
 |---|---|---|---|---|
 | C1 broad exploration | `a599a63b8284f3f243430e9f719d9fae6f72dfaf` | 405 throughput + 56 latency + 58 census = 519 | 3 throughput repetitions; separate single tail/census passes | `ffa4bea0ff68c962e208644f042d620120d00b966fb1bb53a48721ac9f109ed6` |
 | C2 targeted feedback | `e748e7301283b7c5d0ca4c039e3c926e1117aa6b` | 180 throughput + 8 latency + 8 census = 196 | 5 throughput repetitions; separate single tail/census passes | `5b05252d55415c020e9ab408557562a99c1df9a42434a594e1f7f7042ea78518` |
+| C3 controlled layout | `17c4ca28c8e4dea141d6d5a52ea5f82f6537c64f` | 125 throughput + 13 latency + 7 census = 145 | 5 throughput repetitions; separate single tail/census passes | `d9170089321cc71743e46111015629582b2603e774433c472e9b66d074158b33` |
+| C3 predecessor screen | `17c4ca28c8e4dea141d6d5a52ea5f82f6537c64f` | 69 throughput + 23 census = 92 | 3 throughput repetitions; no latency pass | `c747b2d810241c241b722db5da51d3e39809622804d4fb7f125cf6a731a6d44f` |
 
 The CSVs retain every aggregate run. The adjacent `*-provenance.json` files
 retain complete source hashes, matrix/seed/order reconstruction, compiler/flags,
@@ -19,9 +23,10 @@ matrix started with clean harness source and ended with unchanged source and
 binary hashes. Seeds differ by repetition but can permute the same request set;
 they are not automatically independent workload populations.
 
-The timer includes the declared operation's actual lookup/planning/application
-work; fresh-state setup, a separate 1024-operation warmup, final validation and
-teardown are outside that interval. The per-case semantic units are authoritative:
+The main harness timer includes the declared operation's actual lookup/planning/application
+work; fresh-state setup, a separate 1024-operation-per-worker warmup, final validation and
+teardown are outside that interval. The supplemental screen has no warmup.
+The per-case semantic units are authoritative:
 a group update, two-operation remove/reinsert pair, three-operation marked cycle
 and a full native lookup are different denominators.
 
@@ -127,9 +132,13 @@ purpose is to make sustained reorganization measurable.
 
 ## Tails and calibration limits
 
-Each retained latency pass samples all 100,000 operations. Timer cost remains
-included; these are nearest-rank closed-loop service percentiles, without an
-independent arrival process. A single empirical P99.9 is not a stable tail SLA.
+Each retained main-harness latency pass executes and samples 100,000 operations
+per worker. Serial runs have 100,000 samples; C1 also has five four-worker rows
+with 400,000 samples and three one-writer/three-reader rows with 300,000 reader
+samples, with writer quantiles reported separately. The actual `samples` and
+role counts govern interpretation. Timer cost remains included; these are
+nearest-rank closed-loop service percentiles, without an independent arrival
+process. A single empirical P99.9 is not a stable tail SLA.
 
 Selected C2 latency observations at 4096 groups, nanoseconds:
 
@@ -166,3 +175,58 @@ python3 research/hardware-round4/tools/summarize.py research/hardware-round4/res
 Adjust the CPU mask only to a real recorded available allocation. Changing it
 creates a new environment receipt; it does not reproduce physical exclusivity.
 No inherited run is relabeled as formal after the fact.
+
+## C3: same geometry, compiled physical controller
+
+C3's benchmark container guarantees first-cell phase zero through safe 64-byte
+alignment. All variants in a comparison pay their actual block stride/padding.
+This is a different layout from C1, so only same-C3 timing comparisons isolate
+the controller. The exact rank decoder, global lookup and native application
+path remain in both the generic-line and compiled variants.
+
+Boxed native values, ns per remove/reinsert **pair**, median [minimum, maximum]
+of five throughput runs:
+
+| Records / blocks | Generic line | Compiled line | Explicit-home control |
+|---|---|---|---|
+| 4 / 1 | 1359.941 [1265.394,1584.318] | 298.735 [215.879,336.054] | 7.596 [6.883,9.566] |
+| 64 / 16 | 2073.430 [1941.011,2506.190] | 1044.114 [1005.491,1209.718] | 66.099 [65.230,224.186] |
+| 1024 / 256 | 13003.241 [12487.236,15793.871] | 12946.955 [12094.384,16595.145] | 963.439 [886.411,3030.696] |
+| 16384 / 4096 | 201643.016 [196214.451,253867.311] | 203726.746 [197432.500,232379.738] | 15809.967 [13661.320,80561.770] |
+
+Compilation removes the 79-row safe-successor search, but not the O(blocks)
+global locator/rank-decoding path. At the largest size, ranges overlap and the
+compiled median is slightly worse. The explicit-home control remains much faster.
+Its 192-byte aligned block versus the implicit boxed block's 128 bytes is this
+particular control layout, not a minimum cost imposed by explicit identity bits.
+
+The 64-record inline cases retain actual non-Clone arrays. Generic/compiled
+medians are 1881.252/884.151 ns for 16-byte payloads, 1787.705/835.572 ns for
+64 bytes, and 2228.619/925.310 ns for 256 bytes. Complete ranges are in the CSV.
+Each pays 32 bytes of container padding per block. All 41 paired line/compiled
+rows (35 throughput, four latency, two census) match checksum, phase, strides,
+padding, native transfers, representation/inline bytes, line envelopes and
+dictionary-operation counts. All compiled rows bind the intended geometry and
+report zero fallback. The independent review also verified all 20 harness source
+hashes against both the fixed commit and workspace.
+
+Reproduce from C3:
+
+```sh
+python3 research/hardware-round4/tools/run.py --profile explore --repetitions 5 --cpus 0,1,2,3,4,5,6,7 --tails --census --case orbit-update-direct --case orbit-update-line --case orbit-update-compiled --case orbit-update-explicit --case orbit-inline-update-direct --case orbit-inline-update-line --case orbit-inline-update-compiled --output research/hardware-round4/work/c3-layout
+python3 research/hardware-round4/tools/retain.py research/hardware-round4/work/c3-layout --name c3-layout
+```
+
+## Supplemental fixed-predecessor results
+
+`SUPPLEMENTAL_RESULTS.md` gives every #24/#27/#29 comparison, range, allocation
+count and retained-capacity observation. Its 92 rows use the same fixed C3 source
+but a separately declared rustc/LTO-off profile. Never combine those times with
+the main Cargo executable as one experiment. Source/binary integrity and CPU0
+logical affinity pass before/after checks; all counters and latency fields remain
+null, census timings remain null, and all ten same-semantic digest domains agree.
+
+The screen retains the sparse/dense reversal for #24, small-H losses for #27,
+and broad time variability/extra snapshot-index scope for #29. It also yields a
+new, unimplemented streaming-witness lemma rather than ending at allocator tuning.
+The complete round totals are **952 rows: 779 throughput, 77 latency, 96 census**.

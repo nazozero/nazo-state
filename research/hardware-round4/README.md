@@ -11,11 +11,15 @@ a noisy timing result establishes an engine speedup.
 
 ## Current checkpoint
 
-C3 source checkpoint, following C1 at
+C4 evidence/report checkpoint; exact link is maintained in Issue #32. Measured
+source remains C1 at
 `a599a63b8284f3f243430e9f719d9fae6f72dfaf` and C2 at
-`e748e7301283b7c5d0ca4c039e3c926e1117aa6b`. C1 retained 405 throughput,
+`e748e7301283b7c5d0ca4c039e3c926e1117aa6b`, and C3 at
+`17c4ca28c8e4dea141d6d5a52ea5f82f6537c64f`. C1 retained 405 throughput,
 56 latency and 58 allocation-census rows; C2 added 180 throughput, eight latency
-and eight census rows, all exploratory and source-bound.
+and eight census rows. C3 retained 125 throughput, 13 latency and seven census
+rows, plus a supplemental 69 throughput/23 census rows. Total: **952 rows
+(779 throughput, 77 latency, 96 census)**, all exploratory and source-bound.
 `results/c1-exploratory-provenance.json` records the binary, compiler, full source
 hashes and unavailable PMU status. `SOURCE_SNAPSHOT.json` pins the predecessor
 inventory; `audit/` covers the earlier rounds and independent cross-review.
@@ -62,12 +66,20 @@ reproduction commands.
 
 ## Reading order
 
+- `REPORT.zh_CN.md`: complete Chinese research report, findings and limits.
 - `EXPERIMENTS.md`: shared semantics, measurements, resource admission and calibration.
 - `HARDWARE_MODEL.md`, `CAPABILITIES.md`: physical-cost hypotheses and actual semantic coverage.
 - `audit/`: predecessor scope, hidden costs, compatibility and independent review.
 - `theory-seals.md`, `theory-layouts.md`, `theory-controller.md`, `theory-block-observability.md`: exact new statements and their limits.
 - `MEASUREMENTS.md`, `COORDINATION.md`: completed evidence and fixed fourth-round handoffs.
+- `SUPPLEMENTAL_RESULTS.md`: complete #24/#27/#29 results and a new streaming-witness lemma.
 - `supplemental/README.md`: pinned #24/#27/#29 component screen and reproduction.
 - `results/` and `evidence/`: compact measurements and source-hashed finite certificates.
 - `RESUME.md`: fixed checkpoints, executable commands and outstanding gates.
+- `NEXT_ACTIONS.md`: mathematical follow-ups and the blocked physical-host task [#35](https://github.com/nazozero/nazo-state/issues/35).
+
+The final independent document review passed. `scripts/audit_artifacts.py`
+rechecks all retained data/source bindings, the 17 C2 equivalent-trace pairs,
+41 C3 equivalent-geometry pairs and supplemental checksum domains without
+rerunning timing. Its receipt is `evidence/final-artifact-audit.json`.
 

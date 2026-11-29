@@ -1,0 +1,21 @@
+{
+  "date_asia_shanghai": "2026-11-29",
+  "review_kind": "independent internal document review, not external peer review",
+  "reviewer_task": "residual_encoding_audit",
+  "reviewed_file_sha256": {
+    "REPORT.zh_CN.md": "520115d69b4354e0af72041c9432c245187cd649beb03365c1711d9b092a40e6",
+    "MEASUREMENTS.md": "8dfa1486023c55206b1c6868a7425a876d34eea4538066b38bfebe6b5105f8f5",
+    "NEXT_ACTIONS.md": "25162bacc9462c401c512c90b24e1510ef7a03ab2d5fccf497a229111f53fed4"
+  },
+  "status": "passed after correcting per-worker latency sample counts and limiting warmup statement to the main harness",
+  "checks": [
+    "952 rows = 779 throughput + 77 latency + 96 census",
+    "17 C2 equivalent-trace pairs and 41 C3 equivalent-geometry pairs",
+    "records versus blocks and two-operation orbit update denominator",
+    "RwLock group control and explicit-home control retained",
+    "large-size reversals, supplemental control scope and allocation costs",
+    "streaming-witness lemma not yet implemented or measured",
+    "formal physical-resource/PMU gate remains blocked"
+  ],
+  "new_tests_compilation_or_timing_performed_by_final_document_review": false
+}

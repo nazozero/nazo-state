@@ -1,0 +1,735 @@
+{
+  "schema": 1,
+  "raw_sha256": "8ad1bd22db917a21cf62a9a7767f117412193f6d9ef9030fc31d0415a230d00b",
+  "source_checkpoint": "17c4ca28c8e4dea141d6d5a52ea5f82f6537c64f",
+  "binary_sha256": "c747b2d810241c241b722db5da51d3e39809622804d4fb7f125cf6a731a6d44f",
+  "source_binary_integrity_before_and_after": true,
+  "logical_affinity_applied": [
+    0
+  ],
+  "logical_affinity_after": [
+    0
+  ],
+  "all_semantic_digests_equal": true,
+  "all_unavailable_hardware_and_latency_metrics_null": true,
+  "method": "per-row elapsed_ns/operations, median/min/max across all three runs, no outlier exclusion",
+  "evidence_class": "exploratory_shared_host",
+  "formal_hardware_gate": "blocked",
+  "timing_rows": 69,
+  "allocation_census_rows": 23,
+  "groups": [
+    {
+      "issue": 24,
+      "scale": 256,
+      "support": 2,
+      "case": "cyclic-direct-control",
+      "operations_per_trace": 2048,
+      "repetitions": 3,
+      "ns_per_operation": {
+        "median": 366.8427734375,
+        "min": 321.66552734375,
+        "max": 2364.02197265625,
+        "all": [
+          366.8427734375,
+          321.66552734375,
+          2364.02197265625
+        ],
+        "max_over_min": 7.349317137518197
+      },
+      "median_operations_per_second": 2725963.471024659,
+      "allocator_calls": 0,
+      "reallocation_calls": 0,
+      "allocator_calls_per_operation": 0.0,
+      "allocator_requested_bytes": 0,
+      "requested_bytes_per_operation": 0.0,
+      "deallocator_calls": 0,
+      "retained_vector_capacity_bytes": null,
+      "event_records": null,
+      "color_index_records": null,
+      "snapshot_records": null,
+      "checksum": 1119994702001417212
+    },
+    {
+      "issue": 24,
+      "scale": 256,
+      "support": 2,
+      "case": "cyclic-sparse",
+      "operations_per_trace": 2048,
+      "repetitions": 3,
+      "ns_per_operation": {
+        "median": 29.9111328125,
+        "min": 29.26123046875,
+        "max": 31.2890625,
+        "all": [
+          31.2890625,
+          29.9111328125,
+          29.26123046875
+        ],
+        "max_over_min": 1.0693009828624827
+      },
+      "median_operations_per_second": 33432368.017238565,
+      "allocator_calls": 0,
+      "reallocation_calls": 0,
+      "allocator_calls_per_operation": 0.0,
+      "allocator_requested_bytes": 0,
+      "requested_bytes_per_operation": 0.0,
+      "deallocator_calls": 0,
+      "retained_vector_capacity_bytes": null,
+      "event_records": null,
+      "color_index_records": null,
+      "snapshot_records": null,
+      "checksum": 1119994702001417212
+    },
+    {
+      "issue": 24,
+      "scale": 256,
+      "support": 256,
+      "case": "cyclic-direct-control",
+      "operations_per_trace": 2048,
+      "repetitions": 3,
+      "ns_per_operation": {
+        "median": 330.82421875,
+        "min": 330.724609375,
+        "max": 2316.97998046875,
+        "all": [
+          2316.97998046875,
+          330.724609375,
+          330.82421875
+        ],
+        "max_over_min": 7.005768288145703
+      },
+      "median_operations_per_second": 3022753.3031845177,
+      "allocator_calls": 0,
+      "reallocation_calls": 0,
+      "allocator_calls_per_operation": 0.0,
+      "allocator_requested_bytes": 0,
+      "requested_bytes_per_operation": 0.0,
+      "deallocator_calls": 0,
+      "retained_vector_capacity_bytes": null,
+      "event_records": null,
+      "color_index_records": null,
+      "snapshot_records": null,
+      "checksum": 3477114249888237210
+    },
+    {
+      "issue": 24,
+      "scale": 256,
+      "support": 256,
+      "case": "cyclic-sparse",
+      "operations_per_trace": 2048,
+      "repetitions": 3,
+      "ns_per_operation": {
+        "median": 7263.88720703125,
+        "min": 5351.17041015625,
+        "max": 28028.35498046875,
+        "all": [
+          7263.88720703125,
+          28028.35498046875,
+          5351.17041015625
+        ],
+        "max_over_min": 5.23779899202469
+      },
+      "median_operations_per_second": 137667.33589035174,
+      "allocator_calls": 0,
+      "reallocation_calls": 0,
+      "allocator_calls_per_operation": 0.0,
+      "allocator_requested_bytes": 0,
+      "requested_bytes_per_operation": 0.0,
+      "deallocator_calls": 0,
+      "retained_vector_capacity_bytes": null,
+      "event_records": null,
+      "color_index_records": null,
+      "snapshot_records": null,
+      "checksum": 3477114249888237210
+    },
+    {
+      "issue": 24,
+      "scale": 4096,
+      "support": 2,
+      "case": "cyclic-direct-control",
+      "operations_per_trace": 2048,
+      "repetitions": 3,
+      "ns_per_operation": {
+        "median": 12000.5205078125,
+        "min": 11837.236328125,
+        "max": 12375.80126953125,
+        "all": [
+          12000.5205078125,
+          11837.236328125,
+          12375.80126953125
+        ],
+        "max_over_min": 1.0454975237865811
+      },
+      "median_operations_per_second": 83329.71885252699,
+      "allocator_calls": 0,
+      "reallocation_calls": 0,
+      "allocator_calls_per_operation": 0.0,
+      "allocator_requested_bytes": 0,
+      "requested_bytes_per_operation": 0.0,
+      "deallocator_calls": 0,
+      "retained_vector_capacity_bytes": null,
+      "event_records": null,
+      "color_index_records": null,
+      "snapshot_records": null,
+      "checksum": 15929193325019563426
+    },
+    {
+      "issue": 24,
+      "scale": 4096,
+      "support": 2,
+      "case": "cyclic-sparse",
+      "operations_per_trace": 2048,
+      "repetitions": 3,
+      "ns_per_operation": {
+        "median": 32.61669921875,
+        "min": 30.3994140625,
+        "max": 32.9921875,
+        "all": [
+          32.61669921875,
+          32.9921875,
+          30.3994140625
+        ],
+        "max_over_min": 1.0852902438240868
+      },
+      "median_operations_per_second": 30659141.603916228,
+      "allocator_calls": 0,
+      "reallocation_calls": 0,
+      "allocator_calls_per_operation": 0.0,
+      "allocator_requested_bytes": 0,
+      "requested_bytes_per_operation": 0.0,
+      "deallocator_calls": 0,
+      "retained_vector_capacity_bytes": null,
+      "event_records": null,
+      "color_index_records": null,
+      "snapshot_records": null,
+      "checksum": 15929193325019563426
+    },
+    {
+      "issue": 24,
+      "scale": 4096,
+      "support": 4096,
+      "case": "cyclic-direct-control",
+      "operations_per_trace": 2048,
+      "repetitions": 3,
+      "ns_per_operation": {
+        "median": 12377.38818359375,
+        "min": 12208.00048828125,
+        "max": 12454.35791015625,
+        "all": [
+          12377.38818359375,
+          12454.35791015625,
+          12208.00048828125
+        ],
+        "max_over_min": 1.020179997708182
+      },
+      "median_operations_per_second": 80792.4891073144,
+      "allocator_calls": 0,
+      "reallocation_calls": 0,
+      "allocator_calls_per_operation": 0.0,
+      "allocator_requested_bytes": 0,
+      "requested_bytes_per_operation": 0.0,
+      "deallocator_calls": 0,
+      "retained_vector_capacity_bytes": null,
+      "event_records": null,
+      "color_index_records": null,
+      "snapshot_records": null,
+      "checksum": 4150622340482869822
+    },
+    {
+      "issue": 24,
+      "scale": 4096,
+      "support": 4096,
+      "case": "cyclic-sparse",
+      "operations_per_trace": 2048,
+      "repetitions": 3,
+      "ns_per_operation": {
+        "median": 231933.14794921875,
+        "min": 226242.10009765625,
+        "max": 241415.4248046875,
+        "all": [
+          226242.10009765625,
+          241415.4248046875,
+          231933.14794921875
+        ],
+        "max_over_min": 1.0670667603442585
+      },
+      "median_operations_per_second": 4311.587234692937,
+      "allocator_calls": 0,
+      "reallocation_calls": 0,
+      "allocator_calls_per_operation": 0.0,
+      "allocator_requested_bytes": 0,
+      "requested_bytes_per_operation": 0.0,
+      "deallocator_calls": 0,
+      "retained_vector_capacity_bytes": null,
+      "event_records": null,
+      "color_index_records": null,
+      "snapshot_records": null,
+      "checksum": 4150622340482869822
+    },
+    {
+      "issue": 27,
+      "scale": 3,
+      "support": null,
+      "case": "gain-dense-control",
+      "operations_per_trace": 4096,
+      "repetitions": 3,
+      "ns_per_operation": {
+        "median": 416.96484375,
+        "min": 395.086669921875,
+        "max": 1368.674072265625,
+        "all": [
+          416.96484375,
+          395.086669921875,
+          1368.674072265625
+        ],
+        "max_over_min": 3.46423753688341
+      },
+      "median_operations_per_second": 2398283.728207002,
+      "allocator_calls": 4096,
+      "reallocation_calls": 0,
+      "allocator_calls_per_operation": 1.0,
+      "allocator_requested_bytes": 49152,
+      "requested_bytes_per_operation": 12.0,
+      "deallocator_calls": 4096,
+      "retained_vector_capacity_bytes": 9,
+      "event_records": null,
+      "color_index_records": null,
+      "snapshot_records": null,
+      "checksum": 14856132322288409281
+    },
+    {
+      "issue": 27,
+      "scale": 3,
+      "support": null,
+      "case": "gain-family",
+      "operations_per_trace": 4096,
+      "repetitions": 3,
+      "ns_per_operation": {
+        "median": 1853.57861328125,
+        "min": 1843.358642578125,
+        "max": 1885.906494140625,
+        "all": [
+          1853.57861328125,
+          1885.906494140625,
+          1843.358642578125
+        ],
+        "max_over_min": 1.0230817002072872
+      },
+      "median_operations_per_second": 539496.9454410005,
+      "allocator_calls": 23597,
+      "reallocation_calls": 7213,
+      "allocator_calls_per_operation": 5.760986328125,
+      "allocator_requested_bytes": 1051456,
+      "requested_bytes_per_operation": 256.703125,
+      "deallocator_calls": 16384,
+      "retained_vector_capacity_bytes": 9,
+      "event_records": null,
+      "color_index_records": null,
+      "snapshot_records": null,
+      "checksum": 14856132322288409281
+    },
+    {
+      "issue": 27,
+      "scale": 8,
+      "support": null,
+      "case": "gain-dense-control",
+      "operations_per_trace": 4096,
+      "repetitions": 3,
+      "ns_per_operation": {
+        "median": 1997.11376953125,
+        "min": 1560.007080078125,
+        "max": 2115.10009765625,
+        "all": [
+          1560.007080078125,
+          2115.10009765625,
+          1997.11376953125
+        ],
+        "max_over_min": 1.3558272424958007
+      },
+      "median_operations_per_second": 500722.60041285167,
+      "allocator_calls": 4096,
+      "reallocation_calls": 0,
+      "allocator_calls_per_operation": 1.0,
+      "allocator_requested_bytes": 131072,
+      "requested_bytes_per_operation": 32.0,
+      "deallocator_calls": 4096,
+      "retained_vector_capacity_bytes": 64,
+      "event_records": null,
+      "color_index_records": null,
+      "snapshot_records": null,
+      "checksum": 6523980525119005236
+    },
+    {
+      "issue": 27,
+      "scale": 8,
+      "support": null,
+      "case": "gain-family",
+      "operations_per_trace": 4096,
+      "repetitions": 3,
+      "ns_per_operation": {
+        "median": 1821.095458984375,
+        "min": 1802.788330078125,
+        "max": 1862.591064453125,
+        "all": [
+          1862.591064453125,
+          1821.095458984375,
+          1802.788330078125
+        ],
+        "max_over_min": 1.0331723549444145
+      },
+      "median_operations_per_second": 549120.0338052021,
+      "allocator_calls": 28765,
+      "reallocation_calls": 12381,
+      "allocator_calls_per_operation": 7.022705078125,
+      "allocator_requested_bytes": 2838528,
+      "requested_bytes_per_operation": 693.0,
+      "deallocator_calls": 16384,
+      "retained_vector_capacity_bytes": 64,
+      "event_records": null,
+      "color_index_records": null,
+      "snapshot_records": null,
+      "checksum": 6523980525119005236
+    },
+    {
+      "issue": 27,
+      "scale": 16,
+      "support": null,
+      "case": "gain-dense-control",
+      "operations_per_trace": 4096,
+      "repetitions": 3,
+      "ns_per_operation": {
+        "median": 7289.166015625,
+        "min": 6596.47607421875,
+        "max": 7511.195556640625,
+        "all": [
+          7511.195556640625,
+          6596.47607421875,
+          7289.166015625
+        ],
+        "max_over_min": 1.1386678996679616
+      },
+      "median_operations_per_second": 137189.90593113226,
+      "allocator_calls": 4096,
+      "reallocation_calls": 0,
+      "allocator_calls_per_operation": 1.0,
+      "allocator_requested_bytes": 262144,
+      "requested_bytes_per_operation": 64.0,
+      "deallocator_calls": 4096,
+      "retained_vector_capacity_bytes": 256,
+      "event_records": null,
+      "color_index_records": null,
+      "snapshot_records": null,
+      "checksum": 13929233616542925748
+    },
+    {
+      "issue": 27,
+      "scale": 16,
+      "support": null,
+      "case": "gain-family",
+      "operations_per_trace": 4096,
+      "repetitions": 3,
+      "ns_per_operation": {
+        "median": 1976.133544921875,
+        "min": 1834.714111328125,
+        "max": 2318.98583984375,
+        "all": [
+          2318.98583984375,
+          1976.133544921875,
+          1834.714111328125
+        ],
+        "max_over_min": 1.26394942161592
+      },
+      "median_operations_per_second": 506038.6746481419,
+      "allocator_calls": 30674,
+      "reallocation_calls": 14290,
+      "allocator_calls_per_operation": 7.48876953125,
+      "allocator_requested_bytes": 4546112,
+      "requested_bytes_per_operation": 1109.890625,
+      "deallocator_calls": 16384,
+      "retained_vector_capacity_bytes": 256,
+      "event_records": null,
+      "color_index_records": null,
+      "snapshot_records": null,
+      "checksum": 13929233616542925748
+    },
+    {
+      "issue": 29,
+      "scale": 64,
+      "support": null,
+      "case": "frontier-dense",
+      "operations_per_trace": 64,
+      "repetitions": 3,
+      "ns_per_operation": {
+        "median": 130.15625,
+        "min": 127.09375,
+        "max": 130.234375,
+        "all": [
+          130.234375,
+          127.09375,
+          130.15625
+        ],
+        "max_over_min": 1.0247110892549791
+      },
+      "median_operations_per_second": 7683073.229291717,
+      "allocator_calls": 15,
+      "reallocation_calls": 12,
+      "allocator_calls_per_operation": 0.234375,
+      "allocator_requested_bytes": 8928,
+      "requested_bytes_per_operation": 139.5,
+      "deallocator_calls": 0,
+      "retained_vector_capacity_bytes": 4608,
+      "event_records": 64,
+      "color_index_records": 64,
+      "snapshot_records": 64,
+      "checksum": 9131557018258096473
+    },
+    {
+      "issue": 29,
+      "scale": 64,
+      "support": null,
+      "case": "frontier-pair",
+      "operations_per_trace": 64,
+      "repetitions": 3,
+      "ns_per_operation": {
+        "median": 30.40625,
+        "min": 28.171875,
+        "max": 34.859375,
+        "all": [
+          34.859375,
+          30.40625,
+          28.171875
+        ],
+        "max_over_min": 1.2373821408763173
+      },
+      "median_operations_per_second": 32887975.3340185,
+      "allocator_calls": 5,
+      "reallocation_calls": 4,
+      "allocator_calls_per_operation": 0.078125,
+      "allocator_requested_bytes": 1984,
+      "requested_bytes_per_operation": 31.0,
+      "deallocator_calls": 0,
+      "retained_vector_capacity_bytes": 1024,
+      "event_records": 64,
+      "color_index_records": 0,
+      "snapshot_records": 0,
+      "checksum": 9131557018258096473
+    },
+    {
+      "issue": 29,
+      "scale": 64,
+      "support": null,
+      "case": "frontier-runs",
+      "operations_per_trace": 64,
+      "repetitions": 3,
+      "ns_per_operation": {
+        "median": 188.25,
+        "min": 184.375,
+        "max": 209.453125,
+        "all": [
+          188.25,
+          184.375,
+          209.453125
+        ],
+        "max_over_min": 1.1360169491525425
+      },
+      "median_operations_per_second": 5312084.993359894,
+      "allocator_calls": 15,
+      "reallocation_calls": 12,
+      "allocator_calls_per_operation": 0.234375,
+      "allocator_requested_bytes": 10912,
+      "requested_bytes_per_operation": 170.5,
+      "deallocator_calls": 0,
+      "retained_vector_capacity_bytes": 5632,
+      "event_records": 64,
+      "color_index_records": 64,
+      "snapshot_records": 64,
+      "checksum": 9131557018258096473
+    },
+    {
+      "issue": 29,
+      "scale": 4096,
+      "support": null,
+      "case": "frontier-dense",
+      "operations_per_trace": 4096,
+      "repetitions": 3,
+      "ns_per_operation": {
+        "median": 79.14990234375,
+        "min": 77.082763671875,
+        "max": 101.5224609375,
+        "all": [
+          77.082763671875,
+          101.5224609375,
+          79.14990234375
+        ],
+        "max_over_min": 1.317057875216561
+      },
+      "median_operations_per_second": 12634254.375412557,
+      "allocator_calls": 33,
+      "reallocation_calls": 30,
+      "allocator_calls_per_operation": 0.008056640625,
+      "allocator_requested_bytes": 589536,
+      "requested_bytes_per_operation": 143.9296875,
+      "deallocator_calls": 0,
+      "retained_vector_capacity_bytes": 294912,
+      "event_records": 4096,
+      "color_index_records": 4096,
+      "snapshot_records": 4096,
+      "checksum": 10452611157953005472
+    },
+    {
+      "issue": 29,
+      "scale": 4096,
+      "support": null,
+      "case": "frontier-pair",
+      "operations_per_trace": 4096,
+      "repetitions": 3,
+      "ns_per_operation": {
+        "median": 29.812255859375,
+        "min": 26.7578125,
+        "max": 49.790771484375,
+        "all": [
+          26.7578125,
+          49.790771484375,
+          29.812255859375
+        ],
+        "max_over_min": 1.860793795620438
+      },
+      "median_operations_per_second": 33543251.63171213,
+      "allocator_calls": 11,
+      "reallocation_calls": 10,
+      "allocator_calls_per_operation": 0.002685546875,
+      "allocator_requested_bytes": 131008,
+      "requested_bytes_per_operation": 31.984375,
+      "deallocator_calls": 0,
+      "retained_vector_capacity_bytes": 65536,
+      "event_records": 4096,
+      "color_index_records": 0,
+      "snapshot_records": 0,
+      "checksum": 10452611157953005472
+    },
+    {
+      "issue": 29,
+      "scale": 4096,
+      "support": null,
+      "case": "frontier-runs",
+      "operations_per_trace": 4096,
+      "repetitions": 3,
+      "ns_per_operation": {
+        "median": 213.62158203125,
+        "min": 174.296875,
+        "max": 1167.438720703125,
+        "all": [
+          1167.438720703125,
+          174.296875,
+          213.62158203125
+        ],
+        "max_over_min": 6.697989970865083
+      },
+      "median_operations_per_second": 4681174.956628274,
+      "allocator_calls": 33,
+      "reallocation_calls": 30,
+      "allocator_calls_per_operation": 0.008056640625,
+      "allocator_requested_bytes": 720544,
+      "requested_bytes_per_operation": 175.9140625,
+      "deallocator_calls": 0,
+      "retained_vector_capacity_bytes": 360448,
+      "event_records": 4096,
+      "color_index_records": 4096,
+      "snapshot_records": 4096,
+      "checksum": 10452611157953005472
+    },
+    {
+      "issue": 29,
+      "scale": 65536,
+      "support": null,
+      "case": "frontier-dense",
+      "operations_per_trace": 65536,
+      "repetitions": 3,
+      "ns_per_operation": {
+        "median": 234.5794219970703,
+        "min": 228.29986572265625,
+        "max": 245.33212280273438,
+        "all": [
+          245.33212280273438,
+          234.5794219970703,
+          228.29986572265625
+        ],
+        "max_over_min": 1.0746047617074348
+      },
+      "median_operations_per_second": 4262948.520746586,
+      "allocator_calls": 45,
+      "reallocation_calls": 42,
+      "allocator_calls_per_operation": 0.0006866455078125,
+      "allocator_requested_bytes": 9436896,
+      "requested_bytes_per_operation": 143.99560546875,
+      "deallocator_calls": 0,
+      "retained_vector_capacity_bytes": 4718592,
+      "event_records": 65536,
+      "color_index_records": 65536,
+      "snapshot_records": 65536,
+      "checksum": 6945427428501044418
+    },
+    {
+      "issue": 29,
+      "scale": 65536,
+      "support": null,
+      "case": "frontier-pair",
+      "operations_per_trace": 65536,
+      "repetitions": 3,
+      "ns_per_operation": {
+        "median": 84.28594970703125,
+        "min": 23.981552124023438,
+        "max": 88.48214721679688,
+        "all": [
+          88.48214721679688,
+          23.981552124023438,
+          84.28594970703125
+        ],
+        "max_over_min": 3.6895921814902124
+      },
+      "median_operations_per_second": 11864373.640872419,
+      "allocator_calls": 15,
+      "reallocation_calls": 14,
+      "allocator_calls_per_operation": 0.0002288818359375,
+      "allocator_requested_bytes": 2097088,
+      "requested_bytes_per_operation": 31.9990234375,
+      "deallocator_calls": 0,
+      "retained_vector_capacity_bytes": 1048576,
+      "event_records": 65536,
+      "color_index_records": 0,
+      "snapshot_records": 0,
+      "checksum": 6945427428501044418
+    },
+    {
+      "issue": 29,
+      "scale": 65536,
+      "support": null,
+      "case": "frontier-runs",
+      "operations_per_trace": 65536,
+      "repetitions": 3,
+      "ns_per_operation": {
+        "median": 605.9114227294922,
+        "min": 518.5403900146484,
+        "max": 658.6743927001953,
+        "all": [
+          605.9114227294922,
+          658.6743927001953,
+          518.5403900146484
+        ],
+        "max_over_min": 1.270247034530113
+      },
+      "median_operations_per_second": 1650406.2516188077,
+      "allocator_calls": 45,
+      "reallocation_calls": 42,
+      "allocator_calls_per_operation": 0.0006866455078125,
+      "allocator_requested_bytes": 11533984,
+      "requested_bytes_per_operation": 175.99462890625,
+      "deallocator_calls": 0,
+      "retained_vector_capacity_bytes": 5767168,
+      "event_records": 65536,
+      "color_index_records": 65536,
+      "snapshot_records": 65536,
+      "checksum": 6945427428501044418
+    }
+  ]
+}

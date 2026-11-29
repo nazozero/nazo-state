@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "kind": "retained_artifact_audit_not_a_benchmark",
+  "script_sha256": "d1f4aebab6b35beef7af988ca5e1c3ad35a3389ad156d93034ffc561789a043b",
+  "main_matrices": {
+    "c1-exploratory": {
+      "rows": 519,
+      "passes": {
+        "throughput": 405,
+        "latency": 56,
+        "census": 58
+      },
+      "source_commit": "a599a63b8284f3f243430e9f719d9fae6f72dfaf",
+      "source_files_verified": 19,
+      "binary_sha256": "ffa4bea0ff68c962e208644f042d620120d00b966fb1bb53a48721ac9f109ed6",
+      "data_sha256": "18946ea1363f5ab5cd9fe9f7842e7340b4c4856d6ff287bd94c56e211074ea22",
+      "formal_admission": "blocked"
+    },
+    "c2-targeted": {
+      "rows": 196,
+      "passes": {
+        "throughput": 180,
+        "latency": 8,
+        "census": 8
+      },
+      "source_commit": "e748e7301283b7c5d0ca4c039e3c926e1117aa6b",
+      "source_files_verified": 19,
+      "binary_sha256": "5b05252d55415c020e9ab408557562a99c1df9a42434a594e1f7f7042ea78518",
+      "data_sha256": "1a0dde9b26173c051cc956ace41ebf5bcd4351467b1ce970910a4b7ba1e43a5b",
+      "formal_admission": "blocked"
+    },
+    "c3-layout": {
+      "rows": 145,
+      "passes": {
+        "throughput": 125,
+        "latency": 13,
+        "census": 7
+      },
+      "source_commit": "17c4ca28c8e4dea141d6d5a52ea5f82f6537c64f",
+      "source_files_verified": 20,
+      "binary_sha256": "d9170089321cc71743e46111015629582b2603e774433c472e9b66d074158b33",
+      "data_sha256": "9a339a2aec35192d36875721808f1e159c2dabd8a3f74db8d2acfa0aea2e9cf1",
+      "formal_admission": "blocked"
+    }
+  },
+  "c2_equal_trace_pairs": 17,
+  "c3_equal_geometry_trace_pairs": 41,
+  "c2_sustained_repair_rows": 32,
+  "supplemental": {
+    "rows": 92,
+    "same_semantic_domains": 10,
+    "source_commit": "17c4ca28c8e4dea141d6d5a52ea5f82f6537c64f",
+    "data_sha256": "8ad1bd22db917a21cf62a9a7767f117412193f6d9ef9030fc31d0415a230d00b",
+    "binary_sha256": "c747b2d810241c241b722db5da51d3e39809622804d4fb7f125cf6a731a6d44f"
+  },
+  "totals": {
+    "throughput": 779,
+    "latency": 77,
+    "census": 96
+  },
+  "total_rows": 952,
+  "limitations": [
+    "No new timing, proof search or physical-host admission is performed.",
+    "Source/data integrity does not certify all historical machine code or hardware causation.",
+    "C1 actual-binary review remains unavailable as documented; C2 scoped machine-code receipt is separate."
+  ]
+}

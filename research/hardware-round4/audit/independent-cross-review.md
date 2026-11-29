@@ -631,3 +631,101 @@ matrix, pins the parent to one logical CPU and verifies that affinity, which
 children inherit without changing. The physical-exclusivity gate remains
 blocked and PMU fields remain null. None of these static checks certifies
 retired instructions or a hardware-isolated advantage.
+
+## 12. Independent C3 and supplemental retained-data review
+
+After both sequential measurement windows closed, the retained CSV/JSONL and
+provenance were read and aggregated without compiling or running any benchmark.
+Both matrices bind to source commit
+`17c4ca28c8e4dea141d6d5a52ea5f82f6537c64f`. The checks below produced no failures.
+
+### C3 layout matrix
+
+`results/c3-layout.csv` has 145 rows: 125 throughput, 13 latency and seven
+allocator census. Its SHA-256 is
+`9a339a2aec35192d36875721808f1e159c2dabd8a3f74db8d2acfa0aea2e9cf1`, matching
+provenance. The preserved measured binary SHA-256 is
+`d9170089321cc71743e46111015629582b2603e774433c472e9b66d074158b33`.
+All 20 source files match both the source manifest and the frozen Git objects.
+All rows remain `exploratory_unisolated`; PMU state zero resolves to the observed
+unavailable-counter error and null counts.
+
+There are **41 complete line/compiled pairs**: 35 throughput, four latency and
+two census. Matching uses operation pass, repetition, requested n, thread count,
+key/payload settings, seed and operation count. Every pair agrees on checksum,
+actual first-cell phase, slot stride, container stride, total padding, table
+bytes, survivor transfers, full-slot line envelope, semantic representation
+bytes, inline payload bytes, heap payload movement and dictionary-operation
+count. Every compiled row binds a supported geometry and has zero fallback.
+The first-cell phase is zero throughout; the source asserts the phase for every
+block. All rows have `records = 4 * blocks = 4 * ceil(n/4)` and two dictionary
+operations per measured remove/reinsert cycle.
+
+For boxed values, five throughput repetitions give the following descriptive
+statistics in **nanoseconds per remove/reinsert cycle**:
+
+| Records | Blocks | Generic line median | Compiled median | Generic line range | Compiled range |
+|---:|---:|---:|---:|---:|---:|
+| 4 | 1 | 1,359.94060 | 298.73460 | 1,265.39424–1,584.31838 | 215.87896–336.05418 |
+| 64 | 16 | 2,073.43008 | 1,044.11392 | 1,941.01149–2,506.18966 | 1,005.49130–1,209.71779 |
+| 1,024 | 256 | 13,003.24117 | 12,946.95494 | 12,487.23605–15,793.87148 | 12,094.38402–16,595.14542 |
+| 16,384 | 4,096 | 201,643.01639 | 203,726.74590 | 196,214.45082–253,867.31148 | 197,432.50000–232,379.73770 |
+
+The local selector has a substantial removable cost in the small-table cases.
+The large-table comparison does not show a reliable gain; at 16,384 records the
+compiled median is slightly higher and ranges overlap. The unchanged O(blocks)
+global scan is a source-established remaining cost consistent with this scale
+effect; no PMU attribution is available. The same-C3 explicit-home control
+medians are 7.59574, 66.098784, 963.439324 and 15,809.967213 ns respectively.
+Its faster times and padded footprint must remain visible. This is an
+implicit-representation improvement, not a universal dictionary-performance
+advantage.
+
+At 64 records, inline generic-line/compiled medians are 1,881.2523/884.1513,
+1,787.7051/835.5715 and 2,228.6185/925.3096 ns for inline widths 16, 64 and
+256 bytes. All have 16 blocks and 512 total alignment-padding bytes; slot
+strides are respectively 40, 88 and 280, while container strides are 192, 384
+and 1,152. Their ranges are broad; do not infer a cache-level or SIMD mechanism
+from those medians.
+
+### Supplemental predecessor screen
+
+`results/supplemental-c3.jsonl` has 92 rows: 69 throughput timings and 23
+separate census rows. SHA-256 is
+`8ad1bd22db917a21cf62a9a7767f117412193f6d9ef9030fc31d0415a230d00b`;
+the actual retained binary has SHA-256
+`c747b2d810241c241b722db5da51d3e39809622804d4fb7f125cf6a731a6d44f`.
+Both match provenance. All eight supplemental source files match both their
+build manifest and C3 Git objects. All four generated modules match their
+recorded hashes and byte-identical predecessor prefixes. Every representation
+within each of the ten semantic trace domains returns the same digest.
+Every workload has exactly three timing rows and one census row. Census timing
+is null, all latency and hardware-counter fields are null, and all rows remain
+`exploratory_shared_host`.
+
+The independently recomputed descriptive medians expose both favorable and
+unfavorable regimes, with each operation defined in §11:
+
+| Construction and scale | Candidate ns/op | Preserved control ns/op | Scoped reading |
+|---|---:|---:|---|
+| #24, q=4,096, support two | 32.61670 | 12,000.52051 | Current sparse support avoids the full convolution scan in the favorable paired-update family. |
+| #24, q=4,096, full support | 231,933.14795 | 12,377.38818 | The current sparse representation is much slower when support is dense. |
+| #27, H=3 | 1,853.57861 | 416.96484 | Fresh exact selection is slower than this simple dense decoder at small scale. |
+| #27, H=8 | 1,821.09546 | 1,997.11377 | Ranges overlap; the medians alone do not establish a stable advantage. |
+| #27, H=16 | 1,976.13354 | 7,289.16602 | The retained candidate is faster than the specified all-hint decoder on this trace. |
+| #29, 65,536 events | 84.28595 | Dense 234.57942; runs 605.91142 | The pair clock improves this original alternating-history comparison. |
+
+The #27 H=16 candidate incurs 30,674 allocator/reallocator calls over 4,096
+operations, versus 4,096 for the control. These are actual census observations
+of successful allocation calls, not zero-cost mathematical selection. For #29
+at 65,536 events, pair/dense/runs retain 1,048,576/4,718,592/5,767,168 vector
+capacity bytes. The controls each retain 65,536 snapshots and 65,536 color-index
+records; the pair clock retains neither. All three retain 65,536 event records.
+The pair timing range, 23.98155–88.48215 ns/op, is wide. The census scope excludes
+initial construction and final destruction, as declared by the protocol.
+
+These checks validate retained evidence and arithmetic, not physical resource
+exclusivity or machine-code execution counts. The candidate/control semantics,
+favorable #24 update family, simple #27 decoder and original #29 bookkeeping
+remain material conditions of every comparison. No complete-engine claim or
+global novelty conclusion follows from the supplemental screen.
