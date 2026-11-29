@@ -117,3 +117,26 @@ two families, N=1,024 and 65,536, three backends, at most 30 seconds per child.
 It measures record counts and index probes, not elapsed hardware performance.
 This discriminates the dense tail-binding burst, immutable run alternative,
 and pair method's complete removal of color-index maintenance.
+
+## CP5 — reproducible research handoff and the next recovery obstruction
+
+CP4 is `48515b295b2a6d3230520e52b83136d92f6d09ed`. All 12 structural-count
+cases passed. At N=65,536 the Dense long-tail step creates 65,534 auxiliary
+color rows, Runs creates two run records, and Pair creates no color-index
+records; each independently creates the new event certificate. Pair keeps
+one 16-byte stamp per event and zero old-stamp rewrites. Counts exclude allocator
+relocations and are not latency or throughput measurements.
+
+The final focused recovery work proves complete-prefix replay and at-most-two
+closure-equivalent predecessor heads (3,217 independent cases), and a general
+first-hole width-drop lemma (96,427 proper-ideal cases through six events).
+The saved sparse-recovery counterexamples show why old generator controls,
+surviving effect stamps and accepted-ID high water cannot be interchanged.
+Continuation from a sparse recoverable ideal is the next exact task in #29.
+
+Added the Chinese report, English entry, portable runbook, root review, exact
+compiler/host record and complete source/receipt manifest. Source binding and
+scope checks pass. The branch remains independent, Issue #29 remains open,
+and no main merge, physical durability implementation or full-engine performance
+claim is made. All research artifacts are compact sources/proofs/receipts;
+temporary binaries and bytecode caches are not retained in Git.

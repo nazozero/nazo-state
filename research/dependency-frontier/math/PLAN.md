@@ -35,6 +35,13 @@ Fixed parent: `e4743a0748e783bebbd7746edddb78c878ee7ef4`; Issue #29.
    birth certificate after extension, then every ideal-pair union/intersection
    through six events. Use explicit masks as the oracle, separate from the
    new Rust program. Budget 60 seconds; no performance inference.
+7. **Implicit recovery heads, before execution.** A focused oracle will check
+   only the newly derived at-most-two predecessor-head reconstruction and
+   complete-prefix generator replay through seven events. Birth colours come
+   from the independent incomparability-graph simulation, not the pair-clock
+   transition code. Compare the recovered heads' closures against explicit
+   predecessor masks. Budget 60 seconds; no physical-crash or sparse-recovery
+   inference and no repeated full membership/ideal-composition matrix.
 
 ## Acceptance and budget
 

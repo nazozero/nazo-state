@@ -1,0 +1,100 @@
+{
+  "counts": {
+    "ideals": 101659,
+    "posets_by_size": {
+      "0": 1,
+      "1": 1,
+      "2": 2,
+      "3": 7,
+      "4": 40,
+      "5": 357,
+      "6": 4824
+    },
+    "proper_ideal_width_drop_cases": 96427,
+    "retained_suffix_event_incomparabilities": 112796,
+    "width_two_cases": 6638
+  },
+  "full_sparse_restart_algorithm_or_physical_recovery_proved": false,
+  "interleaved_chain_controls": [
+    {
+      "missing_arrivals": 1,
+      "retained_suffix_events": 1,
+      "retained_suffix_width": 1
+    },
+    {
+      "missing_arrivals": 2,
+      "retained_suffix_events": 2,
+      "retained_suffix_width": 1
+    },
+    {
+      "missing_arrivals": 3,
+      "retained_suffix_events": 3,
+      "retained_suffix_width": 1
+    },
+    {
+      "missing_arrivals": 4,
+      "retained_suffix_events": 4,
+      "retained_suffix_width": 1
+    },
+    {
+      "missing_arrivals": 5,
+      "retained_suffix_events": 5,
+      "retained_suffix_width": 1
+    },
+    {
+      "missing_arrivals": 6,
+      "retained_suffix_events": 6,
+      "retained_suffix_width": 1
+    },
+    {
+      "missing_arrivals": 7,
+      "retained_suffix_events": 7,
+      "retained_suffix_width": 1
+    },
+    {
+      "missing_arrivals": 8,
+      "retained_suffix_events": 8,
+      "retained_suffix_width": 1
+    }
+  ],
+  "negative_controls": {
+    "nonprefix_durable_ideal": {
+      "missing": "a=(1,1)",
+      "retained": "b=(0,2)"
+    },
+    "retained_prefix_need_not_precede_suffix": {
+      "false_added_edge": [
+        "a",
+        "d"
+      ],
+      "retained": [
+        "a",
+        "b",
+        "d"
+      ],
+      "strict_edges": [
+        [
+          "a",
+          "h"
+        ],
+        [
+          "b",
+          "d"
+        ]
+      ]
+    },
+    "stale_generator_control_rejects_legal_extension": {
+      "new_parent_stamp": [
+        1,
+        1
+      ],
+      "old_latest": [
+        3,
+        4
+      ],
+      "true_recovered_extension_width": 2
+    }
+  },
+  "source_sha256": "675bfc5ea85107b44a15100176e140a6c5dcc58ed83b0a39c98c9e7a32682aae",
+  "status": "all assertions passed"
+}

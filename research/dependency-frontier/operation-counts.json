@@ -1,0 +1,186 @@
+{
+  "status": "all assertions passed",
+  "kind": "deterministic operation counts",
+  "hardware_timing_or_isolation_claim": false,
+  "family_contract": {
+    "tail": "two independent seeds; universal tail; final event depends only on first seed",
+    "alternating": "two independent seeds; each later event depends on event two arrivals earlier"
+  },
+  "allocator_capacity_copies_counted": false,
+  "note": "Record counters are logical initialization/appends; Vec headers, allocation/capacity copies, effects and durability are additional.",
+  "source_sha256": {
+    "frozen_cuts.rs": "4dc81df9151f1ed8f69146db9b842b3600e97b1543341188640790fc54df276d",
+    "pair_clock.rs": "b3b5538df1f530165cd294bf6365b39a72d5fca3868f89c351f8527f6432f633",
+    "run_operation_counts.py": "ba0f8ae702d837edfe8799ad3ecbd4b871d7c8e45482cf2720987824f82269ae"
+  },
+  "cases": [
+    {
+      "family": "tail",
+      "events": 1024,
+      "backend": "dense",
+      "records": 1024,
+      "max_records_per_insert": 1022,
+      "max_finalized_events_per_insert": 1022,
+      "parent_certificates": 1023,
+      "index_reads": 5,
+      "max_insert_index_reads": 3,
+      "two_membership_index_reads": 2,
+      "frozen": 1024
+    },
+    {
+      "family": "tail",
+      "events": 1024,
+      "backend": "runs",
+      "records": 4,
+      "max_records_per_insert": 2,
+      "max_finalized_events_per_insert": 1022,
+      "parent_certificates": 1023,
+      "index_reads": 9,
+      "max_insert_index_reads": 5,
+      "two_membership_index_reads": 5,
+      "frozen": 1024
+    },
+    {
+      "family": "tail",
+      "events": 1024,
+      "parent_stamps_read": 1023,
+      "new_stamp_records": 1024,
+      "old_stamp_rewrites": 0,
+      "color_index_records": 0,
+      "max_new_stamp_records_per_insert": 1,
+      "control_words": 2,
+      "stamp_bytes": 16,
+      "final_stamp": [
+        1024,
+        1
+      ],
+      "backend": "pair"
+    },
+    {
+      "family": "alternating",
+      "events": 1024,
+      "backend": "dense",
+      "records": 1024,
+      "max_records_per_insert": 2,
+      "max_finalized_events_per_insert": 2,
+      "parent_certificates": 1022,
+      "index_reads": 1023,
+      "max_insert_index_reads": 2,
+      "two_membership_index_reads": 2,
+      "frozen": 1024
+    },
+    {
+      "family": "alternating",
+      "events": 1024,
+      "backend": "runs",
+      "records": 1024,
+      "max_records_per_insert": 2,
+      "max_finalized_events_per_insert": 2,
+      "parent_certificates": 1022,
+      "index_reads": 8205,
+      "max_insert_index_reads": 10,
+      "two_membership_index_reads": 21,
+      "frozen": 1024
+    },
+    {
+      "family": "alternating",
+      "events": 1024,
+      "parent_stamps_read": 1022,
+      "new_stamp_records": 1024,
+      "old_stamp_rewrites": 0,
+      "color_index_records": 0,
+      "max_new_stamp_records_per_insert": 1,
+      "control_words": 2,
+      "stamp_bytes": 16,
+      "final_stamp": [
+        0,
+        1024
+      ],
+      "backend": "pair"
+    },
+    {
+      "family": "tail",
+      "events": 65536,
+      "backend": "dense",
+      "records": 65536,
+      "max_records_per_insert": 65534,
+      "max_finalized_events_per_insert": 65534,
+      "parent_certificates": 65535,
+      "index_reads": 5,
+      "max_insert_index_reads": 3,
+      "two_membership_index_reads": 2,
+      "frozen": 65536
+    },
+    {
+      "family": "tail",
+      "events": 65536,
+      "backend": "runs",
+      "records": 4,
+      "max_records_per_insert": 2,
+      "max_finalized_events_per_insert": 65534,
+      "parent_certificates": 65535,
+      "index_reads": 9,
+      "max_insert_index_reads": 5,
+      "two_membership_index_reads": 5,
+      "frozen": 65536
+    },
+    {
+      "family": "tail",
+      "events": 65536,
+      "parent_stamps_read": 65535,
+      "new_stamp_records": 65536,
+      "old_stamp_rewrites": 0,
+      "color_index_records": 0,
+      "max_new_stamp_records_per_insert": 1,
+      "control_words": 2,
+      "stamp_bytes": 16,
+      "final_stamp": [
+        65536,
+        1
+      ],
+      "backend": "pair"
+    },
+    {
+      "family": "alternating",
+      "events": 65536,
+      "backend": "dense",
+      "records": 65536,
+      "max_records_per_insert": 2,
+      "max_finalized_events_per_insert": 2,
+      "parent_certificates": 65534,
+      "index_reads": 65535,
+      "max_insert_index_reads": 2,
+      "two_membership_index_reads": 2,
+      "frozen": 65536
+    },
+    {
+      "family": "alternating",
+      "events": 65536,
+      "backend": "runs",
+      "records": 65536,
+      "max_records_per_insert": 2,
+      "max_finalized_events_per_insert": 2,
+      "parent_certificates": 65534,
+      "index_reads": 917523,
+      "max_insert_index_reads": 16,
+      "two_membership_index_reads": 33,
+      "frozen": 65536
+    },
+    {
+      "family": "alternating",
+      "events": 65536,
+      "parent_stamps_read": 65534,
+      "new_stamp_records": 65536,
+      "old_stamp_rewrites": 0,
+      "color_index_records": 0,
+      "max_new_stamp_records_per_insert": 1,
+      "control_words": 2,
+      "stamp_bytes": 16,
+      "final_stamp": [
+        0,
+        65536
+      ],
+      "backend": "pair"
+    }
+  ]
+}

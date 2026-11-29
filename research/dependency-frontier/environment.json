@@ -1,0 +1,22 @@
+{
+  "rustc_verbose": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "compiler_binary_sha256": "5073422953727c9427a76b7fce03aa9404da46315e5a1e4965389512a41e8db0",
+  "edition": "2024",
+  "python": "3.12.14",
+  "machine": "x86_64",
+  "os": "Linux",
+  "rust_build_flags": [
+    "--edition=2024",
+    "-D",
+    "warnings",
+    "-C",
+    "opt-level=2"
+  ],
+  "tests": {
+    "frontier.rs": 2,
+    "frozen_cuts.rs": 3,
+    "pair_clock.rs": 4
+  },
+  "physical_cpu_isolation_verified": false,
+  "hardware_benchmark_run": false
+}

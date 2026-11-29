@@ -227,6 +227,15 @@ both historical events is rejected as width three. Continuing the survivor-only
 history with `a` removed requires a new sparse-ideal continuation theorem;
 simply retaining stamps for surviving effects does not prove it.
 
+There is also a direct ambiguity in the missing control state. Keep only
+durable event `a=(1,1)` and accepted-ID high-water mark `2`. The lost second
+event might have been universal, with stamp `(2,2)` and generator state
+`L=(0,0)`, or independent, with stamp `(0,2)` and state `L=(1,2)`. In both
+histories `{a}` is a valid durable ideal, and the retained record plus high
+water are identical. Thus those surviving data alone do not identify the
+original generator controls. This is a control-recovery information issue,
+not a counterexample to historical membership decoding for retained stamps.
+
 Complete generation metadata and dependency-closed durable effects are
 different obligations. A checkpoint/log may preserve the former while the
 latter is a non-prefix ideal, but this review does not supply the crash protocol,
@@ -266,6 +275,19 @@ predecessor ideal as the original declared parents. The heads need not be a
 minimal antichain. This is a representation/replay theorem, not permission
 to discard the controls needed to reconstruct them, nor a proof of sparse
 crash continuation or real effect durability.
+
+### Focused finite acceptance
+
+`verify_implicit_recovery_heads.py` builds event stamps from the independent
+graph-based fixed-orientation colouring, not from the pair-clock conditional
+implementation. It checks only these new head/provenance/replay obligations
+against explicit predecessor masks. The compact receipt is
+`implicit-recovery-verification.json`: all 3,217 width-two extensions through
+seven events passed, including zero-, one- and two-head cases. Both missing-
+control negative examples above are retained. This check preserves transitive
+dependency closure, not the identity or multiplicity of the originally
+declared immediate parent list. It is not a physical crash test or a repeated
+membership/ideal-composition matrix.
 
 ## 9. Independent Rust source review
 

@@ -1,0 +1,53 @@
+{
+  "status": "all assertions passed",
+  "max_n": 7,
+  "counts": {
+    "extensions": 3217,
+    "head_count_0": 7,
+    "complete_prefix_control_replays": 3217,
+    "head_count_1": 638,
+    "head_count_2": 2572
+  },
+  "posets_by_size": {
+    "1": 1,
+    "2": 2,
+    "3": 6,
+    "4": 23,
+    "5": 102,
+    "6": 497,
+    "7": 2586
+  },
+  "missing_control_negative": {
+    "durable_a_stamp": [
+      1,
+      1
+    ],
+    "accepted_id_high_water": 2,
+    "lost_universal_b_latest": [
+      0,
+      0
+    ],
+    "lost_independent_b_latest": [
+      1,
+      2
+    ]
+  },
+  "naive_restart_ghost": {
+    "durable_b": [
+      0,
+      2
+    ],
+    "incorrect_independent_c": [
+      0,
+      3
+    ],
+    "incorrectly_reports_b_before_c": true
+  },
+  "source_sha256": "26c8ad42d4abe91b13c770fcdc01e48a7725b5290cf3d6b2ceb51e9672165e8a",
+  "helper_sha256": "6c49a757c12b3edd52d4d7385a1dcb62fa2370cde35b8ad898a2d24d67222496",
+  "does_not_establish": [
+    "physical durability",
+    "sparse-ideal continuation",
+    "identity of original direct edge list"
+  ]
+}

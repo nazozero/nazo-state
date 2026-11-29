@@ -1,72 +1,69 @@
-# Recovery entry
+# Issue #29 recovery entry
 
-Start at Issue #29's exact latest SHA, not a moving branch name. Read
-`CONTRACT.md`, `JOURNAL.md`, and each subdirectory's plan/proof before running.
+Select the exact latest SHA in [Issue #29](https://github.com/nazozero/nazo-state/issues/29).
+Branch: `research/dependency-frontier-20261129`.
+Fixed parent: `e4743a0748e783bebbd7746edddb78c878ee7ef4`.
+Write only `research/dependency-frontier/`; do not read/modify concurrent live
+tracks, merge main, or substitute a moving parent. New Rust is exact 1.100.0,
+Edition 2024. The production manifest is not this standalone research build.
 
-Parent is `e4743a0748e783bebbd7746edddb78c878ee7ef4`.
-Branch is `research/dependency-frontier-20261129`.
-Only `research/dependency-frontier/` is writable for this task.
+## Current accepted state
 
-## Current CP3 recovery — second and third Rust acceptance pending
+Read [REPORT.zh_CN.md](REPORT.zh_CN.md), [README.md](README.md), and
+[VERIFY.md](VERIFY.md) for complete result and reproduction scope.
 
-Read `certificates/THRESHOLDS.md`, `PAIR_CLOCK_PLAN.md`,
-`certificates/FROZEN_CUTS.md`, and the source-audit limitations. Both new Rust
-sources compiled with -D warnings and passed targeted unit tests. Run the frozen
-external comparison after compiling `frozen_cuts.rs` and `pair_clock.rs`:
+- Sharp explicit two-chain event-recourse budget: zero for N<=3; floor(N/3)
+  for N>=4. Matching online strategy and adaptive adversary are proved.
+- Fixed-orientation policy changes any event at most once. Its total bound is
+  max(0,N-3), with a tight family for that policy.
+- Final `pair_clock.rs`: one immutable two-word principal stamp per event,
+  two additional frontier-control words, no color index or tail scan.
+  Complete parent-list insertion costs O(d+1) logical word operations;
+  historical membership and generated max/min operations are constant cost.
+- Independent Rust checks pass all 17,344 traces per dense/run/pair backend
+  through n=8. Complete generated-algebra checking separately includes
+  16,016,062 join/meet cases. Three standalone Rust sources pass 9 targeted tests.
+- Long-tail and alternating structural counts are saved at 1,024 and 65,536
+  events. They are not timing/performance-isolation measurements.
+- Complete accepted-prefix control replay and at-most-two closure-equivalent
+  recovery heads are proved. Sparse ideal continuation remains unresolved.
+- First missing recovery event reduces the width of the retained later suffix
+  by at least one. At width two it is a chain, not necessarily an ordinal suffix.
 
-```bash
-timeout 60 python3 check_refinements.py --frozen PATH_TO_FROZEN_BINARY \
-  --pair PATH_TO_PAIR_BINARY --max-n 8 --out refinement-checks.json
-```
+## Essential constraints that must survive continuation
 
-If successful, record structural counts for long-tail and alternating families,
-then finish the exact compiler/source manifest, recovery runbook and report.
-Do not turn the pair stamp into a physical durability or general raw-certificate
-validation claim. Unknown old dependencies and sparse recovery continuation
-remain explicit next research problems.
+Generated certificates only: zero, accepted principal stamps, max/min thereof.
+Arbitrary raw numeric pairs can invent dependencies and pass a false width test.
+Different generated pairs can denote the same ideal; generic semantic
+equality/subset is not numeric equality/order. Event principal membership is
+exact. Complete true parent edges are inputs, not a solved conflict-discovery
+protocol. Old comparisons do not change, arrivals are up-growing, width<=2,
+identities are not reused, and event levels fit a machine word.
 
-## CP1 — mathematical construction and prototype acceptance pending
+Adaptive two-chain covering and its online-dimension connection are prior art.
+Worldwide originality or speed/memory dominance over the strongest known
+controls has not been established. Native effects, borrowing, FnOnce, exact TTL,
+multiwriter publication, allocation-panic staging, physical sync and safe
+reclamation are later gates. Do not infer them from scalar stamp tests.
 
-**Superseded by CP2 acceptance:** `prototype-checks.json` records the successful
-full Rust/oracle comparison through n=8. Original sources and review bindings
-are unchanged. Next investigate `FROZEN_PROTOTYPE_PLAN.md`: implement a second
-separate prototype using canonical Prefix/FrozenCuts and rows/runs, then compare
-against the same explicit relation oracle. Do not call the new construction
-accepted until its independent checks have completed. Math theorem 8 records
-the newly proved once-only event reassignment bound.
+## Next executable research task
 
-Completed: read `math/RESULTS.md` for the sharp finite-horizon theorem,
-`sources/INDEPENDENT_RECOURSE_REVIEW.md` for independent minimax evidence,
-and `certificates/THEORY.md` for stable interpretation and recovery scope.
-The first Rust source is `frontier.rs`; the frozen plan is
-`PROTOTYPE_PLAN.md`. It compiled on exact Rust 1.100.0 and passed its two
-unit tests. Full finite Rust comparison has not yet run at this checkpoint.
+Develop and prove continuation from a **non-prefix recoverable ideal** while
+preserving original surviving IDs and every retained old certificate meaning.
+Start with `certificates/SPARSE_RECOVERY.md` and `math/PAIR_CLOCK_REVIEW.md`.
 
-Next executable action (60-second initial budget): compile `frontier.rs` with
-`rustc --edition=2024 -D warnings -C opt-level=2`, then run
-`python3 check_prototype.py --binary PATH --max-n 8 --out prototype-checks.json`.
-Investigate any mismatch before revising claims. Retain the source and failed
-trace if a failure occurs. Then study depth reduction and independent durable
-publication requirements without pretending the node bound is total runtime.
+1. Freeze a recovery model: true stable effects/evidence, retained stamp set,
+   accepted-ID high-water mark, and explicitly charged optional control records.
+2. Reproduce the two-event missing-control ambiguity, b-only recovery, and
+   the four-event a<h / b<d example where old control rejects a legal continuation.
+3. Use first-hole width reduction to propose an exact restart state. The complete
+   retained prefix is not automatically below the retained suffix. Prove its
+   decoder and all valid future width-two extensions, or provide a smallest
+   counterexample/information obstruction.
+4. Exercise arbitrary interleaved-chain holes, held old certificates and each
+   staging/sync/publication/reclamation crash cut before a physical-file prototype.
 
-## Original CP0 hypotheses
-
-The fixed four-event width-two adversary and one-reassignment positive
-control are the first acceptance targets. Current parallel hypotheses:
-
-- A fixed explicit recoloring budget cannot maintain exactly two named chains
-  for arbitrary-length up-growing width-two input.
-- The mutable dependency interface is smaller than total history: connected
-  incomparability components may seal permanently, permitting persistent
-  chain expressions and stable-handle certificates.
-- A sealed historical ideal admits query-relative portal signatures; arbitrary
-  future references to its interior are a necessary negative control.
-
-These are hypotheses at CP0, not accepted conclusions. Next: reproduce the
-parent's smallest control, independently verify a parameterized adversary,
-and write precise symbolic update invariants before prototype implementation.
-
-Exact compiler is available through rustup or a direct Rust 1.100.0 binary;
-verify `rustc -Vv` before use. Do not borrow tools from other research workspaces.
-Temporary binaries/results go in an external scratch directory. Evidence
-source and compact JSON receipts stay here. No hardware speed claim is planned.
+Save the new hypothesis, source, command, budget and partial evidence before
+expensive work. Commit/push each accepted or refuted step and update #29 with
+the exact SHA. Do not rerun old timing matrices or broaden finite tests without
+a specific unresolved risk. The journal records prior recovery checkpoints.
