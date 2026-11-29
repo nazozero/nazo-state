@@ -1,0 +1,23 @@
+[package]
+name = "nazo-state-algebra-kernel"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100.0"
+publish = false
+description = "Experimental exact eight-entry algebraic page and matched controls"
+
+[workspace]
+
+[features]
+default = []
+diagnostics = []
+
+[dependencies]
+hashbrown = { version = "=0.17.2", default-features = false, features = ["inline-more"] }
+
+[profile.release]
+debug = 1
+
+[lints.rust]
+unsafe_code = "forbid"
+

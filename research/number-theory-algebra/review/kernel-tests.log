@@ -1,0 +1,53 @@
+Command: /home/agent/.cargo/bin/cargo +1.100.0 test --locked --offline --lib --test exact_pages --test tuned_pages --features diagnostics
+Working directory: /workspace/scratch/277547d165cf/nazo-state/research/number-theory-algebra/kernel
+Exit code: 0
+Library SHA256: 84f7fd34042f887bf938dfcb5b3e4b2e5c3df9129045d89323551d4dc600925f
+This is correctness-test output, not benchmark data.
+
+   Compiling nazo-state-algebra-kernel v0.0.0 (/workspace/scratch/277547d165cf/nazo-state/research/number-theory-algebra/kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.48s
+     Running unittests src/lib.rs (target/debug/build/nazo-state-algebra-kernel/d24cce8f2233adc1/out/nazo_state_algebra_kernel-d24cce8f2233adc1)
+
+running 2 tests
+test field_tests::guarded_read_path_accepts_exactly_live_residues_and_native_collision_keys ... ok
+test field_tests::exhaustive_field_arithmetic_and_inverses ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/exact_pages.rs (target/debug/build/nazo-state-algebra-kernel/dce717908dc9e799/out/exact_pages-dce717908dc9e799)
+
+running 17 tests
+test full_capacity_rejection_keeps_all_algebra_metadata_unchanged ... ok
+test every_eight_bit_tag_with_borrows_and_holes ... ok
+test metadata_distributions_are_exactly_enumerable_without_payload_access ... ok
+test representative_changes_with_other_roots_preserve_every_label ... ok
+test fixed_pages_preserve_native_payload_address_on_unrelated_changes ... ok
+test native_nonclone_values_drop_exactly_once ... ok
+test one_root_locator_is_constant_at_every_residue ... ok
+test residue_and_full_hash_collisions_have_exact_fallback ... ok
+test scalar_randomized_against_btree_map ... ok
+test swar_has_no_false_negatives_in_exhaustive_adjacent_byte_patterns ... ok
+test residue_swar_randomized_against_btree_map ... ok
+test swar_randomized_against_btree_map ... ok
+test hashbrown_randomized_against_btree_map ... ok
+test algebra_randomized_against_btree_map ... ok
+test guarded_algebra_randomized_against_btree_map ... ok
+test every_field_residue_and_every_deletion_position ... ok
+test tuned_randomized_against_btree_map ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.48s
+
+     Running tests/tuned_pages.rs (target/debug/build/nazo-state-algebra-kernel/0b82a837a8b12800/out/tuned_pages-0b82a837a8b12800)
+
+running 7 tests
+test actual_degree_is_trimmed_for_zero_one_and_two_roots ... ok
+test diagnostics_count_only_necessary_retuning ... ok
+test full_rejection_and_value_overwrite_leave_selector_unchanged ... ok
+test nonlinear_locator_requires_a_nonzero_selector ... ok
+test native_slots_and_addresses_stay_stable_through_retuning ... ok
+test selector_is_the_first_global_minimum_by_independent_exhaustion ... ok
+test all_residues_verify_bound_for_one_through_eight_roots_and_rep_changes ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+
+

@@ -1,0 +1,12 @@
+{
+  "raw_rows": 4480,
+  "summary_cells": 896,
+  "matched_comparisons": 256,
+  "errors": 0,
+  "duplicate_rows": 0,
+  "aggregate_mean_arithmetic": "checked from integer elapsed_ns/operations",
+  "scheduled_matrix": "complete and exact",
+  "cross_backend_digests": "identical",
+  "lifecycle": "sum of eight timed phases, same backend throughout, artificial fixed mix",
+  "evidence_kind": "diagnostic only; no physical isolation certificate"
+}
