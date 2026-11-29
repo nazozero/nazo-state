@@ -113,7 +113,8 @@ fixed domain; disjoint planes alone do not make shared-target replacement
 operands current.
 
 For the ownership-aligned initialization, a narrower operand shortcut is safe:
-the writer can read the completed projection of its own plane directly. Its
+the writer can read the completed projection of its own plane directly, adding
+the fixed visible affine offset when present. Its
 exclusive capability starts no new operation until its preceding repair is
 complete, and other writers cannot alter that plane. Foreign logical
 contributions at this target are zero. This removes unnecessary writer-side

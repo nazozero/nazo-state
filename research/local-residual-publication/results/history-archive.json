@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "purpose": "Exact accepted history inputs, including nondeterministic actual thread observations; not benchmark data",
+  "compression": "gzip, mtime zero",
+  "entries": [
+    {
+      "path": "history-inputs/c5-counter.jsonl.gz",
+      "source_checkpoint": "b77046b589a97f2d6d25d206fdb6044bfe5232a7",
+      "variant": "counter",
+      "histories": 1200,
+      "actual_threaded_histories": 48,
+      "input_sha256": "a19437b08e10fcddd6926b0dcf6d9584e0fd962923cad4b95008aaf00d1bf46e",
+      "oracle_sha256": "a0d18fa1a7ef48d54ba90154d01dc5a6e1deba51e6734bc04d8034e6aac5b5cc",
+      "archive_sha256": "51fb06a6e124241b571e2a54896bce4bcc33c2b49a3cbcbcad3fb977fd499694",
+      "uncompressed_bytes": 699139,
+      "compressed_bytes": 23450
+    },
+    {
+      "path": "history-inputs/c5-anchor.jsonl.gz",
+      "source_checkpoint": "b77046b589a97f2d6d25d206fdb6044bfe5232a7",
+      "variant": "anchor",
+      "histories": 144,
+      "actual_threaded_histories": 16,
+      "input_sha256": "36e5aecdfbe905d196c7acd4592a0df8711d74f779df7ec528840b1123a7f241",
+      "oracle_sha256": "a0d18fa1a7ef48d54ba90154d01dc5a6e1deba51e6734bc04d8034e6aac5b5cc",
+      "archive_sha256": "27a08b03304ea43c3763da9ba81f5b27cfb3dcacc6e26dae9cb8743309f6dc45",
+      "uncompressed_bytes": 89383,
+      "compressed_bytes": 3384
+    },
+    {
+      "path": "history-inputs/c6-counter.jsonl.gz",
+      "source_checkpoint": "4b73c51bee0afc3814e1ccd09a294ef6521e39a4",
+      "variant": "counter",
+      "histories": 1200,
+      "actual_threaded_histories": 48,
+      "input_sha256": "a0904209b90006899036fa4e5e709b7fd53ce826995b316e7acb2ca83b0ac22c",
+      "oracle_sha256": "02fc0a4dbf3606f0c236b31577a5cdd47ce810c1fccf882906628f4ee4146238",
+      "archive_sha256": "89bda7e7f0d9c9294a1f5896e9527537d7347c23628de8f44c69833cd94ddf36",
+      "uncompressed_bytes": 699142,
+      "compressed_bytes": 23566
+    },
+    {
+      "path": "history-inputs/c6-anchor.jsonl.gz",
+      "source_checkpoint": "4b73c51bee0afc3814e1ccd09a294ef6521e39a4",
+      "variant": "anchor",
+      "histories": 144,
+      "actual_threaded_histories": 16,
+      "input_sha256": "13c2928aed7d32a43c7a73f6f884896ad738699383c6b8b4f73273d8c5a11142",
+      "oracle_sha256": "02fc0a4dbf3606f0c236b31577a5cdd47ce810c1fccf882906628f4ee4146238",
+      "archive_sha256": "e433630bb146c7087fd13d5d913c5227fed27254edeb7b080133cc41b4819994",
+      "uncompressed_bytes": 89384,
+      "compressed_bytes": 3387
+    },
+    {
+      "path": "history-inputs/c6-replacement.jsonl.gz",
+      "source_checkpoint": "4b73c51bee0afc3814e1ccd09a294ef6521e39a4",
+      "variant": "replacement",
+      "histories": 80,
+      "actual_threaded_histories": 16,
+      "input_sha256": "8b4e936db9cffd603e84acbd4a93b0b49e25fe4e60de7ce763c682d523952ec9",
+      "oracle_sha256": "02fc0a4dbf3606f0c236b31577a5cdd47ce810c1fccf882906628f4ee4146238",
+      "archive_sha256": "977026bd68f4d5b46ac4ae7b1d30f47d6e9248c1182127967cb5304834cf7bf4",
+      "uncompressed_bytes": 54578,
+      "compressed_bytes": 1841
+    },
+    {
+      "path": "history-inputs/c8-seal.jsonl.gz",
+      "source_checkpoint": "a9a3f969c2b460b81127ea04f86b3196514ccb48",
+      "variant": "seal",
+      "histories": 80,
+      "actual_threaded_histories": 16,
+      "input_sha256": "7d6d4d1d439a7441fa174b74ab369a42e931365d4d210f8d60f663e8f951781e",
+      "oracle_sha256": "02fc0a4dbf3606f0c236b31577a5cdd47ce810c1fccf882906628f4ee4146238",
+      "archive_sha256": "fbdf74b265cfbb40c6eaf75efe81097ce2d2ff0dd06fcbb30d72a19db71372d6",
+      "uncompressed_bytes": 58820,
+      "compressed_bytes": 1890
+    }
+  ],
+  "duplicate_runs_warning": "C5 and C6 counter/anchor runs overlap in generators and are separate evidence, not additional unique research scenarios."
+}

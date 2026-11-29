@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_checkpoint": "4b73c51bee0afc3814e1ccd09a294ef6521e39a4",
+  "source_checkpoint": "a9a3f969c2b460b81127ea04f86b3196514ccb48",
   "source_status": "",
   "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
   "compiler_sha256": "5073422953727c9427a76b7fce03aa9404da46315e5a1e4965389512a41e8db0",
@@ -31,7 +31,7 @@
         "--manifest-path",
         "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/prototype/Cargo.toml",
         "--target-dir",
-        "/workspace/scratch/3890b4079ed4/verification25-replacement/build",
+        "/workspace/scratch/3890b4079ed4/verification25-seal/build",
         "--all-targets",
         "--",
         "-D",
@@ -52,12 +52,12 @@
         "--manifest-path",
         "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/prototype/Cargo.toml",
         "--target-dir",
-        "/workspace/scratch/3890b4079ed4/verification25-replacement/build"
+        "/workspace/scratch/3890b4079ed4/verification25-seal/build"
       ],
       "status": "passed",
       "returncode": 0,
       "stdout": "tests.stdout.txt",
-      "stdout_sha256": "4c977b324d38609cb90fafc35da3f7bf723949a2516bd38b821d15a27193ae85"
+      "stdout_sha256": "032f9d24b99b313b499ae87ea4fdb3a1c2c5f8ca278b4a0129f43299f7405515"
     },
     {
       "name": "build",
@@ -69,7 +69,7 @@
         "--manifest-path",
         "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/prototype/Cargo.toml",
         "--target-dir",
-        "/workspace/scratch/3890b4079ed4/verification25-replacement/build",
+        "/workspace/scratch/3890b4079ed4/verification25-seal/build",
         "--release",
         "--bins"
       ],
@@ -79,162 +79,76 @@
       "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "name": "counter-histories",
+      "name": "seal-histories",
       "argv": [
-        "/workspace/scratch/3890b4079ed4/verification25-replacement/build/release/residual-publication-research",
+        "/workspace/scratch/3890b4079ed4/verification25-seal/build/release/seal_evidence",
         "histories"
       ],
       "status": "passed",
       "returncode": 0,
-      "stdout": "counter-histories.jsonl",
-      "stdout_sha256": "a0904209b90006899036fa4e5e709b7fd53ce826995b316e7acb2ca83b0ac22c"
+      "stdout": "seal-histories.jsonl",
+      "stdout_sha256": "7d6d4d1d439a7441fa174b74ab369a42e931365d4d210f8d60f663e8f951781e"
     },
     {
-      "name": "counter-history-check",
+      "name": "seal-history-check",
       "argv": [
         "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
         "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/checker/verify_histories.py",
-        "/workspace/scratch/3890b4079ed4/verification25-replacement/counter-histories.jsonl",
+        "/workspace/scratch/3890b4079ed4/verification25-seal/seal-histories.jsonl",
         "--summary-only"
       ],
       "status": "passed",
       "returncode": 0,
-      "stdout": "counter-history-check.json",
-      "stdout_sha256": "9ee614db4e50f96c13759ffda29b5322f7016dae8a767acde14874d964b5d5e9"
+      "stdout": "seal-history-check.json",
+      "stdout_sha256": "7abf826966a2b15385e0198e85104a0bcffe9863dd171bec5ee3841b592b1904"
     },
     {
-      "name": "counter-costs",
+      "name": "seal-costs",
       "argv": [
-        "/workspace/scratch/3890b4079ed4/verification25-replacement/build/release/residual-publication-research",
+        "/workspace/scratch/3890b4079ed4/verification25-seal/build/release/seal_evidence",
         "costs"
       ],
       "status": "passed",
       "returncode": 0,
-      "stdout": "counter-costs.json",
-      "stdout_sha256": "ebd7f222d0c70478b4f269bfb7e4a4a00c666ac63acffa1d6c376a22e6cade9c"
+      "stdout": "seal-costs.json",
+      "stdout_sha256": "fa498e55f358d521d9b11a200b3fc3518dcb43c97b08e924f5af27a7299246a2"
     },
     {
-      "name": "anchor-histories",
-      "argv": [
-        "/workspace/scratch/3890b4079ed4/verification25-replacement/build/release/anchor_evidence",
-        "histories"
-      ],
-      "status": "passed",
-      "returncode": 0,
-      "stdout": "anchor-histories.jsonl",
-      "stdout_sha256": "13c2928aed7d32a43c7a73f6f884896ad738699383c6b8b4f73273d8c5a11142"
-    },
-    {
-      "name": "anchor-history-check",
+      "name": "local-seal",
       "argv": [
         "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
-        "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/checker/verify_histories.py",
-        "/workspace/scratch/3890b4079ed4/verification25-replacement/anchor-histories.jsonl",
-        "--summary-only"
-      ],
-      "status": "passed",
-      "returncode": 0,
-      "stdout": "anchor-history-check.json",
-      "stdout_sha256": "5fd28db85de69f3609d60a3994a5be91ffaa0f676960b4c3354606081632c21f"
-    },
-    {
-      "name": "anchor-costs",
-      "argv": [
-        "/workspace/scratch/3890b4079ed4/verification25-replacement/build/release/anchor_evidence",
-        "costs"
-      ],
-      "status": "passed",
-      "returncode": 0,
-      "stdout": "anchor-costs.json",
-      "stdout_sha256": "0cad069efc9128639a0395a9f02c05b0c9b2293b1ae1a595a17a848c8f98137c"
-    },
-    {
-      "name": "replacement-histories",
-      "argv": [
-        "/workspace/scratch/3890b4079ed4/verification25-replacement/build/release/replacement_evidence",
-        "histories"
-      ],
-      "status": "passed",
-      "returncode": 0,
-      "stdout": "replacement-histories.jsonl",
-      "stdout_sha256": "8b4e936db9cffd603e84acbd4a93b0b49e25fe4e60de7ce763c682d523952ec9"
-    },
-    {
-      "name": "replacement-history-check",
-      "argv": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
-        "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/checker/verify_histories.py",
-        "/workspace/scratch/3890b4079ed4/verification25-replacement/replacement-histories.jsonl",
-        "--summary-only"
-      ],
-      "status": "passed",
-      "returncode": 0,
-      "stdout": "replacement-history-check.json",
-      "stdout_sha256": "2e92ec1b30f535a2629d224151e7f17529f6fa8ed1e72731fb0cde02ad0cdf64"
-    },
-    {
-      "name": "replacement-costs",
-      "argv": [
-        "/workspace/scratch/3890b4079ed4/verification25-replacement/build/release/replacement_evidence",
-        "costs"
-      ],
-      "status": "passed",
-      "returncode": 0,
-      "stdout": "replacement-costs.json",
-      "stdout_sha256": "e15260b696b7de7090ecd0a00062ded7b241f42d0187f3e6e91b71dc1c543cdf"
-    },
-    {
-      "name": "controls",
-      "argv": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
-        "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/checker/controls.py",
+        "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/checker/local_seal.py",
         "--out",
-        "/workspace/scratch/3890b4079ed4/verification25-replacement/controls.json"
+        "/workspace/scratch/3890b4079ed4/verification25-seal/local-seal.json"
       ],
       "status": "passed",
       "returncode": 0,
-      "stdout": "controls.stdout.txt",
+      "stdout": "local-seal.stdout.txt",
       "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "name": "replace-controls",
+      "name": "lifetime-algebra",
       "argv": [
         "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
-        "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/checker/replace_controls.py",
+        "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/checker/lifetime_algebra.py",
         "--out",
-        "/workspace/scratch/3890b4079ed4/verification25-replacement/replace-controls.json"
+        "/workspace/scratch/3890b4079ed4/verification25-seal/lifetime-algebra.json"
       ],
       "status": "passed",
       "returncode": 0,
-      "stdout": "replace-controls.stdout.txt",
+      "stdout": "lifetime-algebra.stdout.txt",
       "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "name": "observable-boundary",
+      "name": "planes-algebra",
       "argv": [
         "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
-        "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/checker/observable_boundary.py",
-        "--out",
-        "/workspace/scratch/3890b4079ed4/verification25-replacement/observable-boundary.json"
+        "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/checker/planes_algebra.py"
       ],
       "status": "passed",
       "returncode": 0,
-      "stdout": "observable-boundary.stdout.txt",
-      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-    },
-    {
-      "name": "anchor-controls",
-      "argv": [
-        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
-        "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/checker/anchor_controls.py",
-        "--controls-only",
-        "--out",
-        "/workspace/scratch/3890b4079ed4/verification25-replacement/anchor-controls.json"
-      ],
-      "status": "passed",
-      "returncode": 0,
-      "stdout": "anchor-controls.stdout.txt",
-      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      "stdout": "planes-algebra.json",
+      "stdout_sha256": "6cacf09a53ba6f13e3d18d8a2994dec27aea64a1c1bc1fff5336ffed5c162f2f"
     }
   ],
   "sources": [
@@ -259,12 +173,24 @@
       "sha256": "1593d8a2af761c64ea5c1027fce543aa63e5ba11c0e371093a0225141676211a"
     },
     {
+      "path": "research/local-residual-publication/checker/lifetime_algebra.py",
+      "sha256": "c446e93a5e72b386eeae2ab235c99b381fa155056920596a8428960231d45198"
+    },
+    {
+      "path": "research/local-residual-publication/checker/local_seal.py",
+      "sha256": "89d216316647bee34ade6c80cbad533098dfa55f8feb1eef7e788bd8efb47088"
+    },
+    {
       "path": "research/local-residual-publication/checker/multiwriter_sc.py",
       "sha256": "d6715dd9758eea8a78f5d5150c4cb3e46952c7ae63d41771ed18a5512dabbba8"
     },
     {
       "path": "research/local-residual-publication/checker/observable_boundary.py",
       "sha256": "75c5f6f438ed2573d2f23d26fdeff6cc99dbf55603e152313d27feb11017af11"
+    },
+    {
+      "path": "research/local-residual-publication/checker/planes_algebra.py",
+      "sha256": "a52ff4d52419e3ddbb0c45f20f06a5a714eb9df74d6aa6b7ba67e6db758ecca5"
     },
     {
       "path": "research/local-residual-publication/checker/replace_controls.py",
@@ -303,12 +229,20 @@
       "sha256": "53350e2d9949e8cabe180745a82dd25fccb32095fe6c100ebc44bc7e93fdbbac"
     },
     {
+      "path": "research/local-residual-publication/prototype/src/bin/seal_evidence.rs",
+      "sha256": "6d54292d08439a7d4abd77299e85728c5fe25f9ad6efe385f7f3317764f3053f"
+    },
+    {
       "path": "research/local-residual-publication/prototype/src/lib.rs",
-      "sha256": "a5a6df61ccc1df5662dca715b397cf63ebea714eca414a1a10c09dd0789a9646"
+      "sha256": "2635456209fc8204f172f7bf2a4c2d00d7caba17718c568a521c602d2a03e7e9"
     },
     {
       "path": "research/local-residual-publication/prototype/src/main.rs",
       "sha256": "9f061e8213ab470edadebf1ebb3094a16835ec5f458c3b27f77a735323697569"
+    },
+    {
+      "path": "research/local-residual-publication/prototype/src/seal.rs",
+      "sha256": "70201b655c278f30e9299461708bb2dc2a71a96efbc278d39ffe707cb623f1da"
     },
     {
       "path": "research/local-residual-publication/theory/verify_batch.py",
@@ -316,7 +250,7 @@
     },
     {
       "path": "research/local-residual-publication/verify.py",
-      "sha256": "e61e3e5b59d8aa5a24fc2b57f44bbb0e208c94b61162298c3879e0190c306d4a"
+      "sha256": "05e7f248036e53d06cf01231eb04659040c522bf6824ce48f3e8537109eeea59"
     }
   ],
   "complete": true

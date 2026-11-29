@@ -1,0 +1,68 @@
+{
+  "coherent_image_sha256": "0568dd208cc7eecffc27fcf0fd6774e04017491ec17f38d560d7da30d6d6ebe3",
+  "counts": {
+    "cases": 320,
+    "coherent_images": 3840,
+    "foreign_zero_checks": 19200,
+    "interleavings": 960,
+    "overlapping_path_cases": 96,
+    "owner_assignments": 30,
+    "owner_point_checks": 19200,
+    "permanent_absence_cell_checks": 15888,
+    "sparse_equivalence_checks": 19200,
+    "target_pairs": 160,
+    "value_families": 2
+  },
+  "elapsed_seconds": 0.1622315479980898,
+  "limits": {
+    "max_images": 20000,
+    "seconds": 10.0
+  },
+  "model": {
+    "colors": 2,
+    "dense_slots": 10,
+    "dynamic_owner_or_slot_changes": false,
+    "encoded_vertices": 6,
+    "generations_per_plane": 1,
+    "initial_visible": [
+      1,
+      2,
+      4,
+      8,
+      16
+    ],
+    "native_values": false,
+    "reader_interleavings": false,
+    "replacement_value_families": [
+      "old^0x55, old^0xaa",
+      "0, old^0x8000"
+    ],
+    "slot_counts_exclude_address_metadata": true,
+    "sparse_slot_bound": 6,
+    "subtree_visible_sizes": [
+      3,
+      1,
+      1,
+      1,
+      1
+    ],
+    "visible_vertices": 5
+  },
+  "schema": 1,
+  "scope": "fixed n6, two fixed owner planes, two single visible replacements; coherent images only",
+  "source_binding": {
+    "checker_sha256": "a52ff4d52419e3ddbb0c45f20f06a5a714eb9df74d6aa6b7ba67e6db758ecca5",
+    "decoder": "independent direct max/residual/seal computation",
+    "encoder": "route each owned initial visible scalar along its root path",
+    "expected_seal_sha256": "70201b655c278f30e9299461708bb2dc2a71a96efbc278d39ffe707cb623f1da",
+    "oracle": "ordinary visible array updated at declared commit stores",
+    "seal_sha256": "70201b655c278f30e9299461708bb2dc2a71a96efbc278d39ffe707cb623f1da",
+    "seal_source": "prototype/src/seal.rs",
+    "tree_provenance": "explicit n6 instance of the reviewed arithmetic tree"
+  },
+  "sparse_slot_histogram": {
+    "5": 6,
+    "6": 24
+  },
+  "status": "passed"
+}

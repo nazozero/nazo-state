@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "specification": "direct array, atomic swaps/replacements, single-label reads",
+  "input_sha256": "7d6d4d1d439a7441fa174b74ab369a42e931365d4d210f8d60f663e8f951781e",
+  "checker_sha256": "02fc0a4dbf3606f0c236b31577a5cdd47ce810c1fccf882906628f4ee4146238",
+  "histories": 80,
+  "expected_linearizable": true,
+  "unexpected": [],
+  "max_operations": 16,
+  "searched_states": 519,
+  "linearizable_histories": 80,
+  "invalid_histories": 0,
+  "max_searched_states": 8,
+  "results": [],
+  "summary_only": true
+}

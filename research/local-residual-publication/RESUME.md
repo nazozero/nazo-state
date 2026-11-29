@@ -1,81 +1,127 @@
-# Recovery entry
+# Recovery entry — accepted local-seal research checkpoint
 
-Parent: `e4743a0748e783bebbd7746edddb78c878ee7ef4`.
+Fixed parent: `e4743a0748e783bebbd7746edddb78c878ee7ef4`.
 Branch: `research/issue-25-local-residual-publication`.
-Tracking Issue: https://github.com/nazozero/nazo-state/issues/25
+Tracking Issue: https://github.com/nazozero/nazo-state/issues/25.
+The Issue records the exact latest pushed results commit. No main merge.
 
-## Current checkpoint
+## Current accepted state
 
-Checkpoint 8 preparation: C6 replacement acceptance completed all 17 commands
-from a clean source checkpoint. All 1,424 actual Rust histories passed the
-independent array oracle (including 80 actual threaded histories). The observable
-model checked 13,552 request prefixes and 260,678 scalar answers; all visible
-quiescent queries are local. Twelve tests, Clippy and formatting passed. Exact
-receipts and old/new oracle reference controls are saved in `results/`.
+The strongest scalar construction is `theory/LOCAL_SEAL.md` and
+`prototype/src/seal.rs`: fixed hidden root, visible-only replacement,
+base16/delta16/generation31/seal1 in one actual AtomicU64, one serial writer,
+SC, no cleanup/abort/wrap. Its final path-edge store commits. Every public
+point uses only its at-most-three incident words plus full-word validation;
+there is no remote phase or anchor lookup. Nonzero depth-L replacement uses
+exactly L stores, no extra publication/settlement, preflight or path Vec.
 
-The stronger replacement-only local-seal construction now has a parameterized
-proof, independent source review and a dedicated Rust module plus history harness.
-It infers the relevant phase from observable support and a local final-edge bit;
-no remote phase read or anchor address remains. Dedicated finite checkers are
-frozen alongside it before execution. It has not yet passed prototype acceptance
-at this checkpoint. Six new tests are source-inspected, not yet reported passed.
-`HYPOTHESIS_SEAL.md` preserves the earlier discovery/recovery point.
+Clean frozen C8 source `a9a3f969c2b460b81127ea04f86b3196514ccb48` passed all ten
+focused acceptance commands: format, Clippy, 18 Rust tests, build, actual seal
+histories and independent oracle, costs, local-seal model, lifetime arithmetic
+and fixed-plane algebra. Its new 80 actual histories include 16 threaded cases.
+All four current variant receipts total 1,504 histories including 96 threaded
+cases; duplicate historical runs are not extra coverage.
 
-Published recovery history:
+The independent seal model checks 3,388 request prefixes / 30,147 visible labels;
+its two selected positive SC spaces contain 3,364 states and 495 histories and
+were exhausted. No-validation and seal-first mutations found counterexamples
+after 140 and 213 states respectively. Four additional small controls retain
+marker erasure, hidden-root misuse, unsupported swap and generation wrap.
+Neither the negative state spaces nor arbitrary n3..9 concurrent histories
+are claimed exhausted.
+
+All tested code hashes still match the C8 manifest. This results checkpoint
+adds evidence, input archives, reviews and documentation; it does not alter the
+accepted scalar protocol. Earlier counter/anchor/replacement results remain
+bound to their own source checkpoints.
+
+## Published recovery history
 
 | Checkpoint | Commit | Scope |
 |---|---|---|
-| C1 | `c12c05d3e2414a8648c7321948ea97bf7018dacf` | Frozen isolated hypotheses |
+| C1 | `c12c05d3e2414a8648c7321948ea97bf7018dacf` | Isolated frozen hypotheses |
 | C2 | `d8ecf95ec6dc5be7dfb0654ce3f6dcb51db38606` | Parent controls, independent history oracle |
 | C3 | `e8027acc431cba2ae07bafabdabc1768db010dba` | SC residual theory and first Rust |
 | C4 | `44e25bcb3f812abaf089777453fa221fd8bc2cd0` | Boundary evidence; anchor source frozen |
-| C5 | `b77046b589a97f2d6d25d206fdb6044bfe5232a7` | Anchor evidence; batch and colored models frozen |
-| C6 | `4b73c51bee0afc3814e1ccd09a294ef6521e39a4` | Batch/colored evidence; observable replacement source frozen |
+| C5 | `b77046b589a97f2d6d25d206fdb6044bfe5232a7` | Anchor evidence; batch/colored models frozen |
+| C6 | `4b73c51bee0afc3814e1ccd09a294ef6521e39a4` | Batch/colored evidence; observable replacement frozen |
 | C7 | `35883b216a5143bc8a04cea11f81552a5b946688` | Observable replacement accepted; seal hypothesis and lifetime information |
+| C8 | `a9a3f969c2b460b81127ea04f86b3196514ccb48` | Pure local seal proof/source/controls frozen before acceptance |
 
-Accepted evidence includes 161,163 C-model states / 17,927 positive abstract
-histories, 8,752,136 boundary label checks, 54,828 anchor-model states / 9,536
-positive abstract histories, 1,200 actual counter Rust histories and 144 actual
-anchor Rust histories. The C5 portable run completed all 16 commands. Its batch
-checks cover 21,837 weighted scalar updates and 5,906 distinct-handle permutations;
-fixed disjoint-owner models admit 1,374 positive histories. Exact scopes and
-source hashes are in `results/` and the accompanying source review.
+## Evidence and replay
 
-The new hidden-root construction narrows the observable residual cover to the
-visible target. Last-edge installation commits a scalar replacement in exactly
-L shared data stores, with no settlement, separate publication store, route
-preflight or allocated path. The balancing root is not a public row. This is
-fixed-capacity scalar state, not a dynamic dictionary or reclaimed native arena.
+- `REPORT.zh_CN.md` is the complete current report; `README.md` maps the files.
+- `results/verification-manifest.json`: ten-command C8 acceptance, source and
+  compiler hashes, exact commands, output hashes and completion.
+- `results/checkpoint6-verification-manifest.json`: earlier 17-command acceptance.
+- `results/checkpoint5-verification-manifest.json`: earlier 16-command acceptance,
+  including prepared batch and fixed-edge-color models.
+- `results/history-archive.json` and `results/history-inputs/*.jsonl.gz`: all
+  accepted C5/C6/C8 raw inputs, including actual thread observations, with exact
+  hashes. Compressed size 57,518 bytes. Archives preserve evidence, not timings.
+- `sources/SEAL_REVIEW.md` and `sources/PLANE_REVIEW.md`: independent derivations,
+  source-qualified review and costs; checker review retained the scope of each
+  positive enumeration and negative witness.
 
-## Next executable actions
+To replay the focused gate from the repository root:
 
-1. Run the newly frozen focused acceptance:
-   `python3 research/local-residual-publication/verify.py --out /tmp/issue25-seal-verification --focus-seal`.
-   It checks formatting, all Rust tests/lints, the new actual history harness,
-   its direct-array verdict and operation counts, and focused local-seal,
-   plane-algebra and lease-polynomial controls. Preserve existing general
-   anchor behavior; the new type forbids root queries, swaps, cleanup and abort.
-   The explicit finite budgets are in the source; every command has a 60s cap.
-2. Validate the new source with the exact toolchain and independent array oracle.
-   Reuse existing accepted receipts where the code/specification did not change;
-   broaden checking only for a concrete new risk. Save a source-bound manifest.
-3. Review the fixed-owner direct-sum encoding as a separate multiwriter theorem,
-   with every plane, owner lookup and sparse-addressing cost charged. A hidden
-   root observation can be invalid when independent phases are sampled.
-4. Review the native-lifetime indistinguishability argument and finite-budget
-   polynomial representation as mathematics, not an implemented reclamation
-   algorithm. An unannounced native borrow is absent from the scalar edge state.
-5. Keep overlap/admission, generation reuse, dynamic topology, panic staging and
-   stable-log-before-publication as explicit next obligations. No mature engine
-   or hardware speed claim is admitted by the scalar results.
+```sh
+python3 research/local-residual-publication/verify.py --out /tmp/issue25-seal-verification --focus-seal
+```
 
-## Budget and recovery
+Omit `--focus-seal` for all four actual harnesses and focused controls; add
+`--models` for the larger already accepted models. These are replay commands,
+not an instruction to rerun unchanged matrices on every continuation.
 
-Each checker/build is capped at 60 seconds; use finite explicit history bounds
-before any larger exploration. Save source and command before an expanded run.
-No timing claim is planned until correctness/cost questions justify it. If
-execution stops, retain partial logs; a timeout is not a mathematical verdict.
-Root is the only Git/Issue writer. Public Git fetch works; direct Git push lacks
-credentials in this environment. Checkpoints are created through the connected
-GitHub tree/commit/ref API, with an expected-head check, then fetched into this
-checkout. Never record an unpushed local commit as a remote recovery point.
+## Concrete next research actions
+
+1. **Commit coverage beyond one visible target.** Freeze a minimal case with
+   two nonadjacent visible targets, a hidden root and one prepared atomic update.
+   Compute `R_Q` and each cell's observed support. Under the current local-seal
+   grammar, accept only `R_Q subseteq N(final_cell)`; otherwise preserve the
+   exact failure. Explore a charged basis transformation, redundant cell or
+   revised local summary that changes this condition. Compare read/write/space
+   costs; do not reject a slow first correct construction against engine speed.
+2. **Sparse writer planes.** Use the exact allocation rule
+   `slot(e,k) exists iff subtree(e) contains an owner-k target`. Implement a tiny
+   fixed n6/K2 sorted-owner directory and charge owner keys, offsets, lookups,
+   atomic payload and private state. Verify owner-aligned initialization and
+   whole-word reads before dynamic ownership or shared logical targets. The
+   existing plane algebra checks 960 store merges, not Rust reader histories.
+3. **Finite identity reuse.** Start with a two-bit generation and a paused
+   reader across repeated replacements; keep the recorded modulo-two ghost.
+   State exactly which new observation or representation prevents whole-word
+   repetition. The 31-bit layout is a finite horizon, not a tag-reuse solution.
+4. **Native access and retirement.** Preserve the silent-reader and acquisition
+   gap histories in `LIFETIME_INFORMATION.md`. Pick finite capacities and exact
+   immutable handle identity; define when native use becomes authorized and
+   when its last use is observed. Polynomial lease algebra is only one exact
+   finite representation, not a grant-slot/guard/reclaimer implementation.
+5. **Dynamic decoder discovery.** Retain `DYNAMIC_APPEND.md`'s n4→n5 history,
+   including a newly invoked query using an old footprint. First verify either
+   a full fixed-capacity footprint or fresh-layout validation during zero
+   append, counting metadata and retained addresses. Do not infer general
+   migration safety from the current fixed-layout proof.
+6. **Abort and engine semantics.** Specify commit versus abort evidence before
+   adding panic staging. Then separately define FnOnce evaluation, exact TTL,
+   declared-footprint isolation and stable-log-before-anchor durability. These
+   remain final goals and do not invalidate the narrower accepted stages.
+
+## Isolation, budget and publishing discipline
+
+Read only the fixed parent and this independent branch, plus credited public
+primary sources. #19 stays independent and unfinished; only its explicitly
+allowed old checkpoint may be used. Do not inspect live branches, workspaces,
+recovery status, or take over its search. No original researcher Issue or branch
+has been changed by this task.
+
+Before a larger run, freeze the hypothesis, source, command, explicit state
+cap, timeout and recovery action in a pushed checkpoint. Each runner command
+has a 60-second timeout; the small plane model has a 10-second cap. Keep partial
+logs on interruption; budget exhaustion is not a mathematical verdict.
+
+Root is the only Git/Issue writer. Direct git push has no write credential here;
+use the connected GitHub tree/commit/ref API with the expected branch head, then
+fetch that commit into this checkout. Binary history archives use separately
+created base64 blobs; their SHA and decompressed input hashes are verified.
+Keep new work on this branch and continue Issue 25. No automatic main merge.

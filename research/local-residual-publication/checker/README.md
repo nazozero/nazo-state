@@ -152,3 +152,34 @@ a logical endpoint. Neither a positive finite multiwriter model nor a source
 counter reading `rmw: 0` establishes a general lock-free engine or absence of
 hardware synchronization instructions generated for sequentially consistent
 stores.
+
+## Accepted local-seal extension
+
+`local_seal.py` independently decodes only local base/delta/generation/seal
+fields. Its accepted C8 run has 3,388 request prefixes and 30,147 visible label
+checks for fixed initial states on n3..9, replacement values 0..3 and depth 2.
+Its two separate positive SC fixtures exhaust 3,364 states / 495 abstract
+histories. No-validation and seal-first mutations produce counterexamples;
+their negative state spaces are not exhausted. Constant controls retain seal
+erasure, hidden-root misuse, unsupported visible swap and modulo-two wrap.
+See `../results/local-seal.json` for exact fixtures and traces.
+
+`planes_algebra.py` checks n6/two fixed owner domains, coherent images after
+all 960 order-preserving merges of the two writer store sequences, the
+owner-only decoder, foreign zero contributions and permanent absent slots.
+This is 3,840 coherent images, not a concurrent-reader history explorer or a
+Rust multiwriter implementation. Metadata for sparse addressing is excluded
+from its slot counts and must be charged in a subsequent implementation.
+
+`lifetime_algebra.py` checks the 15 exact multisets of at most two handles from
+four codes in F5, including duplicate roots and exact factor division. It
+checks arithmetic only: no native references, acquisition protocol or reclamation.
+
+The seal Rust harness exports visible zero-based indices directly. Its 80 actual
+histories include 16 threaded cases and are accepted by the same direct-array
+replacement specification. Complete exact history inputs, including earlier
+accepted actual-thread observations, are compressed in
+`../results/history-inputs/`; `../results/history-archive.json` records their
+source and uncompressed hashes. C5/C6 repetitions are not additional scenarios.
+The latest source-bound acceptance manifest is
+`../results/verification-manifest.json`; replay instructions are in `../README.md`.

@@ -61,3 +61,12 @@ this is not a universal one-bit synchronization lower bound.
 4. Cap each command at60seconds. Preserve partial logs on timeout. Report proof,
    finite model and actual prototype evidence as separate stages; no performance
    or general multiwriter claim follows automatically.
+
+## Subsequent acceptance record
+
+The hypothesis above was preserved before the dedicated experiment. Frozen
+C8 source `a9a3f969c2b460b81127ea04f86b3196514ccb48` subsequently passed all ten
+focused acceptance commands, including 18 Rust tests, 80 actual seal histories
+and the independent finite model. See `theory/LOCAL_SEAL.md` and
+`results/verification-manifest.json` for the accepted contract and evidence.
+This update does not change the originally recorded hypothesis or its limits.

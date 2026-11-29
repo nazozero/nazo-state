@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "accepted_code_checkpoint": "a9a3f969c2b460b81127ea04f86b3196514ccb48",
+  "tested_source_files": 25,
+  "source_hash_mismatches": [],
+  "acceptance_complete": true,
+  "acceptance_commands": 10,
+  "archive_files": 6,
+  "archive_errors": [],
+  "archive_compressed_bytes": 57518,
+  "fixed_parent": "e4743a0748e783bebbd7746edddb78c878ee7ef4",
+  "branch": "research/issue-25-local-residual-publication",
+  "changes_outside_isolated_directory": [],
+  "note": "Source and archive integrity check before final results commit; no new performance or full-engine claim."
+}

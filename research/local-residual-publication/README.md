@@ -6,83 +6,127 @@ Independent research from fixed parent
 
 Start with the [Chinese research report](REPORT.zh_CN.md), the
 [recovery entry](RESUME.md), and the [evidence contract](CONTRACT.md).
-The tracking issue is https://github.com/nazozero/nazo-state/issues/25.
+Tracking issue: https://github.com/nazozero/nazo-state/issues/25.
 
-## Accepted construction and scope
+## Strongest accepted construction
 
-A tree-edge word contains data and its pending affine interpretation. Local
-maximum-generation evidence removes unnecessary phase observations; the last
-installed data edge is also the atomic commit witness. A fixed hidden balancing
-root then permits arbitrary visible scalar replacement with exactly L shared
-data stores on its root path, no separate publication store and no settlement.
+Observable residual coverage makes commit phase locally inferable. For a fixed
+linear decoder, every changed observable row must see the final committing cell
+under the stated local-seal grammar. A hidden balancing root makes a single
+visible replacement satisfy that condition. The final data-edge installation
+commits; each visible point decodes its own incident words and validates them.
+There is no remote phase read, anchor address, shared publication counter,
+settlement, route preflight or dynamic path allocation in this restricted type.
 
-These are finite, sequentially consistent, single-writer constructions with
-nonwrapping generations. They are not a complete state engine, unbounded
-reclamation scheme or general overlapping multiwriter transaction protocol.
-The Rust anchor word is an actual AtomicU64: base16/delta16/generation16/anchor16.
-Its modifying-generation budget is 65,535; exhaustion is explicit.
+The actual AtomicU64 layout is base16/delta16/generation31/seal1. A nonzero
+root-path replacement uses exactly L shared stores including commit; N visible
+positions use N packed edge words. The finite modifying-generation budget is
+2^31-1 and exhaustion stops before mutation. Public indices exclude the root.
+The type does not admit generic swaps, cleanup or abort.
+
+These are sequentially consistent single-writer constructions. Separate
+fixed-owner plane and sparse-slot theorems extend the mathematics to independent
+writers; their limited coherent-state control is not a Rust multiwriter engine.
+No unrestricted reclamation, dynamic key directory or general overlapping
+transaction claim follows from the scalar prototype.
 
 | Material | Purpose |
 |---|---|
-| [Core theory](theory/THEORY.md) | Complete state invariant, maximum-generation summary, interval proof, boundary witnesses |
-| [Anchor theorem](theory/ANCHOR.md) | Commit using the final data edge; one counterpart settlement for swaps |
-| [Observable boundary](theory/OBSERVABLE_BOUNDARY.md) | Public query domain, hidden-root replacement, zero settlement |
-| [Batch construction](theory/BATCH.md) | Prepared multi-state changes; residual-cover/matching cost formula |
-| [Dynamic interface](theory/DYNAMIC_INTERFACE.md) | Occupancy, topology, stable native identity, panic and durability obligations |
-| [Adversarial review](sources/REVIEW.md) | Independent challenges, source-qualified reviews and restricted colored model |
+| [Local seal theorem](theory/LOCAL_SEAL.md) | Pure local phase inference; general observable coverage criterion; complete reader proof |
+| [Independent seal review](sources/SEAL_REVIEW.md) | Separate derivation, exact negative controls, source-qualified implementation review |
+| [Core theory](theory/THEORY.md) | Earlier maximum-generation summary, interval proof and boundary witnesses |
+| [Anchor theorem](theory/ANCHOR.md) | Final data edge as commit; one counterpart settlement for swaps |
+| [Observable boundary](theory/OBSERVABLE_BOUNDARY.md) | Hidden-root replacement with an address-bearing anchor and zero settlement |
+| [Batch construction](theory/BATCH.md) | Prepared multi-state updates; residual-cover/matching cost formula |
+| [Writer planes](theory/COLORED_PLANES.md) | Fixed owner domains, overlapping tree paths, owner selection and restricted vector reads |
+| [Plane review](sources/PLANE_REVIEW.md) | Sparse O(N(1+log K)) slot proof and complete addressing costs |
+| [Lifetime information](theory/LIFETIME_INFORMATION.md) | Silent-borrow indistinguishability; bounded lease algebra and explicit obligations |
+| [Dynamic append](theory/DYNAMIC_APPEND.md) | Obsolete-footprint counterexample and charged finite layout models |
+| [Dynamic interface](theory/DYNAMIC_INTERFACE.md) | Occupancy, stable native identity, panic and durability obligations |
 | [Prior work](sources/PRIOR_ART.md) | Primary sources and precise limits on originality claims |
-| [Failures](FAILED_APPROACHES.md) | Counterexamples, scope corrections and retained negative controls |
-| [Checker guide](checker/README.md) | Independent direct-array specification, finite state budgets and controls |
+| [Failures](FAILED_APPROACHES.md) | Counterexamples, scope corrections and negative controls |
+| [Checker guide](checker/README.md) | Independent direct-array specification and finite budgets |
 
-## Reproduce accepted prototype evidence
+## Reproduce evidence
 
 Required: Python 3 standard library, rustup with exact Rust 1.100.0, and its
 Clippy/rustfmt components. The crate uses Edition 2024 and no dependencies.
 Run from the repository root:
 
 ```sh
-python3 research/local-residual-publication/verify.py --out /tmp/issue25-verification
+python3 research/local-residual-publication/verify.py --out /tmp/issue25-seal-verification --focus-seal
 ```
 
-The default entry checks formatting, lint, 12 tests, all three release history
-harnesses, the independent array specification, operation counts, both oracle
-reference suites, the observable-domain finite model and two anchor negatives.
-Each command has a 60-second timeout. The manifest records the exact source
-commit, source hashes, compiler, commands, output hashes and completion status.
+This is the accepted focused gate: formatting, lint, all 18 Rust tests, build,
+new actual seal histories and independent verdict, operation counts, local-seal
+finite model, bounded lease arithmetic and coherent plane algebra. Ten commands
+passed from clean C8 source `a9a3f969c2b460b81127ea04f86b3196514ccb48`.
+Each command has a 60-second cap; the plane script additionally has its own
+10-second /20,000-image budget. Timeouts preserve partial evidence and mean no
+verdict, not a mathematical failure.
 
-Add `--models` for a full replay of the larger accepted C/anchor state spaces,
-algebra sweep, prepared batch model and fixed-edge-owner model. The accepted
-large results were already run from their frozen checkpoints; unchanged models
-need not be expanded merely because documentation changed. A timeout means no
-verdict and preserves the available partial evidence.
+Omit `--focus-seal` to run all four history harnesses and the earlier focused
+controls. Add `--models` for the larger C/anchor state spaces, algebra sweep,
+prepared batch model and fixed-edge-owner model. The original 17-command C6 and
+16-command C5 receipts remain separate; new source hashes never overwrite old
+acceptance. Unchanged large models need not be rerun merely for documentation.
 
-Outputs go to a separate scratch directory. Raw histories and compiled binaries
-are intentionally not checked in; compact receipts and negative witnesses are.
-`results/verification-manifest.json` is the 17-command acceptance run from C6
-`4b73c51bee0afc3814e1ccd09a294ef6521e39a4`. The earlier 16-command C5 manifest is
-`results/checkpoint5-verification-manifest.json`; its corresponding historical
-receipt contents are recoverable at C6. Never relabel an old receipt with a new
-source hash.
+| Receipt | Source checkpoint | Meaning |
+|---|---|---|
+| `results/verification-manifest.json` | C8 `a9a3f969c2b460b81127ea04f86b3196514ccb48` | Ten focused seal acceptance commands |
+| `results/checkpoint6-verification-manifest.json` | C6 `4b73c51bee0afc3814e1ccd09a294ef6521e39a4` | Seventeen observable replacement/oracle commands |
+| `results/checkpoint5-verification-manifest.json` | C5 `b77046b589a97f2d6d25d206fdb6044bfe5232a7` | Sixteen earlier anchor/batch/colored acceptance commands |
+
+The manifests bind source hashes, compiler, commands, output hashes and
+completion. Old receipt contents remain recoverable at their commits. The
+current per-variant history receipts total 1,504 histories, including 96 actual
+threaded histories; duplicate C5/C6 runs are not added to inflate that count.
+
+### Exact history input archives
+
+The accepted C5, C6 and C8 history inputs are retained as gzip JSONL files under
+`results/history-inputs/`, totaling 57,518 compressed bytes. This preserves
+actual nondeterministic thread observations as well as generated schedules.
+`results/history-archive.json` records original and compressed SHA-256, exact
+source checkpoint, oracle hash and counts. Binaries remain reproducible outputs
+outside the repository; archives are input evidence, not benchmark data.
+
+For example, extract and recheck the exact accepted seal input:
+
+```sh
+python3 - <<'PY'
+import gzip
+from pathlib import Path
+source = Path('research/local-residual-publication/results/history-inputs/c8-seal.jsonl.gz')
+Path('/tmp/issue25-seal-history.jsonl').write_bytes(gzip.decompress(source.read_bytes()))
+PY
+python3 research/local-residual-publication/checker/verify_histories.py /tmp/issue25-seal-history.jsonl --summary-only
+```
+
+For historical C5 oracle identity, use its pinned source; the current extended
+oracle also accepts replacement operations but is a distinct recorded version.
 
 ## How to read the costs
 
-Three associated symbols do not mean three total atomic loads: the prototype
-uses two collections, hence at most six incident loads per successful point
-attempt, with at most one additional anchor load during an interleaved repair.
-Retries are charged separately. Quiescent visible replacement reads need no
-additional anchor. Counts are not latency or throughput measurements.
+Three associated symbols do not mean three total atomic loads. The uniform
+reader uses two collections, hence at most six incident loads per successful
+point attempt. The local-seal type has no additional phase/anchor load even
+during a repair. Retries remain charged. A degree-one one-load specialization
+is mathematically available but not implemented in this uniform baseline.
 
 No explicit algorithm CAS/fetch_add is used in these scalar protocols. SC
 stores lower to xchg on the inspected x86_64 Rust 1.100.0 target; hardware
 synchronization has not disappeared. Harness event-clock RMW, Arc ownership,
-initialization, path work, operand reads and retained object bytes are separate
-costs and must not be hidden behind the data-store formula.
+initialization, route work, operand reads, sparse lookup metadata and retained
+object bytes are separate costs. Operation counts are not timing results.
 
-## Research gates
+## Research gates and next action
 
 Mathematical discoveries, parameterized constructions and experimental
 prototypes are accepted at their stated restrictions. Mature algorithm and
-complete engine requirements remain separate. Current open questions include
-unrestricted overlap/admission, safe generation reuse, evolving topology,
-borrow/retire information, panic staging and stable-log-before-publication.
-The issue remains open; there is no automatic merge to main.
+complete engine requirements remain separate. The next exact research actions
+are in `RESUME.md`: commit-cell coverage for two nonadjacent changed positions,
+sparse owner-slot addressing, finite generation reuse, native acquisition and
+retirement, and coherent dynamic layout observation. FnOnce, exact TTL, panic
+staging and stable-log-before-publication remain final engine requirements.
+The issue remains open; no automatic merge to main has been made.

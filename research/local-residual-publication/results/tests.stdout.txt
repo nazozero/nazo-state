@@ -1,19 +1,30 @@
 
-running 12 tests
-test anchor::tests::paused_reader_rejects_changed_words_across_repairs ... ok
+running 18 tests
 test anchor::tests::generation_exhaustion_and_single_vertex ... ok
+test anchor::tests::paused_reader_rejects_changed_words_across_repairs ... ok
 test anchor::tests::balanced_replacement_has_no_settlement_and_at_most_one_visible_frontier ... ok
 test anchor::tests::paused_visible_reader_crosses_replacements ... ok
+test seal::tests::clearing_commit_flag_is_a_negative_control ... ok
+test seal::tests::dropping_partial_repair_finishes_its_commit ... ok
+test seal::tests::forgotten_partial_repair_cannot_reuse_generation ... ok
+test seal::tests::generation_exhaustion_is_checked_before_mutation ... ok
 test anchor::tests::every_split_store_and_quiescent_local_read ... ok
+test seal::tests::paused_reader_retries_after_multiple_replacements ... ok
 test tests::dropping_partial_repair_finishes_instead_of_reusing_generation ... ok
 test tests::forgotten_repair_cannot_reuse_a_pending_generation ... ok
 test tests::generation_exhaustion_preserves_state_and_equal_swap_is_noop ... ok
+test seal::tests::every_store_preserves_visible_replacement_contract ... ok
 test tests::native_immutable_values_keep_exact_identity_and_borrows ... ok
 test tests::paused_reader_crosses_repairs_and_retries ... ok
 test tests::summary_associativity_and_retained_zero ... ok
 test tests::all_visible_atomic_transitions_and_boundary_settlement ... ok
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
 
 running 0 tests

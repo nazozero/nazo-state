@@ -1,0 +1,680 @@
+{
+  "schema": 1,
+  "scope": "replacement-only local seal; root unobservable; no cleanup",
+  "mode": "full",
+  "controls": {
+    "marker_information": {
+      "vertices": 5,
+      "query_vertex": 1,
+      "pending_target": 4,
+      "committed_target": 1,
+      "pending_words": [
+        [
+          0,
+          1,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "committed_words": [
+        [
+          0,
+          1,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "identical_view_after_erasing_marker": [
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "required_answers": [
+        0,
+        1
+      ]
+    },
+    "hidden_root": {
+      "words": [
+        [
+          0,
+          1,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          1,
+          1
+        ]
+      ],
+      "query": 0,
+      "wrong": 0,
+      "correct_balancing_value": 1
+    },
+    "visible_swap_out_of_scope": {
+      "initial": [
+        3,
+        1,
+        2
+      ],
+      "swap": [
+        1,
+        2
+      ],
+      "words": [
+        [
+          1,
+          3,
+          1,
+          0
+        ],
+        [
+          2,
+          3,
+          1,
+          1
+        ]
+      ],
+      "query": 1,
+      "wrong": 1,
+      "correct": 2
+    },
+    "wrapped_generation": {
+      "modulus": 2,
+      "words": [
+        [
+          1,
+          2,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "history": {
+        "name": "local_seal_modulo_two_generation",
+        "initial": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "operations": [
+          {
+            "id": "w0",
+            "kind": "replace",
+            "vertex": 3,
+            "new_value": 1,
+            "call": 0,
+            "return": 10
+          },
+          {
+            "id": "w1",
+            "kind": "replace",
+            "vertex": 4,
+            "new_value": 2,
+            "call": 11,
+            "return": 20
+          },
+          {
+            "id": "r",
+            "kind": "read",
+            "vertex": 0,
+            "result": 2,
+            "call": 14,
+            "return": 15
+          }
+        ]
+      },
+      "oracle": {
+        "name": "local_seal_modulo_two_generation",
+        "linearizable": false,
+        "witness": null,
+        "searched_states": 3,
+        "completed_operations": 3,
+        "pending_swaps": 0,
+        "pending_replacements": 0
+      }
+    }
+  },
+  "coherent": [
+    {
+      "vertices": 3,
+      "request_depth": 2,
+      "requests": 72,
+      "noops": 18,
+      "modifying_replacements": 54,
+      "installation_stores": 54,
+      "checked_images": 73,
+      "visible_label_checks": 146,
+      "max_path_length": 1
+    },
+    {
+      "vertices": 4,
+      "request_depth": 2,
+      "requests": 156,
+      "noops": 39,
+      "modifying_replacements": 117,
+      "installation_stores": 117,
+      "checked_images": 157,
+      "visible_label_checks": 471,
+      "max_path_length": 1
+    },
+    {
+      "vertices": 5,
+      "request_depth": 2,
+      "requests": 272,
+      "noops": 68,
+      "modifying_replacements": 204,
+      "installation_stores": 255,
+      "checked_images": 324,
+      "visible_label_checks": 1296,
+      "max_path_length": 2
+    },
+    {
+      "vertices": 6,
+      "request_depth": 2,
+      "requests": 420,
+      "noops": 105,
+      "modifying_replacements": 315,
+      "installation_stores": 441,
+      "checked_images": 547,
+      "visible_label_checks": 2735,
+      "max_path_length": 2
+    },
+    {
+      "vertices": 7,
+      "request_depth": 2,
+      "requests": 600,
+      "noops": 150,
+      "modifying_replacements": 450,
+      "installation_stores": 675,
+      "checked_images": 826,
+      "visible_label_checks": 4956,
+      "max_path_length": 2
+    },
+    {
+      "vertices": 8,
+      "request_depth": 2,
+      "requests": 812,
+      "noops": 203,
+      "modifying_replacements": 609,
+      "installation_stores": 957,
+      "checked_images": 1161,
+      "visible_label_checks": 8127,
+      "max_path_length": 2
+    },
+    {
+      "vertices": 9,
+      "request_depth": 2,
+      "requests": 1056,
+      "noops": 264,
+      "modifying_replacements": 792,
+      "installation_stores": 1287,
+      "checked_images": 1552,
+      "visible_label_checks": 12416,
+      "max_path_length": 2
+    }
+  ],
+  "sc": [
+    {
+      "case": {
+        "initial": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "replacements": [
+          [
+            4,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "queries": [
+          1,
+          4
+        ],
+        "name": "seal_two_visible_reads"
+      },
+      "complete_state_space": true,
+      "found_counterexample": false,
+      "states": 2043,
+      "transitions": 2712,
+      "distinct_abstract_histories": 404,
+      "retry_transitions": 115
+    },
+    {
+      "case": {
+        "initial": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "replacements": [
+          [
+            4,
+            1
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            4,
+            3
+          ]
+        ],
+        "queries": [
+          1
+        ],
+        "name": "seal_pause_across_three_repairs"
+      },
+      "complete_state_space": true,
+      "found_counterexample": false,
+      "states": 1321,
+      "transitions": 2231,
+      "distinct_abstract_histories": 91,
+      "retry_transitions": 410
+    },
+    {
+      "case": {
+        "initial": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "replacements": [
+          [
+            4,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "queries": [
+          1
+        ],
+        "name": "negative_no_validation",
+        "validation": false,
+        "expect_counterexample": true
+      },
+      "complete_state_space": false,
+      "found_counterexample": true,
+      "states": 140,
+      "transitions": 175,
+      "history": {
+        "name": "negative_no_validation",
+        "initial": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "operations": [
+          {
+            "id": "w0",
+            "kind": "replace",
+            "vertex": 3,
+            "new_value": 1,
+            "call": 10,
+            "return": 40
+          },
+          {
+            "id": "w1",
+            "kind": "replace",
+            "vertex": 0,
+            "new_value": 2,
+            "call": 50,
+            "return": 70
+          },
+          {
+            "id": "r0",
+            "kind": "read",
+            "vertex": 0,
+            "result": 1,
+            "call": 11,
+            "return": 32
+          }
+        ]
+      },
+      "oracle": {
+        "name": "negative_no_validation",
+        "linearizable": false,
+        "witness": null,
+        "searched_states": 2,
+        "completed_operations": 3,
+        "pending_swaps": 0,
+        "pending_replacements": 0
+      },
+      "trace": [
+        {
+          "actor": "writer",
+          "position": 1,
+          "kind": "invoke",
+          "vertex": 4,
+          "new_value": 1
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "invoke",
+          "writer_position": 1
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "collect",
+          "writer_position": 1,
+          "edge": 0,
+          "word": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "actor": "writer",
+          "position": 2,
+          "kind": "install",
+          "edge": 0,
+          "word": [
+            0,
+            1,
+            1,
+            0
+          ]
+        },
+        {
+          "actor": "writer",
+          "position": 3,
+          "kind": "seal",
+          "edge": 3,
+          "word": [
+            0,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "collect",
+          "writer_position": 3,
+          "edge": 3,
+          "word": [
+            0,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "finish",
+          "writer_position": 3,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "case": {
+        "initial": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "replacements": [
+          [
+            4,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "queries": [
+          1
+        ],
+        "name": "negative_seal_first",
+        "seal_first": true,
+        "expect_counterexample": true
+      },
+      "complete_state_space": false,
+      "found_counterexample": true,
+      "states": 213,
+      "transitions": 285,
+      "history": {
+        "name": "negative_seal_first",
+        "initial": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "operations": [
+          {
+            "id": "w0",
+            "kind": "replace",
+            "vertex": 3,
+            "new_value": 1,
+            "call": 10,
+            "return": 40
+          },
+          {
+            "id": "w1",
+            "kind": "replace",
+            "vertex": 0,
+            "new_value": 2,
+            "call": 50,
+            "return": 70
+          },
+          {
+            "id": "r0",
+            "kind": "read",
+            "vertex": 0,
+            "result": 1,
+            "call": 21,
+            "return": 22
+          }
+        ]
+      },
+      "oracle": {
+        "name": "negative_seal_first",
+        "linearizable": false,
+        "witness": null,
+        "searched_states": 2,
+        "completed_operations": 3,
+        "pending_swaps": 0,
+        "pending_replacements": 0
+      },
+      "trace": [
+        {
+          "actor": "writer",
+          "position": 1,
+          "kind": "invoke",
+          "vertex": 4,
+          "new_value": 1
+        },
+        {
+          "actor": "writer",
+          "position": 2,
+          "kind": "seal",
+          "edge": 3,
+          "word": [
+            0,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "invoke",
+          "writer_position": 2
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "collect",
+          "writer_position": 2,
+          "edge": 0,
+          "word": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "collect",
+          "writer_position": 2,
+          "edge": 3,
+          "word": [
+            0,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "validate",
+          "writer_position": 2,
+          "edge": 0,
+          "word": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "validate",
+          "writer_position": 2,
+          "edge": 3,
+          "word": [
+            0,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "finish",
+          "writer_position": 2,
+          "value": 1
+        }
+      ]
+    }
+  ],
+  "unexpected": [],
+  "complete": true,
+  "state_cap_per_sc_case": 100000,
+  "source_sha256": {
+    "local_seal.py": "89d216316647bee34ade6c80cbad533098dfa55f8feb1eef7e788bd8efb47088",
+    "explore_sc.py": "1593d8a2af761c64ea5c1027fce543aa63e5ba11c0e371093a0225141676211a",
+    "verify_histories.py": "02fc0a4dbf3606f0c236b31577a5cdd47ce810c1fccf882906628f4ee4146238"
+  }
+}
