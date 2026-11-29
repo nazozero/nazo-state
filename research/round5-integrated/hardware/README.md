@@ -1,0 +1,86 @@
+# Hardware observation and external byte-operation screen
+
+The host-admission gate remains blocked; see `../hardware-review.md` and
+`admission.json`. All timing on this guest is exploratory.
+
+## Admission and one-process receipt
+
+From the repository root:
+
+```sh
+python3 research/round5-integrated/hardware/admission.py \
+  --output /tmp/round5-admission.json
+```
+
+The tool performs nonprivileged per-thread perf-event access probes and a
+temporary affinity check, restores the original mask, and preserves exact errors.
+It never supplies a fake physical-reservation receipt.
+
+`run_observed.py` launches an executable after `--`, records resource observations
+and enforces a cooperating-campaign lock. Give `--source` for each desired source
+file when using it directly. A completed short process may have too few memory
+samples; this is recorded rather than inferred from unrelated runs.
+
+## Reference screen
+
+`external/` uses Rust 1.100.0 / Edition 2024 and direct source references to the
+baseline adapters. It supports volatile ordinary byte reads, 50/50 mixed access,
+overwrites and live-TTL reads. Root semantic tests and the specialized native
+driver cover exact misses, expiry, native ownership, transactions and recovery.
+
+The driver accepts the baseline CLI. `ROUND5_VARIANT=joint`, `joint-cached`, or
+`route-cached` with `--engine nazo` selects a candidate. Otherwise `--engine
+nazo|kevy|valkey|generator` chooses the reference. Four environment arguments make
+the finite screen explicit:
+
+- `ROUND5_OPS`: measured operations per worker.
+- `ROUND5_WARMUP_OPS`: separate warmup operations per worker.
+- `ROUND5_LATENCY=0`: throughput pass without operation timers.
+- `ROUND5_LATENCY=1`: separate pass timing every operation.
+
+The inherited CLI's `seconds`, `warmup`, `repetitions`, and `sample_every` do not
+control the finite screen. They are listed as unused in every output. Repetition
+and randomized order belong to `external_matrix.py`.
+
+The matrix requires a clean committed source tree for the measured files. It
+builds exact Rust 1.100.0 offline, binds source and binaries before/after, and
+never overwrites nonempty result directories. Supply an available Cargo cache
+and an actual Valkey binary; no machine-specific cache path is hard-coded into
+the Cargo dependency manifest.
+
+An initial discriminator after committing the source is:
+
+```sh
+python3 research/round5-integrated/hardware/external_matrix.py \
+  --output research/round5-integrated/hardware/results/c1-candidates \
+  --scratch /tmp/round5-c1-candidates \
+  --cpus 0,1,2,3,4 --threads 1 \
+  --engines joint,joint-cached,route-cached \
+  --workloads read,mixed50,ttl_read --keys 4096 --shards 16 --payload 64 \
+  --repetitions 3 --ops 200000 --warmup-ops 20000 \
+  --cargo-home /path/to/available/cargo-cache \
+  --valkey /path/to/valkey-server
+```
+
+Use a separate empty output/scratch directory with
+`--engines baseline,kevy,valkey --workloads read,mixed50` for the common byte
+reference tier. Add `--latency` for a separate all-operation latency campaign;
+never mix its throughput with the no-timer campaign.
+
+The same seed yields the same request stream prefix per worker across engines.
+Native randomized hash secrets are separate construction choices; exact cell
+geometry is controlled only in the specialized within-process ablation. Every
+matrix row retains actual operation count, worker progress, timing, sampling,
+resource and error evidence. RSS/PSS include the actual live process tree. The
+compact rows are the retained data; raw wrapper receipts remain in scratch.
+
+Only one cooperating timing campaign may run at a time. Other agents must pause
+compilation, exhaustive checking and their own benchmarks during a retained run.
+That coordination reduces local interference but cannot establish host exclusivity.
+
+## Existing validation
+
+`external-smoke.json` contains 18 adapter-only smoke cases: six engines/variants,
+read/mixed50/live-TTL, two workers, 64 keys. The 2,304 operations had zero errors
+and matching checksums. All smoke timing was discarded. This receipt does not
+replace the prototype's full-state correctness tests.

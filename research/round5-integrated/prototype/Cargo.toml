@@ -17,6 +17,7 @@ crc32fast = { version = "1.5", optional = true }
 
 [dev-dependencies]
 nazo-state = { path = "../../..", features = ["persistence"] }
+serde_json = "1"
 
 [profile.release]
 debug = 1

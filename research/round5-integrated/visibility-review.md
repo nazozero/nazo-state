@@ -1,0 +1,283 @@
+# Visibility, native lifetime and lifecycle continuation review
+
+Research #37, 2026-11-29 (Asia/Shanghai). This review separates what can share a
+physical witness from obligations that cannot be removed by a logical quotient.
+It supplies a concrete lifecycle replay kernel and counterexamples for two
+tempting broader unifications. It does not claim a new general concurrency or
+reclamation algorithm, physical durability, or worldwide priority.
+
+## 1. Fixed evidence read
+
+| Source | Fixed commit | Relevant inherited result |
+|---|---|---|
+| Baseline | `306d40af3cbf2fa591ddc7735064078ce2000903` | Native borrowed reads, owned removal, exactly-once staged callbacks, one transaction observation time, shard reservations through synchronous logging |
+| #21 | `4662232a24f5dddaa9c056c5cea6d7eb23076feb` | Observable factorization and closure are separate requirements; finite constructions are not complete-engine claims |
+| #25 | `35379f847c97405391c0cd38ada2b287a19476a8` | Local Seal coverage; finite generation; silent-borrow indistinguishability; protected multiset information |
+| #29 | `286d1a54f1ae5d2bee0e42585e72e1dbc4adb9a0` | Generated width-two certificates, stable original identities, complete-prefix replay; sparse ideal restart remains open |
+| #33 | `f0c662d9da699985c03b158c7d0ae39c21e8d9f7` | Release-prefix collection, star groups, paid native bridge, sync-before-repair and fail-stop I/O |
+
+The key source files are baseline `src/{store,durable,journal,commit}.rs`;
+#25 `theory/LIFETIME_INFORMATION.md`; #29 `certificates/{THRESHOLDS,SPARSE_RECOVERY}.md`;
+and #33 `theory/{INDEPENDENT_REVIEW,NATIVE_LIFETIME,DURABILITY,LINE_GROUP}.md`.
+All claims below remain at these fixed parents; later P/Q/I work must be
+rechecked before extending the contract.
+
+## 2. The required quotient is a continuation congruence
+
+Let a complete state be `s=(D,B,P,W)`:
+
+- `D` contains exact logical keys, native payload identities and deadlines,
+  including expired residents that have not yet been reclaimed.
+- `B` contains authorized unfinished native borrows and acquisition obligations.
+- `P` contains any staged, not-yet-published operation and its reserved footprint.
+- `W` contains the recoverable log effects/evidence and the I/O health state.
+
+An action includes its actual input and sampled time. Observable outputs include
+read callback results, success/absence, returned native ownership, completion
+order, destruction eligibility and restart effects. Hash/Eq/destructor panics
+and mutation through external aliases are excluded exactly as in the baseline.
+
+**Theorem V1 (deterministic quotient criterion).** An abstraction `a(s)` admits
+an exact deterministic implementation of the declared actions precisely when
+all concrete states in each fiber have the same admitted actions, the same
+observable result for each such action, and successors in the same new fiber.
+
+**Proof.** Necessity: the reduced implementation receives the same abstract
+state/action, so cannot select different admission, output or abstract successor.
+Sufficiency: define the reduced transition and output using any representative;
+the three conditions make these definitions independent of that choice. Induct
+on the length of a future action sequence. This is the usual transition-system
+congruence argument, specialized here to the engine's observable contract. It is
+not asserted as a novel abstract theorem. The useful research step is choosing
+an admissible fiber that removes physical work without losing these conditions.
+
+A quotient sufficient for today's point query can fail V1. Equal current minima
+do not determine the next minimum after deletion; equal visible scalar handles
+do not determine outstanding borrows; equal reachability certificates do not
+make effect bytes durable. Those are three instances of the same failure.
+
+For the first integrated prototype, a region reservation can legitimately serve
+several obligations at once: exact directory access, one-time live observation,
+native borrow exclusion, no-retry user preparation, and atomic installation.
+The reservation is established synchronization, not a new publication result.
+The novel representation must earn its benefit through work inside that already
+paid boundary; adding a Local Seal beneath it does not supply independent value.
+
+## 3. Why scalar publication cannot supply native ownership
+
+Take two histories with identical directory words, payload bytes and writer
+transitions. In A a reader retains `&V`; in B it has finished. If ending a borrow
+causes no observable event, the writer cannot distinguish A and B. Returning
+owned `V` to a caller that may immediately move/drop it is legal only in B.
+An exact current-value quotient therefore merges states that fail V1's next
+action condition. This is the inherited #25 indistinguishability argument,
+applied to the integrated engine; it is not a lower bound requiring one RMW per
+read. A surrounding guard/session can supply the missing evidence.
+
+Acquisition must precede dereference. Loading a scalar handle, allowing its
+object to be removed, dereferencing it, then failing a validation test is not
+safe speculation. The invalid access already occurred. Linux's sequence-counter
+documentation explicitly warns about following invalidatable pointers; Rust's
+atomic model forbids conflicting unsynchronized non-atomic accesses. See the
+primary sources below.
+
+The #33 native bridge is a useful negative design control: its registry lock
+already makes the handle group atomic and safe to acquire. Its Local Seal and
+Arc clones are additional charges, not evidence that scalar publication solved
+native ownership. Owned `V` removal also differs from returning an `Arc<V>`.
+
+### Generation and layout reuse
+
+An exclusive region guard can justify both moving descriptor words and reusing
+private bookkeeping generations if every prior attempt in that region has ended
+and no externally retained handle depends on the generation. It does not justify
+wrapping a generation used by silent paused readers. Native heap addresses are
+not restart identities. For the lifecycle log below, monotone transaction IDs
+do not wrap; reaching `u64::MAX` leaves the domain exhausted.
+
+## 4. A restricted TTL/lifetime quotient, and its exact obstruction
+
+Suppose every object i has a fixed deadline `d_i` during all borrows, and every
+reclaim query is exactly the prefix `E_h={i:d_i<=h}`. Let B be the identities of
+currently borrowed objects and define `m(B)=min_{i in B} d_i`, with empty minimum
+infinity.
+
+**Theorem V2 (prefix protection).** `B` intersects `E_h` iff `m(B)<=h`.
+
+**Proof.** Both sides assert the existence of a borrowed object with deadline
+at most h. Thus a single minimum answers all current expiry-prefix intersection
+queries exactly. When deadlines only increase, the old acquisition deadline
+still gives a conservative sufficient condition `h<m(B)` for safety, though
+the converse need no longer hold.
+
+This creates a real mathematical connection between the physical expiry
+certificate and lifetime queries. It does **not** give a free mutable reclaimer:
+
+1. Borrow sets with deadlines `{1,2}` and `{1,3}` have the same current minimum.
+   Releasing the object at 1 leaves different minima. Hence minimum-only state is
+   not closed under release; the next minimum needs retained borrower information,
+   an indexed residual, or a scan. The minimum is a query quotient, not V1's
+   continuation quotient.
+2. A borrow acquired at deadline 10, subsequently shortened to 5, can still be
+   active at horizon 7. An old-only minimum 10 incorrectly authorizes reclamation.
+3. Arbitrary owned removal may target a borrowed object outside any expiry
+   prefix. It needs identity-sensitive lifetime evidence.
+4. Borrow registration and the grant-to-first-use interval still need a safe
+   protocol; the theorem assumes the correct B and does not construct it.
+
+The integrated prototype therefore retains its single region guard. V2 remains
+a restricted research lead for immutable-deadline/session workloads, together
+with its obstruction. No claimed speedup depends on an unimplemented borrower
+minimum. The elementary minimum identity itself is not claimed original.
+
+## 5. Payload-origin and lifecycle-residual replay
+
+For a key k, represent the persistent resident as `(p,P,d)`: p is the payload's
+installation transaction ID, P is its opaque encoded payload or stable offset,
+and d is the current deadline. Put replaces all three; a successful Renew
+changes only d while naming p; Delete removes the resident. The pair `(k,p)` is
+the exact incarnation identity. Multiple keys in one transaction may share p.
+
+This is a concrete continuation-sufficient factorization of stored payload and
+lifecycle history. It lets a TTL renewal avoid a value clone/serialization, and
+allows recovery to select final live payloads before native materialization.
+TTL-only operations and redo coalescing are established ideas; the scope here is
+their exact integration proof and an executable residual interface, not a claim
+that either operation is a new invention.
+
+### The admitted log contract
+
+The input consists of complete framed/authenticated transactions in strictly
+increasing nonzero ID order. Keys in a transaction are distinct. A renewal was
+accepted against a live matching incarnation at its original execution time;
+replay does not re-decide that historical predicate using restart time. All
+frames and operation metadata must be validated even when their payloads are
+obsolete. The schema/codec is unchanged and successful writers produced valid
+payload bytes. Encoding, hashing, equality and destruction obey the baseline's
+non-reentrant/nonpanicking assumptions where applicable.
+
+Skipping obsolete payload decoding can change rejection behavior for an
+arbitrary codec-invalid historical payload with a valid outer checksum. To claim
+equivalence over such malformed inputs, add format validation without native
+materialization or retain eager decoding. The lazy theorem here is over the
+admitted valid-log domain, not arbitrary bytes or schema migration.
+
+**Theorem V3 (lifecycle replay).** On every admitted complete-frame prefix, the
+state after applying Put/Renew/Delete without expiry filtering stores exactly
+the last unremoved payload origin per key and its last assigned deadline. After
+all frames, filtering once at restart time t returns exactly the visible map
+defined by that complete durable history at t.
+
+**Proof.** Induct over frames. Distinct keys make per-frame effects independent
+after validation. Put establishes a new origin/deadline, Delete removes it, and
+Renew changes only the matching origin's deadline. A rejected origin would
+violate the admitted-log premise and is rejected before any frame effect. These
+are exactly the three defining transitions. Applying the exclusive predicate
+`t<d` only at the end yields the required observation, without erasing evidence
+that a later lifecycle transition may still need. QED.
+
+Two minimal controls are essential:
+
+- Put `V` with deadline 10, successfully renew at time 5 to deadline 20, then
+  reopen at 15. Filtering the Put at restart time loses V before the renewal;
+  V3 retains V. The baseline has no Renew operation, so this is a warning for the
+  new operation, not a defect in its existing replay.
+- Put immortal `V0`, then replace it with `V1` expiring at 10, reopen at 10.
+  The result is absence; filtering the replacement must never expose V0.
+
+### Executable kernel and cost
+
+`prototype/src/lifecycle.rs` implements `Replay<K,P>` without requiring K or P
+to implement Clone. `apply_frame` validates monotone ID, distinct keys and all
+renewal origins before mutation. It invokes no payload codec. `into_live(t)`
+hands final surviving P values to the caller for one decode per live key. P may
+be bytes or a stable offset; no free log-offset index, mapped-file lifetime or
+zero-copy file read is claimed. Hashing/allocation/drop work is paid normally.
+
+Expected replay work is O(number of operation metadata records), with O(number
+of distinct physically resident keys) current index entries and whatever memory
+the chosen P representation owns. It does not remove WAL I/O or checksum work.
+Decoder work can decrease from all historical Put payloads to final live payloads
+under the admitted codec contract. Metadata-only Renew avoids value encoding but
+still pays record framing, synchronization, reservation and deadline repair.
+
+## 6. Publication, callbacks and crash boundaries
+
+For a transaction with declared footprint F, reserve all regions in a global
+order and obtain all native borrows/one observation time while reserved. Run the
+user callback exactly once, prepare all fallible payload/metadata work, persist
+the complete effect, then install it and release reservations. No callback retry
+is admitted. A panic during preparation applies no staged change. Native drops
+occur only after all effects are installed and reservations released.
+
+For the simple irrevocable-intent grammar, the essential event order is:
+
+`prepare -> append complete frame -> successful sync -> install -> unlock -> ack`.
+
+No visible committed effect may depend on missing recovery bytes. A crash after
+sync but before installation may recover the pending invocation. A failed sync
+has uncertain disk outcome and retires the live domain; treating it as known
+rollback would be false. Do not put fallible sync inside a finish-on-Drop repair:
+#33 already retained the counterexample that publishes after failed sync.
+
+The lifecycle replay module alone proves none of those I/O events happened. A
+real-file wrapper should reuse the pinned baseline journal framing/locking and
+test partial final frames, checksum errors, whole-transaction replay, failed
+I/O retirement, and continuation after reopen. File tests on tmpfs are not
+power-loss evidence.
+
+### Why the width-two certificate is not inserted here
+
+The #29 stamp has generated-domain and width-two premises; arbitrary state-engine
+transaction dependency graphs need not satisfy them. Its two numeric coordinates
+do not prove record availability. Complete serial-log prefix recovery already
+provides the ordering needed by V3; adding a second dependency certificate there
+would duplicate work. A future independent-stream design must first solve the
+documented sparse-ideal continuation gap with stable retained identities.
+
+## 7. Executed evidence and limits
+
+- `rustc +1.100.0 --edition 2024 --test -D warnings .../lifecycle.rs` passed seven
+  focused tests: original-deadline renewal, expired replacement, stale/missing
+  origin, duplicate-key frame rejection, whole-frame prefixes, no wrap, and
+  non-Clone payload destruction/materialization counts.
+- `python3 models/visibility_lifecycle.py` independently searched 41,371 runtime
+  prefixes through four actions on two keys, checking 82,742 restart observations
+  against a backwards-history origin/last-lifecycle oracle. This is finite
+  equation evidence, not an exhaustive check of the Rust implementation.
+- The same model checked 20,480 immutable-deadline prefix-protection cases and
+  retains negative controls for shortening, arbitrary removal, minimum-only
+  release maintenance, eager expiry and silent borrowing.
+- No timing, native lock-free proof, weak-memory model coverage, physical crash
+  injection or PMU result is attached to these checks.
+
+Reproduce from the repository root:
+
+```sh
+/home/agent/.cargo/bin/rustc +1.100.0 --edition 2024 --test -D warnings \
+  research/round5-integrated/prototype/src/lifecycle.rs \
+  -o /tmp/nazo-round5-lifecycle-tests
+/tmp/nazo-round5-lifecycle-tests
+python3 research/round5-integrated/models/visibility_lifecycle.py
+```
+
+## 8. Primary platform references
+
+Consulted 2026-11-29; live Rust documentation reports 1.100.1, while all compiled
+research above uses exactly 1.100.0.
+
+- [Rust atomic memory model](https://doc.rust-lang.org/std/sync/atomic/): atomic
+  operations do not legalize conflicting unsynchronized native accesses.
+- [Linux sequence counters](https://docs.kernel.org/locking/seqlock.html): the
+  documented pointer invalidation restriction supports the acquisition warning.
+- [Linux RCU overview](https://www.kernel.org/doc/html/latest/RCU/whatisRCU.html):
+  removal and reclamation are distinct, and old reference holders constrain
+  reclamation. RCU is credited prior art, not a proposed new mechanism here.
+- [Rust File synchronization](https://doc.rust-lang.org/std/fs/struct.File.html#method.sync_data):
+  the wrapper must identify its actual persistence operation and domain; closing
+  a file alone is not an explicit synchronization receipt.
+
+No worldwide novelty or full-engine benefit follows from this review. The
+principal experimental question is whether the joint physical representation
+reduces total lookup/TTL/update cost while this full native contract remains in
+force; lifecycle encoding and ordinary synchronization are separate controls.

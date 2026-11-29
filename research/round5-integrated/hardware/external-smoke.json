@@ -1,0 +1,170 @@
+{
+  "classification": "correctness-only adapter smoke; all timing discarded",
+  "rustc": "1.100.0",
+  "binary_sha256": "23f01fb128eb949dd37d3d443073b727a41730f579456ea584a2830186a9301c",
+  "rows": [
+    {
+      "engine": "baseline",
+      "workload": "read",
+      "exit_code": 0,
+      "attempted": 128,
+      "successful": 128,
+      "errors": 0,
+      "checksum": 38912
+    },
+    {
+      "engine": "baseline",
+      "workload": "mixed50",
+      "exit_code": 0,
+      "attempted": 128,
+      "successful": 128,
+      "errors": 0,
+      "checksum": 18240
+    },
+    {
+      "engine": "baseline",
+      "workload": "ttl_read",
+      "exit_code": 0,
+      "attempted": 128,
+      "successful": 128,
+      "errors": 0,
+      "checksum": 38912
+    },
+    {
+      "engine": "joint",
+      "workload": "read",
+      "exit_code": 0,
+      "attempted": 128,
+      "successful": 128,
+      "errors": 0,
+      "checksum": 38912
+    },
+    {
+      "engine": "joint",
+      "workload": "mixed50",
+      "exit_code": 0,
+      "attempted": 128,
+      "successful": 128,
+      "errors": 0,
+      "checksum": 18240
+    },
+    {
+      "engine": "joint",
+      "workload": "ttl_read",
+      "exit_code": 0,
+      "attempted": 128,
+      "successful": 128,
+      "errors": 0,
+      "checksum": 38912
+    },
+    {
+      "engine": "joint-cached",
+      "workload": "read",
+      "exit_code": 0,
+      "attempted": 128,
+      "successful": 128,
+      "errors": 0,
+      "checksum": 38912
+    },
+    {
+      "engine": "joint-cached",
+      "workload": "mixed50",
+      "exit_code": 0,
+      "attempted": 128,
+      "successful": 128,
+      "errors": 0,
+      "checksum": 18240
+    },
+    {
+      "engine": "joint-cached",
+      "workload": "ttl_read",
+      "exit_code": 0,
+      "attempted": 128,
+      "successful": 128,
+      "errors": 0,
+      "checksum": 38912
+    },
+    {
+      "engine": "route-cached",
+      "workload": "read",
+      "exit_code": 0,
+      "attempted": 128,
+      "successful": 128,
+      "errors": 0,
+      "checksum": 38912
+    },
+    {
+      "engine": "route-cached",
+      "workload": "mixed50",
+      "exit_code": 0,
+      "attempted": 128,
+      "successful": 128,
+      "errors": 0,
+      "checksum": 18240
+    },
+    {
+      "engine": "route-cached",
+      "workload": "ttl_read",
+      "exit_code": 0,
+      "attempted": 128,
+      "successful": 128,
+      "errors": 0,
+      "checksum": 38912
+    },
+    {
+      "engine": "kevy",
+      "workload": "read",
+      "exit_code": 0,
+      "attempted": 128,
+      "successful": 128,
+      "errors": 0,
+      "checksum": 38912
+    },
+    {
+      "engine": "kevy",
+      "workload": "mixed50",
+      "exit_code": 0,
+      "attempted": 128,
+      "successful": 128,
+      "errors": 0,
+      "checksum": 18240
+    },
+    {
+      "engine": "kevy",
+      "workload": "ttl_read",
+      "exit_code": 0,
+      "attempted": 128,
+      "successful": 128,
+      "errors": 0,
+      "checksum": 38912
+    },
+    {
+      "engine": "valkey",
+      "workload": "read",
+      "exit_code": 0,
+      "attempted": 128,
+      "successful": 128,
+      "errors": 0,
+      "checksum": 38912
+    },
+    {
+      "engine": "valkey",
+      "workload": "mixed50",
+      "exit_code": 0,
+      "attempted": 128,
+      "successful": 128,
+      "errors": 0,
+      "checksum": 18240
+    },
+    {
+      "engine": "valkey",
+      "workload": "ttl_read",
+      "exit_code": 0,
+      "attempted": 128,
+      "successful": 128,
+      "errors": 0,
+      "checksum": 38912
+    }
+  ],
+  "full_engine_correctness": false
+}

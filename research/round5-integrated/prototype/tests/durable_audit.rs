@@ -1,0 +1,297 @@
+#![cfg(feature = "persistence")]
+//! Real-file recovery/codec controls. These are not power-loss experiments.
+use integrated_state::{Change, DurableStore};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use std::fs::{self, File};
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+static NEXT_DIRECTORY: AtomicU64 = AtomicU64::new(0);
+
+struct Directory(PathBuf);
+impl Directory {
+    fn new() -> Self {
+        let id = NEXT_DIRECTORY.fetch_add(1, Ordering::Relaxed);
+        let path = std::env::temp_dir().join(format!(
+            "nazo-round5-durable-audit-{}-{id}",
+            std::process::id()
+        ));
+        fs::create_dir(&path).unwrap();
+        Self(path)
+    }
+    fn wal(&self) -> PathBuf {
+        self.0.join("state.wal")
+    }
+}
+impl Drop for Directory {
+    fn drop(&mut self) {
+        fs::remove_dir_all(&self.0).unwrap();
+    }
+}
+
+// Explicit independent fixture for the declared current wire format. It models
+// a valid historical writer, with renewal accepted before the original deadline.
+#[derive(Serialize)]
+enum WireOp {
+    Put {
+        key: u64,
+        payload: Vec<u8>,
+        deadline: Option<u64>,
+    },
+    Renew {
+        key: u64,
+        origin: u64,
+        deadline: Option<u64>,
+    },
+}
+#[derive(Serialize)]
+struct WireFrame {
+    schema: u64,
+    tx: u64,
+    ops: Vec<WireOp>,
+}
+
+fn write_frames(path: &Path, frames: &[Vec<u8>]) {
+    let mut file = File::create(path).unwrap();
+    file.write_all(b"NZSTATE1").unwrap();
+    for frame in frames {
+        let length = frame.len() as u64;
+        file.write_all(&length.to_le_bytes()).unwrap();
+        file.write_all(&(!length).to_le_bytes()).unwrap();
+        file.write_all(&crc32fast::hash(frame).to_le_bytes())
+            .unwrap();
+        file.write_all(frame).unwrap();
+    }
+    file.sync_all().unwrap();
+}
+
+fn boundaries(bytes: &[u8]) -> Vec<usize> {
+    assert_eq!(&bytes[..8], b"NZSTATE1");
+    let mut position = 8;
+    let mut result = vec![position];
+    while position < bytes.len() {
+        let length = u64::from_le_bytes(bytes[position..position + 8].try_into().unwrap());
+        let inverse = u64::from_le_bytes(bytes[position + 8..position + 16].try_into().unwrap());
+        assert_eq!(length, !inverse);
+        let end = position + 20 + usize::try_from(length).unwrap();
+        let checksum = u32::from_le_bytes(bytes[position + 16..position + 20].try_into().unwrap());
+        assert_eq!(crc32fast::hash(&bytes[position + 20..end]), checksum);
+        position = end;
+        result.push(position);
+    }
+    result
+}
+
+#[test]
+fn historical_renewal_outlives_original_deadline_without_resurrecting_replaced_value() {
+    let dir = Directory::new();
+    let wall = u64::try_from(
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos(),
+    )
+    .unwrap();
+    let original_deadline = wall - 1_000_000_000;
+    let frame = |tx, ops| {
+        postcard::to_stdvec(&WireFrame {
+            schema: 0x524f_554e_4435_4c43,
+            tx,
+            ops,
+        })
+        .unwrap()
+    };
+    let put = |key, value: u64, deadline| WireOp::Put {
+        key,
+        payload: postcard::to_stdvec(&value).unwrap(),
+        deadline,
+    };
+    write_frames(
+        &dir.wal(),
+        &[
+            frame(
+                1,
+                vec![put(1, 42, Some(original_deadline)), put(2, 99, None)],
+            ),
+            frame(
+                2,
+                vec![
+                    WireOp::Renew {
+                        key: 1,
+                        origin: 1,
+                        deadline: None,
+                    },
+                    put(2, 100, Some(original_deadline)),
+                ],
+            ),
+        ],
+    );
+    {
+        let store = DurableStore::<u64, u64>::open_with_shards(&dir.0, 1).unwrap();
+        assert_eq!(store.read(&1, |v| v.copied()).unwrap(), Some(42));
+        assert_eq!(store.read(&2, |v| v.copied()).unwrap(), None);
+        assert!(store.renew(1, None).unwrap());
+        assert_eq!(store.insert(1, 43).unwrap(), Some(42));
+    }
+    let reopened = DurableStore::<u64, u64>::open_with_shards(&dir.0, 1).unwrap();
+    assert_eq!(reopened.read(&1, |v| v.copied()).unwrap(), Some(43));
+    assert_eq!(reopened.read(&2, |v| v.copied()).unwrap(), None);
+}
+
+#[test]
+fn every_final_frame_byte_cut_replays_an_atomic_prefix_and_can_continue() {
+    let source = Directory::new();
+    {
+        let store = DurableStore::<u64, u64>::open_with_shards(&source.0, 2).unwrap();
+        store.insert(1, 10).unwrap();
+        store.insert(2, 20).unwrap();
+        store
+            .transaction([1, 2], |_| ([Change::set(11), Change::set(21)], ()))
+            .unwrap();
+    }
+    let bytes = fs::read(source.wal()).unwrap();
+    let boundaries = boundaries(&bytes);
+    assert_eq!(boundaries.len(), 4);
+    let start = boundaries[2];
+    let end = boundaries[3];
+    for cut in start..=end {
+        let dir = Directory::new();
+        fs::write(dir.wal(), &bytes[..cut]).unwrap();
+        let store = DurableStore::<u64, u64>::open_with_shards(&dir.0, 2).unwrap();
+        let observed = store
+            .transaction([1, 2], |entries| {
+                (
+                    [Change::Keep, Change::Keep],
+                    entries.map(|entry| *entry.unwrap().value),
+                )
+            })
+            .unwrap();
+        assert_eq!(observed, if cut == end { [11, 21] } else { [10, 20] });
+        assert_eq!(
+            fs::metadata(dir.wal()).unwrap().len() as usize,
+            if cut == end { end } else { start }
+        );
+        assert!(store.renew(1, None).unwrap());
+        store
+            .transaction([1, 2], |_| ([Change::set(12), Change::set(22)], ()))
+            .unwrap();
+        drop(store);
+        let reopened = DurableStore::<u64, u64>::open_with_shards(&dir.0, 2).unwrap();
+        assert_eq!(reopened.read(&1, |v| v.copied()).unwrap(), Some(12));
+        assert_eq!(reopened.read(&2, |v| v.copied()).unwrap(), Some(22));
+    }
+    eprintln!("complete_or_torn_final_frame_cuts={}", end - start + 1);
+}
+
+#[test]
+fn complete_checksum_damage_is_rejected_without_truncating_the_log() {
+    let dir = Directory::new();
+    {
+        let store = DurableStore::<u64, u64>::open_with_shards(&dir.0, 1).unwrap();
+        store.insert(1, 10).unwrap();
+        store.insert(2, 20).unwrap();
+    }
+    let mut bytes = fs::read(dir.wal()).unwrap();
+    let last = bytes.len() - 1;
+    bytes[last] ^= 0x80;
+    fs::write(dir.wal(), &bytes).unwrap();
+    let error = match DurableStore::<u64, u64>::open_with_shards(&dir.0, 1) {
+        Ok(_) => panic!("corrupt complete frame was accepted"),
+        Err(error) => error,
+    };
+    assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+    assert_eq!(fs::read(dir.wal()).unwrap(), bytes);
+}
+
+static SERIALIZATIONS: AtomicUsize = AtomicUsize::new(0);
+static DESERIALIZATIONS: AtomicUsize = AtomicUsize::new(0);
+
+struct Counted(u64);
+impl Serialize for Counted {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        SERIALIZATIONS.fetch_add(1, Ordering::SeqCst);
+        self.0.serialize(serializer)
+    }
+}
+impl<'de> Deserialize<'de> for Counted {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        DESERIALIZATIONS.fetch_add(1, Ordering::SeqCst);
+        u64::deserialize(deserializer).map(Self)
+    }
+}
+
+#[test]
+fn native_renewal_encodes_no_value_and_recovery_decodes_only_final_live_origins() {
+    let dir = Directory::new();
+    {
+        let store = DurableStore::<u64, Counted>::open_with_shards(&dir.0, 1).unwrap();
+        store.insert(1, Counted(10)).unwrap();
+        let before = SERIALIZATIONS.load(Ordering::SeqCst);
+        assert!(store.renew(1, None).unwrap());
+        store
+            .transaction([1, 2], |_| ([Change::Renew(None), Change::Keep], ()))
+            .unwrap();
+        assert_eq!(SERIALIZATIONS.load(Ordering::SeqCst), before);
+        store.insert(1, Counted(11)).unwrap();
+        store.insert(2, Counted(20)).unwrap();
+        store.remove(2).unwrap();
+        store
+            .insert_until(3, Counted(30), Instant::now() - Duration::from_secs(1))
+            .unwrap();
+    }
+    let before = DESERIALIZATIONS.load(Ordering::SeqCst);
+    let store = DurableStore::<u64, Counted>::open_with_shards(&dir.0, 1).unwrap();
+    assert_eq!(DESERIALIZATIONS.load(Ordering::SeqCst) - before, 1);
+    assert_eq!(store.read(&1, |v| v.map(|v| v.0)).unwrap(), Some(11));
+    assert_eq!(store.read(&2, |v| v.map(|v| v.0)).unwrap(), None);
+    assert_eq!(store.read(&3, |v| v.map(|v| v.0)).unwrap(), None);
+}
+
+struct MayFail(u64);
+impl Serialize for MayFail {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        if self.0 == 999 {
+            return Err(serde::ser::Error::custom("intentional codec failure"));
+        }
+        self.0.serialize(serializer)
+    }
+}
+impl<'de> Deserialize<'de> for MayFail {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        u64::deserialize(deserializer).map(Self)
+    }
+}
+
+#[test]
+fn codec_failure_preserves_whole_transaction_and_does_not_poison_healthy_io() {
+    let dir = Directory::new();
+    {
+        let store = DurableStore::<u64, MayFail>::open_with_shards(&dir.0, 1).unwrap();
+        store.insert(1, MayFail(10)).unwrap();
+        store.insert(2, MayFail(20)).unwrap();
+        let bytes_before = fs::metadata(dir.wal()).unwrap().len();
+        let calls = AtomicUsize::new(0);
+        assert!(
+            store
+                .transaction([1, 2], |_| {
+                    calls.fetch_add(1, Ordering::Relaxed);
+                    ([Change::set(MayFail(11)), Change::set(MayFail(999))], ())
+                })
+                .is_err()
+        );
+        assert_eq!(calls.load(Ordering::Relaxed), 1);
+        assert_eq!(fs::metadata(dir.wal()).unwrap().len(), bytes_before);
+        assert_eq!(store.read(&1, |v| v.map(|v| v.0)).unwrap(), Some(10));
+        assert_eq!(store.read(&2, |v| v.map(|v| v.0)).unwrap(), Some(20));
+        store
+            .transaction([1, 2], |_| {
+                ([Change::set(MayFail(11)), Change::set(MayFail(21))], ())
+            })
+            .unwrap();
+    }
+    let reopened = DurableStore::<u64, MayFail>::open_with_shards(&dir.0, 1).unwrap();
+    assert_eq!(reopened.read(&1, |v| v.map(|v| v.0)).unwrap(), Some(11));
+    assert_eq!(reopened.read(&2, |v| v.map(|v| v.0)).unwrap(), Some(21));
+}
