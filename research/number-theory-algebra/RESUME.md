@@ -23,15 +23,18 @@ Date boundary: 2026-11-29, Asia/Shanghai.
 
 ## Current state
 
-Initialization only. Baseline cloned and its semantics read. First-round Issue
-summaries read; pinned full reports are next. No new algorithm, correctness,
-originality, or performance claim is made.
+Mathematical sources and first-round evidence have been read and saved in
+`sources/` and `BASELINE_AND_SCOPE.md`. `CANDIDATES.md` contains C1–C6 with
+counterexamples and cost bounds. Exact finite checks passed; raw JSON is in
+`results/finite-models.json`. Rust1.100.0 is installed and verified; use
+`/home/agent/.cargo/bin/cargo +1.100.0` in this workspace.
 
-The starting environment has git, Python, and network access to the official
-Rust distribution endpoint, but no Rust/Cargo/Lean installation. The official
-1.100.0 manifest returned HTTP 200. CPU affinity exposes nine vCPUs on an Intel
-Xeon Platinum 8573C virtual host; `/sys` and cgroups are not exposed. This is
-not yet evidence of exclusive physical cores. No benchmark has run.
+C1 safe Rust implementation and C2 independent algebra review are in progress.
+Do not benchmark a half-written crate. No timing or engine integration has run.
+`EXPERIMENT_PLAN.md` fixes contracts and resource gates before measurement.
+Exclusive physical hardware is not established; local affinity-only measurements
+must be diagnostic. The source ledgers distinguish third-party Lean verification
+from local replay, which has not been performed.
 
 ## Pinned first-round inputs
 
@@ -48,11 +51,11 @@ track, not to the other independent research sessions.
 
 ## Next exact actions
 
-1. Install the official Rust 1.100.0 minimal toolchain and record full versions.
-2. Fetch only the four first-round commit IDs above; read their reports/failures.
-3. Audit RH/Dirichlet GRH, BSD and Hodge source/Lean endpoints and independent
-   checks as of the date boundary; assess actual computational constructions.
-4. Derive candidates and cost budgets before selecting implementations.
-5. Establish what hardware isolation can be verified; do not mislabel affinity
-   alone as exclusive hardware or diagnostic timings as formal evidence.
-
+1. Finish `kernel/` safe Rust C1 prototype and adversarial/reference-model tests.
+2. Independently review the C1 and C2 algebra; implement C2 only if it holds,
+   counting every retuning and additional metadata cost.
+3. Freeze all experiment sources and publish before compiling/running matrices.
+4. Verify resource isolation. If only process affinity is available, collect
+   diagnostic evidence honestly and preserve a formal-isolation follow-up gate.
+5. Evaluate against strongest matching controls, then seek independent proof,
+   implementation, numeric and claim review. No production merge.
