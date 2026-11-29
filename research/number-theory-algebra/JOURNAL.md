@@ -105,3 +105,25 @@ refresh the controlled build manifest, then run the predeclared full matrix.
 - Raw diagnostic arithmetic review has passed separately. Its portable checker
   and final report are being packaged next; the negative integration decision
   must retain every observed configuration and the exact resource limitations.
+
+## C6 — independent numerical verdict and complete negative report
+
+- Independent raw-data checker regenerated all 4,480 digests from mathematical
+  traces and reconstructed all 896 phase cells, 256 comparisons, 112 lifecycle
+  cells and 32 lifecycle comparisons. It independently checked all denominators,
+  complete coverage, raw/source/binary hashes and serial-time plausibility.
+- Both C1 and C2 have zero strict median phase wins out of128 and zero lifecycle
+  wins out of16. The consistent-control lifecycle ratios are1.3987–6.5890 for
+  C1 and1.5799–10.9518 for C2. All outliers and paired-seed results remain saved.
+- The reviewer cross-checked the tables and numerical claims in RESULTS.md.
+  Reject these measured kernels for integration; do not extrapolate their
+  negative ratios to all polynomial representations or to complete engines.
+- Published the portable independent checker, its actual matched-binary output,
+  full review and separately identified author self-audit. Fresh-clone runs
+  without the old executable explicitly label that binary check not_replayed.
+- Corrected candidate-key versus native-payload terminology, and recorded that
+  the tested C2 wrapper overhead is not mathematically required coefficient
+  storage. The frozen measured implementation and all raw data are unchanged.
+- Continued to C8, a new exact insertion-repair discriminator for rectangular
+  two-probe systems. Proof review and independent Rust finite validation are
+  active; this checkpoint does not assert that new work is already complete.

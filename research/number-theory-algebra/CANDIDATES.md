@@ -53,8 +53,9 @@ If F(c) counts absent residues mapped into L, then
 
 This is a proved finite averaging bound, not a uniform workload assumption.
 Absent full keys may still have a present residue: all m such residues require
-verification. Thus at most 2m-1 field residues trigger representative payload
-checks after tuning, not m-1 in total. The bound relies on testing the actual
+verification. Thus at most 2m-1 field residues trigger representative candidate-key
+inspection after tuning, not m-1 in total. Native values are stored separately;
+a failed full-key comparison need not access them. The bound tests the actual
 representative mask, not all occupied/nonrepresentative slots.
 
 The selector constructs a 251-bin histogram. For every x outside R and every
@@ -62,7 +63,11 @@ label l in L, increment the bin c=(l-Q(x))/P(x), then choose a minimum bin.
 Polynomial evaluations and the histogram cost O(251*m) field operations with
 explicit inversion costs (or batch inversion). Tuning is charged after every
 keyset/label change for the dynamic variant. Extra coefficients, scratch memory,
-and cleanup are not free. Value-only replacement needs no retuning.
+and cleanup are not free. Value-only replacement needs no retuning. The final
+measured implementation uses proven first-optimal closed forms at m=1 (c=1)
+and m=2 (c=0), so those cases do not run the histogram. Its P/Q-plus-H wrapper
+is a tested representation, not an inherent space requirement: the proof also
+describes retaining P and H alone.
 
 The finite bound is independently derived here; its primitives are established
 universal-family averaging/interpolation. A prior-art search has not certified
@@ -114,4 +119,35 @@ The concrete witnesses, complete finite sweep and C2 checks are executable in
 `finite_models.py`; their raw output is retained in `results/finite-models.json`.
 They are exact finite checks and hand proofs, not a Lean verification of our
 whole prototype or a proof that no future mathematical transfer can work.
+
+## C7 — characterize the sparse-query / sparse-update boundary
+
+The C5 failure was extended into an exact theorem for fixed, square, invertible
+binary encodings with at most two query cells and no redundancy or lazy state.
+Rows define edges of a grounded tree; inverse columns are the cut indicators
+away from ground. The largest required update support is exactly the largest
+component after removing ground. A uniform t-cell update bound therefore forces
+independent blocks of size at most t. This is a model-specific corollary of known
+incidence-matrix facts, not a certified new general lower bound.
+
+Two explicit counterexamples prevent overgeneralization: a three-probe
+square-zero shear has a sparse inverse and arbitrarily large connected coupling;
+one redundant stored cell permits an arbitrarily large two-probe star with
+one-cell updates. Both retain direct-array domination when the queried logical
+coordinate is already known. They do not solve arbitrary exact key location.
+
+The full proof, source audit and Rust1.100 finite certificate are in
+[SPARSE_BOUNDARY.md](SPARSE_BOUNDARY.md). The checker exhausted 57,501 distinct
+row sets through n=6, compared 107,877 inverse columns in 18,248 invertible
+cases, and checked both scope-counterexample families. These are correctness
+certificates, not additional performance experiments.
+
+## Post-diagnostic decision
+
+The frozen C1/C2 implementations failed the strongest matched-control screen:
+zero strict median wins out of 128 phase cells each, and no lifecycle win out
+of sixteen each. Preserve the valid mathematical bounds and explicit failures;
+do not integrate these kernels. This rejects these measured implementations,
+not every polynomial representation. See [RESULTS.md](RESULTS.md) for full
+evidence and the exclusive-resource / engine-equivalence gates still outstanding.
 

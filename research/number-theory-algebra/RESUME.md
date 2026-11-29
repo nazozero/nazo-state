@@ -24,7 +24,7 @@ Date boundary: 2026-11-29, Asia/Shanghai.
 ## Current state
 
 Mathematical sources and first-round evidence have been read and saved in
-`sources/` and `BASELINE_AND_SCOPE.md`. `CANDIDATES.md` contains C1–C6 with
+`sources/` and `BASELINE_AND_SCOPE.md`. `CANDIDATES.md` contains C1–C7 with
 counterexamples and cost bounds. Exact finite checks passed; raw JSON is in
 `results/finite-models.json`. Rust1.100.0 is installed and verified; use
 `/home/agent/.cargo/bin/cargo +1.100.0` in this workspace.
@@ -40,6 +40,22 @@ The pre-timing source freeze includes a controlled build/provenance checker,
 serialized diagnostic runner and complete matrix/lifecycle arithmetic validation.
 `EXPERIMENT_PLAN.md` records every pre-run review refinement. Hardware exclusivity
 remains unverified; the runner deliberately records diagnostic status.
+
+Independent numeric review has passed all raw/source/binary hashes, matrix
+identities, denominators, 4,480 independently regenerated digests and all derived
+tables. **Reject the measured C1/C2 kernels for integration:** each has0/128
+strict phase-median wins and0/16 lifecycle-median wins against the strongest
+matching controls. `RESULTS.md` records all cells, absolute examples, spread,
+limitations and the distinction between this implementation and its wider
+algorithmic family. The portable checker and its actual output are under
+`review/results-review.*`; author self-audit is separately labeled.
+
+The C7 two-probe square-model boundary and three-probe/redundant-star
+counterexamples are proved and finite-checked in `SPARSE_BOUNDARY.md`. The next
+active question is C8: exact minimum insertion repair in a rectangular binary
+two-probe system. Its proposed equation is `A u=0, a u=b-a z`; independent
+graph/linear-algebra proof and a safe Rust brute-force certificate are being
+prepared. Do not claim their publication or success until their artifacts exist.
 
 ## Pinned first-round inputs
 
@@ -61,20 +77,25 @@ verify the saved evidence with:
 
 ```sh
 python3 research/number-theory-algebra/summarize_screen.py research/number-theory-algebra/results/diagnostic-01
+python3 research/number-theory-algebra/review/results-review.py --output /tmp/nazo-results-review.json
 ```
 
 The completed matrix has 560 cases and retains all 4,480 aggregate rows. The
-first arithmetic audit found no errors or missing cells. Independent numeric and
-claim audits remain in progress; preserve all slow/fast cells and outliers.
+arithmetic and independent numeric audits found no errors or missing cells.
+Preserve all slow/fast cells and outliers. The independent checker explicitly
+reports an unavailable historical binary as `not_replayed` and checks the raw
+numbers regardless; it must not silently claim a binary replay in a new clone.
 
 For a future complete reproduction, first inspect the exact frozen commit in a
 separate clean checkout, run `build_screen.py`, and call `run_screen.py --cpu 4
 --output <new-output-directory>`. Record the new environment and do not call it
 a formal experiment without actual exclusive-resource evidence.
 
-Next: independently review arithmetic and claims, decide C1/C2 against the
-strongest matched controls, finish the two-probe sparse-encoding boundary and
-its three-probe counterexample. Do not integrate a losing kernel. Formal
+Next: finish, independently review and publish C8's exact insertion-repair
+formula, balanced-component counterexample and finite Rust certificate. Include
+known weighted-union/retrieval prior art, fixed-cell/packing and arbitrary-value
+scope, native-V restrictions and missing arbitrary-key row selection. Do not
+integrate a losing kernel or call a model boundary an original fast index. Formal
 exclusive-hardware measurements and a complete-engine
 comparison remain distinct gates. Keep Issue#18 open with precise next actions;
 no main merge.
