@@ -163,15 +163,48 @@ def threshold_step(p, old_colors, predecessor_mask, budget):
     return tuple(colors), recourse
 
 
+def fixed_orientation_step(p, old_colors, predecessor_mask):
+    """Set-based simulation of symbolic rules, including conceptual recolours."""
+    n = len(p)
+    nontrivial = [c for c in components(p) if len(c) > 1]
+    active = nontrivial[-1] if nontrivial else set()
+    tail_start = max(active) + 1 if active else 0
+    tail = set(range(tail_start, n))
+    assert all(old_colors[a] == 0 for a in tail)
+    missing = set(range(n)) - {a for a in range(n)
+                               if (predecessor_mask >> a) & 1}
+    colors = list(old_colors)
+    if missing & active:
+        neighbor_color = colors[min(missing & active)]
+        assert all(colors[a] == neighbor_color for a in missing & active)
+        for a in tail:
+            colors[a] = neighbor_color
+        new_color = 1 - neighbor_color
+    elif missing:
+        assert missing <= tail
+        new_color = 1
+    else:
+        new_color = 0
+    changed = {a for a in range(n) if colors[a] != old_colors[a]}
+    assert all(old_colors[a] == 0 and colors[a] == 1 for a in changed)
+    colors.append(new_color)
+    q = p + (predecessor_mask,)
+    assert all(chain(q, [a for a, c in enumerate(colors) if c == color])
+               for color in (0, 1))
+    return tuple(colors), changed
+
+
 def all_small_posets(max_n=8):
     counts = Counter({0: 1})
     shapes = Counter()
-    levels = [((), ((), (), ()))]
+    levels = [((), ((), (), ()), (), frozenset())]
     strategy_counts = Counter()
     strategy_max = Counter()
+    cumulative_max = Counter()
+    one_step_max = Counter()
     for n in range(max_n):
         following = []
-        for p, strategy_colors in levels:
+        for p, strategy_colors, fixed_colors, previously_changed in levels:
             cs = components(p)
             assert_components(p, cs)
             for downset in downsets(p):
@@ -190,7 +223,14 @@ def all_small_posets(max_n=8):
                         strategy_counts[r] += 1
                         strategy_max[r] = max(strategy_max[r], recourse)
                     next_colors.append(colors)
-                following.append((p + (downset,), tuple(next_colors)))
+                fixed_next, changed = fixed_orientation_step(p, fixed_colors, downset)
+                assert not changed & previously_changed
+                changed_total = previously_changed | changed
+                assert len(changed_total) <= max(0, n - 2)
+                cumulative_max[n + 1] = max(cumulative_max[n + 1], len(changed_total))
+                one_step_max[n + 1] = max(one_step_max[n + 1], len(changed))
+                following.append((p + (downset,), tuple(next_colors),
+                                  fixed_next, frozenset(changed_total)))
         counts[n + 1] = len(following)
         levels = following
     return {"naturally_labelled_posets_by_size": dict(counts),
@@ -201,7 +241,12 @@ def all_small_posets(max_n=8):
                 r: {"insertions": strategy_counts[r],
                     "maximum_recourse": strategy_max[r],
                     "horizon_checked": min(max_n, 3 if r == 0 else 3 * r + 2)}
-                for r in range(3)}}
+                for r in range(3)},
+            "fixed_orientation_strategy": {
+                "every_event_changes_at_most_once": True,
+                "every_change_is_zero_to_one": True,
+                "max_cumulative_recourse_by_n": dict(cumulative_max),
+                "max_single_step_recourse_by_n": dict(one_step_max)}}
 
 
 def lower_bound_controls():

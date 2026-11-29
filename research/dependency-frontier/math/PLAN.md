@@ -24,6 +24,12 @@ Fixed parent: `e4743a0748e783bebbd7746edddb78c878ee7ef4`; Issue #29.
    needed; otherwise alternate the tail and recolour at most half of it.
    A join clears the tail, so changing modes has no retrofit cost. This is a
    complete online strategy; future input is not consulted.
+5. **At most one event recolouring, before the next run.** The symbolic
+   construction never flips an old rigid component. Singleton tail events
+   start in slot zero; the only old-event change is moving such a tail to
+   slot one while it enters a rigid component. Thus each event changes at
+   most once and cumulative explicit recourse is at most `max(0,n-3)`, sharp
+   for this construction. Add a separately simulated per-event ledger.
 
 ## Acceptance and budget
 

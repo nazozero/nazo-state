@@ -9,6 +9,14 @@ Only `research/dependency-frontier/` is writable for this task.
 
 ## CP1 — mathematical construction and prototype acceptance pending
 
+**Superseded by CP2 acceptance:** `prototype-checks.json` records the successful
+full Rust/oracle comparison through n=8. Original sources and review bindings
+are unchanged. Next investigate `FROZEN_PROTOTYPE_PLAN.md`: implement a second
+separate prototype using canonical Prefix/FrozenCuts and rows/runs, then compare
+against the same explicit relation oracle. Do not call the new construction
+accepted until its independent checks have completed. Math theorem 8 records
+the newly proved once-only event reassignment bound.
+
 Completed: read `math/RESULTS.md` for the sharp finite-horizon theorem,
 `sources/INDEPENDENT_RECOURSE_REVIEW.md` for independent minimax evidence,
 and `certificates/THEORY.md` for stable interpretation and recovery scope.

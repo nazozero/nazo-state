@@ -1,0 +1,78 @@
+{
+  "status": "all assertions passed",
+  "evidence": "independent finite Rust/oracle comparison",
+  "max_n": 8,
+  "posets_by_size": [
+    0,
+    1,
+    2,
+    6,
+    23,
+    102,
+    497,
+    2586,
+    14127
+  ],
+  "traces": 17344,
+  "insertions_replayed": 134725,
+  "principal_membership_answers": 1051715,
+  "old_snapshot_ideal_decodes": 1213574,
+  "cross_version_union_intersection_cases": 2103430,
+  "maximum_new_nodes_per_insert": 8,
+  "maximum_height": 7,
+  "maximum_logical_recourse": 5,
+  "maximum_insert_node_visits": 61,
+  "maximum_minimal_parent_count": 2,
+  "logical_recourse_witness": {
+    "parents": [
+      0,
+      0,
+      3,
+      4,
+      8,
+      16,
+      32,
+      1
+    ],
+    "colors": [
+      0,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      126
+    ],
+    "recourse": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      5
+    ],
+    "new_nodes": [
+      1,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ]
+  },
+  "negative_controls": [
+    "width three after sealed prefix",
+    "redundant parent equivalence"
+  ],
+  "source_sha256": {
+    "frontier.rs": "c6a6a245d50fcc46a0539791a82779d32622925541aa372ae62cf2cd1247d15f",
+    "check_prototype.py": "f305caa5805cf8a015df2d01b4e503ee19746437b027cbb6fe58484c04e216b6"
+  },
+  "binary_sha256": "98362ed1bdf9a8daea8af5bb199dfa418b0323b611dba93d8862c4d10666f624",
+  "performance_claim": false
+}

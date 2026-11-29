@@ -44,3 +44,25 @@ than a free order oracle, creates at most eight representation nodes per event,
 and charges membership/prefix search. Two independent static reviews found no
 model-level defect. Full finite Rust/oracle comparison is still pending at this
 checkpoint. Its frozen source, checker and plan are committed before that run.
+
+## CP2 — accepted first Rust construction; stronger representation hypothesis
+
+CP1 was pushed at `fcbe1087c2e3892b1f3125ba1850522ebeb54c1f` before the bounded
+Rust/oracle run. It passed all 17,344 width-two natural presentations through
+eight events, replaying 134,725 insertions, 1,051,715 principal membership
+answers, 1,213,574 retained-snapshot ideal decodes, and 2,103,430 cross-version
+union/intersection cases. These are exhaustive finite mathematics/prototype
+checks, not hardware measurements or a proof of arbitrary-size correctness.
+
+The fixed-orientation policy also has an elementary amortized bound: every
+event changes its conceptual stream at most once; total changes are at most
+max(0,n-3), attained by a long-tail example. This does not contradict the sharp
+worst-step recourse theorem. The proof and independent history ledger are in
+`math/`.
+
+Root derived a stronger representation hypothesis from the permanent colored
+prefix: all ideals are either a natural arrival prefix or two permanent color
+cuts. It may remove tree roots and linear-depth traversal entirely. The frozen
+plan `FROZEN_PROTOTYPE_PLAN.md` specifies a dense row backend and a uniform-run
+backend, complete parent-certificate accounting, independent acceptance and
+failure scope. New Rust implementation/acceptance remains pending here.

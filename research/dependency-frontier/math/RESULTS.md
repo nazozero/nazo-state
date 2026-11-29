@@ -266,7 +266,57 @@ needs the actual immutable node records, input event effects, and a durable
 root publication protocol. These obligations are handled separately; neither
 event IDs nor expression immutability supplies durability by itself.
 
-## 6. Evidence, failures, and next questions
+## 6. Explicit recourse is also constant amortized for this construction
+
+Assign the live singleton tail conceptually to stream zero. Preserve the two
+existing active-component orientations at every symbolic update, exactly as
+in Section 5. This is a different policy from the finite-horizon threshold
+strategy in Section 4.
+
+**Theorem 8 (one-change lifecycle).** Under the fixed-orientation symbolic
+policy, every event changes its conceptual stream at most once over the whole
+history, always from zero to one. Total old-event reassignment through `n`
+arrivals is at most `max(0,n-3)`. For each `n>=4`, some legal presentation
+attains `n-3`, so this bound is sharp for this policy.
+
+**Proof.** A universal arrival enters the singleton tail in stream zero.
+Existing active-component vertices keep their stream in an active join. The
+old tail is assigned to the touched side: if that side is zero, nothing
+changes; if it is one, the whole tail changes from zero to one. In either
+case the tail becomes part of the active non-singleton component and can
+never return to the singleton tail. A suffix-only join places its old tail
+suffix in stream zero, where it already was. The new event enters the other
+side. Everything sealed retains its orientation forever. Thus an old-event
+change can occur only on the transition from tail to active component, and
+at most once for that event.
+
+If no change occurs the bound is immediate. Otherwise, at the first change,
+at least two events already belong to a non-singleton component and will
+never change, and the distinct new event triggering the change enters that
+component directly and will never change either. At least three events of
+the whole history are consequently never reassigned. All remaining events
+are changed at most once, proving `n-3`.
+
+For attainment, present incomparable `a,b`, obtaining sides zero and one.
+Present a universal-above tail of `n-3` events, all assigned to zero, followed
+by `x` above `a` and incomparable with `b` and the whole tail. The touched side
+is one, so exactly those `n-3` tail events change. The resulting poset still
+has width two. ∎
+
+The materialized version may scan and explicitly relabel each changing tail;
+the total number of such relabels is linear in the history. Hence the
+construction has `O(1)` amortized event-recourse even without symbolic bulk
+updates. Its worst single step remains linear, consistent with Theorem 4.
+The symbolic version removes those individual mapping writes but does not
+remove charged relation discovery, certificate searches, or retained nodes.
+
+This theorem exploits the width-two up-growing structure. A generic result
+for incrementally two-colouring arbitrary bipartite graphs cannot be used as
+a contradictory lower bound without preserving this restricted input class.
+No claim is made that `n-3` is the best cumulative budget achievable by every
+online policy; its sharpness here refers only to the fixed-orientation policy.
+
+## 7. Evidence, failures, and next questions
 
 `verify_frontier.py` independently enumerates naturally labelled width-two
 posets by all downward-closed predecessor subsets. It reconstructs graph
@@ -275,6 +325,9 @@ component/local-chain claims, and executes the threshold strategy. It also
 enumerates every old colouring of the adversary's free singleton tail for
 small budgets and checks the minimum repair using an independent final graph
 bipartition. Exact counts and the source digest are in `verification.json`.
+An independent explicit-colour simulation also records every changed event
+over each full presentation, rejecting a repeated change or a one-to-zero
+change and checking the cumulative `max(0,n-3)` bound.
 
 The finite test does not prove arbitrary `N`; that role belongs to the proofs
 above. It does not verify Rust, weak memory, actual storage sync, arbitrary
