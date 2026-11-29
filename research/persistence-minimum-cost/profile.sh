@@ -41,7 +41,7 @@ for engine in baseline candidate kevy; do
     printf '\n' >> "$output/$name.command.txt"
     "${prefix[@]}" "$perf_bin" "${args[@]}" > "$case_tmp/benchmark.json" 2> "$case_tmp/record.stderr" || record_exit=$?
     if [[ $record_exit != 0 && ${PROFILE_ALLOW_SUDO:-0} == 1 && ${GITHUB_ACTIONS:-false} == true ]] \
-        && grep -Eqi 'permission|operation not permitted' "$case_tmp/record.stderr" \
+        && grep -Eqi 'permission|operation not permitted|Access to performance monitoring and observability operations is limited' "$case_tmp/record.stderr" \
         && command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
         head -c 8192 "$case_tmp/record.stderr" > "$output/$name.user-rejection.txt"
         prefix=(sudo -n env PERF_CONFIG=/dev/null); privilege=sudo; record_exit=0
@@ -61,7 +61,7 @@ for engine in baseline candidate kevy; do
 import json, pathlib, re, sys
 p = pathlib.Path(sys.argv[1]); record, decode, report = map(int, sys.argv[6:9])
 samples = sum(bool(re.match(r"^\s*cpu-clock(?::u)?:\s*$", s)) for s in (p/"samples.txt").read_text(errors="replace").splitlines())
-rejected = bool(re.search(r"permission|operation not permitted|not supported", (p/"record.stderr").read_text(errors="replace"), re.I))
+rejected = bool(re.search(r"permission|operation not permitted|not supported|Access to performance monitoring and observability operations is limited", (p/"record.stderr").read_text(errors="replace"), re.I))
 status = "unsupported" if record and rejected else "record_or_workload_failed" if record else "decode_failed" if decode else "report_failed" if report else "no_samples" if not samples else "sampled"
 try: benchmark = json.loads((p/"benchmark.json").read_text())
 except (ValueError, OSError): benchmark = {}
