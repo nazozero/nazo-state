@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "reviewer": "/root/experiment_review",
+  "checked_utc": "2026-11-29T19:32:16.996053+00:00",
+  "report_sha256": "40850733c06c9dda670813380a081cf6954bd0e9f4242f343815bc0d130c6bdb",
+  "prior_report_sha256": "ad502e6c222adaf199b6b8aaf905e3211c3217e721788f3d4ae838d339b096e7",
+  "prior_checked_utc": "2026-11-29T19:17:01.674053+00:00",
+  "prior_review_sha256": "8d29a7e98956b890421aa381c7da5b3a1c220d0efa8fbe4180f769677d194e48",
+  "numeric_and_scope_checks": 245,
+  "failures": [],
+  "scope": "Re-executed all prior table/sensitivity checks from the compressed independent summary/sensitivity aliases, plus the final census, conditional target, actual snapshot count, and control-visibility qualifications. No report or measured-data modification; no new measurements.",
+  "adjustments": [
+    "net_live_vs_fixtures explicitly describes a planned field with zero formal census observations.",
+    "342/343 is explicitly the historical conditional completion target; actual snapshot attempts remain253/254.",
+    "Removed host-wide running/queued absence claim; residual waiter refusal is conditional on shared visible unchanged source view, no rollback and the frozen Python invocation."
+  ],
+  "control_visibility_review": "audit/CONTROL_VISIBILITY_REVIEW.md"
+}

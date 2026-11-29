@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "checked_unix": 1795974189.853516,
+  "original_status": "running",
+  "original_manifest_sha256": "86e6fe9b73c137ff1db4cee7ad7fa6453e3b815191e5058b17fe6bb923d83e3b",
+  "successful_archived_prefix": 181,
+  "raw_gzip_members": 362,
+  "extra_or_suffix_raw_files": 0,
+  "all_raw_hashes_and_lengths_verified": true,
+  "current_frozen_inputs_and_elf_verified": true,
+  "tool_termination_result": {
+    "session_id": 56378,
+    "exit_code": 130,
+    "wall_time_seconds": 0.029361852,
+    "output": ""
+  },
+  "guard_receipt": {
+    "purpose": "Make a possible waiting-only coordinator interrupt race-free; no engine is executed",
+    "lock_path": "/tmp/nazo-state-round5-timing.lock",
+    "started_unix": 1795973596.0609796,
+    "acquired_unix": 1795973730.834029,
+    "manifest_status": "running",
+    "completed_prefix": 181,
+    "maximum_hold_seconds": 30,
+    "released_unix": 1795973760.9689279,
+    "release_signal_seen": false
+  },
+  "important": "The tool ended the session without Python waiting-handler cleanup. Do not relabel the original running manifest as clean incomplete. The exact UTC of the interrupt was not separately instrumented; the call followed the acquired-guard result directly, with no intervening wait or tool call.",
+  "post_termination_process_check": {
+    "checked_unix": 1795974189.853516,
+    "original_runner_absent": true,
+    "measurement_binaries_absent": true,
+    "method": "Original tool session returned exit130 and subsequent write_stdin returned Unknown process id. Both actual ELF inodes permit O_WRONLY|O_CLOEXEC open, immediately closed with no write/truncate/create; Linux denies write-open to an executable image currently running (ETXTBSY). Before/after hashes, dev/inode, size and mtime match. This is an exact-inode check, not a global ps claim.",
+    "manual": "https://man7.org/linux/man-pages/man2/open.2.html",
+    "binaries": {
+      "normal": {
+        "path": "/tmp/nazo-q8-bench/release/nazo-capacity-round8",
+        "sha256_before": "ceff10c87b6421b7b7e8558bdf0961302b60c74ee22d6e9965681d355faec043",
+        "sha256_after": "ceff10c87b6421b7b7e8558bdf0961302b60c74ee22d6e9965681d355faec043",
+        "device": 39,
+        "inode": 64551,
+        "size": 15488216,
+        "mtime_ns": 1795970790842917711,
+        "write_open_succeeded_without_any_write": true,
+        "bytes_and_identity_unchanged": true
+      },
+      "census": {
+        "path": "/tmp/nazo-q8-census/release/nazo-capacity-round8",
+        "sha256_before": "e8added9d183b4d0bed35f65d261455b97bad4e860c3f0a8b0cee45a8d6b7901",
+        "sha256_after": "e8added9d183b4d0bed35f65d261455b97bad4e860c3f0a8b0cee45a8d6b7901",
+        "device": 39,
+        "inode": 64652,
+        "size": 17228840,
+        "mtime_ns": 1795970813561926862,
+        "write_open_succeeded_without_any_write": true,
+        "bytes_and_identity_unchanged": true
+      }
+    },
+    "limits": "Observed successful write-open supports absence of an exec deny-write holder on these two unchanged inodes under the usual Linux executable-write exclusion. It is not a global process scan or proof of absence of every mapping. A kernel exception exists for HSM/pre-content watched executables; absence of that exceptional mode is an applicability assumption. Session closure and a long post-stop interval are additional observations; the possible unarchived job182 is still explicitly retained as uncertainty.",
+    "kernel_exception_source": "https://kernel.googlesource.com/pub/scm/linux/kernel/git/jack/linux-fs/+/0357ef03c94ef835bd44a0658b8edb672a9dbf51"
+  },
+  "last_waiting_telemetry": {
+    "active_seconds": 67.1505859979734,
+    "queued_seconds": 2193.0507638940253,
+    "wall_seconds": 2260.2013498919987,
+    "source": "Original session56378 stdout returned in the same tool response as guard-acquired status, before the single Ctrl-C call; next_job0182-throughput-r5-native-inline4096-s16-q8-shrink. These are last known counters, not final original-process timing."
+  },
+  "unknown_activity_budget_reserve_seconds": 428.88458824157715,
+  "unknown_activity_budget_reserve_reason": "Conservatively withhold the entire wall interval from guard release until verified tool-session closure and successful same-inode no-execution checks. This contains review/idle time and is a budget reserve, not observed benchmark activity; unknown queue/possible attempt duration is not set to zero.",
+  "predeclared_sensitivity": {
+    "exclude_pair_from_sensitivity_only": [
+      "0181-throughput-r5-native-inline4096-s16-q8-retain",
+      "0182-throughput-r5-native-inline4096-s16-q8-shrink"
+    ],
+    "comparison": "native-inline4096-s16 q8/shrink over q8/retain",
+    "remaining_pairs": 4,
+    "rule": "Keep both records in raw and primary summary; additionally report whether excluding the entire interrupted pair changes adoption conclusions. Fixed before reading continuation results."
+  },
+  "prefix_hash_check_unix": 1795973965.9833794,
+  "archival_attempt_contract": {
+    "retained_valid_observations_target": 342,
+    "physical_attempts_range": [
+      342,
+      343
+    ],
+    "uncertain_prior_unarchived_job": "0182-throughput-r5-native-inline4096-s16-q8-shrink",
+    "completed_prefix_never_rerun": 181,
+    "jobs_183_to_342": "first execution by continuation"
+  }
+}

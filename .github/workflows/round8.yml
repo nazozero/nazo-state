@@ -1,0 +1,50 @@
+name: Round 8 capacity and retirement
+
+on:
+  push:
+    paths:
+      - 'src/**'
+      - 'tests/storage_*.rs'
+      - 'research/capacity-round8/**'
+      - '.github/workflows/round8.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/storage_*.rs'
+      - 'research/capacity-round8/**'
+      - '.github/workflows/round8.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  controls:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: research/capacity-round8/bench
+      - run: cargo fmt --manifest-path research/capacity-round8/bench/Cargo.toml -- --check
+      - run: cargo clippy --manifest-path research/capacity-round8/bench/Cargo.toml --all-targets --all-features --locked -- -D warnings
+      - run: cargo test --manifest-path research/capacity-round8/bench/Cargo.toml --locked
+      - name: Complete-state smoke, no performance claims
+        shell: bash
+        run: |
+          cargo build --release --manifest-path research/capacity-round8/bench/Cargo.toml --locked
+          binary=research/capacity-round8/bench/target/release/nazo-capacity-round8
+          for layout in scalar inline4096 box4096 owned64; do
+            for engine in f7 q8; do
+              "$binary" sweep "$engine" "$layout" retain 256 16 1024 throughput 42 64 > /tmp/q8-smoke.jsonl
+            done
+            "$binary" capacity q8 "$layout" shrink 256 16 1024 throughput 42 1 > /tmp/q8-smoke.jsonl
+          done
+          for layout in bytes64 bytes4096; do
+            for engine in f7 q8 kevy; do
+              "$binary" capacity "$engine" "$layout" retain 256 16 1024 throughput 42 1 > /tmp/q8-smoke.jsonl
+            done
+            "$binary" capacity q8 "$layout" shrink 256 16 1024 throughput 42 1 > /tmp/q8-smoke.jsonl
+          done

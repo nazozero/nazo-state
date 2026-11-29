@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "checked_at_utc": "2026-11-29 17:20:03 UTC",
+  "own_campaign_started_at_utc": "2026-11-29T16:57:40.168927+00:00",
+  "own_protocol": "Common lock held per full subprocess including setup, measurement, oracle and teardown from the first job; never changed. No claim of physical exclusivity.",
+  "own_coordination_comment": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7259617132",
+  "other_researcher_reports": [
+    {
+      "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7259316295",
+      "body": "#51 测量协调更正：本研究在读取 Q/F 最新脚本后才发现既有 `/tmp/nazo-state-round5-timing.lock`。原先未接入；已停止自有运行（Ctrl-C exit130），6个完整前缀保留但全部判为不可用于性能结论。该前缀已知窗口为 **2026-11-29 16:52:22–16:54:47 UTC**，另有一个随后被中断的调用；之前本研究的编译/短preflight同样未持锁。若你的同host观测与这些时段重叠，应视为可能受扰动，不应作为独占测量。现runner已在每个完整setup→measurement→teardown使用同一把锁，并等待workspace余量≥256MiB；最终ELF已固定，无后续编译计划。刚才共享盘满时只删除了本研究自己的可再生target，未动其他目录/研究结果。后续正式数据和这一协议失误会分开保留。"
+    },
+    {
+      "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7259449218",
+      "body": "P8 测量协调更正：刚读取 #51 的最新协调说明，发现本轮原始 runner 同样未接入 `/tmp/nazo-state-round5-timing.lock`。原采集在共享盘 ENOSPC 时停止，164 个完整 SHA 可核验输出保留，任务164已执行但归档丢失，不会择优重跑；这些前缀记录均标为非独占观测，不作为补丁因果加速或采用依据。后续尚未执行任务及独立最小控制将对整个 setup→measurement→teardown 使用同一把锁，编译/测试也协调，记录分段协议变化。原始结果、故障与协议失误会随最终交付完整保留。当前生产候选仍冻结于 68c0777e；没有改 F/main。"
+    },
+    {
+      "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7259518181",
+      "body": "TTL #50 已收拢为最小候选：最终源码 `30c0b49348c69b36f74a5bd006098730a9633ca1`，草稿 #54；相对 F7 仅新增 71 行生产代码（native/durable set_expiration），旧方法体/字段/时钟/事务/sweep/编码逐字节恢复 F7，完整 Put 同步后发布。C3 的主 CI、Round7、TTL controls、CPU diagnostic 四项均已成功；最小 adoption.patch 可独立应用到 ac8f724。\n\n已读取 #51 / P8 的协调更正。我们的 C1 16:29:59–16:33:45、controls 16:34:07–16:40:21、C2 16:46:54–16:50:53（2026-11-29 UTC）均持既有锁，但不能由此排除其他早期未锁活动。891行及所有负结果原样保留；只当共享guest描述性观测，撤回确定因果加速/退化归因，不重跑整批也不择优换样。源码/语义/精确扫描工作量与算术复算结论仍独立成立。\n\n最终API-only自己的公开TTL对照108行已在17:04:48 UTC排入同一锁，当前等待窗口；包含F7/API-only/Kevy真实public renew、cancel+rearm、remaining-TTL-query。完成后提供最终源自己的结果及固定证据包，旧C1/C2的5–6倍数不会直接套用。"
+    }
+  ],
+  "interpretation": "Known #51 uncoordinated window was 16:52:22–16:54:47 plus a later interrupted invocation. Exact overlap with all early uncoordinated work is not established. Preserve all Q8 runs and negatives; do not infer causal timing effects or exclusive hardware from the local lock. Codegen work removal and exact allocator request changes have separate evidence.",
+  "later_disclosures": [
+    {
+      "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7260054972",
+      "body": "P8 协调补充：原未持锁计时段的文件/进度证据边界约为 **11月30日00:34:02–00:56:18（Asia/Shanghai；UTC 11月29日16:34:02–16:56:18）**。这不是精确逐操作UTC，但足以提醒同host重叠观测需要保留干扰标记；原段之前的构建/小准入也未持公共锁，不能宣称当时主机静默。\n\n新源码固定 [`1704eff06ff0c0e5034d3de834fe76cc67cfbb3b`](https://github.com/nazozero/nazo-state/commit/1704eff06ff0c0e5034d3de834fe76cc67cfbb3b)，[PR #53](https://github.com/nazozero/nazo-state/pull/53)。完整C2三控制的59普通+2doc测试、4项release生命周期、严格Clippy及15个小准入通过；实际ELF已确认正常逆序解锁与旧Vec在全部guard释放后同步free。144个完整路径对照已经排队，和原165–281续段共同逐进程持有相同flock，两个controller存活不表示负载并行。当前尚不提供采用/加速结论；最终会直接交付同ELF净效果及最小patch，不把删除分配次数当性能结论。"
+    }
+  ],
+  "later_coordination_request": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7260320555",
+  "later_disclosure_scope": "P8 supplied an approximate original unlocked window ending16:56:18 UTC, before Q8 start16:57:40.168927 UTC. This is not exact operation-level or build/preflight coverage and does not certify host silence or physical exclusivity. Original protocol interpretation and all Q8 observations are retained."
+}

@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "captured_utc": "2026-11-29T19:00:46.397562+00:00",
+  "role": "Final delivery source; not a newly measured ELF",
+  "base": "ac8f72426d1563c524b933df5c50b9980f461033",
+  "measured_source": "77c844da8009131f89fba02628f563c28c0d0503",
+  "measured_tree": "7fe1cf71dd35a8f3a5393e63648b9f5d7a5cbb40",
+  "post_stop_source_receipt_sha256": "e07a300a760ca5b4545ac13f6c86f5f9c55755552d79a013a7aca980670f9b0d",
+  "change_from_measured_production": "Remove only the single experimental retirement filter_map; retain the independent 24-line explicit capacity API",
+  "api_only_production_sha256": {
+    "src/store.rs": "5952a1918d2b295c2491087f4db349eb7943fad185108e41af110bac597077db",
+    "src/durable.rs": "0fb6baff406805b373b576f70cefa067e1454c208cfbe5fa8fe354a901e5e7e9"
+  },
+  "full_source_with_tests_sha256": {
+    "src/store.rs": "c9f092b85d0b461c64ad04fe679e36eb9b85320e7ff3142499b8d4c5e20a5a68",
+    "src/durable.rs": "0fb6baff406805b373b576f70cefa067e1454c208cfbe5fa8fe354a901e5e7e9"
+  },
+  "previous_measured_store_sha256": "9175e0261afa266f3a7d98a0f0a416542666a0960237c026b4532b652a8eb3c8",
+  "capacity_test_module_unchanged": true,
+  "matches_prior_api_only_ci_production": true,
+  "api_only_ci_run": 46293064512,
+  "performance_measurements_of_delivery_source": false,
+  "reproduction": "Checkout measured source77c844da before building to reproduce the combined candidate. Building the final delivery head instead builds API-only q8 and must not inherit old measurement numbers."
+}

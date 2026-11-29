@@ -1,0 +1,1046 @@
+{
+  "schema": 1,
+  "status": "FINAL normal ELF native mechanism review; independently rebound from pre-freeze evidence",
+  "binary_sha256": "ceff10c87b6421b7b7e8558bdf0961302b60c74ee22d6e9965681d355faec043",
+  "build_id": "f58c6051b57cb7526cbf1c60cd2473f56a47cf67",
+  "review_copy": "/tmp/q8-elf-review/ceff10c87b64/normal.elf",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "author_disclosure": "reviewer also authored the one-line sweep patch and its three targeted correctness tests",
+  "method": "nm -S -C; objdump -d -C --no-show-raw-insn; addr2line -f -C -i; readelf -n/-p/-Wr; x86_64 ELF PT_LOAD and RELATIVE relocation decoding for panic locations",
+  "normalization": "Preserve offsets, registers, constants and all external targets. In-function branches use SELF+offset; RIP-relative references use their exact resolved absolute target. No instructions removed.",
+  "panic_files": {
+    "f7": "src/../../f7_store.rs",
+    "q8": "src/../../../../src/store.rs"
+  },
+  "limits": [
+    "No benchmark run performed by reviewer",
+    "No performance, cache-miss, RFO, PMU or complete-program equivalence conclusion",
+    "Native K is u64 in this ELF; generic user Key/Value Drop order also needs semantic tests",
+    "The analyzed Backend::sweep is specialized to budget 1 by its actual callers",
+    "Ordinary read/set symbols differ in cold panic file metadata; they are not byte-identical or merged"
+  ],
+  "previous_review": {
+    "status": "pre-freeze native mechanism review; later ELF must be rebound",
+    "binary_sha256": "64826716a81c3c4d841252e4eafae18fec3606379e502d60c8255699ef23cc73",
+    "build_id": "030b0f2af09751873a16001a28819a0b68e5b79c",
+    "archive": "codegen/PREFREEZE_64826716a81c.json",
+    "note": "Old evidence retains its old identity. All final symbols, call sites, ordinary differences and normal-drop anchors were extracted/reviewed again."
+  },
+  "build_binding": {
+    "receipt": "BUILD.json",
+    "receipt_sha256": "d81a66eab79861304f69e35a871fce25eacd05bbff0c618641d450350614b18b",
+    "public_source_commit": "77c844da8009131f89fba02628f563c28c0d0503",
+    "build_git_head": "069f1841a7a08d60827a80a90cdd5db6d51b6f07",
+    "same_tree_verified": "7fe1cf71dd35a8f3a5393e63648b9f5d7a5cbb40",
+    "source_before_equals_after": true,
+    "current_source_hashes_match_receipt": true,
+    "normal_features": [],
+    "normal_profile": "release"
+  },
+  "sweep_symbols": [
+    {
+      "address": "0x1c30d0",
+      "bytes": 1749,
+      "instruction_count": 408,
+      "backend": "f7",
+      "type": "Scalar",
+      "stack_reservations": [
+        "1c30da:\tsub    $0xb8,%rsp"
+      ],
+      "call_instructions": [
+        "1c30fb:\tcall   1ec020 <<std::sys::pal::unix::time::Timespec>::now>",
+        "1c3139:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1c31ec:\tcall   1b9030 <<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow>",
+        "1c3423:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1c3472:\tcall   *0x4fae8(%rip)        # 212f60 <malloc@GLIBC_2.2.5>",
+        "1c3645:\tcall   1b20c0 <<alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>>",
+        "1c36f9:\tcall   *0x4f849(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c3707:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c3716:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c3726:\tcall   *0x4f7f4(%rip)        # 212f20 <_DYNAMIC+0x208>",
+        "1c3736:\tcall   *0x4f7d4(%rip)        # 212f10 <_DYNAMIC+0x1f8>",
+        "1c374e:\tcall   *0x4f7f4(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c376b:\tcall   *0x4f7d7(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c378e:\tcall   20aa60 <_Unwind_Resume@plt>",
+        "1c3798:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c379f:\tcall   *0x4f873(%rip)        # 213018 <_DYNAMIC+0x300>"
+      ]
+    },
+    {
+      "address": "0x1c16e0",
+      "bytes": 1885,
+      "instruction_count": 433,
+      "backend": "f7",
+      "type": "Inline",
+      "stack_reservations": [
+        "1c16ea:\tsub    $0x1000,%rsp",
+        "1c16f9:\tsub    $0x1000,%rsp",
+        "1c1708:\tsub    $0xa8,%rsp"
+      ],
+      "call_instructions": [
+        "1c1729:\tcall   1ec020 <<std::sys::pal::unix::time::Timespec>::now>",
+        "1c1767:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1c1822:\tcall   1b9030 <<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow>",
+        "1c1a07:\tcall   *0x51663(%rip)        # 213070 <memmove@GLIBC_2.2.5>",
+        "1c1a31:\tcall   *0x51529(%rip)        # 212f60 <malloc@GLIBC_2.2.5>",
+        "1c1a55:\tcall   *0x514d5(%rip)        # 212f30 <memcpy@GLIBC_2.14>",
+        "1c1bf1:\tcall   *0x51479(%rip)        # 213070 <memmove@GLIBC_2.2.5>",
+        "1c1c22:\tcall   1b20c0 <<alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>>",
+        "1c1c50:\tcall   *0x512da(%rip)        # 212f30 <memcpy@GLIBC_2.14>",
+        "1c1d0d:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1c1d8c:\tcall   *0x511b6(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c1d9d:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c1daf:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c1dc2:\tcall   *0x51158(%rip)        # 212f20 <_DYNAMIC+0x208>",
+        "1c1dd2:\tcall   *0x51138(%rip)        # 212f10 <_DYNAMIC+0x1f8>",
+        "1c1dea:\tcall   *0x51158(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c1e06:\tcall   *0x5113c(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c1e27:\tcall   20aa60 <_Unwind_Resume@plt>",
+        "1c1e30:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c1e37:\tcall   *0x511db(%rip)        # 213018 <_DYNAMIC+0x300>"
+      ]
+    },
+    {
+      "address": "0x1bde70",
+      "bytes": 1874,
+      "instruction_count": 427,
+      "backend": "f7",
+      "type": "Boxed",
+      "stack_reservations": [
+        "1bde7a:\tsub    $0xb8,%rsp"
+      ],
+      "call_instructions": [
+        "1bde9b:\tcall   1ec020 <<std::sys::pal::unix::time::Timespec>::now>",
+        "1bded5:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1bdf86:\tcall   1b9030 <<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow>",
+        "1be1ce:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1be221:\tcall   *0x54d39(%rip)        # 212f60 <malloc@GLIBC_2.2.5>",
+        "1be403:\tcall   1b20c0 <<alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>>",
+        "1be4f4:\tcall   *%r13",
+        "1be50c:\tcall   *0x54a36(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1be51a:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1be524:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1be534:\tcall   *0x549e6(%rip)        # 212f20 <_DYNAMIC+0x208>",
+        "1be544:\tcall   *0x549c6(%rip)        # 212f10 <_DYNAMIC+0x1f8>",
+        "1be554:\tcall   1b02b0 <core::ptr::drop_glue::<alloc::vec::Vec<nazo_capacity_round8::f7::Record<u64, nazo_capacity_round8::Boxed>>>>",
+        "1be55c:\tcall   20aa60 <_Unwind_Resume@plt>",
+        "1be569:\tcall   *0x549d9(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1be57e:\tcall   *0x549c4(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1be58e:\tcall   1b02b0 <core::ptr::drop_glue::<alloc::vec::Vec<nazo_capacity_round8::f7::Record<u64, nazo_capacity_round8::Boxed>>>>",
+        "1be5ab:\tcall   20aa60 <_Unwind_Resume@plt>",
+        "1be5b5:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1be5bc:\tcall   *0x54a56(%rip)        # 213018 <_DYNAMIC+0x300>"
+      ]
+    },
+    {
+      "address": "0x1bfb10",
+      "bytes": 1898,
+      "instruction_count": 439,
+      "backend": "f7",
+      "type": "Owned",
+      "stack_reservations": [
+        "1bfb1a:\tsub    $0xc8,%rsp"
+      ],
+      "call_instructions": [
+        "1bfb3b:\tcall   1ec020 <<std::sys::pal::unix::time::Timespec>::now>",
+        "1bfb7b:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1bfc2f:\tcall   1b9030 <<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow>",
+        "1bfd94:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1bfea4:\tcall   *0x530b6(%rip)        # 212f60 <malloc@GLIBC_2.2.5>",
+        "1c0098:\tcall   1b20c0 <<alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>>",
+        "1c01a5:\tcall   *%r13",
+        "1c01b6:\tcall   *0x52d8c(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c01c4:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c01ce:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c01de:\tcall   *0x52d3c(%rip)        # 212f20 <_DYNAMIC+0x208>",
+        "1c01ee:\tcall   *0x52d1c(%rip)        # 212f10 <_DYNAMIC+0x1f8>",
+        "1c01fe:\tcall   1b0320 <core::ptr::drop_glue::<alloc::vec::Vec<nazo_capacity_round8::f7::Record<u64, nazo_capacity_round8::Owned>>>>",
+        "1c0206:\tcall   20aa60 <_Unwind_Resume@plt>",
+        "1c021b:\tcall   *0x52d27(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c0238:\tcall   *0x52d0a(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c0248:\tcall   1b0320 <core::ptr::drop_glue::<alloc::vec::Vec<nazo_capacity_round8::f7::Record<u64, nazo_capacity_round8::Owned>>>>",
+        "1c0264:\tcall   20aa60 <_Unwind_Resume@plt>",
+        "1c026d:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c0274:\tcall   *0x52d9e(%rip)        # 213018 <_DYNAMIC+0x300>"
+      ]
+    },
+    {
+      "address": "0x1c8f10",
+      "bytes": 919,
+      "instruction_count": 232,
+      "backend": "q8",
+      "type": "Scalar",
+      "stack_reservations": [
+        "1c8f1a:\tsub    $0x68,%rsp"
+      ],
+      "call_instructions": [
+        "1c8f38:\tcall   1ec020 <<std::sys::pal::unix::time::Timespec>::now>",
+        "1c8f6b:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1c900f:\tcall   1b9030 <<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow>",
+        "1c91e6:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1c9263:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c9276:\tcall   *0x49ca4(%rip)        # 212f20 <_DYNAMIC+0x208>",
+        "1c9292:\tcall   20aa60 <_Unwind_Resume@plt>",
+        "1c929a:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c92a1:\tcall   *0x49d71(%rip)        # 213018 <_DYNAMIC+0x300>"
+      ]
+    },
+    {
+      "address": "0x1c7dd0",
+      "bytes": 920,
+      "instruction_count": 233,
+      "backend": "q8",
+      "type": "Inline",
+      "stack_reservations": [
+        "1c7dda:\tsub    $0x58,%rsp"
+      ],
+      "call_instructions": [
+        "1c7df8:\tcall   1ec020 <<std::sys::pal::unix::time::Timespec>::now>",
+        "1c7e2b:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1c7ecf:\tcall   1b9030 <<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow>",
+        "1c80a8:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1c8124:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c8137:\tcall   *0x4ade3(%rip)        # 212f20 <_DYNAMIC+0x208>",
+        "1c8153:\tcall   20aa60 <_Unwind_Resume@plt>",
+        "1c815b:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c8162:\tcall   *0x4aeb0(%rip)        # 213018 <_DYNAMIC+0x300>"
+      ]
+    },
+    {
+      "address": "0x1c4e80",
+      "bytes": 1715,
+      "instruction_count": 406,
+      "backend": "q8",
+      "type": "Boxed",
+      "stack_reservations": [
+        "1c4e8a:\tsub    $0x98,%rsp"
+      ],
+      "call_instructions": [
+        "1c4eab:\tcall   1ec020 <<std::sys::pal::unix::time::Timespec>::now>",
+        "1c4ee2:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1c4f93:\tcall   1b9030 <<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow>",
+        "1c5189:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1c51e0:\tcall   *0x4dd7a(%rip)        # 212f60 <malloc@GLIBC_2.2.5>",
+        "1c5388:\tcall   1b20c0 <<alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>>",
+        "1c5464:\tcall   *%r13",
+        "1c547c:\tcall   *0x4dac6(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c548a:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c5494:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c54a4:\tcall   *0x4da76(%rip)        # 212f20 <_DYNAMIC+0x208>",
+        "1c54b9:\tcall   *0x4da51(%rip)        # 212f10 <_DYNAMIC+0x1f8>",
+        "1c54c9:\tcall   1b0400 <core::ptr::drop_glue::<alloc::vec::Vec<(u64, nazo_capacity_round8::Boxed)>>>",
+        "1c54d1:\tcall   20aa60 <_Unwind_Resume@plt>",
+        "1c54de:\tcall   *0x4da64(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c54f1:\tcall   *0x4da51(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c5501:\tcall   1b0400 <core::ptr::drop_glue::<alloc::vec::Vec<(u64, nazo_capacity_round8::Boxed)>>>",
+        "1c551d:\tcall   20aa60 <_Unwind_Resume@plt>",
+        "1c5526:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c552d:\tcall   *0x4dae5(%rip)        # 213018 <_DYNAMIC+0x300>"
+      ]
+    },
+    {
+      "address": "0x1c6580",
+      "bytes": 2277,
+      "instruction_count": 525,
+      "backend": "q8",
+      "type": "Owned",
+      "stack_reservations": [
+        "1c658a:\tsub    $0xb8,%rsp"
+      ],
+      "call_instructions": [
+        "1c65ad:\tcall   1ec020 <<std::sys::pal::unix::time::Timespec>::now>",
+        "1c65e7:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1c669b:\tcall   1b9030 <<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow>",
+        "1c68c5:\tcall   *0x4c695(%rip)        # 212f60 <malloc@GLIBC_2.2.5>",
+        "1c6bd9:\tcall   *0x4c409(%rip)        # 212fe8 <realloc@GLIBC_2.2.5>",
+        "1c6c11:\tcall   *0x4c2f9(%rip)        # 212f10 <_DYNAMIC+0x1f8>",
+        "1c6c91:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1c6d23:\tcall   *%r15",
+        "1c6d33:\tcall   *0x4c20f(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c6d73:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c6d80:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c6d93:\tcall   *0x4c187(%rip)        # 212f20 <_DYNAMIC+0x208>",
+        "1c6da3:\tcall   *0x4c167(%rip)        # 212f10 <_DYNAMIC+0x1f8>",
+        "1c6db3:\tcall   1b0470 <core::ptr::drop_glue::<alloc::vec::Vec<(u64, nazo_capacity_round8::Owned)>>>",
+        "1c6dbb:\tcall   20aa60 <_Unwind_Resume@plt>",
+        "1c6dc8:\tcall   1b0470 <core::ptr::drop_glue::<alloc::vec::Vec<(u64, nazo_capacity_round8::Owned)>>>",
+        "1c6df4:\tcall   *0x4c14e(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c6e02:\tcall   *0x4c140(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c6e20:\tcall   20aa60 <_Unwind_Resume@plt>",
+        "1c6e53:\tcall   *%r12",
+        "1c6e58:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c6e5f:\tcall   *0x4c1b3(%rip)        # 213018 <_DYNAMIC+0x300>"
+      ]
+    }
+  ],
+  "timed_callsites": [
+    {
+      "backend": "f7",
+      "type": "Scalar",
+      "call": "0x171db1",
+      "target": "0x1c30d0",
+      "action_line": 388,
+      "measure_line": 187,
+      "mode": "latency",
+      "scenario_phase": "sweep"
+    },
+    {
+      "backend": "f7",
+      "type": "Scalar",
+      "call": "0x171fd3",
+      "target": "0x1c30d0",
+      "action_line": 388,
+      "measure_line": 192,
+      "mode": "throughput",
+      "scenario_phase": "sweep"
+    },
+    {
+      "backend": "f7",
+      "type": "Scalar",
+      "call": "0x172eb3",
+      "target": "0x1c30d0",
+      "action_line": 415,
+      "measure_line": 187,
+      "mode": "latency",
+      "scenario_phase": "no_due_sweep"
+    },
+    {
+      "backend": "f7",
+      "type": "Scalar",
+      "call": "0x172f65",
+      "target": "0x1c30d0",
+      "action_line": 415,
+      "measure_line": 192,
+      "mode": "throughput",
+      "scenario_phase": "no_due_sweep"
+    },
+    {
+      "backend": "f7",
+      "type": "Inline",
+      "call": "0x16e2f1",
+      "target": "0x1c16e0",
+      "action_line": 388,
+      "measure_line": 187,
+      "mode": "latency",
+      "scenario_phase": "sweep"
+    },
+    {
+      "backend": "f7",
+      "type": "Inline",
+      "call": "0x16e513",
+      "target": "0x1c16e0",
+      "action_line": 388,
+      "measure_line": 192,
+      "mode": "throughput",
+      "scenario_phase": "sweep"
+    },
+    {
+      "backend": "f7",
+      "type": "Inline",
+      "call": "0x16f3f3",
+      "target": "0x1c16e0",
+      "action_line": 415,
+      "measure_line": 187,
+      "mode": "latency",
+      "scenario_phase": "no_due_sweep"
+    },
+    {
+      "backend": "f7",
+      "type": "Inline",
+      "call": "0x16f4a5",
+      "target": "0x1c16e0",
+      "action_line": 415,
+      "measure_line": 192,
+      "mode": "throughput",
+      "scenario_phase": "no_due_sweep"
+    },
+    {
+      "backend": "f7",
+      "type": "Boxed",
+      "call": "0x166cbe",
+      "target": "0x1bde70",
+      "action_line": 388,
+      "measure_line": 187,
+      "mode": "latency",
+      "scenario_phase": "sweep"
+    },
+    {
+      "backend": "f7",
+      "type": "Boxed",
+      "call": "0x1670e3",
+      "target": "0x1bde70",
+      "action_line": 388,
+      "measure_line": 192,
+      "mode": "throughput",
+      "scenario_phase": "sweep"
+    },
+    {
+      "backend": "f7",
+      "type": "Boxed",
+      "call": "0x167d10",
+      "target": "0x1bde70",
+      "action_line": 415,
+      "measure_line": 187,
+      "mode": "latency",
+      "scenario_phase": "no_due_sweep"
+    },
+    {
+      "backend": "f7",
+      "type": "Boxed",
+      "call": "0x167db7",
+      "target": "0x1bde70",
+      "action_line": 415,
+      "measure_line": 192,
+      "mode": "throughput",
+      "scenario_phase": "no_due_sweep"
+    },
+    {
+      "backend": "f7",
+      "type": "Owned",
+      "call": "0x16a7f9",
+      "target": "0x1bfb10",
+      "action_line": 388,
+      "measure_line": 187,
+      "mode": "latency",
+      "scenario_phase": "sweep"
+    },
+    {
+      "backend": "f7",
+      "type": "Owned",
+      "call": "0x16a9f3",
+      "target": "0x1bfb10",
+      "action_line": 388,
+      "measure_line": 192,
+      "mode": "throughput",
+      "scenario_phase": "sweep"
+    },
+    {
+      "backend": "f7",
+      "type": "Owned",
+      "call": "0x16b899",
+      "target": "0x1bfb10",
+      "action_line": 415,
+      "measure_line": 187,
+      "mode": "latency",
+      "scenario_phase": "no_due_sweep"
+    },
+    {
+      "backend": "f7",
+      "type": "Owned",
+      "call": "0x16b943",
+      "target": "0x1bfb10",
+      "action_line": 415,
+      "measure_line": 192,
+      "mode": "throughput",
+      "scenario_phase": "no_due_sweep"
+    },
+    {
+      "backend": "q8",
+      "type": "Scalar",
+      "call": "0x163211",
+      "target": "0x1c8f10",
+      "action_line": 388,
+      "measure_line": 187,
+      "mode": "latency",
+      "scenario_phase": "sweep"
+    },
+    {
+      "backend": "q8",
+      "type": "Scalar",
+      "call": "0x163433",
+      "target": "0x1c8f10",
+      "action_line": 388,
+      "measure_line": 192,
+      "mode": "throughput",
+      "scenario_phase": "sweep"
+    },
+    {
+      "backend": "q8",
+      "type": "Scalar",
+      "call": "0x164313",
+      "target": "0x1c8f10",
+      "action_line": 415,
+      "measure_line": 187,
+      "mode": "latency",
+      "scenario_phase": "no_due_sweep"
+    },
+    {
+      "backend": "q8",
+      "type": "Scalar",
+      "call": "0x1643c5",
+      "target": "0x1c8f10",
+      "action_line": 415,
+      "measure_line": 192,
+      "mode": "throughput",
+      "scenario_phase": "no_due_sweep"
+    },
+    {
+      "backend": "q8",
+      "type": "Inline",
+      "call": "0x15f751",
+      "target": "0x1c7dd0",
+      "action_line": 388,
+      "measure_line": 187,
+      "mode": "latency",
+      "scenario_phase": "sweep"
+    },
+    {
+      "backend": "q8",
+      "type": "Inline",
+      "call": "0x15f973",
+      "target": "0x1c7dd0",
+      "action_line": 388,
+      "measure_line": 192,
+      "mode": "throughput",
+      "scenario_phase": "sweep"
+    },
+    {
+      "backend": "q8",
+      "type": "Inline",
+      "call": "0x160853",
+      "target": "0x1c7dd0",
+      "action_line": 415,
+      "measure_line": 187,
+      "mode": "latency",
+      "scenario_phase": "no_due_sweep"
+    },
+    {
+      "backend": "q8",
+      "type": "Inline",
+      "call": "0x160905",
+      "target": "0x1c7dd0",
+      "action_line": 415,
+      "measure_line": 192,
+      "mode": "throughput",
+      "scenario_phase": "no_due_sweep"
+    },
+    {
+      "backend": "q8",
+      "type": "Boxed",
+      "call": "0x15811e",
+      "target": "0x1c4e80",
+      "action_line": 388,
+      "measure_line": 187,
+      "mode": "latency",
+      "scenario_phase": "sweep"
+    },
+    {
+      "backend": "q8",
+      "type": "Boxed",
+      "call": "0x158543",
+      "target": "0x1c4e80",
+      "action_line": 388,
+      "measure_line": 192,
+      "mode": "throughput",
+      "scenario_phase": "sweep"
+    },
+    {
+      "backend": "q8",
+      "type": "Boxed",
+      "call": "0x159170",
+      "target": "0x1c4e80",
+      "action_line": 415,
+      "measure_line": 187,
+      "mode": "latency",
+      "scenario_phase": "no_due_sweep"
+    },
+    {
+      "backend": "q8",
+      "type": "Boxed",
+      "call": "0x159217",
+      "target": "0x1c4e80",
+      "action_line": 415,
+      "measure_line": 192,
+      "mode": "throughput",
+      "scenario_phase": "no_due_sweep"
+    },
+    {
+      "backend": "q8",
+      "type": "Owned",
+      "call": "0x15bc59",
+      "target": "0x1c6580",
+      "action_line": 388,
+      "measure_line": 187,
+      "mode": "latency",
+      "scenario_phase": "sweep"
+    },
+    {
+      "backend": "q8",
+      "type": "Owned",
+      "call": "0x15be53",
+      "target": "0x1c6580",
+      "action_line": 388,
+      "measure_line": 192,
+      "mode": "throughput",
+      "scenario_phase": "sweep"
+    },
+    {
+      "backend": "q8",
+      "type": "Owned",
+      "call": "0x15ccf9",
+      "target": "0x1c6580",
+      "action_line": 415,
+      "measure_line": 187,
+      "mode": "latency",
+      "scenario_phase": "no_due_sweep"
+    },
+    {
+      "backend": "q8",
+      "type": "Owned",
+      "call": "0x15cda3",
+      "target": "0x1c6580",
+      "action_line": 415,
+      "measure_line": 192,
+      "mode": "throughput",
+      "scenario_phase": "no_due_sweep"
+    }
+  ],
+  "ordinary_method_comparisons": [
+    {
+      "value": "Scalar",
+      "method": "read",
+      "old": {
+        "start": "0x1c2ef0",
+        "size": 471,
+        "instructions": 133
+      },
+      "new": {
+        "start": "0x1c8d30",
+        "size": 471,
+        "instructions": 133
+      },
+      "mismatches": [
+        {
+          "old": {
+            "offset": 404,
+            "instruction": "lea ABS[210ac8],%rdx"
+          },
+          "new": {
+            "offset": 404,
+            "instruction": "lea ABS[210b28],%rdx"
+          }
+        }
+      ],
+      "identical": false,
+      "only_decoded_source_location_differences": true
+    },
+    {
+      "value": "Scalar",
+      "method": "set",
+      "old": {
+        "start": "0x1c2800",
+        "size": 1771,
+        "instructions": 435
+      },
+      "new": {
+        "start": "0x1c8640",
+        "size": 1771,
+        "instructions": 435
+      },
+      "mismatches": [
+        {
+          "old": {
+            "offset": 1345,
+            "instruction": "lea ABS[210dc8],%rdi"
+          },
+          "new": {
+            "offset": 1345,
+            "instruction": "lea ABS[210de0],%rdi"
+          }
+        },
+        {
+          "old": {
+            "offset": 1373,
+            "instruction": "lea ABS[210af8],%rdi"
+          },
+          "new": {
+            "offset": 1373,
+            "instruction": "lea ABS[210b58],%rdi"
+          }
+        },
+        {
+          "old": {
+            "offset": 1388,
+            "instruction": "lea ABS[210dc8],%rdi"
+          },
+          "new": {
+            "offset": 1388,
+            "instruction": "lea ABS[210de0],%rdi"
+          }
+        },
+        {
+          "old": {
+            "offset": 1403,
+            "instruction": "lea ABS[210af8],%rdi"
+          },
+          "new": {
+            "offset": 1403,
+            "instruction": "lea ABS[210b58],%rdi"
+          }
+        },
+        {
+          "old": {
+            "offset": 1674,
+            "instruction": "lea ABS[210ae0],%rdx"
+          },
+          "new": {
+            "offset": 1674,
+            "instruction": "lea ABS[210b40],%rdx"
+          }
+        }
+      ],
+      "identical": false,
+      "only_decoded_source_location_differences": true
+    },
+    {
+      "value": "Inline",
+      "method": "read",
+      "old": {
+        "start": "0x1c14f0",
+        "size": 494,
+        "instructions": 140
+      },
+      "new": {
+        "start": "0x1c7be0",
+        "size": 494,
+        "instructions": 140
+      },
+      "mismatches": [
+        {
+          "old": {
+            "offset": 427,
+            "instruction": "lea ABS[210ac8],%rdx"
+          },
+          "new": {
+            "offset": 427,
+            "instruction": "lea ABS[210b28],%rdx"
+          }
+        }
+      ],
+      "identical": false,
+      "only_decoded_source_location_differences": true
+    },
+    {
+      "value": "Inline",
+      "method": "set",
+      "old": {
+        "start": "0x1c0ce0",
+        "size": 2059,
+        "instructions": 485
+      },
+      "new": {
+        "start": "0x1c73d0",
+        "size": 2059,
+        "instructions": 485
+      },
+      "mismatches": [
+        {
+          "old": {
+            "offset": 1605,
+            "instruction": "lea ABS[210dc8],%rdi"
+          },
+          "new": {
+            "offset": 1605,
+            "instruction": "lea ABS[210de0],%rdi"
+          }
+        },
+        {
+          "old": {
+            "offset": 1633,
+            "instruction": "lea ABS[210af8],%rdi"
+          },
+          "new": {
+            "offset": 1633,
+            "instruction": "lea ABS[210b58],%rdi"
+          }
+        },
+        {
+          "old": {
+            "offset": 1648,
+            "instruction": "lea ABS[210dc8],%rdi"
+          },
+          "new": {
+            "offset": 1648,
+            "instruction": "lea ABS[210de0],%rdi"
+          }
+        },
+        {
+          "old": {
+            "offset": 1667,
+            "instruction": "lea ABS[210af8],%rdi"
+          },
+          "new": {
+            "offset": 1667,
+            "instruction": "lea ABS[210b58],%rdi"
+          }
+        },
+        {
+          "old": {
+            "offset": 1953,
+            "instruction": "lea ABS[210ae0],%rdx"
+          },
+          "new": {
+            "offset": 1953,
+            "instruction": "lea ABS[210b40],%rdx"
+          }
+        }
+      ],
+      "identical": false,
+      "only_decoded_source_location_differences": true
+    },
+    {
+      "value": "Boxed",
+      "method": "read",
+      "old": {
+        "start": "0x1bdc80",
+        "size": 489,
+        "instructions": 137
+      },
+      "new": {
+        "start": "0x1c4c90",
+        "size": 489,
+        "instructions": 137
+      },
+      "mismatches": [
+        {
+          "old": {
+            "offset": 422,
+            "instruction": "lea ABS[210ac8],%rdx"
+          },
+          "new": {
+            "offset": 422,
+            "instruction": "lea ABS[210b28],%rdx"
+          }
+        }
+      ],
+      "identical": false,
+      "only_decoded_source_location_differences": true
+    },
+    {
+      "value": "Boxed",
+      "method": "set",
+      "old": {
+        "start": "0x1bd470",
+        "size": 2052,
+        "instructions": 509
+      },
+      "new": {
+        "start": "0x1c4480",
+        "size": 2052,
+        "instructions": 509
+      },
+      "mismatches": [
+        {
+          "old": {
+            "offset": 1486,
+            "instruction": "lea ABS[210dc8],%rdi"
+          },
+          "new": {
+            "offset": 1486,
+            "instruction": "lea ABS[210de0],%rdi"
+          }
+        },
+        {
+          "old": {
+            "offset": 1517,
+            "instruction": "lea ABS[210af8],%rdi"
+          },
+          "new": {
+            "offset": 1517,
+            "instruction": "lea ABS[210b58],%rdi"
+          }
+        },
+        {
+          "old": {
+            "offset": 1535,
+            "instruction": "lea ABS[210dc8],%rdi"
+          },
+          "new": {
+            "offset": 1535,
+            "instruction": "lea ABS[210de0],%rdi"
+          }
+        },
+        {
+          "old": {
+            "offset": 1553,
+            "instruction": "lea ABS[210af8],%rdi"
+          },
+          "new": {
+            "offset": 1553,
+            "instruction": "lea ABS[210b58],%rdi"
+          }
+        },
+        {
+          "old": {
+            "offset": 1861,
+            "instruction": "lea ABS[210ae0],%rdx"
+          },
+          "new": {
+            "offset": 1861,
+            "instruction": "lea ABS[210b40],%rdx"
+          }
+        },
+        {
+          "old": {
+            "offset": 1878,
+            "instruction": "lea ABS[210ae0],%rdx"
+          },
+          "new": {
+            "offset": 1878,
+            "instruction": "lea ABS[210b40],%rdx"
+          }
+        }
+      ],
+      "identical": false,
+      "only_decoded_source_location_differences": true
+    },
+    {
+      "value": "Owned",
+      "method": "read",
+      "old": {
+        "start": "0x1bf8e0",
+        "size": 546,
+        "instructions": 154
+      },
+      "new": {
+        "start": "0x1c6350",
+        "size": 546,
+        "instructions": 154
+      },
+      "mismatches": [
+        {
+          "old": {
+            "offset": 479,
+            "instruction": "lea ABS[210ac8],%rdx"
+          },
+          "new": {
+            "offset": 479,
+            "instruction": "lea ABS[210b28],%rdx"
+          }
+        }
+      ],
+      "identical": false,
+      "only_decoded_source_location_differences": true
+    },
+    {
+      "value": "Owned",
+      "method": "set",
+      "old": {
+        "start": "0x1befa0",
+        "size": 2354,
+        "instructions": 563
+      },
+      "new": {
+        "start": "0x1c5a10",
+        "size": 2354,
+        "instructions": 563
+      },
+      "mismatches": [
+        {
+          "old": {
+            "offset": 1754,
+            "instruction": "lea ABS[210dc8],%rdi"
+          },
+          "new": {
+            "offset": 1754,
+            "instruction": "lea ABS[210de0],%rdi"
+          }
+        },
+        {
+          "old": {
+            "offset": 1785,
+            "instruction": "lea ABS[210af8],%rdi"
+          },
+          "new": {
+            "offset": 1785,
+            "instruction": "lea ABS[210b58],%rdi"
+          }
+        },
+        {
+          "old": {
+            "offset": 1803,
+            "instruction": "lea ABS[210dc8],%rdi"
+          },
+          "new": {
+            "offset": 1803,
+            "instruction": "lea ABS[210de0],%rdi"
+          }
+        },
+        {
+          "old": {
+            "offset": 1821,
+            "instruction": "lea ABS[210af8],%rdi"
+          },
+          "new": {
+            "offset": 1821,
+            "instruction": "lea ABS[210b58],%rdi"
+          }
+        },
+        {
+          "old": {
+            "offset": 2149,
+            "instruction": "lea ABS[210ae0],%rdx"
+          },
+          "new": {
+            "offset": 2149,
+            "instruction": "lea ABS[210b40],%rdx"
+          }
+        },
+        {
+          "old": {
+            "offset": 2166,
+            "instruction": "lea ABS[210ae0],%rdx"
+          },
+          "new": {
+            "offset": 2166,
+            "instruction": "lea ABS[210b40],%rdx"
+          }
+        }
+      ],
+      "identical": false,
+      "only_decoded_source_location_differences": true
+    }
+  ],
+  "decoded_panic_locations": [
+    {
+      "f7": "0x210ac8",
+      "q8": "0x210b28",
+      "line": 251,
+      "column": 21
+    },
+    {
+      "f7": "0x210ae0",
+      "q8": "0x210b40",
+      "line": 336,
+      "column": 22
+    },
+    {
+      "f7": "0x210dc8",
+      "q8": "0x210de0",
+      "line": 339,
+      "column": 65
+    },
+    {
+      "f7": "0x210af8",
+      "q8": "0x210b58",
+      "line": 355,
+      "column": 69
+    }
+  ],
+  "payload_drop_normal_return": {
+    "Boxed": {
+      "unlock": "0x1c542a",
+      "unlock_slow": "0x1c5494",
+      "payload_free": "0x1c5464",
+      "vector_free": "0x1c547c",
+      "retirement_stride": 16
+    },
+    "Owned": {
+      "unlock": "0x1c6ce4",
+      "unlock_slow": "0x1c6d80",
+      "payload_free": "0x1c6d23",
+      "vector_free": "0x1c6d33",
+      "retirement_stride": 32
+    }
+  }
+}

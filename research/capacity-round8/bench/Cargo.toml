@@ -1,0 +1,25 @@
+[package]
+name = "nazo-capacity-round8"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[features]
+census = []
+
+[dependencies]
+hashbrown = { version = "=0.17.2", default-features = false, features = ["inline-more"] }
+parking_lot = "=0.13.0"
+kevy-embedded = { version = "=7.0.0", default-features = false, features = ["core", "persist"] }
+kevy-hash = "=7.0.0"
+kevy-madvise = "=7.0.0"
+libc = "0.2"
+serde_json = "1"
+
+[profile.release]
+debug = 1
+lto = "thin"
+codegen-units = 1
+
+[workspace]

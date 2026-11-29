@@ -1,0 +1,356 @@
+{
+  "source_commit": "77c844da8009131f89fba02628f563c28c0d0503",
+  "scope": "Correctness/build gates only. Diagnostic CI profiling is not this campaign's hardware measurement.",
+  "runs": [
+    {
+      "id": 46286199995,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 337,
+      "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46286199995/jobs",
+      "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46286199995/logs",
+      "workflow_id": 433746654,
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/46286199995",
+      "jobs": [
+        {
+          "id": 141419293986,
+          "name": "correctness",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 46286199995,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@1.100.0",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run cargo fmt --all -- --check",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Run cargo clippy --all-targets --all-features --locked -- -D warnings",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Run cargo test --no-default-features --locked",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "Run cargo test --all-features --locked",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8
+            },
+            {
+              "name": "Run cargo test --all-features --release --locked",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 9
+            },
+            {
+              "name": "Test benchmark workspace",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 10
+            },
+            {
+              "name": "Check experiment binaries",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 11
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 21
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 22
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 23
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 46286199988,
+      "name": "Round 8 capacity and retirement",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 2,
+      "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46286199988/jobs",
+      "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46286199988/logs",
+      "workflow_id": 434788792,
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/46286199988",
+      "jobs": [
+        {
+          "id": 141419294066,
+          "name": "controls",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 46286199988,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@1.100.0",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run cargo fmt --manifest-path research/capacity-round8/bench/Cargo.toml -- --check",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Run cargo clippy --manifest-path research/capacity-round8/bench/Cargo.toml --all-targets --all-features --locked -- -D warnings",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Run cargo test --manifest-path research/capacity-round8/bench/Cargo.toml --locked",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "Complete-state smoke, no performance claims",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 15
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 16
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 17
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 46286199991,
+      "name": "Round 7 complete baseline paths",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 22,
+      "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46286199991/jobs",
+      "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46286199991/logs",
+      "workflow_id": 434691934,
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/46286199991",
+      "jobs": [
+        {
+          "id": 141419294260,
+          "name": "controls",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 46286199991,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@1.100.0",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Run Swatinem/rust-cache@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Run cargo fmt --manifest-path research/42-baseline-round7/bench/Cargo.toml -- --check",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Run cargo clippy --manifest-path research/42-baseline-round7/bench/Cargo.toml --all-targets --locked -- -D warnings",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6
+            },
+            {
+              "name": "Run cargo test --manifest-path research/42-baseline-round7/bench/Cargo.toml --locked",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7
+            },
+            {
+              "name": "Check exact states through the complete candidate paths",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8
+            },
+            {
+              "name": "Post Run Swatinem/rust-cache@v2",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 15
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 16
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 17
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 46286200023,
+      "name": "CPU profiles (diagnostic)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 23,
+      "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46286200023/jobs",
+      "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46286200023/logs",
+      "workflow_id": 433770936,
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/46286200023",
+      "jobs": [
+        {
+          "id": 141419294201,
+          "name": "Software CPU callstacks (independent CI host)",
+          "status": "completed",
+          "conclusion": "success",
+          "run_id": 46286200023,
+          "logs_url": null,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2
+            },
+            {
+              "name": "Run dtolnay/rust-toolchain@stable",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3
+            },
+            {
+              "name": "Build and sample only the benchmark process tree",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4
+            },
+            {
+              "name": "Preserve diagnostic reports and raw samples for 14 days",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 10
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 11
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,176 @@
+{
+  "scope": "Read-only source audit; no benchmark run and no performance inference",
+  "registry_root": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f",
+  "lockfile": "/workspace/scratch/f24e11454917/nazo-state/benchmarks/Cargo.lock",
+  "lock_sha256": "5893a8a11555f76f5899a3a4064bb58d83aed6b0f3f94751285353cf30b3df49",
+  "packages": [
+    {
+      "name": "kevy-embedded",
+      "version": "7.0.0",
+      "crate_sha256": "577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4",
+      "vcs": {
+        "git": {
+          "sha1": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+        },
+        "path_in_vcs": "crates/kevy-embedded"
+      },
+      "selected_files_match_lock_verified_crate": true,
+      "files": {
+        "src/ops.rs": "e8347c4611336c83e42985f82dea42c0d26d05ff02e7377d2a3d2cb33837c132",
+        "src/store.rs": "931e4854542d89ad55392a8c53ae7f94d29ac606db040319cf0abf5ebf251765",
+        "src/store_glue.rs": "50788115cb4896666bda76a09cebd14d54ea0274ac3c95633ea717843af958b4",
+        "src/shard.rs": "084616f677ced3439779e8a9f881fe13c7e682a066ed7c1a6f8d75e81378b47b",
+        "src/config.rs": "2cf36bdb96c2e642f58e020c0f8bb95075acd1d62e923e373052e2417853c3ee",
+        "src/config_builders.rs": "eba585454da51072dd8b0168764f2bcfcc09738d2871dd634e1532b9650840a8",
+        "src/reaper.rs": "e5145c0d6bcf89bbb42b85c9a4645cb076ce66715f5fa0e210fb90271d78a43f",
+        "src/ops_atomic.rs": "718dc7e9f3ebc15491c70736acb0a2e04dbf63a22092b2db912d2757f0729391",
+        "src/ops_atomic_all.rs": "5fe24c22856ab560d08d066b13ad87e07a0dc95aa76c313d766cefc74ce867b2",
+        "src/store_inner.rs": "8b48ea035810dffc8328ac0c8fa64bb2914f49dfa54ac5a3b7278c4ed1d44dbd"
+      }
+    },
+    {
+      "name": "kevy-store",
+      "version": "7.0.0",
+      "crate_sha256": "f0b70990a204819675478dcd60d9018da883bff4ca337d9379ceb5c7094e409a",
+      "vcs": {
+        "git": {
+          "sha1": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+        },
+        "path_in_vcs": "crates/kevy-store"
+      },
+      "selected_files_match_lock_verified_crate": true,
+      "files": {
+        "src/keyspace_map.rs": "91c2e061801ea3003f118e014d235093feb1d17707705f1754f9584eadea22f0",
+        "src/entry.rs": "0003138321ffdaf0d429a28bb877af659eea374e4e8a34e19abad277c46dbcb5",
+        "src/value_enum.rs": "e5064f49e15f3b12354283011fbd1ff2ecf7a98c78b9aed0c2d2d8b277e26b12",
+        "src/string_set.rs": "008a09be0eb8f6357512e07871f6d4dc57493a86188c841045b964d9b4e963a3",
+        "src/string.rs": "9c464141ff7924c53546fdea907f78df32b01562aa5bebc75111514f0fe38c34",
+        "src/accounting.rs": "d21560689b5964c5f8ed116062118f5ce43cf656ddef177302570c81ab62472b",
+        "src/keyspace.rs": "c3f889edf9ba085087982aafa0f6ac2cebd18d6d1bdb1cafe221b984673bfac3",
+        "src/bio_drop.rs": "359ae314495b5d9c7c9a916f99e85bf41c2abdfb2dab4444c9cdf2fe0c86d6b7",
+        "src/defrag.rs": "5b4fd81959055c8498a1134b2daa0b63ff33596b9378254417daf06ee7df17b1",
+        "src/store_admin.rs": "a5131be8ff56ae04a0fba652d2ab2b0dbc4708ea6a6fb3cc3085aa94381a035b",
+        "src/value_weight.rs": "1c34802cc64d9a30dfd35dc156266dedbcd91f214aff00a8c2756d3b07433506",
+        "src/tests_memory.rs": "a3e7533501c81b765b29944344f8e7fcdf091958e3c4e69682b4dfe532d08faf",
+        "src/value.rs": "78cac41e1ec44ef9ee6ad6e296c77d4e48f8d72a0f354bfc6cdde692629d93d8"
+      }
+    },
+    {
+      "name": "kevy-map",
+      "version": "7.0.0",
+      "crate_sha256": "71fad586f55231236e197fe00174c55f867b3ab7c3fa3469e11f0c252d011d78",
+      "vcs": {
+        "git": {
+          "sha1": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+        },
+        "path_in_vcs": "crates/kevy-map"
+      },
+      "selected_files_match_lock_verified_crate": true,
+      "files": {
+        "src/map.rs": "6266d97eaacf10516d088b50231a46468f14425ff78c36b71a8f9ca23cfb2061",
+        "src/map_keyed.rs": "1e0a8593b6b232b075ddb2fb6f9ef99a00b21ba2970fc2edd7abeed10b537c97",
+        "src/grow.rs": "c334838759deb4cd3f8d9445b38d5a16a3532087de937387a9dc6c86b00b499a",
+        "src/alloc.rs": "262d186eea1552057433191027f39e67b735423561b33c698a95b15eba5b6f67",
+        "src/group.rs": "322949b36abd5b143d7f0168bb0fe61ce696cbdeddaf7344e5f11e06a652bae0",
+        "src/raw_entry.rs": "0b9635aedff4ee0693794e85e1cbd95bc7c87399b52363a61291228c1af5edd6",
+        "src/scan.rs": "c0dfa6712b6f1ae380818557a15e2b8cbaceb7391af47fb63c10ab53a6824879"
+      }
+    },
+    {
+      "name": "kevy-bytes",
+      "version": "7.0.0",
+      "crate_sha256": "ad087a29667bf7ff6cbc83799ebb72e9179a9f59a660a9b9219bdc54f746771a",
+      "vcs": {
+        "git": {
+          "sha1": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+        },
+        "path_in_vcs": "crates/kevy-bytes"
+      },
+      "selected_files_match_lock_verified_crate": true,
+      "files": {
+        "src/lib.rs": "a974ae31c1012b2a31651a38abde0fa77ed5575ce6a606d131a20a886a6b7967",
+        "src/heap.rs": "2017d47bd06b02c5892db83b602e3515b4348b115554b8baf2cb0a6ab4a80789",
+        "src/traits.rs": "f66cb0dc25faace5a38b7fab4fb702e6ff5aa477be17d293bfd48ce50bac30c7"
+      }
+    },
+    {
+      "name": "kevy-hash",
+      "version": "7.0.0",
+      "crate_sha256": "2b5b7e95bc81e12bbff9582e9803f1e22d9587c62576232f1b697f401955a64a",
+      "vcs": {
+        "git": {
+          "sha1": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+        },
+        "path_in_vcs": "crates/kevy-hash"
+      },
+      "selected_files_match_lock_verified_crate": true,
+      "files": {
+        "src/lib.rs": "ed0eb918c7e9f3af94d13d6dd91f32b38b234f0aee43a46b0eccdc32823a9dcc"
+      }
+    },
+    {
+      "name": "kevy-madvise",
+      "version": "7.0.0",
+      "crate_sha256": "899b3adffe8bac8caa16e9711844860db8697acc443a4fc4219970989a5a1bf8",
+      "vcs": {
+        "git": {
+          "sha1": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+        },
+        "path_in_vcs": "crates/kevy-madvise"
+      },
+      "selected_files_match_lock_verified_crate": true,
+      "files": {
+        "src/lib.rs": "6134cad4f5fa3d0b446636b0c55f9a4c5de640c966db1d65c52c58f2cd5496ed",
+        "src/mapped.rs": "d5ec880c4aa7d6ea47e7ec51e5ac8c9ecf798a6e075513f2469e1cfec6f4a730"
+      }
+    }
+  ],
+  "upstream_verification": {
+    "ref": "e756b61f68c90f889757914eed4ebe608e1ea0dd",
+    "repository": "goliajp/kevy",
+    "files": [
+      {
+        "path": "crates/kevy-embedded/src/ops.rs",
+        "sha": "402ddac51b14ce951f2d9b1e486de926cf12ffbc",
+        "url": "https://github.com/goliajp/kevy/blob/e756b61f68c90f889757914eed4ebe608e1ea0dd/crates/kevy-embedded/src/ops.rs",
+        "local_git_blob_matches_upstream": true
+      },
+      {
+        "path": "crates/kevy-map/src/alloc.rs",
+        "sha": "81dca9fd3c6a155e1ea5991b3c4b280b45b15b67",
+        "url": "https://github.com/goliajp/kevy/blob/e756b61f68c90f889757914eed4ebe608e1ea0dd/crates/kevy-map/src/alloc.rs",
+        "local_git_blob_matches_upstream": true
+      },
+      {
+        "path": "crates/kevy-bytes/src/heap.rs",
+        "sha": "0160280b77b51d97b8ed3aae0a4b16c2f1992db0",
+        "url": "https://github.com/goliajp/kevy/blob/e756b61f68c90f889757914eed4ebe608e1ea0dd/crates/kevy-bytes/src/heap.rs",
+        "local_git_blob_matches_upstream": true
+      },
+      {
+        "path": "crates/kevy-madvise/src/mapped.rs",
+        "sha": "cbd52466294dcd0eb4ce76ebc6d7c72d90a1deed",
+        "url": "https://github.com/goliajp/kevy/blob/e756b61f68c90f889757914eed4ebe608e1ea0dd/crates/kevy-madvise/src/mapped.rs",
+        "local_git_blob_matches_upstream": true
+      },
+      {
+        "path": "crates/kevy-map/src/grow.rs",
+        "sha": "5e1860cacbac755df58a88a891de1bca09ed9772",
+        "url": "https://github.com/goliajp/kevy/blob/e756b61f68c90f889757914eed4ebe608e1ea0dd/crates/kevy-map/src/grow.rs",
+        "local_git_blob_matches_upstream": true
+      },
+      {
+        "path": "crates/kevy-embedded/src/store_inner.rs",
+        "sha": "4cf808fcacfc225602e3b8922cdfcf25ac597582",
+        "url": "https://github.com/goliajp/kevy/blob/e756b61f68c90f889757914eed4ebe608e1ea0dd/crates/kevy-embedded/src/store_inner.rs",
+        "local_git_blob_matches_upstream": true
+      },
+      {
+        "path": "crates/kevy-map/src/map_keyed.rs",
+        "sha": "accd54f5f3be5c39cf7dfe80a54904178551fc0b",
+        "url": "https://github.com/goliajp/kevy/blob/e756b61f68c90f889757914eed4ebe608e1ea0dd/crates/kevy-map/src/map_keyed.rs",
+        "local_git_blob_matches_upstream": true
+      }
+    ]
+  }
+}

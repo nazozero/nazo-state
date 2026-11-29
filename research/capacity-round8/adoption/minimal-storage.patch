@@ -1,0 +1,50 @@
+--- a/src/store.rs
++++ b/src/store.rs
+@@ -547,6 +547,7 @@
+                     }
+                     false
+                 })
++                .filter_map(|e| std::mem::needs_drop::<(K, V)>().then_some((e.key, e.value)))
+                 .collect();
+             shard.1.store(
+                 next.map_or(NO_EXPIRY, |deadline| {
+@@ -559,6 +560,19 @@
+             drop(expired);
+         }
+         stats
++    }
++
++    /// Release spare table capacity after a sustained reduction in resident entries.
++    ///
++    /// This is explicit maintenance: each shard is locked separately while its
++    /// resident records may move. It can allocate and take time proportional to
++    /// table capacity. Later growth must pay for allocation again. It neither
++    /// removes expired entries nor changes deadlines, and is not an atomic
++    /// operation across all shards. Ordinary operations never shrink tables.
++    pub fn shrink_to_fit(&self) {
++        for shard in &self.shards {
++            shard.0.write().entries.shrink_to_fit(|entry| entry.hash);
++        }
+     }
+ 
+     pub fn shard_count(&self) -> usize {
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -254,6 +254,17 @@
+         Ok(self.inner.sweep(shard_budget))
+     }
+ 
++    /// Release spare in-memory table capacity, one shard at a time.
++    ///
++    /// This has the same blocking and later-regrowth costs as
++    /// [`Store::shrink_to_fit`]. It changes no logical state or journal records;
++    /// expired resident entries are retained until normal reclamation.
++    pub fn shrink_to_fit(&self) -> io::Result<()> {
++        self.healthy()?;
++        self.inner.shrink_to_fit();
++        Ok(())
++    }
++
+     pub fn resident_len(&self) -> io::Result<usize> {
+         self.healthy()?;
+         Ok(self.inner.resident_len())

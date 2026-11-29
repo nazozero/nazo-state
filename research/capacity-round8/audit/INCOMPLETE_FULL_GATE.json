@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "status": "failed",
+  "error": "AssertionError: campaign is incomplete; no acceptance is claimed",
+  "checks": {}
+}

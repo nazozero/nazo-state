@@ -1,0 +1,3554 @@
+{
+  "schema": 1,
+  "status": "partial_archive_verified",
+  "reviewer": "/root/experiment_review",
+  "full_campaign_accepted": false,
+  "full_gate_rejection": "campaign is incomplete; no acceptance is claimed",
+  "began_utc": "2026-11-29T19:09:07.778755+00:00",
+  "finished_utc": "2026-11-29T19:09:10.985382+00:00",
+  "manifest_sha256": "38730090c7e428c1aeb50da96625d55e3ccbe0e085e902225ad576fd5b6fb31a",
+  "source_head": "77c844da8009131f89fba02628f563c28c0d0503",
+  "source_tree": "7fe1cf71dd35a8f3a5393e63648b9f5d7a5cbb40",
+  "original_manifest_sha256": "86e6fe9b73c137ff1db4cee7ad7fa6453e3b815191e5058b17fe6bb923d83e3b",
+  "controller_sha256": "87361552874aec09ccdf3b71557f294fc3af99307b78b62800543efc67670af4",
+  "termination_receipt_sha256": "7a2acc3a86b80f5506f9eedf426135e91848d37e59d29932a8ce37202463f08e",
+  "raw_archive_sha256": "69a38e9ce48615cc2d15ee576f4226bb1821bb7ab8fc03b8e0e345cff478e97a",
+  "archived_observations": 253,
+  "raw_streams_verified": 506,
+  "missing_planned_observations": 89,
+  "coverage": {
+    "throughput": {
+      "planned": 190,
+      "archived": 190
+    },
+    "latency": {
+      "planned": 114,
+      "archived": 63
+    },
+    "census": {
+      "planned": 38,
+      "archived": 0
+    }
+  },
+  "configuration_coverage": [
+    {
+      "condition": "bytes4096-s16",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "bytes4096-s16",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "bytes4096-s16",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "bytes4096-s16",
+      "engine": "kevy",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "bytes4096-s16",
+      "engine": "kevy",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "bytes4096-s16",
+      "engine": "kevy",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "bytes4096-s16",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "bytes4096-s16",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "bytes4096-s16",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "bytes4096-s16",
+      "engine": "q8",
+      "policy": "shrink",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "bytes4096-s16",
+      "engine": "q8",
+      "policy": "shrink",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "bytes4096-s16",
+      "engine": "q8",
+      "policy": "shrink",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "bytes64-s1-mmap",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "bytes64-s1-mmap",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "bytes64-s1-mmap",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "bytes64-s1-mmap",
+      "engine": "kevy",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "bytes64-s1-mmap",
+      "engine": "kevy",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "bytes64-s1-mmap",
+      "engine": "kevy",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "bytes64-s1-mmap",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "bytes64-s1-mmap",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "bytes64-s1-mmap",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "bytes64-s1-mmap",
+      "engine": "q8",
+      "policy": "shrink",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "bytes64-s1-mmap",
+      "engine": "q8",
+      "policy": "shrink",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "bytes64-s1-mmap",
+      "engine": "q8",
+      "policy": "shrink",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "bytes64-s16",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "bytes64-s16",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "bytes64-s16",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "bytes64-s16",
+      "engine": "kevy",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "bytes64-s16",
+      "engine": "kevy",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "bytes64-s16",
+      "engine": "kevy",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "bytes64-s16",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "bytes64-s16",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "bytes64-s16",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "bytes64-s16",
+      "engine": "q8",
+      "policy": "shrink",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "bytes64-s16",
+      "engine": "q8",
+      "policy": "shrink",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "bytes64-s16",
+      "engine": "q8",
+      "policy": "shrink",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "bytes64-s256",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "bytes64-s256",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "bytes64-s256",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "bytes64-s256",
+      "engine": "kevy",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "bytes64-s256",
+      "engine": "kevy",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "bytes64-s256",
+      "engine": "kevy",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "bytes64-s256",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "bytes64-s256",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "bytes64-s256",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "bytes64-s256",
+      "engine": "q8",
+      "policy": "shrink",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "bytes64-s256",
+      "engine": "q8",
+      "policy": "shrink",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "bytes64-s256",
+      "engine": "q8",
+      "policy": "shrink",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "expiry-box4096-d1",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "expiry-box4096-d1",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1
+      ],
+      "complete": false
+    },
+    {
+      "condition": "expiry-box4096-d1",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "expiry-box4096-d1",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "expiry-box4096-d1",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1
+      ],
+      "complete": false
+    },
+    {
+      "condition": "expiry-box4096-d1",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "expiry-box4096-d64",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "expiry-box4096-d64",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1
+      ],
+      "complete": false
+    },
+    {
+      "condition": "expiry-box4096-d64",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "expiry-box4096-d64",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "expiry-box4096-d64",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1
+      ],
+      "complete": false
+    },
+    {
+      "condition": "expiry-box4096-d64",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "expiry-inline4096-d1",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "expiry-inline4096-d1",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "expiry-inline4096-d1",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "expiry-inline4096-d1",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "expiry-inline4096-d1",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "expiry-inline4096-d1",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "expiry-inline4096-d64",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "expiry-inline4096-d64",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1
+      ],
+      "complete": false
+    },
+    {
+      "condition": "expiry-inline4096-d64",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "expiry-inline4096-d64",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "expiry-inline4096-d64",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "expiry-inline4096-d64",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "expiry-owned64-d1",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "expiry-owned64-d1",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1
+      ],
+      "complete": false
+    },
+    {
+      "condition": "expiry-owned64-d1",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "expiry-owned64-d1",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "expiry-owned64-d1",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1
+      ],
+      "complete": false
+    },
+    {
+      "condition": "expiry-owned64-d1",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "expiry-owned64-d64",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "expiry-owned64-d64",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1
+      ],
+      "complete": false
+    },
+    {
+      "condition": "expiry-owned64-d64",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "expiry-owned64-d64",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "expiry-owned64-d64",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1
+      ],
+      "complete": false
+    },
+    {
+      "condition": "expiry-owned64-d64",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "expiry-scalar-d1",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "expiry-scalar-d1",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "expiry-scalar-d1",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "expiry-scalar-d1",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "expiry-scalar-d1",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "expiry-scalar-d1",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "expiry-scalar-d64",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "expiry-scalar-d64",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "expiry-scalar-d64",
+      "engine": "f7",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "expiry-scalar-d64",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "expiry-scalar-d64",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "expiry-scalar-d64",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "native-box4096-s16",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "native-box4096-s16",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1
+      ],
+      "complete": false
+    },
+    {
+      "condition": "native-box4096-s16",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "native-box4096-s16",
+      "engine": "q8",
+      "policy": "shrink",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "native-box4096-s16",
+      "engine": "q8",
+      "policy": "shrink",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1
+      ],
+      "complete": false
+    },
+    {
+      "condition": "native-box4096-s16",
+      "engine": "q8",
+      "policy": "shrink",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "native-inline4096-s16",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "native-inline4096-s16",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1
+      ],
+      "complete": false
+    },
+    {
+      "condition": "native-inline4096-s16",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "native-inline4096-s16",
+      "engine": "q8",
+      "policy": "shrink",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "native-inline4096-s16",
+      "engine": "q8",
+      "policy": "shrink",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1
+      ],
+      "complete": false
+    },
+    {
+      "condition": "native-inline4096-s16",
+      "engine": "q8",
+      "policy": "shrink",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "native-owned64-s16",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "native-owned64-s16",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "native-owned64-s16",
+      "engine": "q8",
+      "policy": "retain",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    },
+    {
+      "condition": "native-owned64-s16",
+      "engine": "q8",
+      "policy": "shrink",
+      "mode": "census",
+      "planned_repeats": [
+        1
+      ],
+      "archived_repeats": [],
+      "complete": false
+    },
+    {
+      "condition": "native-owned64-s16",
+      "engine": "q8",
+      "policy": "shrink",
+      "mode": "latency",
+      "planned_repeats": [
+        1,
+        2,
+        3
+      ],
+      "archived_repeats": [
+        1,
+        2
+      ],
+      "complete": false
+    },
+    {
+      "condition": "native-owned64-s16",
+      "engine": "q8",
+      "policy": "shrink",
+      "mode": "throughput",
+      "planned_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "archived_repeats": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "complete": true
+    }
+  ],
+  "checks": {
+    "derived_numbers_checked": 198,
+    "raw_streams": 506,
+    "logical_checksums": 3177,
+    "geometry_states": 2671,
+    "total_equations": 759,
+    "histograms": 807,
+    "histogram_samples": 49445286,
+    "histogram_bins": 462628
+  },
+  "original_prefix_records_preserved": 181,
+  "original_raw_copies_compared_in_place": null,
+  "possible_prior_unarchived_attempts": {
+    "count_range": [
+      0,
+      1
+    ],
+    "job": "0182-throughput-r5-native-inline4096-s16-q8-shrink"
+  },
+  "current_archived_and_possible_physical_attempts_range": [
+    253,
+    254
+  ],
+  "next_pending_job": "0254-latency-r2-expiry-inline4096-d64-f7-retain",
+  "next_pending_intent_marker": "not_started",
+  "source_after_available": false,
+  "source_post_stop_receipt_is_separate": true,
+  "vmhwm_decreases_preserved": [
+    {
+      "job": "0001-throughput-r1-native-inline4096-s16-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 131388,
+      "after": 131348
+    },
+    {
+      "job": "0002-throughput-r1-native-inline4096-s16-q8-shrink",
+      "phase": "handle_close_diagnostic",
+      "before": 131556,
+      "after": 131404
+    },
+    {
+      "job": "0003-throughput-r1-native-box4096-s16-q8-shrink",
+      "phase": "delete_to_trough",
+      "before": 69344,
+      "after": 69228
+    },
+    {
+      "job": "0003-throughput-r1-native-box4096-s16-q8-shrink",
+      "phase": "final_delete",
+      "before": 69316,
+      "after": 69284
+    },
+    {
+      "job": "0004-throughput-r1-native-box4096-s16-q8-retain",
+      "phase": "delete_to_trough",
+      "before": 69408,
+      "after": 69356
+    },
+    {
+      "job": "0004-throughput-r1-native-box4096-s16-q8-retain",
+      "phase": "final_delete",
+      "before": 69360,
+      "after": 69356
+    },
+    {
+      "job": "0005-throughput-r1-native-owned64-s16-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5500,
+      "after": 5356
+    },
+    {
+      "job": "0006-throughput-r1-native-owned64-s16-q8-shrink",
+      "phase": "maintenance",
+      "before": 5504,
+      "after": 5420
+    },
+    {
+      "job": "0006-throughput-r1-native-owned64-s16-q8-shrink",
+      "phase": "handle_close_diagnostic",
+      "before": 5484,
+      "after": 5420
+    },
+    {
+      "job": "0008-throughput-r1-bytes64-s16-f7-retain",
+      "phase": "maintenance",
+      "before": 17652,
+      "after": 17516
+    },
+    {
+      "job": "0008-throughput-r1-bytes64-s16-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 17524,
+      "after": 17516
+    },
+    {
+      "job": "0009-throughput-r1-bytes64-s16-q8-retain",
+      "phase": "maintenance",
+      "before": 17584,
+      "after": 17516
+    },
+    {
+      "job": "0010-throughput-r1-bytes64-s16-q8-shrink",
+      "phase": "maintenance",
+      "before": 17652,
+      "after": 17516
+    },
+    {
+      "job": "0010-throughput-r1-bytes64-s16-q8-shrink",
+      "phase": "handle_close_diagnostic",
+      "before": 17784,
+      "after": 17612
+    },
+    {
+      "job": "0011-throughput-r1-bytes4096-s16-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 146572,
+      "after": 146476
+    },
+    {
+      "job": "0012-throughput-r1-bytes4096-s16-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 146572,
+      "after": 146476
+    },
+    {
+      "job": "0013-throughput-r1-bytes4096-s16-q8-shrink",
+      "phase": "maintenance",
+      "before": 146500,
+      "after": 146348
+    },
+    {
+      "job": "0013-throughput-r1-bytes4096-s16-q8-shrink",
+      "phase": "final_delete",
+      "before": 146448,
+      "after": 146348
+    },
+    {
+      "job": "0014-throughput-r1-bytes4096-s16-kevy-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 149684,
+      "after": 149672
+    },
+    {
+      "job": "0015-throughput-r1-bytes64-s256-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 17760,
+      "after": 17708
+    },
+    {
+      "job": "0016-throughput-r1-bytes64-s256-q8-shrink",
+      "phase": "maintenance",
+      "before": 17700,
+      "after": 17580
+    },
+    {
+      "job": "0023-throughput-r1-expiry-scalar-d1-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 3524,
+      "after": 3436
+    },
+    {
+      "job": "0024-throughput-r1-expiry-scalar-d1-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 3456,
+      "after": 3372
+    },
+    {
+      "job": "0025-throughput-r1-expiry-scalar-d64-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 3456,
+      "after": 3308
+    },
+    {
+      "job": "0026-throughput-r1-expiry-scalar-d64-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 3520,
+      "after": 3436
+    },
+    {
+      "job": "0027-throughput-r1-expiry-inline4096-d1-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 100532,
+      "after": 100448
+    },
+    {
+      "job": "0028-throughput-r1-expiry-inline4096-d1-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 100764,
+      "after": 100664
+    },
+    {
+      "job": "0029-throughput-r1-expiry-inline4096-d64-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 100480,
+      "after": 100292
+    },
+    {
+      "job": "0030-throughput-r1-expiry-inline4096-d64-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 100524,
+      "after": 100440
+    },
+    {
+      "job": "0031-throughput-r1-expiry-box4096-d1-q8-retain",
+      "phase": "sweep",
+      "before": 70064,
+      "after": 70032
+    },
+    {
+      "job": "0031-throughput-r1-expiry-box4096-d1-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 70096,
+      "after": 70060
+    },
+    {
+      "job": "0032-throughput-r1-expiry-box4096-d1-f7-retain",
+      "phase": "sweep",
+      "before": 70060,
+      "after": 70028
+    },
+    {
+      "job": "0032-throughput-r1-expiry-box4096-d1-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 70092,
+      "after": 70060
+    },
+    {
+      "job": "0033-throughput-r1-expiry-box4096-d64-f7-retain",
+      "phase": "final_delete",
+      "before": 70124,
+      "after": 70092
+    },
+    {
+      "job": "0033-throughput-r1-expiry-box4096-d64-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 70092,
+      "after": 70060
+    },
+    {
+      "job": "0034-throughput-r1-expiry-box4096-d64-q8-retain",
+      "phase": "final_delete",
+      "before": 70124,
+      "after": 70092
+    },
+    {
+      "job": "0034-throughput-r1-expiry-box4096-d64-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 70092,
+      "after": 70056
+    },
+    {
+      "job": "0035-throughput-r1-expiry-owned64-d1-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5280,
+      "after": 5100
+    },
+    {
+      "job": "0036-throughput-r1-expiry-owned64-d1-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5220,
+      "after": 5100
+    },
+    {
+      "job": "0037-throughput-r1-expiry-owned64-d64-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5276,
+      "after": 5100
+    },
+    {
+      "job": "0038-throughput-r1-expiry-owned64-d64-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5280,
+      "after": 5164
+    },
+    {
+      "job": "0039-throughput-r2-native-box4096-s16-q8-shrink",
+      "phase": "delete_to_trough",
+      "before": 69340,
+      "after": 69164
+    },
+    {
+      "job": "0039-throughput-r2-native-box4096-s16-q8-shrink",
+      "phase": "final_delete",
+      "before": 69312,
+      "after": 69216
+    },
+    {
+      "job": "0040-throughput-r2-native-box4096-s16-q8-retain",
+      "phase": "delete_to_trough",
+      "before": 69472,
+      "after": 69356
+    },
+    {
+      "job": "0041-throughput-r2-native-owned64-s16-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5500,
+      "after": 5420
+    },
+    {
+      "job": "0042-throughput-r2-native-owned64-s16-q8-shrink",
+      "phase": "maintenance",
+      "before": 5504,
+      "after": 5420
+    },
+    {
+      "job": "0042-throughput-r2-native-owned64-s16-q8-shrink",
+      "phase": "handle_close_diagnostic",
+      "before": 5600,
+      "after": 5512
+    },
+    {
+      "job": "0044-throughput-r2-bytes64-s16-q8-shrink",
+      "phase": "maintenance",
+      "before": 17580,
+      "after": 17448
+    },
+    {
+      "job": "0044-throughput-r2-bytes64-s16-q8-shrink",
+      "phase": "handle_close_diagnostic",
+      "before": 17712,
+      "after": 17540
+    },
+    {
+      "job": "0045-throughput-r2-bytes64-s16-q8-retain",
+      "phase": "maintenance",
+      "before": 17652,
+      "after": 17516
+    },
+    {
+      "job": "0045-throughput-r2-bytes64-s16-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 17524,
+      "after": 17516
+    },
+    {
+      "job": "0046-throughput-r2-bytes64-s16-f7-retain",
+      "phase": "maintenance",
+      "before": 17588,
+      "after": 17516
+    },
+    {
+      "job": "0046-throughput-r2-bytes64-s16-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 17524,
+      "after": 17516
+    },
+    {
+      "job": "0047-throughput-r2-bytes4096-s16-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 146568,
+      "after": 146412
+    },
+    {
+      "job": "0049-throughput-r2-bytes4096-s16-q8-shrink",
+      "phase": "maintenance",
+      "before": 146512,
+      "after": 146360
+    },
+    {
+      "job": "0049-throughput-r2-bytes4096-s16-q8-shrink",
+      "phase": "final_delete",
+      "before": 146464,
+      "after": 146360
+    },
+    {
+      "job": "0050-throughput-r2-bytes4096-s16-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 146432,
+      "after": 146340
+    },
+    {
+      "job": "0051-throughput-r2-bytes64-s256-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 17696,
+      "after": 17580
+    },
+    {
+      "job": "0052-throughput-r2-bytes64-s256-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 17696,
+      "after": 17580
+    },
+    {
+      "job": "0053-throughput-r2-bytes64-s256-kevy-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 19172,
+      "after": 19124
+    },
+    {
+      "job": "0054-throughput-r2-bytes64-s256-q8-shrink",
+      "phase": "maintenance",
+      "before": 17696,
+      "after": 17580
+    },
+    {
+      "job": "0059-throughput-r2-expiry-scalar-d1-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 3520,
+      "after": 3436
+    },
+    {
+      "job": "0060-throughput-r2-expiry-scalar-d1-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 3460,
+      "after": 3372
+    },
+    {
+      "job": "0061-throughput-r2-expiry-scalar-d64-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 3428,
+      "after": 3344
+    },
+    {
+      "job": "0062-throughput-r2-expiry-scalar-d64-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 3492,
+      "after": 3344
+    },
+    {
+      "job": "0063-throughput-r2-expiry-inline4096-d1-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 100532,
+      "after": 100448
+    },
+    {
+      "job": "0064-throughput-r2-expiry-inline4096-d1-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 100700,
+      "after": 100536
+    },
+    {
+      "job": "0065-throughput-r2-expiry-inline4096-d64-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 100604,
+      "after": 100448
+    },
+    {
+      "job": "0066-throughput-r2-expiry-inline4096-d64-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 100536,
+      "after": 100452
+    },
+    {
+      "job": "0067-throughput-r2-expiry-box4096-d1-q8-retain",
+      "phase": "sweep",
+      "before": 70064,
+      "after": 70032
+    },
+    {
+      "job": "0067-throughput-r2-expiry-box4096-d1-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 70096,
+      "after": 70060
+    },
+    {
+      "job": "0068-throughput-r2-expiry-box4096-d1-f7-retain",
+      "phase": "sweep",
+      "before": 70124,
+      "after": 70092
+    },
+    {
+      "job": "0068-throughput-r2-expiry-box4096-d1-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 70156,
+      "after": 70060
+    },
+    {
+      "job": "0069-throughput-r2-expiry-box4096-d64-f7-retain",
+      "phase": "final_delete",
+      "before": 70188,
+      "after": 70156
+    },
+    {
+      "job": "0069-throughput-r2-expiry-box4096-d64-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 70156,
+      "after": 70060
+    },
+    {
+      "job": "0070-throughput-r2-expiry-box4096-d64-q8-retain",
+      "phase": "final_delete",
+      "before": 70116,
+      "after": 70084
+    },
+    {
+      "job": "0070-throughput-r2-expiry-box4096-d64-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 70084,
+      "after": 70052
+    },
+    {
+      "job": "0071-throughput-r2-expiry-owned64-d1-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5284,
+      "after": 5100
+    },
+    {
+      "job": "0072-throughput-r2-expiry-owned64-d1-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5224,
+      "after": 5036
+    },
+    {
+      "job": "0073-throughput-r2-expiry-owned64-d64-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5216,
+      "after": 5100
+    },
+    {
+      "job": "0074-throughput-r2-expiry-owned64-d64-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5216,
+      "after": 5024
+    },
+    {
+      "job": "0075-throughput-r2-native-inline4096-s16-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 131340,
+      "after": 131220
+    },
+    {
+      "job": "0076-throughput-r2-native-inline4096-s16-q8-shrink",
+      "phase": "handle_close_diagnostic",
+      "before": 131624,
+      "after": 131472
+    },
+    {
+      "job": "0077-throughput-r3-native-owned64-s16-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5500,
+      "after": 5420
+    },
+    {
+      "job": "0078-throughput-r3-native-owned64-s16-q8-shrink",
+      "phase": "maintenance",
+      "before": 5504,
+      "after": 5420
+    },
+    {
+      "job": "0078-throughput-r3-native-owned64-s16-q8-shrink",
+      "phase": "handle_close_diagnostic",
+      "before": 5484,
+      "after": 5472
+    },
+    {
+      "job": "0079-throughput-r3-bytes64-s16-q8-retain",
+      "phase": "maintenance",
+      "before": 17652,
+      "after": 17516
+    },
+    {
+      "job": "0079-throughput-r3-bytes64-s16-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 17524,
+      "after": 17516
+    },
+    {
+      "job": "0080-throughput-r3-bytes64-s16-q8-shrink",
+      "phase": "maintenance",
+      "before": 17584,
+      "after": 17452
+    },
+    {
+      "job": "0080-throughput-r3-bytes64-s16-q8-shrink",
+      "phase": "handle_close_diagnostic",
+      "before": 17716,
+      "after": 17580
+    },
+    {
+      "job": "0082-throughput-r3-bytes64-s16-f7-retain",
+      "phase": "maintenance",
+      "before": 17588,
+      "after": 17452
+    },
+    {
+      "job": "0082-throughput-r3-bytes64-s16-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 17460,
+      "after": 17452
+    },
+    {
+      "job": "0083-throughput-r3-bytes4096-s16-q8-shrink",
+      "phase": "maintenance",
+      "before": 146436,
+      "after": 146348
+    },
+    {
+      "job": "0083-throughput-r3-bytes4096-s16-q8-shrink",
+      "phase": "final_delete",
+      "before": 146384,
+      "after": 146348
+    },
+    {
+      "job": "0085-throughput-r3-bytes4096-s16-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 146576,
+      "after": 146412
+    },
+    {
+      "job": "0086-throughput-r3-bytes4096-s16-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 146512,
+      "after": 146348
+    },
+    {
+      "job": "0087-throughput-r3-bytes64-s256-kevy-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 19220,
+      "after": 19124
+    },
+    {
+      "job": "0088-throughput-r3-bytes64-s256-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 17696,
+      "after": 17580
+    },
+    {
+      "job": "0089-throughput-r3-bytes64-s256-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 17688,
+      "after": 17572
+    },
+    {
+      "job": "0090-throughput-r3-bytes64-s256-q8-shrink",
+      "phase": "maintenance",
+      "before": 17696,
+      "after": 17580
+    },
+    {
+      "job": "0095-throughput-r3-expiry-scalar-d1-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 3452,
+      "after": 3368
+    },
+    {
+      "job": "0096-throughput-r3-expiry-scalar-d1-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 3396,
+      "after": 3308
+    },
+    {
+      "job": "0097-throughput-r3-expiry-scalar-d64-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 3456,
+      "after": 3308
+    },
+    {
+      "job": "0098-throughput-r3-expiry-scalar-d64-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 3524,
+      "after": 3372
+    },
+    {
+      "job": "0099-throughput-r3-expiry-inline4096-d1-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 100664,
+      "after": 100580
+    },
+    {
+      "job": "0100-throughput-r3-expiry-inline4096-d1-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 100700,
+      "after": 100544
+    },
+    {
+      "job": "0101-throughput-r3-expiry-inline4096-d64-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 100476,
+      "after": 100280
+    },
+    {
+      "job": "0102-throughput-r3-expiry-inline4096-d64-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 100660,
+      "after": 100512
+    },
+    {
+      "job": "0103-throughput-r3-expiry-box4096-d1-q8-retain",
+      "phase": "sweep",
+      "before": 70060,
+      "after": 70028
+    },
+    {
+      "job": "0103-throughput-r3-expiry-box4096-d1-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 70156,
+      "after": 70060
+    },
+    {
+      "job": "0104-throughput-r3-expiry-box4096-d1-f7-retain",
+      "phase": "sweep",
+      "before": 70128,
+      "after": 70096
+    },
+    {
+      "job": "0104-throughput-r3-expiry-box4096-d1-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 70160,
+      "after": 70060
+    },
+    {
+      "job": "0105-throughput-r3-expiry-box4096-d64-f7-retain",
+      "phase": "final_delete",
+      "before": 70188,
+      "after": 70156
+    },
+    {
+      "job": "0105-throughput-r3-expiry-box4096-d64-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 70156,
+      "after": 70124
+    },
+    {
+      "job": "0106-throughput-r3-expiry-box4096-d64-q8-retain",
+      "phase": "final_delete",
+      "before": 70188,
+      "after": 70156
+    },
+    {
+      "job": "0106-throughput-r3-expiry-box4096-d64-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 70156,
+      "after": 70060
+    },
+    {
+      "job": "0107-throughput-r3-expiry-owned64-d1-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5216,
+      "after": 5024
+    },
+    {
+      "job": "0108-throughput-r3-expiry-owned64-d1-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5220,
+      "after": 5100
+    },
+    {
+      "job": "0109-throughput-r3-expiry-owned64-d64-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5216,
+      "after": 5024
+    },
+    {
+      "job": "0110-throughput-r3-expiry-owned64-d64-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5276,
+      "after": 5100
+    },
+    {
+      "job": "0111-throughput-r3-native-inline4096-s16-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 131324,
+      "after": 131220
+    },
+    {
+      "job": "0112-throughput-r3-native-inline4096-s16-q8-shrink",
+      "phase": "handle_close_diagnostic",
+      "before": 131548,
+      "after": 131396
+    },
+    {
+      "job": "0113-throughput-r3-native-box4096-s16-q8-shrink",
+      "phase": "delete_to_trough",
+      "before": 69344,
+      "after": 69228
+    },
+    {
+      "job": "0113-throughput-r3-native-box4096-s16-q8-shrink",
+      "phase": "final_delete",
+      "before": 69312,
+      "after": 69284
+    },
+    {
+      "job": "0114-throughput-r3-native-box4096-s16-q8-retain",
+      "phase": "delete_to_trough",
+      "before": 69408,
+      "after": 69356
+    },
+    {
+      "job": "0115-throughput-r4-bytes64-s16-q8-retain",
+      "phase": "maintenance",
+      "before": 17584,
+      "after": 17452
+    },
+    {
+      "job": "0115-throughput-r4-bytes64-s16-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 17456,
+      "after": 17452
+    },
+    {
+      "job": "0116-throughput-r4-bytes64-s16-f7-retain",
+      "phase": "maintenance",
+      "before": 17588,
+      "after": 17452
+    },
+    {
+      "job": "0118-throughput-r4-bytes64-s16-q8-shrink",
+      "phase": "maintenance",
+      "before": 17576,
+      "after": 17444
+    },
+    {
+      "job": "0118-throughput-r4-bytes64-s16-q8-shrink",
+      "phase": "handle_close_diagnostic",
+      "before": 17480,
+      "after": 17444
+    },
+    {
+      "job": "0119-throughput-r4-bytes4096-s16-q8-shrink",
+      "phase": "maintenance",
+      "before": 146500,
+      "after": 146348
+    },
+    {
+      "job": "0119-throughput-r4-bytes4096-s16-q8-shrink",
+      "phase": "final_delete",
+      "before": 146452,
+      "after": 146348
+    },
+    {
+      "job": "0120-throughput-r4-bytes4096-s16-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 146504,
+      "after": 146348
+    },
+    {
+      "job": "0121-throughput-r4-bytes4096-s16-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 146540,
+      "after": 146448
+    },
+    {
+      "job": "0123-throughput-r4-bytes64-s256-kevy-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 19260,
+      "after": 19252
+    },
+    {
+      "job": "0124-throughput-r4-bytes64-s256-q8-shrink",
+      "phase": "maintenance",
+      "before": 17760,
+      "after": 17708
+    },
+    {
+      "job": "0125-throughput-r4-bytes64-s256-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 17760,
+      "after": 17708
+    },
+    {
+      "job": "0126-throughput-r4-bytes64-s256-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 17760,
+      "after": 17708
+    },
+    {
+      "job": "0131-throughput-r4-expiry-scalar-d1-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 3460,
+      "after": 3372
+    },
+    {
+      "job": "0132-throughput-r4-expiry-scalar-d1-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 3456,
+      "after": 3372
+    },
+    {
+      "job": "0133-throughput-r4-expiry-scalar-d64-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 3460,
+      "after": 3308
+    },
+    {
+      "job": "0134-throughput-r4-expiry-scalar-d64-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 3460,
+      "after": 3372
+    },
+    {
+      "job": "0135-throughput-r4-expiry-inline4096-d1-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 100536,
+      "after": 100388
+    },
+    {
+      "job": "0136-throughput-r4-expiry-inline4096-d1-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 100760,
+      "after": 100660
+    },
+    {
+      "job": "0137-throughput-r4-expiry-inline4096-d64-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 100480,
+      "after": 100284
+    },
+    {
+      "job": "0138-throughput-r4-expiry-inline4096-d64-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 100596,
+      "after": 100512
+    },
+    {
+      "job": "0139-throughput-r4-expiry-box4096-d1-q8-retain",
+      "phase": "sweep",
+      "before": 70060,
+      "after": 70028
+    },
+    {
+      "job": "0139-throughput-r4-expiry-box4096-d1-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 70156,
+      "after": 70060
+    },
+    {
+      "job": "0140-throughput-r4-expiry-box4096-d1-f7-retain",
+      "phase": "sweep",
+      "before": 70128,
+      "after": 70096
+    },
+    {
+      "job": "0140-throughput-r4-expiry-box4096-d1-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 70160,
+      "after": 70124
+    },
+    {
+      "job": "0141-throughput-r4-expiry-box4096-d64-f7-retain",
+      "phase": "final_delete",
+      "before": 70124,
+      "after": 70092
+    },
+    {
+      "job": "0141-throughput-r4-expiry-box4096-d64-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 70092,
+      "after": 70056
+    },
+    {
+      "job": "0142-throughput-r4-expiry-box4096-d64-q8-retain",
+      "phase": "final_delete",
+      "before": 70188,
+      "after": 70156
+    },
+    {
+      "job": "0142-throughput-r4-expiry-box4096-d64-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 70156,
+      "after": 70060
+    },
+    {
+      "job": "0143-throughput-r4-expiry-owned64-d1-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5216,
+      "after": 5004
+    },
+    {
+      "job": "0144-throughput-r4-expiry-owned64-d1-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5232,
+      "after": 5008
+    },
+    {
+      "job": "0145-throughput-r4-expiry-owned64-d64-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5212,
+      "after": 5024
+    },
+    {
+      "job": "0146-throughput-r4-expiry-owned64-d64-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5280,
+      "after": 5100
+    },
+    {
+      "job": "0147-throughput-r4-native-inline4096-s16-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 131360,
+      "after": 131216
+    },
+    {
+      "job": "0148-throughput-r4-native-inline4096-s16-q8-shrink",
+      "phase": "handle_close_diagnostic",
+      "before": 131556,
+      "after": 131404
+    },
+    {
+      "job": "0149-throughput-r4-native-box4096-s16-q8-shrink",
+      "phase": "delete_to_trough",
+      "before": 69344,
+      "after": 69164
+    },
+    {
+      "job": "0149-throughput-r4-native-box4096-s16-q8-shrink",
+      "phase": "final_delete",
+      "before": 69320,
+      "after": 69220
+    },
+    {
+      "job": "0150-throughput-r4-native-box4096-s16-q8-retain",
+      "phase": "delete_to_trough",
+      "before": 69344,
+      "after": 69164
+    },
+    {
+      "job": "0150-throughput-r4-native-box4096-s16-q8-retain",
+      "phase": "final_delete",
+      "before": 69232,
+      "after": 69164
+    },
+    {
+      "job": "0151-throughput-r4-native-owned64-s16-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5568,
+      "after": 5420
+    },
+    {
+      "job": "0152-throughput-r4-native-owned64-s16-q8-shrink",
+      "phase": "maintenance",
+      "before": 5508,
+      "after": 5420
+    },
+    {
+      "job": "0152-throughput-r4-native-owned64-s16-q8-shrink",
+      "phase": "handle_close_diagnostic",
+      "before": 5604,
+      "after": 5540
+    },
+    {
+      "job": "0153-throughput-r5-bytes4096-s16-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 146508,
+      "after": 146348
+    },
+    {
+      "job": "0154-throughput-r5-bytes4096-s16-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 146576,
+      "after": 146412
+    },
+    {
+      "job": "0155-throughput-r5-bytes4096-s16-q8-shrink",
+      "phase": "maintenance",
+      "before": 146432,
+      "after": 146348
+    },
+    {
+      "job": "0155-throughput-r5-bytes4096-s16-q8-shrink",
+      "phase": "final_delete",
+      "before": 146380,
+      "after": 146348
+    },
+    {
+      "job": "0156-throughput-r5-bytes4096-s16-kevy-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 149752,
+      "after": 149676
+    },
+    {
+      "job": "0157-throughput-r5-bytes64-s256-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 17696,
+      "after": 17580
+    },
+    {
+      "job": "0158-throughput-r5-bytes64-s256-q8-shrink",
+      "phase": "maintenance",
+      "before": 17696,
+      "after": 17580
+    },
+    {
+      "job": "0160-throughput-r5-bytes64-s256-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 17696,
+      "after": 17580
+    },
+    {
+      "job": "0165-throughput-r5-expiry-scalar-d1-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 3520,
+      "after": 3436
+    },
+    {
+      "job": "0166-throughput-r5-expiry-scalar-d1-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 3392,
+      "after": 3308
+    },
+    {
+      "job": "0167-throughput-r5-expiry-scalar-d64-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 3392,
+      "after": 3308
+    },
+    {
+      "job": "0168-throughput-r5-expiry-scalar-d64-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 3496,
+      "after": 3344
+    },
+    {
+      "job": "0169-throughput-r5-expiry-inline4096-d1-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 100536,
+      "after": 100388
+    },
+    {
+      "job": "0170-throughput-r5-expiry-inline4096-d1-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 100700,
+      "after": 100544
+    },
+    {
+      "job": "0171-throughput-r5-expiry-inline4096-d64-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 100540,
+      "after": 100336
+    },
+    {
+      "job": "0172-throughput-r5-expiry-inline4096-d64-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 100532,
+      "after": 100448
+    },
+    {
+      "job": "0173-throughput-r5-expiry-box4096-d1-q8-retain",
+      "phase": "sweep",
+      "before": 70124,
+      "after": 70092
+    },
+    {
+      "job": "0173-throughput-r5-expiry-box4096-d1-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 70156,
+      "after": 70124
+    },
+    {
+      "job": "0174-throughput-r5-expiry-box4096-d1-f7-retain",
+      "phase": "sweep",
+      "before": 70124,
+      "after": 70092
+    },
+    {
+      "job": "0174-throughput-r5-expiry-box4096-d1-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 70156,
+      "after": 70124
+    },
+    {
+      "job": "0175-throughput-r5-expiry-box4096-d64-f7-retain",
+      "phase": "final_delete",
+      "before": 70128,
+      "after": 70096
+    },
+    {
+      "job": "0175-throughput-r5-expiry-box4096-d64-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 70096,
+      "after": 70060
+    },
+    {
+      "job": "0176-throughput-r5-expiry-box4096-d64-q8-retain",
+      "phase": "final_delete",
+      "before": 70124,
+      "after": 70092
+    },
+    {
+      "job": "0176-throughput-r5-expiry-box4096-d64-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 70092,
+      "after": 70060
+    },
+    {
+      "job": "0177-throughput-r5-expiry-owned64-d1-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5216,
+      "after": 5020
+    },
+    {
+      "job": "0178-throughput-r5-expiry-owned64-d1-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5220,
+      "after": 5016
+    },
+    {
+      "job": "0179-throughput-r5-expiry-owned64-d64-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5216,
+      "after": 4992
+    },
+    {
+      "job": "0180-throughput-r5-expiry-owned64-d64-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5280,
+      "after": 5164
+    },
+    {
+      "job": "0181-throughput-r5-native-inline4096-s16-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 131344,
+      "after": 131212
+    },
+    {
+      "job": "0182-throughput-r5-native-inline4096-s16-q8-shrink",
+      "phase": "handle_close_diagnostic",
+      "before": 131624,
+      "after": 131472
+    },
+    {
+      "job": "0183-throughput-r5-native-box4096-s16-q8-shrink",
+      "phase": "delete_to_trough",
+      "before": 69344,
+      "after": 69164
+    },
+    {
+      "job": "0183-throughput-r5-native-box4096-s16-q8-shrink",
+      "phase": "final_delete",
+      "before": 69316,
+      "after": 69220
+    },
+    {
+      "job": "0184-throughput-r5-native-box4096-s16-q8-retain",
+      "phase": "delete_to_trough",
+      "before": 69344,
+      "after": 69228
+    },
+    {
+      "job": "0184-throughput-r5-native-box4096-s16-q8-retain",
+      "phase": "final_delete",
+      "before": 69232,
+      "after": 69228
+    },
+    {
+      "job": "0185-throughput-r5-native-owned64-s16-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 5564,
+      "after": 5484
+    },
+    {
+      "job": "0186-throughput-r5-native-owned64-s16-q8-shrink",
+      "phase": "maintenance",
+      "before": 5568,
+      "after": 5484
+    },
+    {
+      "job": "0186-throughput-r5-native-owned64-s16-q8-shrink",
+      "phase": "handle_close_diagnostic",
+      "before": 5664,
+      "after": 5576
+    },
+    {
+      "job": "0188-throughput-r5-bytes64-s16-f7-retain",
+      "phase": "maintenance",
+      "before": 17584,
+      "after": 17452
+    },
+    {
+      "job": "0188-throughput-r5-bytes64-s16-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 17456,
+      "after": 17452
+    },
+    {
+      "job": "0189-throughput-r5-bytes64-s16-q8-retain",
+      "phase": "maintenance",
+      "before": 17588,
+      "after": 17452
+    },
+    {
+      "job": "0189-throughput-r5-bytes64-s16-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 17524,
+      "after": 17516
+    },
+    {
+      "job": "0190-throughput-r5-bytes64-s16-q8-shrink",
+      "phase": "maintenance",
+      "before": 17652,
+      "after": 17516
+    },
+    {
+      "job": "0190-throughput-r5-bytes64-s16-q8-shrink",
+      "phase": "handle_close_diagnostic",
+      "before": 17784,
+      "after": 17612
+    },
+    {
+      "job": "0191-latency-r1-native-box4096-s16-q8-retain",
+      "phase": "maintenance",
+      "before": 71456,
+      "after": 71388
+    },
+    {
+      "job": "0192-latency-r1-native-box4096-s16-q8-shrink",
+      "phase": "construct",
+      "before": 3012,
+      "after": 2960
+    },
+    {
+      "job": "0192-latency-r1-native-box4096-s16-q8-shrink",
+      "phase": "maintenance",
+      "before": 70828,
+      "after": 70752
+    },
+    {
+      "job": "0193-latency-r1-native-owned64-s16-q8-shrink",
+      "phase": "construct",
+      "before": 3016,
+      "after": 2964
+    },
+    {
+      "job": "0193-latency-r1-native-owned64-s16-q8-shrink",
+      "phase": "maintenance",
+      "before": 6728,
+      "after": 6624
+    },
+    {
+      "job": "0193-latency-r1-native-owned64-s16-q8-shrink",
+      "phase": "handle_close_diagnostic",
+      "before": 6816,
+      "after": 6728
+    },
+    {
+      "job": "0194-latency-r1-native-owned64-s16-q8-retain",
+      "phase": "construct",
+      "before": 3020,
+      "after": 2972
+    },
+    {
+      "job": "0194-latency-r1-native-owned64-s16-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 6792,
+      "after": 6744
+    },
+    {
+      "job": "0195-latency-r1-bytes64-s16-q8-shrink",
+      "phase": "maintenance",
+      "before": 18892,
+      "after": 18784
+    },
+    {
+      "job": "0195-latency-r1-bytes64-s16-q8-shrink",
+      "phase": "handle_close_diagnostic",
+      "before": 18828,
+      "after": 18784
+    },
+    {
+      "job": "0196-latency-r1-bytes64-s16-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 18900,
+      "after": 18788
+    },
+    {
+      "job": "0197-latency-r1-bytes64-s16-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 18900,
+      "after": 18788
+    },
+    {
+      "job": "0199-latency-r1-bytes4096-s16-kevy-retain",
+      "phase": "construct",
+      "before": 9572,
+      "after": 9516
+    },
+    {
+      "job": "0200-latency-r1-bytes4096-s16-q8-shrink",
+      "phase": "construct",
+      "before": 9504,
+      "after": 9452
+    },
+    {
+      "job": "0201-latency-r1-bytes4096-s16-q8-retain",
+      "phase": "construct",
+      "before": 9532,
+      "after": 9480
+    },
+    {
+      "job": "0202-latency-r1-bytes4096-s16-f7-retain",
+      "phase": "peak_churn",
+      "before": 149120,
+      "after": 149092
+    },
+    {
+      "job": "0203-latency-r1-bytes64-s256-f7-retain",
+      "phase": "construct",
+      "before": 9504,
+      "after": 9452
+    },
+    {
+      "job": "0203-latency-r1-bytes64-s256-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 19108,
+      "after": 18980
+    },
+    {
+      "job": "0205-latency-r1-bytes64-s256-q8-shrink",
+      "phase": "maintenance",
+      "before": 18808,
+      "after": 18788
+    },
+    {
+      "job": "0205-latency-r1-bytes64-s256-q8-shrink",
+      "phase": "handle_close_diagnostic",
+      "before": 18820,
+      "after": 18792
+    },
+    {
+      "job": "0206-latency-r1-bytes64-s256-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 19048,
+      "after": 19040
+    },
+    {
+      "job": "0207-latency-r1-bytes64-s1-mmap-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 18748,
+      "after": 18700
+    },
+    {
+      "job": "0208-latency-r1-bytes64-s1-mmap-f7-retain",
+      "phase": "construct",
+      "before": 9504,
+      "after": 9452
+    },
+    {
+      "job": "0208-latency-r1-bytes64-s1-mmap-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 18880,
+      "after": 18768
+    },
+    {
+      "job": "0209-latency-r1-bytes64-s1-mmap-kevy-retain",
+      "phase": "construct",
+      "before": 9548,
+      "after": 9496
+    },
+    {
+      "job": "0210-latency-r1-bytes64-s1-mmap-q8-shrink",
+      "phase": "maintenance",
+      "before": 18812,
+      "after": 18700
+    },
+    {
+      "job": "0214-latency-r1-expiry-scalar-d64-f7-retain",
+      "phase": "construct",
+      "before": 2976,
+      "after": 2924
+    },
+    {
+      "job": "0215-latency-r1-expiry-inline4096-d1-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 120532,
+      "after": 120408
+    },
+    {
+      "job": "0216-latency-r1-expiry-inline4096-d1-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 120468,
+      "after": 120380
+    },
+    {
+      "job": "0217-latency-r1-expiry-inline4096-d64-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 120464,
+      "after": 120280
+    },
+    {
+      "job": "0218-latency-r1-expiry-inline4096-d64-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 120460,
+      "after": 120416
+    },
+    {
+      "job": "0219-latency-r1-expiry-box4096-d1-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 71184,
+      "after": 70976
+    },
+    {
+      "job": "0220-latency-r1-expiry-box4096-d1-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 71184,
+      "after": 71012
+    },
+    {
+      "job": "0221-latency-r1-expiry-box4096-d64-q8-retain",
+      "phase": "construct",
+      "before": 2972,
+      "after": 2924
+    },
+    {
+      "job": "0221-latency-r1-expiry-box4096-d64-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 71404,
+      "after": 71328
+    },
+    {
+      "job": "0222-latency-r1-expiry-box4096-d64-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 71336,
+      "after": 71252
+    },
+    {
+      "job": "0223-latency-r1-expiry-owned64-d1-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 6500,
+      "after": 6432
+    },
+    {
+      "job": "0224-latency-r1-expiry-owned64-d1-q8-retain",
+      "phase": "construct",
+      "before": 3016,
+      "after": 2964
+    },
+    {
+      "job": "0224-latency-r1-expiry-owned64-d1-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 6436,
+      "after": 6364
+    },
+    {
+      "job": "0225-latency-r1-expiry-owned64-d64-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 6500,
+      "after": 6428
+    },
+    {
+      "job": "0226-latency-r1-expiry-owned64-d64-f7-retain",
+      "phase": "construct",
+      "before": 3036,
+      "after": 2948
+    },
+    {
+      "job": "0226-latency-r1-expiry-owned64-d64-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 6436,
+      "after": 6364
+    },
+    {
+      "job": "0227-latency-r1-native-inline4096-s16-q8-shrink",
+      "phase": "maintenance",
+      "before": 127172,
+      "after": 127120
+    },
+    {
+      "job": "0227-latency-r1-native-inline4096-s16-q8-shrink",
+      "phase": "handle_close_diagnostic",
+      "before": 129144,
+      "after": 129012
+    },
+    {
+      "job": "0228-latency-r1-native-inline4096-s16-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 133488,
+      "after": 133396
+    },
+    {
+      "job": "0229-latency-r2-native-owned64-s16-q8-shrink",
+      "phase": "maintenance",
+      "before": 6728,
+      "after": 6620
+    },
+    {
+      "job": "0229-latency-r2-native-owned64-s16-q8-shrink",
+      "phase": "handle_close_diagnostic",
+      "before": 6816,
+      "after": 6792
+    },
+    {
+      "job": "0230-latency-r2-native-owned64-s16-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 6720,
+      "after": 6692
+    },
+    {
+      "job": "0231-latency-r2-bytes64-s16-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 18904,
+      "after": 18780
+    },
+    {
+      "job": "0232-latency-r2-bytes64-s16-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 18960,
+      "after": 18852
+    },
+    {
+      "job": "0233-latency-r2-bytes64-s16-q8-shrink",
+      "phase": "maintenance",
+      "before": 18896,
+      "after": 18784
+    },
+    {
+      "job": "0233-latency-r2-bytes64-s16-q8-shrink",
+      "phase": "handle_close_diagnostic",
+      "before": 19060,
+      "after": 19008
+    },
+    {
+      "job": "0237-latency-r2-bytes4096-s16-kevy-retain",
+      "phase": "construct",
+      "before": 9504,
+      "after": 9452
+    },
+    {
+      "job": "0238-latency-r2-bytes4096-s16-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 148968,
+      "after": 148956
+    },
+    {
+      "job": "0239-latency-r2-bytes64-s256-q8-shrink",
+      "phase": "maintenance",
+      "before": 18804,
+      "after": 18784
+    },
+    {
+      "job": "0239-latency-r2-bytes64-s256-q8-shrink",
+      "phase": "handle_close_diagnostic",
+      "before": 18836,
+      "after": 18784
+    },
+    {
+      "job": "0241-latency-r2-bytes64-s256-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 19112,
+      "after": 19040
+    },
+    {
+      "job": "0242-latency-r2-bytes64-s256-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 19048,
+      "after": 19040
+    },
+    {
+      "job": "0244-latency-r2-bytes64-s1-mmap-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 18872,
+      "after": 18700
+    },
+    {
+      "job": "0245-latency-r2-bytes64-s1-mmap-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 18856,
+      "after": 18784
+    },
+    {
+      "job": "0246-latency-r2-bytes64-s1-mmap-q8-shrink",
+      "phase": "maintenance",
+      "before": 18792,
+      "after": 18700
+    },
+    {
+      "job": "0247-latency-r2-expiry-scalar-d1-f7-retain",
+      "phase": "construct",
+      "before": 2976,
+      "after": 2924
+    },
+    {
+      "job": "0250-latency-r2-expiry-scalar-d64-f7-retain",
+      "phase": "construct",
+      "before": 2976,
+      "after": 2924
+    },
+    {
+      "job": "0251-latency-r2-expiry-inline4096-d1-f7-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 120556,
+      "after": 120392
+    },
+    {
+      "job": "0252-latency-r2-expiry-inline4096-d1-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 120540,
+      "after": 120400
+    },
+    {
+      "job": "0253-latency-r2-expiry-inline4096-d64-q8-retain",
+      "phase": "handle_close_diagnostic",
+      "before": 120468,
+      "after": 120272
+    }
+  ],
+  "limitations": [
+    "Both controllers ended without normal finalization; neither manifest was repaired.",
+    "The 342-observation plan is incomplete and the unchanged full gate rejects it.",
+    "No formal census observations exist; requested-allocation and fragmentation claims are not established by this archive.",
+    "Latency coverage is partial; missing repeat/control observations are not filled or cross-paired.",
+    "Current source/ELF/dependency checks are a separate post-stop observation, not a synthesized source_after.",
+    "The recorded timers end at the last archived job, not the tool termination.",
+    "Recovery job 182 may have an unavailable earlier attempt; all five archived throughput pairs and the prespecified four-pair sensitivity are retained."
+  ],
+  "partial-summary.json_independently_verified": true,
+  "pair-sensitivity.json_independently_verified": true,
+  "independent_full_verifier_sha256": "f961763dba31967ba114dee7b60a07c12c06958c11068f4ef63876c92a8772d4",
+  "partial_verifier_sha256": "47d4681f5937fb7bb24880ce73a82a778279021255bbc416458b9907c5bb660a",
+  "package_metadata_verification": {
+    "status": "passed",
+    "checked_utc": "2026-11-29T19:10:24.521368+00:00",
+    "package_json_sha256": "d967c6c81419fe79ed68032527a309b7035a8fbc9249bd86e1c32c34c18e9423",
+    "compressed_file_hashes_verified": 11,
+    "decompressed_metadata_hashes_lengths_and_original_bytes_verified": 10,
+    "raw_members": 506,
+    "raw_member_gzip_bytes": 1753397,
+    "scope": "Separate checksum/length/byte-copy review of PACKAGE.json declarations; no engine execution"
+  }
+}

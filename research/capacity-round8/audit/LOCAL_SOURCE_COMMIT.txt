@@ -1,0 +1,6 @@
+tree 7fe1cf71dd35a8f3a5393e63648b9f5d7a5cbb40
+parent ac8f72426d1563c524b933df5c50b9980f461033
+author Codex <codex@openai.com> 1795970279 +0900
+committer Codex <codex@openai.com> 1795970813 +0900
+
+research(34): implement minimal capacity and retirement controls from F7
