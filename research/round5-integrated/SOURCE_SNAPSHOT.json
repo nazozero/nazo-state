@@ -1,0 +1,73 @@
+{
+  "baseline": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "captured_utc": "2026-11-29T09:38:41Z",
+  "repository": "https://github.com/nazozero/nazo-state",
+  "inputs": [
+    {
+      "issue": 21,
+      "commit": "e4743a0748e783bebbd7746edddb78c878ee7ef4",
+      "path": "research/cross-track-audit",
+      "scope": "scientific audit; proof interfaces and failed compositions"
+    },
+    {
+      "issue": 24,
+      "commit": "6a6953abc6a8b16599e3af9fb6bd069d6e64a429",
+      "path": "research/round2-complexity/issue24",
+      "scope": "future-observation quotients, active coefficient language and exact bounds"
+    },
+    {
+      "issue": 25,
+      "commit": "35379f847c97405391c0cd38ada2b287a19476a8",
+      "path": "research/local-residual-publication",
+      "scope": "local seal; borrowed lifetime and stale-footprint constraints"
+    },
+    {
+      "issue": 26,
+      "commit": "9ab062fb5cf074a67ec35a49772ce7c636f48e9d",
+      "path": "research/exact-orbits",
+      "scope": "closed exact-identity representation fibers"
+    },
+    {
+      "issue": 27,
+      "commit": "ca70bb978bfed51b37d5b40d297453f15a1aa377",
+      "path": "research/sparse-retrieval",
+      "scope": "joint support; scalar optimum union obstruction"
+    },
+    {
+      "issue": 28,
+      "commit": "16a49082ccec43d00c354bae1e640487ecfb5a52",
+      "path": "research/issue28-marked-layout",
+      "scope": "identity lifts and charged move finder"
+    },
+    {
+      "issue": 29,
+      "commit": "286d1a54f1ae5d2bee0e42585e72e1dbc4adb9a0",
+      "path": "research/dependency-frontier",
+      "scope": "stable coordinates and nonprefix recovery obstruction"
+    },
+    {
+      "issue": 32,
+      "commit": "c6e756f72f40f74ea821a45642817abc6c10715a",
+      "path": "research/hardware-round4",
+      "scope": "hardware support, scoped results and source binding"
+    },
+    {
+      "issue": 33,
+      "commit": "f0c662d9da699985c03b158c7d0ae39c21e8d9f7",
+      "path": "research/hardware-local-seal",
+      "scope": "release-prefix, native bridge lock cost, weak-memory and lifetime limits"
+    },
+    {
+      "issue": 34,
+      "commit": "1778a60935b851e463d02cc05b3a7b50d20b8fd3",
+      "path": "research/cache-line-orbits",
+      "scope": "regional continuation family, latest C9; C8 measured source5d33bd5"
+    },
+    {
+      "issue": 35,
+      "commit": "17c4ca28c8e4dea141d6d5a52ea5f82f6537c64f",
+      "path": "research/hardware-round4",
+      "scope": "formal hardware admission blocked; issue body checked separately"
+    }
+  ]
+}
