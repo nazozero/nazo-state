@@ -1,4 +1,48 @@
-# R8: fixed-tree gates passed; final finite matrix admission
+# R9: all three matrices complete; reviewed stage synthesis
+
+The new fixed-tree matrix at published R8 source
+`b3e9a72532474f62e3a9113552843ffa9e16531a` completed all 141 rows:
+105 throughput, 36 latency, 47 matched triples, 33 summary groups and
+2,359,296 latency observations. Source and binary hashes stayed unchanged;
+all observations, final native states and matched topology counts agree.
+Read `evidence/boundary-*`, `review/BOUNDARY-NUMERICAL-REVIEW.md` and
+`REPORT.zh_CN.md`. Do not rerun this or either earlier matrix.
+
+The fixed tree improves the old reference's dense-cancellation case and
+the declared subtree family, but has substantial adverse cases. At 128x128
+subtree/point20/churn30, eager/reference/tree medians are
+180.873/330.731/132.015 ns per complete native unit, favorable to tree in
+all five pairs against both controls. At initial H=0 they are
+89.291/635.847/148.313 ns: tree improves reference but still loses to eager
+in every pair. Numeric-label intervals, irregular incidence and high churn
+remain adverse. A specialized subtree rank-one control was not measured.
+No universal, physical-resource-exclusive or full-engine advantage exists.
+
+This stage contains 17 new Rust tests across four separately frozen crates,
+the independent 6,432-configuration fixed-support check, and 481 aggregate
+measurement rows (385 throughput, 96 latency). The 6,291,456 total latency
+observations span different shapes/interfaces and variants; they are not
+independent workload counts or one pooled latency distribution. Preserve
+the startup and compiler failure receipts as well as every adverse timing.
+
+Reviewed proofs include bounded dense action coordinates; exact fixed and
+adaptive read/overwrite/cache completion; dynamic native membership; shared
+multi-period gcd images including repeated roots; and fixed-tree/current
+incidence coordinates with explicit transform/discovery costs. Path/Fenwick,
+general basis selection, efficient optimal adaptive planning and multi-period
+hardware are not implemented results. Codegen inspection was performed by
+the source author independently of the measurement operator; separate agents
+reviewed source/proofs and recomputed numerical evidence.
+
+Read `NEXT.md` for new research questions, not a queued old campaign.
+The immediate finite work package is complete; #24/#19 research remains
+open. No background execution is promised or running, no production source
+was changed and no main merge was performed. Final protected-source and
+historical-evidence checks are in `evidence/final-integrity.json` and
+`review/INTEGRITY-REVIEW.md`. The actual published SHA and draft review link
+are recorded in Issue #24; source/evidence predecessor SHAs below stay fixed.
+
+## Historical R8: fixed-tree gates passed; final finite matrix admission
 
 Published R7 source `cdefaf1f82780aa6892b69ba09dd98c8b94c2ef9`
 passed all three new boundary tests, fmt, strict all-target Clippy and

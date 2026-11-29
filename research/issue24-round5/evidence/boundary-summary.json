@@ -1,0 +1,6320 @@
+{
+  "rows": 141,
+  "groups": 33,
+  "matched_groups": 47,
+  "throughput_rows": 105,
+  "latency_rows": 36,
+  "latency_samples_aggregated": 2359296,
+  "quantiles": "medians/ranges of per-run quantiles; not pooled quantiles",
+  "summary": [
+    {
+      "mode": "latency",
+      "variant": "boundary-eager",
+      "rows": 128,
+      "columns": 128,
+      "family": "grid",
+      "parameter": 0,
+      "point_percent": 100,
+      "churn_percent": 0,
+      "operations": 65536,
+      "repetitions": 3,
+      "ns_per_unit": {
+        "min": 132.08753967285156,
+        "median": 159.01255798339844,
+        "max": 224.25184631347656,
+        "all": [
+          159.01255798339844,
+          132.08753967285156,
+          224.25184631347656
+        ]
+      },
+      "setup_ns": {
+        "min": 1967299,
+        "median": 2082119,
+        "max": 4410933,
+        "all": [
+          2082119,
+          1967299,
+          4410933
+        ]
+      },
+      "p50_ns": {
+        "min": 86,
+        "median": 93,
+        "max": 99,
+        "all": [
+          93,
+          86,
+          99
+        ]
+      },
+      "p95_ns": {
+        "min": 129,
+        "median": 136,
+        "max": 157,
+        "all": [
+          136,
+          129,
+          157
+        ]
+      },
+      "p99_ns": {
+        "min": 166,
+        "median": 169,
+        "max": 237,
+        "all": [
+          169,
+          166,
+          237
+        ]
+      },
+      "p999_ns": {
+        "min": 262,
+        "median": 275,
+        "max": 471,
+        "all": [
+          262,
+          275,
+          471
+        ]
+      },
+      "max_ns": {
+        "min": 99041,
+        "median": 139563,
+        "max": 1643929,
+        "all": [
+          99041,
+          139563,
+          1643929
+        ]
+      },
+      "initial_incidence_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "max_incidence_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "final_incidence_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1
+        ]
+      },
+      "max_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1
+        ]
+      },
+      "final_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1
+        ]
+      },
+      "end_entries": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "end_parity_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "boundary-eager",
+      "rows": 128,
+      "columns": 128,
+      "family": "grid",
+      "parameter": 128,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 65536,
+      "repetitions": 3,
+      "ns_per_unit": {
+        "min": 176.6103973388672,
+        "median": 182.37550354003906,
+        "max": 207.9709930419922,
+        "all": [
+          182.37550354003906,
+          176.6103973388672,
+          207.9709930419922
+        ]
+      },
+      "setup_ns": {
+        "min": 4166587,
+        "median": 4439464,
+        "max": 4868406,
+        "all": [
+          4868406,
+          4439464,
+          4166587
+        ]
+      },
+      "p50_ns": {
+        "min": 124,
+        "median": 126,
+        "max": 128,
+        "all": [
+          126,
+          124,
+          128
+        ]
+      },
+      "p95_ns": {
+        "min": 207,
+        "median": 216,
+        "max": 222,
+        "all": [
+          216,
+          207,
+          222
+        ]
+      },
+      "p99_ns": {
+        "min": 262,
+        "median": 289,
+        "max": 303,
+        "all": [
+          289,
+          262,
+          303
+        ]
+      },
+      "p999_ns": {
+        "min": 399,
+        "median": 440,
+        "max": 638,
+        "all": [
+          440,
+          399,
+          638
+        ]
+      },
+      "max_ns": {
+        "min": 101123,
+        "median": 167892,
+        "max": 281897,
+        "all": [
+          101123,
+          281897,
+          167892
+        ]
+      },
+      "initial_incidence_members": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "all": [
+          0,
+          0,
+          0
+        ]
+      },
+      "max_incidence_members": {
+        "min": 408,
+        "median": 410,
+        "max": 413,
+        "all": [
+          408,
+          410,
+          413
+        ]
+      },
+      "final_incidence_members": {
+        "min": 372,
+        "median": 379,
+        "max": 386,
+        "all": [
+          386,
+          379,
+          372
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "all": [
+          0,
+          0,
+          0
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "all": [
+          0,
+          0,
+          0
+        ]
+      },
+      "max_boundary_members": {
+        "min": 793,
+        "median": 801,
+        "max": 815,
+        "all": [
+          801,
+          793,
+          815
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 22,
+        "median": 25,
+        "max": 26,
+        "all": [
+          22,
+          26,
+          25
+        ]
+      },
+      "final_boundary_members": {
+        "min": 731,
+        "median": 740,
+        "max": 752,
+        "all": [
+          752,
+          740,
+          731
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 18,
+        "median": 20,
+        "max": 20,
+        "all": [
+          18,
+          20,
+          20
+        ]
+      },
+      "end_entries": {
+        "min": 33016,
+        "median": 33034,
+        "max": 33037,
+        "all": [
+          33034,
+          33037,
+          33016
+        ]
+      },
+      "end_parity_members": {
+        "min": 372,
+        "median": 379,
+        "max": 386,
+        "all": [
+          386,
+          379,
+          372
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 7,
+        "median": 8,
+        "max": 9,
+        "all": [
+          9,
+          8,
+          7
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "boundary-eager",
+      "rows": 128,
+      "columns": 128,
+      "family": "irregular",
+      "parameter": 50,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 65536,
+      "repetitions": 3,
+      "ns_per_unit": {
+        "min": 272.8040466308594,
+        "median": 324.3468017578125,
+        "max": 1356.3262939453125,
+        "all": [
+          272.8040466308594,
+          324.3468017578125,
+          1356.3262939453125
+        ]
+      },
+      "setup_ns": {
+        "min": 3204489,
+        "median": 5583930,
+        "max": 6866609,
+        "all": [
+          3204489,
+          5583930,
+          6866609
+        ]
+      },
+      "p50_ns": {
+        "min": 230,
+        "median": 232,
+        "max": 294,
+        "all": [
+          230,
+          232,
+          294
+        ]
+      },
+      "p95_ns": {
+        "min": 314,
+        "median": 315,
+        "max": 566,
+        "all": [
+          314,
+          315,
+          566
+        ]
+      },
+      "p99_ns": {
+        "min": 380,
+        "median": 384,
+        "max": 10136,
+        "all": [
+          380,
+          384,
+          10136
+        ]
+      },
+      "p999_ns": {
+        "min": 660,
+        "median": 1095,
+        "max": 82088,
+        "all": [
+          660,
+          1095,
+          82088
+        ]
+      },
+      "max_ns": {
+        "min": 129406,
+        "median": 482621,
+        "max": 3666905,
+        "all": [
+          129406,
+          482621,
+          3666905
+        ]
+      },
+      "initial_incidence_members": {
+        "min": 8177,
+        "median": 8235,
+        "max": 8251,
+        "all": [
+          8235,
+          8177,
+          8251
+        ]
+      },
+      "max_incidence_members": {
+        "min": 8231,
+        "median": 8271,
+        "max": 8288,
+        "all": [
+          8271,
+          8231,
+          8288
+        ]
+      },
+      "final_incidence_members": {
+        "min": 8156,
+        "median": 8215,
+        "max": 8253,
+        "all": [
+          8215,
+          8156,
+          8253
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 8089,
+        "median": 8155,
+        "max": 8253,
+        "all": [
+          8089,
+          8155,
+          8253
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 78,
+        "median": 78,
+        "max": 80,
+        "all": [
+          80,
+          78,
+          78
+        ]
+      },
+      "max_boundary_members": {
+        "min": 8190,
+        "median": 8221,
+        "max": 8316,
+        "all": [
+          8190,
+          8221,
+          8316
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 82,
+        "median": 83,
+        "max": 84,
+        "all": [
+          84,
+          83,
+          82
+        ]
+      },
+      "final_boundary_members": {
+        "min": 8073,
+        "median": 8113,
+        "max": 8282,
+        "all": [
+          8073,
+          8113,
+          8282
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 78,
+        "median": 78,
+        "max": 80,
+        "all": [
+          78,
+          80,
+          78
+        ]
+      },
+      "end_entries": {
+        "min": 24765,
+        "median": 24799,
+        "max": 24860,
+        "all": [
+          24799,
+          24860,
+          24765
+        ]
+      },
+      "end_parity_members": {
+        "min": 8156,
+        "median": 8215,
+        "max": 8253,
+        "all": [
+          8215,
+          8156,
+          8253
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 75,
+        "median": 79,
+        "max": 81,
+        "all": [
+          81,
+          75,
+          79
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "boundary-eager",
+      "rows": 128,
+      "columns": 128,
+      "family": "subtree",
+      "parameter": 1,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 65536,
+      "repetitions": 3,
+      "ns_per_unit": {
+        "min": 299.4835968017578,
+        "median": 335.03843688964844,
+        "max": 443.4829406738281,
+        "all": [
+          335.03843688964844,
+          443.4829406738281,
+          299.4835968017578
+        ]
+      },
+      "setup_ns": {
+        "min": 2519396,
+        "median": 2781581,
+        "max": 2889839,
+        "all": [
+          2519396,
+          2781581,
+          2889839
+        ]
+      },
+      "p50_ns": {
+        "min": 176,
+        "median": 183,
+        "max": 193,
+        "all": [
+          183,
+          193,
+          176
+        ]
+      },
+      "p95_ns": {
+        "min": 405,
+        "median": 428,
+        "max": 512,
+        "all": [
+          428,
+          512,
+          405
+        ]
+      },
+      "p99_ns": {
+        "min": 480,
+        "median": 513,
+        "max": 659,
+        "all": [
+          513,
+          659,
+          480
+        ]
+      },
+      "p999_ns": {
+        "min": 959,
+        "median": 3130,
+        "max": 3792,
+        "all": [
+          3792,
+          3130,
+          959
+        ]
+      },
+      "max_ns": {
+        "min": 358153,
+        "median": 1140421,
+        "max": 2451904,
+        "all": [
+          358153,
+          2451904,
+          1140421
+        ]
+      },
+      "initial_incidence_members": {
+        "min": 8192,
+        "median": 8192,
+        "max": 8192,
+        "all": [
+          8192,
+          8192,
+          8192
+        ]
+      },
+      "max_incidence_members": {
+        "min": 8243,
+        "median": 8244,
+        "max": 8249,
+        "all": [
+          8249,
+          8244,
+          8243
+        ]
+      },
+      "final_incidence_members": {
+        "min": 8156,
+        "median": 8186,
+        "max": 8221,
+        "all": [
+          8156,
+          8221,
+          8186
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1
+        ]
+      },
+      "max_boundary_members": {
+        "min": 915,
+        "median": 917,
+        "max": 931,
+        "all": [
+          915,
+          917,
+          931
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 22,
+        "median": 25,
+        "max": 27,
+        "all": [
+          22,
+          27,
+          25
+        ]
+      },
+      "final_boundary_members": {
+        "min": 855,
+        "median": 860,
+        "max": 876,
+        "all": [
+          876,
+          860,
+          855
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 19,
+        "median": 19,
+        "max": 21,
+        "all": [
+          19,
+          21,
+          19
+        ]
+      },
+      "end_entries": {
+        "min": 24824,
+        "median": 24842,
+        "max": 24845,
+        "all": [
+          24842,
+          24845,
+          24824
+        ]
+      },
+      "end_parity_members": {
+        "min": 8156,
+        "median": 8186,
+        "max": 8221,
+        "all": [
+          8156,
+          8221,
+          8186
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "boundary-reference",
+      "rows": 128,
+      "columns": 128,
+      "family": "grid",
+      "parameter": 0,
+      "point_percent": 100,
+      "churn_percent": 0,
+      "operations": 65536,
+      "repetitions": 3,
+      "ns_per_unit": {
+        "min": 117.569091796875,
+        "median": 131.1317138671875,
+        "max": 151.75204467773438,
+        "all": [
+          151.75204467773438,
+          117.569091796875,
+          131.1317138671875
+        ]
+      },
+      "setup_ns": {
+        "min": 1571990,
+        "median": 1627764,
+        "max": 1881299,
+        "all": [
+          1881299,
+          1627764,
+          1571990
+        ]
+      },
+      "p50_ns": {
+        "min": 83,
+        "median": 84,
+        "max": 92,
+        "all": [
+          92,
+          83,
+          84
+        ]
+      },
+      "p95_ns": {
+        "min": 122,
+        "median": 123,
+        "max": 136,
+        "all": [
+          136,
+          123,
+          122
+        ]
+      },
+      "p99_ns": {
+        "min": 140,
+        "median": 143,
+        "max": 176,
+        "all": [
+          176,
+          143,
+          140
+        ]
+      },
+      "p999_ns": {
+        "min": 189,
+        "median": 225,
+        "max": 284,
+        "all": [
+          284,
+          189,
+          225
+        ]
+      },
+      "max_ns": {
+        "min": 26300,
+        "median": 167166,
+        "max": 332500,
+        "all": [
+          167166,
+          26300,
+          332500
+        ]
+      },
+      "initial_incidence_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "max_incidence_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "final_incidence_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1
+        ]
+      },
+      "max_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1
+        ]
+      },
+      "final_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1
+        ]
+      },
+      "end_entries": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "end_parity_members": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "all": [
+          0,
+          0,
+          0
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "all": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "boundary-reference",
+      "rows": 128,
+      "columns": 128,
+      "family": "grid",
+      "parameter": 128,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 65536,
+      "repetitions": 3,
+      "ns_per_unit": {
+        "min": 641.5154571533203,
+        "median": 660.0826263427734,
+        "max": 808.6790618896484,
+        "all": [
+          660.0826263427734,
+          641.5154571533203,
+          808.6790618896484
+        ]
+      },
+      "setup_ns": {
+        "min": 4588463,
+        "median": 4808670,
+        "max": 5079558,
+        "all": [
+          5079558,
+          4588463,
+          4808670
+        ]
+      },
+      "p50_ns": {
+        "min": 559,
+        "median": 586,
+        "max": 600,
+        "all": [
+          600,
+          559,
+          586
+        ]
+      },
+      "p95_ns": {
+        "min": 738,
+        "median": 776,
+        "max": 817,
+        "all": [
+          776,
+          738,
+          817
+        ]
+      },
+      "p99_ns": {
+        "min": 896,
+        "median": 905,
+        "max": 1111,
+        "all": [
+          905,
+          896,
+          1111
+        ]
+      },
+      "p999_ns": {
+        "min": 12969,
+        "median": 20370,
+        "max": 48928,
+        "all": [
+          12969,
+          20370,
+          48928
+        ]
+      },
+      "max_ns": {
+        "min": 290744,
+        "median": 335083,
+        "max": 947566,
+        "all": [
+          335083,
+          290744,
+          947566
+        ]
+      },
+      "initial_incidence_members": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "all": [
+          0,
+          0,
+          0
+        ]
+      },
+      "max_incidence_members": {
+        "min": 408,
+        "median": 410,
+        "max": 413,
+        "all": [
+          408,
+          410,
+          413
+        ]
+      },
+      "final_incidence_members": {
+        "min": 372,
+        "median": 379,
+        "max": 386,
+        "all": [
+          386,
+          379,
+          372
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "all": [
+          0,
+          0,
+          0
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "all": [
+          0,
+          0,
+          0
+        ]
+      },
+      "max_boundary_members": {
+        "min": 793,
+        "median": 801,
+        "max": 815,
+        "all": [
+          801,
+          793,
+          815
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 22,
+        "median": 25,
+        "max": 26,
+        "all": [
+          22,
+          26,
+          25
+        ]
+      },
+      "final_boundary_members": {
+        "min": 731,
+        "median": 740,
+        "max": 752,
+        "all": [
+          752,
+          740,
+          731
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 18,
+        "median": 20,
+        "max": 20,
+        "all": [
+          18,
+          20,
+          20
+        ]
+      },
+      "end_entries": {
+        "min": 33016,
+        "median": 33034,
+        "max": 33037,
+        "all": [
+          33034,
+          33037,
+          33016
+        ]
+      },
+      "end_parity_members": {
+        "min": 15998,
+        "median": 16005,
+        "max": 16012,
+        "all": [
+          15998,
+          16005,
+          16012
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "boundary-reference",
+      "rows": 128,
+      "columns": 128,
+      "family": "irregular",
+      "parameter": 50,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 65536,
+      "repetitions": 3,
+      "ns_per_unit": {
+        "min": 390.31195068359375,
+        "median": 429.0090789794922,
+        "max": 780.3338165283203,
+        "all": [
+          390.31195068359375,
+          429.0090789794922,
+          780.3338165283203
+        ]
+      },
+      "setup_ns": {
+        "min": 2439344,
+        "median": 2807116,
+        "max": 2811020,
+        "all": [
+          2807116,
+          2439344,
+          2811020
+        ]
+      },
+      "p50_ns": {
+        "min": 343,
+        "median": 369,
+        "max": 369,
+        "all": [
+          343,
+          369,
+          369
+        ]
+      },
+      "p95_ns": {
+        "min": 442,
+        "median": 458,
+        "max": 673,
+        "all": [
+          442,
+          458,
+          673
+        ]
+      },
+      "p99_ns": {
+        "min": 497,
+        "median": 520,
+        "max": 2438,
+        "all": [
+          497,
+          520,
+          2438
+        ]
+      },
+      "p999_ns": {
+        "min": 824,
+        "median": 1261,
+        "max": 30748,
+        "all": [
+          824,
+          1261,
+          30748
+        ]
+      },
+      "max_ns": {
+        "min": 128079,
+        "median": 549179,
+        "max": 2870324,
+        "all": [
+          128079,
+          549179,
+          2870324
+        ]
+      },
+      "initial_incidence_members": {
+        "min": 8177,
+        "median": 8235,
+        "max": 8251,
+        "all": [
+          8235,
+          8177,
+          8251
+        ]
+      },
+      "max_incidence_members": {
+        "min": 8231,
+        "median": 8271,
+        "max": 8288,
+        "all": [
+          8271,
+          8231,
+          8288
+        ]
+      },
+      "final_incidence_members": {
+        "min": 8156,
+        "median": 8215,
+        "max": 8253,
+        "all": [
+          8215,
+          8156,
+          8253
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 8089,
+        "median": 8155,
+        "max": 8253,
+        "all": [
+          8089,
+          8155,
+          8253
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 78,
+        "median": 78,
+        "max": 80,
+        "all": [
+          80,
+          78,
+          78
+        ]
+      },
+      "max_boundary_members": {
+        "min": 8190,
+        "median": 8221,
+        "max": 8316,
+        "all": [
+          8190,
+          8221,
+          8316
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 82,
+        "median": 83,
+        "max": 84,
+        "all": [
+          84,
+          83,
+          82
+        ]
+      },
+      "final_boundary_members": {
+        "min": 8073,
+        "median": 8113,
+        "max": 8282,
+        "all": [
+          8073,
+          8113,
+          8282
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 78,
+        "median": 78,
+        "max": 80,
+        "all": [
+          78,
+          80,
+          78
+        ]
+      },
+      "end_entries": {
+        "min": 24765,
+        "median": 24799,
+        "max": 24860,
+        "all": [
+          24799,
+          24860,
+          24765
+        ]
+      },
+      "end_parity_members": {
+        "min": 8131,
+        "median": 8169,
+        "max": 8228,
+        "all": [
+          8169,
+          8228,
+          8131
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 78,
+        "median": 78,
+        "max": 81,
+        "all": [
+          78,
+          81,
+          78
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "boundary-reference",
+      "rows": 128,
+      "columns": 128,
+      "family": "subtree",
+      "parameter": 1,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 65536,
+      "repetitions": 3,
+      "ns_per_unit": {
+        "min": 411.76564025878906,
+        "median": 446.84698486328125,
+        "max": 690.7601776123047,
+        "all": [
+          446.84698486328125,
+          411.76564025878906,
+          690.7601776123047
+        ]
+      },
+      "setup_ns": {
+        "min": 2414946,
+        "median": 2805534,
+        "max": 4547002,
+        "all": [
+          2805534,
+          2414946,
+          4547002
+        ]
+      },
+      "p50_ns": {
+        "min": 339,
+        "median": 352,
+        "max": 353,
+        "all": [
+          352,
+          339,
+          353
+        ]
+      },
+      "p95_ns": {
+        "min": 439,
+        "median": 455,
+        "max": 605,
+        "all": [
+          455,
+          439,
+          605
+        ]
+      },
+      "p99_ns": {
+        "min": 516,
+        "median": 547,
+        "max": 757,
+        "all": [
+          547,
+          516,
+          757
+        ]
+      },
+      "p999_ns": {
+        "min": 12730,
+        "median": 17021,
+        "max": 21726,
+        "all": [
+          21726,
+          12730,
+          17021
+        ]
+      },
+      "max_ns": {
+        "min": 177145,
+        "median": 344021,
+        "max": 1932631,
+        "all": [
+          344021,
+          177145,
+          1932631
+        ]
+      },
+      "initial_incidence_members": {
+        "min": 8192,
+        "median": 8192,
+        "max": 8192,
+        "all": [
+          8192,
+          8192,
+          8192
+        ]
+      },
+      "max_incidence_members": {
+        "min": 8243,
+        "median": 8244,
+        "max": 8249,
+        "all": [
+          8249,
+          8244,
+          8243
+        ]
+      },
+      "final_incidence_members": {
+        "min": 8156,
+        "median": 8186,
+        "max": 8221,
+        "all": [
+          8156,
+          8221,
+          8186
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1
+        ]
+      },
+      "max_boundary_members": {
+        "min": 915,
+        "median": 917,
+        "max": 931,
+        "all": [
+          915,
+          917,
+          931
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 22,
+        "median": 25,
+        "max": 27,
+        "all": [
+          22,
+          27,
+          25
+        ]
+      },
+      "final_boundary_members": {
+        "min": 855,
+        "median": 860,
+        "max": 876,
+        "all": [
+          876,
+          860,
+          855
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 19,
+        "median": 19,
+        "max": 21,
+        "all": [
+          19,
+          21,
+          19
+        ]
+      },
+      "end_entries": {
+        "min": 24824,
+        "median": 24842,
+        "max": 24845,
+        "all": [
+          24842,
+          24845,
+          24824
+        ]
+      },
+      "end_parity_members": {
+        "min": 8163,
+        "median": 8198,
+        "max": 8228,
+        "all": [
+          8228,
+          8163,
+          8198
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 68,
+        "median": 68,
+        "max": 69,
+        "all": [
+          69,
+          68,
+          68
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "boundary-tree",
+      "rows": 128,
+      "columns": 128,
+      "family": "grid",
+      "parameter": 0,
+      "point_percent": 100,
+      "churn_percent": 0,
+      "operations": 65536,
+      "repetitions": 3,
+      "ns_per_unit": {
+        "min": 125.02227783203125,
+        "median": 128.2373046875,
+        "max": 163.26318359375,
+        "all": [
+          125.02227783203125,
+          128.2373046875,
+          163.26318359375
+        ]
+      },
+      "setup_ns": {
+        "min": 2068336,
+        "median": 2306099,
+        "max": 2595722,
+        "all": [
+          2306099,
+          2068336,
+          2595722
+        ]
+      },
+      "p50_ns": {
+        "min": 84,
+        "median": 86,
+        "max": 90,
+        "all": [
+          86,
+          84,
+          90
+        ]
+      },
+      "p95_ns": {
+        "min": 124,
+        "median": 126,
+        "max": 133,
+        "all": [
+          126,
+          124,
+          133
+        ]
+      },
+      "p99_ns": {
+        "min": 144,
+        "median": 149,
+        "max": 173,
+        "all": [
+          144,
+          149,
+          173
+        ]
+      },
+      "p999_ns": {
+        "min": 237,
+        "median": 241,
+        "max": 298,
+        "all": [
+          241,
+          237,
+          298
+        ]
+      },
+      "max_ns": {
+        "min": 92120,
+        "median": 206449,
+        "max": 523594,
+        "all": [
+          92120,
+          206449,
+          523594
+        ]
+      },
+      "initial_incidence_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "max_incidence_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "final_incidence_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1
+        ]
+      },
+      "max_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1
+        ]
+      },
+      "final_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1
+        ]
+      },
+      "end_entries": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "end_parity_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "boundary-tree",
+      "rows": 128,
+      "columns": 128,
+      "family": "grid",
+      "parameter": 128,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 65536,
+      "repetitions": 3,
+      "ns_per_unit": {
+        "min": 209.36790466308594,
+        "median": 236.7196807861328,
+        "max": 239.25018310546875,
+        "all": [
+          209.36790466308594,
+          239.25018310546875,
+          236.7196807861328
+        ]
+      },
+      "setup_ns": {
+        "min": 4768461,
+        "median": 4995840,
+        "max": 7299545,
+        "all": [
+          4768461,
+          4995840,
+          7299545
+        ]
+      },
+      "p50_ns": {
+        "min": 136,
+        "median": 144,
+        "max": 147,
+        "all": [
+          136,
+          144,
+          147
+        ]
+      },
+      "p95_ns": {
+        "min": 274,
+        "median": 295,
+        "max": 311,
+        "all": [
+          274,
+          295,
+          311
+        ]
+      },
+      "p99_ns": {
+        "min": 355,
+        "median": 387,
+        "max": 408,
+        "all": [
+          355,
+          387,
+          408
+        ]
+      },
+      "p999_ns": {
+        "min": 534,
+        "median": 659,
+        "max": 717,
+        "all": [
+          534,
+          717,
+          659
+        ]
+      },
+      "max_ns": {
+        "min": 222695,
+        "median": 239780,
+        "max": 286719,
+        "all": [
+          286719,
+          239780,
+          222695
+        ]
+      },
+      "initial_incidence_members": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "all": [
+          0,
+          0,
+          0
+        ]
+      },
+      "max_incidence_members": {
+        "min": 408,
+        "median": 410,
+        "max": 413,
+        "all": [
+          408,
+          410,
+          413
+        ]
+      },
+      "final_incidence_members": {
+        "min": 372,
+        "median": 379,
+        "max": 386,
+        "all": [
+          386,
+          379,
+          372
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "all": [
+          0,
+          0,
+          0
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "all": [
+          0,
+          0,
+          0
+        ]
+      },
+      "max_boundary_members": {
+        "min": 793,
+        "median": 801,
+        "max": 815,
+        "all": [
+          801,
+          793,
+          815
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 22,
+        "median": 25,
+        "max": 26,
+        "all": [
+          22,
+          26,
+          25
+        ]
+      },
+      "final_boundary_members": {
+        "min": 731,
+        "median": 740,
+        "max": 752,
+        "all": [
+          752,
+          740,
+          731
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 18,
+        "median": 20,
+        "max": 20,
+        "all": [
+          18,
+          20,
+          20
+        ]
+      },
+      "end_entries": {
+        "min": 33016,
+        "median": 33034,
+        "max": 33037,
+        "all": [
+          33034,
+          33037,
+          33016
+        ]
+      },
+      "end_parity_members": {
+        "min": 731,
+        "median": 740,
+        "max": 752,
+        "all": [
+          752,
+          740,
+          731
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 18,
+        "median": 20,
+        "max": 20,
+        "all": [
+          18,
+          20,
+          20
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "boundary-tree",
+      "rows": 128,
+      "columns": 128,
+      "family": "irregular",
+      "parameter": 50,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 65536,
+      "repetitions": 3,
+      "ns_per_unit": {
+        "min": 461.69056701660156,
+        "median": 472.66497802734375,
+        "max": 569.2709503173828,
+        "all": [
+          461.69056701660156,
+          472.66497802734375,
+          569.2709503173828
+        ]
+      },
+      "setup_ns": {
+        "min": 3503860,
+        "median": 3897149,
+        "max": 4090281,
+        "all": [
+          4090281,
+          3503860,
+          3897149
+        ]
+      },
+      "p50_ns": {
+        "min": 393,
+        "median": 399,
+        "max": 413,
+        "all": [
+          399,
+          393,
+          413
+        ]
+      },
+      "p95_ns": {
+        "min": 566,
+        "median": 566,
+        "max": 591,
+        "all": [
+          566,
+          566,
+          591
+        ]
+      },
+      "p99_ns": {
+        "min": 677,
+        "median": 684,
+        "max": 735,
+        "all": [
+          677,
+          684,
+          735
+        ]
+      },
+      "p999_ns": {
+        "min": 2713,
+        "median": 7588,
+        "max": 21623,
+        "all": [
+          2713,
+          7588,
+          21623
+        ]
+      },
+      "max_ns": {
+        "min": 132629,
+        "median": 223770,
+        "max": 1488403,
+        "all": [
+          132629,
+          223770,
+          1488403
+        ]
+      },
+      "initial_incidence_members": {
+        "min": 8177,
+        "median": 8235,
+        "max": 8251,
+        "all": [
+          8235,
+          8177,
+          8251
+        ]
+      },
+      "max_incidence_members": {
+        "min": 8231,
+        "median": 8271,
+        "max": 8288,
+        "all": [
+          8271,
+          8231,
+          8288
+        ]
+      },
+      "final_incidence_members": {
+        "min": 8156,
+        "median": 8215,
+        "max": 8253,
+        "all": [
+          8215,
+          8156,
+          8253
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 8089,
+        "median": 8155,
+        "max": 8253,
+        "all": [
+          8089,
+          8155,
+          8253
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 78,
+        "median": 78,
+        "max": 80,
+        "all": [
+          80,
+          78,
+          78
+        ]
+      },
+      "max_boundary_members": {
+        "min": 8190,
+        "median": 8221,
+        "max": 8316,
+        "all": [
+          8190,
+          8221,
+          8316
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 82,
+        "median": 83,
+        "max": 84,
+        "all": [
+          84,
+          83,
+          82
+        ]
+      },
+      "final_boundary_members": {
+        "min": 8073,
+        "median": 8113,
+        "max": 8282,
+        "all": [
+          8073,
+          8113,
+          8282
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 78,
+        "median": 78,
+        "max": 80,
+        "all": [
+          78,
+          80,
+          78
+        ]
+      },
+      "end_entries": {
+        "min": 24765,
+        "median": 24799,
+        "max": 24860,
+        "all": [
+          24799,
+          24860,
+          24765
+        ]
+      },
+      "end_parity_members": {
+        "min": 8073,
+        "median": 8113,
+        "max": 8282,
+        "all": [
+          8073,
+          8113,
+          8282
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 78,
+        "median": 78,
+        "max": 80,
+        "all": [
+          78,
+          80,
+          78
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "boundary-tree",
+      "rows": 128,
+      "columns": 128,
+      "family": "subtree",
+      "parameter": 1,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 65536,
+      "repetitions": 3,
+      "ns_per_unit": {
+        "min": 199.25270080566406,
+        "median": 218.0257110595703,
+        "max": 226.68060302734375,
+        "all": [
+          199.25270080566406,
+          226.68060302734375,
+          218.0257110595703
+        ]
+      },
+      "setup_ns": {
+        "min": 2788196,
+        "median": 4128369,
+        "max": 4234532,
+        "all": [
+          2788196,
+          4128369,
+          4234532
+        ]
+      },
+      "p50_ns": {
+        "min": 131,
+        "median": 136,
+        "max": 137,
+        "all": [
+          131,
+          136,
+          137
+        ]
+      },
+      "p95_ns": {
+        "min": 283,
+        "median": 289,
+        "max": 295,
+        "all": [
+          283,
+          289,
+          295
+        ]
+      },
+      "p99_ns": {
+        "min": 361,
+        "median": 378,
+        "max": 385,
+        "all": [
+          361,
+          378,
+          385
+        ]
+      },
+      "p999_ns": {
+        "min": 492,
+        "median": 641,
+        "max": 684,
+        "all": [
+          492,
+          684,
+          641
+        ]
+      },
+      "max_ns": {
+        "min": 64994,
+        "median": 274332,
+        "max": 597685,
+        "all": [
+          64994,
+          274332,
+          597685
+        ]
+      },
+      "initial_incidence_members": {
+        "min": 8192,
+        "median": 8192,
+        "max": 8192,
+        "all": [
+          8192,
+          8192,
+          8192
+        ]
+      },
+      "max_incidence_members": {
+        "min": 8243,
+        "median": 8244,
+        "max": 8249,
+        "all": [
+          8249,
+          8244,
+          8243
+        ]
+      },
+      "final_incidence_members": {
+        "min": 8156,
+        "median": 8186,
+        "max": 8221,
+        "all": [
+          8156,
+          8221,
+          8186
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1
+        ]
+      },
+      "max_boundary_members": {
+        "min": 915,
+        "median": 917,
+        "max": 931,
+        "all": [
+          915,
+          917,
+          931
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 22,
+        "median": 25,
+        "max": 27,
+        "all": [
+          22,
+          27,
+          25
+        ]
+      },
+      "final_boundary_members": {
+        "min": 855,
+        "median": 860,
+        "max": 876,
+        "all": [
+          876,
+          860,
+          855
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 19,
+        "median": 19,
+        "max": 21,
+        "all": [
+          19,
+          21,
+          19
+        ]
+      },
+      "end_entries": {
+        "min": 24824,
+        "median": 24842,
+        "max": 24845,
+        "all": [
+          24842,
+          24845,
+          24824
+        ]
+      },
+      "end_parity_members": {
+        "min": 855,
+        "median": 860,
+        "max": 876,
+        "all": [
+          876,
+          860,
+          855
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 19,
+        "median": 19,
+        "max": 21,
+        "all": [
+          19,
+          21,
+          19
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "boundary-eager",
+      "rows": 128,
+      "columns": 128,
+      "family": "grid",
+      "parameter": 0,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 205.8408203125,
+        "median": 221.95965576171875,
+        "max": 242.604736328125,
+        "all": [
+          242.604736328125,
+          221.95965576171875,
+          205.8408203125,
+          227.59649658203125,
+          207.08892822265625
+        ]
+      },
+      "setup_ns": {
+        "min": 1949894,
+        "median": 2495840,
+        "max": 2624866,
+        "all": [
+          2544406,
+          2495840,
+          2624866,
+          2487097,
+          1949894
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_incidence_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "max_incidence_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "final_incidence_members": {
+        "min": 15996,
+        "median": 16003,
+        "max": 16013,
+        "all": [
+          16003,
+          16006,
+          15996,
+          16013,
+          15999
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128,
+          128,
+          128
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "max_boundary_members": {
+        "min": 890,
+        "median": 897,
+        "max": 919,
+        "all": [
+          919,
+          893,
+          897,
+          917,
+          890
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 22,
+        "median": 23,
+        "max": 25,
+        "all": [
+          22,
+          25,
+          23,
+          22,
+          24
+        ]
+      },
+      "final_boundary_members": {
+        "min": 839,
+        "median": 860,
+        "max": 866,
+        "all": [
+          860,
+          841,
+          866,
+          839,
+          862
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 16,
+        "median": 19,
+        "max": 22,
+        "all": [
+          18,
+          16,
+          19,
+          19,
+          22
+        ]
+      },
+      "end_entries": {
+        "min": 16637,
+        "median": 16645,
+        "max": 16654,
+        "all": [
+          16645,
+          16640,
+          16654,
+          16637,
+          16651
+        ]
+      },
+      "end_parity_members": {
+        "min": 15996,
+        "median": 16003,
+        "max": 16013,
+        "all": [
+          16003,
+          16006,
+          15996,
+          16013,
+          15999
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128,
+          128,
+          128
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "boundary-eager",
+      "rows": 128,
+      "columns": 128,
+      "family": "grid",
+      "parameter": 0,
+      "point_percent": 100,
+      "churn_percent": 0,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 51.191650390625,
+        "median": 64.750732421875,
+        "max": 74.5635986328125,
+        "all": [
+          56.47320556640625,
+          74.5635986328125,
+          51.191650390625,
+          64.750732421875,
+          65.58642578125
+        ]
+      },
+      "setup_ns": {
+        "min": 2015587,
+        "median": 2280728,
+        "max": 2896899,
+        "all": [
+          2015587,
+          2280728,
+          2141412,
+          2896899,
+          2470267
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_incidence_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "max_incidence_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "final_incidence_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128,
+          128,
+          128
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "max_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128,
+          128,
+          128
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "final_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128,
+          128,
+          128
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "end_entries": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "end_parity_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128,
+          128,
+          128
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "boundary-eager",
+      "rows": 128,
+      "columns": 128,
+      "family": "grid",
+      "parameter": 128,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 75.09588623046875,
+        "median": 89.291259765625,
+        "max": 108.83599853515625,
+        "all": [
+          108.83599853515625,
+          90.99114990234375,
+          77.139892578125,
+          75.09588623046875,
+          89.291259765625
+        ]
+      },
+      "setup_ns": {
+        "min": 4157014,
+        "median": 4710685,
+        "max": 6253956,
+        "all": [
+          6253956,
+          5085527,
+          4710685,
+          4157014,
+          4342921
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_incidence_members": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "all": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "max_incidence_members": {
+        "min": 392,
+        "median": 396,
+        "max": 404,
+        "all": [
+          404,
+          392,
+          403,
+          396,
+          395
+        ]
+      },
+      "final_incidence_members": {
+        "min": 371,
+        "median": 381,
+        "max": 388,
+        "all": [
+          381,
+          378,
+          388,
+          371,
+          385
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "all": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "all": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "max_boundary_members": {
+        "min": 769,
+        "median": 775,
+        "max": 799,
+        "all": [
+          799,
+          769,
+          775,
+          797,
+          770
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 21,
+        "median": 22,
+        "max": 24,
+        "all": [
+          21,
+          24,
+          22,
+          21,
+          23
+        ]
+      },
+      "final_boundary_members": {
+        "min": 719,
+        "median": 740,
+        "max": 742,
+        "all": [
+          740,
+          719,
+          742,
+          723,
+          740
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 15,
+        "median": 18,
+        "max": 21,
+        "all": [
+          19,
+          15,
+          18,
+          18,
+          21
+        ]
+      },
+      "end_entries": {
+        "min": 33021,
+        "median": 33029,
+        "max": 33038,
+        "all": [
+          33029,
+          33024,
+          33038,
+          33021,
+          33035
+        ]
+      },
+      "end_parity_members": {
+        "min": 371,
+        "median": 381,
+        "max": 388,
+        "all": [
+          381,
+          378,
+          388,
+          371,
+          385
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 7,
+        "median": 8,
+        "max": 10,
+        "all": [
+          7,
+          7,
+          10,
+          8,
+          9
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "boundary-eager",
+      "rows": 128,
+      "columns": 128,
+      "family": "interval",
+      "parameter": 64,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 139.28924560546875,
+        "median": 156.836669921875,
+        "max": 211.5916748046875,
+        "all": [
+          211.5916748046875,
+          156.836669921875,
+          139.28924560546875,
+          147.20379638671875,
+          186.90863037109375
+        ]
+      },
+      "setup_ns": {
+        "min": 2788568,
+        "median": 3059754,
+        "max": 5137849,
+        "all": [
+          3227254,
+          2788568,
+          5137849,
+          2821961,
+          3059754
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_incidence_members": {
+        "min": 8192,
+        "median": 8192,
+        "max": 8192,
+        "all": [
+          8192,
+          8192,
+          8192,
+          8192,
+          8192
+        ]
+      },
+      "max_incidence_members": {
+        "min": 8220,
+        "median": 8225,
+        "max": 8250,
+        "all": [
+          8225,
+          8220,
+          8250,
+          8223,
+          8231
+        ]
+      },
+      "final_incidence_members": {
+        "min": 8154,
+        "median": 8180,
+        "max": 8215,
+        "all": [
+          8215,
+          8154,
+          8180,
+          8157,
+          8209
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 8382,
+        "median": 8382,
+        "max": 8382,
+        "all": [
+          8382,
+          8382,
+          8382,
+          8382,
+          8382
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 66,
+        "median": 66,
+        "max": 66,
+        "all": [
+          66,
+          66,
+          66,
+          66,
+          66
+        ]
+      },
+      "max_boundary_members": {
+        "min": 8463,
+        "median": 8474,
+        "max": 8505,
+        "all": [
+          8463,
+          8474,
+          8466,
+          8505,
+          8483
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 76,
+        "median": 77,
+        "max": 80,
+        "all": [
+          80,
+          77,
+          76,
+          76,
+          79
+        ]
+      },
+      "final_boundary_members": {
+        "min": 8385,
+        "median": 8432,
+        "max": 8475,
+        "all": [
+          8422,
+          8385,
+          8450,
+          8475,
+          8432
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 73,
+        "median": 74,
+        "max": 76,
+        "all": [
+          74,
+          75,
+          73,
+          76,
+          73
+        ]
+      },
+      "end_entries": {
+        "min": 24829,
+        "median": 24837,
+        "max": 24846,
+        "all": [
+          24837,
+          24832,
+          24846,
+          24829,
+          24843
+        ]
+      },
+      "end_parity_members": {
+        "min": 8154,
+        "median": 8180,
+        "max": 8215,
+        "all": [
+          8215,
+          8154,
+          8180,
+          8157,
+          8209
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 68,
+        "median": 69,
+        "max": 69,
+        "all": [
+          69,
+          68,
+          69,
+          69,
+          68
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "boundary-eager",
+      "rows": 128,
+      "columns": 128,
+      "family": "irregular",
+      "parameter": 50,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 174.396728515625,
+        "median": 193.6162109375,
+        "max": 217.2098388671875,
+        "all": [
+          202.69708251953125,
+          193.6162109375,
+          217.2098388671875,
+          174.396728515625,
+          175.3211669921875
+        ]
+      },
+      "setup_ns": {
+        "min": 3003690,
+        "median": 3415276,
+        "max": 4164713,
+        "all": [
+          3365504,
+          4164713,
+          3849322,
+          3003690,
+          3415276
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_incidence_members": {
+        "min": 8177,
+        "median": 8219,
+        "max": 8251,
+        "all": [
+          8235,
+          8177,
+          8251,
+          8219,
+          8203
+        ]
+      },
+      "max_incidence_members": {
+        "min": 8205,
+        "median": 8252,
+        "max": 8288,
+        "all": [
+          8252,
+          8205,
+          8288,
+          8253,
+          8234
+        ]
+      },
+      "final_incidence_members": {
+        "min": 8193,
+        "median": 8212,
+        "max": 8253,
+        "all": [
+          8212,
+          8193,
+          8253,
+          8212,
+          8218
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 8089,
+        "median": 8214,
+        "max": 8253,
+        "all": [
+          8089,
+          8155,
+          8253,
+          8215,
+          8214
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 77,
+        "median": 78,
+        "max": 81,
+        "all": [
+          80,
+          78,
+          78,
+          77,
+          81
+        ]
+      },
+      "max_boundary_members": {
+        "min": 8181,
+        "median": 8266,
+        "max": 8311,
+        "all": [
+          8190,
+          8181,
+          8311,
+          8266,
+          8283
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 80,
+        "median": 81,
+        "max": 84,
+        "all": [
+          84,
+          82,
+          81,
+          80,
+          81
+        ]
+      },
+      "final_boundary_members": {
+        "min": 8137,
+        "median": 8234,
+        "max": 8281,
+        "all": [
+          8137,
+          8154,
+          8281,
+          8240,
+          8234
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 77,
+        "median": 79,
+        "max": 80,
+        "all": [
+          80,
+          79,
+          79,
+          77,
+          79
+        ]
+      },
+      "end_entries": {
+        "min": 24787,
+        "median": 24802,
+        "max": 24847,
+        "all": [
+          24794,
+          24847,
+          24787,
+          24802,
+          24832
+        ]
+      },
+      "end_parity_members": {
+        "min": 8193,
+        "median": 8212,
+        "max": 8253,
+        "all": [
+          8212,
+          8193,
+          8253,
+          8212,
+          8218
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 75,
+        "median": 79,
+        "max": 82,
+        "all": [
+          82,
+          75,
+          82,
+          78,
+          79
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "boundary-eager",
+      "rows": 128,
+      "columns": 128,
+      "family": "subtree",
+      "parameter": 1,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 142.11083984375,
+        "median": 180.87255859375,
+        "max": 330.5498046875,
+        "all": [
+          142.11083984375,
+          330.5498046875,
+          155.50054931640625,
+          180.87255859375,
+          184.7489013671875
+        ]
+      },
+      "setup_ns": {
+        "min": 2385126,
+        "median": 3821076,
+        "max": 5228235,
+        "all": [
+          5228235,
+          3821076,
+          2385126,
+          2884546,
+          4212460
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_incidence_members": {
+        "min": 8192,
+        "median": 8192,
+        "max": 8192,
+        "all": [
+          8192,
+          8192,
+          8192,
+          8192,
+          8192
+        ]
+      },
+      "max_incidence_members": {
+        "min": 8215,
+        "median": 8225,
+        "max": 8249,
+        "all": [
+          8249,
+          8217,
+          8227,
+          8215,
+          8225
+        ]
+      },
+      "final_incidence_members": {
+        "min": 8186,
+        "median": 8198,
+        "max": 8225,
+        "all": [
+          8193,
+          8198,
+          8186,
+          8199,
+          8225
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128,
+          128,
+          128
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "max_boundary_members": {
+        "min": 886,
+        "median": 893,
+        "max": 915,
+        "all": [
+          915,
+          888,
+          893,
+          915,
+          886
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 22,
+        "median": 23,
+        "max": 25,
+        "all": [
+          22,
+          25,
+          23,
+          22,
+          24
+        ]
+      },
+      "final_boundary_members": {
+        "min": 837,
+        "median": 852,
+        "max": 858,
+        "all": [
+          858,
+          839,
+          852,
+          837,
+          858
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 16,
+        "median": 19,
+        "max": 22,
+        "all": [
+          18,
+          16,
+          19,
+          19,
+          22
+        ]
+      },
+      "end_entries": {
+        "min": 24829,
+        "median": 24837,
+        "max": 24846,
+        "all": [
+          24837,
+          24832,
+          24846,
+          24829,
+          24843
+        ]
+      },
+      "end_parity_members": {
+        "min": 8186,
+        "median": 8198,
+        "max": 8225,
+        "all": [
+          8193,
+          8198,
+          8186,
+          8199,
+          8225
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128,
+          128,
+          128
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "boundary-eager",
+      "rows": 128,
+      "columns": 128,
+      "family": "subtree",
+      "parameter": 1,
+      "point_percent": 20,
+      "churn_percent": 70,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 143.980224609375,
+        "median": 160.88543701171875,
+        "max": 279.88421630859375,
+        "all": [
+          160.88543701171875,
+          279.88421630859375,
+          143.980224609375,
+          161.95001220703125,
+          155.81964111328125
+        ]
+      },
+      "setup_ns": {
+        "min": 2701629,
+        "median": 3108328,
+        "max": 3307088,
+        "all": [
+          3108328,
+          3307088,
+          2876969,
+          2701629,
+          3268930
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_incidence_members": {
+        "min": 8192,
+        "median": 8192,
+        "max": 8192,
+        "all": [
+          8192,
+          8192,
+          8192,
+          8192,
+          8192
+        ]
+      },
+      "max_incidence_members": {
+        "min": 8224,
+        "median": 8233,
+        "max": 8237,
+        "all": [
+          8234,
+          8228,
+          8224,
+          8237,
+          8233
+        ]
+      },
+      "final_incidence_members": {
+        "min": 8173,
+        "median": 8203,
+        "max": 8214,
+        "all": [
+          8203,
+          8214,
+          8203,
+          8210,
+          8173
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128,
+          128,
+          128
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "max_boundary_members": {
+        "min": 913,
+        "median": 927,
+        "max": 946,
+        "all": [
+          917,
+          927,
+          929,
+          913,
+          946
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 23,
+        "median": 25,
+        "max": 27,
+        "all": [
+          24,
+          23,
+          26,
+          25,
+          27
+        ]
+      },
+      "final_boundary_members": {
+        "min": 817,
+        "median": 829,
+        "max": 867,
+        "all": [
+          867,
+          829,
+          854,
+          817,
+          825
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 14,
+        "median": 15,
+        "max": 17,
+        "all": [
+          16,
+          17,
+          15,
+          14,
+          15
+        ]
+      },
+      "end_entries": {
+        "min": 24813,
+        "median": 24818,
+        "max": 24849,
+        "all": [
+          24813,
+          24818,
+          24849,
+          24824,
+          24815
+        ]
+      },
+      "end_parity_members": {
+        "min": 8173,
+        "median": 8203,
+        "max": 8214,
+        "all": [
+          8203,
+          8214,
+          8203,
+          8210,
+          8173
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128,
+          128,
+          128
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "boundary-reference",
+      "rows": 128,
+      "columns": 128,
+      "family": "grid",
+      "parameter": 0,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 78.3648681640625,
+        "median": 97.62060546875,
+        "max": 166.94049072265625,
+        "all": [
+          78.3648681640625,
+          166.94049072265625,
+          88.13568115234375,
+          97.62060546875,
+          101.3916015625
+        ]
+      },
+      "setup_ns": {
+        "min": 1961029,
+        "median": 2112137,
+        "max": 2328642,
+        "all": [
+          1961029,
+          2112137,
+          1991866,
+          2124391,
+          2328642
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_incidence_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "max_incidence_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "final_incidence_members": {
+        "min": 15996,
+        "median": 16003,
+        "max": 16013,
+        "all": [
+          16003,
+          16006,
+          15996,
+          16013,
+          15999
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128,
+          128,
+          128
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "max_boundary_members": {
+        "min": 890,
+        "median": 897,
+        "max": 919,
+        "all": [
+          919,
+          893,
+          897,
+          917,
+          890
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 22,
+        "median": 23,
+        "max": 25,
+        "all": [
+          22,
+          25,
+          23,
+          22,
+          24
+        ]
+      },
+      "final_boundary_members": {
+        "min": 839,
+        "median": 860,
+        "max": 866,
+        "all": [
+          860,
+          841,
+          866,
+          839,
+          862
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 16,
+        "median": 19,
+        "max": 22,
+        "all": [
+          18,
+          16,
+          19,
+          19,
+          22
+        ]
+      },
+      "end_entries": {
+        "min": 16637,
+        "median": 16645,
+        "max": 16654,
+        "all": [
+          16645,
+          16640,
+          16654,
+          16637,
+          16651
+        ]
+      },
+      "end_parity_members": {
+        "min": 371,
+        "median": 381,
+        "max": 388,
+        "all": [
+          381,
+          378,
+          388,
+          371,
+          385
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 7,
+        "median": 9,
+        "max": 10,
+        "all": [
+          9,
+          9,
+          7,
+          10,
+          9
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "boundary-reference",
+      "rows": 128,
+      "columns": 128,
+      "family": "grid",
+      "parameter": 0,
+      "point_percent": 100,
+      "churn_percent": 0,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 49.12396240234375,
+        "median": 57.4090576171875,
+        "max": 73.11114501953125,
+        "all": [
+          57.4090576171875,
+          52.00994873046875,
+          73.11114501953125,
+          49.12396240234375,
+          66.98297119140625
+        ]
+      },
+      "setup_ns": {
+        "min": 1661688,
+        "median": 1930869,
+        "max": 3903617,
+        "all": [
+          1940120,
+          1688799,
+          3903617,
+          1661688,
+          1930869
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_incidence_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "max_incidence_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "final_incidence_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128,
+          128,
+          128
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "max_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128,
+          128,
+          128
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "final_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128,
+          128,
+          128
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "end_entries": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "end_parity_members": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "all": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "all": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "boundary-reference",
+      "rows": 128,
+      "columns": 128,
+      "family": "grid",
+      "parameter": 128,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 522.662353515625,
+        "median": 635.8468627929688,
+        "max": 4121.035400390625,
+        "all": [
+          522.662353515625,
+          4121.035400390625,
+          623.1095581054688,
+          650.9458618164062,
+          635.8468627929688
+        ]
+      },
+      "setup_ns": {
+        "min": 5498815,
+        "median": 5630398,
+        "max": 9194476,
+        "all": [
+          6056193,
+          5498815,
+          5630398,
+          9194476,
+          5588726
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_incidence_members": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "all": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "max_incidence_members": {
+        "min": 392,
+        "median": 396,
+        "max": 404,
+        "all": [
+          404,
+          392,
+          403,
+          396,
+          395
+        ]
+      },
+      "final_incidence_members": {
+        "min": 371,
+        "median": 381,
+        "max": 388,
+        "all": [
+          381,
+          378,
+          388,
+          371,
+          385
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "all": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "all": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "max_boundary_members": {
+        "min": 769,
+        "median": 775,
+        "max": 799,
+        "all": [
+          799,
+          769,
+          775,
+          797,
+          770
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 21,
+        "median": 22,
+        "max": 24,
+        "all": [
+          21,
+          24,
+          22,
+          21,
+          23
+        ]
+      },
+      "final_boundary_members": {
+        "min": 719,
+        "median": 740,
+        "max": 742,
+        "all": [
+          740,
+          719,
+          742,
+          723,
+          740
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 15,
+        "median": 18,
+        "max": 21,
+        "all": [
+          19,
+          15,
+          18,
+          18,
+          21
+        ]
+      },
+      "end_entries": {
+        "min": 33021,
+        "median": 33029,
+        "max": 33038,
+        "all": [
+          33029,
+          33024,
+          33038,
+          33021,
+          33035
+        ]
+      },
+      "end_parity_members": {
+        "min": 15996,
+        "median": 16003,
+        "max": 16013,
+        "all": [
+          16003,
+          16006,
+          15996,
+          16013,
+          15999
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128,
+          128,
+          128
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "boundary-reference",
+      "rows": 128,
+      "columns": 128,
+      "family": "interval",
+      "parameter": 64,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 304.1597900390625,
+        "median": 336.31524658203125,
+        "max": 404.68212890625,
+        "all": [
+          336.31524658203125,
+          404.68212890625,
+          356.27239990234375,
+          314.15789794921875,
+          304.1597900390625
+        ]
+      },
+      "setup_ns": {
+        "min": 2447724,
+        "median": 3124626,
+        "max": 4723606,
+        "all": [
+          3124626,
+          4723606,
+          3517716,
+          2761854,
+          2447724
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_incidence_members": {
+        "min": 8192,
+        "median": 8192,
+        "max": 8192,
+        "all": [
+          8192,
+          8192,
+          8192,
+          8192,
+          8192
+        ]
+      },
+      "max_incidence_members": {
+        "min": 8220,
+        "median": 8225,
+        "max": 8250,
+        "all": [
+          8225,
+          8220,
+          8250,
+          8223,
+          8231
+        ]
+      },
+      "final_incidence_members": {
+        "min": 8154,
+        "median": 8180,
+        "max": 8215,
+        "all": [
+          8215,
+          8154,
+          8180,
+          8157,
+          8209
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 8382,
+        "median": 8382,
+        "max": 8382,
+        "all": [
+          8382,
+          8382,
+          8382,
+          8382,
+          8382
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 66,
+        "median": 66,
+        "max": 66,
+        "all": [
+          66,
+          66,
+          66,
+          66,
+          66
+        ]
+      },
+      "max_boundary_members": {
+        "min": 8463,
+        "median": 8474,
+        "max": 8505,
+        "all": [
+          8463,
+          8474,
+          8466,
+          8505,
+          8483
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 76,
+        "median": 77,
+        "max": 80,
+        "all": [
+          80,
+          77,
+          76,
+          76,
+          79
+        ]
+      },
+      "final_boundary_members": {
+        "min": 8385,
+        "median": 8432,
+        "max": 8475,
+        "all": [
+          8422,
+          8385,
+          8450,
+          8475,
+          8432
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 73,
+        "median": 74,
+        "max": 76,
+        "all": [
+          74,
+          75,
+          73,
+          76,
+          73
+        ]
+      },
+      "end_entries": {
+        "min": 24829,
+        "median": 24837,
+        "max": 24846,
+        "all": [
+          24837,
+          24832,
+          24846,
+          24829,
+          24843
+        ]
+      },
+      "end_parity_members": {
+        "min": 8169,
+        "median": 8204,
+        "max": 8230,
+        "all": [
+          8169,
+          8230,
+          8204,
+          8227,
+          8175
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 67,
+        "median": 68,
+        "max": 70,
+        "all": [
+          68,
+          69,
+          70,
+          68,
+          67
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "boundary-reference",
+      "rows": 128,
+      "columns": 128,
+      "family": "irregular",
+      "parameter": 50,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 312.677978515625,
+        "median": 328.56597900390625,
+        "max": 1309.7237548828125,
+        "all": [
+          322.78997802734375,
+          1309.7237548828125,
+          328.56597900390625,
+          332.79571533203125,
+          312.677978515625
+        ]
+      },
+      "setup_ns": {
+        "min": 2404219,
+        "median": 2509642,
+        "max": 2669388,
+        "all": [
+          2404219,
+          2601973,
+          2475039,
+          2669388,
+          2509642
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_incidence_members": {
+        "min": 8177,
+        "median": 8219,
+        "max": 8251,
+        "all": [
+          8235,
+          8177,
+          8251,
+          8219,
+          8203
+        ]
+      },
+      "max_incidence_members": {
+        "min": 8205,
+        "median": 8252,
+        "max": 8288,
+        "all": [
+          8252,
+          8205,
+          8288,
+          8253,
+          8234
+        ]
+      },
+      "final_incidence_members": {
+        "min": 8193,
+        "median": 8212,
+        "max": 8253,
+        "all": [
+          8212,
+          8193,
+          8253,
+          8212,
+          8218
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 8089,
+        "median": 8214,
+        "max": 8253,
+        "all": [
+          8089,
+          8155,
+          8253,
+          8215,
+          8214
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 77,
+        "median": 78,
+        "max": 81,
+        "all": [
+          80,
+          78,
+          78,
+          77,
+          81
+        ]
+      },
+      "max_boundary_members": {
+        "min": 8181,
+        "median": 8266,
+        "max": 8311,
+        "all": [
+          8190,
+          8181,
+          8311,
+          8266,
+          8283
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 80,
+        "median": 81,
+        "max": 84,
+        "all": [
+          84,
+          82,
+          81,
+          80,
+          81
+        ]
+      },
+      "final_boundary_members": {
+        "min": 8137,
+        "median": 8234,
+        "max": 8281,
+        "all": [
+          8137,
+          8154,
+          8281,
+          8240,
+          8234
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 77,
+        "median": 79,
+        "max": 80,
+        "all": [
+          80,
+          79,
+          79,
+          77,
+          79
+        ]
+      },
+      "end_entries": {
+        "min": 24787,
+        "median": 24802,
+        "max": 24847,
+        "all": [
+          24794,
+          24847,
+          24787,
+          24802,
+          24832
+        ]
+      },
+      "end_parity_members": {
+        "min": 8131,
+        "median": 8172,
+        "max": 8191,
+        "all": [
+          8172,
+          8191,
+          8131,
+          8172,
+          8166
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 75,
+        "median": 76,
+        "max": 80,
+        "all": [
+          79,
+          76,
+          75,
+          75,
+          80
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "boundary-reference",
+      "rows": 128,
+      "columns": 128,
+      "family": "subtree",
+      "parameter": 1,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 310.45648193359375,
+        "median": 330.7310791015625,
+        "max": 376.21368408203125,
+        "all": [
+          339.8067626953125,
+          330.7310791015625,
+          310.45648193359375,
+          376.21368408203125,
+          313.6864013671875
+        ]
+      },
+      "setup_ns": {
+        "min": 2246260,
+        "median": 2543094,
+        "max": 3825524,
+        "all": [
+          3036439,
+          2246260,
+          2543094,
+          2469131,
+          3825524
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_incidence_members": {
+        "min": 8192,
+        "median": 8192,
+        "max": 8192,
+        "all": [
+          8192,
+          8192,
+          8192,
+          8192,
+          8192
+        ]
+      },
+      "max_incidence_members": {
+        "min": 8215,
+        "median": 8225,
+        "max": 8249,
+        "all": [
+          8249,
+          8217,
+          8227,
+          8215,
+          8225
+        ]
+      },
+      "final_incidence_members": {
+        "min": 8186,
+        "median": 8198,
+        "max": 8225,
+        "all": [
+          8193,
+          8198,
+          8186,
+          8199,
+          8225
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128,
+          128,
+          128
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "max_boundary_members": {
+        "min": 886,
+        "median": 893,
+        "max": 915,
+        "all": [
+          915,
+          888,
+          893,
+          915,
+          886
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 22,
+        "median": 23,
+        "max": 25,
+        "all": [
+          22,
+          25,
+          23,
+          22,
+          24
+        ]
+      },
+      "final_boundary_members": {
+        "min": 837,
+        "median": 852,
+        "max": 858,
+        "all": [
+          858,
+          839,
+          852,
+          837,
+          858
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 16,
+        "median": 19,
+        "max": 22,
+        "all": [
+          18,
+          16,
+          19,
+          19,
+          22
+        ]
+      },
+      "end_entries": {
+        "min": 24829,
+        "median": 24837,
+        "max": 24846,
+        "all": [
+          24837,
+          24832,
+          24846,
+          24829,
+          24843
+        ]
+      },
+      "end_parity_members": {
+        "min": 8159,
+        "median": 8186,
+        "max": 8198,
+        "all": [
+          8191,
+          8186,
+          8198,
+          8185,
+          8159
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 67,
+        "median": 69,
+        "max": 69,
+        "all": [
+          67,
+          69,
+          69,
+          68,
+          69
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "boundary-reference",
+      "rows": 128,
+      "columns": 128,
+      "family": "subtree",
+      "parameter": 1,
+      "point_percent": 20,
+      "churn_percent": 70,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 331.5438232421875,
+        "median": 355.26739501953125,
+        "max": 794.4342651367188,
+        "all": [
+          342.5001220703125,
+          794.4342651367188,
+          372.4364013671875,
+          331.5438232421875,
+          355.26739501953125
+        ]
+      },
+      "setup_ns": {
+        "min": 2576946,
+        "median": 2635516,
+        "max": 4255720,
+        "all": [
+          2648079,
+          4255720,
+          2589283,
+          2576946,
+          2635516
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_incidence_members": {
+        "min": 8192,
+        "median": 8192,
+        "max": 8192,
+        "all": [
+          8192,
+          8192,
+          8192,
+          8192,
+          8192
+        ]
+      },
+      "max_incidence_members": {
+        "min": 8224,
+        "median": 8233,
+        "max": 8237,
+        "all": [
+          8234,
+          8228,
+          8224,
+          8237,
+          8233
+        ]
+      },
+      "final_incidence_members": {
+        "min": 8173,
+        "median": 8203,
+        "max": 8214,
+        "all": [
+          8203,
+          8214,
+          8203,
+          8210,
+          8173
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128,
+          128,
+          128
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "max_boundary_members": {
+        "min": 913,
+        "median": 927,
+        "max": 946,
+        "all": [
+          917,
+          927,
+          929,
+          913,
+          946
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 23,
+        "median": 25,
+        "max": 27,
+        "all": [
+          24,
+          23,
+          26,
+          25,
+          27
+        ]
+      },
+      "final_boundary_members": {
+        "min": 817,
+        "median": 829,
+        "max": 867,
+        "all": [
+          867,
+          829,
+          854,
+          817,
+          825
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 14,
+        "median": 15,
+        "max": 17,
+        "all": [
+          16,
+          17,
+          15,
+          14,
+          15
+        ]
+      },
+      "end_entries": {
+        "min": 24813,
+        "median": 24818,
+        "max": 24849,
+        "all": [
+          24813,
+          24818,
+          24849,
+          24824,
+          24815
+        ]
+      },
+      "end_parity_members": {
+        "min": 8170,
+        "median": 8181,
+        "max": 8211,
+        "all": [
+          8181,
+          8170,
+          8181,
+          8174,
+          8211
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 67,
+        "median": 69,
+        "max": 70,
+        "all": [
+          69,
+          67,
+          67,
+          69,
+          70
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "boundary-tree",
+      "rows": 128,
+      "columns": 128,
+      "family": "grid",
+      "parameter": 0,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 105.58905029296875,
+        "median": 116.21697998046875,
+        "max": 185.99700927734375,
+        "all": [
+          105.58905029296875,
+          185.99700927734375,
+          116.21697998046875,
+          134.21923828125,
+          116.08514404296875
+        ]
+      },
+      "setup_ns": {
+        "min": 1938096,
+        "median": 2031284,
+        "max": 3061167,
+        "all": [
+          2031284,
+          3061167,
+          1938096,
+          2132454,
+          1978574
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_incidence_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "max_incidence_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "final_incidence_members": {
+        "min": 15996,
+        "median": 16003,
+        "max": 16013,
+        "all": [
+          16003,
+          16006,
+          15996,
+          16013,
+          15999
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128,
+          128,
+          128
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "max_boundary_members": {
+        "min": 890,
+        "median": 897,
+        "max": 919,
+        "all": [
+          919,
+          893,
+          897,
+          917,
+          890
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 22,
+        "median": 23,
+        "max": 25,
+        "all": [
+          22,
+          25,
+          23,
+          22,
+          24
+        ]
+      },
+      "final_boundary_members": {
+        "min": 839,
+        "median": 860,
+        "max": 866,
+        "all": [
+          860,
+          841,
+          866,
+          839,
+          862
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 16,
+        "median": 19,
+        "max": 22,
+        "all": [
+          18,
+          16,
+          19,
+          19,
+          22
+        ]
+      },
+      "end_entries": {
+        "min": 16637,
+        "median": 16645,
+        "max": 16654,
+        "all": [
+          16645,
+          16640,
+          16654,
+          16637,
+          16651
+        ]
+      },
+      "end_parity_members": {
+        "min": 839,
+        "median": 860,
+        "max": 866,
+        "all": [
+          860,
+          841,
+          866,
+          839,
+          862
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 16,
+        "median": 19,
+        "max": 22,
+        "all": [
+          18,
+          16,
+          19,
+          19,
+          22
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "boundary-tree",
+      "rows": 128,
+      "columns": 128,
+      "family": "grid",
+      "parameter": 0,
+      "point_percent": 100,
+      "churn_percent": 0,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 54.091796875,
+        "median": 63.29180908203125,
+        "max": 74.600341796875,
+        "all": [
+          69.066162109375,
+          63.29180908203125,
+          54.091796875,
+          55.7734375,
+          74.600341796875
+        ]
+      },
+      "setup_ns": {
+        "min": 2063037,
+        "median": 2098824,
+        "max": 2652132,
+        "all": [
+          2063037,
+          2652132,
+          2080047,
+          2098824,
+          2412406
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_incidence_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "max_incidence_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "final_incidence_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128,
+          128,
+          128
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "max_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128,
+          128,
+          128
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "final_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128,
+          128,
+          128
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "end_entries": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "end_parity_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128,
+          128,
+          128
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "boundary-tree",
+      "rows": 128,
+      "columns": 128,
+      "family": "grid",
+      "parameter": 128,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 119.8699951171875,
+        "median": 148.31298828125,
+        "max": 153.19171142578125,
+        "all": [
+          148.31298828125,
+          153.19171142578125,
+          119.8699951171875,
+          128.535400390625,
+          148.61865234375
+        ]
+      },
+      "setup_ns": {
+        "min": 4811050,
+        "median": 5550874,
+        "max": 6800702,
+        "all": [
+          5291903,
+          6800702,
+          4811050,
+          5550874,
+          5882904
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_incidence_members": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "all": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "max_incidence_members": {
+        "min": 392,
+        "median": 396,
+        "max": 404,
+        "all": [
+          404,
+          392,
+          403,
+          396,
+          395
+        ]
+      },
+      "final_incidence_members": {
+        "min": 371,
+        "median": 381,
+        "max": 388,
+        "all": [
+          381,
+          378,
+          388,
+          371,
+          385
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "all": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "all": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "max_boundary_members": {
+        "min": 769,
+        "median": 775,
+        "max": 799,
+        "all": [
+          799,
+          769,
+          775,
+          797,
+          770
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 21,
+        "median": 22,
+        "max": 24,
+        "all": [
+          21,
+          24,
+          22,
+          21,
+          23
+        ]
+      },
+      "final_boundary_members": {
+        "min": 719,
+        "median": 740,
+        "max": 742,
+        "all": [
+          740,
+          719,
+          742,
+          723,
+          740
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 15,
+        "median": 18,
+        "max": 21,
+        "all": [
+          19,
+          15,
+          18,
+          18,
+          21
+        ]
+      },
+      "end_entries": {
+        "min": 33021,
+        "median": 33029,
+        "max": 33038,
+        "all": [
+          33029,
+          33024,
+          33038,
+          33021,
+          33035
+        ]
+      },
+      "end_parity_members": {
+        "min": 719,
+        "median": 740,
+        "max": 742,
+        "all": [
+          740,
+          719,
+          742,
+          723,
+          740
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 15,
+        "median": 18,
+        "max": 21,
+        "all": [
+          19,
+          15,
+          18,
+          18,
+          21
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "boundary-tree",
+      "rows": 128,
+      "columns": 128,
+      "family": "interval",
+      "parameter": 64,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 369.95953369140625,
+        "median": 387.59857177734375,
+        "max": 474.7255859375,
+        "all": [
+          418.073486328125,
+          474.7255859375,
+          387.59857177734375,
+          380.86749267578125,
+          369.95953369140625
+        ]
+      },
+      "setup_ns": {
+        "min": 2950051,
+        "median": 3211120,
+        "max": 4526899,
+        "all": [
+          4526899,
+          3528993,
+          2950051,
+          3147782,
+          3211120
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_incidence_members": {
+        "min": 8192,
+        "median": 8192,
+        "max": 8192,
+        "all": [
+          8192,
+          8192,
+          8192,
+          8192,
+          8192
+        ]
+      },
+      "max_incidence_members": {
+        "min": 8220,
+        "median": 8225,
+        "max": 8250,
+        "all": [
+          8225,
+          8220,
+          8250,
+          8223,
+          8231
+        ]
+      },
+      "final_incidence_members": {
+        "min": 8154,
+        "median": 8180,
+        "max": 8215,
+        "all": [
+          8215,
+          8154,
+          8180,
+          8157,
+          8209
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 8382,
+        "median": 8382,
+        "max": 8382,
+        "all": [
+          8382,
+          8382,
+          8382,
+          8382,
+          8382
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 66,
+        "median": 66,
+        "max": 66,
+        "all": [
+          66,
+          66,
+          66,
+          66,
+          66
+        ]
+      },
+      "max_boundary_members": {
+        "min": 8463,
+        "median": 8474,
+        "max": 8505,
+        "all": [
+          8463,
+          8474,
+          8466,
+          8505,
+          8483
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 76,
+        "median": 77,
+        "max": 80,
+        "all": [
+          80,
+          77,
+          76,
+          76,
+          79
+        ]
+      },
+      "final_boundary_members": {
+        "min": 8385,
+        "median": 8432,
+        "max": 8475,
+        "all": [
+          8422,
+          8385,
+          8450,
+          8475,
+          8432
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 73,
+        "median": 74,
+        "max": 76,
+        "all": [
+          74,
+          75,
+          73,
+          76,
+          73
+        ]
+      },
+      "end_entries": {
+        "min": 24829,
+        "median": 24837,
+        "max": 24846,
+        "all": [
+          24837,
+          24832,
+          24846,
+          24829,
+          24843
+        ]
+      },
+      "end_parity_members": {
+        "min": 8385,
+        "median": 8432,
+        "max": 8475,
+        "all": [
+          8422,
+          8385,
+          8450,
+          8475,
+          8432
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 73,
+        "median": 74,
+        "max": 76,
+        "all": [
+          74,
+          75,
+          73,
+          76,
+          73
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "boundary-tree",
+      "rows": 128,
+      "columns": 128,
+      "family": "irregular",
+      "parameter": 50,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 397.97686767578125,
+        "median": 415.96771240234375,
+        "max": 648.4514770507812,
+        "all": [
+          415.96771240234375,
+          397.97686767578125,
+          648.4514770507812,
+          428.0921630859375,
+          406.41094970703125
+        ]
+      },
+      "setup_ns": {
+        "min": 3407333,
+        "median": 3661580,
+        "max": 5069860,
+        "all": [
+          3465319,
+          4099876,
+          5069860,
+          3407333,
+          3661580
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_incidence_members": {
+        "min": 8177,
+        "median": 8219,
+        "max": 8251,
+        "all": [
+          8235,
+          8177,
+          8251,
+          8219,
+          8203
+        ]
+      },
+      "max_incidence_members": {
+        "min": 8205,
+        "median": 8252,
+        "max": 8288,
+        "all": [
+          8252,
+          8205,
+          8288,
+          8253,
+          8234
+        ]
+      },
+      "final_incidence_members": {
+        "min": 8193,
+        "median": 8212,
+        "max": 8253,
+        "all": [
+          8212,
+          8193,
+          8253,
+          8212,
+          8218
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 8089,
+        "median": 8214,
+        "max": 8253,
+        "all": [
+          8089,
+          8155,
+          8253,
+          8215,
+          8214
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 77,
+        "median": 78,
+        "max": 81,
+        "all": [
+          80,
+          78,
+          78,
+          77,
+          81
+        ]
+      },
+      "max_boundary_members": {
+        "min": 8181,
+        "median": 8266,
+        "max": 8311,
+        "all": [
+          8190,
+          8181,
+          8311,
+          8266,
+          8283
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 80,
+        "median": 81,
+        "max": 84,
+        "all": [
+          84,
+          82,
+          81,
+          80,
+          81
+        ]
+      },
+      "final_boundary_members": {
+        "min": 8137,
+        "median": 8234,
+        "max": 8281,
+        "all": [
+          8137,
+          8154,
+          8281,
+          8240,
+          8234
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 77,
+        "median": 79,
+        "max": 80,
+        "all": [
+          80,
+          79,
+          79,
+          77,
+          79
+        ]
+      },
+      "end_entries": {
+        "min": 24787,
+        "median": 24802,
+        "max": 24847,
+        "all": [
+          24794,
+          24847,
+          24787,
+          24802,
+          24832
+        ]
+      },
+      "end_parity_members": {
+        "min": 8137,
+        "median": 8234,
+        "max": 8281,
+        "all": [
+          8137,
+          8154,
+          8281,
+          8240,
+          8234
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 77,
+        "median": 79,
+        "max": 80,
+        "all": [
+          80,
+          79,
+          79,
+          77,
+          79
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "boundary-tree",
+      "rows": 128,
+      "columns": 128,
+      "family": "subtree",
+      "parameter": 1,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 105.11993408203125,
+        "median": 132.0150146484375,
+        "max": 151.713623046875,
+        "all": [
+          108.87713623046875,
+          151.713623046875,
+          132.0150146484375,
+          105.11993408203125,
+          133.27252197265625
+        ]
+      },
+      "setup_ns": {
+        "min": 2694821,
+        "median": 2818306,
+        "max": 3087748,
+        "all": [
+          2818306,
+          3087748,
+          2694821,
+          2730676,
+          3000638
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_incidence_members": {
+        "min": 8192,
+        "median": 8192,
+        "max": 8192,
+        "all": [
+          8192,
+          8192,
+          8192,
+          8192,
+          8192
+        ]
+      },
+      "max_incidence_members": {
+        "min": 8215,
+        "median": 8225,
+        "max": 8249,
+        "all": [
+          8249,
+          8217,
+          8227,
+          8215,
+          8225
+        ]
+      },
+      "final_incidence_members": {
+        "min": 8186,
+        "median": 8198,
+        "max": 8225,
+        "all": [
+          8193,
+          8198,
+          8186,
+          8199,
+          8225
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128,
+          128,
+          128
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "max_boundary_members": {
+        "min": 886,
+        "median": 893,
+        "max": 915,
+        "all": [
+          915,
+          888,
+          893,
+          915,
+          886
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 22,
+        "median": 23,
+        "max": 25,
+        "all": [
+          22,
+          25,
+          23,
+          22,
+          24
+        ]
+      },
+      "final_boundary_members": {
+        "min": 837,
+        "median": 852,
+        "max": 858,
+        "all": [
+          858,
+          839,
+          852,
+          837,
+          858
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 16,
+        "median": 19,
+        "max": 22,
+        "all": [
+          18,
+          16,
+          19,
+          19,
+          22
+        ]
+      },
+      "end_entries": {
+        "min": 24829,
+        "median": 24837,
+        "max": 24846,
+        "all": [
+          24837,
+          24832,
+          24846,
+          24829,
+          24843
+        ]
+      },
+      "end_parity_members": {
+        "min": 837,
+        "median": 852,
+        "max": 858,
+        "all": [
+          858,
+          839,
+          852,
+          837,
+          858
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 16,
+        "median": 19,
+        "max": 22,
+        "all": [
+          18,
+          16,
+          19,
+          19,
+          22
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "boundary-tree",
+      "rows": 128,
+      "columns": 128,
+      "family": "subtree",
+      "parameter": 1,
+      "point_percent": 20,
+      "churn_percent": 70,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 175.40631103515625,
+        "median": 203.8321533203125,
+        "max": 417.3331298828125,
+        "all": [
+          203.8321533203125,
+          178.19757080078125,
+          262.72705078125,
+          417.3331298828125,
+          175.40631103515625
+        ]
+      },
+      "setup_ns": {
+        "min": 2666097,
+        "median": 3100147,
+        "max": 15280201,
+        "all": [
+          3145941,
+          3100147,
+          15280201,
+          2729885,
+          2666097
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_incidence_members": {
+        "min": 8192,
+        "median": 8192,
+        "max": 8192,
+        "all": [
+          8192,
+          8192,
+          8192,
+          8192,
+          8192
+        ]
+      },
+      "max_incidence_members": {
+        "min": 8224,
+        "median": 8233,
+        "max": 8237,
+        "all": [
+          8234,
+          8228,
+          8224,
+          8237,
+          8233
+        ]
+      },
+      "final_incidence_members": {
+        "min": 8173,
+        "median": 8203,
+        "max": 8214,
+        "all": [
+          8203,
+          8214,
+          8203,
+          8210,
+          8173
+        ]
+      },
+      "initial_boundary_members": {
+        "min": 128,
+        "median": 128,
+        "max": 128,
+        "all": [
+          128,
+          128,
+          128,
+          128,
+          128
+        ]
+      },
+      "initial_max_boundary_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "max_boundary_members": {
+        "min": 913,
+        "median": 927,
+        "max": 946,
+        "all": [
+          917,
+          927,
+          929,
+          913,
+          946
+        ]
+      },
+      "max_boundary_degree": {
+        "min": 23,
+        "median": 25,
+        "max": 27,
+        "all": [
+          24,
+          23,
+          26,
+          25,
+          27
+        ]
+      },
+      "final_boundary_members": {
+        "min": 817,
+        "median": 829,
+        "max": 867,
+        "all": [
+          867,
+          829,
+          854,
+          817,
+          825
+        ]
+      },
+      "final_max_boundary_degree": {
+        "min": 14,
+        "median": 15,
+        "max": 17,
+        "all": [
+          16,
+          17,
+          15,
+          14,
+          15
+        ]
+      },
+      "end_entries": {
+        "min": 24813,
+        "median": 24818,
+        "max": 24849,
+        "all": [
+          24813,
+          24818,
+          24849,
+          24824,
+          24815
+        ]
+      },
+      "end_parity_members": {
+        "min": 817,
+        "median": 829,
+        "max": 867,
+        "all": [
+          867,
+          829,
+          854,
+          817,
+          825
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 14,
+        "median": 15,
+        "max": 17,
+        "all": [
+          16,
+          17,
+          15,
+          14,
+          15
+        ]
+      }
+    }
+  ]
+}

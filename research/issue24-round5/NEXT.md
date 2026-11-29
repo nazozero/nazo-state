@@ -1,59 +1,105 @@
-# Continuing after the round-five native reference reversal
+# After the completed round-five research stage
 
-Recover from the newest published `RESUME.md` and Issue #24 checkpoint.
-Never rerun a completed old gate or measurement just to recover context.
-All code uses Rust 1.100.0 / Edition 2024. No production merge or integration
-is implied; these remain independently reviewed research artifacts.
+Recover the newest published `RESUME.md`, Chinese report and Issue #24
+checkpoint before new work. Research stays open; this completed finite
+package does not queue a background run. Rust remains exactly 1.100.0 /
+Edition 2024. No production merge or integration follows from these results.
 
-## Immediate new question: a fixed transform with local incidence edits
+## Completed evidence: read it, do not replay it
 
-The native degree64 result has H initially zero but E=H−J dense. It is a
-counterexample to this reference, not an information lower bound. A new
-candidate stores actual incidence in a fixed bounded-degree rooted-tree
-derivative: d[h,v]=H[h,v]−H[h,parent(v)], with zero above the root. Its dual
-controller image is z[v]=sum of p over the subtree rooted at v. Telescoping
-gives H_h p=sum_v d[h,v]z[v]. A single key-incidence edit changes the node
-and its children; a tag edit updates ancestors. A balanced binary tree bounds
-those supports by three and logarithmic depth respectively. Query cost is
-the number of nonzero current derivative coefficients, not matrix density.
+- Scalar dense actions: source `466fac632637e0e1a149b2c37a242685695a83a2`,
+  236 rows; retained first in R3 `3fd25503cb614ec2ed64e7c20859d7594a2da523`.
+- Native fixed reference: matrix source
+  `363dd73e38848be8373c98908c185c9d29ca15b2`, 104 rows; retained in R6
+  `8c8e82602343a02e9b6d5ceab9ade109456461af`.
+- Native fixed tree: executed Rust source
+  `cdefaf1f82780aa6892b69ba09dd98c8b94c2ef9`, matrix source
+  `b3e9a72532474f62e3a9113552843ffa9e16531a`, 141 rows.
 
-Before execution, prove and independently review the exact rule, implement
-one separate `boundary/` native-key crate, and freeze its finite gate plan.
-The unchanged `dynamic/` crate may provide the public operation/trace contract
-and semantic peers through a path dependency. No old binary/evidence may be
-overwritten. After successful gates, freeze a new bounded measurement plan
-with dense constant, fixed-tree-aligned, contiguous and irregular cases.
-Keep every adverse result and count actual changing derivative support.
+All successful gates, failed startup/type-check receipts, independent proofs,
+source/numerical reviews and adverse timings stay attached to these fixed
+sources. Counts from different finite scopes must not be pooled into a
+universal engine claim. Codegen inspection is separate from numerical review
+and was performed by the prototype author, not a third source nonauthor.
 
-The fixed tree is public descriptor information. It cannot be optimized for
-an unseen matrix for free. Changing the tree or row-label order may require
-discovering and rewriting many coefficients, even if the old matrix had few
-boundaries. Arbitrary irregular matrices may have linear boundary support.
-This is a distinct fixed algebraic coordinate choice, not a container switch.
+## 1. Sparse forward and inverse support, with paid chart changes
 
-## Proof-only continuations
+The next mathematical object is a supplied invertible T with simultaneously
+small column support in T, row support in T^-1 and row support in H T^-1.
+These price tag changes, native incidence repairs/raw tag reconstruction,
+and observations. The fixed tree is one constructive point, not an optimal
+basis selector. Full-rank J+I has at most four binary-tree derivative terms;
+a rank-one depth-parity family has linear terms. These opposite examples
+rule out using rank or density alone to choose a chart.
 
-1. Multi-period actions and observations: derive gcd-fold interaction images
-   from exact cyclic intersection counts. Separate correction-space rank from
-   feedback rank, including coefficient cancellation in finite characteristic.
-   Charge redundant tags used to retain local supports; minimum-dimensional
-   bases may make physical work denser. Do not claim arbitrary convolution.
-2. Adaptive action completion: search for small reusable certificates of the
-   reviewed affine-leaf predicate. The exact minimax recurrence can be
-   exponentially expensive. A practical policy must charge all computation,
-   control/cache access and planning rather than treating the recurrence as
-   a constant-time oracle.
-3. Basis/reference changes: distinguish a supplied valid descriptor from
-   discovering one in raw data, and explicit coefficient conversion from
-   implicit algebraic transport. Existing rank-one reference counterexamples
-   forbid claiming free global rematerialization.
+A proposed new family must also price z'=T'T^-1z and d'=dT(T')^-1,
+including discovery, source reads, coefficients, addresses and generated
+support. A short interval descriptor already has a linear-output counterexample
+in the heap tree. Seek a bounded transition certificate or a provable charged
+tradeoff, rather than hide basis rematerialization inside initialization.
 
-## Transfer obligations kept open
+The current subtree benchmark starts with a rank-one H shared by every
+column. A specialized supplied subtree reference plus current exceptions is
+an unmeasured low-rank control, not an algorithm the tree has defeated. A new
+comparison is justified only if it discriminates a new representation or
+transition claim; it should not replay completed matrices to improve timing.
 
-The current native proof permits arbitrary exact keys in fixed label domains,
-numeric metadata and non-Clone payloads with sequential semantics. It does
-not provide dynamic label-domain growth, concurrent atomic publication,
-durable commit or arbitrary TTL extension. The monotone TTL witness and its
-revival counterexample remain separate. Preserve these scientific results
-without forcing a production integration when a required semantic bridge
-has not been proved and measured.
+## 2. Retain only current useful images without hiding future activation
+
+The tree maintains every subtree sum even when current observations never
+use some of them. A promising problem is to omit such derived maintenance
+while preserving arbitrary native changes and future queries. Newly active
+observations may require reconstructing missing images. Their exact source
+supplementation, planning and activation costs must be paid, and two
+incidence changes that algebraically cancel must not become a growing log.
+
+The existing general framework permits raw control probes as well as retained
+images. Try to construct small reusable activation/repair certificates or a
+charged amortized bound. Merely declaring an image inactive does not prove
+that reactivating it after many tag changes is free. Current member identity,
+logical value and payload lifetime remain authoritative regardless of the
+numeric feedback coordinates.
+
+## 3. Practical certificates for adaptive action completion
+
+The reviewed affine-leaf conditions and finite minimax recurrence exactly
+characterize the stated finite-field read/store model. They do not provide
+a polynomial-time planner. Find an action/cache geometry with reusable
+small certificates or a direct policy, and include all supplied p/s reads,
+control/cache stores, arithmetic, branches, transient storage and planning.
+The strict cost5-versus6 example is a symbolic separation, not a CPU speedup.
+
+## 4. Multi-period feedback and source-aware migration
+
+Shared gcd images and the exact polynomial-lcm correction dimension are
+proved, including repeated roots. Next seek a real declared workload where
+several periods interact and period-dependent support is useful. Adding a
+query period requires its current residual fold and any missing tag images;
+removing nonzero tags needs re-expression or materialization. Do not discard
+characteristic-dependent zero blocks' raw-value information.
+
+This linear feedback interface differs from the predecessor's bilinear cyclic
+convolution. Ordinary-product carry terms and the dense-defect counterexample
+are still open. Any transfer between the two must preserve the requested
+observations and charge the extra state and work explicitly.
+
+## 5. Native engine obligations
+
+All current native prototypes use fixed label universes, exact keys, owned
+non-Clone payloads and sequential operations. Compact feedback actions avoid
+unrelated payload reads; key insert/remove/relabel costs are actual work.
+Current topology performance was measured on bounded pools/anchors, not
+unbounded adversarial churn.
+
+The separate TTL witness handles monotone time, common shortening, native
+point renewal, exact logical expiry and a charged sweep. Arbitrary batch
+extension must prevent revival of an earlier expired incarnation; the retained
+counterexample rules out an unconditional shared-offset solution. Discovery
+of expired keys and destruction costs remain obligations. Simultaneous batch
+right-hand sides do not supply concurrent publication or durable commit.
+
+Preserve valid mathematical results when a semantic bridge is absent. Freeze
+and independently review the smallest new source before each genuinely new
+execution. No production integration or main merge without its own independent
+review, and no assertion of physical speedup while resource/counter admission
+remains unavailable.

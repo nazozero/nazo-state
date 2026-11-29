@@ -1,6 +1,7 @@
 # Issue #24: dynamic information representations, round five
 
-Research date: 2026-11-29 (Asia/Shanghai). Status: ACTIVE.
+Research date: 2026-11-29 (Asia/Shanghai). Status: research ACTIVE;
+the bounded round-five proof/experiment work package is complete.
 
 This independent continuation starts from C19
 `6a6953abc6a8b16599e3af9fb6bd069d6e64a429` of #19/#24 and reads the published
@@ -94,6 +95,13 @@ reproducible sources, not large generated traces or binaries.
 - `evidence/dynamic-matrix.jsonl`: all 104 dynamic native aggregate rows.
 - `evidence/dynamic-matrix.provenance.json` and `dynamic-summary.json`: fixed
   code/binary binding and all 52 matched input groups, including negative cases.
+- `evidence/boundary-checks.json`: three new fixed-tree native tests and gates.
+- `evidence/boundary-matrix.jsonl`, its provenance and summary: all 141 new
+  geometry rows and 47 matched triples, including the tree's adverse cases.
+- `review/BOUNDARY-NUMERICAL-REVIEW.md`: independent full numerical replay
+  from retained aggregates, without another benchmark execution.
+- `evidence/final-integrity.json`: protected historical blobs, frozen source,
+  evidence and actual binary identities; production remains unchanged.
 - `NEXT.md`: precisely scoped continuation after the dense-reference reversal.
 
 These are bounded current-stage results, not a completed general state
