@@ -189,6 +189,7 @@ struct Server {
     child: Child,
     address: String,
     version: String,
+    loading_polls: u64,
 }
 
 impl Server {
@@ -247,6 +248,7 @@ impl Server {
             child,
             address: format!("127.0.0.1:{port}"),
             version: String::from_utf8_lossy(&version.stdout).trim().into(),
+            loading_polls: 0,
         };
         let deadline = Instant::now() + Duration::from_secs(30);
         loop {
@@ -272,7 +274,16 @@ impl Server {
                             .into(),
                     );
                 }
-                break;
+                // INFO is allowed while an AOF is still loading. Identity alone
+                // does not mean reads/writes can run: await a normal PING reply.
+                match client.execute(&[b"PING"]) {
+                    Ok(Reply::Simple(b"PONG")) => break,
+                    Err(error) if error.to_string().starts_with("LOADING ") => {
+                        server.loading_polls += 1;
+                    }
+                    Ok(reply) => return Err(format!("unexpected startup PING reply {reply:?}")),
+                    Err(error) => return Err(err(error)),
+                }
             }
             thread::sleep(Duration::from_millis(5));
         }
@@ -323,6 +334,12 @@ impl Backend {
             Some(server.child.id())
         } else {
             None
+        }
+    }
+    fn loading_polls(&self) -> Option<u64> {
+        match self {
+            Self::Resp(server) => Some(server.loading_polls),
+            _ => None,
         }
     }
     fn version(&self) -> String {
@@ -855,6 +872,7 @@ fn run(config: Config) -> Result<Value> {
     let reopen_seconds = reopen_start.elapsed().as_secs_f64();
     let reopen_after = Snapshot::read(recovered.server_pid(), ticks);
     let reopen_resources = resource_interval(reopen_before, reopen_after);
+    let loading_polls = recovered.loading_polls();
     let verify_start = Instant::now();
     let recovered_keys = verify(&recovered, &config, &states)?;
     let recovered_verify_seconds = verify_start.elapsed().as_secs_f64();
@@ -873,7 +891,7 @@ fn run(config: Config) -> Result<Value> {
         }
     };
     Ok(
-        json!({"schema":1,"config":config,"version":version,"equivalence":equivalence,"clock_ticks_per_second":ticks,"setup":{"open_seconds":initial_open_seconds,"initialize_seconds":initialize_seconds,"initial_namespace_synced":true},"warmup":warmup,"measurement":measurement,"disk":{"bytes_before":disk_before,"bytes_after":disk_after,"growth_bytes":disk_after.saturating_sub(disk_before),"scope":"logical regular-file lengths including logs; not allocated blocks or device write amplification"},"verification":{"keys":verified_keys,"all_payload_bytes":true,"cardinality_checked":true,"seconds":verify_seconds},"checkpoint":checkpoint,"recovery":{"open_seconds":reopen_seconds,"open_resources":reopen_resources,"open_resource_scope":"old backend already dropped; open/startup only, before verification. Embedded: parent CPU delta. RESP: parent CPU delta plus new server cumulative CPU. Wall time includes startup polling and --version probe; probe subprocess CPU is excluded","verified_keys":recovered_keys,"all_payload_bytes":true,"cardinality_checked":true,"verify_seconds":recovered_verify_seconds,"resources":recovery_resources,"scope":"embedded clean close/reopen or RESP post-ack SIGKILL/restart; no power-loss claim"},"directory_removed_on_return":true}),
+        json!({"schema":1,"config":config,"version":version,"equivalence":equivalence,"clock_ticks_per_second":ticks,"setup":{"open_seconds":initial_open_seconds,"initialize_seconds":initialize_seconds,"initial_namespace_synced":true},"warmup":warmup,"measurement":measurement,"disk":{"bytes_before":disk_before,"bytes_after":disk_after,"growth_bytes":disk_after.saturating_sub(disk_before),"scope":"logical regular-file lengths including logs; not allocated blocks or device write amplification"},"verification":{"keys":verified_keys,"all_payload_bytes":true,"cardinality_checked":true,"seconds":verify_seconds},"checkpoint":checkpoint,"recovery":{"open_seconds":reopen_seconds,"loading_polls":loading_polls,"open_resources":reopen_resources,"open_resource_scope":"old backend already dropped; open/startup only, before verification. Embedded: parent CPU delta. RESP: parent CPU delta plus new server cumulative CPU. Wall time includes startup polling and --version probe; probe subprocess CPU is excluded","verified_keys":recovered_keys,"all_payload_bytes":true,"cardinality_checked":true,"verify_seconds":recovered_verify_seconds,"resources":recovery_resources,"scope":"embedded clean close/reopen or RESP post-ack SIGKILL/restart; no power-loss claim"},"directory_removed_on_return":true}),
     )
 }
 

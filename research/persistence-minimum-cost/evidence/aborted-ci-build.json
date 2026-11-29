@@ -1,0 +1,93 @@
+{
+  "git_head": "7fc097ac3e8d1cdd83ab0abc679d5c4ea1b8b14c",
+  "git_status": "",
+  "elf_path": "/home/runner/work/_temp/durable-build/release/nazo-persistence-bench",
+  "elf_sha256": "943fa41195243d92dd31671a3799f8c42c674532d8f2ce057c6829c67aa5a04f",
+  "source_sha256": {
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "benchmarks/src/resources.rs": "ae7275299d1846bbeb00bbc772f321bfa347a5eda836e0f4089b8ce8c33360ae",
+    "benchmarks/src/resp.rs": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8",
+    "research/persistence-minimum-cost/COMPARABILITY.md": "09f26bdfc4f93e81f045c31da61b7de7f591602cca4f574debfab4a7dab5457d",
+    "research/persistence-minimum-cost/COST_MODEL.md": "49b18ddc773c8076ada6ab2e22512e941f4aaa9cc25769d702fc8eb30a8c2d3d",
+    "research/persistence-minimum-cost/ENVIRONMENT.json": "5a485b59b7ab15270d7af51b56b255dc0af95aa648c6f3aeb57470560e20eaf5",
+    "research/persistence-minimum-cost/README.md": "7801bad1cfc1a71f29558c957499815efb0945b04a52529bc9cca0fb61a683d0",
+    "research/persistence-minimum-cost/RESUME.md": "a1cf4b7b6f502f8835444cc2b86d6ba3e8c60048db8837ad3ead8e35942cef86",
+    "research/persistence-minimum-cost/baseline/Cargo.lock": "0c402571f80fd03959366a910357d8c84487578d61d6588b1826b26db6e98ee5",
+    "research/persistence-minimum-cost/baseline/Cargo.toml": "ecbbeb56a2b7aa49f0c55250a32b739d5c1afcd3edcd31f4d0eda9b767f87bc6",
+    "research/persistence-minimum-cost/baseline/src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "research/persistence-minimum-cost/baseline/src/durable.rs": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+    "research/persistence-minimum-cost/baseline/src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "research/persistence-minimum-cost/baseline/src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "research/persistence-minimum-cost/baseline/src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+    "research/persistence-minimum-cost/bench/Cargo.lock": "199033e6789f5aee2d0ca452821cf5f791fe3b1f4da6bf27a829165c101cab36",
+    "research/persistence-minimum-cost/bench/Cargo.toml": "8fbfd108de92113c9db2a025b23b443b91b687471565ef8212b6a3082f7c4456",
+    "research/persistence-minimum-cost/bench/README.md": "30ee42f775cdbab511ac38326167241d43170dcf90994599a506848f1e583da4",
+    "research/persistence-minimum-cost/bench/src/main.rs": "e3d590988e5fcc8d0f474fe12ffb7b82c963323fd4efdaf7dc6c38b8ed4b437a",
+    "research/persistence-minimum-cost/evidence/batch4-clocks-build.json": "73638c2b1182bc98ee455e48eddb267151cec08a9b8cf7a9064246e6267869c5",
+    "research/persistence-minimum-cost/evidence/batch4-clocks-correctness.json": "c24b321d31a3aa66dc76983b9307237b21a11f2862d13c69c134d68f1e562f0a",
+    "research/persistence-minimum-cost/evidence/pilot-writev.csv": "127a8e63e1e9c2f6ef625c282a0510684ec481075abbd3d0998eb8f2ca0b44df",
+    "research/persistence-minimum-cost/evidence/writev-only-build.json": "ec1b7b566ebe449eb3d3346f02abdbe4cdb905772d53ed6dd76d6da2f2118b61",
+    "research/persistence-minimum-cost/kevy-audit/.gitignore": "ba266eda6324d0476eaeff8f8955a2495e1946612eb6ac40001ae032f9cdb42d",
+    "research/persistence-minimum-cost/kevy-audit/Cargo.lock": "72565b2b80fb748645aae269f3714bc617cbf21d8582e99b3f813b13cfa03d35",
+    "research/persistence-minimum-cost/kevy-audit/Cargo.toml": "bfc6873a7ae3357208c3c4bc8811f4dcc492a97ed4ad369734402d72ec9bed8b",
+    "research/persistence-minimum-cost/kevy-audit/README.md": "18f3e981591fa0539903c947bd142e92d02b753ac3996b942878c32f5c4970db",
+    "research/persistence-minimum-cost/kevy-audit/fault.c": "8f2bd4970ffe3d8d08b18d537ae145feb665fd227808b16a924f7db84d648bdd",
+    "research/persistence-minimum-cost/kevy-audit/results.json": "6003519b75ec5ae903b36d28cf38529df5738ad7637a45488f1b789162cf31ce",
+    "research/persistence-minimum-cost/kevy-audit/run.py": "3747cf85e5cf1b195cdc1285dce9509886b5f5ee40156780ff559b41da5ec64b",
+    "research/persistence-minimum-cost/kevy-audit/src/main.rs": "956ba0fba3cc686ce9ecec3319468940c74249377b62e3555c330233eb56a0d8",
+    "research/persistence-minimum-cost/prepare_evidence.py": "77c650b9112a6fd2f49df8327c5e7b60ed9f43dbd966e8a3fc16d3290189be73",
+    "research/persistence-minimum-cost/profile.sh": "4e5af23e2a2d3d25dfa26a05d2d204e28cedd26e83a22fe323f675e95e46dfb3",
+    "research/persistence-minimum-cost/run.py": "94648d0709d2eeea230401cf3110207f067b9d83f79366b7a54ffb7ea8af4022",
+    "research/persistence-minimum-cost/tests/AUDIT.md": "0d493dc1c5b87159406e177578f54ac17d7c7a63de0afaf605ebc8a1fbc94e8a",
+    "research/persistence-minimum-cost/tests/AUDIT_BATCH4.md": "f1ca4a54f70775656f951081fce9d874ccf7a9692da9cf7a8c916be9941d3dfb",
+    "research/persistence-minimum-cost/tests/BATCH4_RESULTS.json": "8d44946f09830515b21c8291532e29091cb24cddad859c371ac32922196ac0df",
+    "research/persistence-minimum-cost/tests/Cargo.lock": "34165d9d61ebabcc5b44c85a231d05fba9848a1c3cfe3359fae08edbc969b36f",
+    "research/persistence-minimum-cost/tests/Cargo.toml": "10ddf9c1468f05573d47a1af8d18fba9455ed80087d7956c9f473a18dee99ca1",
+    "research/persistence-minimum-cost/tests/README.md": "dd485c7121338a75da55994412f05d2c61a89b3b9e4e2a9eaef5b297f77e3140",
+    "research/persistence-minimum-cost/tests/RESULTS.json": "20f0a78ee5585f25428ecedd8f647bc4524129a7b751ed243060130d039481c1",
+    "research/persistence-minimum-cost/tests/fault_inject.c": "0f58b14cac3581208831890eb9dbc07f234e0454983aa0da9ddac61173b48cb9",
+    "research/persistence-minimum-cost/tests/run.py": "640c76821abf8871bfe23fa968b23dcec793db97968b90ca4d921de95f9c5d36",
+    "research/persistence-minimum-cost/tests/src/main.rs": "66e957a19178c516a2e469faf8d524340e974ad4d9021cc7395143306f8105dc",
+    "rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "e816b144fc6b5f91a2462bd50fc6d5e2e123ebcdd1c56467851469186aceb91f",
+    "src/journal.rs": "a97efbdc2cc0d28c26200a2e370df617564e155f42b6fe01eb79117ee7b680b1",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4"
+  },
+  "rustc": {
+    "argv": [
+      "rustc",
+      "--version",
+      "--verbose"
+    ],
+    "exit_code": 0,
+    "stdout": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+    "stderr": ""
+  },
+  "redis": {
+    "version": {
+      "argv": [
+        "/home/runner/work/_temp/redis/src/redis-server",
+        "--version"
+      ],
+      "exit_code": 0,
+      "stdout": "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=3b5b95f94af018a5\n",
+      "stderr": ""
+    },
+    "sha256": "80ef953294fb497fcb8e45edb9842d2bae7d9e9dfbc47c6fb8881f2634819428"
+  },
+  "valkey": {
+    "version": {
+      "argv": [
+        "/home/runner/work/_temp/valkey/src/valkey-server",
+        "--version"
+      ],
+      "exit_code": 0,
+      "stdout": "Valkey server v=9.2.1 sha=d1a55172:0 malloc=jemalloc-5.3.0 bits=64 build=8b0d542191dbdf6\n",
+      "stderr": ""
+    },
+    "sha256": "167abceb76956d2ff34cf4bd6e8b88b968bab53ad219b3b6c727e25baca3ce20"
+  }
+}

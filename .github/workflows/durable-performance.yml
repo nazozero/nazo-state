@@ -37,6 +37,11 @@ jobs:
         run: |
           cargo build --manifest-path research/persistence-minimum-cost/tests/Cargo.toml --release --locked --target-dir "$RUNNER_TEMP/fault-build"
           python3 research/persistence-minimum-cost/tests/run.py --target-dir "$RUNNER_TEMP/fault-build" --work-dir "$RUNNER_TEMP/fault-data" --output target/durable-evidence/faults.json
+      - name: Verify readiness while restoring server AOF files
+        run: |
+          for engine in redis valkey; do
+            "$RUNNER_TEMP/durable-build/release/nazo-persistence-bench" --engine "$engine" --server "$RUNNER_TEMP/$engine/src/$engine-server" --workload write --workers 4 --keys 256 --payload 4096 --ops 8192 --warmup-ops 0 --shards 256 --directory "$RUNNER_TEMP/durable-data" > "target/durable-evidence/loading-$engine.json"
+          done
       - name: Seventy-five full-path runs, 100000 samples each
         run: |
           python3 research/persistence-minimum-cost/run.py --plan main --tag batch4-lazy-clocks --binary "$RUNNER_TEMP/durable-build/release/nazo-persistence-bench" --receipt target/durable-evidence/build-receipt.json --output target/durable-evidence/main --data "$RUNNER_TEMP/durable-data" --redis "$RUNNER_TEMP/redis/src/redis-server" --valkey "$RUNNER_TEMP/valkey/src/valkey-server"

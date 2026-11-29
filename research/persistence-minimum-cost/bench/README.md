@@ -4,7 +4,11 @@ This crate links the frozen `306d40af` baseline and the candidate into the same
 optimized executable. Kevy Embedded is pinned to 7.0.0. A Redis or Valkey binary
 can be supplied explicitly; the harness creates its own disposable server and
 data directory. Before any writes, `INFO server` must report the exact PID of
-the child it spawned; a port race therefore fails closed.
+the child it spawned; a port race therefore fails closed. Identity is followed
+by PING: an AOF-loading server can answer INFO while it still rejects ordinary
+commands. Only PONG admits the server; LOADING is retried only in this untimed
+startup phase and counted in `recovery.loading_polls`. Other command errors
+remain fatal and measured operations have no retry.
 
 ```sh
 cargo +1.100.0 build --release --locked --manifest-path research/persistence-minimum-cost/bench/Cargo.toml
