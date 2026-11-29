@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "campaign": "q8-complete-capacity-and-expiry",
+  "decision_rule": "Preserve every planned run. Judge each complete measured lifecycle and ordinary-path regressions; no result-dependent configuration changes or selective reruns.",
+  "scope": "Single-thread in-process Store API, shared guest, trusted deterministic keys, memory-only byte comparison. Census timing is diagnostic only. No PMU, physical exclusivity, service-tail or durability superiority claim.",
+  "cpu": 0,
+  "lock_path": "/tmp/nazo-state-round5-timing.lock",
+  "process_timeout_seconds": 45,
+  "active_budget_seconds": 900,
+  "budget_contract": "The 900-second active campaign budget excludes time waiting for the cooperating hardware lock. Record wall_seconds, queued_seconds and active_seconds separately. Poll the lock without busy logging and print a waiting status every 30 seconds. Each subprocess is limited to 45 seconds and the remaining active budget; final capture and verification remain mandatory.",
+  "repetitions": {"throughput": 5, "latency": 3, "census": 1},
+  "seed_base": 1009,
+  "seed_stride": 104729,
+  "order": "For each mode and repeat, rotate conditions by repeat+mode_index; within each condition rotate variants by repeat+condition_index and reverse on odd repeat+mode_index. Paired variants use the identical repeat seed.",
+  "expected_conditions": 15,
+  "expected_configurations": 38,
+  "expected_processes": 342,
+  "latency_contract": "Exact integer-nanosecond histogram, nearest rank, independent processes; clock-control retained without subtraction. Quantiles are null below their phase sample-count gates: P50 >=2, P95 >=1000, P99 >=10000, P99.9 >=100000. Do not pool run quantiles or report a service SLO.",
+  "total_contract": "Per-run total equals sum of its included phase wall/CPU values. Cross-run summaries use those per-run totals directly, never sums of phase medians. Includes constructor and maintenance/regrowth; excludes fixtures, validation, reporting, clock control and final handle close.",
+  "mmap_control_reason": "Predeclared bytes64/shards1/N32768 addition crosses KevyMap's >=1MiB direct-mmap table-layout threshold. The 16/256-shard controls may not. This tests actual mapped reservation and single-table retention; it was added from source analysis before results.",
+  "excluded_total_phases": ["clock_control", "handle_close_diagnostic"],
+  "phases": {
+    "capacity": ["clock_control", "construct", "grow", "peak_read", "peak_mixed50", "peak_churn", "delete_to_trough", "maintenance", "trough_read", "trough_mixed50", "regrow", "regrown_read", "regrown_mixed50", "final_delete", "handle_close_diagnostic"],
+    "sweep": ["clock_control", "construct", "expiry_fill", "sweep", "refill", "post_expiry_read", "no_due_sweep", "final_delete", "handle_close_diagnostic"]
+  },
+  "conditions": [
+    {"id":"native-inline4096-s16","scenario":"capacity","layout":"inline4096","n":16384,"shards":16,"ops":131072,"denom":1,"variants":[{"engine":"q8","policy":"retain"},{"engine":"q8","policy":"shrink"}]},
+    {"id":"native-box4096-s16","scenario":"capacity","layout":"box4096","n":16384,"shards":16,"ops":131072,"denom":1,"variants":[{"engine":"q8","policy":"retain"},{"engine":"q8","policy":"shrink"}]},
+    {"id":"native-owned64-s16","scenario":"capacity","layout":"owned64","n":16384,"shards":16,"ops":131072,"denom":1,"variants":[{"engine":"q8","policy":"retain"},{"engine":"q8","policy":"shrink"}]},
+    {"id":"bytes64-s16","scenario":"capacity","layout":"bytes64","n":32768,"shards":16,"ops":131072,"denom":1,"variants":[{"engine":"f7","policy":"retain"},{"engine":"q8","policy":"retain"},{"engine":"q8","policy":"shrink"},{"engine":"kevy","policy":"retain"}]},
+    {"id":"bytes4096-s16","scenario":"capacity","layout":"bytes4096","n":32768,"shards":16,"ops":131072,"denom":1,"variants":[{"engine":"f7","policy":"retain"},{"engine":"q8","policy":"retain"},{"engine":"q8","policy":"shrink"},{"engine":"kevy","policy":"retain"}]},
+    {"id":"bytes64-s256","scenario":"capacity","layout":"bytes64","n":32768,"shards":256,"ops":131072,"denom":1,"variants":[{"engine":"f7","policy":"retain"},{"engine":"q8","policy":"retain"},{"engine":"q8","policy":"shrink"},{"engine":"kevy","policy":"retain"}]},
+    {"id":"bytes64-s1-mmap","scenario":"capacity","layout":"bytes64","n":32768,"shards":1,"ops":131072,"denom":1,"variants":[{"engine":"f7","policy":"retain"},{"engine":"q8","policy":"retain"},{"engine":"q8","policy":"shrink"},{"engine":"kevy","policy":"retain"}]},
+    {"id":"expiry-scalar-d1","scenario":"sweep","layout":"scalar","n":16384,"shards":256,"ops":131072,"denom":1,"variants":[{"engine":"f7","policy":"retain"},{"engine":"q8","policy":"retain"}]},
+    {"id":"expiry-scalar-d64","scenario":"sweep","layout":"scalar","n":16384,"shards":256,"ops":131072,"denom":64,"variants":[{"engine":"f7","policy":"retain"},{"engine":"q8","policy":"retain"}]},
+    {"id":"expiry-inline4096-d1","scenario":"sweep","layout":"inline4096","n":16384,"shards":256,"ops":131072,"denom":1,"variants":[{"engine":"f7","policy":"retain"},{"engine":"q8","policy":"retain"}]},
+    {"id":"expiry-inline4096-d64","scenario":"sweep","layout":"inline4096","n":16384,"shards":256,"ops":131072,"denom":64,"variants":[{"engine":"f7","policy":"retain"},{"engine":"q8","policy":"retain"}]},
+    {"id":"expiry-box4096-d1","scenario":"sweep","layout":"box4096","n":16384,"shards":256,"ops":131072,"denom":1,"variants":[{"engine":"f7","policy":"retain"},{"engine":"q8","policy":"retain"}]},
+    {"id":"expiry-box4096-d64","scenario":"sweep","layout":"box4096","n":16384,"shards":256,"ops":131072,"denom":64,"variants":[{"engine":"f7","policy":"retain"},{"engine":"q8","policy":"retain"}]},
+    {"id":"expiry-owned64-d1","scenario":"sweep","layout":"owned64","n":16384,"shards":256,"ops":131072,"denom":1,"variants":[{"engine":"f7","policy":"retain"},{"engine":"q8","policy":"retain"}]},
+    {"id":"expiry-owned64-d64","scenario":"sweep","layout":"owned64","n":16384,"shards":256,"ops":131072,"denom":64,"variants":[{"engine":"f7","policy":"retain"},{"engine":"q8","policy":"retain"}]}
+  ]
+}

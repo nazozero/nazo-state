@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "reviewer": "/root/experiment_review",
+  "review_scope": "source-level harness review; no smoke or performance execution by this reviewer",
+  "source_sha256": {
+    "bench/src/main.rs": "787196208239b493f706db1114d6aa37499c2bc209140d298c816662bb9590d3",
+    "bench/src/metrics.rs": "ae346f2b7f8d08190a2ed9285a26312568dcbdef664e52558a6666dfedf3602b",
+    "bench/Cargo.toml": "1744231b22ec81d6904c201e92c7a8a15132bad491a6f7a509704a9edf379891",
+    "bench/Cargo.lock": "962dfe86694f2e68281ce9cc94f7e2268ddcb2eeab00a479231c8d8f34965fac",
+    "f7_store.rs": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+    "PLAN.json": "c69e4386a31eaa1c9b5b09e58813a22562ba12a812815bbadbfcc7368ea56c35"
+  },
+  "checks": {
+    "f7_snapshot_exact": true,
+    "byte_owner_type_box_slice": true,
+    "byte_owner_copy_direct_box": true,
+    "byte_macro_no_vec_owner": true,
+    "no_custom_drop_for_timing_payloads": true,
+    "mixed_epoch_mapping": true,
+    "mixed_epoch_value": true,
+    "tail_gates": true,
+    "one_actual_madvise_crate": true
+  },
+  "decision": "accepted for source freeze after root-owned compile/smoke gates; no additional source correctness or fairness blocker",
+  "fixed_findings": [
+    "mixed-key parity/version bias",
+    "small-sample quantile output"
+  ],
+  "retained_boundaries": [
+    "deterministic affine trace",
+    "phase validation warms working set",
+    "memory-only byte API equivalence",
+    "trusted FxHasher family not identical hashing input",
+    "stage RSS includes fixtures and latency buffer",
+    "mmap reservation not resident bytes",
+    "total excludes final handle close",
+    "census time is diagnostic only"
+  ]
+}

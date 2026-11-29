@@ -547,6 +547,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
                     }
                     false
                 })
+                .filter_map(|e| std::mem::needs_drop::<(K, V)>().then_some((e.key, e.value)))
                 .collect();
             shard.1.store(
                 next.map_or(NO_EXPIRY, |deadline| {
@@ -559,6 +560,19 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
             drop(expired);
         }
         stats
+    }
+
+    /// Release spare table capacity after a sustained reduction in resident entries.
+    ///
+    /// This is explicit maintenance: each shard is locked separately while its
+    /// resident records may move. It can allocate and take time proportional to
+    /// table capacity. Later growth must pay for allocation again. It neither
+    /// removes expired entries nor changes deadlines, and is not an atomic
+    /// operation across all shards. Ordinary operations never shrink tables.
+    pub fn shrink_to_fit(&self) {
+        for shard in &self.shards {
+            shard.0.write().entries.shrink_to_fit(|entry| entry.hash);
+        }
     }
 
     pub fn shard_count(&self) -> usize {
@@ -652,6 +666,196 @@ mod tests {
         assert_eq!(store.read(&1, |v| v.copied()), Some(10));
         assert_eq!(store.read(&2, |v| v.copied()), Some(20));
         assert_eq!(store.read(&3, |v| v.copied()), None);
+        assert_eq!(store.resident_len(), 2);
+    }
+}
+
+#[cfg(test)]
+mod capacity_tests {
+    use super::Store;
+    use std::cell::Cell;
+    use std::hash::{Hash, Hasher};
+    use std::rc::Rc;
+    use std::sync::atomic::Ordering;
+    use std::time::{Duration, Instant};
+
+    fn allocated_bytes<K, V, S>(store: &Store<K, V, S>) -> usize {
+        store
+            .shards
+            .iter()
+            .map(|shard| shard.0.read().entries.allocation_size())
+            .sum()
+    }
+
+    #[test]
+    fn explicit_shrink_releases_spare_and_empty_table_allocations() {
+        let store = Store::with_shards(4096, 16);
+        for key in 0_u64..256 {
+            store.insert(key, key * 3);
+        }
+        for key in 16..256 {
+            assert_eq!(store.remove(&key), Some(key * 3));
+        }
+        let retained = allocated_bytes(&store);
+        store.shrink_to_fit();
+        let compacted = allocated_bytes(&store);
+        assert!(compacted > 0 && compacted < retained);
+        assert_eq!(store.resident_len(), 16);
+        for key in 0..16 {
+            assert_eq!(store.read(&key, |value| value.copied()), Some(key * 3));
+        }
+        store.shrink_to_fit();
+        assert_eq!(allocated_bytes(&store), compacted);
+        for key in 0..16 {
+            assert_eq!(store.remove(&key), Some(key * 3));
+        }
+        assert_eq!(allocated_bytes(&store), compacted);
+        store.shrink_to_fit();
+        assert_eq!(allocated_bytes(&store), 0);
+        assert_eq!(store.resident_len(), 0);
+        store.insert(1000, 3000);
+        assert_eq!(store.read(&1000, |value| value.copied()), Some(3000));
+    }
+
+    #[derive(Default)]
+    struct Calls {
+        forbidden: Cell<bool>,
+        hashes: Cell<usize>,
+        equalities: Cell<usize>,
+    }
+
+    struct CollidingKey {
+        id: usize,
+        calls: Rc<Calls>,
+    }
+
+    impl Hash for CollidingKey {
+        fn hash<H: Hasher>(&self, state: &mut H) {
+            assert!(!self.calls.forbidden.get(), "maintenance called user Hash");
+            self.calls.hashes.set(self.calls.hashes.get() + 1);
+            0_u64.hash(state);
+        }
+    }
+
+    impl PartialEq for CollidingKey {
+        fn eq(&self, other: &Self) -> bool {
+            assert!(!self.calls.forbidden.get(), "maintenance called user Eq");
+            self.calls.equalities.set(self.calls.equalities.get() + 1);
+            self.id == other.id
+        }
+    }
+
+    impl Eq for CollidingKey {}
+
+    #[repr(align(256))]
+    struct Native {
+        id: usize,
+        bytes: [u8; 4096],
+        drops: Rc<Vec<Cell<usize>>>,
+    }
+
+    impl Native {
+        fn check(&self, id: usize) {
+            assert_eq!(self.id, id);
+            assert!(self.bytes.iter().all(|&byte| byte == id as u8));
+            assert_eq!(
+                self as *const Self as usize % std::mem::align_of::<Self>(),
+                0
+            );
+        }
+    }
+
+    impl Drop for Native {
+        fn drop(&mut self) {
+            self.drops[self.id].set(self.drops[self.id].get() + 1);
+        }
+    }
+
+    #[test]
+    fn cached_hash_shrink_preserves_collision_identity_and_prepared_queries() {
+        let calls = Rc::new(Calls::default());
+        let drops = Rc::new((0..64).map(|_| Cell::new(0)).collect::<Vec<_>>());
+        let key = |id| CollidingKey {
+            id,
+            calls: calls.clone(),
+        };
+        let store = Store::with_shards(1024, 4);
+        for id in 0..64 {
+            assert!(
+                store
+                    .insert(
+                        key(id),
+                        Native {
+                            id,
+                            bytes: [id as u8; 4096],
+                            drops: drops.clone(),
+                        },
+                    )
+                    .is_none()
+            );
+        }
+        for id in 16..64 {
+            let value = store.remove(&key(id)).unwrap();
+            value.check(id);
+            drop(value);
+        }
+        let query = key(7);
+        let prepared = store.prepare_read(&query);
+        let before_calls = (calls.hashes.get(), calls.equalities.get());
+        let before_bytes = allocated_bytes(&store);
+        calls.forbidden.set(true);
+        store.shrink_to_fit();
+        calls.forbidden.set(false);
+        assert_eq!((calls.hashes.get(), calls.equalities.get()), before_calls);
+        assert!(allocated_bytes(&store) < before_bytes);
+        for (id, count) in drops.iter().enumerate() {
+            assert_eq!(count.get(), usize::from(id >= 16));
+        }
+        prepared.read(|value| value.unwrap().check(7));
+        assert_eq!(calls.hashes.get(), before_calls.0);
+        for id in 0..64 {
+            store.read(&key(id), |value| {
+                if id < 16 {
+                    value.unwrap().check(id);
+                } else {
+                    assert!(value.is_none());
+                }
+            });
+        }
+        drop(store);
+        assert!(drops.iter().all(|count| count.get() == 1));
+    }
+
+    #[test]
+    fn shrink_preserves_deadlines_and_keeps_expired_residents() {
+        let store = Store::with_shards(4096, 1);
+        let past = Instant::now() - Duration::from_secs(1);
+        let future = Instant::now() + Duration::from_secs(3600);
+        store.insert_until(1_u64, 10, past);
+        store.insert_until(2, 20, future);
+        store.insert(3, 30);
+        let deadlines = || {
+            let table = store.shards[0].0.read();
+            let mut values: Vec<_> = table
+                .entries
+                .iter()
+                .map(|record| (record.key, record.expires_at))
+                .collect();
+            values.sort_by_key(|&(key, _)| key);
+            values
+        };
+        let before_deadlines = deadlines();
+        let before_gate = store.shards[0].1.load(Ordering::Relaxed);
+        let before_bytes = allocated_bytes(&store);
+        store.shrink_to_fit();
+        assert!(allocated_bytes(&store) < before_bytes);
+        assert_eq!(deadlines(), before_deadlines);
+        assert_eq!(store.shards[0].1.load(Ordering::Relaxed), before_gate);
+        assert_eq!(store.resident_len(), 3);
+        assert_eq!(store.read(&1, |value| value.copied()), None);
+        assert_eq!(store.read(&2, |value| value.copied()), Some(20));
+        assert_eq!(store.read(&3, |value| value.copied()), Some(30));
+        assert_eq!(store.sweep(1).removed, 1);
         assert_eq!(store.resident_len(), 2);
     }
 }

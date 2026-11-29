@@ -254,6 +254,17 @@ where
         Ok(self.inner.sweep(shard_budget))
     }
 
+    /// Release spare in-memory table capacity, one shard at a time.
+    ///
+    /// This has the same blocking and later-regrowth costs as
+    /// [`Store::shrink_to_fit`]. It changes no logical state or journal records;
+    /// expired resident entries are retained until normal reclamation.
+    pub fn shrink_to_fit(&self) -> io::Result<()> {
+        self.healthy()?;
+        self.inner.shrink_to_fit();
+        Ok(())
+    }
+
     pub fn resident_len(&self) -> io::Result<usize> {
         self.healthy()?;
         Ok(self.inner.resident_len())

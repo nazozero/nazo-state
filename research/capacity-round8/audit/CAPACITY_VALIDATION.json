@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "reviewer": "/root/experiment_review",
+  "reviewer_authored": [
+    "capacity_tests unit module",
+    "tests/storage_capacity.rs"
+  ],
+  "reviewer_did_not_author": [
+    "production shrink methods",
+    "sweep candidate",
+    "benchmark"
+  ],
+  "captured_utc": "2026-11-29T16:25:10.072125+00:00",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "source_sha256": {
+    "src/store.rs": "9175e0261afa266f3a7d98a0f0a416542666a0960237c026b4532b652a8eb3c8",
+    "src/durable.rs": "0fb6baff406805b373b576f70cefa067e1454c208cfbe5fa8fe354a901e5e7e9",
+    "tests/storage_capacity.rs": "f21007e2bc4d0b919170fa1e07ce28b575efef70175baed702f733e562f7df3a",
+    "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980"
+  },
+  "cargo_target_dir": "/tmp/nazo-q8-capacity-tests",
+  "commands": [
+    {
+      "args": "cargo test --offline --locked --all-features --lib capacity_tests",
+      "exit_code": 0,
+      "passed": 3
+    },
+    {
+      "args": "cargo test --offline --locked --all-features --test storage_capacity",
+      "exit_code": 0,
+      "passed": 2
+    },
+    {
+      "args": "cargo test --offline --locked --all-features --release --lib capacity_tests",
+      "exit_code": 0,
+      "passed": 3
+    },
+    {
+      "args": "cargo test --offline --locked --all-features --release --test storage_capacity",
+      "exit_code": 0,
+      "passed": 2
+    },
+    {
+      "args": "cargo clippy --offline --locked --all-features --tests -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "args": "rustfmt --check --edition 2024 src/store.rs tests/storage_capacity.rs",
+      "exit_code": 0
+    }
+  ],
+  "performance_measurements": false,
+  "decision": "no correctness blocker; explicit maintenance tradeoff requires full lifecycle measurements"
+}
