@@ -300,6 +300,10 @@ the decoded base or label. A failed attempt returns no logical answer.
 
 ### Theorem 3: every accepted read is linearizable
 
+An empty footprint (the one-vertex tree) returns the fixed affine value and
+linearizes anywhere within its call. The interval argument below assumes a
+nonempty footprint.
+
 For an edge `e`, let `l_e` be its first load time and `r_e` its validation
 load time. Equal observations imply that no store to this edge happened
 between `l_e` and `r_e`, by Section 4's non-repetition property. Hence every
@@ -422,7 +426,7 @@ accepted snapshots, not the number of threads or addresses that can
 speculatively touch the shared word.
 
 The theorem is a concrete write/read tradeoff: at most two extra stores
-turn the finite logical boundary into durable local publication evidence
+turn the finite logical boundary into retained local publication evidence
 for all vertices of an arbitrarily long path. It does not remove the two
 edge collections, writer publication, finite generation horizon, or shared
 word packing cost. It also does not allow abort-created zero words to be

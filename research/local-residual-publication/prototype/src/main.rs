@@ -264,8 +264,12 @@ fn costs() {
     println!("{{\"schema\":1,\"scope\":\"operation counts, no timing\",\"cases\":[");
     let mut separator = "";
     for n in [5, 17, 65, 257] {
-        let mut labels: Vec<u16> = (1..n).map(|x| x as u16).collect();
-        labels.push(labels.iter().fold(0, |x, &y| x ^ y));
+        // Distinct exact identities, with XOR zero. Each aligned block of four
+        // contributes zero; unlike an appended XOR this cannot duplicate a label.
+        let mut labels = vec![1u16, 2, 4, 8, 15];
+        for first in (16..16 + n - 5).step_by(4) {
+            labels.extend((first..first + 4).map(|x| x as u16));
+        }
         for order in [Order::TwoEnded, Order::Ordered] {
             for cleanup in [Cleanup::Lazy, Cleanup::Eager, Cleanup::Boundary] {
                 let (mut writer, reader) = new::<0>(&labels);

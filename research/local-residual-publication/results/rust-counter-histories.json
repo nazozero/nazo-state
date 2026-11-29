@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "specification": "fixed labels, atomic swaps, single-label reads",
+  "input_sha256": "1c7c5cb389913a1aa8869130c73460e3ca3cb6279ebf2b90c98d47f4f7ca650f",
+  "checker_sha256": "a0d18fa1a7ef48d54ba90154d01dc5a6e1deba51e6734bc04d8034e6aac5b5cc",
+  "histories": 1200,
+  "expected_linearizable": true,
+  "unexpected": [],
+  "max_operations": 16,
+  "searched_states": 7402,
+  "linearizable_histories": 1200,
+  "invalid_histories": 0,
+  "max_searched_states": 10,
+  "results": [],
+  "summary_only": true,
+  "source_checkpoint": "44e25bcb3f812abaf089777453fa221fd8bc2cd0",
+  "actual_threaded_histories": 48,
+  "deterministic_scheduled_histories": 1152
+}

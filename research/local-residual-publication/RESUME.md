@@ -6,7 +6,7 @@ Tracking Issue: https://github.com/nazozero/nazo-state/issues/25
 
 ## Current checkpoint
 
-Checkpoint 4 preparation. Initial hypotheses were pushed as
+Checkpoint 5 preparation. Initial hypotheses were pushed as
 `c12c05d3e2414a8648c7321948ea97bf7018dacf`. The inherited small controls passed:
 32,766 edge subsets, 119 prefixes, both publication-gap negatives, and two Rust
 tree tests. The separate direct-array history oracle and its controls are
@@ -25,15 +25,22 @@ sweep checks 170,994 repairs and 8,752,136 labels for n=3..9, both orders, with
 zero quiescent publication demand. The separate last-edge anchor construction
 is now specified and implemented in `theory/ANCHOR.md` and
 `prototype/src/anchor.rs`; all ten crate tests and warning-free Clippy pass.
-Its independent SC source is frozen before the stronger run below.
+Its independent SC source was frozen as C4,
+`44e25bcb3f812abaf089777453fa221fd8bc2cd0`, before its stronger run.
+That run passed: 54,828 anchor SC states / 9,536 positive abstract histories;
+anchor-first and omitted-validation variants yield rejected histories.
+The actual counter Rust harness produced 1,200 histories (including 48 real
+threaded cases), all accepted by the separate array specification.
 
 ## Next executable actions
 
-1. Run the newly frozen anchor SC checker, at most 60 seconds:
-   `timeout 60s python3 research/local-residual-publication/checker/explore_anchor.py --out /tmp/issue25-sc-anchor.json`.
-   Explicit 250,000-state cap per case; positive local/nonlocal discovery,
-   continuous repairs and paused reads; negative early-anchor/no-validation.
-2. Generate actual Rust event histories and check them through the independent
+1. Run the complete portable verification with the newly frozen harnesses:
+   `python3 research/local-residual-publication/verify.py --out /tmp/issue25-verification --models`.
+   Each subprocess is capped at 60 seconds; explicit state caps remain in the
+   model sources. The runner saves its command/source/toolchain manifest and
+   partial evidence on failure. Actual history raw data and binaries stay in
+   that scratch output; only compact receipts and selected witnesses are kept.
+2. Actual Rust event histories are checked through the independent
    direct-array oracle. Refined packed state is
    base16/delta16/generation32; nonzero delta distinguishes an installed term,
    while cleanup retains g and sets delta zero. Equal-label swaps do not
@@ -45,8 +52,12 @@ Its independent SC source is frozen before the stronger run below.
    word, trading generation horizon for local discovery. It has no shared C:
    the last data-edge install commits, followed by at most one settlement.
    Check this independently before accepting that stronger result.
-4. Investigate prepared multi-state residual covers and a fixed-ownership
-   multiwriter model separately from dynamic admission; preserve the vector
+4. `theory/BATCH.md` now derives prepared multi-state anchor publication and
+   the restricted optimum `|H|+|R|-nu(H[R])-1`. Its independent finite script
+   is frozen before execution. It is not a Rust batch implementation.
+   `checker/multiwriter_sc.py` is also frozen before execution: fixed prepared
+   disjoint owners on n4 and n9, including two external anchors at one query;
+   no dynamic admission or multiwriter Rust claim. Preserve the vector
    snapshot counterexample across independent writer phases.
 5. Explore the observer/writer cost tradeoff, then
    bounded multiwriter, batch, dynamic membership and native value gates.
