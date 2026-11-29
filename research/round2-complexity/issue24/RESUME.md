@@ -3,7 +3,23 @@
 Date: 2026-11-29, Asia/Shanghai. Status: **ACTIVE**. This is a continuation,
 not completion, of the foundational program in #19.
 
-## Next source freeze: periodic quotient, migration and higher frames
+## Latest evidence: C17 source, C18 results
+
+The second source freeze was published at
+`d0cb1cee6681e01f514675144830251485543613` (C17). Its one declared execution
+passed all six commands. Four new periodic Rust tests passed and all nine
+C15 tests were filtered out. Both new exact mathematical checkers passed.
+Read `evidence/extensions.json` and `EXTENSIONS-RESULTS.md`; **do not rerun**
+this completed matrix. The actual evidence-checkpoint SHA is recorded in
+Issues #24/#19 after publication.
+
+The research has advanced to proof-only work on active coefficient languages
+and the entropy/rigidity of one-write representations. Those drafts require
+their own independent review. They do not expand the tested Rust module or
+license an engine/performance claim. Follow the next theory checkpoint rather
+than treating a successful prototype as program completion.
+
+## Historical C17 source freeze: periodic quotient, migration and higher frames
 
 C16 is published at `98b754b71b2f4b9fa478ea56052f30a8b81b4c95`. The next
 source checkpoint adds `PERIODIC-QUOTIENT.md`, `PERIODIC-TRANSITIONS.md`,
@@ -11,11 +27,10 @@ source checkpoint adds `PERIODIC-QUOTIENT.md`, `PERIODIC-TRANSITIONS.md`,
 Rust module and two new bounded checkers. The source checkpoint's actual SHA
 will be recorded in Issues #24/#19 after publication.
 
-After that publication, follow `EXTENSIONS-VALIDATION.md` and execute only
-`scripts/run_extensions.py`. It selects the four new periodic tests and
-filters out the nine completed C15 tests. It also runs only the two new
-mathematical checkers; prior checks and historical measurements are not
-repeated. No second-stage check is claimed at this source freeze.
+That source freeze specified `scripts/run_extensions.py` as its one next
+execution, with the exact plan in `EXTENSIONS-VALIDATION.md`. The run is now
+complete as recorded above. Its test filter excluded the nine C15 tests;
+prior mathematical checks and historical measurements were not repeated.
 
 Further proof-only work on active background coefficients and equality in
 the one-write bound is distinct from this executable witness. Read its

@@ -1,0 +1,315 @@
+{
+  "command_timeout_seconds": 60,
+  "commands": [
+    {
+      "argv": [
+        "/workspace/scratch/2e9d55551e95/toolchain/cargo/bin/rustc",
+        "+1.100.0",
+        "-Vv"
+      ],
+      "exit_code": 0,
+      "name": "compiler",
+      "output": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+      "status": "pass"
+    },
+    {
+      "argv": [
+        "/workspace/scratch/2e9d55551e95/toolchain/cargo/bin/cargo",
+        "+1.100.0",
+        "fmt",
+        "--manifest-path",
+        "/workspace/scratch/2e9d55551e95/nazo-state/research/round2-complexity/issue24/prototype/Cargo.toml",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "name": "format",
+      "output": "",
+      "status": "pass"
+    },
+    {
+      "argv": [
+        "/workspace/scratch/2e9d55551e95/toolchain/cargo/bin/cargo",
+        "+1.100.0",
+        "test",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "/workspace/scratch/2e9d55551e95/nazo-state/research/round2-complexity/issue24/prototype/Cargo.toml",
+        "periodic::"
+      ],
+      "exit_code": 0,
+      "name": "periodic-tests",
+      "output": "   Compiling nazo-state-issue24-witnesses v0.0.0 (/workspace/scratch/2e9d55551e95/nazo-state/research/round2-complexity/issue24/prototype)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.46s\n     Running unittests src/lib.rs (research/round2-complexity/issue24/prototype/target/debug/build/nazo-state-issue24-witnesses/20a7fb47995e3625/out/nazo_state_issue24_witnesses-20a7fb47995e3625)\n\nrunning 4 tests\ntest periodic::tests::ordinary_background_and_mixed_carries_are_not_folded ... ok\ntest periodic::tests::dense_periodic_background_ignores_history_and_cancels_defects ... ok\ntest periodic::tests::arbitrary_word_histories_preserve_all_observations ... ok\ntest periodic::tests::exhaustive_binary_states_backgrounds_and_single_updates ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 2.32s\n\n",
+      "status": "pass"
+    },
+    {
+      "argv": [
+        "/workspace/scratch/2e9d55551e95/toolchain/cargo/bin/cargo",
+        "+1.100.0",
+        "clippy",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "/workspace/scratch/2e9d55551e95/nazo-state/research/round2-complexity/issue24/prototype/Cargo.toml",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "name": "integration-clippy",
+      "output": "    Checking nazo-state-issue24-witnesses v0.0.0 (/workspace/scratch/2e9d55551e95/nazo-state/research/round2-complexity/issue24/prototype)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.50s\n",
+      "status": "pass"
+    },
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/workspace/scratch/2e9d55551e95/nazo-state/research/round2-complexity/issue24/scripts/verify_periodic_transitions.py"
+      ],
+      "exit_code": 0,
+      "name": "partition-migration",
+      "result": {
+        "all_assertions_passed": true,
+        "counts": {
+          "decoded_raw_states": 202070,
+          "general_matrix_cases": 4564,
+          "oracle_read_set_decisions": 76504,
+          "periodic_active_cases": 104,
+          "periodic_cases": 140,
+          "periodic_inactive_cases": 36,
+          "weighted_partition_cases": 13692
+        },
+        "deterministic_weighted_field_matrices": 368,
+        "exhaustive_binary_partition_matrices": 4196,
+        "maximum_read_sets_per_case": 256,
+        "maximum_source_coordinates": 8,
+        "oracle": "direct rowspace containment after adjoining every candidate read set",
+        "scope": "new exact partition and periodic transition checks; no timing claim",
+        "source_sha256": "9a5be2e3292af87b90ee13427caa34c556b0b60c7ea8243f1b07d80f44965cd3",
+        "status": "pass"
+      },
+      "status": "pass"
+    },
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/workspace/scratch/2e9d55551e95/nazo-state/research/round2-complexity/issue24/scripts/check_higher_frames.py"
+      ],
+      "exit_code": 0,
+      "name": "higher-frames",
+      "result": {
+        "all_assertions_passed": true,
+        "canonical_route_cases": [
+          {
+            "all_amplitude_strip_cases": 4,
+            "largest_minimum_explicit_repair": 2,
+            "prime": 2,
+            "side": 3
+          },
+          {
+            "all_amplitude_strip_cases": 8,
+            "largest_minimum_explicit_repair": 2,
+            "prime": 3,
+            "side": 3
+          },
+          {
+            "all_amplitude_strip_cases": 16,
+            "largest_minimum_explicit_repair": 2,
+            "prime": 5,
+            "side": 3
+          },
+          {
+            "all_amplitude_strip_cases": 9,
+            "largest_minimum_explicit_repair": 3,
+            "prime": 2,
+            "side": 4
+          },
+          {
+            "all_amplitude_strip_cases": 18,
+            "largest_minimum_explicit_repair": 3,
+            "prime": 3,
+            "side": 4
+          },
+          {
+            "all_amplitude_strip_cases": 36,
+            "largest_minimum_explicit_repair": 3,
+            "prime": 5,
+            "side": 4
+          },
+          {
+            "all_amplitude_strip_cases": 36,
+            "largest_minimum_explicit_repair": 6,
+            "prime": 2,
+            "side": 7
+          },
+          {
+            "all_amplitude_strip_cases": 72,
+            "largest_minimum_explicit_repair": 6,
+            "prime": 3,
+            "side": 7
+          },
+          {
+            "all_amplitude_strip_cases": 144,
+            "largest_minimum_explicit_repair": 6,
+            "prime": 5,
+            "side": 7
+          }
+        ],
+        "matrix_cases": [
+          {
+            "dimension": 2,
+            "edges": 18,
+            "exact_translation_queries_checked": 9,
+            "faces": 9,
+            "logical_dimension": 16,
+            "necessary_excess": 2,
+            "one_write_cells": 18,
+            "prime": 2,
+            "rank_face_boundary": 8,
+            "rank_incidence": 8,
+            "side": 3,
+            "vertices": 9
+          },
+          {
+            "dimension": 2,
+            "edges": 18,
+            "exact_translation_queries_checked": 9,
+            "faces": 9,
+            "logical_dimension": 16,
+            "necessary_excess": 2,
+            "one_write_cells": 18,
+            "prime": 3,
+            "rank_face_boundary": 8,
+            "rank_incidence": 8,
+            "side": 3,
+            "vertices": 9
+          },
+          {
+            "dimension": 2,
+            "edges": 18,
+            "exact_translation_queries_checked": 9,
+            "faces": 9,
+            "logical_dimension": 16,
+            "necessary_excess": 2,
+            "one_write_cells": 18,
+            "prime": 5,
+            "rank_face_boundary": 8,
+            "rank_incidence": 8,
+            "side": 3,
+            "vertices": 9
+          },
+          {
+            "dimension": 2,
+            "edges": 32,
+            "exact_translation_queries_checked": 16,
+            "faces": 16,
+            "logical_dimension": 30,
+            "necessary_excess": 2,
+            "one_write_cells": 32,
+            "prime": 2,
+            "rank_face_boundary": 15,
+            "rank_incidence": 15,
+            "side": 4,
+            "vertices": 16
+          },
+          {
+            "dimension": 2,
+            "edges": 32,
+            "exact_translation_queries_checked": 16,
+            "faces": 16,
+            "logical_dimension": 30,
+            "necessary_excess": 2,
+            "one_write_cells": 32,
+            "prime": 3,
+            "rank_face_boundary": 15,
+            "rank_incidence": 15,
+            "side": 4,
+            "vertices": 16
+          },
+          {
+            "dimension": 2,
+            "edges": 32,
+            "exact_translation_queries_checked": 16,
+            "faces": 16,
+            "logical_dimension": 30,
+            "necessary_excess": 2,
+            "one_write_cells": 32,
+            "prime": 5,
+            "rank_face_boundary": 15,
+            "rank_incidence": 15,
+            "side": 4,
+            "vertices": 16
+          },
+          {
+            "dimension": 3,
+            "edges": 81,
+            "exact_translation_queries_checked": 27,
+            "faces": 81,
+            "logical_dimension": 78,
+            "necessary_excess": 30,
+            "one_write_cells": 108,
+            "prime": 2,
+            "rank_face_boundary": 52,
+            "rank_incidence": 26,
+            "side": 3,
+            "vertices": 27
+          },
+          {
+            "dimension": 3,
+            "edges": 81,
+            "exact_translation_queries_checked": 27,
+            "faces": 81,
+            "logical_dimension": 78,
+            "necessary_excess": 30,
+            "one_write_cells": 108,
+            "prime": 3,
+            "rank_face_boundary": 52,
+            "rank_incidence": 26,
+            "side": 3,
+            "vertices": 27
+          },
+          {
+            "dimension": 3,
+            "edges": 81,
+            "exact_translation_queries_checked": 27,
+            "faces": 81,
+            "logical_dimension": 78,
+            "necessary_excess": 30,
+            "one_write_cells": 108,
+            "prime": 5,
+            "rank_face_boundary": 52,
+            "rank_incidence": 26,
+            "side": 3,
+            "vertices": 27
+          }
+        ],
+        "scope": "new bounded exact higher-dimensional frame checks; no timing",
+        "status": "pass",
+        "total_strip_amplitude_cases": 343,
+        "total_translation_queries": 156
+      },
+      "status": "pass"
+    }
+  ],
+  "ended_at_utc": "2026-11-29T06:10:08.461229+00:00",
+  "first_stage_tests_repeated": false,
+  "git_head": "d0cb1cee6681e01f514675144830251485543613",
+  "hardware_performance_claim": false,
+  "historical_experiments_repeated": false,
+  "purpose": "Only new periodic, partition-migration and higher-frame correctness checks.",
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "source_sha256": {
+    "research/round2-complexity/issue24/prototype/Cargo.lock": "83f3b7fed23942a5a5c6b2b0270276a0220e14ae6e190bf577aee44f734697cd",
+    "research/round2-complexity/issue24/prototype/Cargo.toml": "491fa4fb63b3faee12915fe6cd83d8fcd815fb6b0393fc61c5321027e4a6ada8",
+    "research/round2-complexity/issue24/prototype/src/cyclic.rs": "0c226c03da2cb74c0e754a9289e389494b172384fcfc55b5fa57194b4de46f28",
+    "research/round2-complexity/issue24/prototype/src/hodge.rs": "f4cc71c5c3eba7e53b57060b22e80b757ad73b1c7ff2c735e514d352363ba6e7",
+    "research/round2-complexity/issue24/prototype/src/lib.rs": "77adf930deca6977e01f423c17f91254b5265e545b05e0b5e906e92c2a847ba1",
+    "research/round2-complexity/issue24/prototype/src/periodic.rs": "8390bb8531c67127494fc95cfb81409f4e8a36b30caff286579672e6bc240216",
+    "research/round2-complexity/issue24/scripts/check_higher_frames.py": "962013a47c0d1c7b32d2f9da9dc23df42fce51cd6bf15301aa699eba55537ba3",
+    "research/round2-complexity/issue24/scripts/run_extensions.py": "a92dba550898a97fa117331d48a7491dc5c32c6070be914c5fa2e4a654acc386",
+    "research/round2-complexity/issue24/scripts/verify_periodic_transitions.py": "9a5be2e3292af87b90ee13427caa34c556b0b60c7ea8243f1b07d80f44965cd3"
+  },
+  "started_at_utc": "2026-11-29T06:10:01.935348+00:00",
+  "status": "pass"
+}

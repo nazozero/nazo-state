@@ -268,3 +268,22 @@ All second-stage results remain unexecuted at this source freeze. Pure theory
 on future-visible coefficient changes and equality in one-write storage is
 being developed separately; it must not be silently attributed to the Rust
 module. No production engine modification or main merge is involved.
+
+## C18 — second exact execution passed; no old check rerun
+
+C17 source was published at `d0cb1cee6681e01f514675144830251485543613` and
+recorded in both issues before execution. The declared extension driver ran
+once and all six commands passed. Exact Rust 1.100.0, formatting and all-target
+warnings-denied Clippy passed. The four new periodic tests passed while all
+nine C15 tests were explicitly filtered out. The two new Python checkers
+passed: 13,692 weighted migration cases, 140 periodic cases, 76,504 read-set
+decisions, 202,070 decoder cases, nine higher-frame matrices, 156 translation
+queries and 343 canonical-path/gauge cases. No failure or timeout occurred.
+
+`issue24/evidence/extensions.json` contains full source and compiler provenance;
+`issue24/EXTENSIONS-RESULTS.md` states the actual scope and limits. Successful
+checks are read on recovery, not rerun. The old screen and graphic producer
+remain untouched. The next work is already beyond local-prototype tuning:
+future coefficient-span quotients, reachable-encoding entropy, and rigidity
+or nonlinear freedom in optimal one-write frames. Those pure-theory drafts
+are separately reviewed and are not attributed to the tested module.

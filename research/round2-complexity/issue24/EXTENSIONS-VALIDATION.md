@@ -1,5 +1,17 @@
 # Second-stage verification plan
 
+## Completed execution — read evidence on recovery
+
+The source freeze was published at
+`d0cb1cee6681e01f514675144830251485543613` (C17). The single declared run
+passed all six commands, including four new Rust tests with nine old tests
+filtered out and both new mathematical checkers. The result is preserved in
+`evidence/extensions.json` and interpreted in `EXTENSIONS-RESULTS.md`.
+The commands and prospective language below are the historical pre-run plan,
+not a pending instruction to repeat successful checks.
+
+## Original source-freeze plan
+
 Research date: 2026-11-29, Asia/Shanghai. This is a new source freeze after
 C16 `98b754b71b2f4b9fa478ea56052f30a8b81b4c95`. The source and this plan must
 be published before the commands below execute. At source-freeze publication,
