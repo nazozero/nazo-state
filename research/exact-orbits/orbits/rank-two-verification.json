@@ -1,0 +1,33 @@
+{
+  "selected_normalized_states": 74,
+  "selected_concrete_states": 290,
+  "logical_keysets": 163,
+  "state_requests": 1844,
+  "minimum_endpoint_recourse_histogram": {
+    "0": 284,
+    "1": 682,
+    "2": 878
+  },
+  "complete_deterministic_successor_table_sha256": "8d266d9ba4d558063d6d1315800623212ac9063644d90462da6850f9e044fd68",
+  "successor_table_reconstructible_by_checker": true,
+  "all_legal_queries_and_value_updates_retain_layout": true,
+  "repeated_residues_present": true,
+  "counts_by_occupancy": {
+    "0": 1,
+    "1": 2,
+    "2": 12,
+    "3": 18,
+    "4": 41
+  },
+  "status": "complete_positive_family_checked",
+  "model": "m4_u4_rank_equivariant_no_origin_endpoint_recourse2",
+  "candidate_sha256": "67de65fa22269211b7cadc5272ced99a059d2cf7159d4d4884b27ed1b47c3d34",
+  "checker_sha256": "e4ef431795df654e53bbb0b150dd85db451d89c9fb1be71d6e9bede8c91cd95a",
+  "corruption_controls_rejected": [
+    "missing_empty",
+    "missing_all_full_states",
+    "home_assignment_collision"
+  ],
+  "not_a_Lean_kernel_proof": true,
+  "no_negative_solver_verdict_used": true
+}

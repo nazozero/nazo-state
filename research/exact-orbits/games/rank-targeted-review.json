@@ -1,0 +1,49 @@
+{
+  "scope": "Nine targeted boundary/identity/vacancy-path cases; complete coverage belongs to the separate accepted orbit certificate checker.",
+  "candidate_sha256": "4b7207d7c386a966caf0dfdb73a411c171962d844732096d12fd6a15f2662fca",
+  "rust_table_sha256": "024668798777f182da2642ce8712b017457f0b20312fc0fdeb0d9400badbaece",
+  "rust_source_sha256": "c4b35c101448011c91356620c11a2a4cff87503510026679cc213e25dfb5e708",
+  "binary_sha256": "158fdf928fcd0e1f37735b78382b4b63846ae283f4efd0e51e698dd07675fd58",
+  "review_checker_sha256": "a4fdfcc6ac79eaccf1d6732ead86ce5ba6e068b73aec7b799c9cdbebea8315ac",
+  "generated_rust_table_matches_79_certificate_rows": true,
+  "family_storage": "static",
+  "counterexample_attempts_rejected_by_correct_results": [
+    {
+      "name": "delete_smallest_renumbers_all_survivors",
+      "survivor_transfers": 0
+    },
+    {
+      "name": "insert_new_minimum_with_u64_extremes",
+      "survivor_transfers": 1
+    },
+    {
+      "name": "opposite_home_same_maximum_residue",
+      "survivor_transfers": 0
+    },
+    {
+      "name": "replace_native_value_at_maximum_residue",
+      "survivor_transfers": 0
+    },
+    {
+      "name": "full_rejects_absent_maximum_residue",
+      "survivor_transfers": 0
+    },
+    {
+      "name": "absent_other_home_query",
+      "survivor_transfers": 0
+    },
+    {
+      "name": "absent_other_home_delete",
+      "survivor_transfers": 0
+    },
+    {
+      "name": "two_survivors_use_distinct_vacancies",
+      "survivor_transfers": 2
+    },
+    {
+      "name": "length_two_path_executes_backward_from_hole",
+      "survivor_transfers": 2
+    }
+  ],
+  "output_sha256": "fba7ff6fa31fb53e2ef23857f9db57610150bf9aebbd4978255444e48949ba2f"
+}

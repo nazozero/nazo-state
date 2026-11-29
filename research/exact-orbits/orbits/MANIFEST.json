@@ -1,0 +1,162 @@
+{
+  "issue": 26,
+  "fixed_parent": "e4743a0748e783bebbd7746edddb78c878ee7ef4",
+  "accepted_model": "m4_u4_rank_equivariant_no_origin_two_vacancy_transfers",
+  "compiler_verbose": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "compiler_binary_sha256": "5073422953727c9427a76b7fce03aa9404da46315e5a1e4965389512a41e8db0",
+  "edition": "2024",
+  "compile_arguments": [
+    "--edition=2024",
+    "-D",
+    "warnings",
+    "-C",
+    "opt-level=2"
+  ],
+  "prototype_binary_sha256": "158fdf928fcd0e1f37735b78382b4b63846ae283f4efd0e51e698dd07675fd58",
+  "accepted_summary": {
+    "normalized_states": 79,
+    "concrete_states": 273,
+    "logical_keysets": 163,
+    "state_requests": 1704,
+    "native_requests": 8190,
+    "product_requests": 80000,
+    "product_value_checks": 1831720,
+    "max_survivor_transfers": 2
+  },
+  "evidence_limits": [
+    "No Lean-kernel proof",
+    "No hardware performance conclusion",
+    "No concurrent publication or durable crash-recovery guarantee",
+    "Separator theorem is written proof only; no finite implementation check in this subtask"
+  ],
+  "files": [
+    {
+      "path": "ORDERED_PRODUCT.md",
+      "bytes": 14121,
+      "sha256": "fb0d5e145f97fd659904f8f9b3b0fb8e085e3d7d33f5d33f709172764584c2ca"
+    },
+    {
+      "path": "PLAN.md",
+      "bytes": 4365,
+      "sha256": "cc4a1071fddef03d1cd16b45d35901412bca09a992e7ed9518354c82868046b8"
+    },
+    {
+      "path": "RANK_TWO_THEOREM.md",
+      "bytes": 15393,
+      "sha256": "7dfe4b5807c474381c31342e72f9dbe0dce3a7f80c704aeadb6354dd06022a3d"
+    },
+    {
+      "path": "SEPARATOR_THEOREM.md",
+      "bytes": 9384,
+      "sha256": "48c090b589b81f5be660dfc1f5ef81b9c58c8c82c6398fa30f57d09be2508486"
+    },
+    {
+      "path": "VERIFY.md",
+      "bytes": 4851,
+      "sha256": "a87de06cbd1e72a1f911b84b92920649e497025769449300392345da9ef9903e"
+    },
+    {
+      "path": "check_rank_two.py",
+      "bytes": 5409,
+      "sha256": "e4ef431795df654e53bbb0b150dd85db451d89c9fb1be71d6e9bede8c91cd95a"
+    },
+    {
+      "path": "check_rank_two_vacancy.py",
+      "bytes": 11018,
+      "sha256": "94a1018adee8a11e03b295e25fbec052d99e329767f35eb453c83503d3ab2e04"
+    },
+    {
+      "path": "generate_family.py",
+      "bytes": 795,
+      "sha256": "bf99d8a738df327b9a3f7e89c20c7de538abec69401c8e820080dfc4241b84ae"
+    },
+    {
+      "path": "rank-blocks-results.json",
+      "bytes": 201,
+      "sha256": "af00b6345217fa368cdc9ef98b1c95f679bccc01c29cfd9807bedd5ad878b85b"
+    },
+    {
+      "path": "rank-rust-verification.json",
+      "bytes": 783,
+      "sha256": "3c47bc40bfd72d4a4c66d8fd3289e9d6f51834fdf5a0e04d11c04743f89fee3e"
+    },
+    {
+      "path": "rank-two-candidate.json",
+      "bytes": 4121,
+      "sha256": "67de65fa22269211b7cadc5272ced99a059d2cf7159d4d4884b27ed1b47c3d34"
+    },
+    {
+      "path": "rank-two-prepared.json",
+      "bytes": 449,
+      "sha256": "6363c29c694e6d4151e6d045df0e1a351ccc97a444fe1cb4056cfa6387d091cd"
+    },
+    {
+      "path": "rank-two-vacancy-candidate.json",
+      "bytes": 4359,
+      "sha256": "4b7207d7c386a966caf0dfdb73a411c171962d844732096d12fd6a15f2662fca"
+    },
+    {
+      "path": "rank-two-vacancy-prepared.json",
+      "bytes": 452,
+      "sha256": "feb5fa14c58d1d04b23d881b8eca7849e00dee3b1498541c48aca081ccbc8582"
+    },
+    {
+      "path": "rank-two-vacancy-successors.json",
+      "bytes": 46067,
+      "sha256": "d9b5f0d3e6fa198c32f1d4471beaaddce51f9ebfa32e5d79a62c64d81b54bbd4"
+    },
+    {
+      "path": "rank-two-vacancy-verification.json",
+      "bytes": 1398,
+      "sha256": "4ccce59ee02b0304f0f41a1cadc5ea4cc6aac718d138fe6d2e3eb53524d34d5e"
+    },
+    {
+      "path": "rank-two-verification.json",
+      "bytes": 1075,
+      "sha256": "00299ef30c9729ea840c2c63249ea16f94311a97387902f29181a0656c41c974"
+    },
+    {
+      "path": "rank_blocks.rs",
+      "bytes": 13534,
+      "sha256": "c4b35c101448011c91356620c11a2a4cff87503510026679cc213e25dfb5e708"
+    },
+    {
+      "path": "rank_two.py",
+      "bytes": 4182,
+      "sha256": "725d682060f1690d948407fac284389f471c8216238afa184ee11246bfe596dd"
+    },
+    {
+      "path": "rank_two_family.rs",
+      "bytes": 1671,
+      "sha256": "024668798777f182da2642ce8712b017457f0b20312fc0fdeb0d9400badbaece"
+    },
+    {
+      "path": "rank_two_vacancy.py",
+      "bytes": 4452,
+      "sha256": "7b944a351447bf89d1d5280c92fc813e4ee6806ce9cf35e0a121f114343ebc93"
+    },
+    {
+      "path": "verify_rank_rust.py",
+      "bytes": 5252,
+      "sha256": "0f083ef53b7dfaa46dbc1bd25de8e9092731a6dea835aad1430b0d7e5005b353"
+    }
+  ],
+  "receipt_bindings": {
+    "rank-blocks-results.json": {
+      "core_source_sha256": "5ce01909c2f7a36349a6a07ea588d538d649f9f10076fab38a0001e6f587190f",
+      "binary_sha256": "6619ca33a672cedc6d424c4d741c622db519b4e95f006f0c6a351ca03158d756",
+      "stage": "Before constant-table-to-static-table-only change; prior product oracle receipt retained unchanged"
+    },
+    "rank-rust-verification.json": {
+      "core_source_sha256": "c4b35c101448011c91356620c11a2a4cff87503510026679cc213e25dfb5e708",
+      "binary_sha256": "158fdf928fcd0e1f37735b78382b4b63846ae283f4efd0e51e698dd07675fd58",
+      "stage": "After static-table borrowed-iteration change; all 8190 native cases replayed to bind exact new binary"
+    }
+  },
+  "proof_only_followups": [
+    {
+      "path": "ORDERED_PRODUCT.md",
+      "scope": "Fixed physical block order; exact-key range ordering; logarithmic lookup, <=5B-3 fused surviving-record cell relocations per update, and B-1 forced crossings lower bound. No prototype or new experiment."
+    }
+  ]
+}

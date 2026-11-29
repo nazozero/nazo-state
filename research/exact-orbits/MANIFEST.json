@@ -1,0 +1,417 @@
+{
+  "checkpoint": "C4",
+  "issue": 26,
+  "branch": "research/exact-orbits-issue26-20261129",
+  "fixed_parent": "e4743a0748e783bebbd7746edddb78c878ee7ef4",
+  "rust": "1.100.0",
+  "edition": 2024,
+  "inventory_scope": "All new tracked research sources, mathematical certificates, receipts and reviews except this self-referential inventory. Frozen inherited source hashes are in FROZEN_INPUTS.json. Per-track manifests retain version-specific execution bindings.",
+  "ordered_product_evidence": "Parameterized proof and independent mathematical review only; no ordered implementation has been run.",
+  "files": [
+    {
+      "path": "CONTRACT.md",
+      "bytes": 3648,
+      "sha256": "55c242b573cb11f19a489f008868696ad9a8a51087bc0a2c6c017923b84deadf"
+    },
+    {
+      "path": "FROZEN_INPUTS.json",
+      "bytes": 2927,
+      "sha256": "bdf47f07c020cadbe4c496af0d8e65b0c9d40a61585996b16fda7e989b00ca4c"
+    },
+    {
+      "path": "PRIOR_ART.md",
+      "bytes": 6166,
+      "sha256": "49f180065aee273374bc91eb2a75fdaa903541f53020540fc1a4fe8e8e22a114"
+    },
+    {
+      "path": "README.md",
+      "bytes": 5148,
+      "sha256": "20c6e0982f431498a32736769297f94d4dc57fab3b00198489967fa8a266cc1a"
+    },
+    {
+      "path": "REPORT.zh_CN.md",
+      "bytes": 19906,
+      "sha256": "7c7750a38e64d8b1c4d30f020867a7dde79ab579dbd8b64c27ffe353e21818e7"
+    },
+    {
+      "path": "RESUME.md",
+      "bytes": 5894,
+      "sha256": "30cafe59015adf88e6414222dc5db4a51248a5fd8629d7280100dbc50a68235c"
+    },
+    {
+      "path": "ROOT_REVIEW.md",
+      "bytes": 6017,
+      "sha256": "ea60d778e77eae418df5131812934adc97e16e5fa52bc43552fced2bca508316"
+    },
+    {
+      "path": "SELECTOR_CAPACITY.md",
+      "bytes": 9434,
+      "sha256": "98e3404f7d4b61d86f414ecedd94955a920b0737f98b325cefe177fcda7e134c"
+    },
+    {
+      "path": "check_selector_capacity.py",
+      "bytes": 5320,
+      "sha256": "73ad6dced8ce09b1eacfd2d87010dcf87a300ce7fd371ab9427eb02cd9e542d0"
+    },
+    {
+      "path": "games/CAPACITY_REVIEW.md",
+      "bytes": 7144,
+      "sha256": "509c13ed973a5f263e9c8aed5102d4cda4b78c3a5037e176fbb08d230aabf566"
+    },
+    {
+      "path": "games/MANIFEST.json",
+      "bytes": 2802,
+      "sha256": "c4704a2732ee004fb98de336c4fb53347bb7be7826862e7fdca430b44976a5b0"
+    },
+    {
+      "path": "games/ORBIT_REVIEW.md",
+      "bytes": 9907,
+      "sha256": "3d20fc08714c73d37cfe24a8b7d456220169c298b63a710537d420300cf20aa8"
+    },
+    {
+      "path": "games/ORBIT_STRUCTURE_REVIEW.md",
+      "bytes": 3522,
+      "sha256": "0271830d7b2b1903ef5c9cd92c83fe551ae64d3303e9424d632f2ec1070a247b"
+    },
+    {
+      "path": "games/PEER_REVIEW_MANIFEST.json",
+      "bytes": 1298,
+      "sha256": "87962c26d9cadfdfdbd2238623b14e7ab84f7a1f37dfcd8ca2d47d8909fc9632"
+    },
+    {
+      "path": "games/PLAN.md",
+      "bytes": 2770,
+      "sha256": "857b3c8f11a7235a4241729ccfc42c3666a5fafa388834a82bd89d9c55de71cf"
+    },
+    {
+      "path": "games/README.md",
+      "bytes": 11086,
+      "sha256": "c5b3b0a8971720b671f1a4a38450a0abf422ba04239442cd35db94dc98d70c8f"
+    },
+    {
+      "path": "games/SELECTOR_MANIFEST.json",
+      "bytes": 989,
+      "sha256": "51b135d50ca4c7d2102b24ec341bd29e3f3795e92fb8a63ad044ebec8f6a168f"
+    },
+    {
+      "path": "games/SELECTOR_NATIVE_REVIEW.md",
+      "bytes": 4306,
+      "sha256": "f8547b2ea57967a0aed68b8c651ea7c20cc6af3c20cb00275fc0a64566aa8435"
+    },
+    {
+      "path": "games/SELECTOR_PLAN.md",
+      "bytes": 2117,
+      "sha256": "dd5fef36913b0e539346bebdfd8b058a81c15a1e7117edd46e12ff41da28a047"
+    },
+    {
+      "path": "games/SELECTOR_REVIEW.md",
+      "bytes": 9013,
+      "sha256": "10363083a9abc386734dd113bab821715628ad35a28b5aee3ce8c2581a518dce"
+    },
+    {
+      "path": "games/audit_rank_targeted.py",
+      "bytes": 5616,
+      "sha256": "a4fdfcc6ac79eaccf1d6732ead86ce5ba6e068b73aec7b799c9cdbebea8315ac"
+    },
+    {
+      "path": "games/build_games.py",
+      "bytes": 5588,
+      "sha256": "702a076e58ed00673977eda369256a89ae6dc18413733c3796bd4e5093eeab9f"
+    },
+    {
+      "path": "games/certificates/build.json",
+      "bytes": 2010,
+      "sha256": "890b78e7021b2f303aa5bc2dc792cb881add5a5772d5ec76486944939d5377d0"
+    },
+    {
+      "path": "games/certificates/k4_all.json",
+      "bytes": 12655,
+      "sha256": "0ec128b0223f79c60ca8b6915362c53e36731ef4f70524573cde9f8aecf6b8ee"
+    },
+    {
+      "path": "games/certificates/k4_closed.json",
+      "bytes": 12301,
+      "sha256": "9e0795a4e909f7a9d3be79eb51bb6df1bb9c0f7dc0717a4dd85936523a810d20"
+    },
+    {
+      "path": "games/certificates/k4_zero_moves.json",
+      "bytes": 3882,
+      "sha256": "ee56b0868eea19e48d374700ff0ca993f26440f355fd66635af99669ec55a04d"
+    },
+    {
+      "path": "games/certificates/sat_u2_d0.json",
+      "bytes": 1401,
+      "sha256": "74b0a11f5adf23e4bb60e3db9cd8941217648e9009a3d2c44b4785a566d02fb9"
+    },
+    {
+      "path": "games/certificates/sat_u3_d1.json",
+      "bytes": 10433,
+      "sha256": "0f059957828acba4855bd423ebd8eeb088a3018d3563712808575d835996ae21"
+    },
+    {
+      "path": "games/certificates/static_failure.json",
+      "bytes": 308,
+      "sha256": "5b908fe3b5de4a52a1c756d2ed3ffa153ff9705edb2825befe72e462925439e7"
+    },
+    {
+      "path": "games/certificates/static_repaired.json",
+      "bytes": 314,
+      "sha256": "0d014150ce3722f08da3d2475daf84d435875e475996e086a802a7f60362ae06"
+    },
+    {
+      "path": "games/certificates/verification.json",
+      "bytes": 3106,
+      "sha256": "2507ac51351a2a5b972ec6e1622082610d1c2dae867d0a753bc1710267f326fd"
+    },
+    {
+      "path": "games/check_certificates.py",
+      "bytes": 10988,
+      "sha256": "6cb599631596beee42127327c3dd3430627ca6b65db670fad3c3869f338b71bc"
+    },
+    {
+      "path": "games/check_selector_lift.py",
+      "bytes": 11887,
+      "sha256": "285fb7ab86d7f2fb9f259ac71b786952e923a04da6756b2b550c3a4371aa0eb8"
+    },
+    {
+      "path": "games/kernel.rs",
+      "bytes": 2973,
+      "sha256": "e2b116689dd9b9fb53734057788c8dc9adadb242f669cb8dbebbeeb03298c035"
+    },
+    {
+      "path": "games/orbit-structure-review.json",
+      "bytes": 511,
+      "sha256": "562f04ec0e2bd3b0f631b4ecb1d1dc53867cfd0e5e83ebd7280a0c9b1f7d0153"
+    },
+    {
+      "path": "games/rank-targeted-review.json",
+      "bytes": 1700,
+      "sha256": "8982c3cb3f0a364b547c38e90605be85df6cd2e1eac7ca630509d61c7e49a73e"
+    },
+    {
+      "path": "games/selector-native-binding.json",
+      "bytes": 450,
+      "sha256": "ac52e081b6c3572f15fceb004a782ec0c4fffea836800e8d41f972746e22943e"
+    },
+    {
+      "path": "games/selector-negative-verification.json",
+      "bytes": 2014,
+      "sha256": "643fd5b080728eae3378012b8e266941af22d4ae1e0b86f66a0fec21483eeee1"
+    },
+    {
+      "path": "games/selector-verification.json",
+      "bytes": 1906,
+      "sha256": "e1581b1d716dd2d2cddfcbf871bad82a13995c73ac62bcc2203bb4184755c10f"
+    },
+    {
+      "path": "orbits/MANIFEST.json",
+      "bytes": 5714,
+      "sha256": "bc8a3f1b86dbda1af21d2b645ecf0a5412c9104bff50d40a0b385e17c906984e"
+    },
+    {
+      "path": "orbits/ORDERED_PRODUCT.md",
+      "bytes": 14121,
+      "sha256": "fb0d5e145f97fd659904f8f9b3b0fb8e085e3d7d33f5d33f709172764584c2ca"
+    },
+    {
+      "path": "orbits/PLAN.md",
+      "bytes": 4365,
+      "sha256": "cc4a1071fddef03d1cd16b45d35901412bca09a992e7ed9518354c82868046b8"
+    },
+    {
+      "path": "orbits/RANK_TWO_THEOREM.md",
+      "bytes": 15393,
+      "sha256": "7dfe4b5807c474381c31342e72f9dbe0dce3a7f80c704aeadb6354dd06022a3d"
+    },
+    {
+      "path": "orbits/SEPARATOR_THEOREM.md",
+      "bytes": 9384,
+      "sha256": "48c090b589b81f5be660dfc1f5ef81b9c58c8c82c6398fa30f57d09be2508486"
+    },
+    {
+      "path": "orbits/VERIFY.md",
+      "bytes": 4851,
+      "sha256": "a87de06cbd1e72a1f911b84b92920649e497025769449300392345da9ef9903e"
+    },
+    {
+      "path": "orbits/check_rank_two.py",
+      "bytes": 5409,
+      "sha256": "e4ef431795df654e53bbb0b150dd85db451d89c9fb1be71d6e9bede8c91cd95a"
+    },
+    {
+      "path": "orbits/check_rank_two_vacancy.py",
+      "bytes": 11018,
+      "sha256": "94a1018adee8a11e03b295e25fbec052d99e329767f35eb453c83503d3ab2e04"
+    },
+    {
+      "path": "orbits/generate_family.py",
+      "bytes": 795,
+      "sha256": "bf99d8a738df327b9a3f7e89c20c7de538abec69401c8e820080dfc4241b84ae"
+    },
+    {
+      "path": "orbits/rank-blocks-results.json",
+      "bytes": 201,
+      "sha256": "af00b6345217fa368cdc9ef98b1c95f679bccc01c29cfd9807bedd5ad878b85b"
+    },
+    {
+      "path": "orbits/rank-rust-verification.json",
+      "bytes": 783,
+      "sha256": "3c47bc40bfd72d4a4c66d8fd3289e9d6f51834fdf5a0e04d11c04743f89fee3e"
+    },
+    {
+      "path": "orbits/rank-two-candidate.json",
+      "bytes": 4121,
+      "sha256": "67de65fa22269211b7cadc5272ced99a059d2cf7159d4d4884b27ed1b47c3d34"
+    },
+    {
+      "path": "orbits/rank-two-prepared.json",
+      "bytes": 449,
+      "sha256": "6363c29c694e6d4151e6d045df0e1a351ccc97a444fe1cb4056cfa6387d091cd"
+    },
+    {
+      "path": "orbits/rank-two-vacancy-candidate.json",
+      "bytes": 4359,
+      "sha256": "4b7207d7c386a966caf0dfdb73a411c171962d844732096d12fd6a15f2662fca"
+    },
+    {
+      "path": "orbits/rank-two-vacancy-prepared.json",
+      "bytes": 452,
+      "sha256": "feb5fa14c58d1d04b23d881b8eca7849e00dee3b1498541c48aca081ccbc8582"
+    },
+    {
+      "path": "orbits/rank-two-vacancy-successors.json",
+      "bytes": 46067,
+      "sha256": "d9b5f0d3e6fa198c32f1d4471beaaddce51f9ebfa32e5d79a62c64d81b54bbd4"
+    },
+    {
+      "path": "orbits/rank-two-vacancy-verification.json",
+      "bytes": 1398,
+      "sha256": "4ccce59ee02b0304f0f41a1cadc5ea4cc6aac718d138fe6d2e3eb53524d34d5e"
+    },
+    {
+      "path": "orbits/rank-two-verification.json",
+      "bytes": 1075,
+      "sha256": "00299ef30c9729ea840c2c63249ea16f94311a97387902f29181a0656c41c974"
+    },
+    {
+      "path": "orbits/rank_blocks.rs",
+      "bytes": 13534,
+      "sha256": "c4b35c101448011c91356620c11a2a4cff87503510026679cc213e25dfb5e708"
+    },
+    {
+      "path": "orbits/rank_two.py",
+      "bytes": 4182,
+      "sha256": "725d682060f1690d948407fac284389f471c8216238afa184ee11246bfe596dd"
+    },
+    {
+      "path": "orbits/rank_two_family.rs",
+      "bytes": 1671,
+      "sha256": "024668798777f182da2642ce8712b017457f0b20312fc0fdeb0d9400badbaece"
+    },
+    {
+      "path": "orbits/rank_two_vacancy.py",
+      "bytes": 4452,
+      "sha256": "7b944a351447bf89d1d5280c92fc813e4ee6806ce9cf35e0a121f114343ebc93"
+    },
+    {
+      "path": "orbits/verify_rank_rust.py",
+      "bytes": 5252,
+      "sha256": "0f083ef53b7dfaa46dbc1bd25de8e9092731a6dea835aad1430b0d7e5005b353"
+    },
+    {
+      "path": "s4/ORBIT_STRUCTURE.md",
+      "bytes": 13783,
+      "sha256": "1669c65117449bbbfc5665f300bdfd5a43dfa0c288f85fdde4d2c939cb523206"
+    },
+    {
+      "path": "s4/ORDERED_PRODUCT_REVIEW.md",
+      "bytes": 7449,
+      "sha256": "7d784b0c2a19c4f13731b4ecb850e1b4c7caef2fe3da7a78c722fc7df055e5ea"
+    },
+    {
+      "path": "s4/PLAN.md",
+      "bytes": 5169,
+      "sha256": "00bf280b94b5dfcdd2e6bec0db78b45571a0ab1432a343fc446e014dd02c35cc"
+    },
+    {
+      "path": "s4/THEORY.md",
+      "bytes": 17811,
+      "sha256": "91023bbc0aaa896eb82951ef56545f3783032df14a931afb84bc588678d76507"
+    },
+    {
+      "path": "s4/analyze_orbit.py",
+      "bytes": 12227,
+      "sha256": "b4f60c9ef78c7c73e0ea4f1d65359d12f352e3fa7b06c46bc048e558e2286271"
+    },
+    {
+      "path": "s4/check_seed.py",
+      "bytes": 5256,
+      "sha256": "7173d25fa4e61c2ab3f6806366624d36371bd6fb181bd46592b139fceec0a4cb"
+    },
+    {
+      "path": "s4/orbit-structure-results.json",
+      "bytes": 27123,
+      "sha256": "abcd76b9b5cdbbc08941bb553c2cea267fa9432934fa0e2f96920bb376bd765b"
+    },
+    {
+      "path": "s4/search_selector.py",
+      "bytes": 2651,
+      "sha256": "3c4d015ef9f5c1513e92d459ce81637e9bc52fbe5415db8cc9bf5a249441875c"
+    },
+    {
+      "path": "s4/seed-results.json",
+      "bytes": 276,
+      "sha256": "a077e0f65f6097819dbbb788c18029bdc17dcdc5e815b6a9a2c4371439e07464"
+    },
+    {
+      "path": "s4/selector-certificate.json",
+      "bytes": 125532,
+      "sha256": "1868138f2d463fdfff53ba016947341a55e43fba28ed4b4007b6b05f916b7a7b"
+    },
+    {
+      "path": "s4/selector-negative-certificate.json",
+      "bytes": 42732,
+      "sha256": "50fc1283f26c8e3431efd13ee18a2045e8dc0a92ebafb6c39926bfaa27c6415f"
+    },
+    {
+      "path": "s4/selector-region-results.json",
+      "bytes": 353,
+      "sha256": "e158cace3370be635a12b1a4c82bd2d645eefc9f8ebe229f4db519b10920019f"
+    },
+    {
+      "path": "s4/selector-results.json",
+      "bytes": 959,
+      "sha256": "191b11b2c042d22c425c25c9521c1def65a488577ed23d2a9152c1486bc343ac"
+    },
+    {
+      "path": "s4/selector_certificate.py",
+      "bytes": 3860,
+      "sha256": "24dc9a058b121630f826528528d12a63dc7e16f813a41f747c526896ab391406"
+    },
+    {
+      "path": "s4/selector_region.rs",
+      "bytes": 13102,
+      "sha256": "ffc7c9d9fba02366c03016ef82945c4ccd1eecd6906511ba84d0f2fb01fb832d"
+    },
+    {
+      "path": "s4/synthesize_zero.py",
+      "bytes": 3951,
+      "sha256": "64812e6aa46c06ccc7033e3871c98cb68160c91796861ef9f02cf883ca5c218e"
+    },
+    {
+      "path": "s4/zero-plan.json",
+      "bytes": 537,
+      "sha256": "f95790a2f9e7cf65cf8f213cec86b9bc0aec9b8ee147c236dfb0429c9d14db9c"
+    },
+    {
+      "path": "s4/zero-results.json",
+      "bytes": 697,
+      "sha256": "74a89ead1c89bd5230831f211cd6d816c7ea079bd86d2d33a47f77ffb5dd5a3d"
+    },
+    {
+      "path": "selector-capacity-verification.json",
+      "bytes": 417,
+      "sha256": "cbaed89ed7d85e13a6f7f2eb5c85932f10f03456e03bb7af3e4f6b1c65da4e63"
+    }
+  ]
+}

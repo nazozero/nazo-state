@@ -1,0 +1,39 @@
+{
+  "selected_normalized_states": 79,
+  "selected_concrete_states": 273,
+  "logical_keysets": 163,
+  "state_requests": 1704,
+  "minimum_endpoint_recourse_histogram": {
+    "0": 260,
+    "1": 782,
+    "2": 662
+  },
+  "complete_deterministic_successor_table_sha256": "0044ca01e948a9132a3a72f0b34c66ae613b19229fbd127a38e5c27e7defa285",
+  "successor_table_reconstructible_by_checker": true,
+  "all_legal_queries_and_value_updates_retain_layout": true,
+  "repeated_residues_present": true,
+  "counts_by_occupancy": {
+    "0": 1,
+    "1": 2,
+    "2": 8,
+    "3": 21,
+    "4": 47
+  },
+  "explicit_successor_certificate": "rank-two-vacancy-successors.json",
+  "explicit_successor_certificate_sha256": "d9b5f0d3e6fa198c32f1d4471beaaddce51f9ebfa32e5d79a62c64d81b54bbd4",
+  "explicit_successor_certificate_bytes": 46067,
+  "status": "complete_positive_family_checked",
+  "model": "m4_u4_rank_equivariant_no_origin_two_vacancy_transfers",
+  "candidate_sha256": "4b7207d7c386a966caf0dfdb73a411c171962d844732096d12fd6a15f2662fca",
+  "checker_sha256": "94a1018adee8a11e03b295e25fbec052d99e329767f35eb453c83503d3ab2e04",
+  "corruption_controls_rejected": [
+    "missing_empty",
+    "missing_all_full_states",
+    "home_assignment_collision",
+    "missing_successor_edge",
+    "wrong_return_source",
+    "nonvacant_survivor_cycle"
+  ],
+  "not_a_Lean_kernel_proof": true,
+  "no_negative_solver_verdict_used": true
+}

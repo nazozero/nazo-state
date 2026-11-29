@@ -1,0 +1,30 @@
+{
+  "model": "two balanced local slices union, no physical selector",
+  "masks": [
+    [
+      3,
+      5,
+      9,
+      3
+    ],
+    [
+      3,
+      5,
+      6,
+      3
+    ]
+  ],
+  "variables": 697,
+  "clauses": 4899,
+  "visible_patterns": 431,
+  "exclusion_clauses": 266,
+  "ordered_dimacs_sha256": "9d54f364568c2f1213c21f5d12e61ecce4b400fc90b2ddeaff20daa84eebe0a4",
+  "internal_timeout_ms": 20000,
+  "external_timeout_seconds": 40,
+  "negative_certificate_checker": null,
+  "negative_verdict_without_certificate": "not_accepted",
+  "solver_version": "5.4.1",
+  "solver_reply": "unsat",
+  "accepted_verdict": null,
+  "status": "solver_reported_unsat_without_checked_certificate_no_verdict"
+}

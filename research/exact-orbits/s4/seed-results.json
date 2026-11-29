@@ -1,0 +1,13 @@
+{
+  "states": 3393,
+  "seed_states": 48,
+  "state_requests": 20424,
+  "removed_by_rank": [
+    464
+  ],
+  "surviving": 2929,
+  "removed_seed_ids": [],
+  "removed_seed_states": [],
+  "verdict": "inconclusive_overapproximation_survives",
+  "unrestricted_model_decided": false
+}

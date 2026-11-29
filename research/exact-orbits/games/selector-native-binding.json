@@ -1,0 +1,9 @@
+{
+  "source_sha256": "ffc7c9d9fba02366c03016ef82945c4ccd1eecd6906511ba84d0f2fb01fb832d",
+  "candidate_sha256": "1868138f2d463fdfff53ba016947341a55e43fba28ed4b4007b6b05f916b7a7b",
+  "decoder_masks_match_certificate": true,
+  "all_twenty_membership_words_match_certificate": true,
+  "winning_bits": 782,
+  "unused_high_bits_clear": true,
+  "scope": "Independent constant binding and source review; existing full native request matrix was not rerun."
+}

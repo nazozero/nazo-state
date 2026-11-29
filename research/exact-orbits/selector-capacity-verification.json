@@ -1,0 +1,11 @@
+{
+  "source_sha256": "73ad6dced8ce09b1eacfd2d87010dcf87a300ce7fd371ab9427eb02cd9e542d0",
+  "binary_cover_cases": 2080,
+  "packed_configurations": 1807,
+  "insertions": 2730,
+  "deletions": 8736,
+  "maximum_survivor_moves": 1,
+  "full_H_home_cases": 28,
+  "parameterized_proof": "SELECTOR_CAPACITY.md",
+  "scope": "record-local decoder only; arbitrary-universe theorem is proved in text, not by these finite checks"
+}

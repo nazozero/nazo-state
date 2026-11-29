@@ -1,0 +1,1 @@
+{"physical_winning_states":782,"requests":18768,"membership_requests":5184,"maximum_survivor_moves":1,"maximum_selector_bit_writes":1,"max_insert_candidate_tests":19,"max_delete_candidate_tests":8,"shared_membership_bytes":160,"stored_selector_bytes":1,"region_u64_bytes":104,"payloads_created_and_dropped":44400,"native_heap_addresses_preserved":true}
