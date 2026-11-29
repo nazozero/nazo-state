@@ -1,59 +1,44 @@
-# Recovery checkpoint R1: semantics corrected, complete controls frozen
+# Recovery checkpoint R2: C1 accepted, direct structures prioritized
 
-R1a launcher correction: R1 `81c3335db42287880aedf10ca2daa792a4142ed7`
-passed correctness gates. Its first launcher invocation stopped before creating
-a campaign or running a benchmark: unfiltered Cargo metadata tried to fetch an
-uncached dependency for another target despite an offline host build succeeding.
-The launcher now filters metadata to the actual rustc host. No Rust measured
-implementation changed and no timing rows were discarded. Use the R1a commit
-containing this note as the exact measurement source.
+Branch `research/34-observation-round6`; no main merge.
+Parent Q5 `b2d44bb17dd83dab6396c24504306b1cb71eec11`.
+R0 `aa5a15cff50721c072dae3f727d5c1be58e82062`.
+R1 `81c3335db42287880aedf10ca2daa792a4142ed7`.
+C1 measured source R1a `fb36243217146078742078e290151b63f491d231`.
 
-Parent Q5: `b2d44bb17dd83dab6396c24504306b1cb71eec11`.
-R0: `aa5a15cff50721c072dae3f727d5c1be58e82062`.
-Branch: `research/34-observation-round6`; main unchanged.
+Read `DECISION.md`, then `theory/SEMANTICS_AND_COST.md`. The user's minimum
+necessary-cost objective supersedes any novelty requirement. C1 is finished,
+accepted, independently recomputed, and archived: 300 processes / 5,580 rows.
+The separate census has 32 snapshots. No C1 benchmark remains running.
 
-## Governing objective
+The address route eliminates a real bounded native-hash dependency but loses
+ordinary large-table read/churn to direct inline HashMap; it also has a 16x
+adversarial slot-allocation example and a finite window. Stop developing it.
+Full Rust implementation remains R1, 14 tests/strict Clippy passed. Review fixes
+before R1 include panic cleanup, shift decode and a true single free list.
 
-The user explicitly changed the priority during this round: lowest necessary
-computation and strongest actual performance, not mandatory novelty. Read
-`theory/SEMANTICS_AND_COST.md` first. Ordinary non-Clone native values may move
-between exclusive operations. Inline HashMap/Swiss are primary controls;
-stable-address storage is a separately labelled semantic tier.
+## Only remaining measurement decision
 
-## Completed at R1
-
-- Minimal exact sequential colored-address map, 192-byte tiles, arbitrary keys,
-  full-hash collisions, stable non-Clone native values, deletes, grow and shrink.
-- Four same-layout modes: address route, explicit route, native hash route,
-  and a genuinely single-free-list uniform allocator with native hash route.
-- Six mature/direct controls including inline HashMap/Swiss, boxed lean/matched
-  Swiss and inline/boxed production Baseline. No production code changed.
-- 14 Rust tests plus strict all-target Clippy/fmt passed. Cross-review corrected
-  panic cleanup, removed runtime division, and removed an unnecessary color
-  free-list scan from the uniform control before measurement.
-- Scoped observation/transition proofs and F expiry transport law preserved,
-  with collision, history retention, finite-window, pollution and ABA limits.
-- Independent finite semantic oracles have source/binary receipts. These are
-  not performance measurements or proof of a concurrent native container.
-
-## Next action
-
-Run the committed source-bound `measurement/plan.json` serially: 10 controls,
-10 balanced rounds, u64 n=256/16,384/262,144. Full construction, reads, at least
-two complete live-set churns, natural growth, two reserve events and shrink are
-included. Do not rerun parent campaigns. Then run separate COUNT=true census
-with the same u64 keys and capacity schedule. Preserve all aggregate runs.
-Do not develop this candidate further if direct controls settle the decision.
-No benchmark has been run at R1; source and result checkpoints must be distinct.
-
-## Reproduction
+Cached full hash can trade 8 bytes per record for avoided hashing on relocation.
+C1 short u64 keys do not settle the generic long-key choice. Run the focused
+3-control/3-balanced-round plan (18 processes, 306 rows):
 
 ```
-python3 research/observation-round6/measurement/runner.py --source EXACT_R1_COMMIT --plan research/observation-round6/measurement/plan.json --name c1-minimum-cost --cpu 0 --target native
+python3 research/observation-round6/measurement/runner.py --source EXACT_R2_COMMIT --plan research/observation-round6/measurement/plan-key-cost.json --name c2-key-cost --cpu 0 --target native
 ```
 
-Use the source commit holding this file. Compiler is Rust 1.100.0, Edition2024.
-All timings are exploratory shared-guest wall time, not PMU or service tails.
-Native slab memory is retained at its historical high-water mark; shrink only
-shrinks the directory. Raw slab bytes exclude allocator headers/bookkeeping.
-No main merge or authorization to replace the production engine is implied.
+The source is the commit containing this checkpoint. Rust code is unchanged
+from C1; only the new plan and reports/results were added. Cases: bytes64
+n=16,384 and complete collisions n=128. Do not repeat all ten C1 controls.
+After C2, freeze its evidence, finish the Chinese report and draft review PR,
+update #34, and stop optional testing. Preserve semantic/performance limits.
+
+## Reproduction / storage
+
+`measurement/runner.py` binds exact source and ELF, executes serially and
+checks all aggregate results. It filters Cargo metadata to the actual host;
+this resolved an R1 pre-run offline metadata error, not a failed timing trial.
+Raw C1 streams are losslessly packed in `raw-runs.tar.gz`; original manifest
+hashes remain valid. `review/audit_measurement.py` supports archived streams.
+Use `measurement/pack_results.py` only on an accepted finished campaign.
+No PMU/physical-core exclusivity/single-request tail claims are established.

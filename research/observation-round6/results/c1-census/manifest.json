@@ -1,0 +1,68 @@
+{
+  "accepted": true,
+  "source_commit": "fb36243217146078742078e290151b63f491d231",
+  "binary_sha256": "31c5f65938abbcc91a5da30d1ebc0d7fdfdb2ba583138964c6ad5426f31c4264",
+  "source_sha256": {
+    "research/observation-round6/prototype/src/bin/bench.rs": "aead8db249f02e7568f014fb03444a18fc0273fdf32993909abfdbb0b221931d",
+    "research/observation-round6/prototype/src/bin/census.rs": "c15bceb9952ad2bc38aaa91f4f79a6c18e5a6a08e959741ce48f32f55d87d03a",
+    "research/observation-round6/prototype/src/lib.rs": "51ccd35b8fd377709d71d493585ae91c03d197ba62bf3b7ee48aa2ac4aba4ec2",
+    "research/observation-round6/prototype/src/tests.rs": "5a0d01608ebf8fe4ea6f8d3a1c45eb361c91503dfa5f12b8e2120a1dd6444e0d"
+  },
+  "build_command": [
+    "/home/agent/.cargo/bin/cargo",
+    "+1.100.0",
+    "build",
+    "--release",
+    "--offline",
+    "--locked",
+    "--manifest-path",
+    "research/observation-round6/prototype/Cargo.toml",
+    "--bin",
+    "census"
+  ],
+  "commands": [
+    [
+      "taskset",
+      "-c",
+      "0",
+      "research/observation-round6/prototype/target/round6-native/release/census",
+      "0",
+      "262144"
+    ],
+    [
+      "taskset",
+      "-c",
+      "0",
+      "research/observation-round6/prototype/target/round6-native/release/census",
+      "1",
+      "262144"
+    ],
+    [
+      "taskset",
+      "-c",
+      "0",
+      "research/observation-round6/prototype/target/round6-native/release/census",
+      "2",
+      "262144"
+    ],
+    [
+      "taskset",
+      "-c",
+      "0",
+      "research/observation-round6/prototype/target/round6-native/release/census",
+      "3",
+      "262144"
+    ]
+  ],
+  "rustflags": "-C target-cpu=native",
+  "raw_sha256": "19418f99775882d5eaf33df63f69c6f9335e884ff433ee9021d85f98e27f2024",
+  "rows": 32,
+  "notes": [
+    "COUNT=true separate semantic census, not hardware events",
+    "u64 keys are mix(id), matching timing; payload is same-size [u64;4], not the exact timed payload",
+    "route counters are cumulative; compare adjacent snapshots",
+    "source-index routes separately account for shrink; spill_promotions exclude rebuild transfers",
+    "raw slab bytes omit Vec bookkeeping and allocator headers; not RSS/PSS",
+    "collision512 is a separate adversarial fragmentation fixture"
+  ]
+}

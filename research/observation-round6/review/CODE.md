@@ -11,6 +11,21 @@ Reviewed source SHA-256:
 * `prototype/src/tests.rs`:
   `5a0d01608ebf8fe4ea6f8d3a1c45eb361c91503dfa5f12b8e2120a1dd6444e0d`
 
+Final pre-timing source revision, independently read before timing:
+`lib.rs` SHA-256
+`51ccd35b8fd377709d71d493585ae91c03d197ba62bf3b7ee48aa2ac4aba4ec2`.
+It adds `Stats.source_index_routes` on shrink, clarifies that
+`survivor_moves` counts spill promotions, and replaces the uniform allocator's
+cursor/16-list search with a genuine single free list. `add_slab`, `insert` and
+`remove` are consistently specialized by the same compile-time color mode;
+MODE3 initializes, pops and returns every vacant slot through `free[0]`. Other
+heads remain unused. Colored modes retain their original per-class lists.
+The raw ownership/lifetime argument is unchanged, and the uniform control now
+pays no color selection scan. The ten-test run below remains bound to the
+earlier source; the author reports a fresh 14-test all-target and strict-Clippy
+gate for this final source at R1 `5575bf466b2b881b73a3c68fa10bf8bc731d0d5a`.
+No additional compile was run by this reviewer during the timing window.
+
 ## Result and semantic contract
 
 No remaining correctness blocker was found for this **sequential exclusive
@@ -139,3 +154,68 @@ The highest-level acceptance criterion is the user's latest direction: the
 shortest correct complete path with the best actual cost. If the address-class
 scheme fails against inline Swiss or the equal-semantics explicit control,
 stable addresses or novelty must not be substituted for a performance result.
+
+## Benchmark and census source follow-up
+
+Read, without running another compile or timing job:
+
+* `src/bin/bench.rs` SHA-256
+  `aead8db249f02e7568f014fb03444a18fc0273fdf32993909abfdbb0b221931d`.
+* `src/bin/census.rs` SHA-256
+  `c15bceb9952ad2bc38aaa91f4f79a6c18e5a6a08e959741ce48f32f55d87d03a`.
+
+The staged key/value setup is outside the interval for all controls, while
+actual table/Node/slab allocation and removal are inside their operation. All
+hits consume the 32-byte value's identity, successor and both payload words.
+Dependent reads follow a full permutation cycle, and pass counts round to
+complete cycles. Churn replaces every identity with a previously unused key on
+each pass; the next pass removes exactly that new identity. Expected checksums
+come from the declared trace, with exact-set assertions after mutations.
+
+Swiss reserve requests use `total - current_len`, matching the candidate's
+documented total-capacity API. Post-resize lookup costs are included, and shrink
+queries distinguish survivors from formerly resident removed keys. Baseline
+has no reserve/shrink API, so those phases are omitted rather than assigned
+zero cost. Its lock/TTL implementation costs still differ from a sequential
+dictionary and remain whole-engine context, not a locator-only comparison.
+
+The census uses the same mixed u64 keys and constant-hash input as the timed
+adapter. Census values have the same 32-byte size but no read-dependency payload,
+and it executes selected build/reserve/shrink/collision histories; it is not
+the timed churn/read trace and measures no hardware events. Its separate
+instrumentation cannot be used as proof of cache misses avoided.
+
+No semantic/fairness blocker was found in these inspected paths. Actual timing
+acceptance, round ordering, raw summaries and ELF instruction inspection remain
+separate evidence and should not be attributed to this source review.
+
+## Independent mathematical cross-review
+
+The theory agent authored `ADDRESS_OBSERVATION.md`, `ROBUST_OBSERVATIONS.md`
+and `SEMANTICS_AND_COST.md`; this reviewer did not author those files. Read all
+three and checked the central claims:
+
+* The aligned stride proof extracts exactly four frozen hash bits; the stated
+  native-hash fallback and independent-tag conditions avoid unlimited-growth
+  extrapolation.
+* The class capacity theorem is a current population bound, while the exact
+  grow-only slab formula takes a maximum over the entire allocation history.
+  Those are correctly distinguished, and the single-color and fragmented
+  surviving-slab examples are valid.
+* The common-witness intersection and high-order hidden-world obstruction hold
+  for the declared observation and witness sets. The set-cover message bound
+  concerns an ideal observer, not a free physical encoder.
+* Robust Hall applies when the complete endpoint constraints are exactly
+  per-owner eligibility plus common capacities, with no additional coupled
+  movement/parity/ordering constraint. This premise must remain explicit.
+* The route-copy budget assumes at least one permitted support copy; a hidden
+  state with no legal witness cannot be repaired merely by observing it more
+  accurately. These minor domain clarifications were sent to the theory author.
+* Native ownership/borrowing is correctly distinguished from Pin and stable
+  physical addresses. None of the mathematical statements is a universal
+  CPU lower bound or a reason to retain slower machinery.
+
+No blocker in the scoped positive conclusions was found. Primary-source
+antecedents remain mandatory: LowFat already uses real allocation placement to
+encode metadata, and TPHT already uses pointer/address information, compact
+allocation and cache-line lookup. No global originality finding follows.

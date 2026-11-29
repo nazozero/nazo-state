@@ -1,0 +1,216 @@
+{
+  "binary_path": "research/observation-round6/prototype/target/round6-native/release/bench",
+  "binary_sha256_expected": "fb03adf898ef150eb24eaf95da351d6ba9ce0728183f7f1e92e30d58aadbc879",
+  "binary_sha256_independently_read": "fb03adf898ef150eb24eaf95da351d6ba9ce0728183f7f1e92e30d58aadbc879",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "complete_bodies_scanned": [
+    {
+      "decoded_instruction_lines": 421,
+      "end_exclusive": "0xdf6d0",
+      "integer_division_instructions": [],
+      "name": "mode0_rebuild",
+      "start_inclusive": "0xdedf0"
+    },
+    {
+      "decoded_instruction_lines": 458,
+      "end_exclusive": "0xe0070",
+      "integer_division_instructions": [],
+      "name": "mode1_rebuild",
+      "start_inclusive": "0xdf6d0"
+    },
+    {
+      "decoded_instruction_lines": 392,
+      "end_exclusive": "0xe0870",
+      "integer_division_instructions": [],
+      "name": "mode2_rebuild_shared_with_mode3",
+      "start_inclusive": "0xe0070"
+    },
+    {
+      "decoded_instruction_lines": 163,
+      "end_exclusive": "0xe6820",
+      "integer_division_instructions": [],
+      "name": "mode0_u64_insert",
+      "start_inclusive": "0xe6580"
+    },
+    {
+      "decoded_instruction_lines": 182,
+      "end_exclusive": "0xe6cd0",
+      "integer_division_instructions": [],
+      "name": "mode1_u64_insert",
+      "start_inclusive": "0xe6a00"
+    },
+    {
+      "decoded_instruction_lines": 134,
+      "end_exclusive": "0xe6ef0",
+      "integer_division_instructions": [],
+      "name": "mode1_u64_remove",
+      "start_inclusive": "0xe6cd0"
+    },
+    {
+      "decoded_instruction_lines": 163,
+      "end_exclusive": "0xe7190",
+      "integer_division_instructions": [],
+      "name": "mode2_u64_insert",
+      "start_inclusive": "0xe6ef0"
+    },
+    {
+      "decoded_instruction_lines": 363,
+      "end_exclusive": "0xe7840",
+      "integer_division_instructions": [],
+      "name": "mode3_u64_insert",
+      "start_inclusive": "0xe7190"
+    },
+    {
+      "decoded_instruction_lines": 123,
+      "end_exclusive": "0xe6a00",
+      "integer_division_instructions": [],
+      "name": "mode0_u64_remove",
+      "start_inclusive": "0xe6820"
+    },
+    {
+      "decoded_instruction_lines": 121,
+      "end_exclusive": "0xe7a10",
+      "integer_division_instructions": [],
+      "name": "mode3_u64_remove",
+      "start_inclusive": "0xe7840"
+    },
+    {
+      "decoded_instruction_lines": 128,
+      "end_exclusive": "0xd6080",
+      "integer_division_instructions": [],
+      "name": "colored_arena_insert",
+      "start_inclusive": "0xd5ea0"
+    }
+  ],
+  "disassembly_command_template": [
+    "objdump",
+    "-dC",
+    "-M",
+    "intel",
+    "--no-show-raw-insn",
+    "--start-address={start}",
+    "--stop-address={end}",
+    "{binary_path}"
+  ],
+  "edition": "2024",
+  "evidence_class": "STATIC",
+  "integer_division_mnemonics_found": 0,
+  "manifest_path": "research/observation-round6/results/c1-minimum-cost/manifest.json",
+  "observed_utc": "2026-11-29T12:46:02.638556+00:00",
+  "reviewer": "independent compatibility agent",
+  "rustflags": "-C target-cpu=native",
+  "schema": 1,
+  "scope_notes": [
+    "No compiler, tests, benchmark execution, PMU collection or source mutation was performed for this audit.",
+    "u64 insert call sites bind the inspected Collision-layout rebuild symbols to the actual timed adapter.",
+    "Eligible main-owner routing omits the architectural native hash load in both mode 0 and mode 1; fallback and old spill reads remain.",
+    "Old owner drain does not copy full Tiles to stack; new-directory construction still stages a full empty Tile extent and copies 192 bytes.",
+    "No integer div/idiv instructions were found in these eleven bodies. External helper callees and the rest of the executable are not included.",
+    "Instruction addresses, dependencies and source layout do not measure speculative loads, cache misses, physical traffic or elapsed-time attribution."
+  ],
+  "selected_assembly_path": "research/observation-round6/review/BINARY_SELECTED.asm",
+  "selected_assembly_sha256": "f8a63e48694f52bde9a1b89fd80917aba0c4d4aa9601b6ea35613aea9be4bf6d",
+  "selected_ranges": [
+    {
+      "description": "u64 mode 0 actual rebuild call",
+      "end_exclusive": "0xe6717",
+      "start_inclusive": "0xe6712"
+    },
+    {
+      "description": "u64 mode 1 actual rebuild call",
+      "end_exclusive": "0xe6b97",
+      "start_inclusive": "0xe6b92"
+    },
+    {
+      "description": "u64 mode 2 actual rebuild call",
+      "end_exclusive": "0xe7087",
+      "start_inclusive": "0xe7082"
+    },
+    {
+      "description": "u64 mode 3 actual rebuild call",
+      "end_exclusive": "0xe7329",
+      "start_inclusive": "0xe7324"
+    },
+    {
+      "description": "mode 0 in-place owner drain and projected/fallback routing",
+      "end_exclusive": "0xdf5a9",
+      "start_inclusive": "0xdf526"
+    },
+    {
+      "description": "mode 0 old spill hash and next loads",
+      "end_exclusive": "0xdf619",
+      "start_inclusive": "0xdf5f8"
+    },
+    {
+      "description": "mode 1 destination explicit route maintenance",
+      "end_exclusive": "0xdfe66",
+      "start_inclusive": "0xdfe3e"
+    },
+    {
+      "description": "mode 1 in-place owner drain and explicit/fallback routing",
+      "end_exclusive": "0xdfef4",
+      "start_inclusive": "0xdfe78"
+    },
+    {
+      "description": "mode 1 old spill hash and next loads",
+      "end_exclusive": "0xdffa0",
+      "start_inclusive": "0xdff8b"
+    },
+    {
+      "description": "mode 2 shared eager main-owner routing",
+      "end_exclusive": "0xe06e6",
+      "start_inclusive": "0xe06aa"
+    },
+    {
+      "description": "mode 3 single-head pop",
+      "end_exclusive": "0xe733a",
+      "start_inclusive": "0xe7329"
+    },
+    {
+      "description": "mode 3 new-slab link loop start, not color selection",
+      "end_exclusive": "0xe76a6",
+      "start_inclusive": "0xe766e"
+    },
+    {
+      "description": "mode 3 new-slab loop end and single-head publication",
+      "end_exclusive": "0xe7738",
+      "start_inclusive": "0xe76f6"
+    },
+    {
+      "description": "mode 3 single-head return after owned value load",
+      "end_exclusive": "0xe79ba",
+      "start_inclusive": "0xe799d"
+    },
+    {
+      "description": "colored new-slab shift-based class and head update",
+      "end_exclusive": "0xd5f9b",
+      "start_inclusive": "0xd5f4b"
+    },
+    {
+      "description": "colored vacant-slot pop and native node initialization",
+      "end_exclusive": "0xd6029",
+      "start_inclusive": "0xd5ff5"
+    },
+    {
+      "description": "colored remove shift-based return",
+      "end_exclusive": "0xe69ab",
+      "start_inclusive": "0xe697d"
+    },
+    {
+      "description": "mode 0 remaining new-Tile template and full-extent vector transfer",
+      "end_exclusive": "0xdef8c",
+      "start_inclusive": "0xdef10"
+    },
+    {
+      "description": "mode 2 corresponding new-Tile initialization",
+      "end_exclusive": "0xe01d4",
+      "start_inclusive": "0xe0160"
+    }
+  ],
+  "source_commit": "fb36243217146078742078e290151b63f491d231",
+  "source_sha256_independently_matched": {
+    "research/observation-round6/prototype/src/bin/bench.rs": "aead8db249f02e7568f014fb03444a18fc0273fdf32993909abfdbb0b221931d",
+    "research/observation-round6/prototype/src/lib.rs": "51ccd35b8fd377709d71d493585ae91c03d197ba62bf3b7ee48aa2ac4aba4ec2"
+  },
+  "tool": "GNU objdump (GNU Binutils for Debian) 2.44"
+}
