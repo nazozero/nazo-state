@@ -1,0 +1,25 @@
+{
+  "allowed_modified_original_paths": [
+    "research/round2-complexity/JOURNAL.md",
+    "research/round2-complexity/RESUME.md"
+  ],
+  "audit_guard_correction": "The first read-only helper attempt rejected permitted newly added issue24 paths after protected-byte comparison had passed. Its changed-path guard was corrected to include the declared new prefix. No candidate/checker source changed and no candidate experiment was rerun.",
+  "checked_at_utc": "2026-11-29T06:32:22.814021+00:00",
+  "completed_evidence_unchanged": [
+    "checks.json",
+    "extensions.json"
+  ],
+  "current_published_parent": "d84ecd9934f1c9e827fa2a0bc98a19f7892116d9",
+  "executed_source_checkpoint": "d0cb1cee6681e01f514675144830251485543613",
+  "executed_source_files_unchanged": 14,
+  "historical_experiments_repeated": false,
+  "new_correctness_execution": false,
+  "new_work_prefix": "research/round2-complexity/issue24/",
+  "original_checkpoint": "2b4febf6b64767eca4e4682d3c9323e07433247f",
+  "production_and_original_experiments_byte_identical": true,
+  "protected_manifest_sha256": "8092c807bab71019f1c2f2c511ed53243fba66ad3da90d784928686213f880cb",
+  "protected_original_file_count": 134,
+  "purpose": "Read-only byte integrity, not a correctness rerun or benchmark",
+  "status": "pass",
+  "unpublished_new_files_count": 12
+}

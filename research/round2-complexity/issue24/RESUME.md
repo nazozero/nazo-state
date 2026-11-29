@@ -3,6 +3,39 @@
 Date: 2026-11-29, Asia/Shanghai. Status: **ACTIVE**. This is a continuation,
 not completion, of the foundational program in #19.
 
+## Current theory checkpoint: C19, after both completed executions
+
+Read `STAGE-REPORT.md` for the consolidated argument and `NEXT.md` for the
+next unresolved construction tasks. This checkpoint adds five proof-only
+documents with independent review:
+
+| Theory | Review |
+| --- | --- |
+| `ACTIVE-COEFFICIENTS.md` | `REVIEW-ACTIVE-BOUNDS.md` |
+| `ONE-WRITE-EQUALITY.md` | `REVIEW-ONE-WRITE-BOUNDS.md` |
+| `MULTIPERIOD-TRADEOFF.md` | `REVIEW-MULTIPERIOD-FUTURE.md` |
+| `TWO-WRITE-RIGIDITY.md` | `REVIEW-TWO-WRITE-RIGIDITY.md` |
+| `HIGHER-FRAME-RIGIDITY.md` | `REVIEW-THEORY-ROOT.md` |
+
+Root's full theory review identifies collaborative authorship and independent
+coverage. The authored proof drafts retain their initial submission language;
+the dedicated reviews and this recovery entry record their subsequent
+acceptance for the stated models. No new code or finite check is claimed
+for these five documents. C17/C18 remain the latest executed source/evidence.
+
+The current theorems separate exact future information, bounded redundant
+encoding freedom needed by one-write locality, new raw traffic for migration,
+and the reads/writes imposed by a chosen materialization. The next constructive
+target is outside the resolved endpoints: nonlinear minimum-state or
+controlled-redundancy representations, simultaneous aggregate/defect migration,
+and a declared native transaction model. The short-dependency question for
+higher cubical frames is now resolved in the addendum; do not treat that older
+open item in ONE-WRITE-EQUALITY as still unanswered.
+
+The actual C19 commit SHA is recorded in Issues #24/#19 after publication.
+Verify it against the remote branch before continuing. Neither this synthesis
+nor its publication marks research completion. No new execution is queued.
+
 ## Latest evidence: C17 source, C18 results
 
 The second source freeze was published at
@@ -13,10 +46,9 @@ Read `evidence/extensions.json` and `EXTENSIONS-RESULTS.md`; **do not rerun**
 this completed matrix. The actual evidence-checkpoint SHA is recorded in
 Issues #24/#19 after publication.
 
-The research has advanced to proof-only work on active coefficient languages
-and the entropy/rigidity of one-write representations. Those drafts require
-their own independent review. They do not expand the tested Rust module or
-license an engine/performance claim. Follow the next theory checkpoint rather
+The research advanced to the independently reviewed proof-only package above.
+It does not expand the tested Rust module or license an engine/performance
+claim. Read its current theory checkpoint and open construction tasks rather
 than treating a successful prototype as program completion.
 
 ## Historical C17 source freeze: periodic quotient, migration and higher frames

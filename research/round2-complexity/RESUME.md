@@ -10,10 +10,14 @@ closes the program.
 The active continuation is now recorded in `issue24/RESUME.md`. C13 below is
 the inherited immutable starting state; its absent-toolchain description is
 historical. The new continuation independently installed and identified exact
-Rust 1.100.0 and prepared new mathematical/correctness source, without rerunning
-the old screen or graphic producer. Follow the current #24 recovery entry and
-the actual head recorded in Issues #24/#19 before executing any new command.
-The completed C13 results and source files remain valid recovery inputs.
+Rust 1.100.0, executed the C15 and C17 new-source correctness plans once each,
+and published their passing evidence at C16 and C18. Neither run repeats the
+old screen or graphic producer. A subsequent C19 proof-only package develops
+future coefficient languages, reachable-state entropy, higher-frame rigidity
+and exact multi-period read/write/space endpoints. Follow the current #24
+recovery entry and the actual head recorded in Issues #24/#19 before any new
+work. Read successful evidence instead of rerunning it. The completed C13
+results and source files remain valid recovery inputs.
 
 ## Identity and latest state
 

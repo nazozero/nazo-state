@@ -287,3 +287,55 @@ remain untouched. The next work is already beyond local-prototype tuning:
 future coefficient-span quotients, reachable-encoding entropy, and rigidity
 or nonlinear freedom in optimal one-write frames. Those pure-theory drafts
 are separately reviewed and are not attributed to the tested module.
+
+## C19 — future coefficient languages and sharp locality tradeoffs
+
+The research continued after both successful local witness executions.
+`ACTIVE-COEFFICIENTS.md` gives the exact rd-coordinate future quotient for
+a fixed coefficient control span, attaining local genuine bulk mutations
+while retaining and charging raw state and current defects in the full API.
+`ONE-WRITE-EQUALITY.md` proves at least Q^M reachable physical representations
+for M projective update directions, even with extra slots, using an attributed
+classical Hamming induced-edge bound and a self-contained entropy proof.
+Its equality and short-relation arguments classify rigid endpoints while
+preserving explicit nonlinear and non-collinear-clique counterexamples.
+
+`HIGHER-FRAME-RIGIDITY.md` supplies the missing no-four-column-dependence
+certificate for every cubical dimension by face/support overlap. It gives
+matching raw and affine correlation query bounds at the minimum one-write
+endpoint, and carefully distinguishes the full native bilinear observation.
+`MULTIPERIOD-TRADEOFF.md` separates R=degree(polynomial lcm), ell=integer lcm,
+and S=sum(periods): exact future dimension, minimum one-write state, and
+minimum one-probe state respectively. All three endpoints have constructors;
+one-probe queries also force one changed cell per distinct period on each
+nonzero native increment. For two periods a minimum-rank two-write basis is
+explicit, with its omitted-bin reconstruction fully charged.
+
+`TWO-WRITE-RIGIDITY.md` uses a self-contained specialization of classical
+Whitney star recognition to sharpen that comparison. Over GF(2), for
+coprime periods a,b>=3, every minimum-dimensional linear encoding with
+two-cell point changes has an original query requiring all a+b-1 cells,
+even for adaptive nonlinear query algorithms. Storing one more cell gives
+one-probe queries at the same two-change update bound. The a=2,b=3
+counterexample preserves the precise theorem boundary.
+
+All five proof documents received independent mathematical review; root's
+review explicitly identifies its own collaborative contributions and their
+separate independent checks. Existing polynomial, observable-quotient,
+periodic-difference, Hamming-covering/isoperimetric and Whitney antecedents
+are credited using inspected primary sources. No fieldwide originality,
+formal proof-kernel, engine or hardware performance claim is inferred.
+This is pure theory after C18: no additional Rust tests or mathematical
+checkers ran. `issue24/STAGE-REPORT.md` consolidates the results and
+`issue24/NEXT.md` preserves the unresolved constructive program. The
+foundation remains ACTIVE; both completed correctness matrices are read
+on recovery, not repeated.
+
+The pre-publication integrity check matched all 134 protected original C13
+files byte-for-byte, excluding only this journal and the parent recovery
+entry. All 14 C17 prototype/script files and both completed evidence records
+also match their published bytes. `issue24/evidence/continuation-integrity.json`
+records the exact scope and digest. An initial read-only helper guard was too
+narrow for permitted newly added issue24 paths; it was corrected and its
+reason retained in the audit record. This was not a candidate experiment or
+a change to execution source. No protected original content differed.
