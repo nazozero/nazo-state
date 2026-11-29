@@ -1,0 +1,39 @@
+{
+  "kind": "regenerable old nazo-state Cargo incremental caches only",
+  "removed": [
+    {
+      "path": "/workspace/scratch/0c5f1e7d4f1d/nazo-state/research/issue42-paid-location/hardware/census/target/plain/debug/incremental",
+      "bytes": 45023318,
+      "files": 245,
+      "latest_mtime": 1795955893.9931302,
+      "cargo_lock": "/workspace/scratch/0c5f1e7d4f1d/nazo-state/research/issue42-paid-location/hardware/census/target/plain/debug/.cargo-lock",
+      "lock_exists": true
+    },
+    {
+      "path": "/workspace/scratch/0c5f1e7d4f1d/nazo-state/research/issue42-paid-location/hardware/census/target/counted/debug/incremental",
+      "bytes": 45647583,
+      "files": 247,
+      "latest_mtime": 1795955897.3163397,
+      "cargo_lock": "/workspace/scratch/0c5f1e7d4f1d/nazo-state/research/issue42-paid-location/hardware/census/target/counted/debug/.cargo-lock",
+      "lock_exists": true
+    },
+    {
+      "path": "/workspace/scratch/f24e11454917/nazo-state/benchmarks/target/debug/incremental",
+      "bytes": 49588089,
+      "files": 422,
+      "latest_mtime": 1795878228.3031833,
+      "cargo_lock": "/workspace/scratch/f24e11454917/nazo-state/benchmarks/target/debug/.cargo-lock",
+      "lock_exists": true
+    },
+    {
+      "path": "/workspace/scratch/f24e11454917/nazo-state/target/debug/incremental",
+      "bytes": 125598089,
+      "files": 1183,
+      "latest_mtime": 1795875806.808419,
+      "cargo_lock": "/workspace/scratch/f24e11454917/nazo-state/target/debug/.cargo-lock",
+      "lock_exists": true
+    }
+  ],
+  "busy": [],
+  "workspace_free": 1929875456
+}
