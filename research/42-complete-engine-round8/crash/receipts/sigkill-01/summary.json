@@ -1,0 +1,178 @@
+{
+  "binary": {
+    "path": "/tmp/nazo-round8-crash-target/release/nazo-crash-r8",
+    "sha256": "1e8eb5381b6e81edf400bb67c4912afd66c4f026882c569e370fe195f4f77c82"
+  },
+  "cases": [
+    {
+      "acknowledged_count": 17,
+      "cut": 17,
+      "engine": "nazo",
+      "error": null,
+      "receipt": "nazo-ack17/receipt.json",
+      "verified": true
+    },
+    {
+      "acknowledged_count": 257,
+      "cut": 257,
+      "engine": "nazo",
+      "error": null,
+      "receipt": "nazo-ack257/receipt.json",
+      "verified": true
+    },
+    {
+      "acknowledged_count": 4097,
+      "cut": 4097,
+      "engine": "nazo",
+      "error": null,
+      "receipt": "nazo-ack4097/receipt.json",
+      "verified": true
+    },
+    {
+      "acknowledged_count": 17,
+      "cut": 17,
+      "engine": "kevy",
+      "error": null,
+      "receipt": "kevy-ack17/receipt.json",
+      "verified": true
+    },
+    {
+      "acknowledged_count": 257,
+      "cut": 257,
+      "engine": "kevy",
+      "error": null,
+      "receipt": "kevy-ack257/receipt.json",
+      "verified": true
+    },
+    {
+      "acknowledged_count": 4097,
+      "cut": 4097,
+      "engine": "kevy",
+      "error": null,
+      "receipt": "kevy-ack4097/receipt.json",
+      "verified": true
+    },
+    {
+      "acknowledged_count": 17,
+      "cut": 17,
+      "engine": "redis",
+      "error": null,
+      "receipt": "redis-ack17/receipt.json",
+      "verified": true
+    },
+    {
+      "acknowledged_count": 257,
+      "cut": 257,
+      "engine": "redis",
+      "error": null,
+      "receipt": "redis-ack257/receipt.json",
+      "verified": true
+    },
+    {
+      "acknowledged_count": 4097,
+      "cut": 4097,
+      "engine": "redis",
+      "error": null,
+      "receipt": "redis-ack4097/receipt.json",
+      "verified": true
+    },
+    {
+      "acknowledged_count": 17,
+      "cut": 17,
+      "engine": "valkey",
+      "error": null,
+      "receipt": "valkey-ack17/receipt.json",
+      "verified": true
+    },
+    {
+      "acknowledged_count": 257,
+      "cut": 257,
+      "engine": "valkey",
+      "error": null,
+      "receipt": "valkey-ack257/receipt.json",
+      "verified": true
+    },
+    {
+      "acknowledged_count": 4097,
+      "cut": 4097,
+      "engine": "valkey",
+      "error": null,
+      "receipt": "valkey-ack4097/receipt.json",
+      "verified": true
+    }
+  ],
+  "contract": "successful synchronous writes; process SIGKILL; ACK prefix recovery",
+  "cuts": [
+    17,
+    257,
+    4097
+  ],
+  "data_filesystem": "{\n   \"filesystems\": [\n      {\n         \"target\": \"/workspace\",\n         \"source\": \"/dev/vdb\",\n         \"fstype\": \"ext4\",\n         \"options\": \"rw,nosuid,nodev,relatime\"\n      }\n   ]\n}\n",
+  "engines": [
+    "nazo",
+    "kevy",
+    "redis",
+    "valkey"
+  ],
+  "failed": 0,
+  "finished_utc": "2026-11-29T16:53:07.940231+00:00",
+  "keys": 32,
+  "not_proved": [
+    "power loss",
+    "device cache durability",
+    "arbitrary I/O failures",
+    "transaction crash atomicity",
+    "latency or throughput"
+  ],
+  "passed": 12,
+  "planned_cases": 12,
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "server_binaries": {
+    "redis": {
+      "path": "/workspace/scratch/7aa62d3af272/redis-8.12.0/src/redis-server",
+      "sha256": "cbe53b6da9309e370f02eb197193bf0590b9840d2222561c22b934df4e8d2164",
+      "version": "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=c48baed08b7d4cfe"
+    },
+    "valkey": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/valkey-9.2.1/src/valkey-server",
+      "sha256": "8cc017f08079d4561883d5e6bf5302f85e22ec420c9456dd659776a881db4937",
+      "version": "Valkey server v=9.2.1 sha=00000000:1 malloc=jemalloc-5.3.0 bits=64 build=1c365ce4e70ce510"
+    }
+  },
+  "source_sha256_after": {
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "benchmarks/src/kevy_reference.rs": "26e3b6f22cceead5a19ed4c80d06fa1cb2e2787e3d08746b39c6e47493eb4c2f",
+    "research/42-complete-engine-round8/bench/src/config.rs": "1bb4b81db246aa6c90d61302bd962306a5ec026a2b08f0ff5237b50652bde5bf",
+    "research/42-complete-engine-round8/bench/src/resp.rs": "b2327535505a35f5969e6df00821b1d27d48f4543cb862042c6c1ede36732125",
+    "research/42-complete-engine-round8/crash/Cargo.lock": "111d3f07eeb0a4ebe17300b0339b413cc022f5a1b42514adea5a9691ead72f47",
+    "research/42-complete-engine-round8/crash/Cargo.toml": "410450e98091a5b0c70deccf0a42efbb6c61a6bfa79aee5eaeb159355baf9d16",
+    "research/42-complete-engine-round8/crash/run.py": "3f10a7205ea3480b76ffc662cbebba1cc14a560ca2aa0a86c9ad74784faeb71e",
+    "research/42-complete-engine-round8/crash/src/main.rs": "04f849994c3987a06502d6bce51b2a26f4d3e09c3a9a7fa2b131225380cd6487",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae"
+  },
+  "source_sha256_before": {
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "benchmarks/src/kevy_reference.rs": "26e3b6f22cceead5a19ed4c80d06fa1cb2e2787e3d08746b39c6e47493eb4c2f",
+    "research/42-complete-engine-round8/bench/src/config.rs": "1bb4b81db246aa6c90d61302bd962306a5ec026a2b08f0ff5237b50652bde5bf",
+    "research/42-complete-engine-round8/bench/src/resp.rs": "b2327535505a35f5969e6df00821b1d27d48f4543cb862042c6c1ede36732125",
+    "research/42-complete-engine-round8/crash/Cargo.lock": "111d3f07eeb0a4ebe17300b0339b413cc022f5a1b42514adea5a9691ead72f47",
+    "research/42-complete-engine-round8/crash/Cargo.toml": "410450e98091a5b0c70deccf0a42efbb6c61a6bfa79aee5eaeb159355baf9d16",
+    "research/42-complete-engine-round8/crash/run.py": "3f10a7205ea3480b76ffc662cbebba1cc14a560ca2aa0a86c9ad74784faeb71e",
+    "research/42-complete-engine-round8/crash/src/main.rs": "04f849994c3987a06502d6bce51b2a26f4d3e09c3a9a7fa2b131225380cd6487",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae"
+  },
+  "source_unchanged": true,
+  "started_utc": "2026-11-29T16:52:35.156851+00:00",
+  "unrun": 0,
+  "verified": true
+}

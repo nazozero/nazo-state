@@ -1,0 +1,517 @@
+# ========
+# captured on    : Sun Nov 29 16:56:21 2026
+# header version : 1
+# data offset    : 296
+# data size      : 75280
+# feat offset    : 75576
+# hostname : runnervm3lb7s
+# os release : 7.0.0-1020-azure
+# perf version : 7.0.14
+# arch : x86_64
+# nrcpus online : 4
+# nrcpus avail : 4
+# cpudesc : AMD EPYC 7763 64-Core Processor
+# cpuid : AuthenticAMD,25,1,1
+# total memory : 16366632 kB
+# cmdline : /usr/bin/perf 
+# event desc: not available or unable to read
+# CPU_TOPOLOGY info available, use -I to display
+# NUMA_TOPOLOGY info available, use -I to display
+# pmu mappings: cpu = 4, breakpoint = 5, kprobe = 8, msr = 10, software = 1, tool = 4294967294, tracepoint = 2, uprobe = 9
+# CACHE info available, use -I to display
+# time of first sample : 0.000000
+# time of last sample : 0.000000
+# sample duration :      0.000 ms
+# MEM_TOPOLOGY info available, use -I to display
+# bpf_prog_info empty
+# btf info empty
+# cpu pmu capabilities: not available
+# CPU_DOMAIN_INFO info available, use -I to display
+# e_machine : 62
+#   e_flags : 0
+# missing features: TRACING_DATA BUILD_ID BRANCH_STACK GROUP_DESC AUXTRACE STAT CLOCKID DIR_FORMAT COMPRESSED CLOCK_DATA HYBRID_TOPOLOGY 
+# ========
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 627  of event 'cpu-clock:u'
+# Event count (approx.): 6333333270
+#
+# Overhead       Samples  Shared Object     Symbol                                                                                                                                                                          IPC   [IPC Coverage]
+# ........  ............  ................  ..............................................................................................................................................................................  ....................
+#
+    26.79%           168  nazo-state-bench  [.] std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>                  -      -            
+            |
+            ---0x7ff22933f4dc
+               0x7ff2292abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               |          
+                --26.16%--<nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+                          <nazo_state_bench::kevy_reference::Kevy>::increment_pair (inlined)
+                          <kevy_embedded::store::Store>::atomic_all_shards::<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}> (inlined)
+                          <core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}> as core::iter::traits::iterator::Iterator>::collect::<alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>> (inlined)
+                          <alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>> as core::iter::traits::collect::FromIterator<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>>::from_iter::<core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}>> (inlined)
+                          <alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>> as alloc::vec::spec_from_iter::SpecFromIter<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>, core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}>>>::from_iter (inlined)
+                          <alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>, core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}>>>::from_iter (inlined)
+                          |          
+                           --26.00%--<alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>> as alloc::vec::spec_extend::SpecExtend<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>, core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}>>>::spec_extend (inlined)
+                                     <alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>>::extend_trusted::<core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}>> (inlined)
+                                     <core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}> as core::iter::traits::iterator::Iterator>::for_each::<<alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}>>::{closure#0}> (inlined)
+                                     <core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}> as core::iter::traits::iterator::Iterator>::fold::<(), core::iter::traits::iterator::Iterator::for_each::call<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>, <alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}>>::{closure#0}>::{closure#0}> (inlined)
+                                     <core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>> as core::iter::traits::iterator::Iterator>::fold::<(), core::iter::adapters::map::map_fold<&alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>, std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>, (), <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}, core::iter::traits::iterator::Iterator::for_each::call<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>, <alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{c
+                                     |          
+                                      --24.40%--core::iter::adapters::map::map_fold::<&alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>, std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>, (), <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}, core::iter::traits::iterator::Iterator::for_each::call<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>, <alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}>>::{closure#0}>::{closure#0}>::{closure#0} (inlined)
+                                                <kevy_embedded::store::Store>::atomic_all_shards::<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0} (inlined)
+                                                |          
+                                                 --24.24%--<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>::write (inlined)
+                                                           |          
+                                                           |--22.17%--<std::sys::sync::rwlock::futex::RwLock>::write (inlined)
+                                                           |          |          
+                                                           |           --1.59%--<core::sync::atomic::Atomic<u32>>::compare_exchange_weak (inlined)
+                                                           |                     core::sync::atomic::atomic_compare_exchange_weak::<u32> (inlined)
+                                                           |          
+                                                            --2.07%--<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>::new (inlined)
+                                                                      <std::sync::poison::Flag>::guard (inlined)
+                                                                      std::thread::functions::panicking (inlined)
+                                                                      std::panicking::panicking (inlined)
+                                                                      std::panicking::panic_count::count_is_zero (inlined)
+
+    22.49%           141  nazo-state-bench  [.] core::ptr::drop_glue::<alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>>                                                     -      -            
+            |
+            ---0x7ff22933f4dc
+               0x7ff2292abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+               |          
+                --22.33%--core::ptr::drop_glue::<kevy_embedded::ops_atomic_all::AtomicAllShards>
+                          core::ptr::drop_glue::<alloc::vec::Vec<(usize, alloc::vec::Vec<alloc::vec::Vec<u8>>)>> (inlined)
+                          core::ptr::drop_glue::<alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>>
+                          <alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>> as core::ops::drop::Drop>::drop (inlined)
+                          <*mut [std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>]>::drop_in_place (inlined)
+                          core::ptr::drop_in_place::<[std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>]> (inlined)
+                          core::ptr::drop_glue::<[std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>]> (inlined)
+                          |          
+                           --21.05%--core::ptr::drop_glue::<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>> (inlined)
+                                     <std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner> as core::ops::drop::Drop>::drop (inlined)
+                                     |          
+                                      --20.73%--<std::sys::sync::rwlock::futex::RwLock>::write_unlock (inlined)
+
+    11.00%            69  nazo-state-bench  [.] <kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::find_by_borrow::<[u8]>                                                                          -      -            
+            |
+            ---0x7ff22933f4dc
+               0x7ff2292abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::increment_pair (inlined)
+               <kevy_embedded::store::Store>::atomic_all_shards::<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}> (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1} (inlined)
+               <core::result::Result<i64, kevy_store::error::KevyError> as core::ops::try_trait::Try>::branch (inlined)
+               <kevy_embedded::ops_atomic_all::AtomicAllShards>::incr_by
+               |          
+               |--10.05%--<kevy_embedded::ops_atomic_all::AtomicAllShards>::snap
+               |          <[u8]>::to_vec (inlined)
+               |          <[u8]>::to_vec_in::<alloc::alloc::Global> (inlined)
+               |          <u8 as <[_]>::to_vec_in::ConvertVec>::to_vec::<alloc::alloc::Global> (inlined)
+               |          <alloc::vec::Vec<u8>>::with_capacity_in (inlined)
+               |          <alloc::raw_vec::RawVec<u8>>::with_capacity_in (inlined)
+               |          <alloc::raw_vec::RawVecInner>::with_capacity_in (inlined)
+               |          <alloc::raw_vec::RawVecInner>::try_allocate_in (inlined)
+               |          <kevy_store::Store>::clone_with_ttl
+               |          |          
+               |          |--9.25%--<kevy_store::Store>::reap
+               |          |          <kevy_store::Store>::expired (inlined)
+               |          |          <kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::find_by_borrow::<[u8]>
+               |          |          |          
+               |          |          |--6.70%--<kevy_bytes::SmallBytes as core::borrow::Borrow<[u8]>>::borrow (inlined)
+               |          |          |          <kevy_bytes::SmallBytes>::as_slice (inlined)
+               |          |          |          <kevy_bytes::SmallBytes>::is_inline (inlined)
+               |          |          |          
+               |          |           --1.44%--<kevy_map::group::Group>::load (inlined)
+               |          |                     core::core_arch::x86::sse2::_mm_loadu_si128 (inlined)
+               |          |                     core::ptr::copy_nonoverlapping::<u8> (inlined)
+               |          |          
+               |           --0.80%--<core::option::Option<&kevy_store::entry::Entry> as core::ops::try_trait::Try>::branch (inlined)
+               |                     <kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::find_by_borrow::<[u8]>
+               |          
+                --0.96%--<core::result::Result<i64, kevy_store::types::StoreError>>::map_err::<kevy_store::error::KevyError, kevy_embedded::store_glue::store_err> (inlined)
+                          <kevy_store::Store>::incr_by
+                          <kevy_store::Store>::live_entry_mut
+                          <core::option::Option<usize> as core::ops::try_trait::Try>::branch (inlined)
+                          <kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::find_by_borrow::<[u8]>
+
+     9.25%            58  nazo-state-bench  [.] kevy_embedded::ops_atomic_all::commit_group_all                                                                                                                             -      -            
+            |
+            ---0x7ff22933f4dc
+               0x7ff2292abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               |          
+                --9.09%--std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+                          nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+                          <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+                          <nazo_state_bench::kevy_reference::Kevy>::increment_pair (inlined)
+                          <kevy_embedded::store::Store>::atomic_all_shards::<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}> (inlined)
+                          <core::result::Result<(), kevy_store::error::KevyError> as core::ops::try_trait::Try>::branch (inlined)
+                          kevy_embedded::ops_atomic_all::commit_group_all
+                          |          
+                          |--5.42%--<core::option::Option<kevy_persist::aof::Aof>>::as_mut (inlined)
+                          |          
+                           --2.23%--<core::slice::iter::IterMut<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>> as core::iter::traits::iterator::Iterator>::next (inlined)
+                                     |          
+                                      --1.44%--<core::ptr::non_null::NonNull<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>> as core::cmp::PartialEq>::eq (inlined)
+
+     6.54%            41  nazo-state-bench  [.] <std::sys::sync::rwlock::futex::RwLock>::write_contended                                                                                                                    -      -            
+            |
+            ---0x7ff22933f4dc
+               0x7ff2292abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::increment_pair (inlined)
+               <kevy_embedded::store::Store>::atomic_all_shards::<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}> (inlined)
+               <core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}> as core::iter::traits::iterator::Iterator>::collect::<alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>> (inlined)
+               <alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>> as core::iter::traits::collect::FromIterator<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>>::from_iter::<core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}>> (inlined)
+               <alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>> as alloc::vec::spec_from_iter::SpecFromIter<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>, core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}>>>::from_iter (inlined)
+               <alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>, core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}>>>::from_iter (inlined)
+               <alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>> as alloc::vec::spec_extend::SpecExtend<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>, core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}>>>::spec_extend (inlined)
+               <alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>>::extend_trusted::<core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}>> (inlined)
+               <core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}> as core::iter::traits::iterator::Iterator>::for_each::<<alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}>>::{closure#0}> (inlined)
+               <core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}> as core::iter::traits::iterator::Iterator>::fold::<(), core::iter::traits::iterator::Iterator::for_each::call<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>, <alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}>>::{closure#0}>::{closure#0}> (inlined)
+               <core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>> as core::iter::traits::iterator::Iterator>::fold::<(), core::iter::adapters::map::map_fold<&alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>, std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>, (), <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}, core::iter::traits::iterator::Iterator::for_each::call<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>, <alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{c
+               core::iter::adapters::map::map_fold::<&alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>, std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>, (), <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}, core::iter::traits::iterator::Iterator::for_each::call<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>, <alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}>>::{closure#0}>::{closure#0}>::{closure#0} (inlined)
+               <kevy_embedded::store::Store>::atomic_all_shards::<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0} (inlined)
+               <std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>::write (inlined)
+               <std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>::new (inlined)
+               <std::sync::poison::Flag>::guard (inlined)
+               std::thread::functions::panicking (inlined)
+               std::panicking::panicking (inlined)
+               std::panicking::panic_count::count_is_zero (inlined)
+               <core::sync::atomic::Atomic<usize>>::load (inlined)
+               core::sync::atomic::atomic_load::<usize, false> (inlined)
+               <std::sys::sync::rwlock::futex::RwLock>::write_contended
+               <std::sys::sync::rwlock::futex::RwLock>::spin_write (inlined)
+               <std::sys::sync::rwlock::futex::RwLock>::spin_until::<<std::sys::sync::rwlock::futex::RwLock>::spin_write::{closure#0}> (inlined)
+               |          
+               |--5.26%--<core::sync::atomic::Atomic<u32>>::load (inlined)
+               |          core::sync::atomic::atomic_load::<u32, false> (inlined)
+               |          
+                --1.12%--<std::sys::sync::rwlock::futex::RwLock>::spin_write::{closure#0} (inlined)
+                          std::sys::sync::rwlock::futex::is_unlocked (inlined)
+
+     2.55%            16  libc.so.6         [.] malloc                                                                                                                                                                      -      -            
+            |
+            ---0x7ff22933f4dc
+               0x7ff2292abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::increment_pair (inlined)
+               <kevy_embedded::store::Store>::atomic_all_shards::<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}> (inlined)
+               |          
+                --2.39%--<nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1} (inlined)
+                          <core::result::Result<i64, kevy_store::error::KevyError> as core::ops::try_trait::Try>::branch (inlined)
+                          <kevy_embedded::ops_atomic_all::AtomicAllShards>::incr_by
+                          |          
+                          |--0.96%--malloc
+                          |          
+                           --0.64%--<kevy_embedded::ops_atomic_all::AtomicAllShards>::snap
+
+     2.39%            15  nazo-state-bench  [.] <kevy_embedded::ops_atomic_all::AtomicAllShards>::idx                                                                                                                       -      -            
+            |
+            ---0x7ff22933f4dc
+               0x7ff2292abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::increment_pair (inlined)
+               <kevy_embedded::store::Store>::atomic_all_shards::<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}> (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1} (inlined)
+               <core::result::Result<i64, kevy_store::error::KevyError> as core::ops::try_trait::Try>::branch (inlined)
+               <kevy_embedded::ops_atomic_all::AtomicAllShards>::incr_by
+               |          
+                --2.23%--<kevy_embedded::ops_atomic_all::AtomicAllShards>::snap
+                          <kevy_embedded::ops_atomic_all::AtomicAllShards>::idx
+                          kevy_embedded::shard::shard_idx (inlined)
+                          <[u8] as kevy_hash::KevyHash>::kevy_hash (inlined)
+                          kevy_hash::hash_bytes_pipelined (inlined)
+
+     1.91%            12  libc.so.6         [.] syscall                                                                                                                                                                     -      -            
+            |
+            ---0x7ff22933f4dc
+               0x7ff2292abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+               |          
+               |--1.12%--core::ptr::drop_glue::<kevy_embedded::ops_atomic_all::AtomicAllShards>
+               |          core::ptr::drop_glue::<alloc::vec::Vec<(usize, alloc::vec::Vec<alloc::vec::Vec<u8>>)>> (inlined)
+               |          syscall
+               |          
+                --0.80%--<nazo_state_bench::kevy_reference::Kevy>::increment_pair (inlined)
+                          <kevy_embedded::store::Store>::atomic_all_shards::<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}> (inlined)
+                          <core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}> as core::iter::traits::iterator::Iterator>::collect::<alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>> (inlined)
+                          <alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>> as core::iter::traits::collect::FromIterator<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>>::from_iter::<core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}>> (inlined)
+                          <alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>> as alloc::vec::spec_from_iter::SpecFromIter<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>, core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}>>>::from_iter (inlined)
+                          <alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>, core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}>>>::from_iter (inlined)
+                          <alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>> as alloc::vec::spec_extend::SpecExtend<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>, core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}>>>::spec_extend (inlined)
+                          <alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>>::extend_trusted::<core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}>> (inlined)
+                          <core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}> as core::iter::traits::iterator::Iterator>::for_each::<<alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}>>::{closure#0}> (inlined)
+                          <core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}> as core::iter::traits::iterator::Iterator>::fold::<(), core::iter::traits::iterator::Iterator::for_each::call<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>, <alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}>>::{closure#0}>::{closure#0}> (inlined)
+                          <core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>> as core::iter::traits::iterator::Iterator>::fold::<(), core::iter::adapters::map::map_fold<&alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>, std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>, (), <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}, core::iter::traits::iterator::Iterator::for_each::call<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>, <alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{c
+                          core::iter::adapters::map::map_fold::<&alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>, std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>, (), <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}, core::iter::traits::iterator::Iterator::for_each::call<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>, <alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>>::extend_trusted<core::iter::adapters::map::Map<core::slice::iter::Iter<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>, <kevy_embedded::store::Store>::atomic_all_shards<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0}>>::{closure#0}>::{closure#0}>::{closure#0} (inlined)
+                          <kevy_embedded::store::Store>::atomic_all_shards::<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}>::{closure#0} (inlined)
+                          <std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>::write (inlined)
+                          <std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>::new (inlined)
+                          <std::sync::poison::Flag>::guard (inlined)
+                          std::thread::functions::panicking (inlined)
+                          std::panicking::panicking (inlined)
+                          std::panicking::panic_count::count_is_zero (inlined)
+                          <core::sync::atomic::Atomic<usize>>::load (inlined)
+                          core::sync::atomic::atomic_load::<usize, false> (inlined)
+                          syscall
+
+     1.59%            10  libc.so.6         [.] cfree                                                                                                                                                                       -      -            
+            |
+            ---0x7ff22933f4dc
+               0x7ff2292abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+               |          
+                --1.44%--<nazo_state_bench::kevy_reference::Kevy>::increment_pair (inlined)
+                          <kevy_embedded::store::Store>::atomic_all_shards::<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}> (inlined)
+                          |          
+                           --1.12%--<core::result::Result<(), kevy_store::error::KevyError> as core::ops::try_trait::Try>::branch (inlined)
+                                     cfree
+
+     1.28%             8  [vdso]            [.] 0x0000000000000a09                                                                                                                                                          -      -            
+            |
+            ---0x7ff22933f4dc
+               0x7ff2292abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::increment_pair (inlined)
+               <kevy_embedded::store::Store>::atomic_all_shards::<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}> (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1} (inlined)
+               <core::result::Result<i64, kevy_store::error::KevyError> as core::ops::try_trait::Try>::branch (inlined)
+               <kevy_embedded::ops_atomic_all::AtomicAllShards>::incr_by
+               <kevy_embedded::ops_atomic_all::AtomicAllShards>::snap
+               <[u8]>::to_vec (inlined)
+               <[u8]>::to_vec_in::<alloc::alloc::Global> (inlined)
+               <u8 as <[_]>::to_vec_in::ConvertVec>::to_vec::<alloc::alloc::Global> (inlined)
+               <alloc::vec::Vec<u8>>::with_capacity_in (inlined)
+               <alloc::raw_vec::RawVec<u8>>::with_capacity_in (inlined)
+               <alloc::raw_vec::RawVecInner>::with_capacity_in (inlined)
+               <alloc::raw_vec::RawVecInner>::try_allocate_in (inlined)
+               <kevy_store::Store>::clone_with_ttl
+               kevy_store::clock::source::now_ns (inlined)
+               <std::sys::pal::unix::time::Timespec>::now
+               std::sys::pal::unix::cvt::<i32> (inlined)
+               <i32 as std::sys::pal::unix::IsMinusOne>::is_minus_one (inlined)
+               clock_gettime
+               0x7ff229534a09
+
+     0.80%             5  nazo-state-bench  [.] <alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>                                                                                    -      -            
+            |
+            ---0x7ff22933f4dc
+               0x7ff2292abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::increment_pair (inlined)
+               <kevy_embedded::store::Store>::atomic_all_shards::<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}> (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1} (inlined)
+               <core::result::Result<i64, kevy_store::error::KevyError> as core::ops::try_trait::Try>::branch (inlined)
+               <kevy_embedded::ops_atomic_all::AtomicAllShards>::incr_by
+               core::hint::must_use::<alloc::string::String> (inlined)
+               alloc::fmt::format::format_inner
+               <core::result::Result<(), core::fmt::Error>>::expect (inlined)
+               core::fmt::write
+               <core::result::Result<(), core::fmt::Error> as core::ops::try_trait::Try>::branch (inlined)
+               <isize as core::fmt::Display>::fmt
+
+     0.80%             5  nazo-state-bench  [.] <hashbrown::map::HashMap<alloc::vec::Vec<u8>, (), std::hash::random::RandomState>>::insert                                                                                  -      -            
+            |
+            ---0x7ff22933f4dc
+               0x7ff2292abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::increment_pair (inlined)
+               <kevy_embedded::store::Store>::atomic_all_shards::<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}> (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1} (inlined)
+               <core::result::Result<i64, kevy_store::error::KevyError> as core::ops::try_trait::Try>::branch (inlined)
+               <kevy_embedded::ops_atomic_all::AtomicAllShards>::incr_by
+               <kevy_embedded::ops_atomic_all::AtomicAllShards>::snap
+               <[u8]>::to_vec (inlined)
+               <[u8]>::to_vec_in::<alloc::alloc::Global> (inlined)
+               <u8 as <[_]>::to_vec_in::ConvertVec>::to_vec::<alloc::alloc::Global> (inlined)
+               <alloc::vec::Vec<u8>>::with_capacity_in (inlined)
+               <alloc::raw_vec::RawVec<u8>>::with_capacity_in (inlined)
+               <alloc::raw_vec::RawVecInner>::with_capacity_in (inlined)
+               <alloc::raw_vec::RawVecInner>::try_allocate_in (inlined)
+               <hashbrown::map::HashMap<alloc::vec::Vec<u8>, (), std::hash::random::RandomState>>::insert
+
+     0.80%             5  nazo-state-bench  [.] <std::hash::random::DefaultHasher as core::hash::Hasher>::write                                                                                                             -      -            
+            |
+            ---0x7ff22933f4dc
+               0x7ff2292abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::increment_pair (inlined)
+               <kevy_embedded::store::Store>::atomic_all_shards::<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}> (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1} (inlined)
+               <core::result::Result<i64, kevy_store::error::KevyError> as core::ops::try_trait::Try>::branch (inlined)
+               <kevy_embedded::ops_atomic_all::AtomicAllShards>::incr_by
+               <kevy_embedded::ops_atomic_all::AtomicAllShards>::snap
+
+     0.64%             4  nazo-state-bench  [.] <isize as core::fmt::Display>::fmt                                                                                                                                          -      -            
+            |
+            ---0x7ff22933f4dc
+               0x7ff2292abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::increment_pair (inlined)
+               <kevy_embedded::store::Store>::atomic_all_shards::<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}> (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1} (inlined)
+               <core::result::Result<i64, kevy_store::error::KevyError> as core::ops::try_trait::Try>::branch (inlined)
+               <kevy_embedded::ops_atomic_all::AtomicAllShards>::incr_by
+               core::hint::must_use::<alloc::string::String> (inlined)
+               alloc::fmt::format::format_inner
+               <core::result::Result<(), core::fmt::Error>>::expect (inlined)
+
+     0.64%             4  nazo-state-bench  [.] <kevy_embedded::ops_atomic_all::AtomicAllShards>::log_arg                                                                                                                   -      -            
+            |
+            ---0x7ff22933f4dc
+               0x7ff2292abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::increment_pair (inlined)
+               <kevy_embedded::store::Store>::atomic_all_shards::<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}> (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1} (inlined)
+               <core::result::Result<i64, kevy_store::error::KevyError> as core::ops::try_trait::Try>::branch (inlined)
+               <kevy_embedded::ops_atomic_all::AtomicAllShards>::incr_by
+               <kevy_embedded::ops_atomic_all::AtomicAllShards>::log_arg
+
+     0.64%             4  nazo-state-bench  [.] alloc::fmt::format::format_inner                                                                                                                                            -      -            
+            |
+            ---0x7ff22933f4dc
+               0x7ff2292abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::increment_pair (inlined)
+               <kevy_embedded::store::Store>::atomic_all_shards::<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}> (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1} (inlined)
+               <core::result::Result<i64, kevy_store::error::KevyError> as core::ops::try_trait::Try>::branch (inlined)
+
+     0.64%             4  nazo-state-bench  [.] core::fmt::write                                                                                                                                                            -      -            
+            |
+            ---0x7ff22933f4dc
+               0x7ff2292abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::increment_pair (inlined)
+               <kevy_embedded::store::Store>::atomic_all_shards::<i64, <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1}> (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::increment_pair::{closure#1} (inlined)
+               <core::result::Result<i64, kevy_store::error::KevyError> as core::ops::try_trait::Try>::branch (inlined)
+               <kevy_embedded::ops_atomic_all::AtomicAllShards>::incr_by
+               core::hint::must_use::<alloc::string::String> (inlined)
+
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

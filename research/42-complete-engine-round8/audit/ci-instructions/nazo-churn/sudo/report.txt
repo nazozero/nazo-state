@@ -1,0 +1,452 @@
+# ========
+# captured on    : Sun Nov 29 16:55:11 2026
+# header version : 1
+# data offset    : 296
+# data size      : 142704
+# feat offset    : 143000
+# hostname : runnervm3lb7s
+# os release : 7.0.0-1020-azure
+# perf version : 7.0.14
+# arch : x86_64
+# nrcpus online : 4
+# nrcpus avail : 4
+# cpudesc : AMD EPYC 7763 64-Core Processor
+# cpuid : AuthenticAMD,25,1,1
+# total memory : 16366632 kB
+# cmdline : /usr/bin/perf 
+# event desc: not available or unable to read
+# CPU_TOPOLOGY info available, use -I to display
+# NUMA_TOPOLOGY info available, use -I to display
+# pmu mappings: cpu = 4, breakpoint = 5, kprobe = 8, msr = 10, software = 1, tool = 4294967294, tracepoint = 2, uprobe = 9
+# CACHE info available, use -I to display
+# time of first sample : 0.000000
+# time of last sample : 0.000000
+# sample duration :      0.000 ms
+# MEM_TOPOLOGY info available, use -I to display
+# bpf_prog_info empty
+# btf info empty
+# cpu pmu capabilities: not available
+# CPU_DOMAIN_INFO info available, use -I to display
+# e_machine : 62
+#   e_flags : 0
+# missing features: TRACING_DATA BUILD_ID BRANCH_STACK GROUP_DESC AUXTRACE STAT CLOCKID DIR_FORMAT COMPRESSED CLOCK_DATA HYBRID_TOPOLOGY 
+# ========
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 1K of event 'cpu-clock:u'
+# Event count (approx.): 12070706950
+#
+# Overhead       Samples  Shared Object     Symbol                                                                                                                                                                                                                                                      IPC   [IPC Coverage]
+# ........  ............  ................  ..........................................................................................................................................................................................................................................................  ....................
+#
+    34.81%           416  nazo-state-bench  [.] <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>                                                                                                                                                                           -      -            
+            |
+            ---0x7af244d3f4dc
+               0x7af244cabdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply
+               nazo_state_bench::backend::byte_job::<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>> (inlined)
+               <core::result::Result<core::option::Option<alloc::vec::Vec<u8>>, alloc::string::String> as core::ops::try_trait::Try>::branch (inlined)
+               <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>
+               |          
+               |--23.85%--<hashbrown::table::HashTable<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::find_entry::<<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove<[u8; 16]>::{closure#0}> (inlined)
+               |          <hashbrown::raw::RawTable<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::find::<<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove<[u8; 16]>::{closure#0}> (inlined)
+               |          <hashbrown::raw::RawTableInner>::find_inner (inlined)
+               |          |          
+               |          |--19.50%--<hashbrown::raw::RawTable<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::find::<<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove<[u8; 16]>::{closure#0}>::{closure#0} (inlined)
+               |          |          |          
+               |          |           --19.33%--<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>::{closure#0} (inlined)
+               |          |                     <&[u8; 16] as core::cmp::PartialEq>::eq (inlined)
+               |          |                     <[u8; 16] as core::cmp::PartialEq>::eq (inlined)
+               |          |                     <u8 as core::array::equality::SpecArrayEq<u8, 16>>::spec_eq (inlined)
+               |          |          
+               |           --3.60%--<hashbrown::control::group::sse2::Group>::match_tag (inlined)
+               |                     core::core_arch::x86::sse2::_mm_movemask_epi8 (inlined)
+               |          
+               |--5.77%--<lock_api::rwlock::RwLock<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<[u8; 16], alloc::vec::Vec<u8>>>>::write (inlined)
+               |          <parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::lock_exclusive (inlined)
+               |          
+               |--3.93%--<core::option::Option<hashbrown::table::OccupiedEntry<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>>::map::<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove<[u8; 16]>::{closure#1}> (inlined)
+               |          <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>::{closure#1} (inlined)
+               |          <hashbrown::table::OccupiedEntry<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::remove (inlined)
+               |          <hashbrown::raw::RawTable<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::remove_tagged (inlined)
+               |          |          
+               |          |--3.35%--<hashbrown::raw::Bucket<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::read (inlined)
+               |          |          <*mut nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>::read (inlined)
+               |          |          core::ptr::read::<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>> (inlined)
+               |          |          
+               |           --0.59%--<hashbrown::raw::RawTableInner>::erase (inlined)
+               |          
+                --0.92%--core::mem::drop::<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<[u8; 16], alloc::vec::Vec<u8>>>> (inlined)
+                          core::ptr::drop_glue::<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<[u8; 16], alloc::vec::Vec<u8>>>> (inlined)
+                          <lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<[u8; 16], alloc::vec::Vec<u8>>> as core::ops::drop::Drop>::drop (inlined)
+                          <parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::unlock_exclusive (inlined)
+
+    12.89%           154  nazo-state-bench  [.] <nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply                                                                                                                                                                     -      -            
+            |
+            ---0x7af244d3f4dc
+               0x7af244cabdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply
+               |          
+                --12.38%--nazo_state_bench::backend::byte_job::<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>> (inlined)
+                          |          
+                           --11.05%--<core::option::Option<&[u8]>>::map_or::<u64, nazo_state_bench::backend::inspect> (inlined)
+                                     <nazo_state_bench::backend::inspect as core::ops::function::FnOnce<(&[u8],)>>::call_once (inlined)
+                                     nazo_state_bench::backend::inspect (inlined)
+
+    12.22%           146  [vdso]            [.] 0x0000000000000a09                                                                                                                                                                                                                                      -      -            
+            |          
+             --12.13%--0x7af244d3f4dc
+                       0x7af244cabdeb
+                       <std::sys::thread::unix::Thread>::new::thread_start
+                       <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+                       <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+                       <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+                       std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+                       std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>
+                       nazo_state_bench::runner::phase::<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0} (inlined)
+                       |          
+                        --11.88%--<nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply
+                                  nazo_state_bench::backend::byte_job::<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>> (inlined)
+                                  |          
+                                  |--6.44%--<std::sys::pal::unix::time::Timespec>::now
+                                  |          std::sys::pal::unix::cvt::<i32> (inlined)
+                                  |          <i32 as std::sys::pal::unix::IsMinusOne>::is_minus_one (inlined)
+                                  |          clock_gettime
+                                  |          0x7af24503aa09
+                                  |          
+                                   --5.44%--<core::result::Result<core::option::Option<alloc::vec::Vec<u8>>, alloc::string::String> as core::ops::try_trait::Try>::branch (inlined)
+                                             <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>
+                                             <core::option::Option<&nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::is_some_and::<<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>::live> (inlined)
+                                             <<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>::live as core::ops::function::FnOnce<(&nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>,)>>::call_once (inlined)
+                                             <nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>::live (inlined)
+                                             <core::option::Option<std::time::Instant>>::is_none_or::<<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>::live::{closure#0}> (inlined)
+                                             <nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>::live::{closure#0} (inlined)
+                                             <std::sys::pal::unix::time::Timespec>::now
+                                             std::sys::pal::unix::cvt::<i32> (inlined)
+                                             <i32 as std::sys::pal::unix::IsMinusOne>::is_minus_one (inlined)
+                                             clock_gettime
+                                             0x7af24503aa09
+
+     9.54%           114  nazo-state-bench  [.] <std::hash::random::DefaultHasher as core::hash::Hasher>::write                                                                                                                                                                                         -      -            
+            |
+            ---0x7af244d3f4dc
+               0x7af244cabdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply
+               nazo_state_bench::backend::byte_job::<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>> (inlined)
+               |          
+               |--6.86%--<core::result::Result<core::option::Option<alloc::vec::Vec<u8>>, alloc::string::String> as core::ops::try_trait::Try>::branch (inlined)
+               |          <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>
+               |          |          
+               |           --6.53%--<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>
+               |                     |          
+               |                     |--5.10%--<std::hash::random::DefaultHasher as core::hash::Hasher>::finish (inlined)
+               |                     |          <core::hash::sip::SipHasher13 as core::hash::Hasher>::finish (inlined)
+               |                     |          <core::hash::sip::Hasher<core::hash::sip::Sip13Rounds> as core::hash::Hasher>::finish (inlined)
+               |                     |          <std::hash::random::DefaultHasher as core::hash::Hasher>::write
+               |                     |          |          
+               |                     |           --5.02%--<core::hash::sip::SipHasher13 as core::hash::Hasher>::write (inlined)
+               |                     |                     <core::hash::sip::Hasher<core::hash::sip::Sip13Rounds> as core::hash::Hasher>::write (inlined)
+               |                     |                     |          
+               |                     |                      --1.34%--<core::hash::sip::Sip13Rounds as core::hash::sip::Sip>::c_rounds (inlined)
+               |                     |                                |          
+               |                     |                                |--0.67%--<u64>::rotate_left (inlined)
+               |                     |                                |          core::intrinsics::rotate_left::<u64> (inlined)
+               |                     |                                |          
+               |                     |                                 --0.50%--<u64>::wrapping_add (inlined)
+               |                     |          
+               |                      --1.42%--<&[u8; 16] as core::hash::Hash>::hash::<std::hash::random::DefaultHasher> (inlined)
+               |                                <[u8; 16] as core::hash::Hash>::hash::<std::hash::random::DefaultHasher> (inlined)
+               |                                <[u8] as core::hash::Hash>::hash::<std::hash::random::DefaultHasher> (inlined)
+               |                                <u8 as core::hash::Hash>::hash_slice::<std::hash::random::DefaultHasher> (inlined)
+               |                                <std::hash::random::DefaultHasher as core::hash::Hasher>::write
+               |                                |          
+               |                                 --1.34%--<core::hash::sip::SipHasher13 as core::hash::Hasher>::write (inlined)
+               |                                           <core::hash::sip::Hasher<core::hash::sip::Sip13Rounds> as core::hash::Hasher>::write (inlined)
+               |                                           |          
+               |                                            --0.50%--<core::hash::sip::Sip13Rounds as core::hash::sip::Sip>::c_rounds (inlined)
+               |          
+                --2.68%--<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>> as nazo_state_bench::backend::Bytes>::set (inlined)
+                          <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until (inlined)
+                          <core::result::Result<((), core::option::Option<alloc::vec::Vec<u8>>), !>>::unwrap (inlined)
+                          <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#1}>
+                          |          
+                           --2.59%--<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>
+                                     |          
+                                     |--1.42%--<std::hash::random::DefaultHasher as core::hash::Hasher>::finish (inlined)
+                                     |          <core::hash::sip::SipHasher13 as core::hash::Hasher>::finish (inlined)
+                                     |          <core::hash::sip::Hasher<core::hash::sip::Sip13Rounds> as core::hash::Hasher>::finish (inlined)
+                                     |          <std::hash::random::DefaultHasher as core::hash::Hasher>::write
+                                     |          <core::hash::sip::SipHasher13 as core::hash::Hasher>::write (inlined)
+                                     |          <core::hash::sip::Hasher<core::hash::sip::Sip13Rounds> as core::hash::Hasher>::write (inlined)
+                                     |          
+                                      --1.17%--<&[u8; 16] as core::hash::Hash>::hash::<std::hash::random::DefaultHasher> (inlined)
+                                                <[u8; 16] as core::hash::Hash>::hash::<std::hash::random::DefaultHasher> (inlined)
+                                                <[u8] as core::hash::Hash>::hash::<std::hash::random::DefaultHasher> (inlined)
+                                                <u8 as core::hash::Hash>::hash_slice::<std::hash::random::DefaultHasher> (inlined)
+                                                <std::hash::random::DefaultHasher as core::hash::Hasher>::write
+                                                <core::hash::sip::SipHasher13 as core::hash::Hasher>::write (inlined)
+                                                <core::hash::sip::Hasher<core::hash::sip::Sip13Rounds> as core::hash::Hasher>::write (inlined)
+
+     7.78%            93  nazo-state-bench  [.] <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#1}>  -      -            
+            |          
+             --7.70%--0x7af244d3f4dc
+                       0x7af244cabdeb
+                       <std::sys::thread::unix::Thread>::new::thread_start
+                       <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+                       <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+                       <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+                       std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+                       std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>
+                       nazo_state_bench::runner::phase::<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0} (inlined)
+                       |          
+                        --7.62%--<nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply
+                                  nazo_state_bench::backend::byte_job::<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>> (inlined)
+                                  <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>> as nazo_state_bench::backend::Bytes>::set (inlined)
+                                  <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until (inlined)
+                                  <core::result::Result<((), core::option::Option<alloc::vec::Vec<u8>>), !>>::unwrap (inlined)
+                                  <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#1}>
+                                  |          
+                                  |--2.26%--<hashbrown::table::HashTable<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::find_bucket_index::<<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#1}>::{closure#0}> (inlined)
+                                  |          <hashbrown::raw::RawTable<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::find::<<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#1}>::{closure#0}> (inlined)
+                                  |          <hashbrown::raw::RawTableInner>::find_inner (inlined)
+                                  |          |          
+                                  |          |--0.92%--<hashbrown::raw::RawTable<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::find::<<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#1}>::{closure#0}>::{closure#0} (inlined)
+                                  |          |          <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#1}>::{closure#0} (inlined)
+                                  |          |          <[u8; 16] as core::cmp::PartialEq>::eq (inlined)
+                                  |          |          <u8 as core::array::equality::SpecArrayEq<u8, 16>>::spec_eq (inlined)
+                                  |          |          
+                                  |           --0.75%--<hashbrown::control::group::sse2::Group>::match_tag (inlined)
+                                  |                     core::core_arch::x86::sse2::_mm_movemask_epi8 (inlined)
+                                  |          
+                                  |--1.76%--<hashbrown::table::HashTable<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::insert_unique::<<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#1}>::{closure#4}> (inlined)
+                                  |          <hashbrown::raw::RawTable<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::insert::<<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#1}>::{closure#4}> (inlined)
+                                  |          |          
+                                  |          |--0.92%--<hashbrown::raw::RawTableInner>::find_insert_index (inlined)
+                                  |          |          |          
+                                  |          |           --0.59%--<hashbrown::raw::RawTableInner>::fix_insert_index (inlined)
+                                  |          |          
+                                  |           --0.84%--<hashbrown::raw::RawTable<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::insert_at_index (inlined)
+                                  |                     <hashbrown::raw::RawTable<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::insert_tagged_at_index (inlined)
+                                  |                     |          
+                                  |                      --0.59%--<hashbrown::raw::Bucket<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::write (inlined)
+                                  |                                <*mut nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>::write (inlined)
+                                  |                                core::ptr::write::<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>> (inlined)
+                                  |          
+                                  |--1.34%--<nazo_state::store::Shard<[u8; 16], alloc::vec::Vec<u8>>>::note_expiry (inlined)
+                                  |          |          
+                                  |           --0.67%--nazo_state::store::expiry_tick (inlined)
+                                  |                     |          
+                                  |                      --0.50%--<core::time::Duration>::as_nanos (inlined)
+                                  |          
+                                  |--0.75%--<lock_api::rwlock::RwLock<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<[u8; 16], alloc::vec::Vec<u8>>>>::write (inlined)
+                                  |          <parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::lock_exclusive (inlined)
+                                  |          
+                                   --0.67%--core::mem::drop::<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<[u8; 16], alloc::vec::Vec<u8>>>> (inlined)
+                                             core::ptr::drop_glue::<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<[u8; 16], alloc::vec::Vec<u8>>>> (inlined)
+                                             <lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<[u8; 16], alloc::vec::Vec<u8>>> as core::ops::drop::Drop>::drop (inlined)
+                                             <parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::unlock_exclusive (inlined)
+
+     6.11%            73  nazo-state-bench  [.] <std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>                                                                                                                                                                      -      -            
+            |
+            ---0x7af244d3f4dc
+               0x7af244cabdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply
+               nazo_state_bench::backend::byte_job::<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>> (inlined)
+               |          
+               |--3.35%--<core::result::Result<core::option::Option<alloc::vec::Vec<u8>>, alloc::string::String> as core::ops::try_trait::Try>::branch (inlined)
+               |          <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>
+               |          <std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>
+               |          |          
+               |          |--2.18%--<std::hash::random::DefaultHasher as core::hash::Hasher>::finish (inlined)
+               |          |          <core::hash::sip::SipHasher13 as core::hash::Hasher>::finish (inlined)
+               |          |          <core::hash::sip::Hasher<core::hash::sip::Sip13Rounds> as core::hash::Hasher>::finish (inlined)
+               |          |          |          
+               |          |           --0.84%--<core::hash::sip::Sip13Rounds as core::hash::sip::Sip>::d_rounds (inlined)
+               |          |                     |          
+               |          |                      --0.59%--<u64>::rotate_left (inlined)
+               |          |                                core::intrinsics::rotate_left::<u64> (inlined)
+               |          |          
+               |           --0.67%--<std::hash::random::RandomState as core::hash::BuildHasher>::build_hasher (inlined)
+               |          
+                --2.76%--<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>> as nazo_state_bench::backend::Bytes>::set (inlined)
+                          <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until (inlined)
+                          <core::result::Result<((), core::option::Option<alloc::vec::Vec<u8>>), !>>::unwrap (inlined)
+                          <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#1}>
+                          <std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>
+                          |          
+                           --1.92%--<std::hash::random::DefaultHasher as core::hash::Hasher>::finish (inlined)
+                                     <core::hash::sip::SipHasher13 as core::hash::Hasher>::finish (inlined)
+                                     <core::hash::sip::Hasher<core::hash::sip::Sip13Rounds> as core::hash::Hasher>::finish (inlined)
+                                     |          
+                                      --1.26%--<core::hash::sip::Sip13Rounds as core::hash::sip::Sip>::d_rounds (inlined)
+                                                |          
+                                                 --0.84%--<u64>::rotate_left (inlined)
+                                                           core::intrinsics::rotate_left::<u64> (inlined)
+
+     5.19%            62  libc.so.6         [.] cfree                                                                                                                                                                                                                                                   -      -            
+            |
+            ---0x7af244d3f4dc
+               0x7af244cabdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               |          
+                --5.02%--<std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+                          std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+                          std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>
+                          nazo_state_bench::runner::phase::<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0} (inlined)
+                          cfree
+
+     3.77%            45  nazo-state-bench  [.] std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>                                                                                                     -      -            
+            |
+            ---0x7af244d3f4dc
+               0x7af244cabdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0} (inlined)
+               |          
+               |--1.00%--<nazo_state_bench::config::Rng>::index (inlined)
+               |          
+                --0.50%--<u64>::is_multiple_of (inlined)
+
+     1.17%            14  nazo-state-bench  [.] <std::sys::pal::unix::time::Timespec>::now                                                                                                                                                                                                              -      -            
+            |
+            ---0x7af244d3f4dc
+               0x7af244cabdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply
+               nazo_state_bench::backend::byte_job::<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>> (inlined)
+               |          
+               |--0.67%--<std::sys::pal::unix::time::Timespec>::now
+               |          
+                --0.50%--<core::result::Result<core::option::Option<alloc::vec::Vec<u8>>, alloc::string::String> as core::ops::try_trait::Try>::branch (inlined)
+                          <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>
+                          <core::option::Option<&nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::is_some_and::<<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>::live> (inlined)
+                          <<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>::live as core::ops::function::FnOnce<(&nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>,)>>::call_once (inlined)
+                          <nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>::live (inlined)
+                          <core::option::Option<std::time::Instant>>::is_none_or::<<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>::live::{closure#0}> (inlined)
+                          <nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>::live::{closure#0} (inlined)
+                          <std::sys::pal::unix::time::Timespec>::now
+
+     0.75%             9  [vdso]            [.] 0x0000000000000a42                                                                                                                                                                                                                                      -      -            
+            |
+            ---0x7af244d3f4dc
+               0x7af244cabdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply
+               nazo_state_bench::backend::byte_job::<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>> (inlined)
+
+     0.50%             6  [vdso]            [.] 0x0000000000000a17                                                                                                                                                                                                                                      -      -            
+            |
+            ---0x7af244d3f4dc
+               0x7af244cabdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply
+               nazo_state_bench::backend::byte_job::<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>> (inlined)
+
+     0.50%             6  libc.so.6         [.] clock_gettime                                                                                                                                                                                                                                           -      -            
+            |
+            ---0x7af244d3f4dc
+               0x7af244cabdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply
+               nazo_state_bench::backend::byte_job::<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>> (inlined)
+
+     0.50%             6  libc.so.6         [.] malloc                                                                                                                                                                                                                                                  -      -            
+            |
+            ---0x7af244d3f4dc
+               0x7af244cabdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0} (inlined)
+               malloc
+
+     0.50%             6  nazo-state-bench  [.] <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::sweep                                                                                                                                                                                        -      -            
+            |
+            ---0x7af244d3f4dc
+               0x7af244cabdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::run<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, core::result::Result<(), alloc::string::String>>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::run<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, core::result::Result<(), alloc::string::String>>::{closure#1} (inlined)
+               std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::run<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, core::result::Result<(), alloc::string::String>>::{closure#1}::{closure#0}>, core::result::Result<(), alloc::string::String>> (inlined)
+               std::panicking::catch_unwind::<core::result::Result<(), alloc::string::String>, core::panic::unwind_safe::AssertUnwindSafe<std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::run<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, core::result::Result<(), alloc::string::String>>::{closure#1}::{closure#0}>> (inlined)
+               std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::run<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, core::result::Result<(), alloc::string::String>>::{closure#1}::{closure#0}>, core::result::Result<(), alloc::string::String>> (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::run<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, core::result::Result<(), alloc::string::String>>
+               nazo_state_bench::runner::run::<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0} (inlined)
+               <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::sweep
+               <hashbrown::table::ExtractIf<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::sweep::{closure#0}> as core::iter::traits::iterator::Iterator>::collect::<alloc::vec::Vec<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>> (inlined)
+               <alloc::vec::Vec<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>> as core::iter::traits::collect::FromIterator<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::from_iter::<hashbrown::table::ExtractIf<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::sweep::{closure#0}>> (inlined)
+               <alloc::vec::Vec<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>> as alloc::vec::spec_from_iter::SpecFromIter<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>, hashbrown::table::ExtractIf<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::sweep::{closure#0}>>>::from_iter (inlined)
+               <alloc::vec::Vec<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>, hashbrown::table::ExtractIf<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::sweep::{closure#0}>>>::from_iter (inlined)
+               <alloc::vec::Vec<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>> as alloc::vec::spec_extend::SpecExtend<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>, hashbrown::table::ExtractIf<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::sweep::{closure#0}>>>::spec_extend (inlined)
+               <alloc::vec::Vec<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::extend_desugared::<hashbrown::table::ExtractIf<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::sweep::{closure#0}>> (inlined)
+
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

@@ -3,7 +3,7 @@
 This is a static review of the campaign configuration and failure handling. It
 does not add performance observations. The reviewed `run_external.py` snapshot
 has SHA-256
-`f42742d8367b997e05d6c1f8e3569d6bafb0789d7a9693c4a897b131de7a0d89`.
+`81a02181a68d2761f0a6a0df863bd971c0457a23ea593f33efe5c5df98eb5e31`.
 Later runner revisions need their own identity in the campaign receipt.
 
 ## Final executable admission
@@ -17,11 +17,11 @@ four independent HDR quantile reconstruction checks.
 
 | Artifact | SHA-256 |
 | --- | --- |
-| `/tmp/nazo42-r8-external-target/release/nazo-complete-r8-bench` | `bb4f4403f8b7b268086ecbed848978c16389a387b3dcce10abb0a1e690488b66` |
-| `qualification-final.json` | `0a59453a93decfe630fc455ea31d184d06b67eea180bd00510e4246fa9d8ad6e` |
+| `/tmp/nazo42-r8-external-target/release/nazo-complete-r8-bench` | `eecf462bc55ace653be0c1639999e5ba80f1b20a8686bb4d5ca05bec9e1587b4` |
+| `qualification-final.json` | `c657c5b7b55b836d8de87387c46aac536b224d988de0a1aeca89f5b371264a25` |
 | `src/main.rs` | `b873fb7386a3b99b66017cecae877cf4506a7dbfe977ef4993f42287a18fef84` |
 | `src/config.rs` | `1bb4b81db246aa6c90d61302bd962306a5ec026a2b08f0ff5237b50652bde5bf` |
-| `src/engines.rs` | `a5d0c485c93600c4936846048eac01bfc3b3b6b297efc5b363551c76ea72cf96` |
+| `src/engines.rs` | `e67b13a08a73b814f841757315681d04a6efcdf64f98ba80dba53546eb25bfb8` |
 | `src/resp.rs` | `b2327535505a35f5969e6df00821b1d27d48f4543cb862042c6c1ede36732125` |
 
 `build-final.json` records the complete source map before and after compilation,
@@ -31,6 +31,14 @@ actual operation mix and HDR reconstruction outcome. The earlier Redis clean
 reopen `LOADING` failure remains in `qualification-loading-failure.json.gz`; its
 startup-only readiness fix is documented in `QUALIFICATION_FIX.md`. It was not
 discarded or represented as a performance result.
+
+The last admission revision disabled server automatic AOF rewriting and checked
+that effective setting. Its complete 64-case qualification passed again. The
+previous successful qualification, build receipt and source snapshot remain in
+the `*-before-appendonly.*` artifacts. Its ELF remains at
+`/tmp/nazo42-r8-qualified-pre-appendonly/nazo-complete-r8-bench`, SHA-256
+`bb4f4403f8b7b268086ecbed848978c16389a387b3dcce10abb0a1e690488b66`.
+The earlier success has not been rebound to the revised source.
 
 ## Admission and experiment controls that are present
 
@@ -53,23 +61,32 @@ discarded or represented as a performance result.
 - The read tuning suite retains a separately labelled 64-shard configuration.
   Results at different shard settings cannot be combined into an imaginary
   single configuration that has every scenario's best number.
+- Server pipeline depth 32 retains both one- and four-I/O-thread configurations
+  under the same total affinity. The scenario records the choice and passes it
+  to the adapter, which reads it back from the owned server.
 - Sync durable changing-write uses real state transitions and fresh data on the
   workspace filesystem. Final state is checked before and after clean reopen.
   It is not a claim of power-loss durability or generic cross-engine transaction
   rollback equivalence.
+- The Sync tier has no automatic compaction: no Nazo checkpoint is invoked;
+  Kevy uses its manual reaper and the durable write workloads do not call the
+  `tick` that evaluates its rewrite policy; server automatic AOF rewriting is
+  explicitly disabled and read back. This avoids unaccounted rewrite-child CPU
+  or memory. It makes no log-growth or compaction-cost performance claim.
 - On timeout, the runner signals a newly created process group containing only
   its benchmark and disposable server. This is the appropriate scope for cleanup.
+  An already-exited group is handled through a specific `ProcessLookupError`
+  catch, while output is still collected and the timeout retained.
   Raw stdout, stderr, exit status and timeout status are recorded before semantic
   acceptance. Partial streams remain in `/tmp` if the suite stops.
 
-## Remaining limits and small runner recommendations
+## Remaining interpretation limits
 
-1. **Server tuning:** the reviewed pipeline suite sets `io_threads=1` in every
-   run. Pipeline depth 32 is a useful deployment control, but it does not by
-   itself establish the strongest available server reference. A separately
-   labelled four-I/O-thread control under the same total CPU affinity would
-   expose this choice. Keep the one-thread result rather than replacing it after
-   seeing performance. The final report must say which configurations were run.
+1. **Server tuning:** pipeline depth 32 and the two I/O-thread counts are useful
+   deployment controls, not a proof that every possible server tuning has been
+   exhausted. Keep both configurations and say which was used for each reported
+   comparison. The initial review found only the one-thread setting; the runner
+   subsequently added the four-thread setting before formal measurement.
 
 2. **Tail admission:** each latency row must be checked for at least 100,000
    individual samples, or 100,000 whole-batch samples in the pipeline tier. A
@@ -80,10 +97,10 @@ discarded or represented as a performance result.
    eligible repeats. Qualification's tiny latency checks validate histogram
    reconstruction only and are not eligible performance tails.
 
-3. **Timeout race:** `killpg` can raise `ProcessLookupError` if the entire process
-   group exits after `TimeoutExpired` but before the signal. Catch that specific
-   exception, then still collect output and retain the timed-out row. Do not
-   suppress permission or unrelated errors.
+3. **Timeout cleanup:** static inspection verifies the own-session/process-group
+   scope and the already-exited-group race handling. It is not a dynamically
+   injected timeout test. A timeout remains a failed observation, even if all
+   processes exited just before the cleanup signal.
 
 4. **Resource failure:** the free-space check precedes each run. It is not a
    reservation against other workspace users. If ENOSPC occurs, retain the

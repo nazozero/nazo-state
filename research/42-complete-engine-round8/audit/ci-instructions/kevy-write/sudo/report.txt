@@ -1,0 +1,304 @@
+# ========
+# captured on    : Sun Nov 29 16:55:48 2026
+# header version : 1
+# data offset    : 296
+# data size      : 136224
+# feat offset    : 136520
+# hostname : runnervm3lb7s
+# os release : 7.0.0-1020-azure
+# perf version : 7.0.14
+# arch : x86_64
+# nrcpus online : 4
+# nrcpus avail : 4
+# cpudesc : AMD EPYC 7763 64-Core Processor
+# cpuid : AuthenticAMD,25,1,1
+# total memory : 16366632 kB
+# cmdline : /usr/bin/perf 
+# event desc: not available or unable to read
+# CPU_TOPOLOGY info available, use -I to display
+# NUMA_TOPOLOGY info available, use -I to display
+# pmu mappings: cpu = 4, breakpoint = 5, kprobe = 8, msr = 10, software = 1, tool = 4294967294, tracepoint = 2, uprobe = 9
+# CACHE info available, use -I to display
+# time of first sample : 0.000000
+# time of last sample : 0.000000
+# sample duration :      0.000 ms
+# MEM_TOPOLOGY info available, use -I to display
+# bpf_prog_info empty
+# btf info empty
+# cpu pmu capabilities: not available
+# CPU_DOMAIN_INFO info available, use -I to display
+# e_machine : 62
+#   e_flags : 0
+# missing features: TRACING_DATA BUILD_ID BRANCH_STACK GROUP_DESC AUXTRACE STAT CLOCKID DIR_FORMAT COMPRESSED CLOCK_DATA HYBRID_TOPOLOGY 
+# ========
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 1K of event 'cpu-clock:u'
+# Event count (approx.): 11969696850
+#
+# Overhead       Samples  Shared Object     Symbol                                                                                                                                                          IPC   [IPC Coverage]
+# ........  ............  ................  ..............................................................................................................................................................  ....................
+#
+    41.35%           490  nazo-state-bench  [.] <kevy_store::Store>::set_value                                                                                                                              -      -            
+            |          
+             --41.18%--0x7c074f33f4dc
+                       0x7c074f2abdeb
+                       <std::sys::thread::unix::Thread>::new::thread_start
+                       <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+                       <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+                       <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+                       std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+                       std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+                       nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+                       <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+                       <nazo_state_bench::kevy_reference::Kevy>::set (inlined)
+                       <core::result::Result<bool, kevy_store::error::KevyError>>::map::<(), <nazo_state_bench::kevy_reference::Kevy>::set::{closure#0}> (inlined)
+                       |          
+                        --41.01%--<kevy_embedded::store::Store>::set
+                                  <kevy_store::Store>::set (inlined)
+                                  <kevy_store::Store>::set_value
+                                  |          
+                                   --40.17%--<kevy_store::Store>::set_value_no_evict (inlined)
+                                             |          
+                                              --32.49%--<kevy_store::Store>::set_probe_no_evict (inlined)
+                                                        |          
+                                                        |--28.86%--<kevy_store::keyspace_map::Keyspace>::raw_entry_mut (inlined)
+                                                        |          <kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::raw_entry_mut::<[u8]> (inlined)
+                                                        |          <kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::probe_by_borrow::<[u8]> (inlined)
+                                                        |          |          
+                                                        |           --28.61%--<kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::probe_by_borrow_fast::<[u8]> (inlined)
+                                                        |                     |          
+                                                        |                     |--18.65%--<kevy_bytes::SmallBytes as core::borrow::Borrow<[u8]>>::borrow (inlined)
+                                                        |                     |          <kevy_bytes::SmallBytes>::as_slice (inlined)
+                                                        |                     |          |          
+                                                        |                     |           --18.23%--<kevy_bytes::SmallBytes>::is_inline (inlined)
+                                                        |                     |          
+                                                        |                     |--4.47%--<kevy_map::group::Group>::load (inlined)
+                                                        |                     |          core::core_arch::x86::sse2::_mm_loadu_si128 (inlined)
+                                                        |                     |          core::ptr::copy_nonoverlapping::<u8> (inlined)
+                                                        |                     |          
+                                                        |                     |--3.12%--<kevy_map::group::Group>::match_byte (inlined)
+                                                        |                     |          |          
+                                                        |                     |           --2.03%--core::core_arch::x86::sse2::_mm_movemask_epi8 (inlined)
+                                                        |                     |          
+                                                        |                      --0.93%--<kevy_map::group::BitMask>::lowest_set (inlined)
+                                                        |          
+                                                        |--1.77%--kevy_store::string_set::overwrite_in_place (inlined)
+                                                        |          
+                                                         --1.43%--<kevy_store::entry::Entry>::is_expired (inlined)
+
+    21.86%           259  libc.so.6         [.] cfree                                                                                                                                                       -      -            
+            |
+            ---0x7c074f33f4dc
+               0x7c074f2abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::set (inlined)
+               <core::result::Result<bool, kevy_store::error::KevyError>>::map::<(), <nazo_state_bench::kevy_reference::Kevy>::set::{closure#0}> (inlined)
+               <kevy_embedded::store::Store>::set
+               <kevy_store::Store>::set (inlined)
+               cfree
+
+    12.83%           152  nazo-state-bench  [.] <kevy_embedded::store::Store>::set                                                                                                                          -      -            
+            |
+            ---0x7c074f33f4dc
+               0x7c074f2abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               |          
+               |--12.32%--std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               |          nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               |          <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+               |          <nazo_state_bench::kevy_reference::Kevy>::set (inlined)
+               |          <core::result::Result<bool, kevy_store::error::KevyError>>::map::<(), <nazo_state_bench::kevy_reference::Kevy>::set::{closure#0}> (inlined)
+               |          <kevy_embedded::store::Store>::set
+               |          |          
+               |          |--10.72%--<kevy_embedded::store::Store>::wshard (inlined)
+               |          |          |          
+               |          |          |--9.11%--kevy_embedded::store_glue::lock_write (inlined)
+               |          |          |          <std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>::write (inlined)
+               |          |          |          |          
+               |          |          |           --9.03%--<std::sys::sync::rwlock::futex::RwLock>::write (inlined)
+               |          |          |          
+               |          |           --1.43%--<alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>> as core::ops::deref::Deref>::deref (inlined)
+               |          |          
+               |           --0.68%--core::ptr::drop_glue::<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>> (inlined)
+               |                     <std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner> as core::ops::drop::Drop>::drop (inlined)
+               |                     |          
+               |                      --0.51%--<std::sys::sync::rwlock::futex::RwLock>::write_unlock (inlined)
+               |          
+                --0.51%--<kevy_embedded::store::Store>::set
+
+     6.75%            80  nazo-state-bench  [.] <kevy_embedded::store::Store>::shard_for                                                                                                                    -      -            
+            |
+            ---0x7c074f33f4dc
+               0x7c074f2abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::set (inlined)
+               <core::result::Result<bool, kevy_store::error::KevyError>>::map::<(), <nazo_state_bench::kevy_reference::Kevy>::set::{closure#0}> (inlined)
+               <kevy_embedded::store::Store>::set
+               <kevy_embedded::store::Store>::wshard (inlined)
+               <alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>> as core::ops::deref::Deref>::deref (inlined)
+               <alloc::sync::Arc<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>::inner (inlined)
+               <core::ptr::non_null::NonNull<alloc::sync::ArcInner<std::sync::poison::rwlock::RwLock<kevy_embedded::store_inner::Inner>>>>::as_ref (inlined)
+               <kevy_embedded::store::Store>::shard_for
+               |          
+                --6.41%--kevy_embedded::shard::shard_idx (inlined)
+                          |          
+                           --6.08%--<[u8] as kevy_hash::KevyHash>::kevy_hash (inlined)
+                                     kevy_hash::hash_bytes_pipelined (inlined)
+                                     |          
+                                      --1.35%--kevy_hash::fmix64 (inlined)
+
+     5.06%            60  nazo-state-bench  [.] std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>  -      -            
+            |
+            ---0x7c074f33f4dc
+               0x7c074f2abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               |          
+                --0.93%--<u64>::is_multiple_of (inlined)
+
+     2.36%            28  nazo-state-bench  [.] core::ptr::drop_glue::<kevy_store::value_enum::Value>                                                                                                       -      -            
+            |
+            ---0x7c074f33f4dc
+               0x7c074f2abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::set (inlined)
+               <core::result::Result<bool, kevy_store::error::KevyError>>::map::<(), <nazo_state_bench::kevy_reference::Kevy>::set::{closure#0}> (inlined)
+               <kevy_embedded::store::Store>::set
+               <kevy_store::Store>::set (inlined)
+               |          
+                --2.19%--<kevy_store::Store>::set_value
+                          core::ptr::drop_glue::<kevy_store::value_enum::Value>
+
+     1.35%            16  libc.so.6         [.] 0x00000000001a2d1d                                                                                                                                          -      -            
+            |
+            ---0x7c074f33f4dc
+               0x7c074f2abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::set (inlined)
+               <core::result::Result<bool, kevy_store::error::KevyError>>::map::<(), <nazo_state_bench::kevy_reference::Kevy>::set::{closure#0}> (inlined)
+               <kevy_embedded::store::Store>::set
+               <kevy_store::Store>::set (inlined)
+               0x7c074f3a2d1d
+
+     1.18%            14  libc.so.6         [.] 0x00000000001a2d23                                                                                                                                          -      -            
+            |
+            ---0x7c074f33f4dc
+               0x7c074f2abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::set (inlined)
+               <core::result::Result<bool, kevy_store::error::KevyError>>::map::<(), <nazo_state_bench::kevy_reference::Kevy>::set::{closure#0}> (inlined)
+               <kevy_embedded::store::Store>::set
+               <kevy_store::Store>::set (inlined)
+               0x7c074f3a2d23
+
+     0.84%            10  nazo-state-bench  [.] <kevy_store::value_enum::Value>::weight                                                                                                                     -      -            
+            |
+            ---0x7c074f33f4dc
+               0x7c074f2abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::set (inlined)
+               <core::result::Result<bool, kevy_store::error::KevyError>>::map::<(), <nazo_state_bench::kevy_reference::Kevy>::set::{closure#0}> (inlined)
+               <kevy_embedded::store::Store>::set
+               <kevy_store::Store>::set (inlined)
+               |          
+                --0.68%--<kevy_store::Store>::set_value
+                          <kevy_store::Store>::set_value_no_evict (inlined)
+                          <kevy_store::Store>::set_probe_no_evict (inlined)
+                          kevy_store::string_set::overwrite_in_place (inlined)
+                          <kevy_store::value_enum::Value>::weight
+
+     0.84%            10  nazo-state-bench  [.] kevy_store::string_set::pick_value_for_set_owned                                                                                                            -      -            
+            |
+            ---0x7c074f33f4dc
+               0x7c074f2abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::set (inlined)
+               <core::result::Result<bool, kevy_store::error::KevyError>>::map::<(), <nazo_state_bench::kevy_reference::Kevy>::set::{closure#0}> (inlined)
+               |          
+                --0.59%--<kevy_embedded::store::Store>::set
+                          kevy_store::string_set::pick_value_for_set_owned
+
+     0.59%             7  libc.so.6         [.] 0x00000000001a2b04                                                                                                                                          -      -            
+            |
+            ---0x7c074f33f4dc
+               0x7c074f2abdeb
+               <std::sys::thread::unix::Thread>::new::thread_start
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once (inlined)
+               <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::drop::Drop>::drop (inlined)
+               <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+               std::thread::lifecycle::spawn_unchecked::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} (inlined)
+               std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>
+               nazo_state_bench::runner::phase::<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0} (inlined)
+               <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply (inlined)
+               <nazo_state_bench::kevy_reference::Kevy>::set (inlined)
+               <core::result::Result<bool, kevy_store::error::KevyError>>::map::<(), <nazo_state_bench::kevy_reference::Kevy>::set::{closure#0}> (inlined)
+               <kevy_embedded::store::Store>::set
+               <kevy_store::Store>::set (inlined)
+               0x7c074f3a2b04
+
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

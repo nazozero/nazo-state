@@ -1,0 +1,10 @@
+{
+  "purpose": "retained failed Redis startup LOADING qualification dataset; no user records",
+  "archive_sha256": "8fa38340b23f79e6b50b145dc98e79f4cd283ecf57aeb87c500a9dc894d5ec6c",
+  "files_sha256": {
+    "redis-998-1795970477779954445/appendonlydir/appendonly.aof.1.base.rdb": "120a4480c5b6a65740f4ce9e16a4c48c5e41176e12146d8686cdcde9914246ea",
+    "redis-998-1795970477779954445/appendonlydir/appendonly.aof.1.incr.aof": "60c2935e55b92026e971e8a003540fa9feef5ecaaf0ec21a814ba0510f513ff5",
+    "redis-998-1795970477779954445/appendonlydir/appendonly.aof.manifest": "8c169a204d36c2adcf7f331697d1940c9f3bdf7af212581629bd7e294082ad77",
+    "redis-998-1795970477779954445/server.log": "4fb4df1ae2a6ceba3028d953d41d994b36effaca4d6b6c6f00c8eaeebf66111d"
+  }
+}

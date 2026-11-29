@@ -1,0 +1,90 @@
+{
+  "acknowledged_count": 17,
+  "cleanup_returncodes": {
+    "recovery_server": null,
+    "server": null,
+    "writer": -9
+  },
+  "data_retained": false,
+  "engine": "nazo",
+  "finished_utc": "2026-11-29T16:52:35.288262+00:00",
+  "keys": 32,
+  "kill": {
+    "observed_ack_count_at_signal": 17,
+    "owner_pid": 962,
+    "owner_returncode": -9,
+    "sent_at_utc": "2026-11-29T16:52:35.278501+00:00",
+    "signal": "SIGKILL",
+    "signal_number": 9
+  },
+  "last_by_key": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "payload_bytes": 256,
+  "recover_command": [
+    "/tmp/nazo-round8-crash-target/release/nazo-crash-r8",
+    "recover",
+    "--engine",
+    "nazo",
+    "--directory",
+    "/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/crash/data/sigkill-01/nazo-ack17",
+    "--ledger",
+    "/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/crash/receipts/sigkill-01/nazo-ack17/acknowledged.json"
+  ],
+  "recovery_returncode": 0,
+  "requested_cut": 17,
+  "started_utc": "2026-11-29T16:52:35.258136+00:00",
+  "store_directory": "/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/crash/data/sigkill-01/nazo-ack17",
+  "trailing_incomplete_record_hex": "",
+  "unacknowledged_values_recovered": [
+    17
+  ],
+  "verified": true,
+  "writer_command": [
+    "/tmp/nazo-round8-crash-target/release/nazo-crash-r8",
+    "writer",
+    "--engine",
+    "nazo",
+    "--directory",
+    "/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/crash/data/sigkill-01/nazo-ack17"
+  ],
+  "writer_configuration": {
+    "engine": "nazo",
+    "shards": 256,
+    "sync": "DurableStore successful insert"
+  },
+  "writer_pid": 962,
+  "writer_returncode": -9,
+  "writer_stdout_sha256": "e6377f581a00e3b1c21719b4f99e68e825b702600949112e049d037bda3381f3"
+}

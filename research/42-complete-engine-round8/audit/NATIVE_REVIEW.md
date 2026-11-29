@@ -179,6 +179,12 @@ has paired median ratio 1.0680 with only one favorable repeat; the five-stage
 lifecycle is slower than Baseline in all three repeats in both wall and CPU.
 These unfavorable observations remain part of the adoption decision.
 
+The later Issue #51 unlocked-load disclosure is recorded in
+`Q8_CHECKPOINT_UPDATE.md`. Native rows lack absolute per-child timestamps;
+available archive mtimes precede the disclosed 16:52–16:54 UTC load but do not
+exclude earlier unlocked compilation/preflight or other shared-host activity.
+No observation is removed or relabelled as isolated on that basis.
+
 ### Recorded ENOSPC interruption and resume
 
 The first runner retained 46 complete observations; writing observation 47
