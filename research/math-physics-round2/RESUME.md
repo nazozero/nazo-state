@@ -104,21 +104,30 @@ branch heads. Baseline code is in the repository root.
     all 4,165 directed simple graphs on 1..4 vertices. Exact static SSN/ESSN
     accepted no cycles; the one-hop approximation accepts 3 cyclic n=3 and
     223 cyclic n=4 graphs. This is a known graph certificate, not a concurrent
-    transaction protocol. Separate independent review and dynamic-directory
-    modeling/prior-art review remain in progress at this checkpoint; do not
-    infer their results from unfinished files.
+    transaction protocol. Its separate independent review remains in progress
+    at this checkpoint; do not infer results from unfinished review files.
+19. `models/dynamic_directory.py` and `results/dynamic-directory.json` complete
+    13 reduced ideal-atomic graphs: 136 states / 170 transitions. They separate
+    a repeated bidirectional relocation lasso, bounded growth versus an
+    unbounded parameter induction, current-deadline TTL rechecking versus
+    exact-incarnation deletion, and a fixed-inventory positive control with
+    assumed atomic identity resolution. Root rerun was byte-identical and a
+    separate transition audit agreed. See author, critique and root-review
+    documents under `models/DYNAMIC_DIRECTORY_*`. General dynamic growth,
+    protected lookup and reclamation are not thereby implemented or proved.
 
 ## Next executable actions
 
 1. Keep the original and strengthened evidence immutable; no further broad
    diagnostic matrix is justified before a concrete new hypothesis.
-2. Define a dynamic-directory discrete model before any new Rust code: distinguish
-   logical record incarnation, physical slot, migration owner and retired
-   directory; ask whether a stable due logical record can repeatedly move behind
-   a saved scan cursor. Check continuing growth and delete/reuse counterexamples.
-   Do not extend the fixed-N/identity bounds without a new proof. Compare with
-   standard segmented directories, incremental rehash, stable handles and GC
-   migration; reject mere recombination as an originality claim.
+2. The initial dynamic-directory models are now complete. Finish the separate
+   primary-source prior-art audit, then decide whether a concrete coordination
+   advantage remains before writing new Rust. A successor model must split
+   handle load, location protection, migration publication and validation;
+   fixed inventory with ideal atomic resolution is not a solution to these
+   implementation obligations. Do not extend the fixed-N/identity bounds to
+   dynamic directories without a new proof or relabel known segmented maps,
+   stable handles, forwarding and snapshots as original.
 3. Keep exact source/binary/compiler hashes with every measurement. Do not use
    a later source tree to explain older results. Re-run correctness and Clippy
    only when a substantive implementation/review change requires it.

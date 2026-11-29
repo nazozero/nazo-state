@@ -1,0 +1,4114 @@
+{
+  "all_expected_outcomes_observed": true,
+  "bounded_growth_cases": [
+    {
+      "graph": {
+        "complete": true,
+        "edges": [
+          {
+            "action": {
+              "action": "scan",
+              "actor": "cleaner"
+            },
+            "from": 0,
+            "to": 1
+          },
+          {
+            "action": {
+              "action": "finish",
+              "actor": "cleaner"
+            },
+            "from": 1,
+            "to": 2
+          }
+        ],
+        "initial_state_id": 0,
+        "nodes": [
+          {
+            "id": 0,
+            "state": {
+              "cursor": 0,
+              "done": false,
+              "length": 1
+            }
+          },
+          {
+            "id": 1,
+            "state": {
+              "cursor": 1,
+              "done": false,
+              "length": 1
+            }
+          },
+          {
+            "id": 2,
+            "state": {
+              "cursor": 1,
+              "done": true,
+              "length": 1
+            }
+          }
+        ],
+        "state_count": 3,
+        "transition_count": 2
+      },
+      "graph_is_acyclic": true,
+      "infinite_growth_claimed_from_this_graph": false,
+      "maximum_cleaner_steps_including_finish": 2,
+      "maximum_length": 1
+    },
+    {
+      "graph": {
+        "complete": true,
+        "edges": [
+          {
+            "action": {
+              "action": "scan",
+              "actor": "cleaner"
+            },
+            "from": 0,
+            "to": 1
+          },
+          {
+            "action": {
+              "action": "append",
+              "actor": "allocator"
+            },
+            "from": 0,
+            "to": 2
+          },
+          {
+            "action": {
+              "action": "finish",
+              "actor": "cleaner"
+            },
+            "from": 1,
+            "to": 3
+          },
+          {
+            "action": {
+              "action": "append",
+              "actor": "allocator"
+            },
+            "from": 1,
+            "to": 4
+          },
+          {
+            "action": {
+              "action": "scan",
+              "actor": "cleaner"
+            },
+            "from": 2,
+            "to": 4
+          },
+          {
+            "action": {
+              "action": "scan",
+              "actor": "cleaner"
+            },
+            "from": 4,
+            "to": 5
+          },
+          {
+            "action": {
+              "action": "finish",
+              "actor": "cleaner"
+            },
+            "from": 5,
+            "to": 6
+          }
+        ],
+        "initial_state_id": 0,
+        "nodes": [
+          {
+            "id": 0,
+            "state": {
+              "cursor": 0,
+              "done": false,
+              "length": 1
+            }
+          },
+          {
+            "id": 1,
+            "state": {
+              "cursor": 1,
+              "done": false,
+              "length": 1
+            }
+          },
+          {
+            "id": 2,
+            "state": {
+              "cursor": 0,
+              "done": false,
+              "length": 2
+            }
+          },
+          {
+            "id": 3,
+            "state": {
+              "cursor": 1,
+              "done": true,
+              "length": 1
+            }
+          },
+          {
+            "id": 4,
+            "state": {
+              "cursor": 1,
+              "done": false,
+              "length": 2
+            }
+          },
+          {
+            "id": 5,
+            "state": {
+              "cursor": 2,
+              "done": false,
+              "length": 2
+            }
+          },
+          {
+            "id": 6,
+            "state": {
+              "cursor": 2,
+              "done": true,
+              "length": 2
+            }
+          }
+        ],
+        "state_count": 7,
+        "transition_count": 7
+      },
+      "graph_is_acyclic": true,
+      "infinite_growth_claimed_from_this_graph": false,
+      "maximum_cleaner_steps_including_finish": 3,
+      "maximum_length": 2
+    },
+    {
+      "graph": {
+        "complete": true,
+        "edges": [
+          {
+            "action": {
+              "action": "scan",
+              "actor": "cleaner"
+            },
+            "from": 0,
+            "to": 1
+          },
+          {
+            "action": {
+              "action": "append",
+              "actor": "allocator"
+            },
+            "from": 0,
+            "to": 2
+          },
+          {
+            "action": {
+              "action": "finish",
+              "actor": "cleaner"
+            },
+            "from": 1,
+            "to": 3
+          },
+          {
+            "action": {
+              "action": "append",
+              "actor": "allocator"
+            },
+            "from": 1,
+            "to": 4
+          },
+          {
+            "action": {
+              "action": "scan",
+              "actor": "cleaner"
+            },
+            "from": 2,
+            "to": 4
+          },
+          {
+            "action": {
+              "action": "append",
+              "actor": "allocator"
+            },
+            "from": 2,
+            "to": 5
+          },
+          {
+            "action": {
+              "action": "scan",
+              "actor": "cleaner"
+            },
+            "from": 4,
+            "to": 6
+          },
+          {
+            "action": {
+              "action": "append",
+              "actor": "allocator"
+            },
+            "from": 4,
+            "to": 7
+          },
+          {
+            "action": {
+              "action": "scan",
+              "actor": "cleaner"
+            },
+            "from": 5,
+            "to": 7
+          },
+          {
+            "action": {
+              "action": "finish",
+              "actor": "cleaner"
+            },
+            "from": 6,
+            "to": 8
+          },
+          {
+            "action": {
+              "action": "append",
+              "actor": "allocator"
+            },
+            "from": 6,
+            "to": 9
+          },
+          {
+            "action": {
+              "action": "scan",
+              "actor": "cleaner"
+            },
+            "from": 7,
+            "to": 9
+          },
+          {
+            "action": {
+              "action": "scan",
+              "actor": "cleaner"
+            },
+            "from": 9,
+            "to": 10
+          },
+          {
+            "action": {
+              "action": "finish",
+              "actor": "cleaner"
+            },
+            "from": 10,
+            "to": 11
+          }
+        ],
+        "initial_state_id": 0,
+        "nodes": [
+          {
+            "id": 0,
+            "state": {
+              "cursor": 0,
+              "done": false,
+              "length": 1
+            }
+          },
+          {
+            "id": 1,
+            "state": {
+              "cursor": 1,
+              "done": false,
+              "length": 1
+            }
+          },
+          {
+            "id": 2,
+            "state": {
+              "cursor": 0,
+              "done": false,
+              "length": 2
+            }
+          },
+          {
+            "id": 3,
+            "state": {
+              "cursor": 1,
+              "done": true,
+              "length": 1
+            }
+          },
+          {
+            "id": 4,
+            "state": {
+              "cursor": 1,
+              "done": false,
+              "length": 2
+            }
+          },
+          {
+            "id": 5,
+            "state": {
+              "cursor": 0,
+              "done": false,
+              "length": 3
+            }
+          },
+          {
+            "id": 6,
+            "state": {
+              "cursor": 2,
+              "done": false,
+              "length": 2
+            }
+          },
+          {
+            "id": 7,
+            "state": {
+              "cursor": 1,
+              "done": false,
+              "length": 3
+            }
+          },
+          {
+            "id": 8,
+            "state": {
+              "cursor": 2,
+              "done": true,
+              "length": 2
+            }
+          },
+          {
+            "id": 9,
+            "state": {
+              "cursor": 2,
+              "done": false,
+              "length": 3
+            }
+          },
+          {
+            "id": 10,
+            "state": {
+              "cursor": 3,
+              "done": false,
+              "length": 3
+            }
+          },
+          {
+            "id": 11,
+            "state": {
+              "cursor": 3,
+              "done": true,
+              "length": 3
+            }
+          }
+        ],
+        "state_count": 12,
+        "transition_count": 14
+      },
+      "graph_is_acyclic": true,
+      "infinite_growth_claimed_from_this_graph": false,
+      "maximum_cleaner_steps_including_finish": 4,
+      "maximum_length": 3
+    }
+  ],
+  "cutoff": 2,
+  "date": "2026-11-29",
+  "due": 1,
+  "fixed_inventory_cases": [
+    {
+      "all_deletions_match_token_identity": true,
+      "atomic_resolution_is_assumed": true,
+      "cleaner_consumption_bound": 2,
+      "completion_states": 3,
+      "completion_states_with_later_due_incarnation": 0,
+      "cycle_with_cleaner_consumption": null,
+      "delete_reuse_then_old_token_witness": [
+        {
+          "action": null,
+          "state": {
+            "cursor": 0,
+            "new_status": 0,
+            "owed": 3,
+            "slots": [
+              1,
+              2
+            ]
+          },
+          "state_id": 0
+        },
+        {
+          "action": {
+            "action": "delete_old",
+            "actor": "writer",
+            "incarnation": 1
+          },
+          "state": {
+            "cursor": 0,
+            "new_status": 1,
+            "owed": 2,
+            "slots": [
+              0,
+              2
+            ]
+          },
+          "state_id": 3
+        },
+        {
+          "action": {
+            "action": "reuse",
+            "actor": "writer",
+            "new_deadline": 3,
+            "new_incarnation": 3,
+            "slot": 0
+          },
+          "state": {
+            "cursor": 0,
+            "new_status": 2,
+            "owed": 2,
+            "slots": [
+              3,
+              2
+            ]
+          },
+          "state_id": 8
+        },
+        {
+          "action": {
+            "action": "consume",
+            "actor": "cleaner",
+            "removed_incarnation": 0,
+            "resolved_slot": null,
+            "token": 1
+          },
+          "state": {
+            "cursor": 1,
+            "new_status": 2,
+            "owed": 2,
+            "slots": [
+              3,
+              2
+            ]
+          },
+          "state_id": 6
+        }
+      ],
+      "given_initial_inventory": [
+        1,
+        2
+      ],
+      "graph": {
+        "complete": true,
+        "edges": [
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "removed_incarnation": 1,
+              "resolved_slot": 0,
+              "token": 1
+            },
+            "from": 0,
+            "to": 1
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator"
+            },
+            "from": 0,
+            "to": 2
+          },
+          {
+            "action": {
+              "action": "delete_old",
+              "actor": "writer",
+              "incarnation": 1
+            },
+            "from": 0,
+            "to": 3
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "removed_incarnation": 2,
+              "resolved_slot": 1,
+              "token": 2
+            },
+            "from": 1,
+            "to": 4
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator"
+            },
+            "from": 1,
+            "to": 5
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 3,
+              "new_incarnation": 3,
+              "slot": 0
+            },
+            "from": 1,
+            "to": 6
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "removed_incarnation": 1,
+              "resolved_slot": 1,
+              "token": 1
+            },
+            "from": 2,
+            "to": 5
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator"
+            },
+            "from": 2,
+            "to": 0
+          },
+          {
+            "action": {
+              "action": "delete_old",
+              "actor": "writer",
+              "incarnation": 1
+            },
+            "from": 2,
+            "to": 7
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "removed_incarnation": 0,
+              "resolved_slot": null,
+              "token": 1
+            },
+            "from": 3,
+            "to": 1
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator"
+            },
+            "from": 3,
+            "to": 7
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 3,
+              "new_incarnation": 3,
+              "slot": 0
+            },
+            "from": 3,
+            "to": 8
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "removed_incarnation": 2,
+              "resolved_slot": 0,
+              "token": 2
+            },
+            "from": 5,
+            "to": 4
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator"
+            },
+            "from": 5,
+            "to": 1
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 3,
+              "new_incarnation": 3,
+              "slot": 1
+            },
+            "from": 5,
+            "to": 9
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "removed_incarnation": 2,
+              "resolved_slot": 1,
+              "token": 2
+            },
+            "from": 6,
+            "to": 10
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator"
+            },
+            "from": 6,
+            "to": 9
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "removed_incarnation": 0,
+              "resolved_slot": null,
+              "token": 1
+            },
+            "from": 7,
+            "to": 5
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator"
+            },
+            "from": 7,
+            "to": 3
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 3,
+              "new_incarnation": 3,
+              "slot": 1
+            },
+            "from": 7,
+            "to": 11
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "removed_incarnation": 0,
+              "resolved_slot": null,
+              "token": 1
+            },
+            "from": 8,
+            "to": 6
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator"
+            },
+            "from": 8,
+            "to": 11
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "removed_incarnation": 2,
+              "resolved_slot": 0,
+              "token": 2
+            },
+            "from": 9,
+            "to": 12
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator"
+            },
+            "from": 9,
+            "to": 6
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "removed_incarnation": 0,
+              "resolved_slot": null,
+              "token": 1
+            },
+            "from": 11,
+            "to": 9
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator"
+            },
+            "from": 11,
+            "to": 8
+          }
+        ],
+        "initial_state_id": 0,
+        "nodes": [
+          {
+            "id": 0,
+            "state": {
+              "cursor": 0,
+              "new_status": 0,
+              "owed": 3,
+              "slots": [
+                1,
+                2
+              ]
+            }
+          },
+          {
+            "id": 1,
+            "state": {
+              "cursor": 1,
+              "new_status": 1,
+              "owed": 2,
+              "slots": [
+                0,
+                2
+              ]
+            }
+          },
+          {
+            "id": 2,
+            "state": {
+              "cursor": 0,
+              "new_status": 0,
+              "owed": 3,
+              "slots": [
+                2,
+                1
+              ]
+            }
+          },
+          {
+            "id": 3,
+            "state": {
+              "cursor": 0,
+              "new_status": 1,
+              "owed": 2,
+              "slots": [
+                0,
+                2
+              ]
+            }
+          },
+          {
+            "id": 4,
+            "state": {
+              "cursor": 2,
+              "new_status": 1,
+              "owed": 0,
+              "slots": [
+                0,
+                0
+              ]
+            }
+          },
+          {
+            "id": 5,
+            "state": {
+              "cursor": 1,
+              "new_status": 1,
+              "owed": 2,
+              "slots": [
+                2,
+                0
+              ]
+            }
+          },
+          {
+            "id": 6,
+            "state": {
+              "cursor": 1,
+              "new_status": 2,
+              "owed": 2,
+              "slots": [
+                3,
+                2
+              ]
+            }
+          },
+          {
+            "id": 7,
+            "state": {
+              "cursor": 0,
+              "new_status": 1,
+              "owed": 2,
+              "slots": [
+                2,
+                0
+              ]
+            }
+          },
+          {
+            "id": 8,
+            "state": {
+              "cursor": 0,
+              "new_status": 2,
+              "owed": 2,
+              "slots": [
+                3,
+                2
+              ]
+            }
+          },
+          {
+            "id": 9,
+            "state": {
+              "cursor": 1,
+              "new_status": 2,
+              "owed": 2,
+              "slots": [
+                2,
+                3
+              ]
+            }
+          },
+          {
+            "id": 10,
+            "state": {
+              "cursor": 2,
+              "new_status": 2,
+              "owed": 0,
+              "slots": [
+                3,
+                0
+              ]
+            }
+          },
+          {
+            "id": 11,
+            "state": {
+              "cursor": 0,
+              "new_status": 2,
+              "owed": 2,
+              "slots": [
+                2,
+                3
+              ]
+            }
+          },
+          {
+            "id": 12,
+            "state": {
+              "cursor": 2,
+              "new_status": 2,
+              "owed": 0,
+              "slots": [
+                0,
+                3
+              ]
+            }
+          }
+        ],
+        "state_count": 13,
+        "transition_count": 26
+      },
+      "mapping_remains_injective": true,
+      "max_observed_consumptions": 2,
+      "migration_then_token_consumption_witness": [
+        {
+          "action": null,
+          "state": {
+            "cursor": 0,
+            "new_status": 0,
+            "owed": 3,
+            "slots": [
+              1,
+              2
+            ]
+          },
+          "state_id": 0
+        },
+        {
+          "action": {
+            "action": "relocate",
+            "actor": "migrator"
+          },
+          "state": {
+            "cursor": 0,
+            "new_status": 0,
+            "owed": 3,
+            "slots": [
+              2,
+              1
+            ]
+          },
+          "state_id": 2
+        },
+        {
+          "action": {
+            "action": "consume",
+            "actor": "cleaner",
+            "removed_incarnation": 1,
+            "resolved_slot": 1,
+            "token": 1
+          },
+          "state": {
+            "cursor": 1,
+            "new_status": 1,
+            "owed": 2,
+            "slots": [
+              2,
+              0
+            ]
+          },
+          "state_id": 5
+        }
+      ],
+      "new_deadline": 3,
+      "new_incarnation": 3,
+      "new_incarnation_never_deleted_by_old_inventory": true,
+      "stable_initial_due_removed_or_cancelled": true
+    },
+    {
+      "all_deletions_match_token_identity": true,
+      "atomic_resolution_is_assumed": true,
+      "cleaner_consumption_bound": 2,
+      "completion_states": 3,
+      "completion_states_with_later_due_incarnation": 2,
+      "cycle_with_cleaner_consumption": null,
+      "delete_reuse_then_old_token_witness": [
+        {
+          "action": null,
+          "state": {
+            "cursor": 0,
+            "new_status": 0,
+            "owed": 3,
+            "slots": [
+              1,
+              2
+            ]
+          },
+          "state_id": 0
+        },
+        {
+          "action": {
+            "action": "delete_old",
+            "actor": "writer",
+            "incarnation": 1
+          },
+          "state": {
+            "cursor": 0,
+            "new_status": 1,
+            "owed": 2,
+            "slots": [
+              0,
+              2
+            ]
+          },
+          "state_id": 3
+        },
+        {
+          "action": {
+            "action": "reuse",
+            "actor": "writer",
+            "new_deadline": 1,
+            "new_incarnation": 3,
+            "slot": 0
+          },
+          "state": {
+            "cursor": 0,
+            "new_status": 2,
+            "owed": 2,
+            "slots": [
+              3,
+              2
+            ]
+          },
+          "state_id": 8
+        },
+        {
+          "action": {
+            "action": "consume",
+            "actor": "cleaner",
+            "removed_incarnation": 0,
+            "resolved_slot": null,
+            "token": 1
+          },
+          "state": {
+            "cursor": 1,
+            "new_status": 2,
+            "owed": 2,
+            "slots": [
+              3,
+              2
+            ]
+          },
+          "state_id": 6
+        }
+      ],
+      "given_initial_inventory": [
+        1,
+        2
+      ],
+      "graph": {
+        "complete": true,
+        "edges": [
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "removed_incarnation": 1,
+              "resolved_slot": 0,
+              "token": 1
+            },
+            "from": 0,
+            "to": 1
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator"
+            },
+            "from": 0,
+            "to": 2
+          },
+          {
+            "action": {
+              "action": "delete_old",
+              "actor": "writer",
+              "incarnation": 1
+            },
+            "from": 0,
+            "to": 3
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "removed_incarnation": 2,
+              "resolved_slot": 1,
+              "token": 2
+            },
+            "from": 1,
+            "to": 4
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator"
+            },
+            "from": 1,
+            "to": 5
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 1,
+              "new_incarnation": 3,
+              "slot": 0
+            },
+            "from": 1,
+            "to": 6
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "removed_incarnation": 1,
+              "resolved_slot": 1,
+              "token": 1
+            },
+            "from": 2,
+            "to": 5
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator"
+            },
+            "from": 2,
+            "to": 0
+          },
+          {
+            "action": {
+              "action": "delete_old",
+              "actor": "writer",
+              "incarnation": 1
+            },
+            "from": 2,
+            "to": 7
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "removed_incarnation": 0,
+              "resolved_slot": null,
+              "token": 1
+            },
+            "from": 3,
+            "to": 1
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator"
+            },
+            "from": 3,
+            "to": 7
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 1,
+              "new_incarnation": 3,
+              "slot": 0
+            },
+            "from": 3,
+            "to": 8
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "removed_incarnation": 2,
+              "resolved_slot": 0,
+              "token": 2
+            },
+            "from": 5,
+            "to": 4
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator"
+            },
+            "from": 5,
+            "to": 1
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 1,
+              "new_incarnation": 3,
+              "slot": 1
+            },
+            "from": 5,
+            "to": 9
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "removed_incarnation": 2,
+              "resolved_slot": 1,
+              "token": 2
+            },
+            "from": 6,
+            "to": 10
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator"
+            },
+            "from": 6,
+            "to": 9
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "removed_incarnation": 0,
+              "resolved_slot": null,
+              "token": 1
+            },
+            "from": 7,
+            "to": 5
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator"
+            },
+            "from": 7,
+            "to": 3
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 1,
+              "new_incarnation": 3,
+              "slot": 1
+            },
+            "from": 7,
+            "to": 11
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "removed_incarnation": 0,
+              "resolved_slot": null,
+              "token": 1
+            },
+            "from": 8,
+            "to": 6
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator"
+            },
+            "from": 8,
+            "to": 11
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "removed_incarnation": 2,
+              "resolved_slot": 0,
+              "token": 2
+            },
+            "from": 9,
+            "to": 12
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator"
+            },
+            "from": 9,
+            "to": 6
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "removed_incarnation": 0,
+              "resolved_slot": null,
+              "token": 1
+            },
+            "from": 11,
+            "to": 9
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator"
+            },
+            "from": 11,
+            "to": 8
+          }
+        ],
+        "initial_state_id": 0,
+        "nodes": [
+          {
+            "id": 0,
+            "state": {
+              "cursor": 0,
+              "new_status": 0,
+              "owed": 3,
+              "slots": [
+                1,
+                2
+              ]
+            }
+          },
+          {
+            "id": 1,
+            "state": {
+              "cursor": 1,
+              "new_status": 1,
+              "owed": 2,
+              "slots": [
+                0,
+                2
+              ]
+            }
+          },
+          {
+            "id": 2,
+            "state": {
+              "cursor": 0,
+              "new_status": 0,
+              "owed": 3,
+              "slots": [
+                2,
+                1
+              ]
+            }
+          },
+          {
+            "id": 3,
+            "state": {
+              "cursor": 0,
+              "new_status": 1,
+              "owed": 2,
+              "slots": [
+                0,
+                2
+              ]
+            }
+          },
+          {
+            "id": 4,
+            "state": {
+              "cursor": 2,
+              "new_status": 1,
+              "owed": 0,
+              "slots": [
+                0,
+                0
+              ]
+            }
+          },
+          {
+            "id": 5,
+            "state": {
+              "cursor": 1,
+              "new_status": 1,
+              "owed": 2,
+              "slots": [
+                2,
+                0
+              ]
+            }
+          },
+          {
+            "id": 6,
+            "state": {
+              "cursor": 1,
+              "new_status": 2,
+              "owed": 2,
+              "slots": [
+                3,
+                2
+              ]
+            }
+          },
+          {
+            "id": 7,
+            "state": {
+              "cursor": 0,
+              "new_status": 1,
+              "owed": 2,
+              "slots": [
+                2,
+                0
+              ]
+            }
+          },
+          {
+            "id": 8,
+            "state": {
+              "cursor": 0,
+              "new_status": 2,
+              "owed": 2,
+              "slots": [
+                3,
+                2
+              ]
+            }
+          },
+          {
+            "id": 9,
+            "state": {
+              "cursor": 1,
+              "new_status": 2,
+              "owed": 2,
+              "slots": [
+                2,
+                3
+              ]
+            }
+          },
+          {
+            "id": 10,
+            "state": {
+              "cursor": 2,
+              "new_status": 2,
+              "owed": 0,
+              "slots": [
+                3,
+                0
+              ]
+            }
+          },
+          {
+            "id": 11,
+            "state": {
+              "cursor": 0,
+              "new_status": 2,
+              "owed": 2,
+              "slots": [
+                2,
+                3
+              ]
+            }
+          },
+          {
+            "id": 12,
+            "state": {
+              "cursor": 2,
+              "new_status": 2,
+              "owed": 0,
+              "slots": [
+                0,
+                3
+              ]
+            }
+          }
+        ],
+        "state_count": 13,
+        "transition_count": 26
+      },
+      "mapping_remains_injective": true,
+      "max_observed_consumptions": 2,
+      "migration_then_token_consumption_witness": [
+        {
+          "action": null,
+          "state": {
+            "cursor": 0,
+            "new_status": 0,
+            "owed": 3,
+            "slots": [
+              1,
+              2
+            ]
+          },
+          "state_id": 0
+        },
+        {
+          "action": {
+            "action": "relocate",
+            "actor": "migrator"
+          },
+          "state": {
+            "cursor": 0,
+            "new_status": 0,
+            "owed": 3,
+            "slots": [
+              2,
+              1
+            ]
+          },
+          "state_id": 2
+        },
+        {
+          "action": {
+            "action": "consume",
+            "actor": "cleaner",
+            "removed_incarnation": 1,
+            "resolved_slot": 1,
+            "token": 1
+          },
+          "state": {
+            "cursor": 1,
+            "new_status": 1,
+            "owed": 2,
+            "slots": [
+              2,
+              0
+            ]
+          },
+          "state_id": 5
+        }
+      ],
+      "new_deadline": 1,
+      "new_incarnation": 3,
+      "new_incarnation_never_deleted_by_old_inventory": true,
+      "stable_initial_due_removed_or_cancelled": true
+    }
+  ],
+  "future": 3,
+  "not_claimed": [
+    "Rust memory model",
+    "Lean proof",
+    "lock protocol",
+    "wall-clock bound",
+    "novelty",
+    "hardware performance"
+  ],
+  "physical_cursor_cases": [
+    {
+      "cleaner_steps_bound": null,
+      "fixed_physical_slots": 2,
+      "graph": {
+        "complete": true,
+        "edges": [
+          {
+            "action": {
+              "action": "scan",
+              "actor": "cleaner",
+              "removed_incarnation": null,
+              "slot": 0
+            },
+            "from": 0,
+            "to": 1
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator",
+              "from_slot": 1,
+              "to_slot": 0
+            },
+            "from": 0,
+            "to": 2
+          },
+          {
+            "action": {
+              "action": "scan",
+              "actor": "cleaner",
+              "removed_incarnation": "A",
+              "slot": 1
+            },
+            "from": 1,
+            "to": 3
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator",
+              "from_slot": 1,
+              "to_slot": 0
+            },
+            "from": 1,
+            "to": 4
+          },
+          {
+            "action": {
+              "action": "scan",
+              "actor": "cleaner",
+              "removed_incarnation": "A",
+              "slot": 0
+            },
+            "from": 2,
+            "to": 3
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator",
+              "from_slot": 0,
+              "to_slot": 1
+            },
+            "from": 2,
+            "to": 0
+          },
+          {
+            "action": {
+              "action": "scan",
+              "actor": "cleaner",
+              "removed_incarnation": null,
+              "slot": 1
+            },
+            "from": 4,
+            "to": 5
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator",
+              "from_slot": 0,
+              "to_slot": 1
+            },
+            "from": 4,
+            "to": 1
+          },
+          {
+            "action": {
+              "action": "phase_end",
+              "actor": "cleaner"
+            },
+            "from": 5,
+            "to": 2
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator",
+              "from_slot": 0,
+              "to_slot": 1
+            },
+            "from": 5,
+            "to": 6
+          },
+          {
+            "action": {
+              "action": "phase_end",
+              "actor": "cleaner"
+            },
+            "from": 6,
+            "to": 0
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator",
+              "from_slot": 1,
+              "to_slot": 0
+            },
+            "from": 6,
+            "to": 5
+          }
+        ],
+        "initial_state_id": 0,
+        "nodes": [
+          {
+            "id": 0,
+            "state": {
+              "cursor": 0,
+              "position": 1
+            }
+          },
+          {
+            "id": 1,
+            "state": {
+              "cursor": 1,
+              "position": 1
+            }
+          },
+          {
+            "id": 2,
+            "state": {
+              "cursor": 0,
+              "position": 0
+            }
+          },
+          {
+            "id": 3,
+            "state": {
+              "cursor": 0,
+              "position": -1
+            }
+          },
+          {
+            "id": 4,
+            "state": {
+              "cursor": 1,
+              "position": 0
+            }
+          },
+          {
+            "id": 5,
+            "state": {
+              "cursor": 2,
+              "position": 0
+            }
+          },
+          {
+            "id": 6,
+            "state": {
+              "cursor": 2,
+              "position": 1
+            }
+          }
+        ],
+        "state_count": 7,
+        "transition_count": 12
+      },
+      "lasso": {
+        "cycle": [
+          {
+            "action": null,
+            "state": {
+              "cursor": 0,
+              "position": 1
+            },
+            "state_id": 0
+          },
+          {
+            "action": {
+              "action": "scan",
+              "actor": "cleaner",
+              "removed_incarnation": null,
+              "slot": 0
+            },
+            "state": {
+              "cursor": 1,
+              "position": 1
+            },
+            "state_id": 1
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator",
+              "from_slot": 1,
+              "to_slot": 0
+            },
+            "state": {
+              "cursor": 1,
+              "position": 0
+            },
+            "state_id": 4
+          },
+          {
+            "action": {
+              "action": "scan",
+              "actor": "cleaner",
+              "removed_incarnation": null,
+              "slot": 1
+            },
+            "state": {
+              "cursor": 2,
+              "position": 0
+            },
+            "state_id": 5
+          },
+          {
+            "action": {
+              "action": "phase_end",
+              "actor": "cleaner"
+            },
+            "state": {
+              "cursor": 0,
+              "position": 0
+            },
+            "state_id": 2
+          },
+          {
+            "action": {
+              "action": "relocate",
+              "actor": "migrator",
+              "from_slot": 0,
+              "to_slot": 1
+            },
+            "state": {
+              "cursor": 0,
+              "position": 1
+            },
+            "state_id": 0
+          }
+        ],
+        "edge_count": 5,
+        "reachable_prefix": [
+          {
+            "action": null,
+            "state": {
+              "cursor": 0,
+              "position": 1
+            },
+            "state_id": 0
+          }
+        ],
+        "required_action_labels": [
+          "scan",
+          "phase_end",
+          "relocate"
+        ],
+        "same_full_state_at_both_ends": true
+      },
+      "logical_record_changes": false,
+      "name": "bidirectional_repeated_relocation",
+      "stable_due_incarnation": "A"
+    },
+    {
+      "cleaner_steps_bound": 2,
+      "fixed_physical_slots": 2,
+      "graph": {
+        "complete": true,
+        "edges": [
+          {
+            "action": {
+              "action": "scan",
+              "actor": "cleaner",
+              "removed_incarnation": null,
+              "slot": 0
+            },
+            "from": 0,
+            "to": 1
+          },
+          {
+            "action": {
+              "action": "scan",
+              "actor": "cleaner",
+              "removed_incarnation": "A",
+              "slot": 1
+            },
+            "from": 1,
+            "to": 2
+          }
+        ],
+        "initial_state_id": 0,
+        "nodes": [
+          {
+            "id": 0,
+            "state": {
+              "cursor": 0,
+              "position": 1
+            }
+          },
+          {
+            "id": 1,
+            "state": {
+              "cursor": 1,
+              "position": 1
+            }
+          },
+          {
+            "id": 2,
+            "state": {
+              "cursor": 0,
+              "position": -1
+            }
+          }
+        ],
+        "state_count": 3,
+        "transition_count": 2
+      },
+      "lasso": null,
+      "logical_record_changes": false,
+      "name": "physical_relocation_frozen",
+      "stable_due_incarnation": "A"
+    }
+  ],
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "reuse_cases": [
+    {
+      "graph": {
+        "complete": true,
+        "edges": [
+          {
+            "action": {
+              "action": "capture",
+              "actor": "cleaner",
+              "expected_incarnation": 1,
+              "slot": 0
+            },
+            "from": 0,
+            "to": 1
+          },
+          {
+            "action": {
+              "action": "delete_old",
+              "actor": "writer"
+            },
+            "from": 0,
+            "to": 2
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 1,
+              "observed_incarnation": 1,
+              "removed_incarnation": 1,
+              "slot": 0
+            },
+            "from": 1,
+            "to": 3
+          },
+          {
+            "action": {
+              "action": "delete_old",
+              "actor": "writer"
+            },
+            "from": 1,
+            "to": 4
+          },
+          {
+            "action": {
+              "action": "capture",
+              "actor": "cleaner",
+              "expected_incarnation": 0,
+              "slot": 0
+            },
+            "from": 2,
+            "to": 5
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 3,
+              "new_incarnation": 2
+            },
+            "from": 2,
+            "to": 6
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 1,
+              "observed_incarnation": 0,
+              "removed_incarnation": 0,
+              "slot": 0
+            },
+            "from": 4,
+            "to": 3
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 3,
+              "new_incarnation": 2
+            },
+            "from": 4,
+            "to": 7
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 0,
+              "observed_incarnation": 0,
+              "removed_incarnation": 0,
+              "slot": 0
+            },
+            "from": 5,
+            "to": 8
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 3,
+              "new_incarnation": 2
+            },
+            "from": 5,
+            "to": 9
+          },
+          {
+            "action": {
+              "action": "capture",
+              "actor": "cleaner",
+              "expected_incarnation": 0,
+              "slot": 0
+            },
+            "from": 6,
+            "to": 9
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 1,
+              "observed_incarnation": 2,
+              "removed_incarnation": 2,
+              "slot": 0
+            },
+            "from": 7,
+            "to": 10
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 0,
+              "observed_incarnation": 2,
+              "removed_incarnation": 0,
+              "slot": 0
+            },
+            "from": 9,
+            "to": 11
+          }
+        ],
+        "initial_state_id": 0,
+        "nodes": [
+          {
+            "id": 0,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 1,
+              "phase": 0,
+              "token": 0,
+              "writer_stage": 0
+            }
+          },
+          {
+            "id": 1,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 1,
+              "phase": 1,
+              "token": 1,
+              "writer_stage": 0
+            }
+          },
+          {
+            "id": 2,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 0,
+              "token": 0,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 3,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 2,
+              "token": 1,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 4,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 1,
+              "token": 1,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 5,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 1,
+              "token": 0,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 6,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 0,
+              "token": 0,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 7,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 1,
+              "token": 1,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 8,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 2,
+              "token": 0,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 9,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 1,
+              "token": 0,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 10,
+            "state": {
+              "bad_target_identity": true,
+              "bad_ttl": true,
+              "occupant": 0,
+              "phase": 2,
+              "token": 1,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 11,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 2,
+              "token": 0,
+              "writer_stage": 2
+            }
+          }
+        ],
+        "state_count": 12,
+        "transition_count": 13
+      },
+      "new_deadline": 3,
+      "policy": "slot_without_recheck",
+      "shortest_specific_incarnation_counterexample": [
+        {
+          "action": null,
+          "state": {
+            "bad_target_identity": false,
+            "bad_ttl": false,
+            "occupant": 1,
+            "phase": 0,
+            "token": 0,
+            "writer_stage": 0
+          },
+          "state_id": 0
+        },
+        {
+          "action": {
+            "action": "capture",
+            "actor": "cleaner",
+            "expected_incarnation": 1,
+            "slot": 0
+          },
+          "state": {
+            "bad_target_identity": false,
+            "bad_ttl": false,
+            "occupant": 1,
+            "phase": 1,
+            "token": 1,
+            "writer_stage": 0
+          },
+          "state_id": 1
+        },
+        {
+          "action": {
+            "action": "delete_old",
+            "actor": "writer"
+          },
+          "state": {
+            "bad_target_identity": false,
+            "bad_ttl": false,
+            "occupant": 0,
+            "phase": 1,
+            "token": 1,
+            "writer_stage": 1
+          },
+          "state_id": 4
+        },
+        {
+          "action": {
+            "action": "reuse",
+            "actor": "writer",
+            "new_deadline": 3,
+            "new_incarnation": 2
+          },
+          "state": {
+            "bad_target_identity": false,
+            "bad_ttl": false,
+            "occupant": 2,
+            "phase": 1,
+            "token": 1,
+            "writer_stage": 2
+          },
+          "state_id": 7
+        },
+        {
+          "action": {
+            "action": "consume",
+            "actor": "cleaner",
+            "expected_incarnation": 1,
+            "observed_incarnation": 2,
+            "removed_incarnation": 2,
+            "slot": 0
+          },
+          "state": {
+            "bad_target_identity": true,
+            "bad_ttl": true,
+            "occupant": 0,
+            "phase": 2,
+            "token": 1,
+            "writer_stage": 2
+          },
+          "state_id": 10
+        }
+      ],
+      "shortest_ttl_counterexample": [
+        {
+          "action": null,
+          "state": {
+            "bad_target_identity": false,
+            "bad_ttl": false,
+            "occupant": 1,
+            "phase": 0,
+            "token": 0,
+            "writer_stage": 0
+          },
+          "state_id": 0
+        },
+        {
+          "action": {
+            "action": "capture",
+            "actor": "cleaner",
+            "expected_incarnation": 1,
+            "slot": 0
+          },
+          "state": {
+            "bad_target_identity": false,
+            "bad_ttl": false,
+            "occupant": 1,
+            "phase": 1,
+            "token": 1,
+            "writer_stage": 0
+          },
+          "state_id": 1
+        },
+        {
+          "action": {
+            "action": "delete_old",
+            "actor": "writer"
+          },
+          "state": {
+            "bad_target_identity": false,
+            "bad_ttl": false,
+            "occupant": 0,
+            "phase": 1,
+            "token": 1,
+            "writer_stage": 1
+          },
+          "state_id": 4
+        },
+        {
+          "action": {
+            "action": "reuse",
+            "actor": "writer",
+            "new_deadline": 3,
+            "new_incarnation": 2
+          },
+          "state": {
+            "bad_target_identity": false,
+            "bad_ttl": false,
+            "occupant": 2,
+            "phase": 1,
+            "token": 1,
+            "writer_stage": 2
+          },
+          "state_id": 7
+        },
+        {
+          "action": {
+            "action": "consume",
+            "actor": "cleaner",
+            "expected_incarnation": 1,
+            "observed_incarnation": 2,
+            "removed_incarnation": 2,
+            "slot": 0
+          },
+          "state": {
+            "bad_target_identity": true,
+            "bad_ttl": true,
+            "occupant": 0,
+            "phase": 2,
+            "token": 1,
+            "writer_stage": 2
+          },
+          "state_id": 10
+        }
+      ],
+      "specific_incarnation_deletion_safe": false,
+      "ttl_safe": false
+    },
+    {
+      "graph": {
+        "complete": true,
+        "edges": [
+          {
+            "action": {
+              "action": "capture",
+              "actor": "cleaner",
+              "expected_incarnation": 1,
+              "slot": 0
+            },
+            "from": 0,
+            "to": 1
+          },
+          {
+            "action": {
+              "action": "delete_old",
+              "actor": "writer"
+            },
+            "from": 0,
+            "to": 2
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 1,
+              "observed_incarnation": 1,
+              "removed_incarnation": 1,
+              "slot": 0
+            },
+            "from": 1,
+            "to": 3
+          },
+          {
+            "action": {
+              "action": "delete_old",
+              "actor": "writer"
+            },
+            "from": 1,
+            "to": 4
+          },
+          {
+            "action": {
+              "action": "capture",
+              "actor": "cleaner",
+              "expected_incarnation": 0,
+              "slot": 0
+            },
+            "from": 2,
+            "to": 5
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 3,
+              "new_incarnation": 2
+            },
+            "from": 2,
+            "to": 6
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 1,
+              "observed_incarnation": 0,
+              "removed_incarnation": 0,
+              "slot": 0
+            },
+            "from": 4,
+            "to": 3
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 3,
+              "new_incarnation": 2
+            },
+            "from": 4,
+            "to": 7
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 0,
+              "observed_incarnation": 0,
+              "removed_incarnation": 0,
+              "slot": 0
+            },
+            "from": 5,
+            "to": 8
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 3,
+              "new_incarnation": 2
+            },
+            "from": 5,
+            "to": 9
+          },
+          {
+            "action": {
+              "action": "capture",
+              "actor": "cleaner",
+              "expected_incarnation": 0,
+              "slot": 0
+            },
+            "from": 6,
+            "to": 9
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 1,
+              "observed_incarnation": 2,
+              "removed_incarnation": 0,
+              "slot": 0
+            },
+            "from": 7,
+            "to": 10
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 0,
+              "observed_incarnation": 2,
+              "removed_incarnation": 0,
+              "slot": 0
+            },
+            "from": 9,
+            "to": 11
+          }
+        ],
+        "initial_state_id": 0,
+        "nodes": [
+          {
+            "id": 0,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 1,
+              "phase": 0,
+              "token": 0,
+              "writer_stage": 0
+            }
+          },
+          {
+            "id": 1,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 1,
+              "phase": 1,
+              "token": 1,
+              "writer_stage": 0
+            }
+          },
+          {
+            "id": 2,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 0,
+              "token": 0,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 3,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 2,
+              "token": 1,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 4,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 1,
+              "token": 1,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 5,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 1,
+              "token": 0,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 6,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 0,
+              "token": 0,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 7,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 1,
+              "token": 1,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 8,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 2,
+              "token": 0,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 9,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 1,
+              "token": 0,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 10,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 2,
+              "token": 1,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 11,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 2,
+              "token": 0,
+              "writer_stage": 2
+            }
+          }
+        ],
+        "state_count": 12,
+        "transition_count": 13
+      },
+      "new_deadline": 3,
+      "policy": "current_deadline",
+      "shortest_specific_incarnation_counterexample": null,
+      "shortest_ttl_counterexample": null,
+      "specific_incarnation_deletion_safe": true,
+      "ttl_safe": true
+    },
+    {
+      "graph": {
+        "complete": true,
+        "edges": [
+          {
+            "action": {
+              "action": "capture",
+              "actor": "cleaner",
+              "expected_incarnation": 1,
+              "slot": 0
+            },
+            "from": 0,
+            "to": 1
+          },
+          {
+            "action": {
+              "action": "delete_old",
+              "actor": "writer"
+            },
+            "from": 0,
+            "to": 2
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 1,
+              "observed_incarnation": 1,
+              "removed_incarnation": 1,
+              "slot": 0
+            },
+            "from": 1,
+            "to": 3
+          },
+          {
+            "action": {
+              "action": "delete_old",
+              "actor": "writer"
+            },
+            "from": 1,
+            "to": 4
+          },
+          {
+            "action": {
+              "action": "capture",
+              "actor": "cleaner",
+              "expected_incarnation": 0,
+              "slot": 0
+            },
+            "from": 2,
+            "to": 5
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 3,
+              "new_incarnation": 2
+            },
+            "from": 2,
+            "to": 6
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 1,
+              "observed_incarnation": 0,
+              "removed_incarnation": 0,
+              "slot": 0
+            },
+            "from": 4,
+            "to": 3
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 3,
+              "new_incarnation": 2
+            },
+            "from": 4,
+            "to": 7
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 0,
+              "observed_incarnation": 0,
+              "removed_incarnation": 0,
+              "slot": 0
+            },
+            "from": 5,
+            "to": 8
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 3,
+              "new_incarnation": 2
+            },
+            "from": 5,
+            "to": 9
+          },
+          {
+            "action": {
+              "action": "capture",
+              "actor": "cleaner",
+              "expected_incarnation": 0,
+              "slot": 0
+            },
+            "from": 6,
+            "to": 9
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 1,
+              "observed_incarnation": 2,
+              "removed_incarnation": 0,
+              "slot": 0
+            },
+            "from": 7,
+            "to": 10
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 0,
+              "observed_incarnation": 2,
+              "removed_incarnation": 0,
+              "slot": 0
+            },
+            "from": 9,
+            "to": 11
+          }
+        ],
+        "initial_state_id": 0,
+        "nodes": [
+          {
+            "id": 0,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 1,
+              "phase": 0,
+              "token": 0,
+              "writer_stage": 0
+            }
+          },
+          {
+            "id": 1,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 1,
+              "phase": 1,
+              "token": 1,
+              "writer_stage": 0
+            }
+          },
+          {
+            "id": 2,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 0,
+              "token": 0,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 3,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 2,
+              "token": 1,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 4,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 1,
+              "token": 1,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 5,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 1,
+              "token": 0,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 6,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 0,
+              "token": 0,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 7,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 1,
+              "token": 1,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 8,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 2,
+              "token": 0,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 9,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 1,
+              "token": 0,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 10,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 2,
+              "token": 1,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 11,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 2,
+              "token": 0,
+              "writer_stage": 2
+            }
+          }
+        ],
+        "state_count": 12,
+        "transition_count": 13
+      },
+      "new_deadline": 3,
+      "policy": "incarnation_and_deadline",
+      "shortest_specific_incarnation_counterexample": null,
+      "shortest_ttl_counterexample": null,
+      "specific_incarnation_deletion_safe": true,
+      "ttl_safe": true
+    },
+    {
+      "graph": {
+        "complete": true,
+        "edges": [
+          {
+            "action": {
+              "action": "capture",
+              "actor": "cleaner",
+              "expected_incarnation": 1,
+              "slot": 0
+            },
+            "from": 0,
+            "to": 1
+          },
+          {
+            "action": {
+              "action": "delete_old",
+              "actor": "writer"
+            },
+            "from": 0,
+            "to": 2
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 1,
+              "observed_incarnation": 1,
+              "removed_incarnation": 1,
+              "slot": 0
+            },
+            "from": 1,
+            "to": 3
+          },
+          {
+            "action": {
+              "action": "delete_old",
+              "actor": "writer"
+            },
+            "from": 1,
+            "to": 4
+          },
+          {
+            "action": {
+              "action": "capture",
+              "actor": "cleaner",
+              "expected_incarnation": 0,
+              "slot": 0
+            },
+            "from": 2,
+            "to": 5
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 1,
+              "new_incarnation": 2
+            },
+            "from": 2,
+            "to": 6
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 1,
+              "observed_incarnation": 0,
+              "removed_incarnation": 0,
+              "slot": 0
+            },
+            "from": 4,
+            "to": 3
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 1,
+              "new_incarnation": 2
+            },
+            "from": 4,
+            "to": 7
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 0,
+              "observed_incarnation": 0,
+              "removed_incarnation": 0,
+              "slot": 0
+            },
+            "from": 5,
+            "to": 8
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 1,
+              "new_incarnation": 2
+            },
+            "from": 5,
+            "to": 9
+          },
+          {
+            "action": {
+              "action": "capture",
+              "actor": "cleaner",
+              "expected_incarnation": 2,
+              "slot": 0
+            },
+            "from": 6,
+            "to": 10
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 1,
+              "observed_incarnation": 2,
+              "removed_incarnation": 2,
+              "slot": 0
+            },
+            "from": 7,
+            "to": 11
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 0,
+              "observed_incarnation": 2,
+              "removed_incarnation": 0,
+              "slot": 0
+            },
+            "from": 9,
+            "to": 12
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 2,
+              "observed_incarnation": 2,
+              "removed_incarnation": 2,
+              "slot": 0
+            },
+            "from": 10,
+            "to": 13
+          }
+        ],
+        "initial_state_id": 0,
+        "nodes": [
+          {
+            "id": 0,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 1,
+              "phase": 0,
+              "token": 0,
+              "writer_stage": 0
+            }
+          },
+          {
+            "id": 1,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 1,
+              "phase": 1,
+              "token": 1,
+              "writer_stage": 0
+            }
+          },
+          {
+            "id": 2,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 0,
+              "token": 0,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 3,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 2,
+              "token": 1,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 4,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 1,
+              "token": 1,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 5,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 1,
+              "token": 0,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 6,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 0,
+              "token": 0,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 7,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 1,
+              "token": 1,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 8,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 2,
+              "token": 0,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 9,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 1,
+              "token": 0,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 10,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 1,
+              "token": 2,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 11,
+            "state": {
+              "bad_target_identity": true,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 2,
+              "token": 1,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 12,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 2,
+              "token": 0,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 13,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 2,
+              "token": 2,
+              "writer_stage": 2
+            }
+          }
+        ],
+        "state_count": 14,
+        "transition_count": 14
+      },
+      "new_deadline": 1,
+      "policy": "slot_without_recheck",
+      "shortest_specific_incarnation_counterexample": [
+        {
+          "action": null,
+          "state": {
+            "bad_target_identity": false,
+            "bad_ttl": false,
+            "occupant": 1,
+            "phase": 0,
+            "token": 0,
+            "writer_stage": 0
+          },
+          "state_id": 0
+        },
+        {
+          "action": {
+            "action": "capture",
+            "actor": "cleaner",
+            "expected_incarnation": 1,
+            "slot": 0
+          },
+          "state": {
+            "bad_target_identity": false,
+            "bad_ttl": false,
+            "occupant": 1,
+            "phase": 1,
+            "token": 1,
+            "writer_stage": 0
+          },
+          "state_id": 1
+        },
+        {
+          "action": {
+            "action": "delete_old",
+            "actor": "writer"
+          },
+          "state": {
+            "bad_target_identity": false,
+            "bad_ttl": false,
+            "occupant": 0,
+            "phase": 1,
+            "token": 1,
+            "writer_stage": 1
+          },
+          "state_id": 4
+        },
+        {
+          "action": {
+            "action": "reuse",
+            "actor": "writer",
+            "new_deadline": 1,
+            "new_incarnation": 2
+          },
+          "state": {
+            "bad_target_identity": false,
+            "bad_ttl": false,
+            "occupant": 2,
+            "phase": 1,
+            "token": 1,
+            "writer_stage": 2
+          },
+          "state_id": 7
+        },
+        {
+          "action": {
+            "action": "consume",
+            "actor": "cleaner",
+            "expected_incarnation": 1,
+            "observed_incarnation": 2,
+            "removed_incarnation": 2,
+            "slot": 0
+          },
+          "state": {
+            "bad_target_identity": true,
+            "bad_ttl": false,
+            "occupant": 0,
+            "phase": 2,
+            "token": 1,
+            "writer_stage": 2
+          },
+          "state_id": 11
+        }
+      ],
+      "shortest_ttl_counterexample": null,
+      "specific_incarnation_deletion_safe": false,
+      "ttl_safe": true
+    },
+    {
+      "graph": {
+        "complete": true,
+        "edges": [
+          {
+            "action": {
+              "action": "capture",
+              "actor": "cleaner",
+              "expected_incarnation": 1,
+              "slot": 0
+            },
+            "from": 0,
+            "to": 1
+          },
+          {
+            "action": {
+              "action": "delete_old",
+              "actor": "writer"
+            },
+            "from": 0,
+            "to": 2
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 1,
+              "observed_incarnation": 1,
+              "removed_incarnation": 1,
+              "slot": 0
+            },
+            "from": 1,
+            "to": 3
+          },
+          {
+            "action": {
+              "action": "delete_old",
+              "actor": "writer"
+            },
+            "from": 1,
+            "to": 4
+          },
+          {
+            "action": {
+              "action": "capture",
+              "actor": "cleaner",
+              "expected_incarnation": 0,
+              "slot": 0
+            },
+            "from": 2,
+            "to": 5
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 1,
+              "new_incarnation": 2
+            },
+            "from": 2,
+            "to": 6
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 1,
+              "observed_incarnation": 0,
+              "removed_incarnation": 0,
+              "slot": 0
+            },
+            "from": 4,
+            "to": 3
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 1,
+              "new_incarnation": 2
+            },
+            "from": 4,
+            "to": 7
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 0,
+              "observed_incarnation": 0,
+              "removed_incarnation": 0,
+              "slot": 0
+            },
+            "from": 5,
+            "to": 8
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 1,
+              "new_incarnation": 2
+            },
+            "from": 5,
+            "to": 9
+          },
+          {
+            "action": {
+              "action": "capture",
+              "actor": "cleaner",
+              "expected_incarnation": 2,
+              "slot": 0
+            },
+            "from": 6,
+            "to": 10
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 1,
+              "observed_incarnation": 2,
+              "removed_incarnation": 2,
+              "slot": 0
+            },
+            "from": 7,
+            "to": 11
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 0,
+              "observed_incarnation": 2,
+              "removed_incarnation": 0,
+              "slot": 0
+            },
+            "from": 9,
+            "to": 12
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 2,
+              "observed_incarnation": 2,
+              "removed_incarnation": 2,
+              "slot": 0
+            },
+            "from": 10,
+            "to": 13
+          }
+        ],
+        "initial_state_id": 0,
+        "nodes": [
+          {
+            "id": 0,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 1,
+              "phase": 0,
+              "token": 0,
+              "writer_stage": 0
+            }
+          },
+          {
+            "id": 1,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 1,
+              "phase": 1,
+              "token": 1,
+              "writer_stage": 0
+            }
+          },
+          {
+            "id": 2,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 0,
+              "token": 0,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 3,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 2,
+              "token": 1,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 4,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 1,
+              "token": 1,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 5,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 1,
+              "token": 0,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 6,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 0,
+              "token": 0,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 7,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 1,
+              "token": 1,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 8,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 2,
+              "token": 0,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 9,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 1,
+              "token": 0,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 10,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 1,
+              "token": 2,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 11,
+            "state": {
+              "bad_target_identity": true,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 2,
+              "token": 1,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 12,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 2,
+              "token": 0,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 13,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 2,
+              "token": 2,
+              "writer_stage": 2
+            }
+          }
+        ],
+        "state_count": 14,
+        "transition_count": 14
+      },
+      "new_deadline": 1,
+      "policy": "current_deadline",
+      "shortest_specific_incarnation_counterexample": [
+        {
+          "action": null,
+          "state": {
+            "bad_target_identity": false,
+            "bad_ttl": false,
+            "occupant": 1,
+            "phase": 0,
+            "token": 0,
+            "writer_stage": 0
+          },
+          "state_id": 0
+        },
+        {
+          "action": {
+            "action": "capture",
+            "actor": "cleaner",
+            "expected_incarnation": 1,
+            "slot": 0
+          },
+          "state": {
+            "bad_target_identity": false,
+            "bad_ttl": false,
+            "occupant": 1,
+            "phase": 1,
+            "token": 1,
+            "writer_stage": 0
+          },
+          "state_id": 1
+        },
+        {
+          "action": {
+            "action": "delete_old",
+            "actor": "writer"
+          },
+          "state": {
+            "bad_target_identity": false,
+            "bad_ttl": false,
+            "occupant": 0,
+            "phase": 1,
+            "token": 1,
+            "writer_stage": 1
+          },
+          "state_id": 4
+        },
+        {
+          "action": {
+            "action": "reuse",
+            "actor": "writer",
+            "new_deadline": 1,
+            "new_incarnation": 2
+          },
+          "state": {
+            "bad_target_identity": false,
+            "bad_ttl": false,
+            "occupant": 2,
+            "phase": 1,
+            "token": 1,
+            "writer_stage": 2
+          },
+          "state_id": 7
+        },
+        {
+          "action": {
+            "action": "consume",
+            "actor": "cleaner",
+            "expected_incarnation": 1,
+            "observed_incarnation": 2,
+            "removed_incarnation": 2,
+            "slot": 0
+          },
+          "state": {
+            "bad_target_identity": true,
+            "bad_ttl": false,
+            "occupant": 0,
+            "phase": 2,
+            "token": 1,
+            "writer_stage": 2
+          },
+          "state_id": 11
+        }
+      ],
+      "shortest_ttl_counterexample": null,
+      "specific_incarnation_deletion_safe": false,
+      "ttl_safe": true
+    },
+    {
+      "graph": {
+        "complete": true,
+        "edges": [
+          {
+            "action": {
+              "action": "capture",
+              "actor": "cleaner",
+              "expected_incarnation": 1,
+              "slot": 0
+            },
+            "from": 0,
+            "to": 1
+          },
+          {
+            "action": {
+              "action": "delete_old",
+              "actor": "writer"
+            },
+            "from": 0,
+            "to": 2
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 1,
+              "observed_incarnation": 1,
+              "removed_incarnation": 1,
+              "slot": 0
+            },
+            "from": 1,
+            "to": 3
+          },
+          {
+            "action": {
+              "action": "delete_old",
+              "actor": "writer"
+            },
+            "from": 1,
+            "to": 4
+          },
+          {
+            "action": {
+              "action": "capture",
+              "actor": "cleaner",
+              "expected_incarnation": 0,
+              "slot": 0
+            },
+            "from": 2,
+            "to": 5
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 1,
+              "new_incarnation": 2
+            },
+            "from": 2,
+            "to": 6
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 1,
+              "observed_incarnation": 0,
+              "removed_incarnation": 0,
+              "slot": 0
+            },
+            "from": 4,
+            "to": 3
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 1,
+              "new_incarnation": 2
+            },
+            "from": 4,
+            "to": 7
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 0,
+              "observed_incarnation": 0,
+              "removed_incarnation": 0,
+              "slot": 0
+            },
+            "from": 5,
+            "to": 8
+          },
+          {
+            "action": {
+              "action": "reuse",
+              "actor": "writer",
+              "new_deadline": 1,
+              "new_incarnation": 2
+            },
+            "from": 5,
+            "to": 9
+          },
+          {
+            "action": {
+              "action": "capture",
+              "actor": "cleaner",
+              "expected_incarnation": 2,
+              "slot": 0
+            },
+            "from": 6,
+            "to": 10
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 1,
+              "observed_incarnation": 2,
+              "removed_incarnation": 0,
+              "slot": 0
+            },
+            "from": 7,
+            "to": 11
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 0,
+              "observed_incarnation": 2,
+              "removed_incarnation": 0,
+              "slot": 0
+            },
+            "from": 9,
+            "to": 12
+          },
+          {
+            "action": {
+              "action": "consume",
+              "actor": "cleaner",
+              "expected_incarnation": 2,
+              "observed_incarnation": 2,
+              "removed_incarnation": 2,
+              "slot": 0
+            },
+            "from": 10,
+            "to": 13
+          }
+        ],
+        "initial_state_id": 0,
+        "nodes": [
+          {
+            "id": 0,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 1,
+              "phase": 0,
+              "token": 0,
+              "writer_stage": 0
+            }
+          },
+          {
+            "id": 1,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 1,
+              "phase": 1,
+              "token": 1,
+              "writer_stage": 0
+            }
+          },
+          {
+            "id": 2,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 0,
+              "token": 0,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 3,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 2,
+              "token": 1,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 4,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 1,
+              "token": 1,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 5,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 1,
+              "token": 0,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 6,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 0,
+              "token": 0,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 7,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 1,
+              "token": 1,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 8,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 2,
+              "token": 0,
+              "writer_stage": 1
+            }
+          },
+          {
+            "id": 9,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 1,
+              "token": 0,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 10,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 1,
+              "token": 2,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 11,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 2,
+              "token": 1,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 12,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 2,
+              "phase": 2,
+              "token": 0,
+              "writer_stage": 2
+            }
+          },
+          {
+            "id": 13,
+            "state": {
+              "bad_target_identity": false,
+              "bad_ttl": false,
+              "occupant": 0,
+              "phase": 2,
+              "token": 2,
+              "writer_stage": 2
+            }
+          }
+        ],
+        "state_count": 14,
+        "transition_count": 14
+      },
+      "new_deadline": 1,
+      "policy": "incarnation_and_deadline",
+      "shortest_specific_incarnation_counterexample": null,
+      "shortest_ttl_counterexample": null,
+      "specific_incarnation_deletion_safe": true,
+      "ttl_safe": true
+    }
+  ],
+  "schema_version": 1,
+  "scope": "complete finite ideal-atomic graphs plus a separately stated hand parameter induction",
+  "source_sha256": "1a9ad6a814c75312e724527198afb821b355e0053a0afa8d3c2f946725ab534a",
+  "state_limit_per_graph": 10000,
+  "terminal_reduction": "stop after target deletion or phase completion; later unrelated activity is omitted",
+  "unbounded_growth_parameter_family": {
+    "all_k_domain": "integers k>=1",
+    "base": {
+      "cursor": 0,
+      "done": false,
+      "length": 1
+    },
+    "basis": "parameter induction in DYNAMIC_DIRECTORY_AUTHOR.md; finite samples are NOT an infinite-state proof",
+    "claim": "with no length cap, a phase chasing current length has no bound in its initial length",
+    "finite_exact_state_lasso_claimed": false,
+    "samples_checked_by_transition_function": [
+      {
+        "after_append": {
+          "cursor": 0,
+          "done": false,
+          "length": 2
+        },
+        "after_scan": {
+          "cursor": 1,
+          "done": false,
+          "length": 2
+        },
+        "before": {
+          "cursor": 0,
+          "done": false,
+          "length": 1
+        },
+        "k": 1
+      },
+      {
+        "after_append": {
+          "cursor": 1,
+          "done": false,
+          "length": 3
+        },
+        "after_scan": {
+          "cursor": 2,
+          "done": false,
+          "length": 3
+        },
+        "before": {
+          "cursor": 1,
+          "done": false,
+          "length": 2
+        },
+        "k": 2
+      },
+      {
+        "after_append": {
+          "cursor": 2,
+          "done": false,
+          "length": 4
+        },
+        "after_scan": {
+          "cursor": 3,
+          "done": false,
+          "length": 4
+        },
+        "before": {
+          "cursor": 2,
+          "done": false,
+          "length": 3
+        },
+        "k": 3
+      },
+      {
+        "after_append": {
+          "cursor": 3,
+          "done": false,
+          "length": 5
+        },
+        "after_scan": {
+          "cursor": 4,
+          "done": false,
+          "length": 5
+        },
+        "before": {
+          "cursor": 3,
+          "done": false,
+          "length": 4
+        },
+        "k": 4
+      }
+    ],
+    "schema": [
+      "(length=k,cursor=k-1,done=false)",
+      "append -> (k+1,k-1,false)",
+      "scan -> (k+1,k,false)"
+    ]
+  }
+}
