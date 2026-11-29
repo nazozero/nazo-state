@@ -1,0 +1,19 @@
+{
+  "status": "passed",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "edition": 2024,
+  "lib_tests": 10,
+  "control_tests": 4,
+  "commands": [
+    "cargo +1.100.0 fmt --manifest-path research/observation-round6/prototype/Cargo.toml",
+    "cargo +1.100.0 test --offline --manifest-path research/observation-round6/prototype/Cargo.toml --quiet",
+    "cargo +1.100.0 clippy --offline --manifest-path research/observation-round6/prototype/Cargo.toml --all-targets -- -D warnings"
+  ],
+  "source_sha256": {
+    "research/observation-round6/prototype/src/bin/bench.rs": "aead8db249f02e7568f014fb03444a18fc0273fdf32993909abfdbb0b221931d",
+    "research/observation-round6/prototype/src/bin/census.rs": "c15bceb9952ad2bc38aaa91f4f79a6c18e5a6a08e959741ce48f32f55d87d03a",
+    "research/observation-round6/prototype/src/lib.rs": "51ccd35b8fd377709d71d493585ae91c03d197ba62bf3b7ee48aa2ac4aba4ec2",
+    "research/observation-round6/prototype/src/tests.rs": "5a0d01608ebf8fe4ea6f8d3a1c45eb361c91503dfa5f12b8e2120a1dd6444e0d"
+  },
+  "scope": "finite correctness and internal cross-review, no external review or performance claim"
+}

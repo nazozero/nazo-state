@@ -1,0 +1,13 @@
+{
+  "issue": 34,
+  "branch": "research/34-observation-round6",
+  "parent_q_round5": "b2d44bb17dd83dab6396c24504306b1cb71eec11",
+  "main_baseline": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "p_round5": "94f52885509d9a7ae08798ee3c8f7d790ca2bac7",
+  "f_round5": "1913b57fa0e561acf9b83e95c1f75e26e9434886",
+  "rust": "1.100.0",
+  "edition": "2024",
+  "status": "R3: all experiments complete; colored-route development stopped; minimum necessary cost governs",
+  "c1_source": "fb36243217146078742078e290151b63f491d231",
+  "c2_source": "2343feb8c162c3caa46c47810893d5f25686095a"
+}

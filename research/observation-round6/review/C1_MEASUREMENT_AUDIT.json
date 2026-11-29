@@ -1,0 +1,23 @@
+{
+  "accepted": true,
+  "actual_binary_sha256": "fb03adf898ef150eb24eaf95da351d6ba9ce0728183f7f1e92e30d58aadbc879",
+  "auditor_source_sha256": "d5b370e2d95f75e610c5ae0b101f71c5f4d58d124c31c59dd05eea56ae0203fb",
+  "authorship": "Audit author also wrote benchmark/runner; separate implementation is an internal cross-check, not external independent review.",
+  "campaign": "c1-minimum-cost",
+  "completed_utc": "2026-11-29T12:44:47Z",
+  "hardware_claim": "exploratory shared-guest wall time only",
+  "independent_trace_checksum_reconstruction": true,
+  "manifest_sha256": "fb9e69aa2c45adc256913d7b2f1038a9377e2fdb9e70111007040b937a92e5d7",
+  "raw_archive_descriptor_sha256": "8559a2dee7cda25065aaa1b751214c5755b358efc36c23ec926539035d544fb2",
+  "raw_archive_member_count": 600,
+  "raw_archive_sha256": "6ef4459e3ae0618b3c4d0b8cb4a8f1fd838fd07c484fd0d34a4b61816cd35be7",
+  "raw_runs_checked": 300,
+  "raw_timing_rows_checked": 5580,
+  "round_order_and_position_balance_checked": true,
+  "schema": 1,
+  "source_and_actual_executable_checked": true,
+  "source_commit": "fb36243217146078742078e290151b63f491d231",
+  "source_files_checked": 20,
+  "summary_cells_recomputed": 558,
+  "summary_sha256": "b435c8179dfd41f09f3fdb20b166f33929826d99253b2d3545be93be520faa9f"
+}

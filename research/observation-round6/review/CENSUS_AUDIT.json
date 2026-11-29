@@ -1,0 +1,66 @@
+{
+  "accepted": true,
+  "auditor_source_sha256": "12af9a738c0445d9b86a84146f35f386fd2bcaace0860747237df57b2012c34e",
+  "binary_sha256": "31c5f65938abbcc91a5da30d1ebc0d7fdfdb2ba583138964c6ad5426f31c4264",
+  "colored_collision512_slabs": 16,
+  "growth_projected_routes": 180,
+  "growth_total_routes": 393204,
+  "independent_hash_population_reconstruction": true,
+  "raw_sha256": "19418f99775882d5eaf33df63f69c6f9335e884ff433ee9021d85f98e27f2024",
+  "rows_checked": 32,
+  "scope": "Logical routes, exact layout populations and requested bytes; not physical cache or retired-instruction events.",
+  "source_commit": "fb36243217146078742078e290151b63f491d231",
+  "source_files_checked": 4,
+  "split_deltas": [
+    {
+      "event": "reserve2",
+      "mode": 0,
+      "native": 241,
+      "projected": 261903
+    },
+    {
+      "event": "reserve4",
+      "mode": 0,
+      "native": 0,
+      "projected": 262144
+    },
+    {
+      "event": "reserve2",
+      "mode": 1,
+      "native": 241,
+      "projected": 261903
+    },
+    {
+      "event": "reserve4",
+      "mode": 1,
+      "native": 0,
+      "projected": 262144
+    },
+    {
+      "event": "reserve2",
+      "mode": 2,
+      "native": 262144,
+      "projected": 0
+    },
+    {
+      "event": "reserve4",
+      "mode": 2,
+      "native": 262144,
+      "projected": 0
+    },
+    {
+      "event": "reserve2",
+      "mode": 3,
+      "native": 262144,
+      "projected": 0
+    },
+    {
+      "event": "reserve4",
+      "mode": 3,
+      "native": 262144,
+      "projected": 0
+    }
+  ],
+  "timing_state_snapshots_matched": 240,
+  "uniform_collision512_slabs": 1
+}

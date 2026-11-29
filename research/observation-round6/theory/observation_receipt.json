@@ -1,0 +1,25 @@
+{
+  "source": "research/observation-round6/theory/observation_oracle.rs",
+  "source_sha256": "119ea2f509ac6f22cec33da644c15e985411fc892697978d57e58dbbe07d78f0",
+  "binary_sha256": "dd37a5864b2ef3956f6cbe11468703ec9a1940619199365fae6dc321e31ee79b",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "compile_flags": [
+    "--edition=2024",
+    "-D",
+    "warnings",
+    "-O"
+  ],
+  "kind": "finite_semantic_oracle_not_benchmark",
+  "results": {
+    "robust_world_pairs": 352947,
+    "individually_feasible_no_common": 152684,
+    "higher_order_subfamilies": 2035,
+    "witness_budget_families": 57164,
+    "support_budget_cases": 36,
+    "address_cases": 33280,
+    "split_route_cases": 184000,
+    "allocator_steps": 60000,
+    "history_gap_steps": 31772,
+    "failures": 0
+  }
+}

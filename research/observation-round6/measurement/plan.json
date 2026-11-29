@@ -1,0 +1,222 @@
+{
+  "schema": 1,
+  "manifest": "research/observation-round6/prototype/Cargo.toml",
+  "binary": "bench",
+  "maps": [
+    "swiss_hashmap",
+    "swiss_inline",
+    "baseline_inline",
+    "color_address",
+    "color_explicit",
+    "color_eager",
+    "uniform_eager",
+    "swiss_lean",
+    "swiss_matched",
+    "baseline_native"
+  ],
+  "arguments": [
+    "--map",
+    "{map}",
+    "--key",
+    "{key}",
+    "--n",
+    "{n}",
+    "--ops",
+    "{ops}",
+    "--seed",
+    "{seed}"
+  ],
+  "jobs": [
+    {
+      "key": "u64",
+      "n": 256,
+      "ops": 65536,
+      "seed": 7,
+      "read_ops": 65536,
+      "churn_ops": 65536,
+      "removed": 128,
+      "survivors": 128,
+      "shrink_hit_ops": 65536,
+      "shrink_miss_ops": 65536
+    },
+    {
+      "key": "u64",
+      "n": 16384,
+      "ops": 65536,
+      "seed": 7,
+      "read_ops": 65536,
+      "churn_ops": 65536,
+      "removed": 8192,
+      "survivors": 8192,
+      "shrink_hit_ops": 65536,
+      "shrink_miss_ops": 65536
+    },
+    {
+      "key": "u64",
+      "n": 262144,
+      "ops": 524288,
+      "seed": 7,
+      "read_ops": 524288,
+      "churn_ops": 524288,
+      "removed": 131072,
+      "survivors": 131072,
+      "shrink_hit_ops": 524288,
+      "shrink_miss_ops": 524288
+    }
+  ],
+  "phases": {
+    "reserved_build": {
+      "unit": "insert_including_reservation",
+      "ops": "n",
+      "len": "n"
+    },
+    "hit": {
+      "unit": "lookup",
+      "ops": "read_ops",
+      "len": "n"
+    },
+    "miss": {
+      "unit": "lookup",
+      "ops": "read_ops",
+      "len": "n"
+    },
+    "dependent": {
+      "unit": "lookup",
+      "ops": "read_ops",
+      "len": "n"
+    },
+    "churn": {
+      "unit": "delete_insert_pair",
+      "ops": "churn_ops",
+      "len": "n"
+    },
+    "grow": {
+      "unit": "insert",
+      "ops": "n",
+      "len": "n"
+    },
+    "grown_hit": {
+      "unit": "lookup",
+      "ops": "read_ops",
+      "len": "n"
+    },
+    "grown_miss": {
+      "unit": "lookup",
+      "ops": "read_ops",
+      "len": "n"
+    },
+    "grown_dependent": {
+      "unit": "lookup",
+      "ops": "read_ops",
+      "len": "n"
+    },
+    "reserve2": {
+      "unit": "reserve_call",
+      "ops": 1,
+      "len": "n"
+    },
+    "reserve2_hit": {
+      "unit": "lookup",
+      "ops": "read_ops",
+      "len": "n"
+    },
+    "reserve2_miss": {
+      "unit": "lookup",
+      "ops": "read_ops",
+      "len": "n"
+    },
+    "reserve2_dependent": {
+      "unit": "lookup",
+      "ops": "read_ops",
+      "len": "n"
+    },
+    "reserve4": {
+      "unit": "reserve_call",
+      "ops": 1,
+      "len": "n"
+    },
+    "reserve4_hit": {
+      "unit": "lookup",
+      "ops": "read_ops",
+      "len": "n"
+    },
+    "reserve4_miss": {
+      "unit": "lookup",
+      "ops": "read_ops",
+      "len": "n"
+    },
+    "reserve4_dependent": {
+      "unit": "lookup",
+      "ops": "read_ops",
+      "len": "n"
+    },
+    "remove_half": {
+      "unit": "remove",
+      "ops": "removed",
+      "len": "survivors"
+    },
+    "shrink": {
+      "unit": "shrink_call",
+      "ops": 1,
+      "len": "survivors"
+    },
+    "shrink_hit": {
+      "unit": "lookup",
+      "ops": "shrink_hit_ops",
+      "len": "survivors"
+    },
+    "shrink_miss": {
+      "unit": "lookup",
+      "ops": "shrink_miss_ops",
+      "len": "survivors"
+    }
+  },
+  "map_phases": {
+    "default": [
+      "reserved_build",
+      "hit",
+      "miss",
+      "dependent",
+      "churn",
+      "grow",
+      "grown_hit",
+      "grown_miss",
+      "grown_dependent",
+      "reserve2",
+      "reserve2_hit",
+      "reserve2_miss",
+      "reserve2_dependent",
+      "reserve4",
+      "reserve4_hit",
+      "reserve4_miss",
+      "reserve4_dependent",
+      "remove_half",
+      "shrink",
+      "shrink_hit",
+      "shrink_miss"
+    ],
+    "baseline_native": [
+      "reserved_build",
+      "hit",
+      "miss",
+      "dependent",
+      "churn",
+      "grow",
+      "grown_hit",
+      "grown_miss",
+      "grown_dependent"
+    ],
+    "baseline_inline": [
+      "reserved_build",
+      "hit",
+      "miss",
+      "dependent",
+      "churn",
+      "grow",
+      "grown_hit",
+      "grown_miss",
+      "grown_dependent"
+    ]
+  },
+  "extra_sources": []
+}

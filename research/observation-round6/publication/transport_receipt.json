@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "source": "publication/transport_model.rs",
+  "source_sha256": "f42da20682237bee65b39bc6c7f5241cd574e770b34a6062abfd01f8ecf33566",
+  "binary_sha256": "b4f95923c1ff99988d47f7d517025589ccddfff9c53cdef45d9fcda66b3355f7",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "compiler_commit": "0ef1bc386059596dada8fb65b50425aab2ea637a",
+  "llvm": "23.1.5",
+  "compile_arguments": ["--edition", "2024", "-D", "warnings", "-O"],
+  "record_bound": 3,
+  "groups": 3,
+  "transport_cases": 22366800,
+  "group_checks": 67100400,
+  "anchor_conversion_cases": 5589,
+  "explicit_counterexamples": 5,
+  "violations": 0,
+  "scope": "Finite sequential semantics only. No raw pointers, weak-memory verification, native lifetime implementation or timing claim.",
+  "binary_retained_in_git": false
+}
