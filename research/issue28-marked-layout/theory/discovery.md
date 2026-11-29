@@ -210,12 +210,48 @@ block cost, score every feasible recipe by its number of nonzero data roles
 Arbitrary representatives preserve feasibility and therefore preserve that
 uniform recipe score.
 
-This does **not** prove minimum transported native objects or bytes. A count
-coordinate can stay unchanged while different exact tokens exchange places.
-A lift may require extra movement, and its cost may depend on which block
-supplies a token, on source/destination pairs, or on object size. Those costs
-must be derived from the exact lift and cannot be identified with count
-support without proof.
+The generic theorem alone does **not** prove minimum transported native
+objects or bytes. A count coordinate can stay unchanged while different
+exact tokens exchange places. An exact lift must supply the movement cost.
+
+The weighted-lift theorem in [`identity.md`](identity.md) supplies one
+positive bridge. Suppose a request deletes prescribed named old tokens and
+inserts new ones, does not change surviving tokens' classes, and all placement
+permissions depend only on class. Give each surviving old token a fixed
+nonnegative relocation weight independent of destination. At block/class
+`(i,t)`, let `r[i,t]` be the number of the **named** deleted tokens and let
+`F[i,t](a)` be the sum of the `a` cheapest surviving relocation weights in
+that block/class. For a count displacement `delta`, exact optimal survivor
+movement to that endpoint is
+
+\[
+M(delta)=\sum_{i,t}F[i,t]\bigl(\max(-delta[i,t]-r[i,t],0)\bigr).
+\]
+
+This cost is conformal-monotone: if `delta[i,t]>=0`, both original and
+conformally reduced displacement require zero outgoing survivors there;
+if `delta[i,t]<0`, a conformal reduction can only decrease the required
+outgoing count. Nonnegative weights make `F` nondecreasing. Therefore some
+marked Graver move (or a correctly coupled multi-mark move for a fixed
+composite request) attains the globally minimum exact weighted survivor
+relocation cost. This is a conditional positive result, not merely a count
+support estimate.
+
+For every silent recipe role `u`, the selection cost at block `i` is then
+the locally computable sum `sum_t F[i,t](max(-u[t],0))`. Marked anchors use
+their separately known deletion counts and are excluded from silent
+assignment. This is precisely the separable assignment interface of
+Theorem 3 below. The cost of obtaining the cheapest outgoing tokens is
+additional work: unbounded-capacity blocks may need a scan or maintained
+local order statistics. The one-cell-per-class prototype avoids that local
+selection problem, but its current arbitrary mask-bucket witnesses still
+do not implement weighted optimum selection.
+
+Destination-dependent costs, survivor class changes, negative weights, or
+per-key allowed destinations require new arguments. A surviving token's
+class change can create `E[i,t]>x[i,t]`, breaking the simple conformal
+monotonicity calculation. The failure of that calculation alone is not a
+proof that every differently constructed weighted algorithm is impossible.
 
 ## 5. Weighted representatives and a discovery lower boundary
 

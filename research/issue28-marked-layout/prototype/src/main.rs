@@ -14,7 +14,9 @@ struct Payload {
 }
 
 impl Drop for Payload {
-    fn drop(&mut self) { self.drops.set(self.drops.get() + 1); }
+    fn drop(&mut self) {
+        self.drops.set(self.drops.get() + 1);
+    }
 }
 
 type NativeLayout = Layout<Vec<u8>, Payload>;
@@ -28,8 +30,13 @@ fn key(id: usize) -> Vec<u8> {
 
 fn native(id: usize, kind: usize, drops: &Rc<Cell<usize>>) -> Box<Record<Vec<u8>, Payload>> {
     Box::new(Record {
-        key: key(id), kind,
-        value: Payload { identity: id, bytes: [id as u8; 32], drops: drops.clone() },
+        key: key(id),
+        kind,
+        value: Payload {
+            identity: id,
+            bytes: [id as u8; 32],
+            drops: drops.clone(),
+        },
     })
 }
 
@@ -44,14 +51,27 @@ struct Identity {
 }
 
 fn snapshot(layout: &NativeLayout) -> BTreeMap<Vec<u8>, Identity> {
-    layout.records().map(|(block, r)| {
-        (r.key.clone(), Identity { block, kind: r.kind,
-            address: &r.value as *const Payload as usize,
-            payload: r.value.identity, bytes: r.value.bytes })
-    }).collect()
+    layout
+        .records()
+        .map(|(block, r)| {
+            (
+                r.key.clone(),
+                Identity {
+                    block,
+                    kind: r.kind,
+                    address: &r.value as *const Payload as usize,
+                    payload: r.value.identity,
+                    bytes: r.value.bytes,
+                },
+            )
+        })
+        .collect()
 }
 
-fn check_survivors(before: &BTreeMap<Vec<u8>, Identity>, after: &BTreeMap<Vec<u8>, Identity>) -> usize {
+fn check_survivors(
+    before: &BTreeMap<Vec<u8>, Identity>,
+    after: &BTreeMap<Vec<u8>, Identity>,
+) -> usize {
     let mut moved = 0;
     for (key, old) in before {
         let new = after.get(key).expect("full key survives");
@@ -64,7 +84,9 @@ fn check_survivors(before: &BTreeMap<Vec<u8>, Identity>, after: &BTreeMap<Vec<u8
 }
 
 fn numbers(s: &str) -> Vec<usize> {
-    s.split(',').map(|x| x.parse().expect("integer list")).collect()
+    s.split(',')
+        .map(|x| x.parse().expect("integer list"))
+        .collect()
 }
 
 #[derive(Default)]
@@ -84,7 +106,9 @@ fn verify_corpus(file: &str) -> Totals {
     let mut totals = Totals::default();
     let input = fs::read_to_string(file).expect("independent TSV oracle");
     for (line_no, line) in input.lines().enumerate() {
-        if line.starts_with("q\t") || line.starts_with('#') || line.is_empty() { continue; }
+        if line.starts_with("q\t") || line.starts_with('#') || line.is_empty() {
+            continue;
+        }
         let columns: Vec<_> = line.split('\t').collect();
         assert_eq!(columns.len(), 8, "TSV schema at line {}", line_no + 1);
         let q: usize = columns[0].parse().unwrap();
@@ -103,7 +127,7 @@ fn verify_corpus(file: &str) -> Totals {
         for (i, mask) in masks.iter().enumerate() {
             for t in 0..q {
                 if mask & (1 << t) != 0 {
-                    layout.place_initial(i, native(i*q+t, t, &drops));
+                    layout.place_initial(i, native(i * q + t, t, &drops));
                     created += 1;
                 }
             }
@@ -113,11 +137,14 @@ fn verify_corpus(file: &str) -> Totals {
         let result = match operation {
             "grow" | "insert" => {
                 created += 1;
-                let record = native(n*q, kind as usize, &drops);
+                let record = native(n * q, kind as usize, &drops);
                 let grow = (operation == "grow").then_some(anchor as usize);
                 match layout.insert(record, grow) {
                     Ok(work) => Some(work),
-                    Err(record) => { drop(record); None }
+                    Err(record) => {
+                        drop(record);
+                        None
+                    }
                 }
             }
             "shrink" => layout.shrink(anchor as usize),
@@ -125,23 +152,44 @@ fn verify_corpus(file: &str) -> Totals {
         };
         layout.validate();
         let after = snapshot(&layout);
-        assert_eq!(result.is_some(), expected >= 0, "admission mismatch at line {}: {line}", line_no+1);
+        assert_eq!(
+            result.is_some(),
+            expected >= 0,
+            "admission mismatch at line {}: {line}",
+            line_no + 1
+        );
         if let Some(work) = result {
             let measured = check_survivors(&before, &after);
-            assert_eq!(measured, expected as usize, "minimum moves at line {}: {line}", line_no+1);
+            assert_eq!(
+                measured,
+                expected as usize,
+                "minimum moves at line {}: {line}",
+                line_no + 1
+            );
             assert_eq!(measured, work.old_record_moves);
             let mut wanted_capacities = capacities.clone();
-            if operation == "grow" { wanted_capacities[anchor as usize] += 1; }
-            if operation == "shrink" { wanted_capacities[anchor as usize] -= 1; }
+            if operation == "grow" {
+                wanted_capacities[anchor as usize] += 1;
+            }
+            if operation == "shrink" {
+                wanted_capacities[anchor as usize] -= 1;
+            }
             assert_eq!(layout.capacities(), wanted_capacities);
-            assert_eq!(after.len(), before.len() + usize::from(operation != "shrink"));
+            assert_eq!(
+                after.len(),
+                before.len() + usize::from(operation != "shrink")
+            );
             if operation != "shrink" {
-                let fresh = after.get(&key(n*q)).expect("fresh exact key");
-                assert_eq!(fresh.payload, n*q);
+                let fresh = after.get(&key(n * q)).expect("fresh exact key");
+                assert_eq!(fresh.payload, n * q);
                 assert_eq!(fresh.kind, kind as usize);
             }
-            let bound = if operation == "shrink" { q+1 } else { q };
-            assert!(work.changed_blocks <= bound, "block support at line {}", line_no+1);
+            let bound = if operation == "shrink" { q + 1 } else { q };
+            assert!(
+                work.changed_blocks <= bound,
+                "block support at line {}",
+                line_no + 1
+            );
             totals.admitted += 1;
             totals.max_moves = totals.max_moves.max(measured);
             totals.max_blocks = totals.max_blocks.max(work.changed_blocks);
@@ -180,7 +228,10 @@ fn verify_named_lifecycle() -> usize {
         let before = snapshot(&layout);
         let old_capacities = layout.capacities();
         if let Some(work) = layout.change_kind(&key(id), (round / 3) % 3) {
-            assert_eq!(check_survivors(&before, &snapshot(&layout)), work.old_record_moves);
+            assert_eq!(
+                check_survivors(&before, &snapshot(&layout)),
+                work.old_record_moves
+            );
             assert!(work.changed_blocks <= 4);
             accepted += 1;
         } else {
@@ -189,7 +240,9 @@ fn verify_named_lifecycle() -> usize {
         assert_eq!(old_capacities, layout.capacities());
         layout.validate();
         for expected in 0..3 {
-            let value = layout.get(&key(expected)).expect("borrow exact native value");
+            let value = layout
+                .get(&key(expected))
+                .expect("borrow exact native value");
             assert_eq!(value.identity, expected);
         }
     }
@@ -222,15 +275,22 @@ fn verify_named_lifecycle() -> usize {
 
 fn sharp_family(q: usize, padding: usize) -> (Work, usize) {
     let drops = Rc::new(Cell::new(0));
-    let mut capacities = vec![q-1];
+    let mut capacities = vec![q - 1];
     capacities.extend(1..q);
     capacities.extend(std::iter::repeat_n(0, padding));
     let mut layout = NativeLayout::new(q, &capacities);
     let mut created = 0;
-    for t in 0..q-1 { layout.place_initial(0, native(created, t, &drops)); created += 1; }
+    for t in 0..q - 1 {
+        layout.place_initial(0, native(created, t, &drops));
+        created += 1;
+    }
     for k in 1..q {
-        for t in 0..k-1 { layout.place_initial(k, native(created, t, &drops)); created += 1; }
-        layout.place_initial(k, native(created, k, &drops)); created += 1;
+        for t in 0..k - 1 {
+            layout.place_initial(k, native(created, t, &drops));
+            created += 1;
+        }
+        layout.place_initial(k, native(created, k, &drops));
+        created += 1;
     }
     let before = snapshot(&layout);
     let bytes = layout.index_bytes();
@@ -238,32 +298,57 @@ fn sharp_family(q: usize, padding: usize) -> (Work, usize) {
         Ok(work) => work,
         Err(_) => panic!("sharp-family request rejected"),
     };
-    assert_eq!(work.old_record_moves, q-1);
+    assert_eq!(work.old_record_moves, q - 1);
     assert_eq!(work.changed_blocks, q);
-    assert_eq!(check_survivors(&before, &snapshot(&layout)), q-1);
+    assert_eq!(check_survivors(&before, &snapshot(&layout)), q - 1);
     layout.validate();
     drop(layout);
-    assert_eq!(drops.get(), created+1);
+    assert_eq!(drops.get(), created + 1);
     (work, bytes)
 }
 
 fn main() {
-    let path = env::args().nth(1).expect("usage: issue28-marked-layout ORACLE.tsv");
+    let path = env::args()
+        .nth(1)
+        .expect("usage: issue28-marked-layout ORACLE.tsv");
     let totals = verify_corpus(&path);
     let lifecycle = verify_named_lifecycle();
     let mut sharp = Vec::new();
     for q in 1..=8 {
         let (work, bytes) = sharp_family(q, 0);
-        sharp.push(format!("{{\"q\":{q},\"old_moves\":{},\"blocks\":{},\"index_buffer_bytes\":{bytes}}}", work.old_record_moves, work.changed_blocks));
+        sharp.push(format!(
+            "{{\"q\":{q},\"old_moves\":{},\"blocks\":{},\"index_buffer_bytes\":{bytes}}}",
+            work.old_record_moves, work.changed_blocks
+        ));
     }
     let mut scaling = Vec::new();
     let mut baseline = None;
     for n in [3, 16, 256, 4096] {
-        let (w, bytes) = sharp_family(3, n-3);
-        let signature = (w.mask_tests, w.bucket_reads, w.candidate_reads, w.index_relinks);
-        if let Some(previous) = baseline { assert_eq!(signature, previous); }
+        let (w, bytes) = sharp_family(3, n - 3);
+        let signature = (
+            w.mask_tests,
+            w.bucket_reads,
+            w.candidate_reads,
+            w.index_relinks,
+        );
+        if let Some(previous) = baseline {
+            assert_eq!(signature, previous);
+        }
         baseline = Some(signature);
         scaling.push(format!("{{\"N\":{n},\"mask_tests\":{},\"bucket_reads\":{},\"candidate_reads\":{},\"index_relinks\":{},\"key_slot_probes\":{},\"index_buffer_bytes\":{bytes}}}", w.mask_tests,w.bucket_reads,w.candidate_reads,w.index_relinks,w.key_slot_probes));
     }
-    println!("{{\n  \"status\":\"passed\",\n  \"oracle_cases\":{},\n  \"admitted\":{},\n  \"infeasible\":{},\n  \"max_old_moves\":{},\n  \"max_changed_blocks\":{},\n  \"max_mask_tests\":{},\n  \"max_bucket_reads\":{},\n  \"max_candidate_reads\":{},\n  \"max_key_slot_probes\":{},\n  \"named_lifecycle_accepted\":{lifecycle},\n  \"sharp_family\":[{}],\n  \"operation_count_scaling\":[{}],\n  \"scope\":\"Sequential exact-identity prototype; operation counts, not timings; full-key lookup and initialization separately charged; no concurrent or durable publication\"\n}}", totals.cases,totals.admitted,totals.infeasible,totals.max_moves,totals.max_blocks,totals.max_mask_tests,totals.max_bucket_reads,totals.max_candidate_reads,totals.max_key_slots,sharp.join(","),scaling.join(","));
+    println!(
+        "{{\n  \"status\":\"passed\",\n  \"oracle_cases\":{},\n  \"admitted\":{},\n  \"infeasible\":{},\n  \"max_old_moves\":{},\n  \"max_changed_blocks\":{},\n  \"max_mask_tests\":{},\n  \"max_bucket_reads\":{},\n  \"max_candidate_reads\":{},\n  \"max_key_slot_probes\":{},\n  \"named_lifecycle_accepted\":{lifecycle},\n  \"sharp_family\":[{}],\n  \"operation_count_scaling\":[{}],\n  \"scope\":\"Sequential exact-identity prototype; operation counts, not timings; full-key lookup and initialization separately charged; no concurrent or durable publication\"\n}}",
+        totals.cases,
+        totals.admitted,
+        totals.infeasible,
+        totals.max_moves,
+        totals.max_blocks,
+        totals.max_mask_tests,
+        totals.max_bucket_reads,
+        totals.max_candidate_reads,
+        totals.max_key_slots,
+        sharp.join(","),
+        scaling.join(",")
+    );
 }

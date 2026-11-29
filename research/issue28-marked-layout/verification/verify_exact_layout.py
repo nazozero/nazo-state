@@ -38,7 +38,7 @@ class Target:
     homes: tuple[int, ...]
     counts: tuple[int, ...]
     moves: int
-    changed_blocks: int
+    changed_block_mask: int
 
 
 def token(number: int, kind: int, home: int | None) -> Token:
@@ -78,18 +78,19 @@ def exact_targets(tokens: tuple[Token, ...], q: int, n: int) -> list[Target]:
                     moves += 1
                     changed |= (1 << origin) | (1 << destination)
         assert all(home >= 0 for home in homes)
-        out.append(Target(tuple(homes), tuple(counts), moves,
-                          changed.bit_count()))
+        out.append(Target(tuple(homes), tuple(counts), moves, changed))
     return out
 
 
-def oracle(targets: list[Target], capacities: tuple[int, ...]) -> tuple[int, int, int]:
+def oracle(targets: list[Target], capacities: tuple[int, ...],
+           changed_capacity_mask: int) -> tuple[int, int, int]:
     admitted = [target for target in targets
                 if all(count <= cap for count, cap in zip(target.counts, capacities))]
     if not admitted:
         return -1, -1, 0
     return (min(target.moves for target in admitted),
-            min(target.changed_blocks for target in admitted), len(admitted))
+            min((target.changed_block_mask | changed_capacity_mask).bit_count()
+                for target in admitted), len(admitted))
 
 
 def decode(slots: list[Token | None], q: int,
@@ -208,7 +209,8 @@ def enact(masks: tuple[int, ...], capacities: tuple[int, ...], q: int,
     locations = {item.key: i//q for i, item in enumerate(slots) if item is not None}
     moves = sum(item.old_home is not None and locations[item.key] != item.old_home
                 for item in tokens)
-    changed = sum(any(slots[i*q+t] is not original[i*q+t] for t in range(q))
+    changed = sum(final_caps[i] != capacities[i] or
+                  any(slots[i*q+t] is not original[i*q+t] for t in range(q))
                   for i in range(n))
     assert changed <= q + int(operation == "shrink")
     if operation == "grow":
@@ -353,7 +355,9 @@ def main():
             final_caps[anchor] += 1
         elif operation == "shrink":
             final_caps[anchor] -= 1
-        minimum, minimum_blocks, target_count = oracle(targets, tuple(final_caps))
+        changed_capacity_mask = (1 << anchor) if operation in ("grow", "shrink") else 0
+        minimum, minimum_blocks, target_count = oracle(targets, tuple(final_caps),
+                                                       changed_capacity_mask)
         distance, recipes = path_recipes(masks, capacities, q, operation, anchor, kind)
         assert minimum == distance, (q, masks, capacities, operation, anchor, kind,
                                      minimum, distance)

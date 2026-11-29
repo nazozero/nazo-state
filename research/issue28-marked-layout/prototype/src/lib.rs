@@ -38,22 +38,35 @@ struct Buckets {
 
 impl Buckets {
     fn new(q: usize) -> Self {
-        Self { heads: vec![NONE; 2 << q], links: Vec::new() }
+        Self {
+            heads: vec![NONE; 2 << q],
+            links: Vec::new(),
+        }
     }
 
     fn add(&mut self, id: usize, bucket: usize) {
         let next = self.heads[bucket];
         self.links[id] = Link { prev: NONE, next };
-        if next != NONE { self.links[next].prev = id; }
+        if next != NONE {
+            self.links[next].prev = id;
+        }
         self.heads[bucket] = id;
     }
 
     fn remove(&mut self, id: usize, bucket: usize) {
         let Link { prev, next } = self.links[id];
-        if prev == NONE { self.heads[bucket] = next; }
-        else { self.links[prev].next = next; }
-        if next != NONE { self.links[next].prev = prev; }
-        self.links[id] = Link { prev: NONE, next: NONE };
+        if prev == NONE {
+            self.heads[bucket] = next;
+        } else {
+            self.links[prev].next = next;
+        }
+        if next != NONE {
+            self.links[next].prev = prev;
+        }
+        self.links[id] = Link {
+            prev: NONE,
+            next: NONE,
+        };
     }
 
     fn candidate(&self, bucket: usize, excluded: Option<usize>, stats: &mut Work) -> Option<usize> {
@@ -106,8 +119,14 @@ pub struct Layout<K, V> {
 impl<K: Eq, V> Layout<K, V> {
     pub fn new(q: usize, capacities: &[usize]) -> Self {
         assert!((1..=10).contains(&q));
-        let mut result = Self { q, blocks: Vec::new(), index: Buckets::new(q) };
-        for &capacity in capacities { result.append_empty(capacity); }
+        let mut result = Self {
+            q,
+            blocks: Vec::new(),
+            index: Buckets::new(q),
+        };
+        for &capacity in capacities {
+            result.append_empty(capacity);
+        }
         result
     }
 
@@ -116,9 +135,19 @@ impl<K: Eq, V> Layout<K, V> {
     pub fn append_empty(&mut self, capacity: usize) -> usize {
         assert!(capacity <= self.q);
         let id = self.blocks.len();
-        let cells = (0..self.q).map(|_| None).collect::<Vec<_>>().into_boxed_slice();
-        self.blocks.push(Block { cells, mask: 0, capacity });
-        self.index.links.push(Link { prev: NONE, next: NONE });
+        let cells = (0..self.q)
+            .map(|_| None)
+            .collect::<Vec<_>>()
+            .into_boxed_slice();
+        self.blocks.push(Block {
+            cells,
+            mask: 0,
+            capacity,
+        });
+        self.index.links.push(Link {
+            prev: NONE,
+            next: NONE,
+        });
         self.index.add(id, self.blocks[id].bucket());
         id
     }
@@ -145,7 +174,9 @@ impl<K: Eq, V> Layout<K, V> {
                 work.key_slot_probes += 1;
                 if let Some(record) = record {
                     work.key_comparisons += 1;
-                    if record.key == *key { return Some((i, t)); }
+                    if record.key == *key {
+                        return Some((i, t));
+                    }
                 }
             }
         }
@@ -159,12 +190,18 @@ impl<K: Eq, V> Layout<K, V> {
 
     pub fn records(&self) -> impl Iterator<Item = (usize, &Record<K, V>)> {
         self.blocks.iter().enumerate().flat_map(|(i, b)| {
-            b.cells.iter().filter_map(move |r| r.as_deref().map(|r| (i, r)))
+            b.cells
+                .iter()
+                .filter_map(move |r| r.as_deref().map(|r| (i, r)))
         })
     }
 
-    pub fn masks(&self) -> Vec<usize> { self.blocks.iter().map(|b| b.mask).collect() }
-    pub fn capacities(&self) -> Vec<usize> { self.blocks.iter().map(|b| b.capacity).collect() }
+    pub fn masks(&self) -> Vec<usize> {
+        self.blocks.iter().map(|b| b.mask).collect()
+    }
+    pub fn capacities(&self) -> Vec<usize> {
+        self.blocks.iter().map(|b| b.capacity).collect()
+    }
 
     /// Size of the index's allocated element buffers, excluding allocator
     /// headers and Vec headers; native cells/records are not part of this sum.
@@ -190,32 +227,59 @@ impl<K: Eq, V> Layout<K, V> {
     /// A virtual vacancy is a staged capacity increase or the vacancy created
     /// by removing a named record before retagging. Its mask is exact staged
     /// occupancy, while every other index predicate still describes old state.
-    fn terminal(&self, t: usize, excluded: Option<usize>, virtual_vacancy: Option<(usize, usize)>, work: &mut Work) -> Option<usize> {
+    fn terminal(
+        &self,
+        t: usize,
+        excluded: Option<usize>,
+        virtual_vacancy: Option<(usize, usize)>,
+        work: &mut Work,
+    ) -> Option<usize> {
         if let Some((id, mask)) = virtual_vacancy
-            && mask & (1 << t) == 0 { return Some(id); }
+            && mask & (1 << t) == 0
+        {
+            return Some(id);
+        }
         for mask in 0..(1 << self.q) {
             work.mask_tests += 1;
             if mask & (1 << t) == 0
-                && let Some(id) = self.index.candidate(2 * mask + 1, excluded, work) {
-                    return Some(id);
-                }
+                && let Some(id) = self.index.candidate(2 * mask + 1, excluded, work)
+            {
+                return Some(id);
+            }
         }
         None
     }
 
-    fn path(&self, roots: usize, excluded: Option<usize>, virtual_vacancy: Option<(usize, usize)>, work: &mut Work) -> Option<Path> {
+    fn path(
+        &self,
+        roots: usize,
+        excluded: Option<usize>,
+        virtual_vacancy: Option<(usize, usize)>,
+        work: &mut Work,
+    ) -> Option<Path> {
         let mut seen = vec![false; self.q];
         let mut parents = vec![None; self.q];
         let mut queue = VecDeque::with_capacity(self.q);
         for (t, visited) in seen.iter_mut().enumerate() {
-            if roots & (1 << t) != 0 { *visited = true; queue.push_back(t); }
+            if roots & (1 << t) != 0 {
+                *visited = true;
+                queue.push_back(t);
+            }
         }
         while let Some(a) = queue.pop_front() {
             if let Some(id) = self.terminal(a, excluded, virtual_vacancy, work) {
-                let mut steps = vec![Step { block: id, incoming: a, outgoing: None }];
+                let mut steps = vec![Step {
+                    block: id,
+                    incoming: a,
+                    outgoing: None,
+                }];
                 let mut source = a;
                 while let Some((previous, witness)) = parents[source] {
-                    steps.push(Step { block: witness, incoming: previous, outgoing: Some(source) });
+                    steps.push(Step {
+                        block: witness,
+                        incoming: previous,
+                        outgoing: Some(source),
+                    });
                     source = previous;
                 }
                 steps.reverse();
@@ -227,7 +291,9 @@ impl<K: Eq, V> Layout<K, V> {
                 return Some(Path { source, steps });
             }
             for b in 0..self.q {
-                if !seen[b] && let Some(witness) = self.edge(a, b, excluded, work) {
+                if !seen[b]
+                    && let Some(witness) = self.edge(a, b, excluded, work)
+                {
                     seen[b] = true;
                     parents[b] = Some((a, witness));
                     queue.push_back(b);
@@ -239,16 +305,24 @@ impl<K: Eq, V> Layout<K, V> {
 
     fn touched(path: &Path, anchor: Option<usize>) -> Vec<usize> {
         let mut ids: Vec<_> = path.steps.iter().map(|s| s.block).collect();
-        if let Some(id) = anchor && !ids.contains(&id) { ids.push(id); }
+        if let Some(id) = anchor
+            && !ids.contains(&id)
+        {
+            ids.push(id);
+        }
         ids
     }
 
     fn detach(&mut self, ids: &[usize]) {
-        for &id in ids { self.index.remove(id, self.blocks[id].bucket()); }
+        for &id in ids {
+            self.index.remove(id, self.blocks[id].bucket());
+        }
     }
 
     fn reattach(&mut self, ids: &[usize], work: &mut Work) {
-        for &id in ids { self.index.add(id, self.blocks[id].bucket()); }
+        for &id in ids {
+            self.index.add(id, self.blocks[id].bucket());
+        }
         work.changed_blocks = ids.len();
         work.index_relinks = 2 * ids.len();
     }
@@ -273,7 +347,11 @@ impl<K: Eq, V> Layout<K, V> {
 
     /// Fresh record may be placed anywhere. `grow` changes only that block's
     /// capacity; it does not pin the new record's physical address to it.
-    pub fn insert(&mut self, record: Box<Record<K, V>>, grow: Option<usize>) -> Result<Work, Box<Record<K, V>>> {
+    pub fn insert(
+        &mut self,
+        record: Box<Record<K, V>>,
+        grow: Option<usize>,
+    ) -> Result<Work, Box<Record<K, V>>> {
         let mut work = Work::default();
         if record.kind >= self.q || self.locate(&record.key, &mut work).is_some() {
             return Err(record);
@@ -282,10 +360,14 @@ impl<K: Eq, V> Layout<K, V> {
             return Err(record);
         }
         let vacancy = grow.map(|j| (j, self.blocks[j].mask));
-        let Some(path) = self.path(1 << record.kind, grow, vacancy, &mut work) else { return Err(record); };
+        let Some(path) = self.path(1 << record.kind, grow, vacancy, &mut work) else {
+            return Err(record);
+        };
         let ids = Self::touched(&path, grow);
         self.detach(&ids);
-        if let Some(j) = grow { self.blocks[j].capacity += 1; }
+        if let Some(j) = grow {
+            self.blocks[j].capacity += 1;
+        }
         work.old_record_moves = path.steps.len() - 1;
         self.transport(&path, record);
         self.reattach(&ids, &mut work);
@@ -294,7 +376,9 @@ impl<K: Eq, V> Layout<K, V> {
 
     pub fn shrink(&mut self, j: usize) -> Option<Work> {
         let b = self.blocks.get(j)?;
-        if b.capacity == 0 { return None; }
+        if b.capacity == 0 {
+            return None;
+        }
         let mut work = Work::default();
         if b.mask.count_ones() < b.capacity as u32 {
             self.detach(&[j]);
@@ -329,10 +413,14 @@ impl<K: Eq, V> Layout<K, V> {
     /// The plan is computed before mutation; a rejected request leaves state
     /// unchanged. Concurrent/panic/durable publication is a separate gate.
     pub fn change_kind(&mut self, key: &K, new_kind: usize) -> Option<Work> {
-        if new_kind >= self.q { return None; }
+        if new_kind >= self.q {
+            return None;
+        }
         let mut work = Work::default();
         let (j, old_kind) = self.locate(key, &mut work)?;
-        if old_kind == new_kind { return Some(work); }
+        if old_kind == new_kind {
+            return Some(work);
+        }
         let vacancy_mask = self.blocks[j].mask & !(1 << old_kind);
         let path = self.path(1 << new_kind, Some(j), Some((j, vacancy_mask)), &mut work)?;
         let ids = Self::touched(&path, Some(j));
@@ -340,7 +428,11 @@ impl<K: Eq, V> Layout<K, V> {
         let mut record = self.blocks[j].cells[old_kind].take().expect("named record");
         self.blocks[j].mask = vacancy_mask;
         record.kind = new_kind;
-        work.old_record_moves = if path.steps[0].block == j { 0 } else { path.steps.len() };
+        work.old_record_moves = if path.steps[0].block == j {
+            0
+        } else {
+            path.steps.len()
+        };
         self.transport(&path, record);
         self.reattach(&ids, &mut work);
         Some(work)
@@ -365,7 +457,10 @@ impl<K: Eq, V> Layout<K, V> {
         for b in &self.blocks {
             let mut mask = 0;
             for (t, r) in b.cells.iter().enumerate() {
-                if let Some(r) = r { assert_eq!(r.kind, t); mask |= 1 << t; }
+                if let Some(r) = r {
+                    assert_eq!(r.kind, t);
+                    mask |= 1 << t;
+                }
             }
             assert_eq!(mask, b.mask);
             assert!(mask.count_ones() <= b.capacity as u32);
