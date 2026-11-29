@@ -1,0 +1,12 @@
+{
+  "kind": "lossless archival of unfinished, unchecked proof prefix; no verdict",
+  "original_file": "m4-u4-d1.proof",
+  "archive_file": "m4-u4-d1.proof.xz",
+  "compression": "xz/LZMA2; Python lzma preset6",
+  "raw_bytes": 33554432,
+  "raw_sha256": "818804ff08b6d705f3997f42f51c12d3b0de64a13fef16e6e6781758a43d8c3a",
+  "archive_bytes": 11200516,
+  "archive_sha256": "607b371a01f5c3664c19bb292f989ba791a26720f07fba6a853319d08985de07",
+  "roundtrip_bytes_equal": true,
+  "restore_command": "python3 -c 'import lzma,pathlib; p=pathlib.Path(\"m4-u4-d1.proof.xz\"); p.with_suffix(\"\").write_bytes(lzma.decompress(p.read_bytes()))'"
+}

@@ -1,0 +1,161 @@
+{
+  "anchors": [
+    {
+      "path": "prototype/src/moment_audit.rs",
+      "current_match": true,
+      "recorded_commit_match": true
+    },
+    {
+      "path": "prototype/src/origin.rs",
+      "current_match": true,
+      "recorded_commit_match": true
+    },
+    {
+      "path": "run_origin.py",
+      "current_match": true
+    },
+    {
+      "path": "prototype/Cargo.lock",
+      "current_match": true
+    },
+    {
+      "path": "prototype/target/release/origin",
+      "current_match": true
+    },
+    {
+      "path": "results/origin/anchors/m2-u3-d0.json",
+      "size_match": true,
+      "hash_match": true
+    },
+    {
+      "path": "results/origin/anchors/m2-u3-d0.proof",
+      "size_match": true,
+      "hash_match": true
+    },
+    {
+      "path": "results/origin/anchors/m2-u3-d0.stderr",
+      "size_match": true,
+      "hash_match": true
+    },
+    {
+      "path": "results/origin/anchors/m2-u3-d0.stdout",
+      "size_match": true,
+      "hash_match": true
+    },
+    {
+      "path": "results/origin/anchors/m2-u3-d1.json",
+      "size_match": true,
+      "hash_match": true
+    },
+    {
+      "path": "results/origin/anchors/m2-u3-d1.stderr",
+      "size_match": true,
+      "hash_match": true
+    },
+    {
+      "path": "results/origin/anchors/m2-u3-d1.stdout",
+      "size_match": true,
+      "hash_match": true
+    },
+    {
+      "path": "results/origin/anchors/m2-u3-d1.proof",
+      "size_match": true,
+      "hash_match": true
+    },
+    {
+      "path": "results/origin/anchors/m4-u2-d0.stdout",
+      "size_match": true,
+      "hash_match": true
+    },
+    {
+      "path": "results/origin/anchors/m4-u2-d0.stderr",
+      "size_match": true,
+      "hash_match": true
+    },
+    {
+      "path": "results/origin/anchors/m4-u2-d0.json",
+      "size_match": true,
+      "hash_match": true
+    },
+    {
+      "path": "results/origin/anchors/m4-u3-d0.json",
+      "size_match": true,
+      "hash_match": true
+    },
+    {
+      "path": "results/origin/anchors/m4-u3-d0.stdout",
+      "size_match": true,
+      "hash_match": true
+    },
+    {
+      "path": "results/origin/anchors/m4-u3-d0.stderr",
+      "size_match": true,
+      "hash_match": true
+    },
+    {
+      "path": "results/origin/anchors/m4-u3-d0.proof",
+      "size_match": true,
+      "hash_match": true
+    },
+    {
+      "path": "results/origin/anchors/m4-u3-d1.stderr",
+      "size_match": true,
+      "hash_match": true
+    },
+    {
+      "path": "results/origin/anchors/m4-u3-d1.json",
+      "size_match": true,
+      "hash_match": true
+    },
+    {
+      "path": "results/origin/anchors/m4-u3-d1.stdout",
+      "size_match": true,
+      "hash_match": true
+    }
+  ],
+  "open-case": [
+    {
+      "path": "prototype/src/moment_audit.rs",
+      "current_match": true,
+      "recorded_commit_match": true
+    },
+    {
+      "path": "prototype/src/origin.rs",
+      "current_match": true,
+      "recorded_commit_match": true
+    },
+    {
+      "path": "run_origin.py",
+      "current_match": true
+    },
+    {
+      "path": "prototype/Cargo.lock",
+      "current_match": true
+    },
+    {
+      "path": "prototype/target/release/origin",
+      "current_match": true
+    },
+    {
+      "path": "results/origin/open-case/m4-u4-d1.stderr",
+      "size_match": true,
+      "hash_match": true
+    },
+    {
+      "path": "results/origin/open-case/m4-u4-d1.stdout",
+      "size_match": true,
+      "hash_match": true
+    },
+    {
+      "path": "results/origin/open-case/m4-u4-d1.json",
+      "size_match": true,
+      "hash_match": true
+    },
+    {
+      "path": "results/origin/open-case/m4-u4-d1.proof",
+      "size_match": true,
+      "hash_match": true
+    }
+  ],
+  "signal_25": "SIGXFSZ"
+}

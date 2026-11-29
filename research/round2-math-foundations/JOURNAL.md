@@ -99,3 +99,20 @@
   the new Rust checker. Smaller selected-state count is not a performance result.
 - Next declared action: run m4/u4/d1 open-case with unchanged code/binary and a
   300s solver budget. No unsuccessful run is to be converted into a lower bound.
+
+## CP5 — open-case proof-output cap, no verdict
+
+- The frozen `(4,4,1)` attempt ended with Linux SIGXFSZ (-25) after its native
+  proof reached exactly32MiB, about3.846s into the300s invocation budget. It did
+  not time out and did not emit a SAT/UNSAT certificate. The instance is open.
+- Independent result review checked all manifest sizes/hashes, source identities
+  at both commits, and formula counts by a separate projection-fiber enumeration.
+  See ORIGIN_RESULT_REVIEW.md and reviews/origin/result-*.json.
+- The full unfinished proof prefix is preserved losslessly as .proof.xz with
+  verified byte-for-byte decompression and both hashes in archive.json. It is
+  an unchecked partial stream, not an accepted negative proof. The raw manifest
+  describes its original bytes; restore instructions are included.
+- The source remains frozen. Next: inspect a smaller S4/three-record-face
+  relaxation and preregister a distinct SAT-witness-only search if justified.
+  In witness-only mode a solver UNSAT status would remain an unverified signal,
+  never a theorem. No new search starts before its exact source/build checkpoint.

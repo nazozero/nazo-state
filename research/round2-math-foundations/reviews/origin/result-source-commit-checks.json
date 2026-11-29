@@ -1,0 +1,62 @@
+[
+  {
+    "suite": "anchors",
+    "path": "prototype/Cargo.toml",
+    "current_matches_recorded_commit": true,
+    "committed_sha256": "5c2e5e7b9450bc52159fcd485528afa2fdfe2082a8d24483ade825a0ba6cd45c"
+  },
+  {
+    "suite": "anchors",
+    "path": "prototype/Cargo.lock",
+    "current_matches_recorded_commit": true,
+    "committed_sha256": "bdd3dc58292e24604f3425442b89483787eaee5b45bdc58b6f51b9d2fddc14be"
+  },
+  {
+    "suite": "anchors",
+    "path": "rust-toolchain.toml",
+    "current_matches_recorded_commit": true,
+    "committed_sha256": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d"
+  },
+  {
+    "suite": "anchors",
+    "path": "FINITE_MODEL.md",
+    "current_matches_recorded_commit": true,
+    "committed_sha256": "dad73798bb3fd0f7a0211c04400aa92176aba08e24e243dd0925f125f8c0b602"
+  },
+  {
+    "suite": "anchors",
+    "path": "run_origin.py",
+    "current_matches_recorded_commit": true,
+    "committed_sha256": "1f7402cee32b16f2a5b75c9930b85124f85795445caa35ffef19bbb0405760e7"
+  },
+  {
+    "suite": "open-case",
+    "path": "prototype/Cargo.toml",
+    "current_matches_recorded_commit": true,
+    "committed_sha256": "5c2e5e7b9450bc52159fcd485528afa2fdfe2082a8d24483ade825a0ba6cd45c"
+  },
+  {
+    "suite": "open-case",
+    "path": "prototype/Cargo.lock",
+    "current_matches_recorded_commit": true,
+    "committed_sha256": "bdd3dc58292e24604f3425442b89483787eaee5b45bdc58b6f51b9d2fddc14be"
+  },
+  {
+    "suite": "open-case",
+    "path": "rust-toolchain.toml",
+    "current_matches_recorded_commit": true,
+    "committed_sha256": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d"
+  },
+  {
+    "suite": "open-case",
+    "path": "FINITE_MODEL.md",
+    "current_matches_recorded_commit": true,
+    "committed_sha256": "dad73798bb3fd0f7a0211c04400aa92176aba08e24e243dd0925f125f8c0b602"
+  },
+  {
+    "suite": "open-case",
+    "path": "run_origin.py",
+    "current_matches_recorded_commit": true,
+    "committed_sha256": "1f7402cee32b16f2a5b75c9930b85124f85795445caa35ffef19bbb0405760e7"
+  }
+]

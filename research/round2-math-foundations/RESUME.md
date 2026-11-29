@@ -52,39 +52,29 @@ The absence of conversation history must not change the research contract.
 Do not infer that a checkpoint, timeout or end of a turn completes the programme.
 If a run was interrupted, inspect recorded output and process state before rerun.
 
-## Current result
+## Current result and next action
 
-CP2 adds independently reviewed moment boundaries and a finite SAT experiment.
-Read FIRST_ROUND.md, sources/millennium.md, sources/other-mathematics.md and
-results/environment.json. Rust 1.100.0 is installed at the standard user path.
-This guest cannot establish exclusive physical CPU resources, so formal timing
-comparisons are blocked. Do not convert CPU affinity into a claim of isolation.
+Read FIRST_ROUND.md; sources/{millennium,other-mathematics,data-structures}.md;
+TRANSFER_MAP.md; MOMENT_THEOREM_REVIEW.md; MOMENT_PROBE_REVIEW.md.
+Rust1.100.0 is installed at /home/agent/.cargo/bin/{rustc,cargo}. The mathematical
+moment audit is reproduced; no novel efficient engine follows from it.
 
-Read TRANSFER_MAP.md, MOMENT_THEOREM_REVIEW.md and MOMENT_PROBE_REVIEW.md.
-Moment arithmetic has been checked independently and reproduced on Rust1.100.0.
-It does not establish novelty or an engine benefit. Low-order moments cannot
-provide the proposed universal shortcut in the stated information model.
+Read FINITE_MODEL.md and ORIGIN_{MODEL,PRESEARCH,RESULT}_REVIEW.md. CP3 froze the
+input-bound proof checker after independent review. CP4 completed all5 anchors
+with checked certificates and independent positive-witness replay. Do not rerun
+them. CP5 preserves the first `(4,4,1)` attempt: **UNDECIDED**, terminated by the
+32MiB proof-output cap after3.846s, not by the300s wall budget. No SAT/UNSAT claim.
+Its full unchecked prefix is losslessly compressed; results/origin/open-case/
+archive.json gives restoration and raw/archive hashes. Do not overwrite this run.
 
-Next executable work: finish the presearch review of FINITE_MODEL.md and the
-input-bound proof checker, rebuild the exact committed release binary, then run:
+The next scientific step is to inspect the smaller permutation/three-record
+relaxation. A distinct witness-only search may be justified to avoid large
+negative-proof streams while seeking a positive construction; if introduced,
+freeze its source/build and update this recovery file before launching it.
+A solver's unsupported UNSAT status in that mode must give no accepted verdict.
 
-```sh
-python3 research/round2-math-foundations/run_origin.py anchors
-python3 research/round2-math-foundations/run_origin.py open-case
-```
-
-Do not start open-case until anchors and independent review pass. The runner
-refuses to overwrite a manifest, saves started state before solving and records
-interruptions without a verdict. Inspect existing result directories first.
-Presearch gates passed at CP3; CP4 records all five completed, checked anchors.
-Do not rerun the anchors. Next command is the open-case command above. All
-anchor classifications match the known mathematical expectations, and the
-positive witnesses pass the frozen independent Python checker too.
-Read ORIGIN_MODEL_REVIEW.md and ORIGIN_PRESEARCH_REVIEW.md, including the explicit
-dependency trusted base and proof-input injection correction.
-Proof files accompany accepted negative results;
-positive results retain complete selected-state witnesses. Parent metadata fixes
-the exact source, compiler, binary, case and resource limits.
-
-No concurrent/durable/full-engine candidate yet exists. All original scope and
-independent review requirements remain in force.
+No long process is running at CP5. No concurrent/durable/full-engine candidate
+exists. This guest cannot establish exclusive physical CPU resources: formal
+Baseline/Valkey/Kevy performance comparisons are blocked. Affinity is not
+isolation. Keep the programme open, checkpoint each effective step, and never
+merge main without independent review.

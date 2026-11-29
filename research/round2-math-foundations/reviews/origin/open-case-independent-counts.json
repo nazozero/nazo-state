@@ -1,0 +1,10 @@
+{
+  "method": "independent visible multiplicities and occupancy counting; no Rust enumerator",
+  "variables": 3393,
+  "visible_patterns": 557,
+  "uniqueness_clauses": 11152,
+  "closure_clauses": 20424,
+  "empty_state_units": 1,
+  "canonical_units": 2,
+  "total_clauses": 31579
+}

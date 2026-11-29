@@ -1,0 +1,53 @@
+{
+  "suite": "open-case",
+  "kind": "finite proof-producing SAT search; not engine timing",
+  "git_source": "4433585fca24782de1a2e37f94fd446013b4a801",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "source_sha256": {
+    "prototype/src/moment_audit.rs": "f9bc905d1d11d8f201a70899d3f8e63615fe48b3f584ecc722928812ab33ab24",
+    "prototype/src/origin.rs": "6b173020eaf293d0a5137802fa16b182ad386e0db84993c33d2a462d6ac181b0"
+  },
+  "lockfile_sha256": "bdd3dc58292e24604f3425442b89483787eaee5b45bdc58b6f51b9d2fddc14be",
+  "runner_sha256": "1f7402cee32b16f2a5b75c9930b85124f85795445caa35ffef19bbb0405760e7",
+  "binary_sha256": "df257f4ee8c4f9ab3a01a97e14a0e1eda323e95cf370b9df12f48247b564ad0f",
+  "proof_file_limit_bytes": 33554432,
+  "canonical_singletons": true,
+  "trials": [
+    {
+      "case": "m4-u4-d1",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/prototype/target/release/origin",
+        "solve",
+        "4",
+        "4",
+        "1",
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/results/origin/open-case/m4-u4-d1.json",
+        "canonical"
+      ],
+      "start_utc": "2026-11-29T01:50:06.386347+00:00",
+      "wall_budget_seconds": 300,
+      "status": "failed_no_new_verdict",
+      "exit_code": -25,
+      "search_resource_wall_seconds": 3.845698370000264,
+      "finish_utc": "2026-11-29T01:50:10.235476+00:00",
+      "files": {
+        "m4-u4-d1.stderr": {
+          "bytes": 144,
+          "sha256": "35178764cd0c2151dd8bacec65182a2ca5190185cee092d33733716d180ed6ab"
+        },
+        "m4-u4-d1.stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "m4-u4-d1.json": {
+          "bytes": 463,
+          "sha256": "c0e1ef2a4d5bb818139782eb0756581c9115b851b0ca3c114a63a8d39047891e"
+        },
+        "m4-u4-d1.proof": {
+          "bytes": 33554432,
+          "sha256": "818804ff08b6d705f3997f42f51c12d3b0de64a13fef16e6e6781758a43d8c3a"
+        }
+      }
+    }
+  ]
+}
