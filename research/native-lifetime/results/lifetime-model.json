@@ -1,0 +1,134 @@
+{
+  "model": "independent bounded SC and support-set model",
+  "not_claimed": [
+    "Rust weak-memory verification",
+    "Miri execution",
+    "hardware experiment",
+    "worldwide novelty"
+  ],
+  "support_families": {
+    "history_length": 5,
+    "maximum_native_entries_per_view": 3,
+    "histories": 2244,
+    "prefix_support_comparisons": 33660,
+    "violations": 0,
+    "resurrection_negative_control": {
+      "old_candidate": 0,
+      "cut_support": [
+        1
+      ],
+      "unknown_successor_support": [
+        0,
+        1
+      ],
+      "uncovered_old_identity": 0
+    }
+  },
+  "acquisition_projection_collection": {
+    "states": 12778,
+    "transitions": 32082,
+    "terminal_states": 173,
+    "violations": 0,
+    "reader_slots": 2,
+    "publications": 2,
+    "native_values": 4,
+    "semantics": "one-attempt SC acquisitions"
+  },
+  "two_writers_two_cuts": {
+    "states": 134,
+    "transitions": 206,
+    "terminal_states": 12,
+    "terminal_conflict_states": 4,
+    "violations": 0,
+    "writers": 2,
+    "cuts": 2,
+    "retirement_rule": "only current-chain previous links own their suffix"
+  },
+  "negative_mutations": {
+    "omit_validation": {
+      "states": 193,
+      "transitions": 321,
+      "violations": 1,
+      "violation": "reader 0 has Root permission to a freed view",
+      "witness": [
+        "R0: sample v0",
+        "publish v1",
+        "C: protect/cut v1; retain its support",
+        "C: scan R0 -> empty(-1)",
+        "R0: announce Root(v0)",
+        "R0: grant Root(v0)",
+        "C: reclaim entries [0], views [0]"
+      ]
+    },
+    "omit_root_native_cover": {
+      "states": 242,
+      "transitions": 399,
+      "violations": 1,
+      "violation": "reader 0 has Root permission to a freed native entry",
+      "witness": [
+        "publish v1",
+        "R0: sample v1",
+        "R0: announce Root(v1)",
+        "R0: grant Root(v1)",
+        "publish v2",
+        "C: protect/cut v2; retain its support",
+        "C: scan R0 -> root(1)",
+        "C: reclaim entries [0, 1], views [0]"
+      ]
+    },
+    "omit_cut_native_cover": {
+      "states": 41,
+      "transitions": 52,
+      "violations": 1,
+      "violation": "a current-view entry was freed",
+      "witness": [
+        "publish v1",
+        "C: protect/cut v1; retain its support",
+        "C: scan R0 -> empty(-1)",
+        "C: reclaim entries [0, 1], views [0]"
+      ]
+    },
+    "post_CAS_enqueue_gap": {
+      "states": 4,
+      "transitions": 4,
+      "violations": 1,
+      "violation": "collector-discoverable retirement partition is incomplete",
+      "witness": [
+        "W0: protect expected v0; prepare private v1",
+        "W0: CAS succeeds; may now pause indefinitely"
+      ],
+      "scope": "Breaks this construction's current-chain/collector-known partition. A different algorithm may keep the old owner privately in the paused writer; this witness does not prove that general CAS-then-enqueue algorithms lose ownership or are unsafe."
+    }
+  },
+  "split_slot_transfer_negative": {
+    "violation": "two individually atomic slots lose a moving root",
+    "witness": [
+      "R: valid Root(old) covers entry 0; old is already retired",
+      "C: scan entry_slot -> Empty",
+      "R: announce Entry(0) in a DIFFERENT slot",
+      "R: clear original Root slot",
+      "C: scan root_slot -> Empty",
+      "C: frees entry 0 despite continuing Entry permission"
+    ]
+  },
+  "same_address_provenance_control": {
+    "first_sample": {
+      "address": 4096,
+      "allocation": "retired A"
+    },
+    "between_samples": [
+      "A removed and freed",
+      "B allocated at same address",
+      "B published",
+      "reader announces address 4096"
+    ],
+    "confirming_sample": {
+      "address": 4096,
+      "allocation": "fresh B"
+    },
+    "comparison_succeeds": true,
+    "permitted_guard_source": "confirming sample B",
+    "rejected_guard_source": "first sample A",
+    "scope": "identity/provenance distinction, not a Rust model checker"
+  }
+}

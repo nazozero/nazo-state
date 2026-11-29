@@ -1,0 +1,68 @@
+{
+  "scope": "focused Rust tests/lint and bounded SC models; no Miri or weak-memory claim",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "commands": [
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "status": 0,
+      "elapsed_s": 0.0844667710007343,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--offline",
+        "--all-targets"
+      ],
+      "status": 0,
+      "elapsed_s": 0.7773219890004839,
+      "stdout": "\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 10 tests\ntest collector_capability_can_be_released_without_dropping_live_borrows ... ok\ntest repeated_same_key_changes_drop_private_superseded_values_exactly_once ... ok\ntest native_destructor_panic_is_postcommit_and_preserves_collector_ownership ... ok\ntest root_guard_retains_complete_query_rights_and_shared_survivors ... ok\ntest conflicting_proposals_have_one_winner_and_drop_losing_private_values ... ok\ntest shared_survivor_is_not_freed_with_its_birth_view ... ok\ntest point_projection_reclaims_unborrowed_native_values_and_old_layouts ... ok\ntest exact_collisions_dynamic_capacity_negative_queries_and_lazy_deadlines ... ok\ntest concurrent_partial_transactions_preserve_pair_atomicity_during_collection ... ok\ntest paused_point_guard_does_not_block_writers_or_accumulate_intermediate_versions ... ok\n\ntest result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n\nrunning 2 tests\ntest superseded_private_destructor_panic_is_precommit_even_with_a_live_root ... ok\ntest user_hash_panic_after_a_private_allocation_cannot_publish_or_lose_owners ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+      "stderr": "   Compiling native-lifetime-research v0.0.0 (/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.73s\n     Running unittests src/lib.rs (target/debug/build/native-lifetime-research/bba8c04caf31661d/out/native_lifetime_research-bba8c04caf31661d)\n     Running unittests src/bin/bench.rs (target/debug/build/native-lifetime-research/6ea5007fbc322294/out/bench-6ea5007fbc322294)\n     Running tests/native.rs (target/debug/build/native-lifetime-research/1a3c038d60023d6a/out/native-1a3c038d60023d6a)\n     Running tests/review.rs (target/debug/build/native-lifetime-research/aa03a76a0b4be177/out/review-aa03a76a0b4be177)\n"
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "clippy",
+        "--offline",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "status": 0,
+      "elapsed_s": 0.06829983900024672,
+      "stdout": "",
+      "stderr": "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.03s\n"
+    },
+    {
+      "command": [
+        "python3",
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/model/check_lifetime.py",
+        "--out",
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/results/lifetime-model.json"
+      ],
+      "status": 0,
+      "elapsed_s": 0.2687370249986998,
+      "stdout": "{\n  \"model\": \"independent bounded SC and support-set model\",\n  \"not_claimed\": [\n    \"Rust weak-memory verification\",\n    \"Miri execution\",\n    \"hardware experiment\",\n    \"worldwide novelty\"\n  ],\n  \"support_families\": {\n    \"history_length\": 5,\n    \"maximum_native_entries_per_view\": 3,\n    \"histories\": 2244,\n    \"prefix_support_comparisons\": 33660,\n    \"violations\": 0,\n    \"resurrection_negative_control\": {\n      \"old_candidate\": 0,\n      \"cut_support\": [\n        1\n      ],\n      \"unknown_successor_support\": [\n        0,\n        1\n      ],\n      \"uncovered_old_identity\": 0\n    }\n  },\n  \"acquisition_projection_collection\": {\n    \"states\": 12778,\n    \"transitions\": 32082,\n    \"terminal_states\": 173,\n    \"violations\": 0,\n    \"reader_slots\": 2,\n    \"publications\": 2,\n    \"native_values\": 4,\n    \"semantics\": \"one-attempt SC acquisitions\"\n  },\n  \"two_writers_two_cuts\": {\n    \"states\": 134,\n    \"transitions\": 206,\n    \"terminal_states\": 12,\n    \"terminal_conflict_states\": 4,\n    \"violations\": 0,\n    \"writers\": 2,\n    \"cuts\": 2,\n    \"retirement_rule\": \"only current-chain previous links own their suffix\"\n  },\n  \"negative_mutations\": {\n    \"omit_validation\": {\n      \"states\": 193,\n      \"transitions\": 321,\n      \"violations\": 1,\n      \"violation\": \"reader 0 has Root permission to a freed view\",\n      \"witness\": [\n        \"R0: sample v0\",\n        \"publish v1\",\n        \"C: protect/cut v1; retain its support\",\n        \"C: scan R0 -> empty(-1)\",\n        \"R0: announce Root(v0)\",\n        \"R0: grant Root(v0)\",\n        \"C: reclaim entries [0], views [0]\"\n      ]\n    },\n    \"omit_root_native_cover\": {\n      \"states\": 242,\n      \"transitions\": 399,\n      \"violations\": 1,\n      \"violation\": \"reader 0 has Root permission to a freed native entry\",\n      \"witness\": [\n        \"publish v1\",\n        \"R0: sample v1\",\n        \"R0: announce Root(v1)\",\n        \"R0: grant Root(v1)\",\n        \"publish v2\",\n        \"C: protect/cut v2; retain its support\",\n        \"C: scan R0 -> root(1)\",\n        \"C: reclaim entries [0, 1], views [0]\"\n      ]\n    },\n    \"omit_cut_native_cover\": {\n      \"states\": 41,\n      \"transitions\": 52,\n      \"violations\": 1,\n      \"violation\": \"a current-view entry was freed\",\n      \"witness\": [\n        \"publish v1\",\n        \"C: protect/cut v1; retain its support\",\n        \"C: scan R0 -> empty(-1)\",\n        \"C: reclaim entries [0, 1], views [0]\"\n      ]\n    },\n    \"post_CAS_enqueue_gap\": {\n      \"states\": 4,\n      \"transitions\": 4,\n      \"violations\": 1,\n      \"violation\": \"collector-discoverable retirement partition is incomplete\",\n      \"witness\": [\n        \"W0: protect expected v0; prepare private v1\",\n        \"W0: CAS succeeds; may now pause indefinitely\"\n      ],\n      \"scope\": \"Breaks this construction's current-chain/collector-known partition. A different algorithm may keep the old owner privately in the paused writer; this witness does not prove that general CAS-then-enqueue algorithms lose ownership or are unsafe.\"\n    }\n  },\n  \"split_slot_transfer_negative\": {\n    \"violation\": \"two individually atomic slots lose a moving root\",\n    \"witness\": [\n      \"R: valid Root(old) covers entry 0; old is already retired\",\n      \"C: scan entry_slot -> Empty\",\n      \"R: announce Entry(0) in a DIFFERENT slot\",\n      \"R: clear original Root slot\",\n      \"C: scan root_slot -> Empty\",\n      \"C: frees entry 0 despite continuing Entry permission\"\n    ]\n  },\n  \"same_address_provenance_control\": {\n    \"first_sample\": {\n      \"address\": 4096,\n      \"allocation\": \"retired A\"\n    },\n    \"between_samples\": [\n      \"A removed and freed\",\n      \"B allocated at same address\",\n      \"B published\",\n      \"reader announces address 4096\"\n    ],\n    \"confirming_sample\": {\n      \"address\": 4096,\n      \"allocation\": \"fresh B\"\n    },\n    \"comparison_succeeds\": true,\n    \"permitted_guard_source\": \"confirming sample B\",\n    \"rejected_guard_source\": \"first sample A\",\n    \"scope\": \"identity/provenance distinction, not a Rust model checker\"\n  }\n}\n",
+      "stderr": ""
+    }
+  ],
+  "source_sha256": {
+    "research/native-lifetime/prototype/src/bin/bench.rs": "3a56b600995741532629a71c079b42ba64238251110b09ef4806885ce291453a",
+    "research/native-lifetime/prototype/src/lib.rs": "7eee42e48f1d26742518802bbda8a736a873dde2e5ac77812fb7f125a4ea3372",
+    "research/native-lifetime/prototype/tests/native.rs": "5373bbc2dbb873fde91305a6a23530c0d1bf6c1148ac981e207ad0b6f6ce4876",
+    "research/native-lifetime/prototype/tests/review.rs": "6e537453ccb0215100276c97e8ef3335161a4a8011ef15e373d960e132e97688",
+    "research/native-lifetime/model/check_lifetime.py": "31c5d5f477902b0019ba37d242e817e48617bf463f230b15d54639e71951b3bf"
+  },
+  "passed": true
+}

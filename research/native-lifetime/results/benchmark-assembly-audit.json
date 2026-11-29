@@ -1,0 +1,370 @@
+{
+  "scope": "Actual optimized benchmark callsites and selected critical paths; not a dynamic instruction-count or PMU measurement",
+  "binary_sha256": "7ff6057f87f34bddf057d818881c235873270de5f907153d72f3626e4c4abb78",
+  "objdump_version": "GNU objdump (GNU Binutils for Debian) 2.44",
+  "commands": [
+    "nm -Cn prototype/target/release/bench",
+    "objdump -Cd --no-show-raw-insn prototype/target/release/bench"
+  ],
+  "actual_reader_callsites": {
+    "cut_point": [
+      {
+        "address": "0x20b49",
+        "instruction": "call   33960 <<bench::CutClient as bench::Client>::point>"
+      }
+    ],
+    "arc_point": [
+      {
+        "address": "0x1f2e1",
+        "instruction": "call   32ba0 <<bench::ArcClient as bench::Client>::point>"
+      }
+    ],
+    "rwlock_point": [
+      {
+        "address": "0x22871",
+        "instruction": "call   33340 <<bench::LockClient as bench::Client>::point>"
+      }
+    ]
+  },
+  "actual_writer_callsites": {
+    "cut": [
+      {
+        "address": "0x21643",
+        "instruction": "call   33c20 <<bench::CutClient as bench::Client>::update>"
+      },
+      {
+        "address": "0x2189c",
+        "instruction": "call   33c20 <<bench::CutClient as bench::Client>::update>"
+      },
+      {
+        "address": "0x21e92",
+        "instruction": "call   33c20 <<bench::CutClient as bench::Client>::update>"
+      }
+    ],
+    "arc": [
+      {
+        "address": "0x1fb3e",
+        "instruction": "call   32da0 <<bench::ArcClient as bench::Client>::update>"
+      },
+      {
+        "address": "0x1fd53",
+        "instruction": "call   32da0 <<bench::ArcClient as bench::Client>::update>"
+      },
+      {
+        "address": "0x202b9",
+        "instruction": "call   32da0 <<bench::ArcClient as bench::Client>::update>"
+      }
+    ],
+    "rwlock": [
+      {
+        "address": "0x22e1e",
+        "instruction": "call   335d0 <<bench::LockClient as bench::Client>::update>"
+      },
+      {
+        "address": "0x23033",
+        "instruction": "call   335d0 <<bench::LockClient as bench::Client>::update>"
+      },
+      {
+        "address": "0x23599",
+        "instruction": "call   335d0 <<bench::LockClient as bench::Client>::update>"
+      }
+    ]
+  },
+  "candidate_point": {
+    "description": "On successful uncontended lookup, root load; xchg to participant slot; validating root load/retry; exact lookup; tagged Entry xchg; native byte/version read; zero-slot xchg. Three slot xchg instructions, zero object Arc counters.",
+    "instructions": [
+      {
+        "address": "0x339c0",
+        "instruction": "mov    0x10(%r13),%rcx"
+      },
+      {
+        "address": "0x339c7",
+        "instruction": "xchg   %rdx,(%rax)"
+      },
+      {
+        "address": "0x339ca",
+        "instruction": "mov    0x10(%r13),%rbp"
+      },
+      {
+        "address": "0x339ce",
+        "instruction": "cmp    %rbp,%rcx"
+      },
+      {
+        "address": "0x339d1",
+        "instruction": "jne    339c0 <<bench::CutClient as bench::Client>::point+0x60>"
+      },
+      {
+        "address": "0x33a03",
+        "instruction": "call   257b0 <<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&usize>>"
+      },
+      {
+        "address": "0x33a87",
+        "instruction": "mov    (%rcx,%rsi,1),%rdi"
+      },
+      {
+        "address": "0x33a8b",
+        "instruction": "cmp    %r15,0x28(%rdi)"
+      },
+      {
+        "address": "0x33ad2",
+        "instruction": "or     $0x1,%rcx"
+      },
+      {
+        "address": "0x33ad6",
+        "instruction": "xchg   %rcx,(%rax,%r12,1)"
+      },
+      {
+        "address": "0x33b1a",
+        "instruction": "movzbl (%rsi,%rdx,1),%edx"
+      },
+      {
+        "address": "0x33b21",
+        "instruction": "mov    0x10(%rcx),%rax"
+      },
+      {
+        "address": "0x33b43",
+        "instruction": "xchg   %rdx,(%rcx,%r12,1)"
+      }
+    ]
+  },
+  "candidate_inline_snapshot": {
+    "description": "Actual timed reader branch retains complete root and traverses native payloads before clearing its slot; two xchg on successful acquisition with no retry.",
+    "instructions": [
+      {
+        "address": "0x209b0",
+        "instruction": "mov    0x10(%r15),%rsi"
+      },
+      {
+        "address": "0x209b7",
+        "instruction": "xchg   %rax,(%rdx)"
+      },
+      {
+        "address": "0x209ba",
+        "instruction": "mov    0x10(%r15),%rax"
+      },
+      {
+        "address": "0x209c1",
+        "instruction": "jne    209b0 <std::sys::backtrace::__rust_begin_short_backtrace::<bench::run<bench::CutBackend>::{closure#0}::{closure#0}, bench::Stats>+0x3f0>"
+      },
+      {
+        "address": "0x209e0",
+        "instruction": "mov    (%rdi),%rax"
+      },
+      {
+        "address": "0x20a27",
+        "instruction": "movzbl (%r9,%rdx,1),%eax"
+      },
+      {
+        "address": "0x20a30",
+        "instruction": "mov    0x10(%r8),%rdx"
+      },
+      {
+        "address": "0x20a4d",
+        "instruction": "jne    209e0 <std::sys::backtrace::__rust_begin_short_backtrace::<bench::run<bench::CutBackend>::{closure#0}::{closure#0}, bench::Stats>+0x420>"
+      },
+      {
+        "address": "0x20a74",
+        "instruction": "xchg   %rcx,(%rax,%r12,1)"
+      }
+    ]
+  },
+  "arc_point": {
+    "description": "ArcSwap debt load, selected Entry Arc increment, release root protection, native payload read, selected Entry Arc decrement are all retained.",
+    "instructions": [
+      {
+        "address": "0x32bd6",
+        "instruction": "call   1cf30 <<arc_swap::debt::list::LocalNode>::with::<arc_swap::strategy::hybrid::HybridProtection<alloc::sync::Arc<alloc::vec::Vec<bench::Descriptor>>>, <arc_swap::strategy::hybrid::HybridStrategy<arc_swap::strategy::hybrid::DefaultConfig> as arc_swap::strategy::sealed::InnerStrategy<alloc::sync::Arc<alloc::vec::Vec<bench::Descriptor>>>>::load::{closure#0}>>"
+      },
+      {
+        "address": "0x32bf4",
+        "instruction": "call   25920 <<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<usize>>"
+      },
+      {
+        "address": "0x32c8d",
+        "instruction": "lock incq (%rdx)"
+      },
+      {
+        "address": "0x32ca9",
+        "instruction": "lock cmpxchg %rcx,(%r15)"
+      },
+      {
+        "address": "0x32cb0",
+        "instruction": "lock decq (%r14)"
+      },
+      {
+        "address": "0x32cfa",
+        "instruction": "movzbl (%rsi,%rdx,1),%r14d"
+      },
+      {
+        "address": "0x32d04",
+        "instruction": "mov    0x10(%rcx),%rbx"
+      },
+      {
+        "address": "0x32d11",
+        "instruction": "lock decq (%r12)"
+      }
+    ]
+  },
+  "baseline_inline_snapshots": {
+    "arc": [
+      {
+        "address": "0x1f1a8",
+        "instruction": "movzbl (%r8,%rdx,1),%eax"
+      },
+      {
+        "address": "0x1f1f1",
+        "instruction": "lock cmpxchg %rcx,(%r14)"
+      },
+      {
+        "address": "0x1f1f8",
+        "instruction": "lock decq (%r12)"
+      }
+    ],
+    "rwlock": [
+      {
+        "address": "0x2269c",
+        "instruction": "lock cmpxchg %ecx,(%rdi)"
+      },
+      {
+        "address": "0x226be",
+        "instruction": "lock incq (%rax)"
+      },
+      {
+        "address": "0x22747",
+        "instruction": "movzbl (%r8,%rdx,1),%eax"
+      },
+      {
+        "address": "0x2276f",
+        "instruction": "lock decq 0x0(%r13)"
+      }
+    ]
+  },
+  "candidate_update": {
+    "description": "Root acquisition remains; payload allocation/initialization, metadata copy, root allocation, actual locked CAS, failed-proposal destruction and guard release remain in the operation.",
+    "instructions": [
+      {
+        "address": "0x33c78",
+        "instruction": "xchg   %rdx,(%rax)"
+      },
+      {
+        "address": "0x33c7b",
+        "instruction": "mov    0x10(%r12),%r14"
+      },
+      {
+        "address": "0x33d95",
+        "instruction": "call   *0x5159d(%rip)        # 85338 <malloc@GLIBC_2.2.5>"
+      },
+      {
+        "address": "0x33e15",
+        "instruction": "call   *0x5154d(%rip)        # 85368 <memset@GLIBC_2.2.5>"
+      },
+      {
+        "address": "0x33ea3",
+        "instruction": "call   *0x5148f(%rip)        # 85338 <malloc@GLIBC_2.2.5>"
+      },
+      {
+        "address": "0x33ec5",
+        "instruction": "movups (%r14),%xmm0"
+      },
+      {
+        "address": "0x33ecd",
+        "instruction": "movups %xmm0,(%r12,%rax,1)"
+      },
+      {
+        "address": "0x3421d",
+        "instruction": "call   *0x51115(%rip)        # 85338 <malloc@GLIBC_2.2.5>"
+      },
+      {
+        "address": "0x3425e",
+        "instruction": "lock cmpxchg %r14,0x10(%rbx)"
+      },
+      {
+        "address": "0x34276",
+        "instruction": "call   *0x510cc(%rip)        # 85348 <free@GLIBC_2.2.5>"
+      },
+      {
+        "address": "0x342be",
+        "instruction": "call   *%rbx"
+      },
+      {
+        "address": "0x342d5",
+        "instruction": "call   *0x5106d(%rip)        # 85348 <free@GLIBC_2.2.5>"
+      },
+      {
+        "address": "0x3430c",
+        "instruction": "xchg   %rcx,(%rdx,%rdi,1)"
+      }
+    ]
+  },
+  "arc_update": {
+    "description": "Actual writer calls stage cloned native-sharing directory and locked root compare_exchange, then ArcSwap reader-debt payment and ownership cleanup.",
+    "instructions": [
+      {
+        "address": "0x32e0a",
+        "instruction": "call   30c00 <bench::staged>"
+      },
+      {
+        "address": "0x32e3a",
+        "instruction": "call   *0x524f8(%rip)        # 85338 <malloc@GLIBC_2.2.5>"
+      },
+      {
+        "address": "0x32eb3",
+        "instruction": "lock cmpxchg %r13,(%r14)"
+      },
+      {
+        "address": "0x32f10",
+        "instruction": "call   1cdf0 <<arc_swap::debt::Debt>::pay_all::<alloc::sync::Arc<alloc::vec::Vec<bench::Descriptor>>, <arc_swap::strategy::hybrid::HybridStrategy<arc_swap::strategy::hybrid::DefaultConfig> as arc_swap::strategy::sealed::InnerStrategy<alloc::sync::Arc<alloc::vec::Vec<bench::Descriptor>>>>::wait_for_readers::{closure#0}>>"
+      },
+      {
+        "address": "0x32f15",
+        "instruction": "lock decq (%r12)"
+      }
+    ]
+  },
+  "throughput_clock_blocks": {
+    "description": "Read duration check occurs after 64 completed calls and writer after blocks of 16 successful updates; the latency branch adds per-sampled-call clocks.",
+    "instructions": [
+      {
+        "address": "0x208e1",
+        "instruction": "cmp    $0x40,%ebx"
+      },
+      {
+        "address": "0x208e4",
+        "instruction": "je     20812 <std::sys::backtrace::__rust_begin_short_backtrace::<bench::run<bench::CutBackend>::{closure#0}::{closure#0}, bench::Stats>+0x252>"
+      },
+      {
+        "address": "0x215be",
+        "instruction": "cmp    $0x10,%ebp"
+      },
+      {
+        "address": "0x1efc2",
+        "instruction": "cmp    $0x40,%edx"
+      },
+      {
+        "address": "0x1faae",
+        "instruction": "cmp    $0x10,%r14d"
+      },
+      {
+        "address": "0x225c9",
+        "instruction": "cmp    $0x40,%ebp"
+      },
+      {
+        "address": "0x22d8e",
+        "instruction": "cmp    $0x10,%r14d"
+      }
+    ]
+  },
+  "limits": [
+    "Selected-path review, not exhaustive binary verification",
+    "Address-line ownership transfers and cache misses were not measured",
+    "Known function entry addresses are bound to this exact binary",
+    "SC memory stores lower to xchg here; lack of source RMW methods does not imply hardware RMW-free reads"
+  ],
+  "source_sha256": {
+    "research/native-lifetime/prototype/src/lib.rs": "7eee42e48f1d26742518802bbda8a736a873dde2e5ac77812fb7f125a4ea3372",
+    "research/native-lifetime/prototype/src/bin/bench.rs": "3a56b600995741532629a71c079b42ba64238251110b09ef4806885ce291453a",
+    "research/native-lifetime/prototype/Cargo.toml": "5f913400be36cc62ec4113570f226206c98fe6a10ba2c97a495d893b87a56128",
+    "research/native-lifetime/prototype/Cargo.lock": "b9067f71326b34c14fd796ab8e42fe84805f124cecf5e610c55087dd4f71c2be"
+  },
+  "sources_still_match": true
+}
