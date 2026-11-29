@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "source": "research/identity-projection-round5/theory/projection_oracle.rs",
+  "source_sha256": "ae6b0d410867c30b83b9b55e3b0d48069c7c7dc5ab56a8bd1d8685f0791e691f",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "compile_command": [
+    "/home/agent/.cargo/bin/rustc",
+    "+1.100.0",
+    "--edition",
+    "2024",
+    "-O",
+    "research/identity-projection-round5/theory/projection_oracle.rs",
+    "-o",
+    "/tmp/nazo_projection_oracle"
+  ],
+  "binary_sha256": "166e2fb88e276cb8d01d3c4331bd41ff81e71d05ad141a4255a3c8322f5052c0",
+  "result": {
+    "layouts": 15625,
+    "incoming_requests": 109375,
+    "failed_cuts": 30859,
+    "tight_two_move_requests": 1944,
+    "hall_count_capacity_cases": 12870,
+    "refinement_routes": 19260,
+    "status": "passed"
+  },
+  "scope": "Finite sequential projection and exact capacity-assignment oracle; no weak-memory or CPU measurement claim"
+}

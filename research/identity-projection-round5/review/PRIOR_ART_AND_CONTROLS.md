@@ -1,0 +1,197 @@
+# Independent prior-art and control review
+
+Reviewed 2026-11-29 for Issue #34, against inherited checkpoint
+`1778a60935b851e463d02cc05b3a7b50d20b8fd3`. This review belongs to the
+round-five research branch. It does not alter the parent evidence, claim an
+external peer review, or certify worldwide originality.
+
+## 1. What the proposed four-line family must distinguish
+
+The initial proposal is a 64-byte certificate header and three 64-byte owner
+regions, each containing eight one-word native owning handles. Twenty-four
+16-bit descriptors record occupancy, a three-bit region-eligibility class,
+and a twelve-bit query fingerprint. The same header should expose query
+candidates, vacancies, and the residual graph used to discover a legal local
+move. Exact equality is checked against the complete native key.
+
+This is a useful concrete mathematical object. Its scientific contribution
+cannot simply be that compact metadata performs more than one job: that is
+already central to several established designs.
+
+| Primary source, opened for this review | Relevant established construction | Consequence for the new claim |
+| --- | --- | --- |
+| [Abseil, Swiss tables design notes](https://abseil.io/about/design/swisstables), Metadata Information/Lookup | Compact control bytes supply occupancy and fingerprints; a vector comparison produces candidates and empty controls stop probing. Exact equality resolves candidates. | A header supplying query candidates and vacancies is an existing pattern. Count its actual access and update costs. |
+| [Meta, F14 design](https://engineering.fb.com/2019/04/25/developer-tools/f14/), Reference-counted tombstones | Chunk filtering and active-overflow counters support stopping after a local miss. Erasing an overflowed key adjusts the counters along its route. | The parent's crossing counters and continuation role are not a new routing algorithm. Moving the Boolean into a permutation does not eliminate counter maintenance. |
+| [Fan, Andersen and Kaminsky, MemC3, NSDI 2013](https://www.cs.cmu.edu/~dga/papers/memc3-nsdi2013.pdf), Sections 3.1–3.2 | A short tag filters pointers to full variable-length key/value records and reconstructs the alternate bucket using an involution. Path discovery is separate from moving records. | Combining exact native records with one projection for filtering and relocation already has a direct predecessor. This is closer than approximate filters alone. |
+| [Fan et al., Cuckoo Filter, CoNEXT 2014](https://www.cs.cmu.edu/~dga/papers/cuckoo-conext2014.pdf), Sections 3–4 | The same fingerprint selects candidate buckets and reconstructs the alternate bucket without the original key. Approximate deletion assumes the key was previously inserted. | Preserve exact collision fibres and absent-delete semantics. A filter's arbitrary matching-copy deletion is not a valid exact-map deletion rule. |
+| [Herlihy, Shavit and Tzafrir, Hopscotch Hashing](https://people.csail.mit.edu/shanir/publications/disc2008_submission_98.pdf), Section 2 and the relocation procedure | A neighborhood bitmap identifies lookup locations and supplies candidates for legal displacement into a vacancy. | Local searchable placement constraints and a bitmap move finder are not new in themselves. A local bound must include the full discovery path. |
+| [Bender et al., Iceberg Hashing, v3](https://arxiv.org/html/2109.04548v3), Sections 3–4 | Stable front-yard bins use a fingerprint routing table, vacancy bitmap, fill count and floating count, with a backyard and a resizing construction. | Stability, low associativity, small routing metadata and a charged exceptional path are established joint objectives. Our fixed-width hardware model is different from its asymptotic word/EM assumptions. |
+| [Eppstein, Cuckoo Filter: Simplification and Analysis, SWAT 2016](https://arxiv.org/pdf/1604.06067), Sections 1–2 | A simplified fingerprint-based alternate-location rule admits a high-probability analysis under explicit fingerprint-size and block-size conditions. | A short projection can impose a real capacity/failure tradeoff; finite local closure is not a probabilistic global load-factor proof. |
+
+Only primary technical sources are used here. The historical performance
+numbers in those papers are not current measurements on this host and are not
+our comparison results. The parent's implicit-dictionary and Graver citations
+remain in `../cache-line-orbits/theory/PRIOR_ART.md` and its frozen inputs.
+
+## 2. An important control can remove the reason to move
+
+Suppose a header query already identifies each matching owner slot, all owner
+handles have the same width, and there is no other requirement on which of
+the three owner regions may hold a key. Then the family permitting every live
+identity in any vacant slot strictly contains every family with restricted
+eligibility. A non-full tile can insert into a vacancy without moving a
+survivor. Restricting eligibility can introduce a Hall obstruction even while
+other regions have unused slots.
+
+This observation is independent of a particular hashing scheme. It does not
+disprove the restricted family's bounded-move theorem. It asks whether the
+restriction pays for itself in the actual workload. There must be a necessary
+benefit, such as fewer queried owner regions, a useful publication constraint,
+or an invariant needed by a future capacity transition. Synthetic placement
+restrictions followed by an efficient repair algorithm are not by themselves
+an improvement to a general map.
+
+The unrestricted control must also spend the saved representation budget:
+with sixteen bits per descriptor, it can use one occupancy bit and **fifteen
+filter bits**. A causal control that keeps only twelve filter bits is useful,
+but is not the strongest use of the same space. Record both purposes clearly:
+
+| Variant | Purpose |
+| --- | --- |
+| Restricted roles, header-derived move graph | Proposed shared query/update representation |
+| Same roles and placements, obtain move eligibility from `Node.hash` | Isolate the cost eliminated by the maintained projection |
+| Free placement, same twelve filter bits | Isolate eligibility constraints while keeping this query predicate fixed |
+| Free placement, fifteen filter bits | Strong use of the identical descriptor-byte budget |
+| `hashbrown::HashTable<Box<Node<K,V>>>` | Mature optimized complete-map control with identical native ownership |
+
+The unrestricted variant need not imitate a restricted controller's repairs.
+An improvement over the node-derived-role ablation is a local projection
+benefit; an improvement over the optimized free family is a different and
+stronger claim.
+
+## 3. Query sufficiency and transition sufficiency are different obligations
+
+Let `pi(rho)` be a projection of a physical state. A negative-query procedure
+is sound if every real location of the requested key is in the candidate set
+computed from that projection. It may conservatively inspect extra candidates.
+In contrast, a move selected solely from the projection must be legal for
+**every** physical state compatible with what the mover has observed, unless
+it performs and charges additional validation.
+
+Thus discarded information is harmless to a query when it merely enlarges
+the union of possible candidates, but harmless to an unconditional move only
+when a useful action survives the intersection of compatible legal-action
+sets. This is an elementary information-sufficiency criterion, not a claim
+of a new general theorem. It gives a concrete review test:
+
+1. State the equivalence relation induced by the stored tag.
+2. Show that a tag match never excludes the exact key.
+3. Show that any chosen move preserves the full key/owner association and is
+   allowed for every member of its tag class.
+4. List the future resize/split predicates that are not functions of the tag.
+5. Charge the native-node reads, retained bits, or refinement work needed to
+   answer those predicates.
+
+The three-region residual graph can have a simple augmenting path with at
+most two retained-owner moves. This is an endpoint result. Constructing its
+edges can still scan all twenty-four tags; executing the plan writes tags and
+owner handles; exact collision handling may read native keys; an exceptional
+path or resize may cost much more. A Hall cut certifies infeasibility in the
+declared local family, not a global inability to store the key.
+
+If more distinct keys have an identical routing/projection signature than
+the capacity of all their permitted regions, no rearrangement in that family
+can store them. A correct arbitrary-key map therefore needs an exceptional
+path, a changed representation, or a stated insertion-failure contract. Full
+hash collisions must not be dismissed as statistically unlikely in the
+correctness model.
+
+## 4. A strong native-node SwissTable control is available locally
+
+The inherited standalone crate pins `hashbrown = 0.17.2` with
+`default-features = false` and `inline-more`; this exact source is available
+in the Cargo cache. Its public `HashTable` API accepts externally supplied
+hashes and equality callbacks. A node can carry exactly the candidate's
+cached full hash, full key, and non-Clone native value:
+
+```rust
+struct Node<K, V> { hash: u64, key: K, value: V }
+// Storage: hashbrown::HashTable<Box<Node<K, V>>>
+// Lookup: table.find(hash, |n| n.hash == hash && n.key == key)
+// Entry: table.entry(hash, exact_eq, |n| n.hash)
+// Reserve: table.reserve(additional, |n| n.hash)
+```
+
+The actual benchmark should use the real API rather than this illustrative
+snippet. `hashbrown::hash_table::Entry::Occupied` supplies `get_mut()` for
+in-place `mem::replace` of the value. Vacant entries allocate a node only on
+successful new insertion. `find_entry(hash, exact_eq)` returns an occupied
+entry whose `remove()` returns the node plus the reusable vacant entry.
+`allocation_size()` exposes table allocation bytes.
+
+This avoids comparing a candidate with cached full hashes against a baseline
+that rehashes every long key during growth, or against one that reallocates a
+Box on replacement. It also gives both maps one stable whole-node address
+and the same exact equality contract. The complete node includes any fallback
+links; if only the candidate requires those links, report the resulting byte
+difference rather than hiding it.
+
+Use the same hasher, keys, queries and native value shape. If the only timing
+uses `DefaultHasher`, a follow-up with an explicitly declared cheap integer
+mixer can distinguish hashing overhead from data-structure overhead. Neither
+experiment makes that experimental mixer a production collision-resistance
+recommendation.
+
+## 5. Correctness and measurement discriminators
+
+Run the smallest matrix that resolves the proposed physical saving; broad
+repetition is unnecessary until the candidate clears these discriminators.
+
+| Obligation | Concrete discriminator | Interpretation |
+| --- | --- | --- |
+| Exact identity | Complete hash collisions, duplicate insert, absent delete, matching tags with unequal full keys | A fingerprint is never accepted as identity |
+| Native ownership | Non-Clone values, recorded addresses of survivors, exact destructor counts | Owner-handle movement is distinct from moving values |
+| Bounded local construction | All small admissible states; independent augmenting/matching oracle; failed-cut check | A successful witness and a failure certificate both need verification |
+| Negative-query working set | Independent shuffled misses; tiny and larger-than-cache tables | Smaller payload traffic must be attributed to the accessed representation |
+| Dependency chain | A full-set value-dependent hit cycle; separately declared serial negative loop | Dependency latency is distinct from independent-query throughput |
+| Sustained history | Delete/reinsert many rounds at fixed live count, plus fresh rebuild of the identical endpoint set | Detect overflow/history accumulation and inherited full-positive-cycle failures |
+| Capacity changes | Tiny initial capacity, growth through several sizes, shrink and regrow | Include allocation, cached-hash/node reads, temporary memory and fallback work |
+| Arbitrary keys | Borrowed byte keys with long common prefixes and equal tags; lengths varied | Include hash/equality bytes and allocation, not just integer routing |
+| Physical restriction | Restricted roles versus unrestricted same-budget tags | Determine whether the restriction eliminates or creates complete-path work |
+
+A dependent negative loop needs an explicit dependency: its next query state
+must depend on the returned presence bit. Calling independent misses in a loop
+does not make them dependent. The loop's state-generation and opacity costs
+are part of that microbenchmark and should have an empty-control calibration;
+it is not identical to a native-value pointer chase.
+
+Record actual capacity and allocated bytes, not only requested live count.
+Count overflow traversal and repair discovery, not only successfully moved
+owners. Keep instrumented structural counters separate from uninstrumented
+timing when counter overhead differs between implementations. Compile all
+variants with the same Rust **1.100.0**, Edition **2024**, target features and
+optimization settings. Preserve each completed raw round and balanced
+implementation order with exact source and binary hashes.
+
+For tag equality, some classic SWAR zero-byte tests produce additional
+candidate bits because of inter-byte borrow. Extra candidates are safe only
+when later checks validate them; they cannot blindly become a vacancy or
+ownership witness. Tests should include adjacent zero/one byte patterns if
+such a test is used.
+
+The present inherited host evidence does not establish physical exclusivity
+or usable PMU counts. New wall-time measurements can reject a cost hypothesis
+and guide the next representation; they must not be relabeled as measured
+coherence traffic, cache misses, retired instructions, or production service
+P99/P99.9. A batch-time quantile is a batch-time quantile.
+
+## 6. Review conclusion before results
+
+The most defensible next result is a precise projection/refinement theorem
+and an executable closed local family that removes specific native-key reads
+from move discovery, with the complete-map costs exposed. The experiment may
+show that free placement renders those moves unnecessary. Preserve that
+outcome if it occurs: it identifies which structural restriction a future
+theory must justify. It is neither a proof that original representations are
+futile nor evidence that the current family has crossed a general performance
+boundary.
