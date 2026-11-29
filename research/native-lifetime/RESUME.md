@@ -1,5 +1,52 @@
 # Recovery checkpoint
 
+## Latest completed state — C4 data and audits, 2026-11-29
+
+**Read this section first.** C0–C3 below are chronological recovery history;
+their old “next” commands are already finished. Do not rerun parent campaigns
+or overwrite any existing receipt to restore this work.
+
+- Active independent branch: `research/33-native-lifetime-round5`.
+- C4 implementation/test freeze: `d48efac4d9cd8680fefe8e925ee2285ef158db4e`.
+- C4 machine-code/smoke gates: `788f2c587357c3a50db4fd7ca2322d5f4e1a2538`.
+- C4 fixed-count data: `60ead124fec55976731a45b2a0e3c65244dca29c`.
+- Both C4 datasets fixed: `2551d66e1635c1d422e3e094dbc27f86b23fd82d`.
+- Latest full explanation: [REPORT.zh_CN.md](REPORT.zh_CN.md); source/data/review
+  map: [README.md](README.md). Issue#33 records the latest pushed documentation
+  checkpoint, without a self-referential commit hash inside its own tree.
+- Nothing is running. Six feature verification, machine-code gates,12+10 smoke,
+  108 full fixed-count and180 full concurrent processes completed. The25 bound
+  source files in both C4 campaigns equal the implementation freeze.
+- Independent C4 arithmetic audit and a separate root-agent grouping/hash audit
+  passed18,096 numeric cells and1,560 empty cells. Sources are
+  `sources/C4_MEASUREMENT_AUDIT.md`, `results/c4-audit.json`, and
+  `results/c4-root-audit.json`. Original data are never replaced by later code.
+
+C4's unique responsibility is current support plus unconsumed owning-edge
+exact deaths plus pending; internal cut/destruction batches complete it. It
+removes the birthOwner inventory and Owner HashMap, preserves the native API,
+and pays real Drop/failedCAS/final cleanup. Two independent reviewers checked
+libSHA256`1cd55f7e01bf80210c3779532e9ec804e24ad114be175506eee7d5d9b7aa25c3`.
+Its25,361-state model is bounded and uses abstract prevalidated acquisition;
+no complete Rust weak-memory or global-originality claim follows.
+
+Hardware is mixed:64-key3R4W Partition362.518k completed writes/s versus
+Trace286.418k andEdge261.004k, but1,024-key3R4W48.434k versus50.695k/50.343k.
+16,384-key constant-hash oldRoot is554.994ms full lifecycle versusTrace364.103ms.
+Retain all ranges/tails and semantic endpoint distinctions in the report.
+Shared guest, no verified physical isolation/NUMA/PMU; these are scoped data.
+
+The remaining target is the common root and O(N) metadata path, together with
+native physical support during dynamic Q interpretation and durable commit
+choice. Any disjoint-writer continuation must explicitly distinguish the
+existing whole-View conditional CAS contract from a different local read-set
+transaction API. Do not silently weaken atomic snapshots or conditional
+failure semantics. Keep generation/ABA, descriptor lifetime and synchronous
+recovery decisions as separate proof obligations. Main and frozen parent
+branches remain untouched; no merge has been performed or authorized here.
+
+## Historical checkpoint log
+
 ## C0 — restored inputs and frozen questions
 
 - Issue: https://github.com/nazozero/nazo-state/issues/33

@@ -1,0 +1,44 @@
+{
+  "scope": "Separate root-agent CSV grouping and sorted-order median/min/max recomputation; no runner/auditor imports. Complete rates and native conservation independently recomputed. Byte-exact committed CSV and run/frozen source hashes checked.",
+  "committed_data": "2551d66e1635c1d422e3e094dbc27f86b23fd82d",
+  "implementation_freeze": "d48efac4d9cd8680fefe8e925ee2285ef158db4e",
+  "datasets": [
+    {
+      "dataset": "partition",
+      "raw_rows": 108,
+      "summaries": 36,
+      "numeric_cells": 5076,
+      "empty_cells": 0,
+      "source_files_bound_to_run_and_freeze": 25,
+      "csv_byte_hashes": {
+        "runs.csv": "7d8f1bf699758664fbfb97cf68b88d7c417b37aacf52dd69ef016e090f73fc0c",
+        "summary.csv": "863d4d0a32e0d6e9d264015317a7554a4a9004e1c514cbeff515c3f1dc5d3fc9"
+      },
+      "binary_hashes": {
+        "edge_release": "ad504eaebe98307c29acba12304f2b92de35eaf9688b9ce1a62bfacbff3ff396",
+        "partition_release": "fe90925418cef5015ddf4df50be445a293d3a8c85473023a8e52db4907dccd1c",
+        "trace_release": "b889d692f1411b8677aa25ecc40cfd67702cb80e436fe25b5ac5514bf33e419c"
+      },
+      "passed": true
+    },
+    {
+      "dataset": "partition-concurrent",
+      "raw_rows": 540,
+      "summaries": 180,
+      "numeric_cells": 13020,
+      "empty_cells": 1560,
+      "source_files_bound_to_run_and_freeze": 25,
+      "csv_byte_hashes": {
+        "runs.csv": "072bdaf7573c159fe5c7f5517a997281f3e2a1d5a9bc560b2295f531f50ae3ef",
+        "summary.csv": "6affedbbf7a4c232a6be4ac767a2d01458735f56a65e8b9b60203c0b3b6d035e"
+      },
+      "binary_hashes": {
+        "edge": "1ac3bf0737fcbd5720e64353b5afc2d8ce1c22a8d67badb0fffe8100c9da7b7b",
+        "partition": "31945198e2ecd4b1133357c6d6e858a98119e07674d72a213cc719a8ac06ba80",
+        "release": "c911a8053326939f3bcacbb8f562c77c246c2c3e0e6c0a95ccdbcaba9e3444cb"
+      },
+      "passed": true
+    }
+  ],
+  "passed": true
+}
