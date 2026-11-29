@@ -6,8 +6,11 @@
 #[cfg(test)]
 mod tests;
 
+pub mod certificate_cell;
+pub mod certificate_map;
 pub mod orbit_cell;
 pub mod word_map;
+pub use certificate_map::CertificateMap;
 pub use word_map::WordMap;
 
 use orbit_cell::{OrbitCell, Work};

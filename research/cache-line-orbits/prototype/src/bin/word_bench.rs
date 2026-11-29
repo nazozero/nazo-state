@@ -2,8 +2,8 @@
 #![forbid(unsafe_code)]
 
 use hashbrown::HashMap;
-use line_orbits::WriteWork;
 use line_orbits::word_map::WordMap;
+use line_orbits::{CertificateMap, WriteWork};
 use std::collections::{BTreeMap, hash_map::DefaultHasher};
 use std::hash::BuildHasherDefault;
 use std::hint::black_box;
@@ -35,6 +35,7 @@ struct Physical {
     auxiliary: Option<usize>,
     nodes: Option<usize>,
     work: Option<WriteWork>,
+    moved_survivors_and_swaps: Option<(u64, u64)>,
 }
 
 trait Map: Sized {
@@ -93,6 +94,47 @@ impl<const ORBIT: bool, const DECODER: u8> Map for WordMap<Value, Builder, ORBIT
             auxiliary: Some(f.overflow_bytes),
             nodes: Some(f.node_bytes),
             work: Some(self.write_work()),
+            ..Physical::default()
+        }
+    }
+}
+
+impl<const EMBEDDED: bool> Map for CertificateMap<Value, Builder, EMBEDDED> {
+    const NAME: &'static str = if EMBEDDED {
+        "word_certificate"
+    } else {
+        "word_certificate_side"
+    };
+    const STABLE: bool = true;
+    fn new(n: usize) -> Self {
+        Self::with_capacity_and_hasher(n, Builder::default())
+    }
+    #[inline]
+    fn get(&self, key: &u64) -> Option<&Value> {
+        self.get(key)
+    }
+    #[inline]
+    fn insert(&mut self, key: u64, value: Value) -> Option<Value> {
+        self.insert(key, value)
+    }
+    #[inline]
+    fn remove(&mut self, key: &u64) -> Option<Value> {
+        self.remove(key)
+    }
+    fn len(&self) -> usize {
+        self.len()
+    }
+    fn capacity(&self) -> Option<usize> {
+        Some(self.capacity())
+    }
+    fn physical(&self) -> Physical {
+        let f = self.footprint();
+        Physical {
+            directory: Some(f.directory_bytes),
+            auxiliary: Some(f.overflow_bytes),
+            nodes: Some(f.node_bytes),
+            work: Some(self.write_work()),
+            moved_survivors_and_swaps: Some(self.moved_survivors_and_swaps()),
         }
     }
 }
@@ -136,6 +178,7 @@ impl Map for Boxed {
             auxiliary: Some(0),
             nodes: Some(self.0.len() * std::mem::size_of::<Value>()),
             work: None,
+            ..Physical::default()
         }
     }
 }
@@ -171,6 +214,7 @@ impl Map for Inline {
             auxiliary: Some(0),
             nodes: Some(0),
             work: None,
+            ..Physical::default()
         }
     }
 }
@@ -287,7 +331,7 @@ impl Options {
         while let Some(name) = args.next() {
             if name == "--help" {
                 eprintln!(
-                    "word_bench --sizes 128,16384,262144 --rounds 3 --ops 262144 --batch 256 --filter word_orbit,word_compact,word_query,word_explicit,hashbrown_boxed,hashbrown_inline,btree_boxed --scenarios hit,miss,hot,dependent,replace,churn,grow"
+                    "word_bench --sizes 128,16384,262144 --rounds 3 --ops 262144 --batch 256 --filter word_orbit,word_compact,word_query,word_certificate,word_certificate_side,word_explicit,hashbrown_boxed,hashbrown_inline,btree_boxed --scenarios hit,miss,hot,dependent,replace,churn,grow"
                 );
                 std::process::exit(0);
             }
@@ -392,8 +436,11 @@ fn row<M: Map>(
             )
         },
     );
+    let identity_work = f
+        .moved_survivors_and_swaps
+        .map_or_else(|| ",".into(), |(moved, swaps)| format!("{moved},{swaps}"));
     println!(
-        "{},u64_exact,8,{n},{phase},{round},{},{},{:.6},{},{},{:.6},{:.6},{:.6},{:.6},{},{},{},{rss},{pss},{checks},{changes},{},{},{},0,{}",
+        "{},u64_exact,8,{n},{phase},{round},{},{},{:.6},{},{},{:.6},{:.6},{:.6},{:.6},{},{},{},{rss},{pss},{checks},{changes},{},{},{},0,{},{}",
         M::NAME,
         t.count * factor,
         t.ns,
@@ -410,7 +457,8 @@ fn row<M: Map>(
         text(f.directory),
         text(f.auxiliary),
         text(f.nodes),
-        work
+        work,
+        identity_work
     );
 }
 
@@ -509,24 +557,47 @@ fn run<M: Map>(o: &Options, input: &Input, round: usize) {
 
 fn main() {
     let o = Options::parse();
+    // Rotate the selected controls, not the unfiltered list: otherwise a
+    // prefix of excluded variants can leave every filtered round in one order.
+    let names = [
+        "word_orbit",
+        "word_compact",
+        "word_query",
+        "word_certificate",
+        "word_certificate_side",
+        "word_explicit",
+        "hashbrown_boxed",
+        "hashbrown_inline",
+        "btree_boxed",
+    ];
+    let active: Vec<_> = names
+        .iter()
+        .enumerate()
+        .filter_map(|(index, name)| {
+            (o.filter.is_empty() || o.filter.split(',').any(|s| s == *name)).then_some(index)
+        })
+        .collect();
+    assert!(!active.is_empty(), "filter selects no known structure");
     eprintln!(
         "Exact full-width u64 keys; std::DefaultHasher; stable native non-Clone Value except inline control; quantiles=batch ns/op; all process memory includes traces and allocator retention."
     );
     println!(
-        "structure,key_kind,key_bytes,n,scenario,round,operations,elapsed_ns,ns_per_op,batch_logical_operations,batches,batch_p50_ns_per_op,batch_p95_ns_per_op,batch_p99_ns_per_op,batch_p999_ns_per_op,checksum,expected_checksum,reported_capacity,process_rss_kib,process_pss_kib,address_checks,address_changes,directory_allocation_bytes,auxiliary_allocation_bytes,node_allocation_payload_bytes,stored_key_buffer_bytes,cumulative_survivor_transfers,cumulative_modeled_descriptor_store_bytes,cumulative_overflow_updates,cumulative_node_allocations,cumulative_rehashes"
+        "structure,key_kind,key_bytes,n,scenario,round,operations,elapsed_ns,ns_per_op,batch_logical_operations,batches,batch_p50_ns_per_op,batch_p95_ns_per_op,batch_p99_ns_per_op,batch_p999_ns_per_op,checksum,expected_checksum,reported_capacity,process_rss_kib,process_pss_kib,address_checks,address_changes,directory_allocation_bytes,auxiliary_allocation_bytes,node_allocation_payload_bytes,stored_key_buffer_bytes,cumulative_survivor_transfers,cumulative_modeled_descriptor_store_bytes,cumulative_overflow_updates,cumulative_node_allocations,cumulative_rehashes,cumulative_moved_survivor_events,cumulative_pair_swaps"
     );
     for &n in &o.sizes {
         let input = Input::new(n);
         for round in 0..o.rounds {
-            for offset in 0..7 {
-                match (round + offset) % 7 {
+            for offset in 0..active.len() {
+                match active[(round + offset) % active.len()] {
                     0 => run::<WordMap<Value, Builder, true>>(&o, &input, round),
                     1 => run::<WordMap<Value, Builder, true, 1>>(&o, &input, round),
                     2 => run::<WordMap<Value, Builder, true, 2>>(&o, &input, round),
-                    3 => run::<WordMap<Value, Builder, false>>(&o, &input, round),
-                    4 => run::<Boxed>(&o, &input, round),
-                    5 => run::<Inline>(&o, &input, round),
-                    6 => run::<Tree>(&o, &input, round),
+                    3 => run::<CertificateMap<Value, Builder>>(&o, &input, round),
+                    4 => run::<CertificateMap<Value, Builder, false>>(&o, &input, round),
+                    5 => run::<WordMap<Value, Builder, false>>(&o, &input, round),
+                    6 => run::<Boxed>(&o, &input, round),
+                    7 => run::<Inline>(&o, &input, round),
+                    8 => run::<Tree>(&o, &input, round),
                     _ => unreachable!(),
                 }
             }

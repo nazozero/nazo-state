@@ -1,0 +1,36 @@
+{
+  "checkpoint": "C7 full-key region certificates, frozen before formal timing",
+  "rust": "1.100.0",
+  "edition": 2024,
+  "source_sha256": {
+    "prototype/src/bin/bench.rs": "2b33fc19d6138858f27be42d63b22f59543c3ae8fb8bc6789b15fbac59973737",
+    "prototype/src/bin/cell_bench.rs": "560dcf4a23cc3c729334674fc721a73ae2891a0acb286e5c516b1526332664b8",
+    "prototype/src/bin/contention.rs": "e15e4532d1d1f1d4f81f26735d62f037d93d66eb42c2745e8e567b6d6ee1fe0f",
+    "prototype/src/bin/line_latency.rs": "dc4fa8a105d864956d25c142a78039720ac7317f487a2aeea619dacbe12db1f1",
+    "prototype/src/bin/memory_lifecycle.rs": "68e096828891e70889d36d1fd3cfe92f53fd7c4573bbc1cbca5609c6a8a3ce13",
+    "prototype/src/bin/word_bench.rs": "8dd9905ec8f74099d258d9bff1c8e0b210a079a3185087bfd089af8463c5dcb2",
+    "prototype/src/certificate_cell.rs": "d33bd55c3b01016ebad1dfa6dc4baea551c177323f246add5f6fd9bccdf7e01d",
+    "prototype/src/certificate_map.rs": "6a74eb0330b0109d8c1aaa790c2c149439c3757e7f99d7ac79669e46398e65bc",
+    "prototype/src/lib.rs": "733462bedf287c3576091748e7f4587c7747f52bc385faff41a966f4652d8356",
+    "prototype/src/orbit_cell.rs": "e51f17db70e83ff53381a92e8543ce3b30595a60c3f0fd7d1f251ba3f14fe1df",
+    "prototype/src/orbit_tables.rs": "89a93bc0447dff36f11493f5ccc2f93cf835f1e4408d6a1490f32d113a0a5564",
+    "prototype/src/tests.rs": "1e1d9572ada22943e2e54d7cc52f18ae2ed996266d843aba933f866fc7d5fac9",
+    "prototype/src/word_map.rs": "05478374ef26ad7fe40f8f2e0d0f78c7bae7bfa6adc4aef502c8211e476d4a00",
+    "prototype/Cargo.toml": "e46a98e0ec89a22431a3c6feed78dc531d2912c75116dabfdf85dba37b70c798",
+    "prototype/Cargo.lock": "a0035d0c7d21c73a9aa6daf6a973f8fc899166478d364f114f623a7f491d4f6f",
+    "prototype/rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+    "measurement/run_c7.py": "d3a6d424cb103fe356bbd715c6c3dbdc6d12b93abdf565636d36b942d0a1c7da"
+  },
+  "word_bench_binary_sha256": "4cee0324d7ff6ed083b08258aadede3c5a5c4a1d0768a21b92b8870209932cd7",
+  "executed_validation": {
+    "standalone_cell_tests": 3,
+    "library_tests": 29,
+    "additional_targeted_map_tests_after_empty_positive_assertion": 4,
+    "clippy_all_targets_warnings_denied": "passed",
+    "release_word_bench_build": "passed",
+    "smoke_rows": 105,
+    "smoke_columns": 33,
+    "smoke_checks": "exact checksum, native growth addresses, selected-control rotation, all five structures passed"
+  },
+  "planned": "n128,16384,262144 all nine structures, 3 rounds; n8388608 five selected controls, 5 rounds each order position once, all 6 scenarios. Single guest CPU0; no isolated physical core or PMU counters."
+}
