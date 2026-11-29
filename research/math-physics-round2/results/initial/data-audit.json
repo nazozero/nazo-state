@@ -1,0 +1,13 @@
+{
+  "audit": "root independent raw-to-CSV recomputation",
+  "date": "2026-11-29",
+  "raw_rows": 285,
+  "csv_rows": 285,
+  "retained_foreground_latency_samples": 276480,
+  "raw_and_csv_sha256_match_manifest": true,
+  "all_ordinal_trial_variant_workload_size_worker_phase_success_removed_fields_match": true,
+  "all_lifecycle_phase_sums_match": true,
+  "all_nearest_rank_sample_quantiles_match": true,
+  "timed_source": "1f3b90266c7b64b01c5d6f0790b087c7f4e1381a",
+  "scope": "data accounting only; not physical isolation, statistical precision, steady-state tails or engine equivalence"
+}

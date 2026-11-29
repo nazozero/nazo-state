@@ -180,6 +180,45 @@ must be compared with an O(n) heap rebuild, not only repeated log n sifts.
 Go timers, futures-timer, Tokio's lazy extension and GC remembered sets supply
 specific precedents. Their detailed differences are in [PRIOR_ART.md](PRIOR_ART.md).
 
+### Strengthened dense control: adaptive full refresh
+
+The first diagnostic batch exposed substantial concentrated stale/dense work.
+Both the eager and deferred heap now have an additional adaptive constructor;
+the original controls remain available. This is a known scan-and-heapify
+technique, not a new mathematical algorithm.
+
+For n>0 set L=floor(log2(n))+1 and T=ceil(n/L). After T individual repairs,
+switch only if another required repair is found. Scan every slot once under
+its own leaf lock, using the same exact repair/bit-clear step. Replace its key
+at the existing inverse position without sifting. During the scan the heap can
+be unordered; the maintenance owner must make no root decisions. Finish with
+bottom-up heapify, retaining the node/inverse bijection, and end this sweep.
+At n=0 choose T=1; no leaf or heap node is inspected.
+
+The coverage argument does not require a simultaneous whole-array snapshot.
+Each refreshed leaf yields C_i>cutoff or the infinity sentinel. After its lock
+is released, a writer either leaves C_i conservative or lowers the bound and
+re-sets that leaf's dirty bit. Repairing another leaf cannot clear this bit.
+Heapify permutes complete (slot,key) pairs and changes neither coverage nor the
+fact that all captured finite keys exceed cutoff. No due-root drain is needed
+after rebuilding. Overlapping writes to already scanned leaves may wait for the
+next sweep; unchanged records already due at entry cannot escape the full scan.
+
+Untriggered calls take O(ceil(n/64)+k log n) work with k<=T. A triggered call
+has T individual repairs, n refreshes and O(n) heapify. Since TL<=n+L<=2n for
+n>=1, total local work is O(n). At most n+T leaf inspections occur. A writer
+can reinsert into a slot deleted during the prefix, so the bulk phase may remove
+that slot again. **The original D+R<=n lemma does not apply to this variant.**
+The retirement buffer uses O(r) records, r<=n+T, and drops them after both
+maintenance and leaf locks are released. Lock waiting and arbitrary native
+destructor cost remain outside the local-instruction bound.
+
+The eager variant excludes all writers throughout the scan/heapify by the same
+maintenance mutex. The deferred variant allows their leaf operations, preserving
+dirty coverage as above. Neither variant adds a second index or per-update event
+queue. The threshold is an untuned balancing heuristic; constants, latency and
+overlap behavior require measurement rather than a claim of optimality.
+
 ## 5. A restricted coordination/read-work tradeoff
 
 Suppose p producers can change only their private notification word, and the

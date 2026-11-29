@@ -4,70 +4,96 @@ use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
 use std::sync::{Arc, Barrier, mpsc};
 use std::time::Duration;
 
-fn make<V>(eager: bool, n: usize) -> InboxSlots<V> {
-    if eager {
-        InboxSlots::new_eager(n)
-    } else {
-        InboxSlots::new(n)
+fn make<V>(mode: u8, n: usize) -> InboxSlots<V> {
+    match mode {
+        0 => InboxSlots::new(n),
+        1 => InboxSlots::new_eager(n),
+        2 => InboxSlots::new_adaptive(n),
+        3 => InboxSlots::new_eager_adaptive(n),
+        _ => unreachable!("invalid test mode"),
     }
 }
 
-macro_rules! both_modes {
-    ($lazy:ident, $eager:ident, $case:ident) => {
+macro_rules! all_modes {
+    ($lazy:ident, $eager:ident, $adaptive:ident, $eager_adaptive:ident, $case:ident) => {
         #[test]
         fn $lazy() {
-            $case(false);
+            $case(0);
         }
         #[test]
         fn $eager() {
-            $case(true);
+            $case(1);
+        }
+        #[test]
+        fn $adaptive() {
+            $case(2);
+        }
+        #[test]
+        fn $eager_adaptive() {
+            $case(3);
         }
     };
 }
 
-both_modes!(
+all_modes!(
     exact_boundaries_long_jumps_reuse_and_infinity,
     eager_exact_boundaries_long_jumps_reuse_and_infinity,
+    adaptive_exact_boundaries_long_jumps_reuse_and_infinity,
+    eager_adaptive_exact_boundaries_long_jumps_reuse_and_infinity,
     exact_boundaries_long_jumps_reuse_and_infinity_case
 );
-both_modes!(
+all_modes!(
     expired_replacement_returns_none_and_invalid_deadline_preserves_old_state,
     eager_expired_replacement_returns_none_and_invalid_deadline_preserves_old_state,
+    adaptive_expired_replacement_returns_none_and_invalid_deadline_preserves_old_state,
+    eager_adaptive_expired_replacement_returns_none_and_invalid_deadline_preserves_old_state,
     expired_replacement_returns_none_and_invalid_deadline_preserves_old_state_case
 );
-both_modes!(
+all_modes!(
     once_only_callback_panic_keeps_state_usable,
     eager_once_only_callback_panic_keeps_state_usable,
+    adaptive_once_only_callback_panic_keeps_state_usable,
+    eager_adaptive_once_only_callback_panic_keeps_state_usable,
     once_only_callback_panic_keeps_state_usable_case
 );
-both_modes!(
+all_modes!(
     non_clone_native_value_retains_ownership_and_payload_address,
     eager_non_clone_native_value_retains_ownership_and_payload_address,
+    adaptive_non_clone_native_value_retains_ownership_and_payload_address,
+    eager_adaptive_non_clone_native_value_retains_ownership_and_payload_address,
     non_clone_native_value_retains_ownership_and_payload_address_case
 );
-both_modes!(
+all_modes!(
     all_retired_value_paths_drop_after_slot_and_maintenance_unlock,
     eager_all_retired_value_paths_drop_after_slot_and_maintenance_unlock,
+    adaptive_all_retired_value_paths_drop_after_slot_and_maintenance_unlock,
+    eager_adaptive_all_retired_value_paths_drop_after_slot_and_maintenance_unlock,
     all_retired_value_paths_drop_after_slot_and_maintenance_unlock_case
 );
-both_modes!(
+all_modes!(
     serialized_operations_match_exact_slot_oracle,
     eager_serialized_operations_match_exact_slot_oracle,
+    adaptive_serialized_operations_match_exact_slot_oracle,
+    eager_adaptive_serialized_operations_match_exact_slot_oracle,
     serialized_operations_match_exact_slot_oracle_case
 );
-both_modes!(
+all_modes!(
     concurrent_callbacks_and_cleanup_preserve_once_only_effects,
     eager_concurrent_callbacks_and_cleanup_preserve_once_only_effects,
+    adaptive_concurrent_callbacks_and_cleanup_preserve_once_only_effects,
+    eager_adaptive_concurrent_callbacks_and_cleanup_preserve_once_only_effects,
     concurrent_callbacks_and_cleanup_preserve_once_only_effects_case
 );
-both_modes!(
+all_modes!(
     renewal_does_not_accumulate_timer_nodes,
     eager_renewal_does_not_accumulate_timer_nodes,
+    adaptive_renewal_does_not_accumulate_timer_nodes,
+    eager_adaptive_renewal_does_not_accumulate_timer_nodes,
     renewal_does_not_accumulate_timer_nodes_case
 );
 
-fn exact_boundaries_long_jumps_reuse_and_infinity_case(eager: bool) {
-    let store = make(eager, 3);
+fn exact_boundaries_long_jumps_reuse_and_infinity_case(mode: u8) {
+    let store = make(mode, 3);
     assert_eq!(store.len(), 3);
     assert!(!store.is_empty());
     store.set_at(0, 0, 7, Some(10));
@@ -85,13 +111,13 @@ fn exact_boundaries_long_jumps_reuse_and_infinity_case(eager: bool) {
     assert_eq!(store.read_at(0, NEVER, |value| value.copied()), Some(12));
     assert_eq!(store.read_at(2, NEVER, |value| value.copied()), Some(9));
     assert_eq!(store.take_at(1, NEVER), None);
-    let empty = make::<u8>(eager, 0);
+    let empty = make::<u8>(mode, 0);
     assert!(empty.is_empty());
     assert_eq!(empty.sweep_at(NEVER).removed, 0);
 }
 
-fn expired_replacement_returns_none_and_invalid_deadline_preserves_old_state_case(eager: bool) {
-    let store = make(eager, 1);
+fn expired_replacement_returns_none_and_invalid_deadline_preserves_old_state_case(mode: u8) {
+    let store = make(mode, 1);
     store.set_at(0, 0, 3, Some(2));
     assert_eq!(store.set_at(0, 2, 4, None), None);
     assert!(
@@ -111,8 +137,8 @@ fn expired_replacement_returns_none_and_invalid_deadline_preserves_old_state_cas
     assert_eq!(store.sweep_at(3).removed, 1);
 }
 
-fn once_only_callback_panic_keeps_state_usable_case(eager: bool) {
-    let store = make(eager, 1);
+fn once_only_callback_panic_keeps_state_usable_case(mode: u8) {
+    let store = make(mode, 1);
     let calls = AtomicUsize::new(0);
     store.set_at(0, 0, 10, Some(100));
     assert!(
@@ -138,7 +164,7 @@ fn once_only_callback_panic_keeps_state_usable_case(eager: bool) {
     assert_eq!(store.take_at(0, 100), None);
 }
 
-fn non_clone_native_value_retains_ownership_and_payload_address_case(eager: bool) {
+fn non_clone_native_value_retains_ownership_and_payload_address_case(mode: u8) {
     struct Native {
         data: Box<[u8]>,
         drops: Arc<AtomicUsize>,
@@ -154,7 +180,7 @@ fn non_clone_native_value_retains_ownership_and_payload_address_case(eager: bool
         drops: Arc::clone(&drops),
     };
     let ptr = value.data.as_ptr();
-    let store = make(eager, 1);
+    let store = make(mode, 1);
     assert!(store.set_at(0, 0, value, Some(10)).is_none());
     assert!(store.renew_at(0, 0, Some(100)));
     store.read_at(0, 10, |value| assert_eq!(value.unwrap().data.as_ptr(), ptr));
@@ -166,7 +192,7 @@ fn non_clone_native_value_retains_ownership_and_payload_address_case(eager: bool
     assert_eq!(drops.load(SeqCst), 1);
 }
 
-fn all_retired_value_paths_drop_after_slot_and_maintenance_unlock_case(eager: bool) {
+fn all_retired_value_paths_drop_after_slot_and_maintenance_unlock_case(mode: u8) {
     struct BlockingDrop {
         gate: Option<(Arc<Barrier>, Arc<Barrier>)>,
     }
@@ -178,10 +204,11 @@ fn all_retired_value_paths_drop_after_slot_and_maintenance_unlock_case(eager: bo
             }
         }
     }
-    for path in 0..4 {
+    for path in 0..5 {
         let entered = Arc::new(Barrier::new(2));
         let release = Arc::new(Barrier::new(2));
-        let store = make(eager, 1);
+        let n = if path == 4 { 65 } else { 1 };
+        let store = make(mode, n);
         store.set_at(
             0,
             0,
@@ -190,6 +217,9 @@ fn all_retired_value_paths_drop_after_slot_and_maintenance_unlock_case(eager: bo
             },
             Some(1),
         );
+        for slot in 1..n {
+            store.set_at(slot, 0, BlockingDrop { gate: None }, Some(1));
+        }
         std::thread::scope(|scope| {
             scope.spawn(|| match path {
                 0 => {
@@ -203,7 +233,7 @@ fn all_retired_value_paths_drop_after_slot_and_maintenance_unlock_case(eager: bo
                 2 => store.update_at(0, 2, |_| {
                     (Change::Put(BlockingDrop { gate: None }, None), ())
                 }),
-                _ => assert_eq!(store.sweep_at(2).removed, 1),
+                _ => assert_eq!(store.sweep_at(2).removed, n),
             });
             entered.wait();
             let (done_tx, done_rx) = mpsc::channel();
@@ -222,9 +252,9 @@ fn all_retired_value_paths_drop_after_slot_and_maintenance_unlock_case(eager: bo
     }
 }
 
-fn serialized_operations_match_exact_slot_oracle_case(eager: bool) {
+fn serialized_operations_match_exact_slot_oracle_case(mode: u8) {
     let n = 70;
-    let store = make(eager, n);
+    let store = make(mode, n);
     let mut model: Vec<Option<(u64, Option<u64>)>> = vec![None; n];
     let mut random = 0x91ad_bc25_9e8f_7135_u64;
     let mut now = 0;
@@ -303,8 +333,8 @@ fn serialized_operations_match_exact_slot_oracle_case(eager: bool) {
     assert_eq!(store.sweep_at(NEVER).removed, expected);
 }
 
-fn concurrent_callbacks_and_cleanup_preserve_once_only_effects_case(eager: bool) {
-    let store = make(eager, 1);
+fn concurrent_callbacks_and_cleanup_preserve_once_only_effects_case(mode: u8) {
+    let store = make(mode, 1);
     store.set_at(0, 0, 0_usize, Some(1));
     let calls = AtomicUsize::new(0);
     let start = Barrier::new(5);
@@ -336,8 +366,8 @@ fn concurrent_callbacks_and_cleanup_preserve_once_only_effects_case(eager: bool)
     assert_eq!(store.sweep_at(1).removed, 1);
 }
 
-fn renewal_does_not_accumulate_timer_nodes_case(eager: bool) {
-    let store = make(eager, 65);
+fn renewal_does_not_accumulate_timer_nodes_case(mode: u8) {
+    let store = make(mode, 65);
     for slot in 0..65 {
         store.set_at(slot, 0, slot, Some(1));
     }
@@ -355,4 +385,45 @@ fn renewal_does_not_accumulate_timer_nodes_case(eager: bool) {
     assert_eq!(store.layout_bytes(), layout);
     assert_eq!(store.sweep_at(NEVER).removed, 65);
     assert_eq!(store.metadata_bytes(), metadata);
+}
+
+#[test]
+fn adaptive_dense_sweep_has_bounded_prefix_plus_one_full_refresh() {
+    for mode in [2, 3] {
+        let n = 65_usize;
+        let limit = n.div_ceil(n.ilog2() as usize + 1);
+        let store = make(mode, n);
+        for slot in 0..n {
+            store.set_at(slot, 0, slot, Some(10));
+        }
+        let stats = store.sweep_at(10);
+        assert_eq!(stats.removed, n);
+        assert_eq!(stats.examined, n + limit);
+        assert_eq!(stats.repaired, n + limit);
+        assert_eq!(stats.notifications, if mode == 2 { limit } else { 0 });
+        assert_eq!(store.sweep_at(10).examined, 0);
+        for slot in 0..n {
+            assert_eq!(store.read_at(slot, 10, |value| value.copied()), None);
+        }
+    }
+}
+
+#[test]
+fn adaptive_sparse_sweep_and_exact_threshold_avoid_full_scan() {
+    for mode in [2, 3] {
+        let n = 65_usize;
+        let limit = n.div_ceil(n.ilog2() as usize + 1);
+        let store = make(mode, n);
+        assert_eq!(store.sweep_at(0).examined, 0);
+        // Exactly T obligations finish without paying for an unnecessary rebuild.
+        for slot in 0..limit {
+            store.set_at(slot, 0, slot, Some(10));
+        }
+        let stats = store.sweep_at(10);
+        assert_eq!(stats.examined, limit);
+        assert_eq!(stats.removed, limit);
+        store.set_at(64, 10, 7, Some(20));
+        assert_eq!(store.sweep_at(20).examined, 1);
+        assert_eq!(store.sweep_at(NEVER).examined, 0);
+    }
 }

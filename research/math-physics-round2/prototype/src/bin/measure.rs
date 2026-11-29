@@ -354,6 +354,24 @@ fn main() {
             variant,
             workload,
         ),
+        "inbox_bulk" => run(
+            InboxSlots::<u64>::new_adaptive(n),
+            n,
+            workers,
+            ops,
+            seed,
+            variant,
+            workload,
+        ),
+        "heap_bulk" => run(
+            InboxSlots::<u64>::new_eager_adaptive(n),
+            n,
+            workers,
+            ops,
+            seed,
+            variant,
+            workload,
+        ),
         _ => panic!("unknown variant"),
     }
 }

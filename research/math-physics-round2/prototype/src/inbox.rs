@@ -13,6 +13,8 @@
 //! `new_eager` is an exact indexed-heap control: writes take maintenance before
 //! their leaf, keep the heap accurate, and allocate/scan no dirty bitmap. This
 //! deliberately pays a global writer serialization cost, including callbacks.
+//! The adaptive constructors switch dense repair to an ordinary full refresh
+//! and bottom-up heapify; this is an established priority-queue control.
 
 #![forbid(unsafe_code)]
 
@@ -77,25 +79,39 @@ impl Heap {
                 index = parent;
             }
         } else if deadline > old {
-            // A node has children iff index < len/2. This also avoids unchecked
-            // multiplication at a leaf near usize's representable limit.
-            while index < self.nodes.len() / 2 {
-                let left = index * 2 + 1;
-                let right = left + 1;
+            self.sift_down(index, deadline, stats);
+        }
+    }
+
+    fn sift_down(&mut self, mut index: usize, deadline: u64, stats: &mut SweepStats) {
+        // A node has children iff index < len/2. This also avoids unchecked
+        // multiplication at a leaf near usize's representable limit.
+        while index < self.nodes.len() / 2 {
+            let left = index * 2 + 1;
+            let right = left + 1;
+            stats.index_probes += 1;
+            let mut child = left;
+            if right < self.nodes.len() {
                 stats.index_probes += 1;
-                let mut child = left;
-                if right < self.nodes.len() {
-                    stats.index_probes += 1;
-                    if self.nodes[right].deadline < self.nodes[left].deadline {
-                        child = right;
-                    }
+                if self.nodes[right].deadline < self.nodes[left].deadline {
+                    child = right;
                 }
-                if self.nodes[child].deadline >= deadline {
-                    break;
-                }
-                self.swap(index, child);
-                index = child;
             }
+            if self.nodes[child].deadline >= deadline {
+                break;
+            }
+            self.swap(index, child);
+            index = child;
+        }
+    }
+
+    /// Restore heap order after an arbitrary batch of node-key replacements.
+    /// Swaps retain the slot/inverse bijection. Equal keys require no swapping.
+    fn heapify(&mut self, stats: &mut SweepStats) {
+        for index in (0..self.nodes.len() / 2).rev() {
+            stats.index_probes += 1;
+            let deadline = self.nodes[index].deadline;
+            self.sift_down(index, deadline, stats);
         }
     }
 }
@@ -109,21 +125,36 @@ pub struct InboxSlots<V> {
     dirty: Vec<AtomicU64>,
     maintenance: Mutex<Heap>,
     eager: bool,
+    rebuild_after: usize,
 }
 
 impl<V> InboxSlots<V> {
     pub fn new(n: usize) -> Self {
-        Self::with_mode(n, false)
+        Self::with_mode(n, false, false)
     }
 
     /// An ordinary exact indexed-heap control with globally serialized writes.
     /// Every potentially mutating callback takes maintenance before its leaf;
     /// reads still acquire only their leaf read lock. No dirty bitmap is allocated.
     pub fn new_eager(n: usize) -> Self {
-        Self::with_mode(n, true)
+        Self::with_mode(n, true, false)
     }
 
-    fn with_mode(n: usize, eager: bool) -> Self {
+    /// Deferred inbox control with an O(n) dense-refresh fallback. After T
+    /// individual repairs, the next required repair triggers a full scan and
+    /// heapify, where T=max(1, ceil(n/(floor(log2(n))+1))) for n>0, and T=1 at n=0.
+    /// The threshold is a work-balancing heuristic, not a measured optimum.
+    pub fn new_adaptive(n: usize) -> Self {
+        Self::with_mode(n, false, true)
+    }
+
+    /// Exact eager heap with the same dense-refresh fallback. Eager writers remain
+    /// excluded for the entire sweep, including the full scan and heapify.
+    pub fn new_eager_adaptive(n: usize) -> Self {
+        Self::with_mode(n, true, true)
+    }
+
+    fn with_mode(n: usize, eager: bool, adaptive: bool) -> Self {
         Self {
             slots: (0..n)
                 .map(|_| Slot {
@@ -138,6 +169,15 @@ impl<V> InboxSlots<V> {
             },
             maintenance: Mutex::new(Heap::new(n)),
             eager,
+            rebuild_after: if adaptive {
+                if n == 0 {
+                    1
+                } else {
+                    n.div_ceil(n.ilog2() as usize + 1)
+                }
+            } else {
+                usize::MAX
+            },
         }
     }
 
@@ -289,6 +329,49 @@ impl<V> InboxSlots<V> {
         (bound, expired)
     }
 
+    /// One bulk-refresh step. The heap may be unordered until `heapify`; callers
+    /// must retain maintenance and make no root decision during this interval.
+    fn refresh_for_rebuild(
+        &self,
+        slot: usize,
+        now: u64,
+        heap: &mut Heap,
+        stats: &mut SweepStats,
+        retired: &mut Vec<Record<V>>,
+    ) {
+        let (deadline, expired) = self.repair(slot, now);
+        stats.examined += 1;
+        stats.repaired += 1;
+        if let Some(record) = expired {
+            retired.push(record);
+            stats.removed += 1;
+        }
+        stats.index_probes += 1; // inverse position; the key is overwritten
+        heap.nodes[heap.position[slot]].deadline = deadline;
+    }
+
+    /// Refresh every leaf exactly once and rebuild in place. No key array or
+    /// secondary timer inventory is allocated. Only retired records accumulate.
+    ///
+    /// For a refreshed slot, its captured key C is >cutoff or NEVER. A subsequent
+    /// writer either keeps C conservative or sets its dirty bit again while
+    /// holding that leaf. Refreshing other slots cannot clear this bit. The heap
+    /// can be unordered temporarily because maintenance has its sole ownership;
+    /// heapify permutes node/key pairs and preserves these coverage witnesses.
+    /// All captured keys exceed cutoff, so no further root drain is necessary.
+    fn rebuild(
+        &self,
+        now: u64,
+        heap: &mut Heap,
+        stats: &mut SweepStats,
+        retired: &mut Vec<Record<V>>,
+    ) {
+        for slot in 0..self.slots.len() {
+            self.refresh_for_rebuild(slot, now, heap, stats, retired);
+        }
+        heap.heapify(stats);
+    }
+
     /// Reclaim records due at `now`, allowing overlapping writers as documented.
     ///
     /// `examined` counts leaf-slot inspections, including empty slots; `repaired`
@@ -296,48 +379,67 @@ impl<V> InboxSlots<V> {
     /// visited. `index_probes` counts inbox-word reads and the explicit heap node /
     /// inverse-index reads charged below, not hardware loads or cache misses.
     /// Destructors run after both slot and maintenance locks are released.
-    /// Each heap-root repair changes its key to strictly after `now` or NEVER;
+    /// Each individual heap-root repair changes its key after `now` or NEVER;
     /// writers cannot modify the heap while maintenance is held. Thus at most
     /// `len()` due-root repairs
     /// occur per call even under continuous renewal/shortening. Lock acquisition
     /// can still block/starve; this is not a wait-free elapsed-time bound.
+    ///
+    /// Adaptive modes perform at most T individual repairs before a required
+    /// next repair switches to n leaf refreshes and O(n) bottom-up heapify. Thus
+    /// at most n+T leaves are examined, rather than the nonadaptive D+R<=n bound.
+    /// A concurrently reinserted slot can be removed twice across those phases.
+    /// Local index/record work is O(ceil(n/64)+T*log(n)+n)=O(n) on fallback;
+    /// lock waits and native destructors are outside that instruction-work bound.
+    /// `notifications` counts only enumerated snapshot bits, not notifications
+    /// incidentally cleared by the full refresh. All leaf work is in `repaired`.
     pub fn sweep_at(&self, now: u64) -> SweepStats {
         let mut stats = SweepStats::default();
         let mut retired = Vec::new();
         {
             let mut heap = unpoison(self.maintenance.lock());
-            for (word_index, word) in self.dirty.iter().enumerate() {
-                stats.index_probes += 1;
-                let mut snapshot = word.load(SeqCst);
-                while snapshot != 0 {
-                    let offset = snapshot.trailing_zeros() as usize;
-                    snapshot &= snapshot - 1;
-                    let slot = word_index * 64 + offset;
-                    stats.notifications += 1;
-                    let (deadline, expired) = self.repair(slot, now);
+            'individual: {
+                for (word_index, word) in self.dirty.iter().enumerate() {
+                    stats.index_probes += 1;
+                    let mut snapshot = word.load(SeqCst);
+                    while snapshot != 0 {
+                        if stats.repaired >= self.rebuild_after {
+                            self.rebuild(now, &mut heap, &mut stats, &mut retired);
+                            break 'individual;
+                        }
+                        let offset = snapshot.trailing_zeros() as usize;
+                        snapshot &= snapshot - 1;
+                        let slot = word_index * 64 + offset;
+                        stats.notifications += 1;
+                        let (deadline, expired) = self.repair(slot, now);
+                        stats.examined += 1;
+                        stats.repaired += 1;
+                        if let Some(record) = expired {
+                            retired.push(record);
+                            stats.removed += 1;
+                        }
+                        heap.set(slot, deadline, &mut stats);
+                    }
+                }
+                while let Some(root) = heap.nodes.first().copied() {
+                    stats.index_probes += 1;
+                    // NEVER is a sentinel even when the supplied cutoff is MAX.
+                    if root.deadline == NEVER || root.deadline > now {
+                        break;
+                    }
+                    if stats.repaired >= self.rebuild_after {
+                        self.rebuild(now, &mut heap, &mut stats, &mut retired);
+                        break;
+                    }
+                    let (deadline, expired) = self.repair(root.slot, now);
                     stats.examined += 1;
                     stats.repaired += 1;
                     if let Some(record) = expired {
                         retired.push(record);
                         stats.removed += 1;
                     }
-                    heap.set(slot, deadline, &mut stats);
+                    heap.set(root.slot, deadline, &mut stats);
                 }
-            }
-            while let Some(root) = heap.nodes.first().copied() {
-                stats.index_probes += 1;
-                // NEVER is a sentinel, including when the supplied cutoff is MAX.
-                if root.deadline == NEVER || root.deadline > now {
-                    break;
-                }
-                let (deadline, expired) = self.repair(root.slot, now);
-                stats.examined += 1;
-                stats.repaired += 1;
-                if let Some(record) = expired {
-                    retired.push(record);
-                    stats.removed += 1;
-                }
-                heap.set(root.slot, deadline, &mut stats);
             }
         }
         drop(retired);
@@ -373,6 +475,86 @@ impl<V> InboxSlots<V> {
 mod tests {
     use super::*;
     use std::sync::Barrier;
+
+    #[test]
+    fn adaptive_rebuild_keeps_new_notifications_on_already_refreshed_leaves() {
+        let store = InboxSlots::new_adaptive(4);
+        for slot in 0..4 {
+            store.set_at(slot, 0, slot, Some(100));
+        }
+        let first_refreshed = Barrier::new(2);
+        let writes_finished = Barrier::new(2);
+        std::thread::scope(|scope| {
+            let cleaner = scope.spawn(|| {
+                let mut retired = Vec::new();
+                let mut stats = SweepStats::default();
+                {
+                    let mut heap = unpoison(store.maintenance.lock());
+                    // The actual bulk helper refreshes slots in this order. Pause
+                    // its first completed step before refreshing the other leaves.
+                    store.refresh_for_rebuild(0, 5, &mut heap, &mut stats, &mut retired);
+                    assert_eq!(store.dirty[0].load(SeqCst) & 1, 0);
+                    first_refreshed.wait();
+                    writes_finished.wait();
+                    for slot in 1..4 {
+                        store.refresh_for_rebuild(slot, 5, &mut heap, &mut stats, &mut retired);
+                    }
+                    heap.heapify(&mut stats);
+                    assert!(heap.nodes.iter().all(|node| node.deadline > 5));
+                }
+                drop(retired);
+                stats
+            });
+            first_refreshed.wait();
+            assert!(store.renew_at(0, 0, Some(5))); // already scanned: remains dirty
+            assert!(store.renew_at(3, 0, Some(3))); // not scanned: removed this pass
+            writes_finished.wait();
+            let stats = cleaner.join().unwrap();
+            assert_eq!(stats.examined, 4);
+            assert_eq!(stats.removed, 1);
+        });
+        // Clearing slots 1..3 did not erase slot 0's same-word notification.
+        assert_eq!(store.dirty[0].load(SeqCst), 1);
+        assert_eq!(store.slots[0].bound.load(SeqCst), 5);
+        let followup = store.sweep_at(5);
+        assert_eq!(followup.notifications, 1);
+        assert_eq!(followup.removed, 1);
+        assert_eq!(store.sweep_at(100).removed, 2);
+    }
+
+    #[test]
+    fn bottom_up_heapify_restores_order_and_inverse_after_arbitrary_batch() {
+        let mut random = 0xd91a_3e74_5f82_c607_u64;
+        for n in [0, 1, 2, 3, 4, 65, 1000] {
+            let mut heap = Heap::new(n);
+            let mut stats = SweepStats::default();
+            for slot in (0..n).rev() {
+                heap.set(slot, slot as u64, &mut stats);
+            }
+            let mut expected = vec![NEVER; n];
+            for (slot, deadline) in expected.iter_mut().enumerate() {
+                random ^= random << 13;
+                random ^= random >> 7;
+                random ^= random << 17;
+                *deadline = if random & 7 == 0 { NEVER } else { random >> 8 };
+                heap.nodes[heap.position[slot]].deadline = *deadline;
+            }
+            stats = SweepStats::default();
+            heap.heapify(&mut stats);
+            assert!(stats.index_probes <= 4 * n);
+            assert_eq!(
+                heap.nodes.first().map(|node| node.deadline),
+                expected.iter().min().copied()
+            );
+            for (position, node) in heap.nodes.iter().enumerate() {
+                assert_eq!(heap.position[node.slot], position);
+                assert_eq!(node.deadline, expected[node.slot]);
+                if position > 0 {
+                    assert!(heap.nodes[(position - 1) / 2].deadline <= node.deadline);
+                }
+            }
+        }
+    }
 
     #[test]
     fn eager_heap_is_exact_and_has_no_inbox_allocation() {

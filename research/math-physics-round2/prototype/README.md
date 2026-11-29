@@ -10,6 +10,8 @@ research controls with known precedents, not production storage engines.
 | Binary tree | all ancestor gates on a bound crossing | prunes safe subtrees; stale certificates still cost work |
 | Eager indexed heap | one maintenance lock and exact heap update | all writers serialize; no dirty bitmap |
 | Deferred heap / inbox | one dirty bit per leaf, coalesced under that leaf's lock | scans bitmap words and repairs private heap; actual state rechecked |
+| Adaptive eager heap | same exact eager update | after a bounded repair prefix, full refresh plus linear heapify |
+| Adaptive deferred heap | same dirty-inventory update | same dense fallback, preserving new notifications on refreshed leaves |
 
 Every control has fixed stable slot keys, generic owned V, optional integer
 deadline, borrowed reads, replacement/removal ownership, metadata-only renewal,
@@ -50,6 +52,7 @@ proof or a global sweep snapshot.
 ```sh
 cargo +1.100.0 build --release --manifest-path research/math-physics-round2/prototype/Cargo.toml --bin measure --locked
 python3 research/math-physics-round2/run_diagnostics.py --suite initial --out results/initial
+python3 research/math-physics-round2/run_diagnostics.py --suite strengthened --out results/strengthened --variants scan,flat,tree,heap,inbox,inbox_bulk,heap_bulk
 ```
 
 Set PATH to the exact toolchain for the Python runner. It rejects a different
@@ -57,6 +60,9 @@ Set PATH to the exact toolchain for the Python runner. It rejects a different
 across thread counts and runs one child at a time with recorded affinity. Raw
 samples and complete small per-trial data are retained. The runner explicitly
 labels results **shared-host diagnostics**; affinity is not physical isolation.
+Output directories must be new; existing evidence is never overwritten. The
+strengthened suite targets dense/stale work, quiet/sparse regression and shared
+hot keys. All seven variants must be requested explicitly as shown.
 
 Foreground cost excludes barriers/joins but retains their enclosing duration.
 Afterward a notification sweep and common terminal expiry are separately timed

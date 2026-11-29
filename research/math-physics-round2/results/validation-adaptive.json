@@ -1,0 +1,28 @@
+{
+  "stage": "adaptive dense controls before strengthened diagnostics",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "edition": "2024",
+  "tests": {
+    "internal": 6,
+    "equivalence_and_concurrency": 11,
+    "inbox_modes": 34,
+    "total_passed": 51,
+    "failed": 0
+  },
+  "commands": [
+    "cargo test --manifest-path research/math-physics-round2/prototype/Cargo.toml --release --locked",
+    "cargo clippy --manifest-path research/math-physics-round2/prototype/Cargo.toml --all-targets --locked -- -D warnings",
+    "cargo fmt --manifest-path research/math-physics-round2/prototype/Cargo.toml --check",
+    "cargo build --manifest-path research/math-physics-round2/prototype/Cargo.toml --release --bin measure --locked"
+  ],
+  "all_commands_exit_zero": true,
+  "source_sha256": {
+    "prototype/src/inbox.rs": "a1ae3c7b32b9eeacfdeae97ce7c3e7f5e538114f367a223349538c9e40a58e87",
+    "prototype/tests/inbox_tests.rs": "cfc019e0f010924b60cf8f919fcf2bbac059af4641f1485d92fc02bdce9942b3",
+    "prototype/src/bin/measure.rs": "db907989c87574584087199967ea8c6a7661cdcef84cff5c8aa5edbe97074d26",
+    "run_diagnostics.py": "0e7ad9748c8b1e564d463438def61ffdf7dee0db363370cdb5c36f1f3b6619c5",
+    "summarize.py": "2ac74976dd8ee6da6140fa0dec437d68814689b2fbe93a4d196c7a6b588abafa"
+  },
+  "binary_sha256": "e6e3f654128e8ee54344f77c4c6a4291394b951c723d671732c7679cfccec682",
+  "scope": "correctness and lint/build validation, no timing result or novelty claim"
+}

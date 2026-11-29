@@ -83,9 +83,13 @@ def main():
     allowed = sorted(os.sched_getaffinity(0))
     workers_list = [w for w in (1, 4, 8) if w <= len(allowed)]
     foregrounds = ["read_partitioned", "extend_partitioned", "shorten_partitioned"]
-    if args.suite == "strengthened":
-        foregrounds += ["read_hot", "reset_hot"]
     sizes = [4096, 65536]
+    if args.suite == "strengthened":
+        # Revisit the concrete remaining risks: dense rebuilding, quiet/sparse
+        # regressions and shared-hot-key contention. Do not duplicate the full
+        # original matrix merely to produce more samples.
+        foregrounds = ["shorten_partitioned", "read_hot", "reset_hot"]
+        sizes = [65536]
     cases = []
     for trial in range(args.trials):
         for workers in workers_list:
@@ -104,6 +108,8 @@ def main():
     random.Random(0x20261129).shuffle(cases)
     sources = sorted((ROOT/"prototype").rglob("*.rs"))
     sources = [s for s in sources if "target" not in s.parts]
+    sources += [ROOT/"run_diagnostics.py", ROOT/"prototype/Cargo.toml",
+                ROOT/"prototype/Cargo.lock", ROOT/"prototype/rust-toolchain.toml"]
     manifest = {
         "classification": "shared_host_diagnostic_only",
         "formal_isolation_requirement_met": False,

@@ -64,16 +64,25 @@ branch heads. Baseline code is in the repository root.
     but pay ancestor synchronization on shortened deadlines; inbox deferral
     moves work into cleanup and loses on concentrated stale/dense cases. Before
     any stronger conclusion, add known O(n) dense rebuilding to both heap modes.
+11. Adaptive bulk constructors now exist for both eager/deferred heaps. They
+    switch after a prefix of T=ceil(n/(floor(log2(n))+1)) individual repairs only
+    when another repair is required, then refresh all n slots and heapify.
+    THEORY documents dirty/snapshot coverage and the distinct n+T inspection
+    bound. All 51 prototype release tests, Clippy and formatting checks passed;
+    `results/validation-adaptive.json` identifies the validated source/binary.
+12. `COMPARISON_CONTRACT.md` freezes current Valkey/Kevy source identities,
+    isolates mismatched durability/ownership semantics, and states physical
+    resource admission requirements. No whole-engine timing has been admitted.
 
 ## Next executable actions
 
-1. Keep the original five controls and their initial evidence immutable. Add
-   adaptive O(n) dense heap rebuilding to eager/deferred heap controls, with
-   explicit dirty/pending/installed coverage during concurrent writers. This is
-   a known algorithmic improvement, not an originality claim.
-2. Independently review and test rebuilding, then save a source checkpoint
-   before strengthened diagnostics. Include targeted dense/stale cases and hot
-   keys; retain all raw observations and count any repeated leaf inspection.
+1. Finish the targeted independent adaptive review and save a source checkpoint
+   before timings. Keep the original five controls and their initial evidence.
+2. Run the strengthened suite explicitly with all seven variants:
+   `python3 research/math-physics-round2/run_diagnostics.py --out results/strengthened --suite strengthened --trials 3 --variants scan,flat,tree,heap,inbox,inbox_bulk,heap_bulk`.
+   It contains 294 runs covering dense/stale/dirty, quiet/sparse regression,
+   shortening and read/reset hot-key cases. Save a small smoke dataset first.
+   Retain repeated inspections, all raw observations and the exact build receipt.
 3. Keep exact source/binary/compiler hashes with every measurement. Do not use
    a later source tree to explain older results. Re-run correctness and Clippy
    only when a substantive implementation/review change requires it.

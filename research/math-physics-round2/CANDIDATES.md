@@ -150,6 +150,14 @@ Novelty status: unestablished. Dirty card tables, remembered sets, batched timer
 maintenance and flat combining are required comparisons. A new use of an exact
 inventory is not automatically a new data structure.
 
+Post-freeze finding: direct Go/futures-timer/GC precedents were identified, so
+this is a known-technique control. The feared unbounded due-drain loop above was
+also **refuted for this precise private-heap protocol**: writers never lower heap
+keys, and each repaired key leaves the due set, yielding D+R<=n per nonadaptive
+sweep under eventual lock acquisition. Initial dense/stale evidence motivated
+known adaptive full refresh/heapify controls, whose distinct bound is n+T.
+See `THEORY.md`; retain the original concern as a falsified research hypothesis.
+
 ## C4. Bounded maintenance debt as a universal tail guarantee
 
 Proposed transfer: choose a multiscale potential and spend a fixed repair budget

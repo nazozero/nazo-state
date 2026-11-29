@@ -22,7 +22,7 @@ def main():
          f"Retained runs: **{len(rows)}**; per-case repetitions: **{manifest['trials']}**. Exact raw samples and commands: `raw.jsonl.gz`; all aggregate rows: `trials.csv`.",'',
          'All medians and ranges use the complete repetitions. Separate phase medians need not sum to the median lifecycle cost. Whole-process CPU/RSS is in the CSV with its separate scope; it is not hot-path CPU cost.','',
          '## Foreground bursts and complete expiry cycles','',
-         'Fixed total 262,144 operations per run. Partitioned cases change the per-thread working set with thread count. A cycle includes foreground, notification maintenance and terminal expiry of every slot. Construction/population is excluded. Latency percentiles are nearest-rank statistics of the retained sampled operations.','',
+         f"Fixed total {manifest['fixed_foreground_total_operations']:,} operations per foreground run (the smoke suite overrides this with its recorded small cases). Partitioned cases change the per-thread working set with thread count. A cycle includes foreground, notification maintenance and terminal expiry of every slot. Construction/population is excluded. Latency percentiles are nearest-rank statistics of the retained sampled operations.",'',
          '| Workload | Slots | Threads | Control | Foreground median ns/op | Cycle median ns/op | Cycle range ns/op | Sample p99 median ns | Sample p99.9 median ns | Known layout bytes |',
          '| --- | ---: | ---: | --- | ---: | ---: | --- | ---: | ---: | ---: |']
     for (w,n,t,v),rs in sorted(groups.items()):
@@ -32,7 +32,7 @@ def main():
         q99=[float(r['sample_p99_ns']) for r in rs];q999=[float(r['sample_p99.9_ns']) for r in rs]
         out.append(f'| {w} | {n:,} | {t} | {v} | {statistics.median(fg):.3f} | {statistics.median(cy):.3f} | {min(cy):.3f}–{max(cy):.3f} | {statistics.median(q99):.0f} | {statistics.median(q999):.0f} | {int(rs[0]["layout_bytes"]):,} |')
     out+=['','## Maintenance cycles','',
-          'Each run contains five measured cycles. Values are medians across runs of the average per-cycle cost. Foreground includes all mutations/preparation for that cycle; cleanup is the measured final sweep. The separately recorded reset is excluded. Record checks count fixed slots, including empty ones. Index probes have implementation-specific meanings and are not comparable hardware events.','',
+          'Values are medians across runs of the average per-cycle cost, divided by the completed cycle count recorded in each run (five for the initial/strengthened suites). Foreground includes all mutations/preparation for that cycle; cleanup is the measured final sweep. The separately recorded reset is excluded. Record checks count fixed slots, including empty ones. Index probes have implementation-specific meanings and are not comparable hardware events.','',
           '| Workload | Slots | Control | Preparation median µs | Cleanup median µs | Complete cycle median µs | Cycle range µs | Examined slots/cycle | Index probes/cycle |',
           '| --- | ---: | --- | ---: | ---: | ---: | --- | ---: | ---: |']
     for (w,n,t,v),rs in sorted(groups.items()):
