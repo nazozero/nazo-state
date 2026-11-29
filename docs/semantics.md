@@ -29,6 +29,9 @@ The engine does not implement a Redis-compatible service or distributed consensu
   obey Rust's normal collection contracts and must not panic or re-enter.
 * A read callback may return an owned result or inspect part of a value. It does
   not acquire an application-visible lease that outlives the call.
+* An occupied-key `insert_if_absent` destroys its unused candidate after the
+  shard lock is released. The call still waits for that destruction before
+  returning `false` or `Ok(false)`; it does not enqueue deferred reclamation.
 
 ## Expiration
 

@@ -1,12 +1,13 @@
 # Issue #42 第七轮恢复入口
 
-先读 [完整报告](REPORT.zh_CN.md) 和 [工程决策](DECISIONS.md)。本轮已经完成，不是待执行任务列表。**不要因恢复而重跑第六轮、450 个完整路径进程或 108 个外部诊断进程。** 没有本轮仍在运行或排队中的硬件实验。P/Q 的其他分支有各自固定计划和状态，应另行刷新，不能由本文件推断它们已经结束。
+先读 [完整报告](REPORT.zh_CN.md) 和 [工程决策](DECISIONS.md)。本轮已经完成，不是待执行任务列表。**不要因恢复而重跑第六轮、450 个完整路径进程或 108 个外部诊断进程。** 没有本轮仍在运行或排队中的硬件实验。本次刷新也已确认 P 的 390 个进程、Q 的 403 timing + 31 census 全部完成；未来有新提交时读取它们新的固定状态，不自行重跑这些矩阵。
 
 ## 当前状态
 
 - 工作分支：`research/42-baseline-round7`；[Draft PR #46](https://github.com/nazozero/nazo-state/pull/46)。main 没有合并，固定为 `306d40af3cbf2fa591ddc7735064078ce2000903`。
 - 最终目标仍是等价语义、正确性及持久化保证下，吞吐、CPU、内存、P95/P99/P99.9 共同显著超越 Kevy Embedded、Redis、Valkey；本轮尚未达到。
-- 实现仅包含事务 bucket-position 复用与已有过期下界的无读锁观察。没有新增 TTL 树、位置层、参与者协议、运行时模式或记录字段。
+- 固定测量实现包含事务 bucket-position 复用与已有过期下界的无读锁观察。没有新增 TTL 树、位置层、参与者协议、运行时模式或记录字段。
+- 测量证据先发布于 `57f07a0233ef3ec043e037e61b1ef75a1b6c2e6b`，随后源码再吸收 P 最终两个条件插入方法的锁外同步 rejected Drop。四个定向测试 debug/release、fmt、严格 Clippy 已通过；新源码没有被追认成旧 450/108 的测量来源。见 [POST_MEASUREMENT.md](POST_MEASUREMENT.md)。
 - 组合候选不晋级默认。维护局部收益成立，普通原生读、四线程字节读/混合负载、部分尾部和生命周期反向结果也成立。不能互相抵销。
 
 ## 固定来源
@@ -15,7 +16,8 @@
 |---|---|
 | 原 Baseline | `306d40af3cbf2fa591ddc7735064078ce2000903` |
 | 第六轮完整研究 | `564a15be867ba8c7c8d2f621bf1d637641317dce`，PR #43，1,687 观测已完成 |
-| 本轮生产源码 | `b1a529b0fc13b23823af0c8e9f7706a549172fe3` |
+| 本轮测量时生产源码 | `b1a529b0fc13b23823af0c8e9f7706a549172fe3` |
+| 当前测量后源码 | [POST_MEASUREMENT.md](POST_MEASUREMENT.md) 及其 source-bound validation，P 最终 8+/4− 跟进 |
 | Same-ELF 测量源码 | `0c3f24eae79a6b86b495834d4e7562ad46414f57` |
 | 外部 wrapper 冻结及启动 HEAD | `2a89e185e5b1f630621e81775e3ee1d3c162e8b6`；mainbench 的 20 编译源逐字节匹配 `b1a529b` |
 | P/Q 最新刷新 | [PQ_REFRESH.md](audit/PQ_REFRESH.md)，包含第六轮最终及第七轮最新固定成果、计划/完成区分 |
@@ -73,7 +75,7 @@ Rust 精确 1.100.0，Edition 2024。格式、严格 Clippy、语义/并发/持�
 
 1. 先读取本轮普通读实际 ELF 调查及 P/Q 最新固定报告，保留未知因果边界。
 2. P 最新最终提交 `8250e7456092ccb880f4ef38478255d44b47d9f5` 已完成 390 个进程，明确否决 guard 数组默认采用；不得因 census 少一次分配继续集成。只整合其最终 `adoption/rejected-candidate-drop.patch` 的两个条件插入方法，并审查同步 Drop、失败与 durable 健康检查窗口；新源码单独命名，不沿用旧 450/108 行的性能身份。
-3. Q 的 absent-only 惰性插入约束可以直接保留。完整 hash prefilter 的净收益应接收 Q 的固定完成数据，不复制正在进行的相同矩阵。
+3. Q 最新最终提交 `934fb464bcb800d6c4445d6ec83d191ff4fdcc5e` 已完成 403 timing + 31 census，否决六谓词 full-hash prefilter 默认采用。保留已有 cached hash、inline Swiss/native 所有权及 absent-only 惰性插入，不新建运行模式，不重跑其矩阵。
 4. 只有能指出可删除的分支、重复查找、容器分配或额外临界区工作，才实现下一个最小 patch。不得用新结构补偿一个未解释的回退，也不为算法原创性或理论统一增加成本。
 
 准入仍是完整路径、真实硬件与公平强对照，不是单项最佳数值。没有 main 合并授权。

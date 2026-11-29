@@ -1,5 +1,10 @@
 # Complete-path numeric audit and acceptance decision
 
+Scope note: this audit was completed before the separately identified P Drop
+adoption. References to current files mean the files at this audit, preserved
+in `57f07a0`; later source and its correctness gates are in
+`../POST_MEASUREMENT.md`. The 450 observations are not relabeled.
+
 Source: `0c3f24eae79a6b86b495834d4e7562ad46414f57`.
 Evidence: `results/complete-paths/{manifest,build-receipt,receipt}.json`,
 `runs.jsonl`, and `summary.csv`. Machine-readable checks are in

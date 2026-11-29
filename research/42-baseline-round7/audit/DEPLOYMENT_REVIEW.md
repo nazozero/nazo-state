@@ -1,5 +1,10 @@
 # Deployment diagnostic: independent numeric and contract review
 
+Scope note: this audit predates the separately identified P Drop adoption.
+Its current-file comparisons describe the source preserved in `57f07a0`.
+Later source and targeted validation are in `../POST_MEASUREMENT.md`; none of
+these 108 observations is attributed to that later source.
+
 **The retained 108-run campaign is internally consistent. It does not establish
 full semantic equivalence, a regression-free default, or a universal Nazo win.**
 The four-worker read and mixed workloads retain adverse Nazo results against

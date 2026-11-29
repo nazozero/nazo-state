@@ -1,5 +1,7 @@
 # 第七轮报告数字与计费边界交叉检查
 
+范围补充：本检查的性能表格及 558 项证据已固定在 `57f07a0`。随后正文更新了 Q R2 的完成状态，并增加 [测量后 P Drop 整合](../POST_MEASUREMENT.md) 的独立来源与语义验证；性能表格没有转移到新源码。最新 P/Q 状态以 [PQ_REFRESH](PQ_REFRESH.md) 第六、七节为准。
+
 日期：2026-11-29，Asia/Shanghai。范围为 `REPORT.zh_CN.md` 第四、五节对 450 个完整路径进程及 108 个部署诊断进程的表格与关键描述，另核对 P R2 的最终交付身份。没有运行 workload、编译、重试性能或修改测量源。
 
 审查者曾编写本轮 harness 与 deployment wrapper。本次从归档 CSV/JSON 独立编写临时读取/比较代码，没有导入 runner 的 summarizer；这是**报告与证据的作者交叉检查，不是独立作者或外部性能复现**。独立数值及合同审查另见 [NUMERIC_REVIEW.md](NUMERIC_REVIEW.md) 和 [DEPLOYMENT_REVIEW.md](DEPLOYMENT_REVIEW.md)。

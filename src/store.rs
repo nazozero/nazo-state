@@ -295,13 +295,15 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
     /// Atomically insert if the key is absent or expired.
     #[inline]
     pub fn insert_if_absent(&self, key: K, value: V, expires_at: Option<Instant>) -> bool {
+        // Return an unaccepted value through R so it is dropped after unlock.
         self.update(key, |entry| {
             if entry.is_some() {
-                (Change::Keep, false)
+                (Change::Keep, Some(value))
             } else {
-                (Change::Put { value, expires_at }, true)
+                (Change::Put { value, expires_at }, None)
             }
         })
+        .is_none()
     }
 
     /// Atomically take the live value. Exactly one competing remover can obtain it.

@@ -170,13 +170,15 @@ where
         value: V,
         expires_at: Option<Instant>,
     ) -> io::Result<bool> {
+        // Return an unaccepted value through R so it is dropped after unlock.
         self.update(key, |entry| {
             if entry.is_some() {
-                (Change::Keep, false)
+                (Change::Keep, Some(value))
             } else {
-                (Change::Put { value, expires_at }, true)
+                (Change::Put { value, expires_at }, None)
             }
         })
+        .map(|unused| unused.is_none())
     }
 
     /// Take a value with a durable deletion. The key is owned for serialization.

@@ -1,0 +1,122 @@
+$ /home/agent/.cargo/bin/cargo +1.100.0 fmt --all -- --check
+
+$ /home/agent/.cargo/bin/cargo +1.100.0 test --offline --locked --all-features --test round7_rejected_candidate_drop --test round7_durable_rejected_drop
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling scopeguard v1.2.0
+   Compiling semver v1.0.28
+   Compiling serde_core v1.0.229
+   Compiling thiserror v2.0.21
+   Compiling serde v1.0.229
+   Compiling libc v0.2.191
+   Compiling lock_api v0.4.14
+   Compiling byteorder v1.5.0
+   Compiling crc32fast v1.5.6
+   Compiling hash32 v0.2.1
+   Compiling rustc_version v0.4.1
+   Compiling spin v0.9.9
+   Compiling smallvec v1.16.6
+   Compiling stable_deref_trait v1.2.1
+   Compiling lock_api v0.5.0
+   Compiling cfg-if v1.0.5
+   Compiling hashbrown v0.17.2
+   Compiling heapless v0.7.17
+   Compiling syn v3.0.10
+   Compiling parking_lot_core v0.10.0
+   Compiling parking_lot v0.13.0
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling nazo-state v0.1.0 (/workspace/scratch/7aa62d3af272/nazo-state)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.48s
+     Running tests/round7_durable_rejected_drop.rs (/tmp/nazo42-post-target/debug/build/nazo-state/df662af89d021419/out/round7_durable_rejected_drop-df662af89d021419)
+
+running 1 test
+test rejected_durable_candidate_drops_after_shard_release_and_never_enters_wal ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/round7_rejected_candidate_drop.rs (/tmp/nazo42-post-target/debug/build/nazo-state/6fc5c5aca9c950d2/out/round7_rejected_candidate_drop-6fc5c5aca9c950d2)
+
+running 3 tests
+test accepted_and_expired_candidates_keep_native_ownership_without_cloning ... ok
+test rejected_candidate_drop_does_not_keep_its_shard_locked ... ok
+test owned_remove_follows_last_borrow_and_another_shard_progresses ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+$ /home/agent/.cargo/bin/cargo +1.100.0 test --offline --locked --release --all-features --test round7_rejected_candidate_drop --test round7_durable_rejected_drop
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling scopeguard v1.2.0
+   Compiling serde_core v1.0.229
+   Compiling semver v1.0.28
+   Compiling thiserror v2.0.21
+   Compiling libc v0.2.191
+   Compiling serde v1.0.229
+   Compiling lock_api v0.4.14
+   Compiling byteorder v1.5.0
+   Compiling smallvec v1.16.6
+   Compiling rustc_version v0.4.1
+   Compiling crc32fast v1.5.6
+   Compiling hash32 v0.2.1
+   Compiling spin v0.9.9
+   Compiling stable_deref_trait v1.2.1
+   Compiling lock_api v0.5.0
+   Compiling heapless v0.7.17
+   Compiling cfg-if v1.0.5
+   Compiling hashbrown v0.17.2
+   Compiling syn v3.0.10
+   Compiling parking_lot_core v0.10.0
+   Compiling parking_lot v0.13.0
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling nazo-state v0.1.0 (/workspace/scratch/7aa62d3af272/nazo-state)
+    Finished `release` profile [optimized + debuginfo] target(s) in 12.41s
+     Running tests/round7_durable_rejected_drop.rs (/tmp/nazo42-post-target/release/build/nazo-state/ebc0d9d0a1ccf1a3/out/round7_durable_rejected_drop-ebc0d9d0a1ccf1a3)
+
+running 1 test
+test rejected_durable_candidate_drops_after_shard_release_and_never_enters_wal ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/round7_rejected_candidate_drop.rs (/tmp/nazo42-post-target/release/build/nazo-state/3993c50a9a928388/out/round7_rejected_candidate_drop-3993c50a9a928388)
+
+running 3 tests
+test accepted_and_expired_candidates_keep_native_ownership_without_cloning ... ok
+test rejected_candidate_drop_does_not_keep_its_shard_locked ... ok
+test owned_remove_follows_last_borrow_and_another_shard_progresses ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+$ /home/agent/.cargo/bin/cargo +1.100.0 clippy --offline --locked --all-targets --all-features -- -D warnings
+    Checking scopeguard v1.2.0
+    Checking byteorder v1.5.0
+    Checking stable_deref_trait v1.2.1
+    Checking serde_core v1.0.229
+    Checking libc v0.2.191
+    Checking smallvec v1.16.6
+    Checking thiserror v2.0.21
+    Checking cfg-if v1.0.5
+    Checking hashbrown v0.17.2
+    Checking crc32fast v1.5.6
+    Checking cobs v0.3.0
+    Checking lock_api v0.4.14
+    Checking lock_api v0.5.0
+    Checking hash32 v0.2.1
+    Checking spin v0.9.9
+    Checking parking_lot_core v0.10.0
+    Checking parking_lot v0.13.0
+    Checking serde v1.0.229
+    Checking heapless v0.7.17
+    Checking postcard v1.2.0
+    Checking nazo-state v0.1.0 (/workspace/scratch/7aa62d3af272/nazo-state)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.02s
+

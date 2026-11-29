@@ -55,6 +55,18 @@ are concrete continuation inputs. They do not authorize new coordination or
 routing modes, or retrospective performance claims for code absent from the
 measured source. P's initial experimental bundle must not be integrated.
 
+Q's final R2 (`934fb464`) has now completed 403 timing and 31 census processes.
+It rejects the six-predicate full-hash prefilter as a default despite long-key
+miss wins, and confirms retaining cached hash, inline ownership and absent-only
+lazy insertion. No new production patch is requested by Q.
+
+After publishing all 558 observations at `57f07a0`, the current source adopts
+only P's final two-method rejected-candidate Drop patch (8 additions, 4
+deletions). Four inherited targeted tests pass in debug and release on this
+combined engine, along with fmt and strict Clippy. This is a separate
+post-measurement source: no old throughput/CPU/memory/tail result is attributed
+to it. The no-promotion decision remains. See `POST_MEASUREMENT.md`.
+
 The follow-up ordinary-read ELF audit successfully locates the timed u64/u64
 action: normal hash/admission/probe/Eq/TTL/value/unlock instruction structure
 matches across the three controls; only a cold panic-source pointer differs.

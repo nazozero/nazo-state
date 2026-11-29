@@ -6,6 +6,12 @@ candidate library in the same optimized executable. Kevy Embedded 7.0.0 uses
 its shortest public byte callback and overwrite APIs, with manual TTL reaping.
 The crate adds no runtime policy or container to the library.
 
+The published 450-process campaign binds source commit `0c3f24eae79a6b86b495834d4e7562ad46414f57`.
+Later HEAD also contains the separately validated P rejected-candidate Drop
+follow-on. Building later HEAD measures that new source; it must not be relabeled
+as the old measured candidate. The existing results remain complete and are not
+queued for rerun. See `../POST_MEASUREMENT.md` for the source boundary.
+
 ## Build and run
 
 ```sh

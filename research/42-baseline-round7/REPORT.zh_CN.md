@@ -6,6 +6,8 @@
 
 本轮实现并验证了两项具体删减：事务在分片结构未改变时复用第一次查找的位置；清理未到期分片时直接观察已有过期下界，省去读锁获取与释放。继续使用 Baseline 的 inline Swiss、局部读写锁、原生所有权及持久化发布路径，没有引入计时树、稳定地址层、读者注册表或自适应策略。
 
+**测量与后续整合分别固定。** 全部 450/108 观测先发布在 [`57f07a0`](https://github.com/nazozero/nazo-state/commit/57f07a0233ef3ec043e037e61b1ef75a1b6c2e6b)，随后才将 P 最终推荐的两个条件插入方法修正合入当前源码，使被拒绝的候选 V 在锁外同步 Drop。四个目标测试在当前组合源码的 debug/release 均通过，fmt/严格 Clippy 通过。**下文性能数字只属于原测量源码，不给这次后续源码宣称提速。** 新源码摘要、合同边界和验证见 [POST_MEASUREMENT.md](POST_MEASUREMENT.md)。
+
 **450 个新的完整路径进程全部完成，证据支持有条件的维护收益，但不支持通用默认晋级。** 默认 256 分片下，无到期全 sweep 的中位耗时从 5,244.054 ns 降至 230.599 ns，完整稀疏过期周期从 6,162.175 ns 降至 1,626.675 ns。与此同时，普通原生读取平均耗时增加 11.42%，四线程字节读取、混合读写和部分 P99.9 保留明显反向结果。内存没有得到实质下降证明。全部异常观测保留，没有替换不利运行。
 
 因此 PR 保持 draft，main 保持 `306d40af`。本轮没有实现“在等价语义、正确性与持久化保证下显著超越 Kevy Embedded、Redis、Valkey”的最终目标。局部清理收益不能抵销其他路径的回退，部署诊断也不能替代完整引擎准入。
@@ -21,8 +23,8 @@
 | P 第六轮 | `2f89aa2b9ab9fb4de1cfcd6972629aac03c8a4b9` | 固定参与者 admission 的纯读收益与混合/写入 CPU 代价共同保留 |
 | Q 第六轮 | `dcd79a70eea2dbd3939fddb242e87d7d79342efc` | 停止颜色/地址路由；保留 inline HashTable、缓存完整 hash 与普通原生值的直接所有权 |
 | P 第七轮最终 R2 | `8250e7456092ccb880f4ef38478255d44b47d9f5`；测量源 `5caadf003f938fecbd262fdb0e618f2c823fde15` | 390 进程、258M 固定计时操作已完成；否决 guard 数组默认采用，仅交付拒绝候选锁外同步 Drop 的最终小补丁 |
-| Q 第七轮 R1 | `1d5ba7a773ef1c4c690d31e2d2380175165bccb1` | 继承惰性插入的源码约束与查找谓词消融准入；403 timing + 31 census 的完成结果尚未发布 |
-| 本轮生产源码 | `b1a529b0fc13b23823af0c8e9f7706a549172fe3` | 两项最小改动及语义测试 |
+| Q 第七轮最终 R2 | `934fb464bcb800d6c4445d6ec83d191ff4fdcc5e`；公开测量源 `1d5ba7a773ef1c4c690d31e2d2380175165bccb1` | 403 timing + 31 census 已完成；保留 cached hash、inline Swiss 与惰性插入；否决六谓词 prefilter 默认采用 |
+| 本轮测量时生产源码 | `b1a529b0fc13b23823af0c8e9f7706a549172fe3` | 两项最小改动及语义测试；不含测量后 P 的 Drop 补丁 |
 | 完整路径测量来源 | `0c3f24eae79a6b86b495834d4e7562ad46414f57` | 同一优化 ELF 中的 Baseline、仅事务改动、组合候选、Kevy 公共字节 API |
 | 外部诊断冻结 | `2a89e185e5b1f630621e81775e3ee1d3c162e8b6` | 冻结既有 mainbench 的调用脚本；20 个编译源文件仍逐字节匹配 `b1a529b` |
 
@@ -32,7 +34,7 @@ P 的最终报告覆盖了此前 R1 的待评状态。分配 census 确认安全
 
 P 最终只建议两个 `insert_if_absent` 方法的 **8 行新增、4 行删除**：通过已有回调返回值带出未采用的 V，在解锁后同步 Drop。它不是 R1 的外层 Option 实验表达式，不能引用 R1 的计时给最终表达式宣称提速。该窄改动不覆盖已接受后 commit 失败的 staged owner，也不承诺用户 callback 内任意局部析构都在锁外。最终补丁与持久化健康检查边界见 [P 的 F_HANDOFF](https://github.com/nazozero/nazo-state/blob/8250e7456092ccb880f4ef38478255d44b47d9f5/research/minimum-coordination/F_HANDOFF.md)。本轮 450/108 的固定测量源码均未包含此后续补丁。
 
-Q 对实际 hashbrown 的源码审查要求保留 absent-only 惰性插入：Entry 在查找前 reserve，可能在已有键 hit 时提前扩容。六处完整 hash prefilter 的净收益仍待其正式结果，不能因为有缓存 hash 就假定增加一次比较必然更快。本轮不复制 P/Q 已在执行的矩阵，也不整合其尚未通过完整路径验收的锁模式与路由策略。
+Q 最终已经完成 403 个 timing 与 31 个 census 进程。其实际 hashbrown 审查与计数支持保留 absent-only 惰性插入：Entry 在查找前 reserve，满 capacity 56 的已有键替换可提前扩到 112，Lazy 保持 56。六处完整 hash prefilter 虽使长键 miss 在配对轮中更快，却使 u64 mixed50 的 CPU **45.903 → 49.491 ns/op**、256B 双键事务 CPU **277.369 → 310.294 ns/op**；短键 mixed50 的 P99.9 中位数 **292 → 307.5 ns**，四轮都更差。Q 因此没有交付需要 F 机械合入的新生产修改。本轮完整继承这些正反事实，保留 cached hash 与成熟 inline 表，不加 prefilter 自动模式，也不复制已完成矩阵。
 
 第六轮已经证明：grouped Swiss 的稀疏过期优势会伴随普通读、增删、事务及原生生命周期成本。本轮据此回到 Baseline，不继续叠加位置或所有权架构。曾考虑有序 TTL 索引，但仓库既有 [expiry-experiment](../../docs/expiry-experiment.md) 已提供续期和密集过期的反向证据，所以在实现前停止，先验证已有下界的更小改动。该历史实验与本轮的工具链和合同不同，足以约束探索顺序，不能证明所有有序索引永远无效。
 
@@ -269,6 +271,8 @@ Nazo 使用 DurableStore，Kevy 使用 AppendFsync::Always，Redis/Valkey 使用
 
 450 进程审查独立重算了 **1,296 个算术等式、1,479 个汇总 cells**，核验 14 个源码摘要、实际 ELF、构建日志与 receipt；48 组匹配 checksum 一致。该审查没有导入作者的 summarizer，但属于内部交叉审查：审查者参与了事务实现，未编写 harness，不冒充外部独立同行审查。
 
+108 进程审查另重算 **1,092 个等式、807 个数值格及 57 个必须为空的格**；P99.9 只有 53/108 单轮、17/36 全三轮组符合门槛。报告第四、五节的 291 个格式化表格单元还做了作者交叉检查；角色与计费边界见 [REPORT_REVIEW.md](audit/REPORT_REVIEW.md)。后续 P 小补丁的四个语义测试、实际源码 before/after 和日志单独保存在 [POST_ADOPTION_VALIDATION.json](audit/POST_ADOPTION_VALIDATION.json)，不与性能次数相加。
+
 实际 ELF SHA-256：
 
 | 用途 | SHA-256 |
@@ -288,7 +292,7 @@ Nazo 使用 DurableStore，Kevy 使用 AppendFsync::Always，Redis/Valkey 使用
 
 已完成的普通 read 静态调查排除了该 u64 action 直接新增 gate、hash、锁或更大记录 stride 的猜测，尚未解释动态成本。后续归因应针对保留下来的差异取得可辩护的硬件与动态证据，不能凭代码相似删除不利结果，也不重复一个没有新假说的宽矩阵。
 
-P 的 guard 数组已经在完整结果中被否决；只继续整合其最终拒绝候选锁外同步 Drop 的窄补丁，并单独标识新源码、合同复核和定向测试。Q 的完整 hash 谓词消融应接收其固定完成数据，保留 absent-only 惰性路径。只有确实找到可删除的分支、重复查找、分配或临界区工作，才继续最小实现；没有找到时，不以原创算法或参数切换包装未知原因。
+P 的 guard 数组、Q 的六谓词 hash prefilter 都已在完整结果中被否决为默认修改。当前源码只进一步吸收了 P 最终拒绝候选锁外同步 Drop 的窄补丁；没有添加新的运行模式，并保持 Q 已验证的 cached hash、直接所有权和 absent-only 惰性路径。新源码身份及正确性验证独立于旧性能数据。只有确实找到可删除的分支、重复查找、分配或临界区工作，才继续最小实现；没有找到时，不以原创算法或参数切换包装未知原因。
 
 准入仍要求普通读、负查询、增删、事务、过期、原生生命周期和持久化一起成立；真实物理预算、完整校验、CPU/RSS/PSS、P95/P99/P99.9 缺一项就明确保留缺口。没有“稀疏清理快若干倍就可接受其他回退”的折算规则。
 

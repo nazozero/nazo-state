@@ -1,5 +1,7 @@
 # P / Q 最新固定成果刷新与本轮采用边界
 
+**最新状态见第 6 节 P R2 与第 7 节 Q R2。** P `8250e745` 的 390 个进程及 Q `934fb464` 的 403 timing + 31 census 均已完成；前五节保留第一次 R1 刷新的历史状态，不作为当前待办。P guard-array 与 Q 六谓词 prefilter 均不采用为默认。当前 F 仅在 558 观测固定后吸收 P 最终拒绝候选锁外同步 Drop，见 [POST_MEASUREMENT.md](../POST_MEASUREMENT.md)。
+
 本次为 2026-11-29 的独立只读刷新。审查者读取 GitHub 实际 branch refs、#33 / #34 的最新评论、最新固定源码的恢复入口与审查文件，并核对本轮已保留的完整路径结果。没有编译、运行 workload、修改测量源码或远程写入。本文件只更新证据与决定，不改变正在执行的 108 进程部署诊断。
 
 ## 1. 固定来源与完成状态
@@ -153,3 +155,65 @@ P 现在仅推荐 [`adoption/rejected-candidate-drop.patch`](https://github.com/
 正文继承表应将 P R1 的未完成状态更新为 R2 的完成提交，同时保留实际测量源 `5caadf` 与最终 patch 的不同身份。下一步候选应只保留针对 rejected native V 的小修复审查，**删除 guard-array 默认集成计划**，不导入 Inline/Parked/Fair/Mutex 的新产品模式。P 的正例、完整反例与边界都应继承，不扩张为全负面或全面优胜。
 
 F 的 450 进程不晋级结论不变，108 部署/配置确认诊断也不替代逐键原生合同或跨引擎故障保证。本次没有把最终 P patch 混入 F 的固定测量源，也没有把 P 的数字追加成 F 的性能样本。另行完成的 [普通 read 代码生成调查](ORDINARY_READ_CODEGEN.md) 对该实际 u64 action 找到了正常路径同形，仍未解释动态回退；这个原因缺口、Q 尚未发布的完成结果和实际硬件验收分别存在。
+
+## 7. 2026-11-29 23:31 Asia/Shanghai 追加刷新：Q R2 完成，保留 Baseline，否决六谓词默认采用
+
+**本节覆盖第 1、3、5、6 节关于 Q“403 timing + 31 census 正在进行”“尚无完成结果”“等待 full-hash prefilter 净收益”的当前状态表述。** 那些文字保留为较早快照；Q 的正式计时、计数、结果审查和交接现在均已完成。本节只追加固定成果，没有编译、运行 workload、修改 F 测量源或把 Q 数据混入 F 的 558 个进程。
+
+### 完成提交、测量源码与证据身份
+
+Q 的 `research/34-minimum-storage-round7` 已推进至 [`934fb464bcb800d6c4445d6ec83d191ff4fdcc5e`](https://github.com/nazozero/nazo-state/commit/934fb464bcb800d6c4445d6ec83d191ff4fdcc5e)，父提交为 `1d5ba7a773ef1c4c690d31e2d2380175165bccb1`，完成树为 `246e0451593f001015489bc8df0aac7348edb272`，提交时间为 2026-11-29 15:21:18 UTC。该提交新增完成数据、报告及审查，生产源码仍相对 Baseline `306d40af` 不变。
+
+实际测量身份没有改写：原本地提交为 `d8d6a885664d5447c167e8bba61d02aa0d710bfa`，公开等价提交为 `1d5ba7a773ef1c4c690d31e2d2380175165bccb1`，两者共享完整 source tree `6aeb2e3571dfea22f5c47644bb9f7c50caebcc9b`。差别在作者/提交时间元数据及提交消息结尾换行；原始 commit payload 的 SHA-256 为 `8fe5d647c0a288b59df861a170c5aa6bb5125b54e091865c84d4224acceb7206`。不能用后来的 `934fb4` 替代原始测量源。
+
+Rust 1.100.0 / Edition 2024、hashbrown 0.17.2、foldhash 0.2.0。`measurement/BUILD.json` 与完成审查继续绑定原 ELF：mapbench `254199c83f39cef20d132d408c0cf058a4e691421b0ba89560c1bfe6c9001257`，enginebench `cec938adf4c78620f03fe6b671bfc2762f4a99b3f31474089971f6ea4f43106f`，storage-census `f3c64f63f00e4f75b185d6186effae9c81882d677ccd880439ea25496d872970`。这里核对远端固定 receipt，没有取得或执行 Q 的原始 ELF。
+
+| 完成部分 | 固定规模 | 保存及审查范围 |
+|---|---|---|
+| C1 计时 | 29 个预声明任务，403 个串行平衡进程，6,316 条记录，1,264 个汇总单元 | 全部 806 个 stdout/stderr 成员保留；195,247 个整数 histogram bins、32,505,856 个样本（含时钟控制）完成复核。 |
+| C2 独立计数 | 31 个进程，311 条记录 | 全部 62 个原始流保留；362,656 个 Value 创建/销毁、322,259 次 allocation/deallocation 完全配平，无 realloc。 |
+| 来源/正确性 | 36 个 source bindings；140,000 次七控制差分操作；17 项 Baseline-filter 测试 | 准入/smoke 与正式计时分离；C1 与 C2 的已发布复算 receipt 均通过。 |
+
+上述复算是 Q 内部交叉审查的固定成果，不是 F 在此重新执行的独立实验。R2 明确没有运行中或排队的 benchmark；不得因恢复而重跑 Q6 或本轮矩阵。
+
+来源：[R2 RESUME](https://github.com/nazozero/nazo-state/blob/934fb464bcb800d6c4445d6ec83d191ff4fdcc5e/research/minimum-storage-round7/RESUME.md)、[完整报告](https://github.com/nazozero/nazo-state/blob/934fb464bcb800d6c4445d6ec83d191ff4fdcc5e/research/minimum-storage-round7/REPORT.zh_CN.md)、[SOURCE_MAPPING](https://github.com/nazozero/nazo-state/blob/934fb464bcb800d6c4445d6ec83d191ff4fdcc5e/research/minimum-storage-round7/SOURCE_MAPPING.json)、[FINAL_INTEGRITY](https://github.com/nazozero/nazo-state/blob/934fb464bcb800d6c4445d6ec83d191ff4fdcc5e/research/minimum-storage-round7/FINAL_INTEGRITY.json)、[C1 audit](https://github.com/nazozero/nazo-state/blob/934fb464bcb800d6c4445d6ec83d191ff4fdcc5e/research/minimum-storage-round7/review/C1_INDEPENDENT_AUDIT.json)、[C2 audit](https://github.com/nazozero/nazo-state/blob/934fb464bcb800d6c4445d6ec83d191ff4fdcc5e/research/minimum-storage-round7/review/C2_ROOT_AUDIT.json)。本次完整读取这些文件。该固定目录没有 `DECISION.md` 或 `F_HANDOFF.md`；最终决定位于 REPORT/RESUME，实际交接文件名为 `HANDOFF_TO_F.md`。
+
+### 六谓词过滤有局部收益，但明确不作为默认生产修改
+
+逻辑上删除的工作确实存在：4,096 个 64B 负查询的完整 Key Eq 从 250 次降至零；4,096 个命中则仅从 4,116 次降至 4,096 次。真正命中仍需完整 Eq；完整 hash 碰撞下三个控制仍分别执行 8,128 次构建 Eq、8,256 次命中 Eq、16,384 次负查询 Eq，没有牺牲精确身份。
+
+完整单线程 Store API 的 CPU 结果同时保留正例和反例：
+
+| 条件 | Baseline CPU ns/op 中位数 | Filter CPU ns/op 中位数 | 每轮配对 Filter/Baseline 比率的中位数 | Filter 更快轮数 |
+|---|---:|---:|---:|---:|
+| u64 mixed50 | 45.903 | 49.491 | 1.0997 | 2/6 |
+| 256B 负查询 | 166.153 | 150.134 | 0.9323 | 6/6 |
+| 1024B 负查询 | 388.579 | 350.972 | 0.9150 | 6/6 |
+| 256B 双键事务 | 277.369 | 310.294 | 1.1357 | 1/6 |
+| 256B 较高容量压力双键事务 | 317.062 | 475.726 | 1.2912 | 1/6 |
+
+前三个数值列的统计对象不同：配对比率的中位数不能由两边指标中位数相除替代。Sip/64B mixed50 就是具体反例：相除两边中位数似乎改善约 30.7%，实际只赢 1/6 个配对轮，配对比率中位数为 1.0278。
+
+u64 mixed50 的独立延迟四轮中位数为：Baseline P95/P99/P99.9 **170.5/205.0/292.0 ns**，Filter **172.0/208.5/307.5 ns**。四轮 P99.9 逐一为 **286/291/293/313 → 307/308/298/374 ns**，每轮均反向。Baseline 与 Filter 的分配、请求内存、对象创建/析构计数逐阶段相同，因此没有内存收益。
+
+**最终决定是保留六谓词 patch 作为可复核研究材料，不默认采用，不新增按键长自动选择、运行模式或另一层过滤策略。** 负查询的 Eq 删除和 CPU 正例不能抵销 mixed、事务及尾延迟回退，也不能被归因成某条指令的物理 cache/RFO 收益。
+
+### 应继续保留的既有最短路径及其真实代价
+
+**保留 resident hash，而非删除普通 query 的 hash。** 同布局 cache/recompute 生命周期的总 Hash 调用为 45,056/71,164，少 26,108 次 resident Key 重算；64B 与 256B Key 分别少向 Hasher 接口提交 1,879,776 B、6,892,512 B。普通 hit/miss 的 4,096 个新查询仍各自执行 4,096 次 Hash。自然构建长键的实测支持缓存重建成本，但 8B 字段仍占每个物理 bucket：131,072 buckets 增加 1 MiB 请求空间，50% occupancy 约为每个 live 记录额外 16B。短 u64 的 direct/lean 净取舍和反向结果继续保留，没有通用键长阈值。
+
+**保留 absent-only 惰性结构变化，但不把延后工作说成全部删除。** 满 logical capacity=56 时，Entry 控制的已有键替换扩到 112，Lazy 保持 56；Baseline 已经仅在缺失且 `Change::Put` 时执行实际插入。114,688 个 u64 键的同 cached 布局中，已有键替换 cached/lazy 为 **131.962/58.693 ns**、替换后 table 为 **12.250/6.125 MiB**；后续真正新键 churn 则为 **88.885/166.111 ns/对**。因此不能为减少一次 API 调用而把现有 find + absent insert 换成预先 reserve 的 Entry，也不能只量替换阶段而忽略随后的增长。
+
+**原生 owner 默认直接保存，大 Value 不强制一律 inline 或一律装箱。** 16,384 个 u64 键、256B Value 的 census 中，Direct inline 的 live/全过程 peak requested bytes 为 **8,683,536/13,025,312**，Box 为 **4,751,376/4,751,376**；全过程 allocation 次数却从 **15 增至 16,399**。删到 512 条后 inline 仍保留 8,683,536 B，Box 为 688,144 B，直到 shrink/Drop 改变容量。这是结构申请与所有权的真实取舍，不是 RSS/PSS 归零或所有普通 V 永久地址稳定的要求；Box 的目录字节不能漏计 payload。
+
+**PreparedRead 继续只服务真实重复的稳定查询。** 现有 handle 绑定 store/query，缓存 hash 与 shard，不缓存 Value/bucket。Q 本轮 prepared/ordinary phase 的进程内次序固定且此前 cache/allocator 状态不同，所以不能将两段差值认定为随机对照的因果倍率；没有据此新增全局 query cache。
+
+以上采用边界来自已完整读取的 [HANDOFF_TO_F.md](https://github.com/nazozero/nazo-state/blob/934fb464bcb800d6c4445d6ec83d191ff4fdcc5e/research/minimum-storage-round7/HANDOFF_TO_F.md) 与 [FINAL_DESIGN_REVIEW.md](https://github.com/nazozero/nazo-state/blob/934fb464bcb800d6c4445d6ec83d191ff4fdcc5e/research/minimum-storage-round7/review/FINAL_DESIGN_REVIEW.md)。Q 明确交付的是保留现有 `HashTable<Record<K,V>>` 与必要 Key/Value/hash/deadline 的证据，**没有需要 F 机械合入的新引擎或生产 patch**。
+
+### 对 F 发布状态与收敛方向的影响
+
+F 的继承表应将 Q R1 更新为 R2 完成提交，同时保留测量源 `d8d6a885` / 公开等价源 `1d5ba7`。正文及恢复入口中“等待 403 timing + 31 census”“prefilter 净收益待结果”的当前待办应删除，改为**计时/计数已完成，六谓词默认采用被否决**；不得继续将该矩阵列为未来工作。
+
+F 已冻结的 558 进程 checkpoint `57f07a` 及其两个测量 ELF不变。P 的最终 rejected-candidate Drop 集成属于另一个后测量源码/合同验证步骤；Q R2 不要求扩大该补丁，也不要求合并各子系统的历史结构。保持 Baseline 默认与 draft 状态的决定不变。
+
+Q 的结果仍是共享 guest 上的裸表/单线程完整内存 Store API，CPU 是进程成本，逐操作直方图含时钟开销；没有多核竞争、固定服务吞吐下 CPU、PMU、物理独占或 durable 提交链的验收。它没有建立 Kevy/Redis/Valkey 的最终跨引擎优势。下一处成本若确有依据，应针对已观察到的容量演化、大值搬运/保留及稀疏 TTL 与普通路径的取舍，计费再次增长、真实析构、CPU 和尾延迟；没有明确可删除工作时继续保留成熟路径。
