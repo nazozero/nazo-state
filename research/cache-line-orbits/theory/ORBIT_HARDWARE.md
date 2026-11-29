@@ -281,3 +281,122 @@ two native descriptor operations per iteration and reports that denominator.
 It deliberately excludes full-key hashing, allocation and global routing;
 whole-map experiments must supply those missing costs. Timing execution and
 machine/run provenance are saved separately by the coordinating researcher.
+
+## 10. Second hardware iteration: a 1,720-byte live-pair decoder
+
+The first 23,328-byte decoder treats every occupancy as if all six residue
+comparisons carried information. That is a construction cost, not an
+information-theoretic requirement. Fix the occupancy mask `m`, let `k` be its
+population, and retain only comparisons between two occupied slots. There are
+`binomial(k,2)` such comparisons. Allocate a consecutive ternary stratum for
+each mask. Its total is
+
+\[
+\sum_{m=0}^{15}3^{\binom{\operatorname{popcount}(m)}2}
+=1+4+6\cdot3+4\cdot27+729=860.
+\]
+
+The same two-byte state/home entry therefore needs **1,720 bytes**. The stratum
+offsets in numeric mask order are
+`[0,1,2,3,6,7,10,13,40,41,44,47,74,77,104,131]`.
+
+**Live-pair theorem.** Occupancy and the weak order of the occupied residues
+determine the exact normalized visible state. Discarding all empty-related
+comparisons loses no decoder information. Each admitted state therefore has
+the same state ID and home bits in the compact table. The result holds even
+if the inactive residue words contain arbitrary stale u64 values.
+
+The implementation uses constant offsets in occupancy-dispatched expressions,
+avoiding a dependent offset-table lookup. A full block still computes six
+ternary comparisons; a three-record block computes three, a two-record block
+one, and a singleton none. The full/partial branch and the partial-mask
+dispatch are real instruction/prediction costs. A smaller table does not alone
+prove lower latency.
+
+`insert_compact`, `remove_compact`, `entries_compact` and
+`into_entries_compact` use that same compact state ID. Their controller still
+reads the original **3,160-byte plan table**, because the state/request mapping
+and selected physical moves have not changed. Their active shared decoder and
+controller storage is **4,880 bytes**. They do not secretly call the original
+23,328-byte decoder during planning or iteration. Original and compact paths
+share a const-selected mutation core to avoid a second mutation protocol.
+
+The shared executor continues clearing inactive residue words, so callers can
+interleave original and compact APIs. The compact theorem permits a future
+representation whose inactive words need not be cleared. That further write
+optimization is not claimed or timed in the present implementation: doing it
+only in one public mutation method would break interoperability with the old
+decoder's canonical-empty signature.
+
+## 11. Query-local bit planes and the exact equality guard
+
+When all live residues are distinct, their normalized order is completely
+specified by the six Boolean comparisons `b_ij=[q_i<q_j]` restricted to live
+pairs. For a fixed occupancy `m` and a known matching slot `s`, its home is one
+Boolean function of these comparisons. Put its truth table in a single u64.
+All `(m,s)` pairs occupy `16*4*8 =` **512 bytes**.
+
+For partial occupancy, the compiler completes **every** assignment to
+empty-related comparison bits with the same required home. This removes any
+dependence on inactive residue bytes without a runtime masking table. There
+are 920 fixed truth-table assignments across admitted distinct-residue states;
+unreachable inputs remain outside the correctness claim.
+
+The query first computes its exact residue-match mask. A zero mask returns a
+miss. A singleton mask identifies `s` and proves that no other live residue
+equals the query residue. Checking that the remaining live residues are
+pairwise distinct takes at most three additional equality comparisons. Under
+that condition, the selected home is
+
+\[
+h_s=(\mathrm{plane}[4m+s]\gg
+ (b_{01}+2b_{02}+4b_{03}+8b_{12}+16b_{13}+32b_{23}))\ \&\ 1.
+\]
+
+The plane address depends on occupancy and query slot, not on the six order
+comparisons. Its load can therefore overlap those comparisons instead of
+following them as an indexed load. This is a dependency-graph opportunity,
+not a measured CPU guarantee. The distinctness guard and its branch/dispatch
+must also be paid. Repeated residues fall back to the compact general decoder;
+two equal residues can carry different home bits and different native values.
+The complete query-local path uses **2,232 bytes** of read tables and, with
+compact mutations, **5,392 bytes** of active read/controller tables.
+
+### Why the equality guard cannot be removed
+
+Two inherited admitted normalized exact states are
+
+```
+A = [0,5,3,-1]     visible residues = [0,2,1,empty]
+B = [1,3,2,-1]     visible residues = [0,1,1,empty]
+```
+
+Exact proof labels are `2*rank+home`. Both states have occupancy mask 7,
+six-less-than signature 3, and query-residue-zero match mask 1. Yet the live
+record in slot zero has home zero in A and home one in B. Thus neither six
+less-than comparisons nor those comparisons plus the query's own equality
+mask determine the required home. Equality among the **other** records
+matters. This is a concrete counterexample, not an appeal to the old decoder's
+cubic degree or a general lower bound on all possible features.
+
+### Executed validation for both candidates
+
+The independent checker reconstructs all 273 inherited concrete states,
+three extreme native label alphabets and three arbitrary inactive-word
+patterns: **2,457 physical tuples** and **24,570 exact hit/miss queries per
+candidate**. It checks both homes, repeated-residue fallback, zero and maximum
+u64 values, all occupancies, all compact Rust table literals and all 64 query
+plane words. Corrupted compact and plane controls are rejected.
+
+Safe Rust 1.100.0 additionally checks every family row with extreme keys,
+**3,160 compact insert/delete requests**, borrowed/consuming iteration and
+pointee addresses. Its 20,000-request non-Clone sequence mixes original and
+compact mutations, checking exact ownership and one destruction per native
+object. The local benchmark now includes `compact_lut`, `compact_lazy` and
+`query_local` alongside the frozen algorithm choices.
+
+These proofs justify running the candidates. They do not decide the performance
+ranking. In particular, a singleton has no meaningful pair comparison while
+the first query-plane implementation still computes all six Boolean features.
+If that cost is visible, a full-distinct-only plane fast path with compact
+fallback for partial occupancy is a further precisely scoped refinement.
