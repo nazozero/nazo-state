@@ -17,3 +17,9 @@
 - Exact existing Rust compiler read-only invocation verified 1.100.0 / commit 0ef1bc386059596dada8fb65b50425aab2ea637a / LLVM23.1.5. No files in another researcher's toolchain were modified.
 - HTTPS git push could not authenticate. The authenticated GitHub object/ref tools published C0 with exactly the locally verified tree. C0 remote commit is 80a3e8ae17506d4f47fdb3187f8bca901eda2400; the unpushed local commit was replaced with the identical-tree remote commit. Subsequent checkpoints use the same API path and verify tree equality and expected branch head.
 - Next: independently check this theorem and a possible three-probe tree escape; review #19 cost evidence and the lifecycle information/frontier lemmas.
+
+## C2 — constructive escape and dependency-frontier derivation
+
+- Encoding sub-audit saved EXCHANGE_TREES.md: tree incidence on n logical vertices and n−1 stored edges permits at most three symbol reads with a balanced binary tree, and exact swaps along a unique path in O(log n) symbol changes. It preserves the same fixed-label permutation model as the two-probe lower bound. Verification code and a compact full receipt are saved; root independent review is pending. No hardware timing or full-engine promotion.
+- Lifecycle sub-audit saved the exact poset-ideal frontier derivation, with reachability and observation hypotheses. Width, chain-prefix dimension and event-order dimension are explicitly distinguished; no new priority claim is made for classical counting/Dilworth.
+- Next: root independent proof/receipt review, safe Rust tree prototype, four-route numerical audit, #19 independent numerical checker and graph-cut reduction, then stage-specific synthesis.
