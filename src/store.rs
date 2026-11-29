@@ -445,21 +445,21 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
                     .at(now)
             })
         });
-        let (changes, result) = update(entries);
+        let (mut changes, result) = update(entries);
         if changes.iter().all(|c| matches!(c, Change::Keep)) {
             return Ok(result);
         }
         before_publish(&keys, &changes).map_err(TxError::Commit)?;
-        // Drop replaced values/keys only after every change has published and all
-        // locks have been released, including when a value has an expensive Drop.
-        let mut retired_values = Vec::with_capacity(N);
-        let mut retired_records = Vec::with_capacity(N);
+        // Reuse the staged changes to hold replaced values until every change
+        // has published and all locks have been released. Only actual deletions
+        // need separate storage for their removed records.
+        let mut retired_records = Vec::new();
         let mut keys = keys.map(Some);
         // Bucket indices remain valid while only values/deadlines change. Any
         // insertion or removal invalidates this shard's saved indices, even if
         // the current HashTable implementation happens not to relocate entries.
         let mut stable = [true; N];
-        for (i, change) in changes.into_iter().enumerate() {
+        for (i, change) in changes.iter_mut().enumerate() {
             if matches!(change, Change::Keep) {
                 continue;
             }
@@ -477,17 +477,25 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
                 Change::Delete => {
                     if let Some(index) = index {
                         let entry = table.entries.get_bucket_entry(index).ok().unwrap();
+                        if retired_records.capacity() == 0 {
+                            retired_records.reserve_exact(N);
+                        }
                         retired_records.push(entry.remove().0);
                         stable[position] = false;
                     }
                 }
                 Change::Put { value, expires_at } => {
-                    self.shards[shard_ids[i]].note_expiry(self.expiry_origin, expires_at);
+                    self.shards[shard_ids[i]].note_expiry(self.expiry_origin, *expires_at);
                     if let Some(index) = index {
                         let entry = table.entries.get_bucket_mut(index).unwrap();
-                        entry.expires_at = expires_at;
-                        retired_values.push(std::mem::replace(&mut entry.value, value));
+                        entry.expires_at = *expires_at;
+                        std::mem::swap(&mut entry.value, value);
                     } else {
+                        let Change::Put { value, expires_at } =
+                            std::mem::replace(change, Change::Keep)
+                        else {
+                            unreachable!()
+                        };
                         table.entries.insert_unique(
                             hashes[i],
                             Record {
@@ -504,7 +512,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
             }
         }
         drop(locked);
-        drop(retired_values);
+        drop(changes);
         drop(retired_records);
         Ok(result)
     }
