@@ -1,0 +1,163 @@
+{
+  "algebra_numbers": {
+    "distinct_value_traces": 40,
+    "independently_regenerated_digests": 4480,
+    "isolation": "not established; diagnostic only",
+    "lifecycle_cells": 112,
+    "lifecycle_comparisons": 32,
+    "lifecycle_ratio_ranges": {
+      "polynomial": [
+        1.3987188855627972,
+        6.588956990386634
+      ],
+      "selected_polynomial": [
+        1.5799427334372051,
+        10.951790169666053
+      ]
+    },
+    "lifecycle_trials": 560,
+    "phase_cells": 896,
+    "phase_comparisons": 256,
+    "phase_median_wins": {
+      "polynomial": 0,
+      "selected_polynomial": 0
+    },
+    "rows": 4480,
+    "unaccounted_by_timed_lifecycle": "oracle/trace generation and warmup are intentionally outside timing, not application total cost"
+  },
+  "k4": {
+    "logical_sets": 57,
+    "minimum_moves_histogram": {
+      "0": 690,
+      "1": 156
+    },
+    "requests": 846,
+    "sha256": "253e9cc4f28ea81be227f02ea9040f6323bfb1c56cc9a9d5bca2e05b4d2dd7e1",
+    "states": 151
+  },
+  "layout_numbers": {
+    "engine_control_rows": 108,
+    "matrices": [
+      {
+        "cells": 240,
+        "name": "dictionary",
+        "rows": 1200
+      },
+      {
+        "cells": 12,
+        "name": "read-confirmation",
+        "rows": 60
+      }
+    ],
+    "scope": "aggregate arithmetic, stored expected checksums, summary reproduction; source/methodology reviewed separately",
+    "total": 1368
+  },
+  "polynomial": {
+    "additions": 13923,
+    "nonlinear_251_fixture": {
+      "F0": 3,
+      "F1": 6,
+      "Q": [
+        1,
+        43,
+        209
+      ],
+      "checksum": 744,
+      "first_min": 13
+    },
+    "removals": 13923,
+    "representative_changes": 1734,
+    "states": 4948,
+    "tuning_coefficients": 84116
+  },
+  "rank_geometry": {
+    "alternating_pair_cases": 576,
+    "distance_common_center_histogram": {
+      "(1, 2)": 36,
+      "(2, 0)": 36,
+      "(2, 1)": 72,
+      "(3, 0)": 132
+    },
+    "fixed_star_compatible_full": [
+      [
+        0,
+        1,
+        3,
+        2
+      ],
+      [
+        0,
+        3,
+        1,
+        2
+      ]
+    ],
+    "partial_pair_cases": 276,
+    "scope": "independent coordinate facts, plus manuscript hand review; not a full proof kernel",
+    "terminal_pairs": 24,
+    "two_full_homogeneous_cores": [
+      {
+        "full": [
+          0,
+          1,
+          3,
+          2
+        ],
+        "partial": [
+          [
+            0,
+            2,
+            3
+          ],
+          [
+            0,
+            3,
+            2
+          ]
+        ]
+      },
+      {
+        "full": [
+          0,
+          2,
+          1,
+          3
+        ],
+        "partial": [
+          [
+            0,
+            1,
+            3
+          ],
+          [
+            0,
+            2,
+            3
+          ]
+        ]
+      },
+      {
+        "full": [
+          1,
+          0,
+          2,
+          3
+        ],
+        "partial": [
+          [
+            0,
+            1,
+            3
+          ],
+          [
+            1,
+            0,
+            3
+          ]
+        ]
+      }
+    ]
+  },
+  "schema": 1,
+  "source_sha256": "eee318006e0cd3376c74d8410ab3b16d1945ae55b26d10bd27a57371c2b81e85"
+}

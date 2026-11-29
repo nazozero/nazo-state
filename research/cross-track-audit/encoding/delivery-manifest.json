@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "scope": "Independent encoding/algebra scientific audit; no original source mutations; no git mutation by subagent",
+  "files": [
+    {
+      "path": "AUDIT.md",
+      "bytes": 38297,
+      "sha256": "85e76a49a945b83c46d4a4f50a4dcb4fe520f1fe830a3949e03b648bd9978e40"
+    },
+    {
+      "path": "README.md",
+      "bytes": 8443,
+      "sha256": "385370895cc6886237d370a6e068b38c28c15549b1630be1a2699a5c455d20a4"
+    },
+    {
+      "path": "RESULT_LEDGER.csv",
+      "bytes": 10982,
+      "sha256": "383b769c55ce12724604df8853027467bcd293dbe82cb24d98797e225b9a0fe8"
+    },
+    {
+      "path": "input-manifest.json",
+      "bytes": 18054,
+      "sha256": "198d6b22470d19bbc4fdbfc8c9dd8569875e90adf93ee04e04b379dc11087900"
+    },
+    {
+      "path": "GRAPHIC_DECODER_REVIEW.md",
+      "bytes": 10141,
+      "sha256": "04a304f63ec66e946c28121b26e8bf334087afb175193eaa13236ceaaedfc8ea"
+    },
+    {
+      "path": "PERMUTATION_TWO_PROBE.md",
+      "bytes": 8385,
+      "sha256": "6c9878b5b4c41f560ce606689a542abd51777192f9263b6bae112bcb5e4e1202"
+    },
+    {
+      "path": "EXCHANGE_TREES.md",
+      "bytes": 8030,
+      "sha256": "5e715ab4584029e80f982a6338fbd2bf79654dce224de21ba50fd589ea08a7b4"
+    },
+    {
+      "path": "verify_frozen.py",
+      "bytes": 15351,
+      "sha256": "eee318006e0cd3376c74d8410ab3b16d1945ae55b26d10bd27a57371c2b81e85"
+    },
+    {
+      "path": "frozen-verification.json",
+      "bytes": 3185,
+      "sha256": "89e4c3c58d9abdbaba5d89fc2da0a67aa9efc953a270c8c7922fc44e96144f3a"
+    },
+    {
+      "path": "verify_anchor_witnesses.py",
+      "bytes": 3038,
+      "sha256": "72123c9f087920dcc60bf837b2cab98ca1ab8b5193f336ccf4835db05aade190"
+    },
+    {
+      "path": "anchor-verification.json",
+      "bytes": 957,
+      "sha256": "fb40832cc03229ebd0d3d43c7e239c2cc34c9b98c9c540ee89a41e0b71453301"
+    },
+    {
+      "path": "replay_certificates.py",
+      "bytes": 6174,
+      "sha256": "01df02d62cb87e5b329b2d08d358a4d9186fae04bdeacf78d03fd8f5c9f80491"
+    },
+    {
+      "path": "certificate-replay.json",
+      "bytes": 11039,
+      "sha256": "2aee9c2fc43f4058b00a01850aaa8a5ceca96f104c9d088b52b814fc36a61708"
+    },
+    {
+      "path": "verify_encoding.py",
+      "bytes": 6892,
+      "sha256": "fcd97b8a93ee15f8a2a6bb6c0a54ab3609920a0018f6051c69fa7a3ee8d7c728"
+    },
+    {
+      "path": "verification.json",
+      "bytes": 3019,
+      "sha256": "fc0720aa01b67a545beeefeab2aec65b45e705f8607ed11208431eea4b3cdee9"
+    },
+    {
+      "path": "tree_locator.rs",
+      "bytes": 6966,
+      "sha256": "a32a8a7c032aee7034b38e823f7b8fa94f2401426eb12b38ecfe39abe691ba82"
+    },
+    {
+      "path": "tree-locator-results.json",
+      "bytes": 1252,
+      "sha256": "613292df5575bc9eda9df46f9b09bb03d1f70772522f104bd4f42ed0c7ccc47b"
+    },
+    {
+      "path": "tree-locator-tests.txt",
+      "bytes": 224,
+      "sha256": "1205174bba6332a2c7366fcc7ccc83a1add4290389b446b61a6373f1ec5e8d6f"
+    },
+    {
+      "path": "construction-manifest.json",
+      "bytes": 3598,
+      "sha256": "b3596bd0ec4a486f167888d4a842850f5cf2585022f3bcd6285a638dbbb2a956"
+    },
+    {
+      "path": "ordered_tree_locator.rs",
+      "bytes": 8653,
+      "sha256": "5562448d74e79156f95682dc811bc3b055e74ffba15cf185cedf045908d048ca"
+    },
+    {
+      "path": "ordered-tree-results.json",
+      "bytes": 1639,
+      "sha256": "bf96c73d8713bbc7ee56554db2715fe21222835af7cf24bf639a3405c1801571"
+    },
+    {
+      "path": "ordered-construction-manifest.json",
+      "bytes": 3170,
+      "sha256": "a8fa08e0084bab04ebdee462fe276c02c3f9a8f44843144af1ec72d24e69ef08"
+    },
+    {
+      "path": "verify_adaptive_decoder.py",
+      "bytes": 4384,
+      "sha256": "f2c21ee0c416b7249773790e217745cc1c0ffabb613167f674fec9edac7b6a8c"
+    },
+    {
+      "path": "adaptive-decoder-verification.json",
+      "bytes": 1687,
+      "sha256": "b8be7ff9c449cf57f400623ed31c16e27136facd3d407704da93a38ee6707dfd"
+    }
+  ],
+  "negative_or_no_verdict_records": [
+    "Unrestricted m4/u4/d1 remains open",
+    "Rank/native capped proof streams never promoted to UNSAT",
+    "Original tree two-ended schedule violates <=2 boundary but satisfies <=4",
+    "Ordered sequential prefixes do not solve certificate publication",
+    "Early C1/C2 slowness rejects only those measured prototypes"
+  ],
+  "verification_limits": [
+    "No formal proof-kernel theorem",
+    "No local native Varisat proof replay",
+    "Same-source Rust replay separated from independent new checkers",
+    "No isolated hardware benchmark",
+    "No global novelty claim"
+  ],
+  "final_consistency_checks": {
+    "json_parse": "all JSON artifacts parsed",
+    "source_receipt_binding": "all independent checker, original construction, ordered construction and certificate replay hashes agree",
+    "frozen_input_bindings": 52,
+    "ledger_unique_ids": 37,
+    "cross_agent_review_path_exists": true,
+    "original_tree_source_unchanged": true,
+    "research_hardware_matrix_repeated": false
+  }
+}

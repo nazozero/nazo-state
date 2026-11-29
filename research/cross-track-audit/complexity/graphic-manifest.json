@@ -1,0 +1,30 @@
+{
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "edition": "2024",
+  "actual_compiler_path": "/workspace/scratch/d692b3b2d8c8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+  "compile_argv": [
+    "/workspace/scratch/d692b3b2d8c8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "--edition=2024",
+    "-D",
+    "warnings",
+    "-C",
+    "opt-level=2",
+    "research/cross-track-audit/complexity/graphic_decoder.rs",
+    "-o",
+    "/workspace/scratch/b380895b962a/check-binaries/graphic-decoder"
+  ],
+  "check_argv": [
+    "python",
+    "research/cross-track-audit/complexity/verify_graphic_decoder.py",
+    "/workspace/scratch/b380895b962a/check-binaries/graphic-decoder",
+    "research/cross-track-audit/complexity/graphic-decoder-checks.json"
+  ],
+  "source_freeze": "d906ff58616870e14c1cbf5579099872a7f51bed",
+  "files": {
+    "graphic_decoder.rs": "caa5073754f184b3316944f3b856436ca8b84abc8eeff94bf2ccd9fd1e529a63",
+    "verify_graphic_decoder.py": "4a21ba1aa24109e6cfcbd5c02a6b1484675150bf4700c38ef65ed9df976442d7",
+    "graphic-decoder-checks.json": "4ce1408fac9598340cf15d826a352cbdfc7088815ae8fbef07f8943b0bc79b59"
+  },
+  "binary_sha256": "0324ec744d14d684ac88f1dd823eab87764cd256b04fccaf1ccaf882306ba301",
+  "classification": "finite correctness/optimum verification only; no timing measurements"
+}

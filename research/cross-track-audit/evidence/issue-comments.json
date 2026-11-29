@@ -1,0 +1,972 @@
+{
+  "2": {
+    "comments": [
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/2#issuecomment-7242766587",
+        "body": "Checkpoint 0 published: f44b7effd762804c10d841fc4be78a4e438c83f1.\n\nFixed baseline and first-round boundaries are recorded in `research/concurrency/README.md`; recovery entry point is `research/concurrency/STATUS.md`. Rust 1.100.0 (0ef1bc386, LLVM 23.1.5) is installed and verified. Baseline correctness, independent source/prior-art reviews and bounded models are now in progress.\n\nNo production changes, novelty claims or engine-level performance claims. Initial directions are packed-cell read-only validation, borrow-lifetime separation, and dependency-scoped durable publication; established components are explicitly credited.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7242766587,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 0 published: <a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/nazozero/nazo-state/commit/f44b7effd762804c10d841fc4be78a4e438c83f1/hovercard\" href=\"https://github.com/nazozero/nazo-state/commit/f44b7effd762804c10d841fc4be78a4e438c83f1\"><tt>f44b7ef</tt></a>.</p>\n<p dir=\"auto\">Fixed baseline and first-round boundaries are recorded in <code class=\"notranslate\">research/concurrency/README.md</code>; recovery entry point is <code class=\"notranslate\">research/concurrency/STATUS.md</code>. Rust 1.100.0 (0ef1bc386, LLVM 23.1.5) is installed and verified. Baseline correctness, independent source/prior-art reviews and bounded models are now in progress.</p>\n<p dir=\"auto\">No production changes, novelty claims or engine-level performance claims. Initial directions are packed-cell read-only validation, borrow-lifetime separation, and dependency-scoped durable publication; established components are explicitly credited.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/2#issuecomment-7242851533",
+        "body": "Checkpoint 1: 5d528e253c2dadcbf8b9e0cce5af437ea788c868.\n\nIndependent theory and fixed-baseline source reports are published. Baseline: 43 runtime + 2 documentation tests passed under Rust 1.100.0. The restricted fixed-u32 kernel and equal-cell RwLock control pass native invariant/rollback/callback tests. Reports explicitly distinguish these fixed cells from arbitrary native-value storage.\n\nIndependent review has now found an IRIW counterexample to the Acquire/Release candidate: two readers can accept opposite orders of two independent writers even after double collection. Pair-conservation tests were insufficient. This variant is **excluded from accepted performance comparisons**; an executable IRIW model and SC control are being added. No engine-level or novelty claim is made. Next checkpoint will record this rejection, complete model results, pinned reference-source review and the revised measurement plan.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7242851533,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 1: <a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/nazozero/nazo-state/commit/5d528e253c2dadcbf8b9e0cce5af437ea788c868/hovercard\" href=\"https://github.com/nazozero/nazo-state/commit/5d528e253c2dadcbf8b9e0cce5af437ea788c868\"><tt>5d528e2</tt></a>.</p>\n<p dir=\"auto\">Independent theory and fixed-baseline source reports are published. Baseline: 43 runtime + 2 documentation tests passed under Rust 1.100.0. The restricted fixed-u32 kernel and equal-cell RwLock control pass native invariant/rollback/callback tests. Reports explicitly distinguish these fixed cells from arbitrary native-value storage.</p>\n<p dir=\"auto\">Independent review has now found an IRIW counterexample to the Acquire/Release candidate: two readers can accept opposite orders of two independent writers even after double collection. Pair-conservation tests were insufficient. This variant is <strong>excluded from accepted performance comparisons</strong>; an executable IRIW model and SC control are being added. No engine-level or novelty claim is made. Next checkpoint will record this rejection, complete model results, pinned reference-source review and the revised measurement plan.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/2#issuecomment-7242937864",
+        "body": "Checkpoint 2: 76764af88a0266097c6f69be996580025c3b6fdf.\n\nPublished the explicit restricted SC proof, independent measurement review, pinned concurrency/reclamation source study, finite Loom models and negative traces. The AR candidate is rejected by IRIW; both AR and SC IRIW Loom searches hit the permutation cap without finding that witness, so the failed search is preserved and not treated as proof. A fixed RA-fragment axiomatic witness checker demonstrates the invalid global order.\n\nKernel tests now include 200 mixed overlapping real-time histories and a negative checker control. Measurement review fixed shared timing and measured RNG state; rejected AR is unavailable in the measurement CLI. Separate sampled read/write p99 and counts will be recorded.\n\nNext expensive step is the frozen 216-process short hardware matrix (3 repetitions, 1/4/8 threads, eight workloads, SC/RwLock/Store). Source, binary, Rust 1.100.0 and host metadata will accompany compact aggregate rows. No competing local CPU experiments will run. Linked follow-ups: #6 (ownership/reclamation), #7 (durable publication). No production source changed; no merge is planned.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7242937864,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 2: <a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/nazozero/nazo-state/commit/76764af88a0266097c6f69be996580025c3b6fdf/hovercard\" href=\"https://github.com/nazozero/nazo-state/commit/76764af88a0266097c6f69be996580025c3b6fdf\"><tt>76764af</tt></a>.</p>\n<p dir=\"auto\">Published the explicit restricted SC proof, independent measurement review, pinned concurrency/reclamation source study, finite Loom models and negative traces. The AR candidate is rejected by IRIW; both AR and SC IRIW Loom searches hit the permutation cap without finding that witness, so the failed search is preserved and not treated as proof. A fixed RA-fragment axiomatic witness checker demonstrates the invalid global order.</p>\n<p dir=\"auto\">Kernel tests now include 200 mixed overlapping real-time histories and a negative checker control. Measurement review fixed shared timing and measured RNG state; rejected AR is unavailable in the measurement CLI. Separate sampled read/write p99 and counts will be recorded.</p>\n<p dir=\"auto\">Next expensive step is the frozen 216-process short hardware matrix (3 repetitions, 1/4/8 threads, eight workloads, SC/RwLock/Store). Source, binary, Rust 1.100.0 and host metadata will accompany compact aggregate rows. No competing local CPU experiments will run. Linked follow-ups: <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6668836768\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/6\" data-hovercard-type=\"issue\" data-hovercard-url=\"/nazozero/nazo-state/issues/6/hovercard\" href=\"https://github.com/nazozero/nazo-state/issues/6\">#6</a> (ownership/reclamation), <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6668837000\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/7\" data-hovercard-type=\"issue\" data-hovercard-url=\"/nazozero/nazo-state/issues/7/hovercard\" href=\"https://github.com/nazozero/nazo-state/issues/7\">#7</a> (durable publication). No production source changed; no merge is planned.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/2#issuecomment-7243085294",
+        "body": "Checkpoint 3: 087b3227e839d79943a42fedcbf7c4706c5dc147; reviewable in draft PR #9.\n\nAll 216 first-matrix runs completed with invariant checks intact. The ~42.5 kB of aggregate rows/environment metadata are retained with tables at `research/concurrency/results/matrix-1/`. No operation-level dump is committed.\n\nThe results justify a targeted follow-up rather than a broad speedup claim: hot two-lock cases show substantial run variance/parking behavior, and fixed pairs admit a one-lock control. A 63-bit split stamp/payload candidate also tests the cost of removing the packed 31-bit practical budget. Four new candidate tests pass; independent SC proof review found no blocker.\n\nBefore the next expensive operation, the exact 120-run plan is frozen: packed SC, split SC, per-cell RwLock, pair RwLock, pair Mutex; 1/8 workers; hot pair reads, 95% reads, pure writes, disjoint writes; three repetitions; 200 ms warmup plus 2 s measurement. Same padded bytes and scalar operations. Whole-process CPU, fairness and sampled tail counts remain explicit. This next matrix will determine whether gains survive competent fixed-pair controls and the extra generation access costs.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243085294,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 3: <a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/nazozero/nazo-state/commit/087b3227e839d79943a42fedcbf7c4706c5dc147/hovercard\" href=\"https://github.com/nazozero/nazo-state/commit/087b3227e839d79943a42fedcbf7c4706c5dc147\"><tt>087b322</tt></a>; reviewable in draft PR <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6668940723\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/9\" data-hovercard-type=\"pull_request\" data-hovercard-url=\"/nazozero/nazo-state/pull/9/hovercard\" href=\"https://github.com/nazozero/nazo-state/pull/9\">#9</a>.</p>\n<p dir=\"auto\">All 216 first-matrix runs completed with invariant checks intact. The ~42.5 kB of aggregate rows/environment metadata are retained with tables at <code class=\"notranslate\">research/concurrency/results/matrix-1/</code>. No operation-level dump is committed.</p>\n<p dir=\"auto\">The results justify a targeted follow-up rather than a broad speedup claim: hot two-lock cases show substantial run variance/parking behavior, and fixed pairs admit a one-lock control. A 63-bit split stamp/payload candidate also tests the cost of removing the packed 31-bit practical budget. Four new candidate tests pass; independent SC proof review found no blocker.</p>\n<p dir=\"auto\">Before the next expensive operation, the exact 120-run plan is frozen: packed SC, split SC, per-cell RwLock, pair RwLock, pair Mutex; 1/8 workers; hot pair reads, 95% reads, pure writes, disjoint writes; three repetitions; 200 ms warmup plus 2 s measurement. Same padded bytes and scalar operations. Whole-process CPU, fairness and sampled tail counts remain explicit. This next matrix will determine whether gains survive competent fixed-pair controls and the extra generation access costs.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/2#issuecomment-7243310108",
+        "body": "## Checkpoint 4 pushed — phase 1 evidence complete\n\nPublished commit: `176f2823da04b5c55d5f4d38bcc2077657a9303b` on `research/concurrency-transactions-20261129`.\n\n- [Final phase report](https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a9303b/research/concurrency/RESULTS.md), [recovery state](https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a9303b/research/concurrency/STATUS.md), and independent numeric/claim reviews are committed.\n- Two matrices completed: **216 + 120 = 336 runs**. All observed pair-equality checks and final aggregate effect checks passed. The CSVs plus environment manifests total **67,060 bytes**.\n- Stronger one-lock-per-pair controls reverse the write result. At eight workers, packed/split vs the better pair-lock median are **68.23x/58.31x** for pure reads, **2.03x/1.275x** for 95%-read, **0.228x/0.210x** for hot writes and **0.508x/0.358x** for disjoint writes. This is fixed-scalar, single-host evidence, not a complete-engine result.\n- AR is rejected by the preserved IRIW witness. SC proofs and bounded models are explicitly scoped; kernel has 8 unit + 2 history tests, models have 18 ordinary/expected-failure tests + 2 ignored diagnostics.\n- Independent final review requests were resolved. No original general algorithm is claimed, and the tested scalar candidates will not replace production locks.\n\nPhase 1 ends because its disputed comparison is now resolved by stronger controls and reviewed evidence. The overall research program remains **open**, with exact next actions in #6 and #7. No benchmark remains running. Main and production source are unchanged; #9 remains draft and unmerged.\n\nCI for this exact final head is being checked; checkpoint 3's research and existing CI were green. The final run links will be recorded here.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243310108,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<h2 dir=\"auto\">Checkpoint 4 pushed — phase 1 evidence complete</h2>\n<p dir=\"auto\">Published commit: <code class=\"notranslate\">176f2823da04b5c55d5f4d38bcc2077657a9303b</code> on <code class=\"notranslate\">research/concurrency-transactions-20261129</code>.</p>\n<ul dir=\"auto\">\n<li><a href=\"https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a9303b/research/concurrency/RESULTS.md\">Final phase report</a>, <a href=\"https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a9303b/research/concurrency/STATUS.md\">recovery state</a>, and independent numeric/claim reviews are committed.</li>\n<li>Two matrices completed: <strong>216 + 120 = 336 runs</strong>. All observed pair-equality checks and final aggregate effect checks passed. The CSVs plus environment manifests total <strong>67,060 bytes</strong>.</li>\n<li>Stronger one-lock-per-pair controls reverse the write result. At eight workers, packed/split vs the better pair-lock median are <strong>68.23x/58.31x</strong> for pure reads, <strong>2.03x/1.275x</strong> for 95%-read, <strong>0.228x/0.210x</strong> for hot writes and <strong>0.508x/0.358x</strong> for disjoint writes. This is fixed-scalar, single-host evidence, not a complete-engine result.</li>\n<li>AR is rejected by the preserved IRIW witness. SC proofs and bounded models are explicitly scoped; kernel has 8 unit + 2 history tests, models have 18 ordinary/expected-failure tests + 2 ignored diagnostics.</li>\n<li>Independent final review requests were resolved. No original general algorithm is claimed, and the tested scalar candidates will not replace production locks.</li>\n</ul>\n<p dir=\"auto\">Phase 1 ends because its disputed comparison is now resolved by stronger controls and reviewed evidence. The overall research program remains <strong>open</strong>, with exact next actions in <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6668836768\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/6\" data-hovercard-type=\"issue\" data-hovercard-url=\"/nazozero/nazo-state/issues/6/hovercard\" href=\"https://github.com/nazozero/nazo-state/issues/6\">#6</a> and <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6668837000\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/7\" data-hovercard-type=\"issue\" data-hovercard-url=\"/nazozero/nazo-state/issues/7/hovercard\" href=\"https://github.com/nazozero/nazo-state/issues/7\">#7</a>. No benchmark remains running. Main and production source are unchanged; <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6668940723\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/9\" data-hovercard-type=\"pull_request\" data-hovercard-url=\"/nazozero/nazo-state/pull/9/hovercard\" href=\"https://github.com/nazozero/nazo-state/pull/9\">#9</a> remains draft and unmerged.</p>\n<p dir=\"auto\">CI for this exact final head is being checked; checkpoint 3's research and existing CI were green. The final run links will be recorded here.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/2#issuecomment-7243326689",
+        "body": "## Final-head verification complete\n\nCommit `176f2823da04b5c55d5f4d38bcc2077657a9303b` is published and all four CI runs succeeded:\n\n- [Research CI — PR](https://github.com/nazozero/nazo-state/actions/runs/46172454780)\n- [Existing CI — PR](https://github.com/nazozero/nazo-state/actions/runs/46172454774)\n- [Research CI — push](https://github.com/nazozero/nazo-state/actions/runs/46172450845)\n- [Existing CI — push](https://github.com/nazozero/nazo-state/actions/runs/46172450859)\n\nMain remains `306d40af3cbf2fa591ddc7735064078ce2000903`; PR #9 is draft and unmerged. Phase 1's findings, failures, independent reviews, source manifests, 336 aggregate runs and next actions are in the repository. The next research gate is #6's generic borrow/owned-extraction contract, with #7's stable-before-publication protocol as an independent problem. The parent and both follow-ups remain open.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243326689,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<h2 dir=\"auto\">Final-head verification complete</h2>\n<p dir=\"auto\">Commit <code class=\"notranslate\">176f2823da04b5c55d5f4d38bcc2077657a9303b</code> is published and all four CI runs succeeded:</p>\n<ul dir=\"auto\">\n<li><a href=\"https://github.com/nazozero/nazo-state/actions/runs/46172454780\">Research CI — PR</a></li>\n<li><a href=\"https://github.com/nazozero/nazo-state/actions/runs/46172454774\">Existing CI — PR</a></li>\n<li><a href=\"https://github.com/nazozero/nazo-state/actions/runs/46172450845\">Research CI — push</a></li>\n<li><a href=\"https://github.com/nazozero/nazo-state/actions/runs/46172450859\">Existing CI — push</a></li>\n</ul>\n<p dir=\"auto\">Main remains <code class=\"notranslate\">306d40af3cbf2fa591ddc7735064078ce2000903</code>; PR <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6668940723\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/9\" data-hovercard-type=\"pull_request\" data-hovercard-url=\"/nazozero/nazo-state/pull/9/hovercard\" href=\"https://github.com/nazozero/nazo-state/pull/9\">#9</a> is draft and unmerged. Phase 1's findings, failures, independent reviews, source manifests, 336 aggregate runs and next actions are in the repository. The next research gate is <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6668836768\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/6\" data-hovercard-type=\"issue\" data-hovercard-url=\"/nazozero/nazo-state/issues/6/hovercard\" href=\"https://github.com/nazozero/nazo-state/issues/6\">#6</a>'s generic borrow/owned-extraction contract, with <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6668837000\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/7\" data-hovercard-type=\"issue\" data-hovercard-url=\"/nazozero/nazo-state/issues/7/hovercard\" href=\"https://github.com/nazozero/nazo-state/issues/7\">#7</a>'s stable-before-publication protocol as an independent problem. The parent and both follow-ups remain open.</p>"
+      }
+    ],
+    "url": "https://github.com/nazozero/nazo-state/issues/2",
+    "title": "nazozero/nazo-state Issue #2 comments",
+    "display_url": "https://github.com/nazozero/nazo-state/issues/2",
+    "display_title": "nazozero/nazo-state Issue #2 comments"
+  },
+  "3": {
+    "comments": [
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/3#issuecomment-7242785150",
+        "body": "Checkpoint 1 is now published via the GitHub connector: `a917fa0ef5f5092798a041e4e683e76acb169b8f` — independent hypotheses, information/physical model, exact semantic gates and recovery entry point. (The first attempted CLI push lacked credentials; local-only `0ab95d1` was replaced with this verified remote commit.) Real Rust 1.100.0, commit `0ef1bc386059596dada8fb65b50425aab2ea637a`, installed and official manifest checksum verified. Three hypotheses frozen: address-residue pages, paired vacancy borrowing, bitmap/rank dense payloads; plus a metadata-free-relocation counterexample target. No other parallel candidate work read. No novelty/superiority claim. Next: exact prototypes, differential/collision/growth tests, then checkpoint before repeated hardware experiments.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7242785150,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 1 is now published via the GitHub connector: <code class=\"notranslate\">a917fa0ef5f5092798a041e4e683e76acb169b8f</code> — independent hypotheses, information/physical model, exact semantic gates and recovery entry point. (The first attempted CLI push lacked credentials; local-only <code class=\"notranslate\">0ab95d1</code> was replaced with this verified remote commit.) Real Rust 1.100.0, commit <code class=\"notranslate\">0ef1bc386059596dada8fb65b50425aab2ea637a</code>, installed and official manifest checksum verified. Three hypotheses frozen: address-residue pages, paired vacancy borrowing, bitmap/rank dense payloads; plus a metadata-free-relocation counterexample target. No other parallel candidate work read. No novelty/superiority claim. Next: exact prototypes, differential/collision/growth tests, then checkpoint before repeated hardware experiments.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/3#issuecomment-7242867919",
+        "body": "Checkpoint 2 published: `a9aa9e710b272a8cbd3ddf3d06f7ded07403f5ff`. Exact safe-Rust prototypes plus 13 passing focused tests, actual Rust 1.100.0 provenance, physical/information derivation and 45-source prior-art audit retained. Independent component review confirms exact page/residue identity and identifies unpromoted overflow after deletion. H1/H2/H3 are established mechanism families, not original algorithms; H4 has a concrete indistinguishability counterexample. Added the pre-timing H1b full-word certificate ablation at the same 64-byte page size to distinguish unpacking cost from placement policy. No production code changed. Next: complete/review harness, publish measurement freeze, then repeated hardware experiments.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7242867919,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 2 published: <code class=\"notranslate\">a9aa9e710b272a8cbd3ddf3d06f7ded07403f5ff</code>. Exact safe-Rust prototypes plus 13 passing focused tests, actual Rust 1.100.0 provenance, physical/information derivation and 45-source prior-art audit retained. Independent component review confirms exact page/residue identity and identifies unpromoted overflow after deletion. H1/H2/H3 are established mechanism families, not original algorithms; H4 has a concrete indistinguishability counterexample. Added the pre-timing H1b full-word certificate ablation at the same 64-byte page size to distinguish unpacking cost from placement policy. No production code changed. Next: complete/review harness, publish measurement freeze, then repeated hardware experiments.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/3#issuecomment-7243039754",
+        "body": "Checkpoint 3 / measurement freeze published: `4282ab1429a7881bde9cec80fc1c1e56ab9e3963`. Real Rust 1.100.0; 14 library tests + all-ten-backend workload oracle pass; fmt/clippy pass. Binary SHA-256 `7d73f6037da3c41c23117a5b77c2015e484136c9f586b57d4e8423deddacfb9a`. Independent review corrected dataset overlap, resume integrity, mixed-summary settings and owned Valkey process cleanup. Initial allocation is explicitly outside post-construction growth timing. Plan: 1,200 sequential randomized dictionary/context trials, then 108 separate unchanged-engine controls. Source/binary hashes checked at trial boundaries; compact per-trial CSV fsynced for recovery. No production source changes or merge. Linked mathematical subproblem #8 has a strict-model lower-bound proof and executable finite checks, with general tradeoff/novelty still open.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243039754,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 3 / measurement freeze published: <code class=\"notranslate\">4282ab1429a7881bde9cec80fc1c1e56ab9e3963</code>. Real Rust 1.100.0; 14 library tests + all-ten-backend workload oracle pass; fmt/clippy pass. Binary SHA-256 <code class=\"notranslate\">7d73f6037da3c41c23117a5b77c2015e484136c9f586b57d4e8423deddacfb9a</code>. Independent review corrected dataset overlap, resume integrity, mixed-summary settings and owned Valkey process cleanup. Initial allocation is explicitly outside post-construction growth timing. Plan: 1,200 sequential randomized dictionary/context trials, then 108 separate unchanged-engine controls. Source/binary hashes checked at trial boundaries; compact per-trial CSV fsynced for recovery. No production source changes or merge. Linked mathematical subproblem <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6668890726\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/8\" data-hovercard-type=\"issue\" data-hovercard-url=\"/nazozero/nazo-state/issues/8/hovercard\" href=\"https://github.com/nazozero/nazo-state/issues/8\">#8</a> has a strict-model lower-bound proof and executable finite checks, with general tradeoff/novelty still open.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/3#issuecomment-7243085318",
+        "body": "Checkpoint 4 published: `b61c2df34ff7e0ec71c3fa3a86e64ee1fd6a859f` — independent proof/methodology review and compact verifier output. Both main CI and dedicated Rust1.100.0 layout CI passed on frozen experiment source `4282ab1429a7881bde9cec80fc1c1e56ab9e3963`. The 1,200-trial dictionary matrix is still running sequentially; there are no accepted performance conclusions yet. This checkpoint changes documentation only, not measured inputs. #8 records the precise restricted capacity bound and the next open information/movement question.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243085318,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 4 published: <code class=\"notranslate\">b61c2df34ff7e0ec71c3fa3a86e64ee1fd6a859f</code> — independent proof/methodology review and compact verifier output. Both main CI and dedicated Rust1.100.0 layout CI passed on frozen experiment source <code class=\"notranslate\">4282ab1429a7881bde9cec80fc1c1e56ab9e3963</code>. The 1,200-trial dictionary matrix is still running sequentially; there are no accepted performance conclusions yet. This checkpoint changes documentation only, not measured inputs. <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6668890726\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/8\" data-hovercard-type=\"issue\" data-hovercard-url=\"/nazozero/nazo-state/issues/8/hovercard\" href=\"https://github.com/nazozero/nazo-state/issues/8\">#8</a> records the precise restricted capacity bound and the next open information/movement question.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/3#issuecomment-7243238076",
+        "body": "Checkpoint 5 published: `76dc1beab9421c6d057cd06e7074105c8966988a`. All 1,200 dictionary/context trials completed with full oracle and coverage validation. All per-trial aggregates (~183 KB), manifests and summary retained. At 1,048,576 keys, median dependent reads were 127.401 ns for hashbrown, 82.556 for word pages and 79.757 for word paired; independent hits/misses/rotation do NOT establish a broad win. Trial variability is material (see retained ranges); no stable superiority claim yet. Churn grows overflow and sometimes reverses initial memory savings. Next: predeclared same-binary 60-trial large-footprint/longer-read confirmation, then separate full-engine references. The second-round parity-only origin decoder is mathematically rejected in `SECOND_ROUND.md`; finite synthesis is prepared but not executed.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243238076,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 5 published: <code class=\"notranslate\">76dc1beab9421c6d057cd06e7074105c8966988a</code>. All 1,200 dictionary/context trials completed with full oracle and coverage validation. All per-trial aggregates (~183 KB), manifests and summary retained. At 1,048,576 keys, median dependent reads were 127.401 ns for hashbrown, 82.556 for word pages and 79.757 for word paired; independent hits/misses/rotation do NOT establish a broad win. Trial variability is material (see retained ranges); no stable superiority claim yet. Churn grows overflow and sometimes reverses initial memory savings. Next: predeclared same-binary 60-trial large-footprint/longer-read confirmation, then separate full-engine references. The second-round parity-only origin decoder is mathematically rejected in <code class=\"notranslate\">SECOND_ROUND.md</code>; finite synthesis is prepared but not executed.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/3#issuecomment-7243359272",
+        "body": "Checkpoint 6 pushed: cb1d3c071cdf1901916dcc90ed3980833e2f472b.\n\nThe predeclared 60-trial longer/larger read confirmation is complete and independently recalculated: all coverage and oracle checks pass. At 8,388,608 keys, word-paired dependent hits are 202.505 ns versus hashbrown 295.883 ns (31.56% lower median), but independent hits are 47.518 versus 35.262 ns (34.76% higher). Both directions hold for all five matched seeds. The first 1,200 and new 60 rows remain separate configurations; no timing result has been discarded.\n\nREAD_CONFIRMATION.md records ranges, paired-seed ratios, exact semantics and limits; PHYSICAL_MODEL.md accounts for entropy, capacity/overflow, allocation initialization, growth peaks and value movement. Total allocated bytes exceeding reported LLC does not establish DRAM-bound dependent reads. There is no originality or full-engine superiority claim.\n\nNext, from the already frozen unchanged baseline harness: 108 separately reported Nazo/Kevy Embedded/Valkey reference trials (six workloads, 1/4 threads, three repeats). All sources/binaries will remain fixed during timing. The finite origin/movement synthesis for #8 follows after hardware timing, avoiding concurrent compute.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243359272,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 6 pushed: <a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/nazozero/nazo-state/commit/cb1d3c071cdf1901916dcc90ed3980833e2f472b/hovercard\" href=\"https://github.com/nazozero/nazo-state/commit/cb1d3c071cdf1901916dcc90ed3980833e2f472b\"><tt>cb1d3c0</tt></a>.</p>\n<p dir=\"auto\">The predeclared 60-trial longer/larger read confirmation is complete and independently recalculated: all coverage and oracle checks pass. At 8,388,608 keys, word-paired dependent hits are 202.505 ns versus hashbrown 295.883 ns (31.56% lower median), but independent hits are 47.518 versus 35.262 ns (34.76% higher). Both directions hold for all five matched seeds. The first 1,200 and new 60 rows remain separate configurations; no timing result has been discarded.</p>\n<p dir=\"auto\">READ_CONFIRMATION.md records ranges, paired-seed ratios, exact semantics and limits; PHYSICAL_MODEL.md accounts for entropy, capacity/overflow, allocation initialization, growth peaks and value movement. Total allocated bytes exceeding reported LLC does not establish DRAM-bound dependent reads. There is no originality or full-engine superiority claim.</p>\n<p dir=\"auto\">Next, from the already frozen unchanged baseline harness: 108 separately reported Nazo/Kevy Embedded/Valkey reference trials (six workloads, 1/4 threads, three repeats). All sources/binaries will remain fixed during timing. The finite origin/movement synthesis for <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6668890726\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/8\" data-hovercard-type=\"issue\" data-hovercard-url=\"/nazozero/nazo-state/issues/8/hovercard\" href=\"https://github.com/nazozero/nazo-state/issues/8\">#8</a> follows after hardware timing, avoiding concurrent compute.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/3#issuecomment-7243425461",
+        "body": "Checkpoint 7 pushed: 1082b55a7b03f6495e17666c4fed25ad5811da6f.\n\nAll 108 unchanged-engine reference trials completed. Raw compact CSV and manifest are now recoverable from the branch; every row has zero reported errors, attempted=successful and passing workload invariants. Production and benchmark sources match fixed baseline 306d40af3cbf2fa591ddc7735064078ce2000903, and binary/source guards passed. The independent reviewer also verified the 60 read-confirmation trials and all published ratios/ranges.\n\nEngine rows are currently being independently audited and summarized; no unintegrated candidate speedup will be inferred from them. All hardware timings have ended. Next: freeze/push the finite solver and its recovery commands, then run bounded <=30-second instances. A direct last-hole counterexample and a prospective six-key/four-slot K4 construction are under separate review for #8.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243425461,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 7 pushed: <a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/nazozero/nazo-state/commit/1082b55a7b03f6495e17666c4fed25ad5811da6f/hovercard\" href=\"https://github.com/nazozero/nazo-state/commit/1082b55a7b03f6495e17666c4fed25ad5811da6f\"><tt>1082b55</tt></a>.</p>\n<p dir=\"auto\">All 108 unchanged-engine reference trials completed. Raw compact CSV and manifest are now recoverable from the branch; every row has zero reported errors, attempted=successful and passing workload invariants. Production and benchmark sources match fixed baseline <a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/nazozero/nazo-state/commit/306d40af3cbf2fa591ddc7735064078ce2000903/hovercard\" href=\"https://github.com/nazozero/nazo-state/commit/306d40af3cbf2fa591ddc7735064078ce2000903\"><tt>306d40a</tt></a>, and binary/source guards passed. The independent reviewer also verified the 60 read-confirmation trials and all published ratios/ranges.</p>\n<p dir=\"auto\">Engine rows are currently being independently audited and summarized; no unintegrated candidate speedup will be inferred from them. All hardware timings have ended. Next: freeze/push the finite solver and its recovery commands, then run bounded &lt;=30-second instances. A direct last-hole counterexample and a prospective six-key/four-slot K4 construction are under separate review for <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6668890726\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/8\" data-hovercard-type=\"issue\" data-hovercard-url=\"/nazozero/nazo-state/issues/8/hovercard\" href=\"https://github.com/nazozero/nazo-state/issues/8\">#8</a>.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/3#issuecomment-7243487778",
+        "body": "Checkpoint 8 pushed: 58cb0d329141f4bd25780f9cb29ef6a306de0924. Finite-theory source, proofs, bounded recovery commands and standard-library CI verification are now saved before solving; detailed status is on #8. All 1,368 hardware trials are already retained in separate semantic/configuration tiers. Independent engine arithmetic/invariant review passed; summary writing is underway. No production changes or merge.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243487778,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 8 pushed: <a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/nazozero/nazo-state/commit/58cb0d329141f4bd25780f9cb29ef6a306de0924/hovercard\" href=\"https://github.com/nazozero/nazo-state/commit/58cb0d329141f4bd25780f9cb29ef6a306de0924\"><tt>58cb0d3</tt></a>. Finite-theory source, proofs, bounded recovery commands and standard-library CI verification are now saved before solving; detailed status is on <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6668890726\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/8\" data-hovercard-type=\"issue\" data-hovercard-url=\"/nazozero/nazo-state/issues/8/hovercard\" href=\"https://github.com/nazozero/nazo-state/issues/8\">#8</a>. All 1,368 hardware trials are already retained in separate semantic/configuration tiers. Independent engine arithmetic/invariant review passed; summary writing is underway. No production changes or merge.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/3#issuecomment-7243539529",
+        "body": "Checkpoint 9 pushed: 9192d8ea62082072582dfdc82e909998e59b8c9b.\n\nComplete engine reference report and checked 36-cell summaries are saved in ENGINE_CONTROLS.md, with a reproducible analysis script. All 108 raw trials passed independently recomputed operation counts, byte/NX checksums, increment sums and transaction sum preservation. Ranges and sampling/transport/adapter limits are explicit; these are unchanged baseline engines, not candidate improvements.\n\nThe independent theoretical step on #8 now has a human-readable finite zero-versus-one-relocation separation plus exactly verified witnesses. The numerical solver's 30-second failure to find the independently known K4 witness is retained. One bounded four-residue probe remains before final stage synthesis and independent review. No production edits or merge.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243539529,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 9 pushed: <a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/nazozero/nazo-state/commit/9192d8ea62082072582dfdc82e909998e59b8c9b/hovercard\" href=\"https://github.com/nazozero/nazo-state/commit/9192d8ea62082072582dfdc82e909998e59b8c9b\"><tt>9192d8e</tt></a>.</p>\n<p dir=\"auto\">Complete engine reference report and checked 36-cell summaries are saved in ENGINE_CONTROLS.md, with a reproducible analysis script. All 108 raw trials passed independently recomputed operation counts, byte/NX checksums, increment sums and transaction sum preservation. Ranges and sampling/transport/adapter limits are explicit; these are unchanged baseline engines, not candidate improvements.</p>\n<p dir=\"auto\">The independent theoretical step on <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6668890726\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/8\" data-hovercard-type=\"issue\" data-hovercard-url=\"/nazozero/nazo-state/issues/8/hovercard\" href=\"https://github.com/nazozero/nazo-state/issues/8\">#8</a> now has a human-readable finite zero-versus-one-relocation separation plus exactly verified witnesses. The numerical solver's 30-second failure to find the independently known K4 witness is retained. One bounded four-residue probe remains before final stage synthesis and independent review. No production edits or merge.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/3#issuecomment-7243711702",
+        "body": "Final stage checkpoint 10: [5fc11dd75f7d51daad150d85bee7c238cb87e671](https://github.com/nazozero/nazo-state/commit/5fc11dd75f7d51daad150d85bee7c238cb87e671). [Draft research PR #15](https://github.com/nazozero/nazo-state/pull/15) is open and unmerged.\n\nThe final report and proof/result documents match the exact SHA-256 identities recorded by the independent reviewer. Local HEAD and the remote branch match; the worktree is clean. Production and existing benchmark sources remain at fixed baseline 306d40af3cbf2fa591ddc7735064078ce2000903; frozen measurement sources/scripts remain unchanged.\n\nBoth final-head PR checks succeeded: [ordinary CI](https://github.com/nazozero/nazo-state/actions/runs/46174959384) and [Rust 1.100.0 research correctness, including finite checks](https://github.com/nazozero/nazo-state/actions/runs/46174959282). Both push checks also succeeded.\n\nStage disposition: accept the documented narrow dependent-read result, negative time/space findings, scoped origin/movement proofs and finite witnesses. Do not claim an original general-purpose structure or equivalent-feature engine superiority. All 1,368 trial aggregates, six bounded solver outcomes, compact witnesses and failure reasons are retained. Independent review is by a separate agent, not external human peer review.\n\nNo benchmark or solver remains running. The original research objective stays open, with concrete next actions in this Issue, #8 and #14. This conclusion closes the evidential first-stage screen, not the broader objective. Recovery starts at research/data-layout/README.md and STATUS.md on the pushed branch.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243711702,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Final stage checkpoint 10: <a href=\"https://github.com/nazozero/nazo-state/commit/5fc11dd75f7d51daad150d85bee7c238cb87e671\">5fc11dd75f7d51daad150d85bee7c238cb87e671</a>. <a href=\"https://github.com/nazozero/nazo-state/pull/15\" data-hovercard-type=\"pull_request\" data-hovercard-url=\"/nazozero/nazo-state/pull/15/hovercard\">Draft research PR #15</a> is open and unmerged.</p>\n<p dir=\"auto\">The final report and proof/result documents match the exact SHA-256 identities recorded by the independent reviewer. Local HEAD and the remote branch match; the worktree is clean. Production and existing benchmark sources remain at fixed baseline <a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/nazozero/nazo-state/commit/306d40af3cbf2fa591ddc7735064078ce2000903/hovercard\" href=\"https://github.com/nazozero/nazo-state/commit/306d40af3cbf2fa591ddc7735064078ce2000903\"><tt>306d40a</tt></a>; frozen measurement sources/scripts remain unchanged.</p>\n<p dir=\"auto\">Both final-head PR checks succeeded: <a href=\"https://github.com/nazozero/nazo-state/actions/runs/46174959384\">ordinary CI</a> and <a href=\"https://github.com/nazozero/nazo-state/actions/runs/46174959282\">Rust 1.100.0 research correctness, including finite checks</a>. Both push checks also succeeded.</p>\n<p dir=\"auto\">Stage disposition: accept the documented narrow dependent-read result, negative time/space findings, scoped origin/movement proofs and finite witnesses. Do not claim an original general-purpose structure or equivalent-feature engine superiority. All 1,368 trial aggregates, six bounded solver outcomes, compact witnesses and failure reasons are retained. Independent review is by a separate agent, not external human peer review.</p>\n<p dir=\"auto\">No benchmark or solver remains running. The original research objective stays open, with concrete next actions in this Issue, <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6668890726\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/8\" data-hovercard-type=\"issue\" data-hovercard-url=\"/nazozero/nazo-state/issues/8/hovercard\" href=\"https://github.com/nazozero/nazo-state/issues/8\">#8</a> and <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6669378289\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/14\" data-hovercard-type=\"issue\" data-hovercard-url=\"/nazozero/nazo-state/issues/14/hovercard\" href=\"https://github.com/nazozero/nazo-state/issues/14\">#14</a>. This conclusion closes the evidential first-stage screen, not the broader objective. Recovery starts at research/data-layout/README.md and STATUS.md on the pushed branch.</p>"
+      }
+    ],
+    "url": "https://github.com/nazozero/nazo-state/issues/3",
+    "title": "nazozero/nazo-state Issue #3 comments",
+    "display_url": "https://github.com/nazozero/nazo-state/issues/3",
+    "display_title": "nazozero/nazo-state Issue #3 comments"
+  },
+  "4": {
+    "comments": [
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/4#issuecomment-7242759835",
+        "body": "Checkpoint 0 is now saved and its remote ref verified: [`404d0b14`](https://github.com/nazozero/nazo-state/commit/404d0b14fb70c70f01e611be9639cae68539c83c). Direct Git push lacked credentials, so the identical tree was committed through the GitHub connector. The earlier premature 'pushed' status was corrected before retrying.\n\nRecovery, isolation, fixed baseline and semantic inventory are in `research/independent-state-model/`. Rust 1.100.0 baseline validation completed: **44 regular tests + 2 doctests passed**, with 3 ignored subprocess entrypoints exercised by their parent tests. No candidate or speedup claim yet. Next: prior-art comparison and mathematical falsification of candidate directions, then a controlled prototype.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7242759835,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 0 is now saved and its remote ref verified: <a href=\"https://github.com/nazozero/nazo-state/commit/404d0b14fb70c70f01e611be9639cae68539c83c\"><code class=\"notranslate\">404d0b14</code></a>. Direct Git push lacked credentials, so the identical tree was committed through the GitHub connector. The earlier premature 'pushed' status was corrected before retrying.</p>\n<p dir=\"auto\">Recovery, isolation, fixed baseline and semantic inventory are in <code class=\"notranslate\">research/independent-state-model/</code>. Rust 1.100.0 baseline validation completed: <strong>44 regular tests + 2 doctests passed</strong>, with 3 ignored subprocess entrypoints exercised by their parent tests. No candidate or speedup claim yet. Next: prior-art comparison and mathematical falsification of candidate directions, then a controlled prototype.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/4#issuecomment-7242892692",
+        "body": "Checkpoint 1 saved: [`3728f516`](https://github.com/nazozero/nazo-state/commit/3728f5162bd67ba85cdf6aaa646de2c2a9fde606).\n\n- Fixed-baseline Rust 1.100.0 verification: **43 regular tests + 2 doctests pass** (correcting the earlier comment's one-test counting error); 3 ignored subprocess entrypoints are exercised by their parent tests.\n- Saved carefully scoped counterexamples for stale-time TTL, outstanding borrows vs owned removal, opaque exactly-once optimistic callbacks, deadline information, and record-only-extension cleanup debt.\n- Rejected originality claims for cached location hints, deferred one-node timer certificates, and batched tournament path repair after finding direct HAProxy/Go/libev/LaB-PQ precedents.\n- Preserved a **deliberately non-novel component control** to measure whether shared repair actually improves total costs. Seven std-only Rust index controls and independent reference tests are checkpointed; benchmark harness is in preparation. No timing, novelty or whole-engine claim.\n\nNext: validate the controls, save the runnable experiment, then measure updates plus ALL cleanup and compare with an adaptive heap and scans. Main is unchanged; research remains open.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7242892692,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 1 saved: <a href=\"https://github.com/nazozero/nazo-state/commit/3728f5162bd67ba85cdf6aaa646de2c2a9fde606\"><code class=\"notranslate\">3728f516</code></a>.</p>\n<ul dir=\"auto\">\n<li>Fixed-baseline Rust 1.100.0 verification: <strong>43 regular tests + 2 doctests pass</strong> (correcting the earlier comment's one-test counting error); 3 ignored subprocess entrypoints are exercised by their parent tests.</li>\n<li>Saved carefully scoped counterexamples for stale-time TTL, outstanding borrows vs owned removal, opaque exactly-once optimistic callbacks, deadline information, and record-only-extension cleanup debt.</li>\n<li>Rejected originality claims for cached location hints, deferred one-node timer certificates, and batched tournament path repair after finding direct HAProxy/Go/libev/LaB-PQ precedents.</li>\n<li>Preserved a <strong>deliberately non-novel component control</strong> to measure whether shared repair actually improves total costs. Seven std-only Rust index controls and independent reference tests are checkpointed; benchmark harness is in preparation. No timing, novelty or whole-engine claim.</li>\n</ul>\n<p dir=\"auto\">Next: validate the controls, save the runnable experiment, then measure updates plus ALL cleanup and compare with an adaptive heap and scans. Main is unchanged; research remains open.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/4#issuecomment-7243085375",
+        "body": "Checkpoint 2 saved and remote ref verified: [`a3263478`](https://github.com/nazozero/nazo-state/commit/a3263478b8bbd093a6e593ce64d702f080c7c446).\n\nA second hypothesis adds group coverage bitmaps plus a historical minimum, so complete renewal coverage may certify a later deadline without rereading records. Proof, exact cost scope and counterexamples are in `COVERAGE_MODEL.md`. Tree RCU and Mattern's snapshot/GVT results are strong antecedents: **substantial originality is not established**.\n\nNine variants now include the coverage candidate and the same group-tree geometry without coverage. Rust 1.100.0 fmt, 10 independent semantic-model tests, all-target Clippy (-D warnings), and whitespace checks pass. Independent pre-measurement review found no critical correctness defect within the serialized component model. Review-led additions include one active slot per group, cold anchors, transient shorter deadlines, and nine balanced repetitions.\n\n**Saved before timing:** full harness, 11 deterministic scenarios, exact output validation, mandatory final drainage, compact-data runner and report script. Next run: 1,024 / 65,536 / 1,048,576 slots; 9 repetitions; fixed seed; one allowed CPU; total update+cleanup and separate eventual-drain costs. This is a component experiment, not a Nazo-state/Valkey/Kevy whole-engine performance claim. Main remains unchanged; research remains open.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243085375,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 2 saved and remote ref verified: <a href=\"https://github.com/nazozero/nazo-state/commit/a3263478b8bbd093a6e593ce64d702f080c7c446\"><code class=\"notranslate\">a3263478</code></a>.</p>\n<p dir=\"auto\">A second hypothesis adds group coverage bitmaps plus a historical minimum, so complete renewal coverage may certify a later deadline without rereading records. Proof, exact cost scope and counterexamples are in <code class=\"notranslate\">COVERAGE_MODEL.md</code>. Tree RCU and Mattern's snapshot/GVT results are strong antecedents: <strong>substantial originality is not established</strong>.</p>\n<p dir=\"auto\">Nine variants now include the coverage candidate and the same group-tree geometry without coverage. Rust 1.100.0 fmt, 10 independent semantic-model tests, all-target Clippy (-D warnings), and whitespace checks pass. Independent pre-measurement review found no critical correctness defect within the serialized component model. Review-led additions include one active slot per group, cold anchors, transient shorter deadlines, and nine balanced repetitions.</p>\n<p dir=\"auto\"><strong>Saved before timing:</strong> full harness, 11 deterministic scenarios, exact output validation, mandatory final drainage, compact-data runner and report script. Next run: 1,024 / 65,536 / 1,048,576 slots; 9 repetitions; fixed seed; one allowed CPU; total update+cleanup and separate eventual-drain costs. This is a component experiment, not a Nazo-state/Valkey/Kevy whole-engine performance claim. Main remains unchanged; research remains open.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/4#issuecomment-7243250746",
+        "body": "Checkpoint 3: [`1a6bfe17`](https://github.com/nazozero/nazo-state/commit/1a6bfe17050cb5da477ce872d2589d45ab488869). Full compact evidence is saved; uploaded Git tree matches the local staged tree byte-for-byte.\n\n**Round 1 completed:** 2,673 timed rows / 297 variant-case groups; all exact-output and drainage checks pass. An independent numeric audit reproduced every summary and confirmed balanced order.\n\nCoverage achieves zero active cleanup record reads for dense renewal, but is slower than the strongest measured control in **32 of 33** size/scenario cells. Example at 1,048,576 slots: dense renewal 18.593 ms vs scan 12.051 ms; mixed 170.170 vs101.173 ms. These are whole active-trace times, not per-operation or whole-engine latency.\n\nThe one apparent exception (one active timer per 64 slots, n=1,048,576) is 14.035 vs16.287 ms, with overlapping noisy ranges; the eager heap also makes zero actual-record reads there. Its retained infinity nodes and the simpler one-live-object case are confounders. **No breakthrough/novelty claim and no integration.**\n\nNext, before accepting even that exception: finite-only eager heap plus occupancy-only group tree, balanced targeted confirmation on a second allowed CPU. `ROUND1.md` preserves favorable/adverse results, limitations and exact recovery actions.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243250746,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 3: <a href=\"https://github.com/nazozero/nazo-state/commit/1a6bfe17050cb5da477ce872d2589d45ab488869\"><code class=\"notranslate\">1a6bfe17</code></a>. Full compact evidence is saved; uploaded Git tree matches the local staged tree byte-for-byte.</p>\n<p dir=\"auto\"><strong>Round 1 completed:</strong> 2,673 timed rows / 297 variant-case groups; all exact-output and drainage checks pass. An independent numeric audit reproduced every summary and confirmed balanced order.</p>\n<p dir=\"auto\">Coverage achieves zero active cleanup record reads for dense renewal, but is slower than the strongest measured control in <strong>32 of 33</strong> size/scenario cells. Example at 1,048,576 slots: dense renewal 18.593 ms vs scan 12.051 ms; mixed 170.170 vs101.173 ms. These are whole active-trace times, not per-operation or whole-engine latency.</p>\n<p dir=\"auto\">The one apparent exception (one active timer per 64 slots, n=1,048,576) is 14.035 vs16.287 ms, with overlapping noisy ranges; the eager heap also makes zero actual-record reads there. Its retained infinity nodes and the simpler one-live-object case are confounders. <strong>No breakthrough/novelty claim and no integration.</strong></p>\n<p dir=\"auto\">Next, before accepting even that exception: finite-only eager heap plus occupancy-only group tree, balanced targeted confirmation on a second allowed CPU. <code class=\"notranslate\">ROUND1.md</code> preserves favorable/adverse results, limitations and exact recovery actions.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/4#issuecomment-7243369962",
+        "body": "### Checkpoint 4 — stronger controls validated, confirmation not yet timed\n\nVerified remote commit: `2c3ea0cba241b79029218a9138df04b04d465b12` on `research/independent-state-model-20261129`.\n\n- Added finite-only indexed ActiveHeap and the occupancy-only group-tree ablation. Neither is described as novel.\n- Independent cross-review found no correctness defects. All **12** reference-model tests pass over **11** variants under Rust 1.100.0; fmt, all-target Clippy with warnings denied, Python compile and whitespace checks pass.\n- Exact predeclared confirmation: n=1,048,576, CPU4, 11 balanced repetitions, sparse occupancy + dense renewal + hot renewal. Expected 363 timed aggregate rows. Both initial and retained metadata are accounted; all eventual drain work remains visible.\n- `CONFIRMATION_REVIEW.md` saves the independent round1 numeric audit and cross-review; `CONFIRMATION_PLAN.md` contains invariants and exact commands.\n- Created our linked follow-up **#13**, with primary-source constraints and an optimistic cost budget in `NEXT_QUESTION.md`.\n\nNext: build this checkpoint's release binary, run only the registered confirmation, retain all repetitions and resolve the sole apparent win. Main unchanged; no breakthrough or full-engine improvement is claimed.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243369962,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<h3 dir=\"auto\">Checkpoint 4 — stronger controls validated, confirmation not yet timed</h3>\n<p dir=\"auto\">Verified remote commit: <code class=\"notranslate\">2c3ea0cba241b79029218a9138df04b04d465b12</code> on <code class=\"notranslate\">research/independent-state-model-20261129</code>.</p>\n<ul dir=\"auto\">\n<li>Added finite-only indexed ActiveHeap and the occupancy-only group-tree ablation. Neither is described as novel.</li>\n<li>Independent cross-review found no correctness defects. All <strong>12</strong> reference-model tests pass over <strong>11</strong> variants under Rust 1.100.0; fmt, all-target Clippy with warnings denied, Python compile and whitespace checks pass.</li>\n<li>Exact predeclared confirmation: n=1,048,576, CPU4, 11 balanced repetitions, sparse occupancy + dense renewal + hot renewal. Expected 363 timed aggregate rows. Both initial and retained metadata are accounted; all eventual drain work remains visible.</li>\n<li><code class=\"notranslate\">CONFIRMATION_REVIEW.md</code> saves the independent round1 numeric audit and cross-review; <code class=\"notranslate\">CONFIRMATION_PLAN.md</code> contains invariants and exact commands.</li>\n<li>Created our linked follow-up <strong><a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6669211821\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/13\" data-hovercard-type=\"issue\" data-hovercard-url=\"/nazozero/nazo-state/issues/13/hovercard\" href=\"https://github.com/nazozero/nazo-state/issues/13\">#13</a></strong>, with primary-source constraints and an optimistic cost budget in <code class=\"notranslate\">NEXT_QUESTION.md</code>.</li>\n</ul>\n<p dir=\"auto\">Next: build this checkpoint's release binary, run only the registered confirmation, retain all repetitions and resolve the sole apparent win. Main unchanged; no breakthrough or full-engine improvement is claimed.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/4#issuecomment-7243497449",
+        "body": "### Checkpoint 5 — confirmation complete; current candidate rejected\n\nVerified remote commit: [`077272bbb76d34bf13019087d81b9240439d0a9b`](https://github.com/nazozero/nazo-state/commit/077272bbb76d34bf13019087d81b9240439d0a9b). No baseline engine changes, PR or main merge.\n\n**Scientific disposition:** no substantial originality or whole-engine breakthrough has been established. Correctness of the coverage lower-bound certificate survives, but the total-cost claim does not survive stronger controls.\n\n- Registered round2: **363** retained rows, **11** variants, **3** specified cases, **11** balanced repetitions at 1,048,576 slots on CPU4. All exact output/state and eventual-drain checks passed.\n- Coverage loses all three observed-median comparisons. Sparse occupancy: OccupancyTree **12.099766 ms** versus coverage **14.336686 ms** active; paired lifecycle **13.771469** versus **16.805847 ms**. ActiveHeap is **19.847339 ms** active and does not explain the exception by itself.\n- Dense renewal: coverage **15.786090 ms** versus scan **11.920517 ms**, despite eliminating 3,145,728 record rereads relative to BlockTree. No causal hardware or statistical significance claim; all variation retained.\n- Together the two rounds contain **3,036** timed aggregates. [ROUND2.md](https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/ROUND2.md) and [independent review](https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/ROUND2_REVIEW.md) preserve interpretation, source/binary hashes and limits. [Data](https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/results/round2/) are small reproducible aggregates.\n- First next-question work is already complete for **#13**: [cost budget](https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/COST_BUDGET.md), [count-only horizon obstruction](https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/HORIZON_LIMIT.md), and [problem/primary precedents](https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/NEXT_QUESTION.md). An exact minimum explicitly disproves an overbroad constant-space zero-output lower bound.\n- Mixed-trace decomposition separates 1,891,319 required output elements from 65,217,545 Scan non-output inspections. Established trees already reduce reads but lose total time; fewer reads alone is not a sufficient next hypothesis.\n\nA narrative-only round1 BlockTree median typo was corrected to 14.544900 ms; raw CSVs and generated tables were already correct and remain unchanged. CSV CRLF bytes are preserved for hash identity.\n\n**Next concrete action:** pursue #13's joint update/probe/space tradeoff in a regime with a real cost budget, compare known extrema/tournament/wheel/integer structures under the exact model, and charge required output before another candidate. Do not rerun matrices to select favorable results. Read [RESUME.md](https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/RESUME.md) to continue. Research remains open.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243497449,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<h3 dir=\"auto\">Checkpoint 5 — confirmation complete; current candidate rejected</h3>\n<p dir=\"auto\">Verified remote commit: <a href=\"https://github.com/nazozero/nazo-state/commit/077272bbb76d34bf13019087d81b9240439d0a9b\"><code class=\"notranslate\">077272bbb76d34bf13019087d81b9240439d0a9b</code></a>. No baseline engine changes, PR or main merge.</p>\n<p dir=\"auto\"><strong>Scientific disposition:</strong> no substantial originality or whole-engine breakthrough has been established. Correctness of the coverage lower-bound certificate survives, but the total-cost claim does not survive stronger controls.</p>\n<ul dir=\"auto\">\n<li>Registered round2: <strong>363</strong> retained rows, <strong>11</strong> variants, <strong>3</strong> specified cases, <strong>11</strong> balanced repetitions at 1,048,576 slots on CPU4. All exact output/state and eventual-drain checks passed.</li>\n<li>Coverage loses all three observed-median comparisons. Sparse occupancy: OccupancyTree <strong>12.099766 ms</strong> versus coverage <strong>14.336686 ms</strong> active; paired lifecycle <strong>13.771469</strong> versus <strong>16.805847 ms</strong>. ActiveHeap is <strong>19.847339 ms</strong> active and does not explain the exception by itself.</li>\n<li>Dense renewal: coverage <strong>15.786090 ms</strong> versus scan <strong>11.920517 ms</strong>, despite eliminating 3,145,728 record rereads relative to BlockTree. No causal hardware or statistical significance claim; all variation retained.</li>\n<li>Together the two rounds contain <strong>3,036</strong> timed aggregates. <a href=\"https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/ROUND2.md\">ROUND2.md</a> and <a href=\"https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/ROUND2_REVIEW.md\">independent review</a> preserve interpretation, source/binary hashes and limits. <a href=\"https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/results/round2/\">Data</a> are small reproducible aggregates.</li>\n<li>First next-question work is already complete for <strong><a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6669211821\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/13\" data-hovercard-type=\"issue\" data-hovercard-url=\"/nazozero/nazo-state/issues/13/hovercard\" href=\"https://github.com/nazozero/nazo-state/issues/13\">#13</a></strong>: <a href=\"https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/COST_BUDGET.md\">cost budget</a>, <a href=\"https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/HORIZON_LIMIT.md\">count-only horizon obstruction</a>, and <a href=\"https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/NEXT_QUESTION.md\">problem/primary precedents</a>. An exact minimum explicitly disproves an overbroad constant-space zero-output lower bound.</li>\n<li>Mixed-trace decomposition separates 1,891,319 required output elements from 65,217,545 Scan non-output inspections. Established trees already reduce reads but lose total time; fewer reads alone is not a sufficient next hypothesis.</li>\n</ul>\n<p dir=\"auto\">A narrative-only round1 BlockTree median typo was corrected to 14.544900 ms; raw CSVs and generated tables were already correct and remain unchanged. CSV CRLF bytes are preserved for hash identity.</p>\n<p dir=\"auto\"><strong>Next concrete action:</strong> pursue <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6669211821\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/13\" data-hovercard-type=\"issue\" data-hovercard-url=\"/nazozero/nazo-state/issues/13/hovercard\" href=\"https://github.com/nazozero/nazo-state/issues/13\">#13</a>'s joint update/probe/space tradeoff in a regime with a real cost budget, compare known extrema/tournament/wheel/integer structures under the exact model, and charge required output before another candidate. Do not rerun matrices to select favorable results. Read <a href=\"https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/RESUME.md\">RESUME.md</a> to continue. Research remains open.</p>"
+      }
+    ],
+    "url": "https://github.com/nazozero/nazo-state/issues/4",
+    "title": "nazozero/nazo-state Issue #4 comments",
+    "display_url": "https://github.com/nazozero/nazo-state/issues/4",
+    "display_title": "nazozero/nazo-state Issue #4 comments"
+  },
+  "5": {
+    "comments": [
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/5#issuecomment-7242772394",
+        "body": "Checkpoint 1 published: `2a4129a8ad4ea5f6fc4ef43926f5f1fe01d2d842`.\n\nFrozen independent candidates and rejection criteria: `research/spacetime/candidates.md`; exact semantic contract: `research/spacetime/README.md`; recovery entry point: `research/spacetime/STATUS.md`.\n\nThe first round has not read other research tracks' candidate results. Current primary-source and baseline audits already distinguish logical expiry, visibility, reader lifetime and durability. Next action: verify Rust 1.100.0, complete formal counterexamples, then implement minimal equal-semantics component prototypes. No originality or performance breakthrough is claimed. Direct git push lacks CLI credentials in this environment; checkpoints are published using the authorized GitHub Git-data API instead.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7242772394,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 1 published: <code class=\"notranslate\">2a4129a8ad4ea5f6fc4ef43926f5f1fe01d2d842</code>.</p>\n<p dir=\"auto\">Frozen independent candidates and rejection criteria: <code class=\"notranslate\">research/spacetime/candidates.md</code>; exact semantic contract: <code class=\"notranslate\">research/spacetime/README.md</code>; recovery entry point: <code class=\"notranslate\">research/spacetime/STATUS.md</code>.</p>\n<p dir=\"auto\">The first round has not read other research tracks' candidate results. Current primary-source and baseline audits already distinguish logical expiry, visibility, reader lifetime and durability. Next action: verify Rust 1.100.0, complete formal counterexamples, then implement minimal equal-semantics component prototypes. No originality or performance breakthrough is claimed. Direct git push lacks CLI credentials in this environment; checkpoints are published using the authorized GitHub Git-data API instead.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/5#issuecomment-7242842577",
+        "body": "Checkpoint 2 published: `021939b62d2d9debd14dc95ab956a96d6b9698bf`.\n\nCompleted: fixed-baseline source audit; 12 groups of primary prior art; four independent candidate models with invariants/complexity/counterexamples; executable bounded witnesses (500 conservative-summary transitions and scalar-prefix counterexamples); actual Rust 1.100.0 / host provenance.\n\nSupported theoretical finding: independent coordinate cuts cannot all be represented by one scalar order plus one prefix threshold. This is a restricted impossibility, not a proof against general unification. TTL visibility, safe borrowing, atomic publication and persistence remain distinct obligations. Existing baseline already has conservative per-shard expiration minima; comparing against an artificially naive per-renewal timer would be misleading.\n\nNext action: finish std-only sequential component prototypes (scan oracle, flat summaries, hierarchical summaries, indexed heap), oracle/adversarial tests, then publish another checkpoint before measured runs. Equal metadata-only renewal is provided to every component; no comparison with full concurrent/durable production performance is claimed. Recovery: `research/spacetime/STATUS.md`.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7242842577,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 2 published: <code class=\"notranslate\">021939b62d2d9debd14dc95ab956a96d6b9698bf</code>.</p>\n<p dir=\"auto\">Completed: fixed-baseline source audit; 12 groups of primary prior art; four independent candidate models with invariants/complexity/counterexamples; executable bounded witnesses (500 conservative-summary transitions and scalar-prefix counterexamples); actual Rust 1.100.0 / host provenance.</p>\n<p dir=\"auto\">Supported theoretical finding: independent coordinate cuts cannot all be represented by one scalar order plus one prefix threshold. This is a restricted impossibility, not a proof against general unification. TTL visibility, safe borrowing, atomic publication and persistence remain distinct obligations. Existing baseline already has conservative per-shard expiration minima; comparing against an artificially naive per-renewal timer would be misleading.</p>\n<p dir=\"auto\">Next action: finish std-only sequential component prototypes (scan oracle, flat summaries, hierarchical summaries, indexed heap), oracle/adversarial tests, then publish another checkpoint before measured runs. Equal metadata-only renewal is provided to every component; no comparison with full concurrent/durable production performance is claimed. Recovery: <code class=\"notranslate\">research/spacetime/STATUS.md</code>.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/5#issuecomment-7243046520",
+        "body": "Checkpoint 3 (frozen experiment source): `beb66218b8b0ede5d3619b82b5ab6bbf7d27964a`.\n\nImplemented six sequential volatile representations: scan, flat conservative minima, hierarchical conservative minima, indexed heap without stale renewal nodes, shared lifetime domains, and materialized lifetime domains. Production `src/` is unchanged.\n\nValidation on Rust 1.100.0: 14 unit tests + 4 independently authored differential tests pass in release; 112,344 exhaustive bounded histories and 36,864 randomized mixed steps; all-target Clippy `-D warnings`; 120 expiry smoke cases and final contiguous-layout cohort smoke. Independent review is saved in `research/spacetime/review.md` and has no unresolved blocking component correctness findings. Baseline all-feature tests also passed separately (45 pass, 3 ignored subprocess entrypoints).\n\nReview corrected five interpretation hazards: actual HashMap-capacity work vs assumed bounded pages; heap layout vs same-layout tree/flat comparison; precise counter meanings; whole-process RSS; renewal-only vs complete-lifecycle cost. Shared groups use contiguous member layout to give the materialized comparator locality, and include singleton groups.\n\nNext, before any other implementation: run the frozen 490-case component matrix and 40 shared-domain trials serially, pinned to one available vCPU, five trials per case, randomized order. Preserve all compact aggregates plus source/executable/environment provenance. No full-engine or novelty claim. This comment is the recovery checkpoint before those measured operations.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243046520,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 3 (frozen experiment source): <code class=\"notranslate\">beb66218b8b0ede5d3619b82b5ab6bbf7d27964a</code>.</p>\n<p dir=\"auto\">Implemented six sequential volatile representations: scan, flat conservative minima, hierarchical conservative minima, indexed heap without stale renewal nodes, shared lifetime domains, and materialized lifetime domains. Production <code class=\"notranslate\">src/</code> is unchanged.</p>\n<p dir=\"auto\">Validation on Rust 1.100.0: 14 unit tests + 4 independently authored differential tests pass in release; 112,344 exhaustive bounded histories and 36,864 randomized mixed steps; all-target Clippy <code class=\"notranslate\">-D warnings</code>; 120 expiry smoke cases and final contiguous-layout cohort smoke. Independent review is saved in <code class=\"notranslate\">research/spacetime/review.md</code> and has no unresolved blocking component correctness findings. Baseline all-feature tests also passed separately (45 pass, 3 ignored subprocess entrypoints).</p>\n<p dir=\"auto\">Review corrected five interpretation hazards: actual HashMap-capacity work vs assumed bounded pages; heap layout vs same-layout tree/flat comparison; precise counter meanings; whole-process RSS; renewal-only vs complete-lifecycle cost. Shared groups use contiguous member layout to give the materialized comparator locality, and include singleton groups.</p>\n<p dir=\"auto\">Next, before any other implementation: run the frozen 490-case component matrix and 40 shared-domain trials serially, pinned to one available vCPU, five trials per case, randomized order. Preserve all compact aggregates plus source/executable/environment provenance. No full-engine or novelty claim. This comment is the recovery checkpoint before those measured operations.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/5#issuecomment-7243107875",
+        "body": "Checkpoint 4: `6e664157e6cecc94818a2a1d1963255486a2fc6b` preserves all initial **530 successful measured trials** from frozen source `beb66218b8b0ede5d3619b82b5ab6bbf7d27964a` (490 expiry + 40 lifetime-domain). Compact aggregates and provenance total about 124 KiB; no generated datasets or build artifacts are committed. PR #10 and its Rust 1.100.0 research CI pass at that source.\n\nInitial evidence is mixed: the tree can shortcut no-due/very-sparse discovery, but shortening deadlines adds substantial maintenance and repeated renewal of minima still scans the same resident records. Shared leases reduce group-member writes while adding read indirection; group-size-one cases are retained.\n\nA stronger comparator is necessary before drawing a conclusion: flat summaries plus just one conservative global minimum may obtain the tree's entire no-due benefit. This is now being implemented and oracle-tested, with an independent results review. Do not label the initial large no-due ratio a hierarchy breakthrough. Exact next steps and recovery entry point: `research/spacetime/STATUS.md`.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243107875,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 4: <code class=\"notranslate\">6e664157e6cecc94818a2a1d1963255486a2fc6b</code> preserves all initial <strong>530 successful measured trials</strong> from frozen source <code class=\"notranslate\">beb66218b8b0ede5d3619b82b5ab6bbf7d27964a</code> (490 expiry + 40 lifetime-domain). Compact aggregates and provenance total about 124 KiB; no generated datasets or build artifacts are committed. PR <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6668976548\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/10\" data-hovercard-type=\"pull_request\" data-hovercard-url=\"/nazozero/nazo-state/pull/10/hovercard\" href=\"https://github.com/nazozero/nazo-state/pull/10\">#10</a> and its Rust 1.100.0 research CI pass at that source.</p>\n<p dir=\"auto\">Initial evidence is mixed: the tree can shortcut no-due/very-sparse discovery, but shortening deadlines adds substantial maintenance and repeated renewal of minima still scans the same resident records. Shared leases reduce group-member writes while adding read indirection; group-size-one cases are retained.</p>\n<p dir=\"auto\">A stronger comparator is necessary before drawing a conclusion: flat summaries plus just one conservative global minimum may obtain the tree's entire no-due benefit. This is now being implemented and oracle-tested, with an independent results review. Do not label the initial large no-due ratio a hierarchy breakthrough. Exact next steps and recovery entry point: <code class=\"notranslate\">research/spacetime/STATUS.md</code>.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/5#issuecomment-7243224144",
+        "body": "Checkpoint 5, stronger-comparator source: `36367bb76f39c442255c6cd2c212ca1cd66927bc`.\n\nIndependent results review found apparent gains requiring falsification. Added: (1) flat summaries plus one global conservative minimum; (2) heap orders by deadline only, removing an API-unnecessary key tie-break; (3) direct singleton lifetime record with no second group lookup or duplicated lease. This is a strengthening of the baselines, not an originality claim.\n\nAll 22 unit + 4 independent differential tests pass in release; five expiry implementations participate in the existing exhaustive/random oracle. Singleton adds 12,288 independent lifecycle steps. All-target Clippy and both strengthened smoke matrices pass. Independent code/results reviews are saved.\n\nAlso preserved an executable concurrent-repair counterexample: stale global=3, cleaner computes100, writer publishes5 but atomic_min leaves3, cleaner value-CAS3→100 loses the earlier deadline. Sequential prototypes use exclusive mutable access; any concurrent integration needs an additional change witness or exclusion proof.\n\nRecovery before the next measured work: run 520 strengthened expiry trials and 50 strengthened cohort trials serially from this source, then review complete data. Exact commands are in `research/spacetime/STATUS.md`.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243224144,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 5, stronger-comparator source: <code class=\"notranslate\">36367bb76f39c442255c6cd2c212ca1cd66927bc</code>.</p>\n<p dir=\"auto\">Independent results review found apparent gains requiring falsification. Added: (1) flat summaries plus one global conservative minimum; (2) heap orders by deadline only, removing an API-unnecessary key tie-break; (3) direct singleton lifetime record with no second group lookup or duplicated lease. This is a strengthening of the baselines, not an originality claim.</p>\n<p dir=\"auto\">All 22 unit + 4 independent differential tests pass in release; five expiry implementations participate in the existing exhaustive/random oracle. Singleton adds 12,288 independent lifecycle steps. All-target Clippy and both strengthened smoke matrices pass. Independent code/results reviews are saved.</p>\n<p dir=\"auto\">Also preserved an executable concurrent-repair counterexample: stale global=3, cleaner computes100, writer publishes5 but atomic_min leaves3, cleaner value-CAS3→100 loses the earlier deadline. Sequential prototypes use exclusive mutable access; any concurrent integration needs an additional change witness or exclusion proof.</p>\n<p dir=\"auto\">Recovery before the next measured work: run 520 strengthened expiry trials and 50 strengthened cohort trials serially from this source, then review complete data. Exact commands are in <code class=\"notranslate\">research/spacetime/STATUS.md</code>.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/5#issuecomment-7243256799",
+        "body": "Checkpoint 6: `29224d4947d6c2ae770a38bf41954513ee8932bb` preserves **570 additional successful trials** at source `36367bb76f39c442255c6cd2c212ca1cd66927bc` (520 strengthened expiry + 50 lifetime-domain), for **1,100 measured trials total**.\n\nThe stronger baselines materially narrow the conclusion: a global scalar supplies the no-due shortcut; a hierarchy has a sparse-discovery/update-maintenance tradeoff rather than universal superiority; stale-minimum cycles still inspect 16n records with zero deletions; fusing singleton group/member storage removes the unnecessary second read. All data and exact provenance are saved before final interpretation.\n\nDo not compare old and new round times as a controlled optimization A/B: even unchanged read paths shifted between rounds. The unnecessary heap key ordering is established by semantics and logical operation counts; final relative timings use only the strengthened round.\n\nNext: finish independent result/math reviews, write the stage report, verify final PR CI, and save explicit restart actions. #11 tracks TTL-only API work; #12 tracks safe concurrent certificate repair. The main branch is unchanged.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243256799,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 6: <code class=\"notranslate\">29224d4947d6c2ae770a38bf41954513ee8932bb</code> preserves <strong>570 additional successful trials</strong> at source <code class=\"notranslate\">36367bb76f39c442255c6cd2c212ca1cd66927bc</code> (520 strengthened expiry + 50 lifetime-domain), for <strong>1,100 measured trials total</strong>.</p>\n<p dir=\"auto\">The stronger baselines materially narrow the conclusion: a global scalar supplies the no-due shortcut; a hierarchy has a sparse-discovery/update-maintenance tradeoff rather than universal superiority; stale-minimum cycles still inspect 16n records with zero deletions; fusing singleton group/member storage removes the unnecessary second read. All data and exact provenance are saved before final interpretation.</p>\n<p dir=\"auto\">Do not compare old and new round times as a controlled optimization A/B: even unchanged read paths shifted between rounds. The unnecessary heap key ordering is established by semantics and logical operation counts; final relative timings use only the strengthened round.</p>\n<p dir=\"auto\">Next: finish independent result/math reviews, write the stage report, verify final PR CI, and save explicit restart actions. <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6668976902\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/11\" data-hovercard-type=\"issue\" data-hovercard-url=\"/nazozero/nazo-state/issues/11/hovercard\" href=\"https://github.com/nazozero/nazo-state/issues/11\">#11</a> tracks TTL-only API work; <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6669115444\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/12\" data-hovercard-type=\"issue\" data-hovercard-url=\"/nazozero/nazo-state/issues/12/hovercard\" href=\"https://github.com/nazozero/nazo-state/issues/12\">#12</a> tracks safe concurrent certificate repair. The main branch is unchanged.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/5#issuecomment-7243326415",
+        "body": "Checkpoint 7: `7ae9493afe1af0db9b8464ea41007cb502fcfdd2`.\n\nThe independent strengthened-results review confirms the 520 expiry trials, matched outcomes and statistics; mathematical review has been incorporated with explicit assumptions. One final minimality correction removes SharedDomain's always-zero captured-generation field (membership never changes in this experiment). This avoids penalizing the shared representation with redundant state. Exact semantics, Clippy, seven domain tests and five final-layout smoke cases pass.\n\nNext and final measured operation for this stage: 50 domain trials with the smaller shared representation, the materialized representation and direct singleton comparator. The expiry implementation is unchanged and its 520-trial strengthened data remains the applicable evidence. Results, review and final report will be saved after this short follow-up; no cross-round causal timing ratio will be claimed.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243326415,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 7: <code class=\"notranslate\">7ae9493afe1af0db9b8464ea41007cb502fcfdd2</code>.</p>\n<p dir=\"auto\">The independent strengthened-results review confirms the 520 expiry trials, matched outcomes and statistics; mathematical review has been incorporated with explicit assumptions. One final minimality correction removes SharedDomain's always-zero captured-generation field (membership never changes in this experiment). This avoids penalizing the shared representation with redundant state. Exact semantics, Clippy, seven domain tests and five final-layout smoke cases pass.</p>\n<p dir=\"auto\">Next and final measured operation for this stage: 50 domain trials with the smaller shared representation, the materialized representation and direct singleton comparator. The expiry implementation is unchanged and its 520-trial strengthened data remains the applicable evidence. Results, review and final report will be saved after this short follow-up; no cross-round causal timing ratio will be claimed.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/5#issuecomment-7243348628",
+        "body": "Checkpoint 8: `a638cb184a187171c2b7511ae5d6047fc0fe3859` preserves the final 50 minimal shared-domain trials, source `7ae9493afe1af0db9b8464ea41007cb502fcfdd2`.\n\nAll planned measured work is now complete: **1,150 successful trials**, retaining roughly 250 KB of compact results/provenance and deterministic reproduction code, without large generated datasets. The applicable final result sets are `results/strengthened/` for expiry and `results/minimal-cohorts/` for lifetime domains.\n\nFinal statistical review and the stage report are being completed. Evidence supports conditional sharing and explicit tradeoffs, not a novel general unified engine. No further optional benchmark runs are planned absent a concrete review finding; no production source or main-branch change has been made.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243348628,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 8: <code class=\"notranslate\">a638cb184a187171c2b7511ae5d6047fc0fe3859</code> preserves the final 50 minimal shared-domain trials, source <code class=\"notranslate\">7ae9493afe1af0db9b8464ea41007cb502fcfdd2</code>.</p>\n<p dir=\"auto\">All planned measured work is now complete: <strong>1,150 successful trials</strong>, retaining roughly 250 KB of compact results/provenance and deterministic reproduction code, without large generated datasets. The applicable final result sets are <code class=\"notranslate\">results/strengthened/</code> for expiry and <code class=\"notranslate\">results/minimal-cohorts/</code> for lifetime domains.</p>\n<p dir=\"auto\">Final statistical review and the stage report are being completed. Evidence supports conditional sharing and explicit tradeoffs, not a novel general unified engine. No further optional benchmark runs are planned absent a concrete review finding; no production source or main-branch change has been made.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/5#issuecomment-7243421173",
+        "body": "Checkpoint 9 — stage report and independent review complete: `9353124e2b9ad346e434d823a42eb5c6b073d64f`.\n\nStage 1 has a supported conclusion: a common validity specification is useful, but the tested structures do not establish a novel general unified engine. A scalar global bound supplies the no-due shortcut; a hierarchy trades sparse discovery against maintenance and leaves stale-leaf scan debt; shared leases require a real shared-update contract; independent singleton lifetimes can fuse fields. Reference safety, atomic publication and durable acknowledgement keep separate proof obligations.\n\nAll planned evidence is preserved: **1,150 measured trials**, about 250 KB compact results/provenance; final expiry source `36367bb`, final domains source `7ae9493`; 22 unit tests + four independent differential tests; 112,344 bounded histories; 36,864 mixed steps; 12,288 singleton steps; independent code, math, data and final-report review. Source-code CI passed; latest documentation-head CI is being verified.\n\nRead `research/spacetime/REPORT.md` for the full findings and `research/spacetime/STATUS.md` for exact recovery actions. Main/production source are unchanged. PR #10 stays draft as a research record. #5 remains open for the broader objective, with #11 (metadata-only renewal) and #12 (concurrent certificate repair) linked. No further timing is running; this phase ended on evidence, not a partial implementation or a session limit.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243421173,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Checkpoint 9 — stage report and independent review complete: <code class=\"notranslate\">9353124e2b9ad346e434d823a42eb5c6b073d64f</code>.</p>\n<p dir=\"auto\">Stage 1 has a supported conclusion: a common validity specification is useful, but the tested structures do not establish a novel general unified engine. A scalar global bound supplies the no-due shortcut; a hierarchy trades sparse discovery against maintenance and leaves stale-leaf scan debt; shared leases require a real shared-update contract; independent singleton lifetimes can fuse fields. Reference safety, atomic publication and durable acknowledgement keep separate proof obligations.</p>\n<p dir=\"auto\">All planned evidence is preserved: <strong>1,150 measured trials</strong>, about 250 KB compact results/provenance; final expiry source <code class=\"notranslate\">36367bb</code>, final domains source <code class=\"notranslate\">7ae9493</code>; 22 unit tests + four independent differential tests; 112,344 bounded histories; 36,864 mixed steps; 12,288 singleton steps; independent code, math, data and final-report review. Source-code CI passed; latest documentation-head CI is being verified.</p>\n<p dir=\"auto\">Read <code class=\"notranslate\">research/spacetime/REPORT.md</code> for the full findings and <code class=\"notranslate\">research/spacetime/STATUS.md</code> for exact recovery actions. Main/production source are unchanged. PR <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6668976548\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/10\" data-hovercard-type=\"pull_request\" data-hovercard-url=\"/nazozero/nazo-state/pull/10/hovercard\" href=\"https://github.com/nazozero/nazo-state/pull/10\">#10</a> stays draft as a research record. <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6668677483\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/5\" data-hovercard-type=\"issue\" data-hovercard-url=\"/nazozero/nazo-state/issues/5/hovercard\" href=\"https://github.com/nazozero/nazo-state/issues/5\">#5</a> remains open for the broader objective, with <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6668976902\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/11\" data-hovercard-type=\"issue\" data-hovercard-url=\"/nazozero/nazo-state/issues/11/hovercard\" href=\"https://github.com/nazozero/nazo-state/issues/11\">#11</a> (metadata-only renewal) and <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6669115444\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/12\" data-hovercard-type=\"issue\" data-hovercard-url=\"/nazozero/nazo-state/issues/12/hovercard\" href=\"https://github.com/nazozero/nazo-state/issues/12\">#12</a> (concurrent certificate repair) linked. No further timing is running; this phase ended on evidence, not a partial implementation or a session limit.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/5#issuecomment-7243466181",
+        "body": "最终状态核验完成：研究 head `9353124e2b9ad346e434d823a42eb5c6b073d64f` 的四次工作流均成功。\n\n- [PR 研究 CI — Rust 1.100.0](https://github.com/nazozero/nazo-state/actions/runs/46173243596)：success\n- [PR 仓库 CI](https://github.com/nazozero/nazo-state/actions/runs/46173243594)：success\n- [push 研究 CI](https://github.com/nazozero/nazo-state/actions/runs/46173239298)：success\n- [push 仓库 CI](https://github.com/nazozero/nazo-state/actions/runs/46173239213)：success\n\n本地工作区干净，研究分支与远程一致。PR #10 保持 draft、open、未合并。第一阶段结束依据为已审查的数学边界、反例和 1,150 次实验，而非会话或实现时间限制；整体研究仍保持开放。\n\n[完整结论](https://github.com/nazozero/nazo-state/blob/9353124e2b9ad346e434d823a42eb5c6b073d64f/research/spacetime/REPORT.md) · [新会话恢复入口](https://github.com/nazozero/nazo-state/blob/9353124e2b9ad346e434d823a42eb5c6b073d64f/research/spacetime/STATUS.md)。下一独立步骤优先按 #12 明确并发 sweep 观察语义并验证摘要修复协议，不能直接把顺序原型外推为并发/持久化性能结论。",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243466181,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">最终状态核验完成：研究 head <code class=\"notranslate\">9353124e2b9ad346e434d823a42eb5c6b073d64f</code> 的四次工作流均成功。</p>\n<ul dir=\"auto\">\n<li><a href=\"https://github.com/nazozero/nazo-state/actions/runs/46173243596\">PR 研究 CI — Rust 1.100.0</a>：success</li>\n<li><a href=\"https://github.com/nazozero/nazo-state/actions/runs/46173243594\">PR 仓库 CI</a>：success</li>\n<li><a href=\"https://github.com/nazozero/nazo-state/actions/runs/46173239298\">push 研究 CI</a>：success</li>\n<li><a href=\"https://github.com/nazozero/nazo-state/actions/runs/46173239213\">push 仓库 CI</a>：success</li>\n</ul>\n<p dir=\"auto\">本地工作区干净，研究分支与远程一致。PR <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6668976548\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/10\" data-hovercard-type=\"pull_request\" data-hovercard-url=\"/nazozero/nazo-state/pull/10/hovercard\" href=\"https://github.com/nazozero/nazo-state/pull/10\">#10</a> 保持 draft、open、未合并。第一阶段结束依据为已审查的数学边界、反例和 1,150 次实验，而非会话或实现时间限制；整体研究仍保持开放。</p>\n<p dir=\"auto\"><a href=\"https://github.com/nazozero/nazo-state/blob/9353124e2b9ad346e434d823a42eb5c6b073d64f/research/spacetime/REPORT.md\">完整结论</a> · <a href=\"https://github.com/nazozero/nazo-state/blob/9353124e2b9ad346e434d823a42eb5c6b073d64f/research/spacetime/STATUS.md\">新会话恢复入口</a>。下一独立步骤优先按 <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6669115444\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/12\" data-hovercard-type=\"issue\" data-hovercard-url=\"/nazozero/nazo-state/issues/12/hovercard\" href=\"https://github.com/nazozero/nazo-state/issues/12\">#12</a> 明确并发 sweep 观察语义并验证摘要修复协议，不能直接把顺序原型外推为并发/持久化性能结论。</p>"
+      }
+    ],
+    "url": "https://github.com/nazozero/nazo-state/issues/5",
+    "title": "nazozero/nazo-state Issue #5 comments",
+    "display_url": "https://github.com/nazozero/nazo-state/issues/5",
+    "display_title": "nazozero/nazo-state Issue #5 comments"
+  },
+  "6": {
+    "comments": [],
+    "url": "https://github.com/nazozero/nazo-state/issues/6",
+    "title": "nazozero/nazo-state Issue #6 comments",
+    "display_url": "https://github.com/nazozero/nazo-state/issues/6",
+    "display_title": "nazozero/nazo-state Issue #6 comments"
+  },
+  "7": {
+    "comments": [
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/7#issuecomment-7243000339",
+        "body": "Independent claim review sharpened a necessary invariant: durable dependency closure **at acknowledgment alone is insufficient** for the fixed baseline. Publication itself must wait until the complete atomic effect and required recovery/dependency evidence are stable. A value cannot become readable early merely because its caller has not yet received success. Subsequent prototypes must model both visibility and acknowledgment separately at every crash boundary. This qualification is recorded in `research/concurrency/claim-review.md` and will accompany the next checkpoint.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243000339,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Independent claim review sharpened a necessary invariant: durable dependency closure <strong>at acknowledgment alone is insufficient</strong> for the fixed baseline. Publication itself must wait until the complete atomic effect and required recovery/dependency evidence are stable. A value cannot become readable early merely because its caller has not yet received success. Subsequent prototypes must model both visibility and acknowledgment separately at every crash boundary. This qualification is recorded in <code class=\"notranslate\">research/concurrency/claim-review.md</code> and will accompany the next checkpoint.</p>"
+      }
+    ],
+    "url": "https://github.com/nazozero/nazo-state/issues/7",
+    "title": "nazozero/nazo-state Issue #7 comments",
+    "display_url": "https://github.com/nazozero/nazo-state/issues/7",
+    "display_title": "nazozero/nazo-state Issue #7 comments"
+  },
+  "8": {
+    "comments": [
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/8#issuecomment-7243085106",
+        "body": "Proof checkpoint published in `b61c2df34ff7e0ec71c3fa3a86e64ee1fd6a859f`: `research/data-layout/ORIGIN_MOVEMENT.md` and finite verifier. In the explicit zero-auxiliary-origin-state / zero-relocation / canonical-empty / opaque-payload / exact-read-only-query model, for m=2g and U>g(2^(2g)-2), worst-case guaranteed capacity is at most g; a static half split attains g. For m=8, U>=1017 suffices to rule out guaranteeing 5 arbitrary keys. This is a strict-model result, not a general dictionary impossibility or a claim of literature novelty. Separate reviewer checked the proof and ran finite checks for m=2/4/8. Known two-run/swap-remove construction gives b_g(1)<=ceil(log2(2g+1)) with occupancy/count costs explicitly separate. Exact general b_g(d), d=1 without explicit state, and novelty remain open.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243085106,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Proof checkpoint published in <code class=\"notranslate\">b61c2df34ff7e0ec71c3fa3a86e64ee1fd6a859f</code>: <code class=\"notranslate\">research/data-layout/ORIGIN_MOVEMENT.md</code> and finite verifier. In the explicit zero-auxiliary-origin-state / zero-relocation / canonical-empty / opaque-payload / exact-read-only-query model, for m=2g and U&gt;g(2^(2g)-2), worst-case guaranteed capacity is at most g; a static half split attains g. For m=8, U&gt;=1017 suffices to rule out guaranteeing 5 arbitrary keys. This is a strict-model result, not a general dictionary impossibility or a claim of literature novelty. Separate reviewer checked the proof and ran finite checks for m=2/4/8. Known two-run/swap-remove construction gives b_g(1)&lt;=ceil(log2(2g+1)) with occupancy/count costs explicitly separate. Exact general b_g(d), d=1 without explicit state, and novelty remain open.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/8#issuecomment-7243247476",
+        "body": "Second-round checkpoint `76dc1beab9421c6d057cd06e7074105c8966988a`: `SECOND_ROUND.md` adds static counting (m! >= 2^m necessary at full occupancy with distinct residues), rejects a concrete leave-one-out permutation-parity decoder (at most C(2g,g) origin patterns: 6/16 at m=4, 70/256 at m=8), and specifies a finite synthesis model preserving opaque payload identity. No claim that all permutation encodings fail. A finite MILP/safety-closure solver is prepared with a separate exact witness checker; no solve yet, to avoid disturbing active hardware measurements. Next bounded cases: known negative m=2,Q=3; known positive m=4,Q=2; then m=4,Q=3,d=1. Numeric infeasibility alone will not be promoted to a formal impossibility proof.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243247476,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Second-round checkpoint <code class=\"notranslate\">76dc1beab9421c6d057cd06e7074105c8966988a</code>: <code class=\"notranslate\">SECOND_ROUND.md</code> adds static counting (m! &gt;= 2^m necessary at full occupancy with distinct residues), rejects a concrete leave-one-out permutation-parity decoder (at most C(2g,g) origin patterns: 6/16 at m=4, 70/256 at m=8), and specifies a finite synthesis model preserving opaque payload identity. No claim that all permutation encodings fail. A finite MILP/safety-closure solver is prepared with a separate exact witness checker; no solve yet, to avoid disturbing active hardware measurements. Next bounded cases: known negative m=2,Q=3; known positive m=4,Q=2; then m=4,Q=3,d=1. Numeric infeasibility alone will not be promoted to a formal impossibility proof.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/8#issuecomment-7243487515",
+        "body": "Theory source freeze pushed: 58cb0d329141f4bd25780f9cb29ef6a306de0924 (research/data-layout/theory).\n\nThe exact finite feasibility model activates concrete labeled layouts, permits at most one decoder per visible residue layout, and enforces successor closure for every legal operation. A separate keyset/position checker accepts positives only by exact integer verification; numerical MILP infeasibility is never called a formal UNSAT proof.\n\nNew reviewed-by-author derivations: (1) the unique-last-hole argument rules out full capacity for b=0,d=0 when 2(U-1)>=m-1; (2) a K4 endpoint construction with a three-edge-star invariant is proposed for m=4,U=3,d=1, using established matching ideas; (3) a purely per-record (q,slot) decoder cannot guarantee m-slot fullness if U>=m. Independent mathematical review is in progress.\n\nNo local solver or enumeration ran before this pushed freeze. Next: five <=30-second anchor/target cases, exact K4 construction verification, then one predeclared <=30-second m=4,U=4,d=1 probe. Preserve all compact outcomes, including timeouts. No hardware timings overlap this work; no universal algorithm or novelty claim.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243487515,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Theory source freeze pushed: <a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/nazozero/nazo-state/commit/58cb0d329141f4bd25780f9cb29ef6a306de0924/hovercard\" href=\"https://github.com/nazozero/nazo-state/commit/58cb0d329141f4bd25780f9cb29ef6a306de0924\"><tt>58cb0d3</tt></a> (research/data-layout/theory).</p>\n<p dir=\"auto\">The exact finite feasibility model activates concrete labeled layouts, permits at most one decoder per visible residue layout, and enforces successor closure for every legal operation. A separate keyset/position checker accepts positives only by exact integer verification; numerical MILP infeasibility is never called a formal UNSAT proof.</p>\n<p dir=\"auto\">New reviewed-by-author derivations: (1) the unique-last-hole argument rules out full capacity for b=0,d=0 when 2(U-1)&gt;=m-1; (2) a K4 endpoint construction with a three-edge-star invariant is proposed for m=4,U=3,d=1, using established matching ideas; (3) a purely per-record (q,slot) decoder cannot guarantee m-slot fullness if U&gt;=m. Independent mathematical review is in progress.</p>\n<p dir=\"auto\">No local solver or enumeration ran before this pushed freeze. Next: five &lt;=30-second anchor/target cases, exact K4 construction verification, then one predeclared &lt;=30-second m=4,U=4,d=1 probe. Preserve all compact outcomes, including timeouts. No hardware timings overlap this work; no universal algorithm or novelty claim.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/8#issuecomment-7243539183",
+        "body": "Finite result checkpoint pushed: 9192d8ea62082072582dfdc82e909998e59b8c9b.\n\nAccepted finite separation (strict model, six possible logical keys): m=4,U=3 cannot guarantee full capacity with zero old-record moves; one move suffices. The last-hole impossibility and complete K4 case proof passed separate agent review. Exact enumeration confirmed 151 layouts, 57 logical key sets, and all 846 legal update branches with at most one surviving record relocation. Payload identities and unique visible decoders pass.\n\nThe numerical m4q3d1 search hit its single 30-second limit without a witness. We retain that failure. The separately constructed K4 witness also satisfies the original generated model constraints, so the timeout does not refute feasibility. Negative anchors are labeled numerical infeasibility without formal certificates; their accepted negatives come from direct proofs. m4q2d0 produced a checked 16-state/64-update witness.\n\nAll compact JSON, source hashes, proof boundaries and reproduction commands are in theory/RESULTS.md and results/theory/. This is not an arbitrary-residue algorithm or an originality claim. Next: the one predeclared m4q4d1 30-second probe; a local (q,slot)-only decoder is ruled out there, but whole-layout contextual decoding remains a distinct question.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243539183,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Finite result checkpoint pushed: <a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/nazozero/nazo-state/commit/9192d8ea62082072582dfdc82e909998e59b8c9b/hovercard\" href=\"https://github.com/nazozero/nazo-state/commit/9192d8ea62082072582dfdc82e909998e59b8c9b\"><tt>9192d8e</tt></a>.</p>\n<p dir=\"auto\">Accepted finite separation (strict model, six possible logical keys): m=4,U=3 cannot guarantee full capacity with zero old-record moves; one move suffices. The last-hole impossibility and complete K4 case proof passed separate agent review. Exact enumeration confirmed 151 layouts, 57 logical key sets, and all 846 legal update branches with at most one surviving record relocation. Payload identities and unique visible decoders pass.</p>\n<p dir=\"auto\">The numerical m4q3d1 search hit its single 30-second limit without a witness. We retain that failure. The separately constructed K4 witness also satisfies the original generated model constraints, so the timeout does not refute feasibility. Negative anchors are labeled numerical infeasibility without formal certificates; their accepted negatives come from direct proofs. m4q2d0 produced a checked 16-state/64-update witness.</p>\n<p dir=\"auto\">All compact JSON, source hashes, proof boundaries and reproduction commands are in theory/RESULTS.md and results/theory/. This is not an arbitrary-residue algorithm or an originality claim. Next: the one predeclared m4q4d1 30-second probe; a local (q,slot)-only decoder is ruled out there, but whole-layout contextual decoding remains a distinct question.</p>"
+      },
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/8#issuecomment-7243712000",
+        "body": "Final bounded-stage evidence is pushed at 5fc11dd75f7d51daad150d85bee7c238cb87e671, reviewed in draft PR #15, and its exact witnesses pass the final research CI. The m4/U4/d1 contextual probe reached 30.082 seconds without a witness; its source identity, 3,393 variables, 557 visible layouts and 20,981 constraints were independently checked. Feasibility remains unresolved. The local-decoder obstruction cannot be substituted for contextual-model UNSAT.\n\nThe accepted finite K4 result checks 846 state/request pairs, each with at least one allowed successor; it does not claim to enumerate every possible physical successor. The six-key result and zero-movement counterexample remain scoped, with no literature novelty claim. This Issue stays open; the next action is the structural/proof-producing formulation described in the updated body, not an automatic extension of the numerical time budget.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243712000,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<p dir=\"auto\">Final bounded-stage evidence is pushed at <a class=\"commit-link\" data-hovercard-type=\"commit\" data-hovercard-url=\"https://github.com/nazozero/nazo-state/commit/5fc11dd75f7d51daad150d85bee7c238cb87e671/hovercard\" href=\"https://github.com/nazozero/nazo-state/commit/5fc11dd75f7d51daad150d85bee7c238cb87e671\"><tt>5fc11dd</tt></a>, reviewed in draft PR <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6669464165\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/15\" data-hovercard-type=\"pull_request\" data-hovercard-url=\"/nazozero/nazo-state/pull/15/hovercard\" href=\"https://github.com/nazozero/nazo-state/pull/15\">#15</a>, and its exact witnesses pass the final research CI. The m4/U4/d1 contextual probe reached 30.082 seconds without a witness; its source identity, 3,393 variables, 557 visible layouts and 20,981 constraints were independently checked. Feasibility remains unresolved. The local-decoder obstruction cannot be substituted for contextual-model UNSAT.</p>\n<p dir=\"auto\">The accepted finite K4 result checks 846 state/request pairs, each with at least one allowed successor; it does not claim to enumerate every possible physical successor. The six-key result and zero-movement counterexample remain scoped, with no literature novelty claim. This Issue stays open; the next action is the structural/proof-producing formulation described in the updated body, not an automatic extension of the numerical time budget.</p>"
+      }
+    ],
+    "url": "https://github.com/nazozero/nazo-state/issues/8",
+    "title": "nazozero/nazo-state Issue #8 comments",
+    "display_url": "https://github.com/nazozero/nazo-state/issues/8",
+    "display_title": "nazozero/nazo-state Issue #8 comments"
+  },
+  "11": {
+    "comments": [],
+    "url": "https://github.com/nazozero/nazo-state/issues/11",
+    "title": "nazozero/nazo-state Issue #11 comments",
+    "display_url": "https://github.com/nazozero/nazo-state/issues/11",
+    "display_title": "nazozero/nazo-state Issue #11 comments"
+  },
+  "12": {
+    "comments": [],
+    "url": "https://github.com/nazozero/nazo-state/issues/12",
+    "title": "nazozero/nazo-state Issue #12 comments",
+    "display_url": "https://github.com/nazozero/nazo-state/issues/12",
+    "display_title": "nazozero/nazo-state Issue #12 comments"
+  },
+  "13": {
+    "comments": [
+      {
+        "url": "https://github.com/nazozero/nazo-state/issues/13#issuecomment-7243498012",
+        "body": "### First theory and cost checkpoint completed\n\nVerified commit: [`077272bbb76d34bf13019087d81b9240439d0a9b`](https://github.com/nazozero/nazo-state/commit/077272bbb76d34bf13019087d81b9240439d0a9b). Parent #4's coverage candidate has now failed the stronger-control confirmation; the research question remains open.\n\n- [HORIZON_LIMIT.md](https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/HORIZON_LIMIT.md): one-slot same-count/different-answer counterexample and W-slot indistinguishability proof. Count-only evidence needs W record probes on an all-safe later-horizon query, under the stated premises, including exact zero-error randomized algorithms. This specializes an existing elementary argument; no novelty claim. An exact-minimum word disproves an overbroad space-only zero-output lower bound.\n- [COST_BUDGET.md](https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/COST_BUDGET.md): paired-run frozen-other-cost calculation. Entire-cleanup-free modeled speedup is only1.001712× for hot renewal and1.000448× for sparse occupancy in round2; this is not a physical bound. Broad all-update bookkeeping cannot be justified by that tiny saved component alone.\n- Mixed trace:1,891,319 active output elements remain required by the explicit API; Scan makes65,217,545 non-output inspections. This is not proof they are removable. Existing trees already reduce inspections substantially but are slower overall.\n\nNext: jointly model update maintenance, metadata space, query probes and necessary output; compare known structures before implementing another mechanism. The precise evidence exclusions and recovery instructions are saved in the linked files.",
+        "user": {
+          "login": "bymoye",
+          "name": "bymoye",
+          "email": null,
+          "avatar_url": "https://avatars.githubusercontent.com/u/27877470?v=4",
+          "id": 27877470
+        },
+        "id": 7243498012,
+        "pull_request_review_id": null,
+        "in_reply_to_id": null,
+        "created_at": null,
+        "updated_at": null,
+        "review": null,
+        "side": null,
+        "line": null,
+        "start_line": null,
+        "path": null,
+        "body_html": "<h3 dir=\"auto\">First theory and cost checkpoint completed</h3>\n<p dir=\"auto\">Verified commit: <a href=\"https://github.com/nazozero/nazo-state/commit/077272bbb76d34bf13019087d81b9240439d0a9b\"><code class=\"notranslate\">077272bbb76d34bf13019087d81b9240439d0a9b</code></a>. Parent <a class=\"issue-link js-issue-link\" data-error-text=\"Failed to load title\" data-id=\"6668675165\" data-permission-text=\"Title is private\" data-url=\"https://github.com/nazozero/nazo-state/issues/4\" data-hovercard-type=\"issue\" data-hovercard-url=\"/nazozero/nazo-state/issues/4/hovercard\" href=\"https://github.com/nazozero/nazo-state/issues/4\">#4</a>'s coverage candidate has now failed the stronger-control confirmation; the research question remains open.</p>\n<ul dir=\"auto\">\n<li><a href=\"https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/HORIZON_LIMIT.md\">HORIZON_LIMIT.md</a>: one-slot same-count/different-answer counterexample and W-slot indistinguishability proof. Count-only evidence needs W record probes on an all-safe later-horizon query, under the stated premises, including exact zero-error randomized algorithms. This specializes an existing elementary argument; no novelty claim. An exact-minimum word disproves an overbroad space-only zero-output lower bound.</li>\n<li><a href=\"https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/COST_BUDGET.md\">COST_BUDGET.md</a>: paired-run frozen-other-cost calculation. Entire-cleanup-free modeled speedup is only1.001712× for hot renewal and1.000448× for sparse occupancy in round2; this is not a physical bound. Broad all-update bookkeeping cannot be justified by that tiny saved component alone.</li>\n<li>Mixed trace:1,891,319 active output elements remain required by the explicit API; Scan makes65,217,545 non-output inspections. This is not proof they are removable. Existing trees already reduce inspections substantially but are slower overall.</li>\n</ul>\n<p dir=\"auto\">Next: jointly model update maintenance, metadata space, query probes and necessary output; compare known structures before implementing another mechanism. The precise evidence exclusions and recovery instructions are saved in the linked files.</p>"
+      }
+    ],
+    "url": "https://github.com/nazozero/nazo-state/issues/13",
+    "title": "nazozero/nazo-state Issue #13 comments",
+    "display_url": "https://github.com/nazozero/nazo-state/issues/13",
+    "display_title": "nazozero/nazo-state Issue #13 comments"
+  },
+  "14": {
+    "comments": [],
+    "url": "https://github.com/nazozero/nazo-state/issues/14",
+    "title": "nazozero/nazo-state Issue #14 comments",
+    "display_url": "https://github.com/nazozero/nazo-state/issues/14",
+    "display_title": "nazozero/nazo-state Issue #14 comments"
+  },
+  "16": {
+    "comments": [],
+    "url": "https://github.com/nazozero/nazo-state/issues/16",
+    "title": "nazozero/nazo-state Issue #16 comments",
+    "display_url": "https://github.com/nazozero/nazo-state/issues/16",
+    "display_title": "nazozero/nazo-state Issue #16 comments"
+  },
+  "17": {
+    "comments": [],
+    "url": "https://github.com/nazozero/nazo-state/issues/17",
+    "title": "nazozero/nazo-state Issue #17 comments",
+    "display_url": "https://github.com/nazozero/nazo-state/issues/17",
+    "display_title": "nazozero/nazo-state Issue #17 comments"
+  },
+  "18": {
+    "comments": [],
+    "url": "https://github.com/nazozero/nazo-state/issues/18",
+    "title": "nazozero/nazo-state Issue #18 comments",
+    "display_url": "https://github.com/nazozero/nazo-state/issues/18",
+    "display_title": "nazozero/nazo-state Issue #18 comments"
+  },
+  "19": {
+    "comments": [],
+    "url": "https://github.com/nazozero/nazo-state/issues/19",
+    "title": "nazozero/nazo-state Issue #19 comments",
+    "display_url": "https://github.com/nazozero/nazo-state/issues/19",
+    "display_title": "nazozero/nazo-state Issue #19 comments"
+  }
+}

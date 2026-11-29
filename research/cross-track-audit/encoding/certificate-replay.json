@@ -1,0 +1,221 @@
+{
+  "schema": 1,
+  "compiler_path": "/workspace/scratch/d692b3b2d8c8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "script_sha256": "01df02d62cb87e5b329b2d08d358a4d9186fae04bdeacf78d03fd8f5c9f80491",
+  "certificates": [
+    {
+      "name": "sparse_boundary",
+      "source": "review/sparse_boundary_check.rs",
+      "expected_output": "results/sparse-boundary.json",
+      "source_sha256": "497bbc5d6f0f7d07cce5e11c3ddfb94b543f13cd0551dc3413e99a89d95a593b",
+      "stdout_sha256": "3ae44b8a0633739f217b641709ad39c5f48288e3a78bae52e2b2df2dcd49fbda",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 14126,
+      "replay_byte_equal": true,
+      "build_argv": [
+        "/workspace/scratch/d692b3b2d8c8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+        "--edition=2024",
+        "-C",
+        "opt-level=1",
+        "/workspace/scratch/b380895b962a/frozen/18/research/number-theory-algebra/review/sparse_boundary_check.rs",
+        "-o",
+        "/workspace/scratch/b380895b962a/nazo-state/research/cross-track-audit/encoding/.tree-replay-sparse_boundary"
+      ],
+      "binary_sha256": "c8dc57247f8871d6e3e7559d1c180381021256d88bde24af024adad647977af2",
+      "build_stderr": "",
+      "exit_code": 0
+    },
+    {
+      "name": "sparse_repair",
+      "source": "review/sparse_repair_check.rs",
+      "expected_output": "results/sparse-repair.json",
+      "source_sha256": "187e4deab9d124be994a2ec8e69715080b257fd0a12b2f267fd3054e535dda26",
+      "stdout_sha256": "d9436b672aa5bcb66b17b4af9edfde3172f0a017da3ad47420b51e917bd0ccb9",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 36612,
+      "replay_byte_equal": true,
+      "build_argv": [
+        "/workspace/scratch/d692b3b2d8c8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+        "--edition=2024",
+        "-C",
+        "opt-level=1",
+        "/workspace/scratch/b380895b962a/frozen/18/research/number-theory-algebra/review/sparse_repair_check.rs",
+        "-o",
+        "/workspace/scratch/b380895b962a/nazo-state/research/cross-track-audit/encoding/.tree-replay-sparse_repair"
+      ],
+      "binary_sha256": "9c7c124c7d3cc0c8cf1fc9d48c5f7ba4e62166539f310f0045a8494d2f6fb399",
+      "build_stderr": "",
+      "exit_code": 0
+    },
+    {
+      "name": "moment",
+      "source": "prototype/src/moment_audit.rs",
+      "expected_output": "results/moment-audit.json",
+      "source_sha256": "f9bc905d1d11d8f201a70899d3f8e63615fe48b3f584ecc722928812ab33ab24",
+      "stdout_sha256": "17a11ca3b63eabf996cabf32d6d240c3f6f2af234b95615aae2d5a406f089bbb",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 830,
+      "replay_byte_equal": true,
+      "build_argv": [
+        "/workspace/scratch/d692b3b2d8c8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+        "--edition=2024",
+        "-C",
+        "opt-level=1",
+        "/workspace/scratch/b380895b962a/frozen/16/research/round2-math-foundations/prototype/src/moment_audit.rs",
+        "-o",
+        "/workspace/scratch/b380895b962a/nazo-state/research/cross-track-audit/encoding/.tree-replay-moment"
+      ],
+      "binary_sha256": "80257c4717aaa49e1bd88c40a90b3baf72bad6f3605fd29e66426db73f92f007",
+      "build_stderr": "",
+      "exit_code": 0
+    },
+    {
+      "name": "allocator",
+      "source": "prototype/src/allocator_audit.rs",
+      "expected_output": "results/allocator-audit.csv",
+      "source_sha256": "668c67b7528d54e1dbc0799df54a186730c6e98004bbccd1d06eff1991630250",
+      "stdout_sha256": "a3e646f36bef7a6729c12283d4a72899d1af1aaf4e7b93fed34e8bcf715cfae1",
+      "stderr_sha256": "3622aa5068944774aad9e6b62a75f110400ad376295018e3832c3c20f00a7d72",
+      "stdout_bytes": 15702,
+      "replay_byte_equal": true,
+      "build_argv": [
+        "/workspace/scratch/d692b3b2d8c8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+        "--edition=2024",
+        "-C",
+        "opt-level=1",
+        "/workspace/scratch/b380895b962a/frozen/16/research/round2-math-foundations/prototype/src/allocator_audit.rs",
+        "-o",
+        "/workspace/scratch/b380895b962a/nazo-state/research/cross-track-audit/encoding/.tree-replay-allocator"
+      ],
+      "binary_sha256": "27be596996063a33848e946d636a35615d6750a39306a9924cd12f6d317402d6",
+      "build_stderr": "",
+      "exit_code": 0
+    },
+    {
+      "name": "permutation",
+      "source": "prototype/src/permutation_audit.rs",
+      "expected_output": "results/origin/permutation-relaxation.json",
+      "source_sha256": "f77af4cdab567bdc059754b5c0e62a3dcf2c9c228ff66176c9959fe31369ad93",
+      "stdout_sha256": "02f20a6c917f395bf261f3c030041fcc75829d1d191683410a7c233c4b7b0f23",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 1472,
+      "replay_byte_equal": true,
+      "build_argv": [
+        "/workspace/scratch/d692b3b2d8c8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+        "--edition=2024",
+        "-C",
+        "opt-level=1",
+        "/workspace/scratch/b380895b962a/frozen/16/research/round2-math-foundations/prototype/src/permutation_audit.rs",
+        "-o",
+        "/workspace/scratch/b380895b962a/nazo-state/research/cross-track-audit/encoding/.tree-replay-permutation"
+      ],
+      "binary_sha256": "0b336f044b794b4ad5ca989f1391db85f87ce735f67545d30e0e7e3ed95fa003",
+      "build_stderr": "",
+      "exit_code": 0
+    },
+    {
+      "name": "homogeneous",
+      "source": "reviews/homogeneous/homogeneous_core_audit.rs",
+      "expected_output": "reviews/homogeneous/homogeneous-core-results.json",
+      "source_sha256": "c9a0a160bd55602c1732e2227d5b0715521915afb2f3227c96214f8072fe7d89",
+      "stdout_sha256": "1626c6651c1c6837ba41464f443d9669a9093bb3cba6dba1e578bb13fe072f8b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 7114,
+      "replay_byte_equal": true,
+      "build_argv": [
+        "/workspace/scratch/d692b3b2d8c8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+        "--edition=2024",
+        "-C",
+        "opt-level=1",
+        "/workspace/scratch/b380895b962a/frozen/16/research/round2-math-foundations/reviews/homogeneous/homogeneous_core_audit.rs",
+        "-o",
+        "/workspace/scratch/b380895b962a/nazo-state/research/cross-track-audit/encoding/.tree-replay-homogeneous"
+      ],
+      "binary_sha256": "ff20fdfdfe677982ef77b78fa38f87fe08628fa0270e516d0509e10a1bbda573",
+      "build_stderr": "",
+      "exit_code": 0
+    },
+    {
+      "name": "three_full_center",
+      "source": "reviews/homogeneous/three_full_center_audit.rs",
+      "expected_output": "reviews/homogeneous/three-full-center-results.json",
+      "source_sha256": "bd7d09663cc6a34e8985810875d1a7c554e231e66c29aa2b0e7075895a3aee9f",
+      "stdout_sha256": "b37e79c000c4fd0f87c60eaf20ba0874d4045a5b09397a8bb97d2b1f42ce0b94",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 3616,
+      "replay_byte_equal": true,
+      "build_argv": [
+        "/workspace/scratch/d692b3b2d8c8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+        "--edition=2024",
+        "-C",
+        "opt-level=1",
+        "/workspace/scratch/b380895b962a/frozen/16/research/round2-math-foundations/reviews/homogeneous/three_full_center_audit.rs",
+        "-o",
+        "/workspace/scratch/b380895b962a/nazo-state/research/cross-track-audit/encoding/.tree-replay-three_full_center"
+      ],
+      "binary_sha256": "b1bafc73583c2d409b69e4de13929df8d479ad5fdfc34fe508fcee4537d9ded3",
+      "build_stderr": "",
+      "exit_code": 0
+    },
+    {
+      "name": "rank_star",
+      "source": "reviews/homogeneous/rank-star-independent.rs",
+      "expected_output": "reviews/homogeneous/rank-star-independent-results.json",
+      "source_sha256": "8d4cfa219ac5467c486b643443ce066c62d6c3bec1e83cbbd7411e09c78ee646",
+      "stdout_sha256": "aaeb23a8d328788c75047d463c2dee1ab3f050aaa328f866366b97fcacd9d543",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 9969,
+      "replay_byte_equal": true,
+      "build_argv": [
+        "/workspace/scratch/d692b3b2d8c8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+        "--edition=2024",
+        "-C",
+        "opt-level=1",
+        "/workspace/scratch/b380895b962a/frozen/16/research/round2-math-foundations/reviews/homogeneous/rank-star-independent.rs",
+        "-o",
+        "/workspace/scratch/b380895b962a/nazo-state/research/cross-track-audit/encoding/.tree-replay-rank_star"
+      ],
+      "binary_sha256": "707d476c8635b8b6faae3ed4414b7d78e033c22271a79632d25d63b035983679",
+      "build_stderr": "",
+      "exit_code": 0
+    },
+    {
+      "name": "terminal_rank",
+      "source": "reviews/rank-theorem/final_rank_collision_audit.rs",
+      "expected_output": "reviews/rank-theorem/final-rank-collision-results.json",
+      "source_sha256": "79a720509830d622fc2d3e2f60d964ddd348baf75734ada133c7baf45dbe42df",
+      "stdout_sha256": "3c55278f99988a9988afdc58b2aade538ed6bb0b660db92916322faff4ed33a7",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 7149,
+      "replay_byte_equal": true,
+      "build_argv": [
+        "/workspace/scratch/d692b3b2d8c8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+        "--edition=2024",
+        "-C",
+        "opt-level=1",
+        "/workspace/scratch/b380895b962a/frozen/16/research/round2-math-foundations/reviews/rank-theorem/final_rank_collision_audit.rs",
+        "-o",
+        "/workspace/scratch/b380895b962a/nazo-state/research/cross-track-audit/encoding/.tree-replay-terminal_rank"
+      ],
+      "binary_sha256": "d7b395d7c48dc53d2d484945330d67790f7c187e8c4b915e3b28fa61329ad899",
+      "build_stderr": "",
+      "exit_code": 0
+    }
+  ],
+  "rup": {
+    "cuts": 145,
+    "unit_reasons_replayed": 35161,
+    "base_sha256": "1755edca6b0c1a484f74c2656c79737be251985ae9188923569eb627b9cd7353",
+    "trace_sha256": "8f5924fcd749034c8a9a0d6dc6e843a5ff77457436818961bfff07cd96d1570e",
+    "archive_sha256": "c91ac156898090992e2b4dbe9ef5191af18d8788c325ccd171c58ed155cc614f",
+    "negative_controls_rejected": [
+      "assumption",
+      "unit",
+      "conflict"
+    ],
+    "prior_cuts_as_assumptions": false,
+    "meaning": "redundant clauses only; not a full-model UNSAT proof"
+  },
+  "meaning": "same-source exact replay plus separate new algebra/geometry checker; no timing experiments"
+}

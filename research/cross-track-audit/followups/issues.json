@@ -1,0 +1,43 @@
+[
+  {
+    "key": "R1",
+    "title": "Research: locally discoverable atomic publication for bounded path residuals",
+    "parent_sha": "e4743a0748e783bebbd7746edddb78c878ee7ef4",
+    "issue_number": 25,
+    "url": "https://github.com/nazozero/nazo-state/issues/25",
+    "created_at": "2026-11-29T04:49:35Z"
+  },
+  {
+    "key": "R2",
+    "title": "Research: exact dynamic representation families via certified safety closure",
+    "parent_sha": "e4743a0748e783bebbd7746edddb78c878ee7ef4",
+    "issue_number": 26,
+    "url": "https://github.com/nazozero/nazo-state/issues/26",
+    "created_at": "2026-11-29T04:49:36Z"
+  },
+  {
+    "key": "R3",
+    "title": "Research: certified graphic decoding and new sparse retrieval constructions",
+    "parent_sha": "e4743a0748e783bebbd7746edddb78c878ee7ef4",
+    "issue_number": 27,
+    "url": "https://github.com/nazozero/nazo-state/issues/27",
+    "created_at": "2026-11-29T04:49:37Z"
+  },
+  {
+    "key": "R4",
+    "title": "Research: exact-identity lifts for marked-request bounded recourse",
+    "parent_sha": "e4743a0748e783bebbd7746edddb78c878ee7ef4",
+    "issue_number": 28,
+    "url": "https://github.com/nazozero/nazo-state/issues/28",
+    "created_at": "2026-11-29T04:49:38Z"
+  },
+  {
+    "key": "R5",
+    "title": "Research: online dependency frontiers with bounded reassignment and durable handles",
+    "parent_sha": "e4743a0748e783bebbd7746edddb78c878ee7ef4",
+    "issue_number": 29,
+    "url": "https://github.com/nazozero/nazo-state/issues/29",
+    "created_at": "2026-11-29T04:49:39Z"
+  }
+]
+

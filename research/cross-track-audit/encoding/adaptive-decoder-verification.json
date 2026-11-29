@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "source_sha256": "f2c21ee0c416b7249773790e217745cc1c0ffabb613167f674fec9edac7b6a8c",
+  "scope": "exhaustive exact adaptive decision trees versus independent q enumeration; no mincut code shared",
+  "cases": [
+    {
+      "hints": 1,
+      "bits": 1,
+      "cases": 2,
+      "feasible": 2,
+      "weighted_cases": 1
+    },
+    {
+      "hints": 1,
+      "bits": 2,
+      "cases": 8,
+      "feasible": 6,
+      "weighted_cases": 4
+    },
+    {
+      "hints": 1,
+      "bits": 3,
+      "cases": 32,
+      "feasible": 18,
+      "weighted_cases": 16
+    },
+    {
+      "hints": 1,
+      "bits": 4,
+      "cases": 128,
+      "feasible": 54,
+      "weighted_cases": 64
+    },
+    {
+      "hints": 2,
+      "bits": 1,
+      "cases": 6,
+      "feasible": 6,
+      "weighted_cases": 3
+    },
+    {
+      "hints": 2,
+      "bits": 2,
+      "cases": 48,
+      "feasible": 42,
+      "weighted_cases": 24
+    },
+    {
+      "hints": 2,
+      "bits": 3,
+      "cases": 384,
+      "feasible": 282,
+      "weighted_cases": 192
+    },
+    {
+      "hints": 2,
+      "bits": 4,
+      "cases": 3072,
+      "feasible": 1842,
+      "weighted_cases": 1536
+    },
+    {
+      "hints": 3,
+      "bits": 1,
+      "cases": 12,
+      "feasible": 12,
+      "weighted_cases": 6
+    },
+    {
+      "hints": 3,
+      "bits": 2,
+      "cases": 168,
+      "feasible": 156,
+      "weighted_cases": 84
+    },
+    {
+      "hints": 3,
+      "bits": 3,
+      "cases": 2352,
+      "feasible": 1980,
+      "weighted_cases": 1176
+    }
+  ],
+  "boundary_controls": [
+    "zero_target_impossible",
+    "parallel_forbidden_impossible",
+    "parallel_allowed_charged",
+    "restricted_promise_outside_theorem"
+  ]
+}

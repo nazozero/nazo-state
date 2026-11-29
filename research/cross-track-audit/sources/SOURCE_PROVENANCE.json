@@ -1,0 +1,517 @@
+{
+  "schema": "nazo-state-mathematical-source-audit-v1",
+  "audit_date_utc": "2026-11-29",
+  "final_lookup_utc": "2026-11-29 (last recorded tool clock: 04:32:22 UTC); inspection cutoff, not an exhaustive day-end survey",
+  "scope": "Selected primary sources, formal endpoints and independently authored assessments for frozen rounds 1 and 2. No full Lean rebuild. This is not a claim to have read every cited paper or audited every imported proof.",
+  "source_policy": "Use primary author/publisher/formal-repository sources for technical claims. Separate source assertions, external verification and this audit's own checks.",
+  "frozen_sources": [
+    {
+      "issue": 16,
+      "checkpoint": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "files": [
+        "sources/millennium.md",
+        "sources/other-mathematics.md",
+        "sources/data-structures.md"
+      ],
+      "read_scope": "Broad millennium/other-mathematics text; selected data-structures sections including allocator/CMZ and movement-vs-CPU gap.",
+      "root": "frozen/16/research/round2-math-foundations"
+    },
+    {
+      "issue": 17,
+      "checkpoint": "1a39d0574fcad0a918adee4995b790296e4b6292",
+      "files": [
+        "sources/FLUIDS.md",
+        "sources/YANG_MILLS.md"
+      ],
+      "read_scope": "Source/status sections and relevant certificate/budget mapping sections, not all surrounding track proofs.",
+      "root": "frozen/17/research/math-physics-round2"
+    },
+    {
+      "issue": 18,
+      "checkpoint": "ab9326a93272ba72ffbbf5184d9ee17a2ba768be",
+      "files": [
+        "sources/number-theory.md",
+        "sources/algebra.md",
+        "sources/algorithms.md"
+      ],
+      "read_scope": "Selected RH/GRH/BSD status and algorithm passages; broad algebra note including CM-Hodge, finite switching and forbidden-placement obstruction.",
+      "root": "frozen/18/research/number-theory-algebra"
+    },
+    {
+      "issue": 19,
+      "checkpoint": "1b5bcdfc0eb781f31b51ea8292c8fd1b339af120",
+      "files": [
+        "sources/complexity.md",
+        "sources/mathematics.md",
+        "prototype/src/bin/screen.rs",
+        "prototype/src/lib.rs",
+        "scripts/run_screen.py"
+      ],
+      "read_scope": "Selected complexity and mathematics source passages; source-level checker comparison. No author benchmark rerun; unfinished track not promoted to final.",
+      "root": "frozen/19/research/round2-complexity"
+    }
+  ],
+  "known_coverage_limits": [
+    "Full first-round proof/source coverage is supplied by the root and other sub-audits, not claimed by this source sub-audit.",
+    "No local compiler/kernel execution of any 2026 large Lean proof.",
+    "No claim that an endpoint file's #print axioms directive was executed locally.",
+    "No full proof audit of the 92-page late-November CM analytic-rank-one BSD preprint.",
+    "CMZ SODA 2026 full PDF was unavailable in this audit; publisher abstract and Jin's theorem use were read.",
+    "Charron-Bost 1991 publisher metadata and author bibliography were read; full original proof inaccessible.",
+    "No claim that bounded negative prior-art searches establish worldwide originality.",
+    "Mutable main URLs below are pinned only by observed Git blob hashes at file level, not full repository commit/dependency closures."
+  ],
+  "entries": [
+    {
+      "id": "rh-joint-statement",
+      "url": "https://leanprover-community.github.io/blog/posts/riemann-hypothesis/",
+      "read_scope": "Joint statement of 2026-11-21, including statement/proof verification and inert checks.",
+      "status": "Independent formal-community assessment read; no local rerun.",
+      "refs": [
+        "turn125437048view1",
+        "turn797071039view0"
+      ]
+    },
+    {
+      "id": "rh-short-verification",
+      "url": "https://math.mit.edu/~drew/shortgrh/",
+      "read_scope": "Full landing page narrative and verification tables; checked reported source/Mathlib/Lean revisions, comparator and kernel scope, memory-stop versus larger-machine pass, limitations of cross-version definition equivalence.",
+      "status": "External verification record, updated 2026-11-27 17:27 UTC; not our build.",
+      "refs": [
+        "turn791292849search0",
+        "turn125437048view0",
+        "turn797071039view1"
+      ],
+      "reported_source_revision": "72fead10",
+      "reported_mathlib_revision": "56a00585",
+      "reported_lean": "4.35.0"
+    },
+    {
+      "id": "rh-main-endpoints",
+      "url": "https://github.com/lsernau/grh-lean/blob/72fead10/grh/src/Main.lean",
+      "read_scope": "Complete 23-line endpoint file, five theorem declarations; imports not replayed.",
+      "status": "Primary source read; no local build or dependency-closure audit.",
+      "refs": [],
+      "git_blob_sha": "1adf4187a938510363cdb0dde0a6d628ff39c600",
+      "git_ref": "72fead10"
+    },
+    {
+      "id": "rh-reduction-mechanism",
+      "url": "https://github.com/lsernau/grh-lean/blob/72fead10/grh/src/New/Reduction/MainInequality.lean",
+      "read_scope": "First 140 lines: documented covolume/index comparison, exact scales, existential independent family, main inequality proof through the principal comparison; rest of closure not replayed.",
+      "status": "Primary source read; no local build or dependency-closure audit.",
+      "refs": [],
+      "git_blob_sha": "97f83ab52b2feb420e952a2722b4cef454b9e579",
+      "git_ref": "72fead10"
+    },
+    {
+      "id": "eth-fixed-machine-endpoint",
+      "url": "https://github.com/openai/math/blob/main/lean/OAI/Algorithms/SubexponentialSAT/SqrtLogSpace/Final.lean",
+      "read_scope": "Complete Final.lean endpoint, including fixed program before formula quantification, count/SAT output, time and all-prefix space, and proof wrappers; imported lemmas not audited in full.",
+      "status": "Primary source read; no local build or dependency-closure audit.",
+      "refs": [],
+      "git_blob_sha": "a69635a2492e06a26f2e33d4251edd1e21ba3332",
+      "git_ref": "main (mutable)"
+    },
+    {
+      "id": "tensor-arithmetic-scope",
+      "url": "https://github.com/openai/math/blob/main/lean/docs/379.md",
+      "read_scope": "Complete scope document; exact vs border classes, formal polynomial identities, field assumptions, Weak ETH definition, quantitative unformalized portions, sunflower quantifiers.",
+      "status": "Primary source read; no local build or dependency-closure audit.",
+      "refs": [],
+      "git_blob_sha": "b1a856319056d10c922672e8dda0bb924355aaa4",
+      "git_ref": "main (mutable)"
+    },
+    {
+      "id": "lp-hirsch-scope",
+      "url": "https://github.com/openai/math/blob/main/lean/docs/380.md",
+      "read_scope": "Complete scope document; rational RAM instruction and bit-length bounds, Farkas support, Hirsch family and move-model quantifiers.",
+      "status": "Primary source read; no local build or dependency-closure audit.",
+      "refs": [],
+      "git_blob_sha": "4bd8791266871ad39435b68b96551bddd43dde5d",
+      "git_ref": "main (mutable)"
+    },
+    {
+      "id": "hirsch-release-readme",
+      "url": "https://github.com/openai/math/blob/main/preprints/Superpolynomial-graph-diameter-of-simple-polytopes-November-24-2026/README.md",
+      "read_scope": "Complete release README used for entry points; no imported proof replay.",
+      "status": "Primary source read; no local build or dependency-closure audit.",
+      "refs": [],
+      "git_blob_sha": "86db907ee4c55c38abde43e12283acede77c5b6b",
+      "git_ref": "main (mutable)"
+    },
+    {
+      "id": "eth-independent-mazor-pass",
+      "url": "https://eccc.weizmann.ac.il/report/2026/347/",
+      "read_scope": "Landing-page metadata/abstract and final search-returned first-page introduction/Theorem 1. Full new proof not independently checked.",
+      "status": "Independently authored ECCC preprint, dated 2026-11-25, published 2026-11-27; not peer-review or our proof reproduction.",
+      "refs": [
+        "turn955425888view1",
+        "turn944738631view0",
+        "turn791292849search26"
+      ],
+      "download_url": "https://eccc.weizmann.ac.il/report/2026/347/download/"
+    },
+    {
+      "id": "hirsch-formal-main",
+      "url": "https://github.com/openai/math/blob/main/lean/OAI/Geometry/Hirsch/Main.lean",
+      "read_scope": "First 145 lines: noncomputable chosen family, theorem statements and wrapper proof structure; not full import closure.",
+      "status": "Primary endpoint read; not locally built.",
+      "refs": [],
+      "git_blob_sha": "10538735102ffec032ddb896df8b50de9a0b0251",
+      "git_ref": "main (mutable)"
+    },
+    {
+      "id": "hirsch-tex-main",
+      "url": "https://github.com/openai/math/blob/main/preprints/Superpolynomial-graph-diameter-of-simple-polytopes-November-24-2026/build/main.tex",
+      "read_scope": "Document root and section includes, used to resolve exact primary files.",
+      "status": "Primary manuscript scaffold read.",
+      "refs": [],
+      "git_blob_sha": "fbaf612cd25145ba7d766104766b4443610cea65"
+    },
+    {
+      "id": "hirsch-tex-introduction",
+      "url": "https://github.com/openai/math/blob/main/preprints/Superpolynomial-graph-diameter-of-simple-polytopes-November-24-2026/build/sections/introduction.tex",
+      "read_scope": "Lines 1-175: repeated crossing gadget, shared clocks/slack, charging intervals, cost/move model.",
+      "status": "Selected primary proof-method exposition, not complete proof replay.",
+      "refs": [],
+      "git_blob_sha": "2140f117466b2e91bb8a3ed8a7d1058e2c0361f3"
+    },
+    {
+      "id": "hirsch-tex-framework",
+      "url": "https://github.com/openai/math/blob/main/preprints/Superpolynomial-graph-diameter-of-simple-polytopes-November-24-2026/build/sections/framework.tex",
+      "read_scope": "Lines 1-160: signatures, viable regions, upgrade/request mechanisms, support and nullity bookkeeping.",
+      "status": "Selected primary definitions/framework; no storage reduction inferred.",
+      "refs": [],
+      "git_blob_sha": "230101a777775355569acac8e8e4c7cc6e40d290"
+    },
+    {
+      "id": "cm-hodge-human-variant",
+      "url": "https://hexagonmath.org/pdf/2610.00259v2",
+      "read_scope": "Introduction 1.2/1.3 and reduction/comparison sections: CM scope, auxiliary factors, surface/cup-product mechanism and authors' statement that they did not audit the original argument in full.",
+      "status": "Primary independent variant proof with disclosed AI assistance; not a full audit of either proof or general Hodge.",
+      "refs": [
+        "turn955425888view2",
+        "turn944738631view1"
+      ]
+    },
+    {
+      "id": "bsd-burungale-assessment",
+      "url": "https://galoisrepresentations.org/2026/10/15/bsd-and-the-p-converse-guest-post-ashay-burungale/",
+      "read_scope": "Dated primary expert discussion; p-power Selmer corank hypothesis, tame deformation and limiting constructions; scope caveats.",
+      "status": "Independent expert discussion as of its date, not a verdict on all later work.",
+      "refs": [
+        "turn944738631view2"
+      ]
+    },
+    {
+      "id": "bsd-late-cm-preprint",
+      "url": "https://arxiv.org/html/2611.29641v1",
+      "read_scope": "Known from frozen #18's source note; full 92-page proof not re-audited by this sub-audit.",
+      "status": "Coverage gap retained; do not cite as independently verified here.",
+      "refs": []
+    },
+    {
+      "id": "clay-status-index",
+      "url": "https://www.claymath.org/millennium-problems/",
+      "read_scope": "Official problem-status labels, used only for administrative status comparison.",
+      "status": "Official status page, not mathematical proof validation.",
+      "refs": [
+        "turn633070975search0"
+      ]
+    },
+    {
+      "id": "clay-ns-announcement",
+      "url": "https://www.claymath.org/news/navier-stokes-announcement/",
+      "read_scope": "September announcement and separation from prize process.",
+      "status": "Official announcement read; not a substitute for theorem/model checking.",
+      "refs": [
+        "turn125437048view3",
+        "turn633070975search1"
+      ]
+    },
+    {
+      "id": "unforced-ns-repository",
+      "url": "https://github.com/tristanbuckmaster/navier-stokes",
+      "read_scope": "Repository release/readme, November unforced submission, missing numerical/computation material disclosure.",
+      "status": "Primary artifact description read; conditional formal scope retained.",
+      "refs": [
+        "turn797071039view3"
+      ]
+    },
+    {
+      "id": "unforced-ns-challenge",
+      "url": "https://github.com/tristanbuckmaster/navier-stokes/blob/main/lean/Challenge.lean",
+      "read_scope": "Challenge statements including PeriodicSimilarityProfileExists hypothesis and conditional breakdown theorem.",
+      "status": "Primary challenge endpoint read; a target sorry is not by itself a failed solution; no build/numerical witness supplied locally.",
+      "refs": [],
+      "git_blob_sha": "0ad1865e8651e1a136d090b9bafbac7f1f666979",
+      "git_ref": "main (mutable)"
+    },
+    {
+      "id": "yang-mills-fourth-statement",
+      "url": "https://www.kitp.ucsb.edu/sites/default/files/4th-Statement-About-Quantum-YangMills-Theory_Nov-25.pdf",
+      "read_scope": "Complete two-page November 25 committee statement, including initial weak target, stronger tests, attribution concerns, and release-without-endorsement boundary.",
+      "status": "Primary committee assessment read; not a mass-gap theorem.",
+      "refs": [
+        "turn955425888view0"
+      ]
+    },
+    {
+      "id": "yang-mills-submission-index",
+      "url": "https://github.com/yang-mills-group/submissions/blob/main/README.md",
+      "read_scope": "Index status distinctions between October human/group assessment and later supervised AI analyses with limited human review.",
+      "status": "Primary artifact/status index read; not a full audit of submissions.",
+      "refs": [
+        "turn125437048view2",
+        "turn797071039view2"
+      ]
+    },
+    {
+      "id": "jin-allocator",
+      "url": "https://arxiv.org/html/2602.15417v1",
+      "read_scope": "Theorem 1.1, relevant equal-sum construction/movement discussion, and Section 6 CPU-cost question and CMZ26 Theorem 1.6 use.",
+      "status": "Primary paper selected technical sections; movement expectation under oblivious requests kept separate from CPU/time.",
+      "refs": [
+        "turn285782888view0",
+        "turn603626825view1"
+      ]
+    },
+    {
+      "id": "cmz26-publisher",
+      "url": "https://epubs.siam.org/doi/abs/10.1137/1.9781611978971.132?download=true",
+      "read_scope": "Publisher abstract/metadata; spreadness and sparse subset-sum construction description.",
+      "status": "SODA 2026 paper existence/scope checked; full theorem/proof not obtained.",
+      "refs": [
+        "turn534773012search0",
+        "turn285782888search1"
+      ],
+      "doi": "10.1137/1.9781611978971.132"
+    },
+    {
+      "id": "cmz25-author-abstract",
+      "url": "https://conference.cs.cityu.edu.hk/aaac2025/abstract/AAAC_2025_paper_5.pdf",
+      "read_scope": "Conference abstract on sumset and witness constructions, only a related lead.",
+      "status": "Primary abstract; distinct earlier paper, not replacement for missing CMZ26 proof.",
+      "refs": [
+        "turn534773012search10"
+      ]
+    },
+    {
+      "id": "dilworth-original",
+      "url": "https://mathweb.ucsd.edu/~asuk/dilworth.pdf",
+      "read_scope": "Theorems 1.1/1.2 and dimension distinction on printed p.161; conclusion p.166; middle OCR incomplete.",
+      "status": "Original paper scanned theorem-level read, not complete proof replay.",
+      "refs": [
+        "turn225586531view1"
+      ]
+    },
+    {
+      "id": "charron-bost-original-record",
+      "url": "https://www.sciencedirect.com/science/article/abs/pii/002001909190055M",
+      "read_scope": "Publisher abstract/metadata; full paper inaccessible.",
+      "status": "Prior-art identification only, not a proof audit.",
+      "refs": []
+    },
+    {
+      "id": "charron-bost-author-bibliography",
+      "url": "https://www.lix.polytechnique.fr/~charron/publications.html",
+      "read_scope": "Author bibliography confirming 1991 vector-clock size/order-theoretic prior.",
+      "status": "Primary bibliography, not technical proof.",
+      "refs": [
+        "turn225586531view0"
+      ]
+    },
+    {
+      "id": "felsner-online-chain-original",
+      "url": "https://page.math.tu-berlin.de/~felsner/Paper/on-line.pdf",
+      "read_scope": "Model, Theorem 3 and lower construction, Section 3.2 upper algorithm (HMA, virtual colors, antichain matchings); arbitrary vs up-growing model distinction.",
+      "status": "Original author PDF relevant proof sections read; finite four-event witness independently verified.",
+      "refs": [
+        "turn657807700view0",
+        "turn781312366view0"
+      ]
+    },
+    {
+      "id": "felsner-author-abstract",
+      "url": "https://www.inf.fu-berlin.de/inst/pubs/tr-b-94-21.abstract.html",
+      "read_scope": "Original technical report abstract, used before locating full paper.",
+      "status": "Author/institution abstract; superseded for technical claims by full selected-paper reading.",
+      "refs": [
+        "turn641917027view0"
+      ]
+    },
+    {
+      "id": "alternating-refinement-original",
+      "url": "https://www.cs.huji.ac.il/~ornak/publications/concur98.pdf",
+      "read_scope": "Introduction (environment/implementation choices) and Theorem 3 greatest-fixed-point computation; finite safety-game proof given independently in our note.",
+      "status": "Selected original theorem/definitions read; not a claim of a novel greatest-fixed-point method.",
+      "refs": [
+        "turn630169805view0",
+        "turn630169805view1"
+      ]
+    },
+    {
+      "id": "diaconis-sturmfels-markov-original",
+      "url": "https://www.math.ucdavis.edu/~deloera/MISC/LA-BIBLIO/trunk/Diaconis/Diaconis8.pdf",
+      "read_scope": "PDF image pages 12-14 / printed pp.374-376, Theorem 3.1 and two-direction proof by in-memory OCR; empty text layer; OCR symbols partly imperfect.",
+      "status": "Original proof section read via OCR; finite forbidden-cell example independently proved/checked.",
+      "refs": [
+        "turn225586531view3",
+        "turn854269183search36"
+      ],
+      "pdf_sha256": "a2f814f262f1bedfcdeeac4776d148db4943a73c46d136d221d559a4d117832f",
+      "pdf_bytes": 1749366
+    },
+    {
+      "id": "hemmecke-onn-weismantel-augmentation",
+      "url": "https://arxiv.org/pdf/0710.3003",
+      "read_scope": "Definition 1, Theorem 5, Section 2 Definition 7 and Lemmas 8/9; sign-compatible Graver and N-fold structure, step count vs direction search.",
+      "status": "Original relevant definitions/theorem statements and proof portions read, not a complete reproof of entire paper.",
+      "refs": [
+        "turn561683961view0"
+      ]
+    },
+    {
+      "id": "nfold-original",
+      "url": "https://www.math.ucdavis.edu/~deloera/RECENT_WORK/nfold1.pdf",
+      "read_scope": "Lemma 3.2 conformal decomposition; Proposition 4.1 bounded type and attribution; Theorem 4.2 constructive lifting/full local proof; Example 4.3.",
+      "status": "Original theorem/proof sections read; marked-request corollary proved separately without claiming new N-fold stabilization.",
+      "refs": [
+        "turn472747518view0",
+        "turn140543262view0",
+        "turn140543262view1",
+        "turn764693833view0",
+        "turn791292849search27"
+      ],
+      "doi": "10.1016/j.disopt.2006.06.006"
+    },
+    {
+      "id": "sensitivity-original-lead",
+      "url": "https://ir.cwi.nl/pub/10057/10057D.pdf",
+      "read_scope": "Cook-Gerards-Schrijver-Tardos 1986 metadata/search abstract only.",
+      "status": "Prior-art lead; no full technical audit.",
+      "refs": [
+        "turn905787734search35"
+      ]
+    },
+    {
+      "id": "proximity-followup-lead",
+      "url": "https://optimization-online.org/wp-content/uploads/2012/07/3523.pdf",
+      "read_scope": "Search result only.",
+      "status": "Unexamined prior-art lead; not an imported premise.",
+      "refs": [
+        "turn905787734search34"
+      ]
+    },
+    {
+      "id": "brody-larsen-original",
+      "url": "https://cs.au.dk/~larsen/papers/adaptordie.pdf",
+      "read_scope": "Introduction, Section 1.3 fixed nonadaptive XOR/bit-flip model; Lemma 3.3 and proof connecting query/update wires to depth-two linear circuits.",
+      "status": "Original relevant proof read; model differs from constrained permutation orbit.",
+      "refs": [
+        "turn144530996view0",
+        "turn386825239view0",
+        "turn386825239view1"
+      ]
+    },
+    {
+      "id": "dvir-golovnev-weinstein-original",
+      "url": "https://golovnev.org/papers/ds.pdf",
+      "read_scope": "Section 1.2 linear retrieval sparse factorization and selected Section 4.1 context; not every lower-bound proof.",
+      "status": "Original relevant model sections read; global novelty of exact permutation threshold not established.",
+      "refs": [
+        "turn144530996view1",
+        "turn386825239view2"
+      ]
+    },
+    {
+      "id": "kolmogorov-zabih-original",
+      "url": "https://www.cs.cornell.edu/~rdz/Papers/KZ-PAMI04.pdf",
+      "read_scope": "Theorem 4.1, Section 4.1 explicit unary/pairwise graph construction, Definition 6.2 pinning; nonnegative capacities and submodularity.",
+      "status": "Original graph-cut construction checked against root fixed-G decoder reduction.",
+      "refs": [
+        "turn201471588view0",
+        "turn603626825view0"
+      ]
+    },
+    {
+      "id": "locally-updatable-code-lead",
+      "url": "https://web.cs.ucla.edu/~rafail/PUBLIC/159.pdf",
+      "read_scope": "Chandran-Kanukurthi-Ostrovsky TCC 2014 search abstract, different corruption model.",
+      "status": "Related lead only; not evidence of exact permutation-locator threshold.",
+      "refs": [
+        "turn738061384search7"
+      ]
+    }
+  ],
+  "access_failures": [
+    {
+      "item": "Hirsch endpoint",
+      "attempt": "lean/OAI/Geometry/Polytope/Hirsch/Main.lean",
+      "result": "404 for guessed path",
+      "resolution": "Read actual lean/OAI/Geometry/Hirsch/Main.lean. Path failure is not absence of theorem."
+    },
+    {
+      "item": "CMZ SODA 2026",
+      "attempt": "https://epubs.siam.org/doi/pdf/10.1137/1.9781611978971.132",
+      "result": "Full PDF unavailable in web open",
+      "resolution": "Only publisher abstract and Jin's use retained. Independent full proof audit explicitly outstanding.",
+      "ref": "turn285782888view1"
+    },
+    {
+      "item": "Diaconis-Sturmfels scan",
+      "attempt": "PDF text extraction",
+      "result": "Empty text layer",
+      "resolution": "In-memory pdftoppm then tesseract for pp.12-14; exact PDF hash above, no copyrighted full PDF copied into repo."
+    },
+    {
+      "item": "Charron-Bost",
+      "attempt": "Publisher full text",
+      "result": "Inaccessible",
+      "resolution": "Author bibliography/publisher metadata only; theorem novelty cautions do not rely on unseen proof."
+    },
+    {
+      "item": "Felsner",
+      "attempt": "Guessed Elsevier S0304397596001959; corrected S0304397596002046",
+      "result": "Wrong lead then HTTP 403",
+      "resolution": "Author publication page led to accessible full on-line.pdf."
+    },
+    {
+      "item": "CMZ author search",
+      "attempt": "https://yuchen-mao.vercel.app/ and https://sites.google.com/view/yuchen-mao",
+      "result": "Name collisions: unrelated ML and PDE researchers",
+      "resolution": "Institution profile https://person.zju.edu.cn/en/maoyc located TCS researcher; no full CMZ26 paper obtained, no messages sent."
+    },
+    {
+      "item": "Local source filename",
+      "attempt": "frozen/17/.../sources/fluids.md and yang-mills.md",
+      "result": "Case-sensitive paths absent",
+      "resolution": "Correct names FLUIDS.md and YANG_MILLS.md found by rg --files."
+    },
+    {
+      "item": "Exact novelty search",
+      "attempt": "Dynamic permutation locator, two/three probes, linear codes and graph decoder literature",
+      "result": "No exact threshold paper located within bounded search",
+      "resolution": "This is not evidence of originality; classical circuit/factorization/graph-cut/Graver sources are credited."
+    }
+  ],
+  "exact_reproduction_queries": [
+    {
+      "q": "site.math.mit.edu/~drew/shortgrh \"72fead10\"",
+      "recency": 30
+    },
+    {
+      "q": "site:eccc.weizmann.ac.il/report/2026/347 \"Mazor\" \"Pass\"",
+      "recency": 30
+    },
+    {
+      "q": "site:kitp.ucsb.edu \"4th-Statement-About-Quantum-YangMills-Theory_Nov-25\"",
+      "recency": 30
+    },
+    {
+      "q": "\"N-fold integer programming\" \"Proposition 4.1\" \"Theorem 4.2\""
+    }
+  ]
+}
+

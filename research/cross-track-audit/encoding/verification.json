@@ -1,0 +1,151 @@
+{
+  "matrix_audit": {
+    "cases": [
+      {
+        "accepted": 1,
+        "grounded": 1,
+        "m": 2,
+        "maximum_histogram": {
+          "2": 1
+        },
+        "n": 3,
+        "row_sets": 1,
+        "swaps_checked": 3,
+        "ungrounded": 0
+      },
+      {
+        "accepted": 4,
+        "grounded": 3,
+        "m": 3,
+        "maximum_histogram": {
+          "1": 1,
+          "2": 3
+        },
+        "n": 3,
+        "row_sets": 20,
+        "swaps_checked": 12,
+        "ungrounded": 1
+      },
+      {
+        "accepted": 3,
+        "grounded": 3,
+        "m": 3,
+        "maximum_histogram": {
+          "3": 3
+        },
+        "n": 4,
+        "row_sets": 15,
+        "swaps_checked": 18,
+        "ungrounded": 0
+      },
+      {
+        "accepted": 15,
+        "grounded": 12,
+        "m": 4,
+        "maximum_histogram": {
+          "2": 3,
+          "3": 12
+        },
+        "n": 4,
+        "row_sets": 210,
+        "swaps_checked": 90,
+        "ungrounded": 3
+      },
+      {
+        "accepted": 12,
+        "grounded": 12,
+        "m": 4,
+        "maximum_histogram": {
+          "4": 12
+        },
+        "n": 5,
+        "row_sets": 252,
+        "swaps_checked": 120,
+        "ungrounded": 0
+      },
+      {
+        "accepted": 72,
+        "grounded": 60,
+        "m": 5,
+        "maximum_histogram": {
+          "2": 12,
+          "4": 60
+        },
+        "n": 5,
+        "row_sets": 3003,
+        "swaps_checked": 720,
+        "ungrounded": 12
+      },
+      {
+        "accepted": 60,
+        "grounded": 60,
+        "m": 5,
+        "maximum_histogram": {
+          "5": 60
+        },
+        "n": 6,
+        "row_sets": 5005,
+        "swaps_checked": 900,
+        "ungrounded": 0
+      },
+      {
+        "accepted": 420,
+        "grounded": 360,
+        "m": 6,
+        "maximum_histogram": {
+          "3": 60,
+          "5": 360
+        },
+        "n": 6,
+        "row_sets": 54264,
+        "swaps_checked": 6300,
+        "ungrounded": 60
+      }
+    ],
+    "total_swaps_checked": 8163
+  },
+  "negative_controls": {
+    "rank_n_direct_array": "passes",
+    "three_probe_four_label_star": "passes"
+  },
+  "schema": 1,
+  "scope": "finite algebraic verification, not timing or a formal proof kernel",
+  "source_sha256": "fcd97b8a93ee15f8a2a6bb6c0a54ab3609920a0018f6051c69fa7a3ee8d7c728",
+  "tree_audit": [
+    {
+      "maximum_probes": 2,
+      "maximum_swap_changes": 2,
+      "n": 3,
+      "permutations": 6,
+      "swaps": 18
+    },
+    {
+      "maximum_probes": 2,
+      "maximum_swap_changes": 3,
+      "n": 4,
+      "permutations": 24,
+      "swaps": 144
+    },
+    {
+      "maximum_probes": 3,
+      "maximum_swap_changes": 3,
+      "n": 5,
+      "permutations": 120,
+      "swaps": 1200
+    },
+    {
+      "maximum_probes": 3,
+      "maximum_swap_changes": 4,
+      "n": 6,
+      "permutations": 720,
+      "swaps": 10800
+    },
+    {
+      "maximum_probes": 3,
+      "maximum_swap_changes": 4,
+      "n": 7,
+      "permutations": 5040,
+      "swaps": 105840
+    }
+  ]
+}

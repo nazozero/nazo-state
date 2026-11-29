@@ -1,0 +1,76 @@
+{
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "edition": "2024",
+  "compiler_binary_sha256": "5073422953727c9427a76b7fce03aa9404da46315e5a1e4965389512a41e8db0",
+  "files": {
+    "PERMUTATION_TWO_PROBE.md": "6c9878b5b4c41f560ce606689a542abd51777192f9263b6bae112bcb5e4e1202",
+    "EXCHANGE_TREES.md": "5e715ab4584029e80f982a6338fbd2bf79654dce224de21ba50fd589ea08a7b4",
+    "verify_encoding.py": "fcd97b8a93ee15f8a2a6bb6c0a54ab3609920a0018f6051c69fa7a3ee8d7c728",
+    "verification.json": "fc0720aa01b67a545beeefeab2aec65b45e705f8607ed11208431eea4b3cdee9",
+    "tree_locator.rs": "a32a8a7c032aee7034b38e823f7b8fa94f2401426eb12b38ecfe39abe691ba82",
+    "tree-locator-results.json": "613292df5575bc9eda9df46f9b09bb03d1f70772522f104bd4f42ed0c7ccc47b",
+    "tree-locator-tests.txt": "1205174bba6332a2c7366fcc7ccc83a1add4290389b446b61a6373f1ec5e8d6f"
+  },
+  "binary_sha256": "0082b63b750f751d4a0309f56055dbd006137cb4518ab3e50935a2b0a88c814c",
+  "accounting": {
+    "symbols": "n-1 u64 field-symbol coordinates",
+    "fixed_offset": "const generic SUM, compile-time fixed; no per-instance sum word",
+    "retained_header_bytes": 24,
+    "allocator_metadata": "not counted or claimed as saved",
+    "construction": "one n-1-symbol allocation; O(n) XOR operations; input borrowed",
+    "swap": "two label queries, then one coordinate read-modify-write per changed symbol; reported label probes do not include those RMW reads",
+    "performance": "no time measurement; no engine comparison"
+  },
+  "limitations": [
+    "fixed members and supplied logical row IDs",
+    "no native payload coding",
+    "no concurrent publication or crash protocol",
+    "Python and Rust use different tree shapes; algebra verifier is independent of Rust repair path",
+    "finite checks are not proof-kernel formalization",
+    "no claim of literature priority"
+  ],
+  "portable_rustup_commands": [
+    "python3 verify_encoding.py > verification.json",
+    "rustc +1.100.0 --edition=2024 -D warnings -C opt-level=2 tree_locator.rs -o /tmp/nazo-tree-check",
+    "/tmp/nazo-tree-check > tree-locator-results.json",
+    "rustc +1.100.0 --edition=2024 -D warnings -C opt-level=1 --test tree_locator.rs -o /tmp/nazo-tree-tests",
+    "/tmp/nazo-tree-tests"
+  ],
+  "executed_commands": [
+    [
+      "python",
+      "research/cross-track-audit/encoding/verify_encoding.py"
+    ],
+    [
+      "/workspace/scratch/d692b3b2d8c8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "--edition=2024",
+      "-D",
+      "warnings",
+      "-C",
+      "opt-level=2",
+      "research/cross-track-audit/encoding/tree_locator.rs",
+      "-o",
+      "research/cross-track-audit/encoding/.tree-locator-check"
+    ],
+    [
+      "research/cross-track-audit/encoding/.tree-locator-check"
+    ],
+    [
+      "/workspace/scratch/d692b3b2d8c8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "--edition=2024",
+      "-D",
+      "warnings",
+      "-C",
+      "opt-level=1",
+      "--test",
+      "research/cross-track-audit/encoding/tree_locator.rs",
+      "-o",
+      "research/cross-track-audit/encoding/.tree-locator-tests"
+    ],
+    [
+      "research/cross-track-audit/encoding/.tree-locator-tests"
+    ]
+  ],
+  "execution_workdir": "/workspace/scratch/b380895b962a/nazo-state",
+  "actual_compiler_path": "/workspace/scratch/d692b3b2d8c8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc"
+}
