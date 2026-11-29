@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Serial fixed-plan runs; retain failures, never retry or silently change a server policy."""
 import argparse
+import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path
 import signal
+import shutil
 import socket
 import subprocess
 import tempfile
@@ -240,7 +242,36 @@ def main():
                 continue
             if args.take and completed >= args.take:
                 break
-            result = execute(row, args, identities)
+            # Coordinate with F/P/Q and the TTL/persistence research campaigns.
+            # Hold the same existing lock across setup, timing and teardown.
+            queued_at = time.monotonic()
+            lock_path = "/tmp/nazo-state-round5-timing.lock"
+            with open(lock_path, "a") as hardware_lock:
+                notice_at = queued_at + 30
+                while True:
+                    try:
+                        fcntl.flock(hardware_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        if shutil.disk_usage(args.work_dir).free < 256 * 1024 * 1024:
+                            fcntl.flock(hardware_lock, fcntl.LOCK_UN)
+                            now = time.monotonic()
+                            if now >= notice_at:
+                                print(json.dumps({"run_id": run_id, "status": "waiting_for_workspace_space",
+                                                  "queued_seconds": now-queued_at}), flush=True)
+                                notice_at = now + 30
+                            time.sleep(0.5)
+                            continue
+                        break
+                    except BlockingIOError:
+                        now = time.monotonic()
+                        if now >= notice_at:
+                            print(json.dumps({"run_id": run_id, "status": "waiting_for_shared_lock",
+                                              "queued_seconds": now-queued_at}), flush=True)
+                            notice_at = now + 30
+                        time.sleep(0.5)
+                queued_seconds = time.monotonic() - queued_at
+                result = execute(row, args, identities)
+                result["coordination"] = {"lock_path": lock_path, "held_for_complete_run": True,
+                                          "queued_seconds": queued_seconds}
             record = {"run_id": run_id, "plan_sha256": fingerprint, "plan_row": row,
                       "source": source, **result}
             destination.write(json.dumps(record, separators=(",", ":")) + "\n")
