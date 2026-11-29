@@ -1,4 +1,15 @@
-# R4: dynamic-native source freeze
+# R4a: native borrow type correction
+
+R4 source `5ea541e1f539a662b3a74b5e3faacbdf90167472` reached compilation
+and found two identical generic return-type mismatches: inference chose
+`View<Box<V>>` from `&entry.payload` instead of `View<V>`. No tests ran.
+The complete failed compiler receipt is retained as
+`evidence/dynamic-checks-compile-failure.json`. R4a uses explicit
+`entry.payload.as_ref()` in both getters; it does not change the algebra,
+trace, allocation or ownership model. Publish this correction before the
+next new-crate execution. Earlier successful scalar evidence is untouched.
+
+## Historical R4: dynamic-native source freeze
 
 R3 is published at `3fd25503cb614ec2ed64e7c20859d7594a2da523`. The new
 dynamic membership proof and independent review are complete. The separate

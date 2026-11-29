@@ -1,0 +1,57 @@
+{
+  "source_commit": "5ea541e1f539a662b3a74b5e3faacbdf90167472",
+  "source_sha256": {
+    "research/issue24-round5/dynamic/Cargo.lock": "98a3966632402d7838d508500cf09a01ebd33efda1f9c50ac5ddf4d7dcfeb338",
+    "research/issue24-round5/dynamic/Cargo.toml": "6da1be5ee05ecac0e40774a1b2de65cfcdb4c5001c6485c1424970e8adce68d4",
+    "research/issue24-round5/dynamic/rust-toolchain.toml": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+    "research/issue24-round5/dynamic/src/lib.rs": "19a28aad6d6a46bf7b31f1df598752486bceca9f6bf5fbd6da27b569aa0addeb",
+    "research/issue24-round5/dynamic/src/main.rs": "19e1eb4db532d2acea9339c2e0a87e5ca3483dc6c659a05b866e37a4a5eea968",
+    "research/issue24-round5/scripts/run_dynamic_checks.py": "3a13ca5286866581e3971befeecadfc0c1b0ffa04761de102de81e1ef6e1287d"
+  },
+  "scope": "new dynamic-native crate only",
+  "commands": [
+    {
+      "command": [
+        "rustc",
+        "+1.100.0",
+        "--version",
+        "--verbose"
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 19257278,
+      "stdout": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "fmt",
+        "--manifest-path",
+        "research/issue24-round5/dynamic/Cargo.toml",
+        "--check"
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 54874242,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--manifest-path",
+        "research/issue24-round5/dynamic/Cargo.toml",
+        "--offline"
+      ],
+      "exit_code": 101,
+      "elapsed_ns": 279898945,
+      "stdout": "",
+      "stderr": "   Compiling nazo-state-issue24-dynamic v0.0.0 (/workspace/scratch/872c430a4643/nazo-state/research/issue24-round5/dynamic)\nerror[E0308]: mismatched types\n   --> src/lib.rs:146:9\n    |\n 73 |   impl<V> NativeState<V> for Eager<V> {\n    |        - expected this type parameter\n...\n145 |       fn get(&self, key: u64) -> Option<View<'_, V>> {\n    |                                  ------------------- expected `Option<View<'_, V>>` because of return type\n146 | /         self.entries.get(&key).map(|entry| View {\n147 | |             row: entry.row,\n148 | |             column: entry.column,\n149 | |             value: entry.residual ^ self.tags[entry.row],\n150 | |             payload: &entry.payload,\n151 | |         })\n    | |__________^ expected `Option<View<'_, V>>`, found `Option<View<'_, Box<V>>>`\n    |\n    = note: expected enum `Option<View<'_, V>>`\n               found enum `Option<View<'_, Box<V>>>`\n\nerror[E0308]: mismatched types\n   --> src/lib.rs:278:9\n    |\n200 |   impl<V> NativeState<V> for Factored<V> {\n    |        - expected this type parameter\n...\n277 |       fn get(&self, key: u64) -> Option<View<'_, V>> {\n    |                                  ------------------- expected `Option<View<'_, V>>` because of return type\n278 | /         self.entries.get(&key).map(|entry| View {\n279 | |             row: entry.row,\n280 | |             column: entry.column,\n281 | |             value: entry.residual ^ self.tags[entry.row],\n282 | |             payload: &entry.payload,\n283 | |         })\n    | |__________^ expected `Option<View<'_, V>>`, found `Option<View<'_, Box<V>>>`\n    |\n    = note: expected enum `Option<View<'_, V>>`\n               found enum `Option<View<'_, Box<V>>>`\n\nFor more information about this error, try `rustc --explain E0308`.\nerror: could not compile `nazo-state-issue24-dynamic` (lib) due to 2 previous errors\nwarning: build failed, waiting for other jobs to finish...\nerror: could not compile `nazo-state-issue24-dynamic` (lib test) due to 2 previous errors\n"
+    }
+  ],
+  "source_unchanged": true,
+  "passed": false,
+  "release_files": {}
+}

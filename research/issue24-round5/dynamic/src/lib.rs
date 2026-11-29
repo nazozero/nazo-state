@@ -147,7 +147,7 @@ impl<V> NativeState<V> for Eager<V> {
             row: entry.row,
             column: entry.column,
             value: entry.residual ^ self.tags[entry.row],
-            payload: &entry.payload,
+            payload: entry.payload.as_ref(),
         })
     }
 
@@ -279,7 +279,7 @@ impl<V> NativeState<V> for Factored<V> {
             row: entry.row,
             column: entry.column,
             value: entry.residual ^ self.tags[entry.row],
-            payload: &entry.payload,
+            payload: entry.payload.as_ref(),
         })
     }
 
