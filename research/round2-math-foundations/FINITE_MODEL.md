@@ -28,6 +28,11 @@ placement/deleted-record erasure are not charged as relocation. Queries and
 replacement may leave the layout unchanged. No query-time or decoder-size bound
 is asserted at this feasibility stage.
 
+This model concerns sequential, atomic completed-operation boundaries. A
+temporary empty/moved layout during execution need not be decodable, because no
+other operation observes it. This does not prove concurrent visibility, borrow
+stability, multi-key isolation or crash recovery.
+
 ## Exact Boolean encoding
 
 Enumerate each concrete array s of distinct exact keys and canonical empties.
@@ -92,8 +97,10 @@ of parser operations is retained with the independent review.
 
 ## Recovery and cost boundary
 
-The executable will be pure safe Rust 1.100.0 / Edition 2024; Varisat is an
-external pure-Rust analysis dependency, not an engine dependency. Formula/witness
+Project-owned code uses Rust 1.100.0 / Edition 2024 and forbids unsafe. Varisat is
+a Rust analysis dependency, not an engine dependency; its solver/checker and
+transitive crates contain unsafe internals not comprehensively audited here.
+This computational certificate is not a Lean-kernel formalization. Formula/witness
 format and lockfile are committed before long searches. Raw proofs are stored
 only when needed for an accepted negative result; large derived enumerations
 are reconstructible from fixed sources. No hardware benchmark runs overlap.

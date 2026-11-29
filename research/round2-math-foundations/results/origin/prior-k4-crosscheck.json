@@ -1,0 +1,8 @@
+{
+  "source_ref": "5fc11dd75f7d51daad150d85bee7c238cb87e671:research/data-layout/results/theory/origin-k4-construction.json",
+  "source_sha256": "253e9cc4f28ea81be227f02ea9040f6323bfb1c56cc9a9d5bca2e05b4d2dd7e1",
+  "binary_sha256": "df257f4ee8c4f9ab3a01a97e14a0e1eda323e95cf370b9df12f48247b564ad0f",
+  "exit_code": 0,
+  "stdout": "{\"max_survivor_moves_needed\":1,\"method\":\"independent keyset/position closure checker\",\"operations_verified\":846,\"selected_states\":151,\"verified\":true}\n",
+  "stderr": ""
+}

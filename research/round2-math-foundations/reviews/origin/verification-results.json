@@ -1,0 +1,36 @@
+{
+  "date": "2026-11-29",
+  "command": "/home/agent/.cargo/bin/cargo +1.100.0 test --locked --offline --bin origin -- --nocapture",
+  "working_directory": "/workspace/scratch/cc4c10fe9090/origin-review-work",
+  "tests_passed": 8,
+  "tests_failed": 0,
+  "finite_model_sat_search_run": false,
+  "tiny_solver_regression_only": true,
+  "known_sat_model_for_forgery_checks": {"slots": 4, "residues": 2, "moves": 0},
+  "new_empty_axiom": {"bytes": 12, "legacy_accepted": true, "guarded_accepted": false},
+  "conflicting_new_unit_axioms": {"bytes": 16, "legacy_accepted": true, "guarded_accepted": false},
+  "ended_empty_prefix": {"legacy_accepted": false, "guarded_accepted": false},
+  "truncated_new_empty_axiom": {"legacy_accepted": false, "guarded_accepted": false},
+  "legitimate_nonunit_unsat": {
+    "clauses": [[1, 2], [1, -2], [-1, 2], [-1, -2]],
+    "proof_bytes": 40,
+    "guarded_accepted": true,
+    "checked_steps": 9,
+    "checked_empty_clause": true
+  },
+  "target_action_neighborhoods": {
+    "slots": 4,
+    "residues": 4,
+    "moves_checked": [0, 1],
+    "neighborhoods_checked": 40848,
+    "all_matched": true
+  },
+  "root_files_modified_by_reviewer": false,
+  "toolchain": {
+    "rustc": "1.100.0",
+    "commit": "0ef1bc386059596dada8fb65b50425aab2ea637a",
+    "commit_date": "2026-11-09",
+    "host": "x86_64-unknown-linux-gnu",
+    "llvm": "23.1.5"
+  }
+}

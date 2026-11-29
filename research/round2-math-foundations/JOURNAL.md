@@ -64,3 +64,24 @@
 - No finite SAT experiment has run at this checkpoint. Next: finish independent
   presearch/model review, freeze final binary, then run the five declared anchors
   and the one open case sequentially. A timeout remains no decision.
+
+## CP3 — independent presearch gates passed, search freeze
+
+- Independent mathematical model review accepts SAT/closed-decoder equivalence,
+  opaque payload lifting, multiple layouts per keyset, and the two positive
+  singleton symmetry clauses. Added explicit sequential-operation boundary.
+- Independent source/fixture audit reproduces the old 12-byte/16-byte input-axiom
+  injection, rejects it under the guard, and accepts a real nonunit contradiction.
+  Eight reviewer tests pass; 40,848 (4,4) operation neighborhoods agree with an
+  independent position-distance definition. Root tests/Clippy/build pass.
+- New checker accepts the immutable first-round K4 witness: 151 states and 846
+  obligations. Source and release-binary digests are saved in results/origin/.
+- The trusted base is explicit: project-owned glue forbids unsafe, but Varisat
+  dependencies have unaudited unsafe internals. Checked finite certificates are
+  computational evidence, not a claim of Lean-kernel formalization.
+- Sources are frozen for sequential anchor searches, then open-case. Five anchor
+  cases get 60s search budgets; the open case gets 300s. These are preregistered
+  finite solver-resource budgets, not termination criteria for the research.
+  Each proof file is capped at 32MiB; exceeding a budget gives no decision.
+- No hardware throughput experiments are authorized by the available isolation
+  evidence. The mathematical searches do not establish nanosecond performance.

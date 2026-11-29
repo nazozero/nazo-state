@@ -1,0 +1,5 @@
+{
+  "guarded_source_sha256": "b996a17e6c35af5048d13e3854acece62328062ff89c7b61720f9007ca87405c",
+  "test_source_sha256": "bf4562b35afbfcf46414d2947bc3485ddcf4ad3675004b6e6de4ded0ebb2a10b",
+  "scope": "No root files modified. Only tiny 2-variable SAT inside checker regression, no model feasibility search."
+}

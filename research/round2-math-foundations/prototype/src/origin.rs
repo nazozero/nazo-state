@@ -428,6 +428,20 @@ mod tests {
             check_proof(&expected_unsat, &path).is_err(),
             "truncated proof must fail"
         );
+        // Here contradiction is not already present by unit propagation while
+        // preloading the input; the proof must actually derive it.
+        let y = Lit::from_dimacs(2);
+        let nonunit_clauses: [&[Lit]; 4] = [&[x, y], &[x, !y], &[!x, y], &[!x, !y]];
+        let nonunit_proof = produce(&nonunit_clauses);
+        let mut nonunit_formula = CnfFormula::new();
+        for clause in nonunit_clauses {
+            nonunit_formula.add_clause(clause);
+        }
+        fs::write(&path, nonunit_proof).unwrap();
+        assert!(
+            check_proof(&nonunit_formula, &path).is_ok(),
+            "derived nonunit contradiction must pass"
+        );
         fs::remove_file(path).unwrap();
     }
     #[test]
