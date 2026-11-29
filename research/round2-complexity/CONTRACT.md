@@ -14,6 +14,14 @@ Use original papers, exact algorithm definitions, theorem/axiom statements, proo
 
 Separate published prior art, elementary deductions, new hypotheses, restricted proven lemmas, bounded tests, and hardware observations. Combinations, renamed schemes and tuned parameters are not substantial originality. Preserve unsuccessful constructions, counterexamples and null outcomes.
 
+## Scientific maturity (user clarification, 2026-11-29)
+
+This is foundational science, not selection among production algorithms. Assess each result at its actual stage: mathematical discovery, theoretical construction, experimental prototype, mature algorithm, or engine integration. The final semantic/performance contract remains unchanged, but it is not an admission gate for early mathematical exploration.
+
+A finite theorem, incomplete model, slow first implementation, or presently missing engine application does not reject a research direction. Distinguish costs proved necessary in a stated model from costs of one representation, construction, or implementation. Retain promising local properties and examine generalization, transformations, dimension reduction and new mathematical tools. Treat counterexamples as evidence about structure and possible revised hypotheses, not automatic termination. A refuted concrete hypothesis cannot be promoted to impossibility of a whole theory.
+
+Every disposition must name its scope and maturity. Preserve valuable intermediate results and create focused follow-up issues when needed. A new foundation may be worth studying before it can satisfy native-value, concurrency or production performance requirements; its potential migration path must nevertheless be stated honestly.
+
 ## Experiments
 
 All Rust candidates and Rust baselines use exact Rust 1.100.0 and matching code-generation settings. Valkey is a C engine and must have its C compiler recorded; it cannot literally be built with rustc. Kevy and other Rust controls must use the same pinned Rust compiler. Compare equivalent API and persistence contracts; charge preparation, hints, deferred maintenance and final drain. Test long histories and adversarial as well as favorable distributions.

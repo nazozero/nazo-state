@@ -13,6 +13,10 @@ Read this file, `JOURNAL.md`, `CONTRACT.md`, and all completed source/model/prot
 
 ## Current state
 
+Continuation recovery confirmed remote `1b5bcdfc0eb781f31b51ea8292c8fd1b339af120` on 2026-11-29. C7 records the newly clarified scientific-maturity policy and the first independent accounting corrections; see `RECOVERY-AUDIT.md`. Source work is now split among numerical validation, the graphic obstruction, and two constructive mathematical transfer investigations, all within Issue #19. No other concurrent research candidates are being read.
+
+The current continuation environment has no Rust/Lean/perf executable on PATH. Existing Rust provenance is historical evidence from C5/C6, not a compiler invocation in this continuation. No Rust code or timing is being changed or rerun. The independent arithmetic/certificate work uses Python and mathematical proofs.
+
 The baseline and frozen first-round findings/failures were read; see `FIRST_ROUND.md` for precise coverage. All three source-verification packages are saved in `sources/`. `MODEL.md` has two completed internal independent proof reviews, complete finite coefficient/partition evidence, and a preserved H=5/two-update solver-reported UNSAT without an independently checked proof certificate. Seven safe Rust tests passed. Independent Rust/measurement-method review accepted the corrected exploratory driver; see `REVIEW-CODE.md`. The single declared 228-row matrix completed at source checkpoint `3f6ebc0462f7226d4aa4c60ae2fca5e7c7d98e3b`; raw evidence is retained, but independent numerical review is pending. No other second-round candidates were inspected. See `PUBLISH.md` for publication.
 
 Rust 1.100.0 actually runs and the baseline passed 43 runtime tests plus 2 doctests. Lean/perf/Valkey remain absent from PATH. CPU affinity does not establish exclusive physical hardware, topology/reservation evidence is unavailable, and hardware-cycle perf_event_open failed with errno 2. Formal hardware experiments are blocked. `evidence/environment.json` and `baseline-tests.json` preserve this admission state. Exact proofs, finite checks and explicitly exploratory timing can continue.
