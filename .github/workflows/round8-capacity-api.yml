@@ -1,0 +1,61 @@
+name: Round 8 explicit capacity API only
+
+on:
+  push:
+    paths:
+      - 'research/capacity-round8/adoption/**'
+      - 'tests/storage_capacity.rs'
+      - '.github/workflows/round8-capacity-api.yml'
+  pull_request:
+    paths:
+      - 'research/capacity-round8/adoption/**'
+      - 'tests/storage_capacity.rs'
+      - '.github/workflows/round8-capacity-api.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  capacity-api-only:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: q8-capacity-api-only
+      - name: Apply only the 24-line maintenance patch to fixed F7
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, pathlib, subprocess
+          root = pathlib.Path.cwd()
+          marker = '#[cfg(test)]\nmod capacity_tests {'
+          current = (root / 'src/store.rs').read_text()
+          assert current.count(marker) == 1
+          tests = marker + current.split(marker, 1)[1]
+          base = 'ac8f72426d1563c524b933df5c50b9980f461033'
+          for name in ('src/store.rs', 'src/durable.rs'):
+              (root / name).write_bytes(subprocess.check_output(['git', 'show', f'{base}:{name}']))
+          patch = root / 'research/capacity-round8/adoption/explicit-capacity.patch'
+          assert hashlib.sha256(patch.read_bytes()).hexdigest() == 'b15376261acf1ecc4a55749b1b2f7b82016552d217c6a26f198eaac75fd5b71b'
+          subprocess.run(['git', 'apply', '--check', str(patch)], check=True)
+          subprocess.run(['git', 'apply', str(patch)], check=True)
+          expected = {'src/store.rs':'5952a1918d2b295c2491087f4db349eb7943fad185108e41af110bac597077db',
+                      'src/durable.rs':'0fb6baff406805b373b576f70cefa067e1454c208cfbe5fa8fe354a901e5e7e9'}
+          for name, digest in expected.items():
+              actual = hashlib.sha256((root / name).read_bytes()).hexdigest()
+              assert actual == digest, (name, actual)
+              print(name, actual)
+          assert '.filter_map(|e| std::mem::needs_drop::<(K, V)>()' not in (root / 'src/store.rs').read_text()
+          (root / 'src/store.rs').write_text((root / 'src/store.rs').read_text().rstrip() + '\n\n' + tests)
+          print('Production source is fixed F7 plus explicit-capacity.patch only; existing private capacity tests appended.')
+          PY
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --all-targets --all-features --locked -- -D warnings
+      - run: cargo test --all-features --locked
+      - run: cargo test --all-features --release --locked

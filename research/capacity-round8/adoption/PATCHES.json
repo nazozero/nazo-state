@@ -1,0 +1,37 @@
+{
+  "base": "ac8f72426d1563c524b933df5c50b9980f461033",
+  "measured_combined_source": "77c844da8009131f89fba02628f563c28c0d0503",
+  "performance_identity_limit": "These are source-only decomposition patches; no separate maintenance-only ELF is represented as measured.",
+  "patches": {
+    "explicit-capacity.patch": {
+      "sha256": "b15376261acf1ecc4a55749b1b2f7b82016552d217c6a26f198eaac75fd5b71b",
+      "added": 24,
+      "deleted": 0,
+      "clean_application_passed": true,
+      "applied_production_sha256": {
+        "src/store.rs": "5952a1918d2b295c2491087f4db349eb7943fad185108e41af110bac597077db",
+        "src/durable.rs": "0fb6baff406805b373b576f70cefa067e1454c208cfbe5fa8fe354a901e5e7e9"
+      }
+    },
+    "retirement-candidate.patch": {
+      "sha256": "8bd8af0cfdf237d06e6616870122e8556b747f5cbfff1ca957785aa4291756bd",
+      "added": 1,
+      "deleted": 0,
+      "clean_application_passed": true,
+      "applied_production_sha256": {
+        "src/store.rs": "4721b28549298bb0e3f255f96ecc6498d06560b82f414e454967c53b14045056",
+        "src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83"
+      }
+    },
+    "minimal-storage.patch": {
+      "sha256": "5e6ec8b08507a371475c6646f1eb0c9c048a9450561e91625d220dcb42853938",
+      "added": 25,
+      "deleted": 0,
+      "clean_application_passed": true,
+      "applied_production_sha256": {
+        "src/store.rs": "fd05eddde663ac603a4c133a75e87b6bef4e5e94c13e5a9415e6b781259a6029",
+        "src/durable.rs": "0fb6baff406805b373b576f70cefa067e1454c208cfbe5fa8fe354a901e5e7e9"
+      }
+    }
+  }
+}
