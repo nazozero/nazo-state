@@ -1,0 +1,65 @@
+# Issue #24: ongoing mathematical research
+
+Date: 2026-11-29, Asia/Shanghai. Status: **ACTIVE**. This is a continuation,
+not completion, of the foundational program in #19.
+
+## Verified starting point
+
+- Main task: https://github.com/nazozero/nazo-state/issues/24
+- Parent record: https://github.com/nazozero/nazo-state/issues/19
+- Research branch: `research/round2-complexity-20261129`.
+- Remote head and clean local checkout independently agreed on
+  `2b4febf6b64767eca4e4682d3c9323e07433247f` (C13).
+- Reviewed mathematical parent: C12
+  `4bd1e1be346cce039443e428b448e7965cb57653`.
+- Engine baseline remains `306d40af3cbf2fa591ddc7735064078ce2000903`.
+- #22 and #23 retain their published state. Their searches, the completed
+  228-case measurement matrix, and the graphic-certificate producer are not
+  rerun.
+
+The parent contract, journal, stage report, construction transfer/extensions,
+independent reviews and recovery instructions are inherited. Read those
+documents at C13 before resuming. Other contemporaneous directions are
+excluded; this continuation's internal independent reviewers share only this
+investigation and public prior art. Main and production code are untouched.
+
+## Work in progress, with no result assumed
+
+1. Derive the information sufficient for **future** observations under the
+   declared update language, including changes to query families. Separate
+   known observability/minimization theory from any new construction.
+2. Derive exact costs of changing quotients with a retained raw state.
+   New information dimension, minimum accessible support, planning cost,
+   transformed-query support and physical writes are distinct quantities.
+3. Develop parameterized sparse compatible bilinear families beyond the
+   existing independent two-coordinate examples. Charge ordinary-coordinate
+   membership tests, general-update fallback and online basis transitions.
+4. Explore square-zero ideals in cyclic convolution algebras as a source of
+   invariant information and sparse residual factors. The underlying ring
+   identities and repeated-root cyclic-code theory are prior art. A new
+   dynamic maintenance result requires its own proof and comparison.
+5. Independently review every accepted theorem. Preserve counterexamples and
+   failed locality hypotheses. Exact arithmetic checks supplement proofs;
+   finite tests do not establish the parameterized claims.
+
+## Execution and recovery
+
+Only small deterministic mathematical checks are currently contemplated.
+No benchmark, exhaustive historical search or long-running job is queued.
+Before any new bounded verification run, publish its exact source, command,
+bound and output contract. Retain compact certificates/counters, not large
+reproducible traces. A timeout is not a negative theorem.
+
+Rust remains **1.100.0 / Edition 2024**, safe and minimal. No other Rust
+version is an acceptable substitute. This continuation initially found no
+Rust executable on PATH; successful older builds are historical evidence.
+Any new executable toolchain must be separately identified before claims of
+compilation. Formal hardware admission remains unavailable. No speedup,
+PMU, physical isolation, production concurrency, or durability claim follows
+from a mathematical identity or sequential certificate.
+
+Publish each effective checkpoint through `../PUBLISH.md` using the exact
+current parent and a non-forced ref update with expected SHA. Record actual
+published SHAs in #24 and #19. Source files for ongoing internal tasks must
+not accidentally enter another task's source freeze. A session boundary is
+not a completed research result.
