@@ -1,0 +1,197 @@
+{
+  "binary": "/workspace/scratch/468200abd996/nazo-state/research/local-frontier/prototype/target/release/bench-final",
+  "binary_sha256": "66f9b6ea96909a8e859904441d9beea75f978a6da4c4d9468482a3b8a2134608",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "complete": true,
+  "completed_processes": 336,
+  "conditions": [
+    [
+      "read64",
+      64,
+      64,
+      1,
+      0,
+      "disjoint",
+      "point"
+    ],
+    [
+      "mixed3r4w_disjoint",
+      1024,
+      64,
+      3,
+      4,
+      "disjoint",
+      "point"
+    ],
+    [
+      "pair_hot",
+      1024,
+      64,
+      3,
+      4,
+      "hot",
+      "pair"
+    ],
+    [
+      "pair_disjoint",
+      1024,
+      64,
+      3,
+      4,
+      "disjoint",
+      "pair"
+    ],
+    [
+      "disjoint4_64",
+      64,
+      64,
+      0,
+      4,
+      "disjoint",
+      "point"
+    ],
+    [
+      "write1_1024",
+      1024,
+      64,
+      0,
+      1,
+      "disjoint",
+      "point"
+    ],
+    [
+      "disjoint4_1024",
+      1024,
+      64,
+      0,
+      4,
+      "disjoint",
+      "point"
+    ],
+    [
+      "mixed3r4w_90hot",
+      1024,
+      64,
+      3,
+      4,
+      "mixed",
+      "point"
+    ],
+    [
+      "mixed3r4w_hot",
+      1024,
+      64,
+      3,
+      4,
+      "hot",
+      "point"
+    ],
+    [
+      "read7_hot1024",
+      1024,
+      64,
+      7,
+      0,
+      "hot",
+      "point"
+    ],
+    [
+      "read1024",
+      1024,
+      64,
+      3,
+      0,
+      "disjoint",
+      "point"
+    ],
+    [
+      "mixed3r4w_large",
+      16384,
+      64,
+      3,
+      4,
+      "disjoint",
+      "point"
+    ],
+    [
+      "native4k_disjoint",
+      1024,
+      4096,
+      3,
+      4,
+      "disjoint",
+      "point"
+    ],
+    [
+      "hot4_1024",
+      1024,
+      64,
+      0,
+      4,
+      "hot",
+      "point"
+    ]
+  ],
+  "elapsed_s": 150.8582761910002,
+  "hardware": {
+    "affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "cpu_max": null,
+    "cpuinfo_first": "processor\t: 0\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 207\nmodel name\t: INTEL(R) XEON(R) PLATINUM 8573C\nstepping\t: 2\nmicrocode\t: 0x1\ncpu MHz\t\t: 2300.000\ncache size\t: 266240 KB\nphysical id\t: 0\nsiblings\t: 9\ncore id\t\t: 0\ncpu cores\t: 9\napicid\t\t: 0\ninitial apicid\t: 0\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 28\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 arat avx512vbmi umip waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid cldemote movdiri movdir64b fsrm serialize tsxldtrk avx512_fp16 arch_capabilities\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs retbleed bhi spectre_v2_user its\nbogomips\t: 4600.00\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 46 bits physical, 57 bits virtual\npower management:",
+    "kernel": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "numa_placement_verified": false,
+    "physical_exclusivity_verified": false,
+    "pmu": {
+      "available": false,
+      "errno": 2,
+      "event": "cycles/self/exclude_kernel+hv",
+      "reason": "No such file or directory"
+    },
+    "recorded_utc": "2026-11-29T12:42:23Z",
+    "sysfs_topology_present": false
+  },
+  "quantiles": "pool workers within each run only; median/min/max across runs",
+  "raw_format": "one process per JSONL line including exact stdout and process metadata; parsed rows are derived",
+  "raw_sha256": "eb4eb48f69cdcec1d54cbb50d725cf34b106ff4bf4ee081af68a1970a1d377c2",
+  "scope": "round-six exploratory native ordinary-operation experiment",
+  "settings": {
+    "binary": "research/local-frontier/prototype/target/release/bench-final",
+    "budget": 240,
+    "milliseconds": 400,
+    "out": "research/local-frontier/results/campaign",
+    "repeats": 3,
+    "rustc": "/workspace/scratch/2e9d55551e95/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "seed": 330601,
+    "smoke": false
+  },
+  "source_commit": "e6365ab504eba8e254b7bf10d09a447700c22b2b",
+  "source_sha256": {
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "Cargo.toml": "6dce571e7f406e3ad5849ea703b86a967045af688f28852fd11557c364b98f39",
+    "research/local-frontier/EXPERIMENTS.md": "2af4cc0fcb17227e07d90db5d2184157dc7b80546aa5ffcf6a835c21cb9e0a34",
+    "research/local-frontier/prototype/Cargo.lock": "c4aedc2102a36ede915c6f445d80a7dcdbc475ec01b6e7220e63c4c0d2d578d1",
+    "research/local-frontier/prototype/Cargo.toml": "ec1a6b691e779313f478c08e8e92903846dc4c2783f627c88006c69f699f12d1",
+    "research/local-frontier/prototype/src/bin/bench.rs": "a279895e34ed6dd3e25db91511f29731643cfea15f3c364b01b2e73528f3f2da",
+    "research/local-frontier/prototype/src/lib.rs": "f9bad4eee54bd74f2201d5ea180335f433ed3d5247ac3494f0936623c418be27",
+    "research/local-frontier/prototype/tests/contracts.rs": "b009e956a93d6a4501878e2ad77928add4fde9b5c164eead1bf146a13d56bb36",
+    "research/local-frontier/scripts/audit_measurements.py": "b800aea93de0f3833ca3f00961922a529549624cfd1da96baf94be2fbe8cf081",
+    "research/local-frontier/scripts/run_campaign.py": "3491d4c6eaa5bb7cda988bb1b692ab9af7c782b7bf965aa35b3b8b8b5214593b",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4"
+  },
+  "source_status": "M research/local-frontier/review/independent_measurement_audit.py",
+  "summary_rows": 336,
+  "summary_sha256": "b976440af1b372dd5bc5e1060904a5a1fc77f15af0906d5056fbc9d2780e4b4c"
+}

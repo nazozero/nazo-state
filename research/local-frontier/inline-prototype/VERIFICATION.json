@@ -1,0 +1,60 @@
+{
+  "scope": "inline native prototype contract validation; no benchmark claim",
+  "compiler": {
+    "release": "1.100.0",
+    "commit": "0ef1bc386059596dada8fb65b50425aab2ea637a",
+    "host": "x86_64-unknown-linux-gnu",
+    "llvm": "23.1.5",
+    "edition": "2024"
+  },
+  "source_sha256": {
+    "src/lib.rs": "7f7eaddd1c91aacff4751f0ae60166d63df5efa18f43a63096182404d01d7fbd",
+    "tests/contracts.rs": "eeac924e375ddf3d79938301d905fd66d439fb5214ea15329024fcca464e5de8",
+    "Cargo.toml": "8a8bbcae4b06a9a06c5efb2a7f5191d80c5d285e5130bcb3ad9e6f15f186c300",
+    "Cargo.lock": "77fa719d66733d479af044074f0ce4661a72a33059e2c09e2e7b46ab388e21a5"
+  },
+  "executed_commands": [
+    {
+      "command": "cargo check --offline --manifest-path research/local-frontier/inline-prototype/Cargo.toml",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo fmt --check --manifest-path research/local-frontier/inline-prototype/Cargo.toml",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo test --offline --manifest-path research/local-frontier/inline-prototype/Cargo.toml",
+      "exit_code": 0,
+      "contract_tests_passed": 10,
+      "compile_fail_doctests_passed": 1
+    },
+    {
+      "command": "cargo clippy --offline --all-targets --manifest-path research/local-frontier/inline-prototype/Cargo.toml -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo test --offline --release --manifest-path research/local-frontier/inline-prototype/Cargo.toml",
+      "exit_code": 0,
+      "contract_tests_passed": 10,
+      "compile_fail_doctests_passed": 1
+    }
+  ],
+  "validation_details": {
+    "native_non_clone_values_with_exact_final_drop_counts": 513,
+    "complete_collision_differential_operations": 8000,
+    "conflicting_once_only_native_update_callbacks": 8000,
+    "opposite_order_writer_transactions": 4000,
+    "atomic_read_transactions": 4000,
+    "unwind": "read/update/transaction callback panics checked before later successful operations",
+    "borrow_scope": "paused reader blocks same-shard writer; unrelated shard completes",
+    "ttl": "expired visibility, renewal, cleanup, and deadline observation after waiting for admission",
+    "ownership": "synchronous native return and native destructor after gate reopening",
+    "participant": "exclusive claim rejects a duplicate and permits reuse after release"
+  },
+  "limits": [
+    "These are actual native tests, not exhaustive weak-memory or Rust-provenance verification.",
+    "The implementation is blocking; a paused callback blocks its entire shard.",
+    "No wall-time performance result is asserted by this receipt.",
+    "No prior measured prototype, Baseline source, or previous result file was changed."
+  ]
+}

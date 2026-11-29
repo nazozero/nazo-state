@@ -1,0 +1,15 @@
+{
+  "accepted": true,
+  "empty_summary_cells": 1260,
+  "local_binary_hash_checked": true,
+  "numeric_summary_cells": 7164,
+  "processes": 108,
+  "raw_sha256": "bc88be668ec8e79a42716d8f5abe3c3ce22c267a2fc0a46c0b950721d27d1833",
+  "scope": "artifact/equation/arithmetic audit; not a memory-safety or machine-code proof",
+  "semantic_rows": 324,
+  "source_commit": "64a6e84822312dd063ddc85bf4a1267eb6d156f1",
+  "source_hashes": 29,
+  "stdout_hashes": 108,
+  "summary_sha256": "5c14c3b4819c50a4b14b3efa53cb5f7a8b1289d2390f5f911ba21adc87589462",
+  "verified_source_ref": "64a6e84822312dd063ddc85bf4a1267eb6d156f1"
+}

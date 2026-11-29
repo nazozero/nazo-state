@@ -1,0 +1,70 @@
+{
+  "all_committed_changes_within_local_frontier": true,
+  "data_checkpoints_verified": [
+    "987f4b4e1b7fcd80739bcd702642e61c311b71d0",
+    "98466791c8bf957151604f7786b564a4ac48e89e"
+  ],
+  "inline_verification_source_hashes_checked": 4,
+  "model_source_hashes_verified": 3,
+  "models": {
+    "installer-closure-model": {
+      "states": 1653,
+      "transitions": 6330
+    },
+    "projected-permission-model": {
+      "states": 26291,
+      "transitions": 71536
+    },
+    "ttl-projection-model": {
+      "states": 28,
+      "transitions": 33
+    }
+  },
+  "narrative_numeric_fragments": {
+    "R3/campaign_seconds": "150.858",
+    "R3/max_service_ms": "109.529",
+    "R3/max_store_drop_ms": "137.167",
+    "R4/campaign_seconds": "48.449",
+    "R4/max_service_ms": "14.174",
+    "disjoint4_1024/CPU_ns_per_write": "44.369 / 48.917",
+    "disjoint4_1024/baseline/writer/range": "81.539–83.055",
+    "disjoint4_1024/inline/writer/range": "89.768–93.110",
+    "disjoint_write_lifecycle": "90.592 / 82.143",
+    "hot4_1024/CPU_ns_per_write": "558.285 / 444.953",
+    "hot_writer_CPU_regression_percent": "25.5%",
+    "mixed3r4w_disjoint/baseline/reader/range": "8.514–9.743",
+    "mixed3r4w_disjoint/baseline/writer/range": "34.885–36.536",
+    "mixed3r4w_disjoint/inline/reader/range": "2.666–2.693",
+    "mixed3r4w_disjoint/inline/writer/range": "41.805–42.991",
+    "pair_hot/CPU_seconds": "2.791 / 0.513",
+    "pair_hot/inline/reader/range": "1.459–1.893",
+    "pair_hot/scoped/reader/range": "2.393–2.921",
+    "read7_hot1024/CPU_seconds": "2.816 / 2.810",
+    "read7_hot1024/baseline/reader/range": "8.210–9.195",
+    "read7_hot1024/inline/reader/range": "356.473–363.335",
+    "sparse_tail_samples": "846 / 895 / 932"
+  },
+  "origin_main_observed": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "performance_tables": {
+    "r3_throughput": {
+      "absent_markers": 4,
+      "numbers": 12,
+      "rows": 4
+    },
+    "r4_tails": {
+      "absent_markers": 0,
+      "numbers": 40,
+      "rows": 5
+    },
+    "r4_throughput": {
+      "absent_markers": 12,
+      "numbers": 24,
+      "rows": 6
+    }
+  },
+  "production_sources_unchanged": true,
+  "remote_main_via_ls_remote": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "report_sha256": "435b0c6b372491e2840002f9a8c0dcf1f0d18685072884a73ec289fc66914382",
+  "scope": "exact raw recomputation plus source/receipt checks; interpretation independently reviewed in FINAL_REPORT_REVIEW.md",
+  "status": "pass"
+}
