@@ -1,0 +1,143 @@
+{
+  "block_observability": {
+    "access_signals": [
+      7,
+      9,
+      2,
+      4,
+      8
+    ],
+    "all_partitions": 52,
+    "complete_adaptive_tree_comparisons": 52,
+    "raw_bits": 4,
+    "span_vs_truth_decisions": 24516,
+    "strict_reversal": {
+      "block_optimum": [
+        1,
+        [
+          0
+        ]
+      ],
+      "block_signals": [
+        [
+          7,
+          2,
+          4
+        ],
+        [
+          9
+        ],
+        [
+          8
+        ]
+      ],
+      "cell_optimum": [
+        2,
+        [
+          1,
+          4
+        ]
+      ]
+    }
+  },
+  "canonical_one_block": {
+    "complete_small_transform_cases": [
+      {
+        "block_capacities": [
+          1,
+          1
+        ],
+        "dimension": 2,
+        "directions": [
+          1,
+          2
+        ],
+        "invertible_transforms_checked": 6,
+        "possible": true,
+        "transform_witness": [
+          1,
+          2
+        ]
+      },
+      {
+        "block_capacities": [
+          1,
+          1
+        ],
+        "dimension": 2,
+        "directions": [
+          1,
+          2,
+          3
+        ],
+        "invertible_transforms_checked": 6,
+        "possible": false,
+        "transform_witness": null
+      },
+      {
+        "block_capacities": [
+          2,
+          1
+        ],
+        "dimension": 3,
+        "directions": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "invertible_transforms_checked": 168,
+        "possible": true,
+        "transform_witness": [
+          1,
+          2,
+          4
+        ]
+      },
+      {
+        "block_capacities": [
+          2,
+          1
+        ],
+        "dimension": 3,
+        "directions": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "invertible_transforms_checked": 168,
+        "possible": false,
+        "transform_witness": null
+      }
+    ],
+    "k3_4": {
+      "edge_pairs_with_common_circuit": 66,
+      "four_cycles": 18,
+      "one_block_requires_capacity_at_least": 6,
+      "rank": 6
+    }
+  },
+  "hardware_measurement": false,
+  "independent_seal_support_check": {
+    "alphabet": "two-bit XOR words",
+    "direct_formula_comparisons": 617238,
+    "line_weights": "1+(line_id mod 3)",
+    "max_tree_cells": 4,
+    "nonzero_epsilon_values": [
+      1,
+      2,
+      3
+    ],
+    "parameter_cases": 205746,
+    "partitions_include_final_seal": true,
+    "scope": "affine support formula only; not publication correctness or traffic",
+    "store_weight": 2
+  },
+  "kind": "bounded_exact_mathematical_check",
+  "online_algorithm_claim": false,
+  "source_sha256": "fb1b38b264ea24cd6b4defbe49df8bc86418bd29e1dcf80723e04a652bb1864b"
+}

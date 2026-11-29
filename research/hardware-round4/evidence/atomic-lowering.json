@@ -1,0 +1,23 @@
+{
+  "evidence_class": "compiler_lowering_not_hardware_counter",
+  "source_sha256": "29b797b077ded2c34d6653f99ee3ee636b06cbe48a3674214dedbfb76af44019",
+  "assembly_sha256": "d443dbba7df21cbf71b147b53f050fc16ac08225e6bf233afcdeec344530e775",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "command": "rustc +1.100.0 --edition=2024 --crate-type=lib -C opt-level=3 --emit=asm research/hardware-round4/tools/atomic_lowering.rs -o work/atomic_lowering.s",
+  "instructions": {
+    "round4_load_sc": [
+      "movq\t(%rdi), %rax",
+      "retq"
+    ],
+    "round4_store_sc": [
+      "xchgq\t%rsi, (%rdi)",
+      "retq"
+    ],
+    "round4_fetch_add": [
+      "movl\t$1, %eax",
+      "lock\t\txaddq\t%rax, (%rdi)",
+      "retq"
+    ]
+  },
+  "conclusion": "On this exact compiler/target, SC store lowered to xchgq; source RMW=0 does not mean machine RMW=0. No dynamic retired count measured."
+}
