@@ -6,6 +6,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering::SeqCst};
 
 pub mod anchor;
+pub mod seal;
 
 /// One real atomic word, not an assumed atomic multiword tuple.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

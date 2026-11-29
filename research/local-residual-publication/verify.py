@@ -28,8 +28,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--models", action="store_true")
+    parser.add_argument("--focus-seal", action="store_true",
+                        help="accept the new seal construction without repeating older model/harness runs")
     parser.add_argument("--timeout", type=int, default=60)
     args = parser.parse_args()
+    if args.focus_seal and args.models:
+        parser.error("choose focused seal acceptance or complete model replay")
     base = Path(__file__).resolve().parent
     repo = base.parents[1]
     output = args.out.resolve()
@@ -90,20 +94,27 @@ def main():
     run("clippy", [cargo, "+1.100.0", "clippy", *common, "--all-targets", "--", "-D", "warnings"])
     run("tests", [cargo, "+1.100.0", "test", *common])
     run("build", [cargo, "+1.100.0", "build", *common, "--release", "--bins"])
-    for name, binary in [("counter", "residual-publication-research"),
-                         ("anchor", "anchor_evidence"),
-                         ("replacement", "replacement_evidence")]:
+    binaries = [("seal", "seal_evidence")] if args.focus_seal else [
+        ("counter", "residual-publication-research"),
+        ("anchor", "anchor_evidence"), ("replacement", "replacement_evidence"),
+        ("seal", "seal_evidence")]
+    for name, binary in binaries:
         run(name + "-histories", [str(build / "release" / binary), "histories"], name + "-histories.jsonl")
         run(name + "-history-check", [sys.executable, str(base / "checker/verify_histories.py"),
             str(output / (name + "-histories.jsonl")), "--summary-only"], name + "-history-check.json")
         run(name + "-costs", [str(build / "release" / binary), "costs"], name + "-costs.json")
-    for name, script in [("controls", "controls.py"),
-                         ("replace-controls", "replace_controls.py"),
-                         ("observable-boundary", "observable_boundary.py")]:
+    controls = [] if args.focus_seal else [
+        ("controls", "controls.py"), ("replace-controls", "replace_controls.py"),
+        ("observable-boundary", "observable_boundary.py")]
+    controls += [("local-seal", "local_seal.py"), ("lifetime-algebra", "lifetime_algebra.py")]
+    for name, script in controls:
         run(name, [sys.executable, str(base / "checker" / script),
                    "--out", str(output / (name + ".json"))])
-    run("anchor-controls", [sys.executable, str(base / "checker/anchor_controls.py"),
-                            "--controls-only", "--out", str(output / "anchor-controls.json")])
+    run("planes-algebra", [sys.executable, str(base / "checker/planes_algebra.py")],
+        "planes-algebra.json")
+    if not args.focus_seal:
+        run("anchor-controls", [sys.executable, str(base / "checker/anchor_controls.py"),
+                                "--controls-only", "--out", str(output / "anchor-controls.json")])
     if args.models:
         for name, script in [("sc", "explore_sc.py"),
                              ("algebra", "algebra_sweep.py"), ("anchor-sc", "explore_anchor.py")]:

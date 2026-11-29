@@ -6,17 +6,20 @@ Tracking Issue: https://github.com/nazozero/nazo-state/issues/25
 
 ## Current checkpoint
 
-Checkpoint 7 preparation: C6 replacement acceptance completed all 17 commands
+Checkpoint 8 preparation: C6 replacement acceptance completed all 17 commands
 from a clean source checkpoint. All 1,424 actual Rust histories passed the
 independent array oracle (including 80 actual threaded histories). The observable
 model checked 13,552 request prefixes and 260,678 scalar answers; all visible
 quiescent queries are local. Twelve tests, Clippy and formatting passed. Exact
 receipts and old/new oracle reference controls are saved in `results/`.
 
-A stronger replacement-only local-seal hypothesis is now recorded in
-`HYPOTHESIS_SEAL.md`: a local seal and support cancellation may eliminate even
-remote phase reads and the anchor-address field. Dedicated proof/source is being
-prepared separately. It has not yet passed prototype acceptance at this checkpoint.
+The stronger replacement-only local-seal construction now has a parameterized
+proof, independent source review and a dedicated Rust module plus history harness.
+It infers the relevant phase from observable support and a local final-edge bit;
+no remote phase read or anchor address remains. Dedicated finite checkers are
+frozen alongside it before execution. It has not yet passed prototype acceptance
+at this checkpoint. Six new tests are source-inspected, not yet reported passed.
+`HYPOTHESIS_SEAL.md` preserves the earlier discovery/recovery point.
 
 Published recovery history:
 
@@ -28,6 +31,7 @@ Published recovery history:
 | C4 | `44e25bcb3f812abaf089777453fa221fd8bc2cd0` | Boundary evidence; anchor source frozen |
 | C5 | `b77046b589a97f2d6d25d206fdb6044bfe5232a7` | Anchor evidence; batch and colored models frozen |
 | C6 | `4b73c51bee0afc3814e1ccd09a294ef6521e39a4` | Batch/colored evidence; observable replacement source frozen |
+| C7 | `35883b216a5143bc8a04cea11f81552a5b946688` | Observable replacement accepted; seal hypothesis and lifetime information |
 
 Accepted evidence includes 161,163 C-model states / 17,927 positive abstract
 histories, 8,752,136 boundary label checks, 54,828 anchor-model states / 9,536
@@ -45,10 +49,13 @@ fixed-capacity scalar state, not a dynamic dictionary or reclaimed native arena.
 
 ## Next executable actions
 
-1. Freeze the dedicated local-seal proof, checker, Rust module and actual-history
-   harness before their expanded run. Preserve accepted general anchor behavior;
-   the new decoder must forbid hidden-root queries, swaps, cleanup and abort.
-   `HYPOTHESIS_SEAL.md` contains the reason, negative control and finite budget.
+1. Run the newly frozen focused acceptance:
+   `python3 research/local-residual-publication/verify.py --out /tmp/issue25-seal-verification --focus-seal`.
+   It checks formatting, all Rust tests/lints, the new actual history harness,
+   its direct-array verdict and operation counts, and focused local-seal,
+   plane-algebra and lease-polynomial controls. Preserve existing general
+   anchor behavior; the new type forbids root queries, swaps, cleanup and abort.
+   The explicit finite budgets are in the source; every command has a 60s cap.
 2. Validate the new source with the exact toolchain and independent array oracle.
    Reuse existing accepted receipts where the code/specification did not change;
    broaden checking only for a concrete new risk. Save a source-bound manifest.

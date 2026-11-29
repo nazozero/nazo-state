@@ -23,6 +23,12 @@ controls are sequentially consistent; these failures are not weak-memory excuses
 | Single-writer projected operand reads work for colored writers | Another writer's unfinished internal path can corrupt the projected operand | Use correctly validated operands; fixed logical disjointness alone is insufficient. |
 | Zero explicit Rust RMW means zero hardware RMW cost | Exact Rust1.100.0 x86_64 lowering uses xchg for SC stores | Report language operations and target instructions separately. |
 | A count fixture formed by appending XOR always has distinct handles | For n5 it gives[1,2,3,4,4] | The final comparative count fixture uses distinct XOR-zero blocks. Earlier code is recoverable at C4; no speed claim used that fixture. |
+| Delete the final seal while retaining the same local fields | A pending v4 replacement and a completed v1 replacement give identical local base/delta/generation at v1 but require different answers | Some distinguishing information is necessary in this precise observation grammar; not a universal one-bit lower bound. |
+| The seal-only type may expose its balancing root | Completed v4 replacement leaves root with a nonzero unsealed maximum; the local formula returns the old root | Exclude the root from the public interface, not merely from favorable cost measurements. |
+| Independent-plane root phase samples form a snapshot | n6 root can return 2 while the true hidden sum only visits 0,1,3 | Fixed visible ownership supports point queries; the shared hidden coordinate has no unique owner. |
+| Writer-only residuals reveal whether a returned native borrow ended | Retained-borrow and ended-borrow histories leave identical complete writer-visible state | A lifetime observation, retention contract or other counted ownership information is needed for exact reclamation progress. |
+| One silent reader implies only one retired object must be retained | K indistinguishable histories each keep a different removed object | Safety for all histories requires retaining their union unless the protocol gains distinguishing information. |
+| XOR, or count plus XOR, is an exact lease summary | Duplicate leases cancel; {1,2} and {4,7} have equal count and XOR | Use an exact bounded set/multiset state and count acquisition/release communication. |
 
 ## Source and infrastructure corrections
 
