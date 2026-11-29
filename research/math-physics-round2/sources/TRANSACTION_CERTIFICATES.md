@@ -91,14 +91,35 @@ For the negative control, consider edges 0→2, 2→1, 1→0. One-hop minima are
 backward minima are (0,0,0), and the check at vertex 2 rejects. The missing
 transitive dependency, rather than a numerical roundoff error, is decisive.
 
-## Planned bounded check and novelty disposition
+## Executed bounded check and novelty disposition
 
-Enumerate every directed simple graph for n=1,2,3,4 at this fixed rank order;
-relabeling already covers all distinct total rank choices. Independently
-compute acyclicity by a topological deletion algorithm, compare both exact
-certificates, retain complete verdict bitsets and minimal separating examples,
-and verify the one-hop counterexample. Do not equate bounded enumeration with
-the parameterized proof above, or with a machine-checked concurrent protocol.
+`../models/transaction_certificates.py` enumerated every directed simple graph
+for n=1,2,3,4 at this fixed rank order; relabeling already covers all distinct
+total rank choices. A separate Kahn topological-deletion algorithm computes
+acyclicity. Complete verdict bitsets, edge numbering and minimal separating
+examples are saved in `../results/transaction-certificates.json` together with
+the script SHA-256. The script accepts `--output` for a non-destructive rerun.
+
+| n | All graphs | Acyclic | SSN accepted | ESSN accepted | One-hop accepted cycles |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1 | 1 | 1 | 1 | 0 |
+| 2 | 4 | 3 | 3 | 3 | 0 |
+| 3 | 64 | 25 | 23 | 23 | 3 |
+| 4 | 4,096 | 543 | 413 | 421 | 223 |
+
+Total: 4,165 graphs. Neither exact certificate accepted any cyclic graph;
+SSN acceptance always implied ESSN acceptance. The four-vertex domain contains
+eight graphs accepted by ESSN but not SSN, and 122 acyclic graphs rejected by
+ESSN. These counts describe all abstract graphs in this finite domain, not
+transaction abort rates or the distribution of realizable MVCC workloads.
+They illustrate that a sufficient certificate may trade false rejection for
+compact summaries; the cheap one-hop substitute instead loses soundness.
+
+The frozen three-cycle was also checked explicitly. Do not equate this bounded
+enumeration with the parameterized proof above, or with a machine-checked
+concurrent protocol. A separate reviewer is checking the proof and recomputing
+the verdict bitsets independently; this paragraph does not pre-announce that
+review as passed.
 
 This direction has a direct, established local-to-global certificate prior
 art. Calling the same recurrence a physical potential or gauge constraint

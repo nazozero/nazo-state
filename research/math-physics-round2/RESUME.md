@@ -100,10 +100,13 @@ branch heads. Baseline code is in the repository root.
     scope are retained in `REPORT_REVIEW.md`. No original foundation is claimed.
 18. `sources/TRANSACTION_CERTIFICATES.md` freezes a second local-to-global
     question after reading original SSN, ESSN and transactional-memory lower
-    bounds. It distinguishes an exact transitive graph certificate from an
-    unsafe one-hop approximation. The bounded graph check is not yet run at
-    this checkpoint. Dynamic-directory modeling and its separate prior-art
-    review are also in progress; do not infer results from unfinished files.
+    bounds. `models/transaction_certificates.py` and its saved JSON enumerate
+    all 4,165 directed simple graphs on 1..4 vertices. Exact static SSN/ESSN
+    accepted no cycles; the one-hop approximation accepts 3 cyclic n=3 and
+    223 cyclic n=4 graphs. This is a known graph certificate, not a concurrent
+    transaction protocol. Separate independent review and dynamic-directory
+    modeling/prior-art review remain in progress at this checkpoint; do not
+    infer their results from unfinished files.
 
 ## Next executable actions
 
@@ -119,9 +122,9 @@ branch heads. Baseline code is in the repository root.
 3. Keep exact source/binary/compiler hashes with every measurement. Do not use
    a later source tree to explain older results. Re-run correctness and Clippy
    only when a substantive implementation/review change requires it.
-   For the graph question, enumerate all directed simple graphs on at most four
-   vertices, retain exact verdicts and counterexamples, and review the scope
-   before treating this known certificate as a validated control.
+   For the graph question, independently recompute the saved verdict bitsets
+   with a different reachability/acyclicity algorithm and review the scope
+   before treating this known certificate as a validated static control.
 4. Evaluate whether any proposed mathematical transfer remains beyond known
    techniques. Retain failed originality/performance hypotheses and specific
    next research questions. No broad-engine speedup or merge is authorized by
