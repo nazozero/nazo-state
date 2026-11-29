@@ -1,0 +1,43 @@
+# Bounded recourse and symbolic frontier plan
+
+Fixed parent: `e4743a0748e783bebbd7746edddb78c878ee7ef4`; Issue #29.
+
+## Frozen hypotheses before computation
+
+1. **Explicit two-stream lower bound.** For every integer `r>=1`, an adaptive
+   up-growing width-two adversary on `3r+3` events defeats any strategy that
+   changes at most `r` existing event-to-stream assignments on each arrival.
+   Construction: a chain of `r` events incomparable with one singleton;
+   `2r+1` universal-above events; then choose which old side is incomparable
+   with the last event. The zero-recourse case uses the parent's four events.
+2. **Frozen component prefix.** Only the latest nontrivial incomparability
+   component and the following singleton chain can change on an arrival.
+   All earlier nontrivial components are permanently sealed in this model.
+3. **Symbolic alternative.** Two immutable chain-expression roots for the
+   active component, plus an interval representing the singleton tail,
+   admit `O(1)` fresh expression nodes per insertion after dependency-side
+   and tail-cut discovery. This does not give constant explicit event
+   recourse, constant query cost, or constant retained history.
+4. **Sharp finite horizon, derived before the next run.** A threshold strategy
+   attains budget `r>=1` through `3r+2` arrivals: if the active component has
+   size at most `r`, make the tail monochromatic and flip the component when
+   needed; otherwise alternate the tail and recolour at most half of it.
+   A join clears the tail, so changing modes has no retrofit cost. This is a
+   complete online strategy; future input is not consulted.
+
+## Acceptance and budget
+
+Write complete mathematical proofs separately from finite evidence. Enumerate
+all naturally labelled width-two posets through at most eight events; validate
+every insertion's component restriction and the symbolic operation against
+explicit sets. Independently enumerate final two-colourings for the adversary
+at small `r`. Per command budget: 60 seconds initially. Save compact counts,
+counterexamples, and command/source identities; no large state dumps or timings
+as performance evidence. Root owns commit/push and Issue updates.
+
+## Recovery
+
+Read `RESULTS.md` and run `python3 verify_frontier.py` from this directory.
+The checker is finite mathematical verification, not a concurrent Rust model,
+proof-kernel formalization, or benchmark. No other live research workspace or
+branch is an input.

@@ -1,0 +1,180 @@
+{
+  "status": "all assertions passed",
+  "source_sha256": "e224bc2443854e16cf59fa4b30e30919134c86b55df6bb96af535bf2f8cb8de1",
+  "structural_controls": {
+    "naturally_labelled_posets_by_size": {
+      "0": 1,
+      "1": 1,
+      "2": 2,
+      "3": 6,
+      "4": 23,
+      "5": 102,
+      "6": 497,
+      "7": 2586,
+      "8": 14127
+    },
+    "all_insertions_checked": 17344,
+    "cases": {
+      "universal_append": 3218,
+      "tail_suffix_join": 817,
+      "active_component_join": 13309
+    },
+    "maximum_n": 8,
+    "threshold_strategy_within_proved_horizon": {
+      "0": {
+        "insertions": 9,
+        "maximum_recourse": 0,
+        "horizon_checked": 3
+      },
+      "1": {
+        "insertions": 134,
+        "maximum_recourse": 1,
+        "horizon_checked": 5
+      },
+      "2": {
+        "insertions": 17344,
+        "maximum_recourse": 2,
+        "horizon_checked": 8
+      }
+    }
+  },
+  "explicit_recourse_adversary": [
+    {
+      "r": 1,
+      "events": 6,
+      "all_legal_old_colorings_checked": 16,
+      "least_forced_recourse": 2,
+      "witness": {
+        "old_colors": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        "last_predecessors": [
+          0
+        ],
+        "required_recourse": 2
+      }
+    },
+    {
+      "r": 2,
+      "events": 9,
+      "all_legal_old_colorings_checked": 64,
+      "least_forced_recourse": 3,
+      "witness": {
+        "old_colors": [
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "last_predecessors": [
+          0,
+          1
+        ],
+        "required_recourse": 3
+      }
+    },
+    {
+      "r": 3,
+      "events": 12,
+      "all_legal_old_colorings_checked": 256,
+      "least_forced_recourse": 4,
+      "witness": {
+        "old_colors": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "last_predecessors": [
+          0,
+          1,
+          2
+        ],
+        "required_recourse": 4
+      }
+    },
+    {
+      "r": 4,
+      "events": 15,
+      "all_legal_old_colorings_checked": 1024,
+      "least_forced_recourse": 5,
+      "witness": {
+        "old_colors": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "last_predecessors": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "required_recourse": 5
+      }
+    },
+    {
+      "r": 5,
+      "events": 18,
+      "all_legal_old_colorings_checked": 4096,
+      "least_forced_recourse": 6,
+      "witness": {
+        "old_colors": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "last_predecessors": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "required_recourse": 6
+      }
+    }
+  ],
+  "arbitrary_size_proof": "RESULTS.md; not established by enumeration",
+  "rust_or_concurrent_validation": false
+}

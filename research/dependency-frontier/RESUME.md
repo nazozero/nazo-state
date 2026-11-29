@@ -7,7 +7,23 @@ Parent is `e4743a0748e783bebbd7746edddb78c878ee7ef4`.
 Branch is `research/dependency-frontier-20261129`.
 Only `research/dependency-frontier/` is writable for this task.
 
-## CP0 — scope and accepted starting controls
+## CP1 — mathematical construction and prototype acceptance pending
+
+Completed: read `math/RESULTS.md` for the sharp finite-horizon theorem,
+`sources/INDEPENDENT_RECOURSE_REVIEW.md` for independent minimax evidence,
+and `certificates/THEORY.md` for stable interpretation and recovery scope.
+The first Rust source is `frontier.rs`; the frozen plan is
+`PROTOTYPE_PLAN.md`. It compiled on exact Rust 1.100.0 and passed its two
+unit tests. Full finite Rust comparison has not yet run at this checkpoint.
+
+Next executable action (60-second initial budget): compile `frontier.rs` with
+`rustc --edition=2024 -D warnings -C opt-level=2`, then run
+`python3 check_prototype.py --binary PATH --max-n 8 --out prototype-checks.json`.
+Investigate any mismatch before revising claims. Retain the source and failed
+trace if a failure occurs. Then study depth reduction and independent durable
+publication requirements without pretending the node bound is total runtime.
+
+## Original CP0 hypotheses
 
 The fixed four-event width-two adversary and one-reassignment positive
 control are the first acceptance targets. Current parallel hypotheses:

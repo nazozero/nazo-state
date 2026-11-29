@@ -1,0 +1,69 @@
+{
+  "status": "all assertions passed",
+  "minimax": [
+    {
+      "horizon": 3,
+      "budget": 0,
+      "online_winning": true,
+      "minimax_states": 10
+    },
+    {
+      "horizon": 4,
+      "budget": 0,
+      "online_winning": false,
+      "minimax_states": 16
+    },
+    {
+      "horizon": 5,
+      "budget": 1,
+      "online_winning": true,
+      "minimax_states": 136
+    },
+    {
+      "horizon": 6,
+      "budget": 1,
+      "online_winning": false,
+      "minimax_states": 370
+    },
+    {
+      "horizon": 6,
+      "budget": 2,
+      "online_winning": true,
+      "minimax_states": 632
+    }
+  ],
+  "constructive_policy": [
+    {
+      "horizon": 5,
+      "budget": 1,
+      "naturally_labelled_posets_per_size": [
+        1,
+        1,
+        2,
+        6,
+        23,
+        102
+      ],
+      "max_observed_recourse": 1,
+      "status": "all legal incoming ideals and policy outputs checked"
+    },
+    {
+      "horizon": 8,
+      "budget": 2,
+      "naturally_labelled_posets_per_size": [
+        1,
+        1,
+        2,
+        6,
+        23,
+        102,
+        497,
+        2586,
+        14127
+      ],
+      "max_observed_recourse": 2,
+      "status": "all legal incoming ideals and policy outputs checked"
+    }
+  ],
+  "limits": "finite evidence, not arbitrary-size proof; no imported candidate code"
+}

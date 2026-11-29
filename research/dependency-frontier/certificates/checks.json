@@ -1,0 +1,52 @@
+{
+  "durability": {
+    "concurrent_edge_discovery_proved": false,
+    "crash_model": "durability states arbitrary; crash keeps complete records only",
+    "filesystem_atomicity_or_rust_memory_model_proved": false,
+    "flush_order_publication_cuts": 5040,
+    "independent_append_interleavings": 20,
+    "negative_controls": [
+      "root flushed without children",
+      "torn effect record",
+      "publication before synchronization",
+      "omitted true dependency",
+      "old material removed before complete checkpoint",
+      "disjoint record IDs but noncommuting conflicting effects"
+    ],
+    "retirement_states": 6,
+    "root_checks": 4374,
+    "safe_publication_cuts": 720,
+    "three_state_durability_assignments": 729
+  },
+  "historical_quotient": {
+    "certificate_memberships": 447321,
+    "chain_run_cases": 138856,
+    "distinguishing_extensions": 3833,
+    "extension_pair_n_max": 4,
+    "extension_union_cases": 25930,
+    "frozen_base_factorizations": 945,
+    "maximum_chain_runs_seen": 5,
+    "n_max": 5,
+    "portal_interfaces": 12130,
+    "posets": 407,
+    "positive_portal_necessity": 160432,
+    "signature_pairs": 118256
+  },
+  "immutable_cuts": {
+    "ideal_certificates": 13,
+    "mutable_slot_reinterpretation": [
+      0,
+      1,
+      3
+    ],
+    "negative_control": "old slot+ordinal cuts silently acquire d and lose c",
+    "old_meaning_after_reassignment": [
+      0,
+      1,
+      2
+    ]
+  },
+  "proof_status": "elementary proofs in THEORY.md; finite checks are not a proof-kernel formalization",
+  "source_sha256": "a9b7e72fa975c7593617e4ced9c4e6156f394768e1a38156e0382ae4ec05314d",
+  "status": "all assertions passed"
+}
