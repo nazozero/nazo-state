@@ -1,0 +1,26 @@
+[
+  {
+    "mode": "error",
+    "exit_code": 0,
+    "stdout": "set_result=Err(Io(Os { code: 5, kind: InputOutputError, message: \"Input/output error\" }))\nvisible=Some([110, 101, 119])\n",
+    "stderr": ""
+  },
+  {
+    "mode": "crosscrash",
+    "exit_code": 86,
+    "stdout": "",
+    "stderr": "",
+    "recovery_exit": 0,
+    "recovery_stdout": "recovered_old=69 recovered_new=59 total=128\n",
+    "recovery_stderr": "kevy: AOF /workspace/scratch/26968289c7f1/durability-semantics-probe/kevy-durability-probe-a_u984a9/aof-0.aof replayed 120 commands from 4686 bytes in 0 ms (clean)\nkevy: AOF /workspace/scratch/26968289c7f1/durability-semantics-probe/kevy-durability-probe-a_u984a9/aof-1.aof replayed 69 commands from 2713 bytes in 0 ms (clean)\n"
+  },
+  {
+    "mode": "crash_single",
+    "exit_code": 86,
+    "stdout": "",
+    "stderr": "",
+    "recovery_exit": 0,
+    "recovery_stdout": "recovered_old=0 recovered_new=128 total=128\n",
+    "recovery_stderr": "kevy: AOF /workspace/scratch/26968289c7f1/durability-semantics-probe/kevy-durability-probe-vs7r3_n6/aof-0.aof replayed 258 commands from 10094 bytes in 0 ms (clean)\n"
+  }
+]

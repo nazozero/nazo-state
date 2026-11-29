@@ -1,0 +1,159 @@
+{
+  "source": "64edb1cb2b4b1203873b284272819c745368bd77",
+  "input_sha256": "c1d030ab9103fb57f010342a46c42ea39e0e938785487826e2441f56f092dee9",
+  "scope": "Logical regular-file lengths. Warm-cache reopen, no active workers during checkpoint, endpoint memory only.",
+  "rows": [
+    {
+      "index": 1,
+      "case": {
+        "rep": 0,
+        "engine": "baseline",
+        "workload": "write",
+        "workers": 4,
+        "payload": 4096,
+        "ops": 32768,
+        "shards": 256,
+        "checkpoint": true
+      },
+      "clock_ticks_per_second": 100.0,
+      "keys": 16384,
+      "checkpoint_bytes_before": 207478832,
+      "checkpoint_bytes_after": 67436575,
+      "checkpoint_verified_keys": 16384,
+      "recovered_keys": 16384
+    },
+    {
+      "index": 2,
+      "case": {
+        "rep": 0,
+        "engine": "candidate",
+        "workload": "write",
+        "workers": 4,
+        "payload": 4096,
+        "ops": 32768,
+        "shards": 256,
+        "checkpoint": true
+      },
+      "clock_ticks_per_second": 100.0,
+      "keys": 16384,
+      "checkpoint_bytes_before": 207478832,
+      "checkpoint_bytes_after": 67436575,
+      "checkpoint_verified_keys": 16384,
+      "recovered_keys": 16384
+    },
+    {
+      "index": 3,
+      "case": {
+        "rep": 0,
+        "engine": "baseline",
+        "workload": "write",
+        "workers": 4,
+        "payload": 64,
+        "ops": 32768,
+        "shards": 256,
+        "checkpoint": true
+      },
+      "clock_ticks_per_second": 100.0,
+      "keys": 16384,
+      "checkpoint_bytes_before": 5215816,
+      "checkpoint_bytes_after": 1359903,
+      "checkpoint_verified_keys": 16384,
+      "recovered_keys": 16384
+    },
+    {
+      "index": 4,
+      "case": {
+        "rep": 0,
+        "engine": "candidate",
+        "workload": "write",
+        "workers": 4,
+        "payload": 64,
+        "ops": 32768,
+        "shards": 256,
+        "checkpoint": true
+      },
+      "clock_ticks_per_second": 100.0,
+      "keys": 16384,
+      "checkpoint_bytes_before": 5215816,
+      "checkpoint_bytes_after": 1359903,
+      "checkpoint_verified_keys": 16384,
+      "recovered_keys": 16384
+    },
+    {
+      "index": 5,
+      "case": {
+        "rep": 1,
+        "engine": "candidate",
+        "workload": "write",
+        "workers": 4,
+        "payload": 4096,
+        "ops": 32768,
+        "shards": 256,
+        "checkpoint": true
+      },
+      "clock_ticks_per_second": 100.0,
+      "keys": 16384,
+      "checkpoint_bytes_before": 207478832,
+      "checkpoint_bytes_after": 67436575,
+      "checkpoint_verified_keys": 16384,
+      "recovered_keys": 16384
+    },
+    {
+      "index": 6,
+      "case": {
+        "rep": 1,
+        "engine": "baseline",
+        "workload": "write",
+        "workers": 4,
+        "payload": 4096,
+        "ops": 32768,
+        "shards": 256,
+        "checkpoint": true
+      },
+      "clock_ticks_per_second": 100.0,
+      "keys": 16384,
+      "checkpoint_bytes_before": 207478832,
+      "checkpoint_bytes_after": 67436575,
+      "checkpoint_verified_keys": 16384,
+      "recovered_keys": 16384
+    },
+    {
+      "index": 7,
+      "case": {
+        "rep": 1,
+        "engine": "candidate",
+        "workload": "write",
+        "workers": 4,
+        "payload": 64,
+        "ops": 32768,
+        "shards": 256,
+        "checkpoint": true
+      },
+      "clock_ticks_per_second": 100.0,
+      "keys": 16384,
+      "checkpoint_bytes_before": 5215816,
+      "checkpoint_bytes_after": 1359903,
+      "checkpoint_verified_keys": 16384,
+      "recovered_keys": 16384
+    },
+    {
+      "index": 8,
+      "case": {
+        "rep": 1,
+        "engine": "baseline",
+        "workload": "write",
+        "workers": 4,
+        "payload": 64,
+        "ops": 32768,
+        "shards": 256,
+        "checkpoint": true
+      },
+      "clock_ticks_per_second": 100.0,
+      "keys": 16384,
+      "checkpoint_bytes_before": 5215816,
+      "checkpoint_bytes_after": 1359903,
+      "checkpoint_verified_keys": 16384,
+      "recovered_keys": 16384
+    }
+  ]
+}

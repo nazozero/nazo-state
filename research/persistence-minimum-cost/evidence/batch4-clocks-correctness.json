@@ -1,0 +1,145 @@
+{
+  "source_sha256": {
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "e816b144fc6b5f91a2462bd50fc6d5e2e123ebcdd1c56467851469186aceb91f",
+    "src/journal.rs": "a97efbdc2cc0d28c26200a2e370df617564e155f42b6fe01eb79117ee7b680b1",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+    "research/persistence-minimum-cost/tests/Cargo.lock": "34165d9d61ebabcc5b44c85a231d05fba9848a1c3cfe3359fae08edbc969b36f"
+  },
+  "source_revision": "a7d808c25b557201ec0f252f1a5d388e6c9b769c",
+  "production_differs_from_git_head": false,
+  "checks": [
+    {
+      "step": "root-fmt",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "test_summaries": [],
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "step": "root-no-default",
+      "command": [
+        "cargo",
+        "test",
+        "--no-default-features",
+        "--locked",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "test_summaries": [
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s"
+      ],
+      "log_sha256": "8ead990cd820e018df5540df3e140abf9b5c3e75acd444f644eda88761d17fd9"
+    },
+    {
+      "step": "root-all-debug",
+      "command": [
+        "cargo",
+        "test",
+        "--all-features",
+        "--locked",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "test_summaries": [
+        "test result: ok. 21 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.34s",
+        "test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.85s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s",
+        "test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s"
+      ],
+      "log_sha256": "506581a4a3e9b3a35992ee342264499b8704124ed5ec595affea18274672ba0b"
+    },
+    {
+      "step": "root-all-release",
+      "command": [
+        "cargo",
+        "test",
+        "--all-features",
+        "--release",
+        "--locked",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "test_summaries": [
+        "test result: ok. 21 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.34s",
+        "test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.17s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s",
+        "test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s"
+      ],
+      "log_sha256": "af48dfde9fc60d30cbd352cee0cf5ae785139f9d16eadae2b529b1bed0ab13d8"
+    },
+    {
+      "step": "root-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--all-targets",
+        "--all-features",
+        "--locked",
+        "--offline",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "test_summaries": [],
+      "log_sha256": "d7be6fcfdb96e97dc51d538893bc286616ca1d056f3177f0a16f48e1c5203190"
+    },
+    {
+      "step": "fault-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--manifest-path",
+        "research/persistence-minimum-cost/tests/Cargo.toml",
+        "--all-targets",
+        "--locked",
+        "--offline",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "test_summaries": [],
+      "log_sha256": "58822c7e9c699f2b27b7866ff644d7799cff22ebcc42ece866e71893c1c70f21"
+    },
+    {
+      "step": "fault-22",
+      "command": [
+        "python3",
+        "research/persistence-minimum-cost/tests/run.py",
+        "--work-dir",
+        "/workspace/scratch/26968289c7f1/fault-validation/batch4",
+        "--target-dir",
+        "/tmp/nazo-d49-target",
+        "--output",
+        "/workspace/scratch/26968289c7f1/fault-validation/batch4-results.json"
+      ],
+      "exit_code": 0,
+      "test_summaries": [],
+      "log_sha256": "812ca173abce108da768ef352f0b2a3f82c9e609a3778251f753a2508438e781"
+    }
+  ],
+  "fault_cases": 22,
+  "all_correctness_checks_passed": true,
+  "scope": "Production source hashes stayed fixed and match the 22-case fault receipt. The combined initial build orchestration later rejected its build receipt because the independent benchmark lifecycle-metrics source changed concurrently; that unverified frozen binary was removed. Final benchmark build is separate."
+}

@@ -1,0 +1,558 @@
+{
+  "run_id": 46286095816,
+  "source": "7fc097ac3e8d1cdd83ab0abc679d5c4ea1b8b14c",
+  "artifact_id": 15320034168,
+  "artifact_sha256": "e3141057626ed42daaf4f9362fc0456a0dce704a221a14a5763159cd590005cb",
+  "status": "aborted at Valkey recovery readiness; not combined with the complete replacement campaign",
+  "cause": "INFO server exposes the child PID while AOF replay is still loading; readiness now also requires PING PONG, with LOADING retried only during startup",
+  "rows": [
+    {
+      "index": 1,
+      "case": {
+        "rep": 0,
+        "engine": "baseline",
+        "workload": "tx2",
+        "workers": 4,
+        "payload": 64,
+        "ops": 100000,
+        "shards": 256,
+        "checkpoint": false
+      },
+      "tag": "batch4-lazy-clocks",
+      "argv": [
+        "/home/runner/work/_temp/durable-build/release/nazo-persistence-bench",
+        "--engine",
+        "baseline",
+        "--workload",
+        "tx2",
+        "--workers",
+        "4",
+        "--keys",
+        "256",
+        "--payload",
+        "64",
+        "--ops",
+        "100000",
+        "--warmup-ops",
+        "1000",
+        "--shards",
+        "256",
+        "--directory",
+        "/home/runner/work/_temp/durable-data"
+      ],
+      "started_unix": 1795971237.9076211,
+      "finished_unix": 1795971247.5169408,
+      "exit_code": 0,
+      "result": {
+        "checkpoint": null,
+        "clock_ticks_per_second": 100.0,
+        "config": {
+          "checkpoint": false,
+          "directory": "/home/runner/work/_temp/durable-data",
+          "engine": "baseline",
+          "keys": 256,
+          "operations_per_worker": 25000,
+          "payload": 64,
+          "server": null,
+          "shards": 256,
+          "warmup_per_worker": 250,
+          "workers": 4,
+          "workload": "tx2"
+        },
+        "directory_removed_on_return": true,
+        "disk": {
+          "bytes_after": 18913632,
+          "bytes_before": 213632,
+          "growth_bytes": 18700000,
+          "scope": "logical regular-file lengths including logs; not allocated blocks or device write amplification"
+        },
+        "equivalence": "same Nazo contract: sync-before-publication, atomic frame recovery, fail-stop I/O",
+        "measurement": {
+          "completed": 100000,
+          "cpu_ns_per_operation": 22800.0,
+          "cpu_seconds_total": 2.28,
+          "errors": 0,
+          "latency_ns": {
+            "max": 186253311,
+            "p50": 327423,
+            "p95": 486655,
+            "p99": 777727,
+            "p999": 18612223,
+            "p999_admitted": true,
+            "p999_upper_tail_samples": 100.0,
+            "samples": 100000,
+            "significant_digits": 3
+          },
+          "latency_scope": "closed-loop service time, all successful operations; payload generation and histogram insertion excluded from service latency but included in throughput and CPU; mixed reads compare all bytes",
+          "logical_writes": 200000,
+          "mean_cpu_cores_total": 0.24255735178661236,
+          "operations_per_second": 10638.480341518087,
+          "reads": 0,
+          "resource_scope": "whole client process including all engine threads, plus known RESP server PID; RSS/PSS are endpoints, not peaks; CPU endpoints include measurement-thread teardown",
+          "resources_after": {
+            "client": {
+              "cpu_seconds": 2.3,
+              "lifetime_rss_peak_kib": 4488,
+              "pss_kib": 2569,
+              "rss_kib": 4488
+            },
+            "server": null
+          },
+          "resources_before": {
+            "client": {
+              "cpu_seconds": 0.02,
+              "lifetime_rss_peak_kib": 4476,
+              "pss_kib": 2557,
+              "rss_kib": 4476
+            },
+            "server": null
+          },
+          "seconds": 9.399838773,
+          "total_pss_kib_after": 2569,
+          "total_pss_kib_before": 2557,
+          "total_rss_kib_after": 4488,
+          "total_rss_kib_before": 4476,
+          "worker_completed": [
+            25000,
+            25000,
+            25000,
+            25000
+          ],
+          "worker_finish_ns": [
+            9060249596,
+            9376299192,
+            9399838773,
+            9295710310
+          ],
+          "worker_start_lag_ns": [
+            29630,
+            44918,
+            36781,
+            50617
+          ],
+          "writes": 100000
+        },
+        "recovery": {
+          "all_payload_bytes": true,
+          "cardinality_checked": true,
+          "open_resource_scope": "old backend already dropped; open/startup only, before verification. Embedded: parent CPU delta. RESP: parent CPU delta plus new server cumulative CPU. Wall time includes startup polling and --version probe; probe subprocess CPU is excluded",
+          "open_resources": {
+            "client_cpu_seconds": 0.03000000000000025,
+            "cpu_scope": "/proc/PID/stat user+system ticks. Same-PID CPU is after minus before; a newly started RESP server contributes its cumulative CPU since startup. CPU includes resource-observation overhead; no extra --version subprocess CPU is counted",
+            "cpu_seconds_total": 0.03000000000000025,
+            "memory_scope": "RSS/PSS are immediate interval endpoints, not transient interval peaks. Each lifetime_rss_peak_kib is the OS-reported VmHWM from /proc/PID/status for that process's entire lifetime, including earlier phases; it is not a checkpoint/recovery peak or a simultaneous summed peak",
+            "resources_after": {
+              "client": {
+                "cpu_seconds": 2.33,
+                "lifetime_rss_peak_kib": 5156,
+                "pss_kib": 3237,
+                "rss_kib": 5156
+              },
+              "server": null
+            },
+            "resources_before": {
+              "client": {
+                "cpu_seconds": 2.3,
+                "lifetime_rss_peak_kib": 5152,
+                "pss_kib": 3233,
+                "rss_kib": 5152
+              },
+              "server": null
+            },
+            "server_cpu_seconds": null,
+            "total_pss_kib_after": 3237,
+            "total_pss_kib_before": 3233,
+            "total_rss_kib_after": 5156,
+            "total_rss_kib_before": 5152
+          },
+          "open_seconds": 0.035048692,
+          "resources": {
+            "client": {
+              "cpu_seconds": 2.33,
+              "lifetime_rss_peak_kib": 5156,
+              "pss_kib": 3241,
+              "rss_kib": 5156
+            },
+            "server": null
+          },
+          "scope": "embedded clean close/reopen or RESP post-ack SIGKILL/restart; no power-loss claim",
+          "verified_keys": 256,
+          "verify_seconds": 1.4272e-05
+        },
+        "schema": 1,
+        "setup": {
+          "initial_namespace_synced": true,
+          "initialize_seconds": 0.059226662,
+          "open_seconds": 0.000566577
+        },
+        "verification": {
+          "all_payload_bytes": true,
+          "cardinality_checked": true,
+          "keys": 256,
+          "seconds": 4.1723e-05
+        },
+        "version": "306d40af3cbf2fa591ddc7735064078ce2000903",
+        "warmup": {
+          "completed": 1000,
+          "cpu_ns_per_operation": 20000.0,
+          "cpu_seconds_total": 0.02,
+          "errors": 0,
+          "latency_ns": {
+            "max": 1676287,
+            "p50": 389119,
+            "p95": 563711,
+            "p99": 793087,
+            "p999": 1463295,
+            "p999_admitted": false,
+            "p999_upper_tail_samples": 1.0,
+            "samples": 1000,
+            "significant_digits": 3
+          },
+          "latency_scope": "closed-loop service time, all successful operations; payload generation and histogram insertion excluded from service latency but included in throughput and CPU; mixed reads compare all bytes",
+          "logical_writes": 2000,
+          "mean_cpu_cores_total": 0.19833164019264865,
+          "operations_per_second": 9916.582009632433,
+          "reads": 0,
+          "resource_scope": "whole client process including all engine threads, plus known RESP server PID; RSS/PSS are endpoints, not peaks; CPU endpoints include measurement-thread teardown",
+          "resources_after": {
+            "client": {
+              "cpu_seconds": 0.02,
+              "lifetime_rss_peak_kib": 4292,
+              "pss_kib": 2373,
+              "rss_kib": 4292
+            },
+            "server": null
+          },
+          "resources_before": {
+            "client": {
+              "cpu_seconds": 0.0,
+              "lifetime_rss_peak_kib": 4132,
+              "pss_kib": 2335,
+              "rss_kib": 4132
+            },
+            "server": null
+          },
+          "seconds": 0.100841197,
+          "total_pss_kib_after": 2373,
+          "total_pss_kib_before": 2335,
+          "total_rss_kib_after": 4292,
+          "total_rss_kib_before": 4132,
+          "worker_completed": [
+            250,
+            250,
+            250,
+            250
+          ],
+          "worker_finish_ns": [
+            86769785,
+            87429504,
+            100841197,
+            89345670
+          ],
+          "worker_start_lag_ns": [
+            25439,
+            13556,
+            19069,
+            13495
+          ],
+          "writes": 1000
+        }
+      }
+    },
+    {
+      "index": 2,
+      "case": {
+        "rep": 0,
+        "engine": "candidate",
+        "workload": "tx2",
+        "workers": 4,
+        "payload": 64,
+        "ops": 100000,
+        "shards": 256,
+        "checkpoint": false
+      },
+      "tag": "batch4-lazy-clocks",
+      "argv": [
+        "/home/runner/work/_temp/durable-build/release/nazo-persistence-bench",
+        "--engine",
+        "candidate",
+        "--workload",
+        "tx2",
+        "--workers",
+        "4",
+        "--keys",
+        "256",
+        "--payload",
+        "64",
+        "--ops",
+        "100000",
+        "--warmup-ops",
+        "1000",
+        "--shards",
+        "256",
+        "--directory",
+        "/home/runner/work/_temp/durable-data"
+      ],
+      "started_unix": 1795971247.5318947,
+      "finished_unix": 1795971255.7335546,
+      "exit_code": 0,
+      "result": {
+        "checkpoint": null,
+        "clock_ticks_per_second": 100.0,
+        "config": {
+          "checkpoint": false,
+          "directory": "/home/runner/work/_temp/durable-data",
+          "engine": "candidate",
+          "keys": 256,
+          "operations_per_worker": 25000,
+          "payload": 64,
+          "server": null,
+          "shards": 256,
+          "warmup_per_worker": 250,
+          "workers": 4,
+          "workload": "tx2"
+        },
+        "directory_removed_on_return": true,
+        "disk": {
+          "bytes_after": 18913632,
+          "bytes_before": 213632,
+          "growth_bytes": 18700000,
+          "scope": "logical regular-file lengths including logs; not allocated blocks or device write amplification"
+        },
+        "equivalence": "same Nazo contract: sync-before-publication, atomic frame recovery, fail-stop I/O",
+        "measurement": {
+          "completed": 100000,
+          "cpu_ns_per_operation": 19600.0,
+          "cpu_seconds_total": 1.96,
+          "errors": 0,
+          "latency_ns": {
+            "max": 252837887,
+            "p50": 308479,
+            "p95": 429055,
+            "p99": 671743,
+            "p999": 6316031,
+            "p999_admitted": true,
+            "p999_upper_tail_samples": 100.0,
+            "samples": 100000,
+            "significant_digits": 3
+          },
+          "latency_scope": "closed-loop service time, all successful operations; payload generation and histogram insertion excluded from service latency but included in throughput and CPU; mixed reads compare all bytes",
+          "logical_writes": 200000,
+          "mean_cpu_cores_total": 0.24389914608240995,
+          "operations_per_second": 12443.833983796427,
+          "reads": 0,
+          "resource_scope": "whole client process including all engine threads, plus known RESP server PID; RSS/PSS are endpoints, not peaks; CPU endpoints include measurement-thread teardown",
+          "resources_after": {
+            "client": {
+              "cpu_seconds": 1.98,
+              "lifetime_rss_peak_kib": 4504,
+              "pss_kib": 2585,
+              "rss_kib": 4504
+            },
+            "server": null
+          },
+          "resources_before": {
+            "client": {
+              "cpu_seconds": 0.02,
+              "lifetime_rss_peak_kib": 4488,
+              "pss_kib": 2573,
+              "rss_kib": 4488
+            },
+            "server": null
+          },
+          "seconds": 8.036108496,
+          "total_pss_kib_after": 2585,
+          "total_pss_kib_before": 2573,
+          "total_rss_kib_after": 4504,
+          "total_rss_kib_before": 4488,
+          "worker_completed": [
+            25000,
+            25000,
+            25000,
+            25000
+          ],
+          "worker_finish_ns": [
+            8036108496,
+            7822442314,
+            7876943758,
+            7714640062
+          ],
+          "worker_start_lag_ns": [
+            35905,
+            50857,
+            45915,
+            28408
+          ],
+          "writes": 100000
+        },
+        "recovery": {
+          "all_payload_bytes": true,
+          "cardinality_checked": true,
+          "open_resource_scope": "old backend already dropped; open/startup only, before verification. Embedded: parent CPU delta. RESP: parent CPU delta plus new server cumulative CPU. Wall time includes startup polling and --version probe; probe subprocess CPU is excluded",
+          "open_resources": {
+            "client_cpu_seconds": 0.029999999999999805,
+            "cpu_scope": "/proc/PID/stat user+system ticks. Same-PID CPU is after minus before; a newly started RESP server contributes its cumulative CPU since startup. CPU includes resource-observation overhead; no extra --version subprocess CPU is counted",
+            "cpu_seconds_total": 0.029999999999999805,
+            "memory_scope": "RSS/PSS are immediate interval endpoints, not transient interval peaks. Each lifetime_rss_peak_kib is the OS-reported VmHWM from /proc/PID/status for that process's entire lifetime, including earlier phases; it is not a checkpoint/recovery peak or a simultaneous summed peak",
+            "resources_after": {
+              "client": {
+                "cpu_seconds": 2.01,
+                "lifetime_rss_peak_kib": 5136,
+                "pss_kib": 3217,
+                "rss_kib": 5136
+              },
+              "server": null
+            },
+            "resources_before": {
+              "client": {
+                "cpu_seconds": 1.98,
+                "lifetime_rss_peak_kib": 5128,
+                "pss_kib": 3209,
+                "rss_kib": 5128
+              },
+              "server": null
+            },
+            "server_cpu_seconds": null,
+            "total_pss_kib_after": 3217,
+            "total_pss_kib_before": 3209,
+            "total_rss_kib_after": 5136,
+            "total_rss_kib_before": 5128
+          },
+          "open_seconds": 0.034752502,
+          "resources": {
+            "client": {
+              "cpu_seconds": 2.01,
+              "lifetime_rss_peak_kib": 5136,
+              "pss_kib": 3217,
+              "rss_kib": 5136
+            },
+            "server": null
+          },
+          "scope": "embedded clean close/reopen or RESP post-ack SIGKILL/restart; no power-loss claim",
+          "verified_keys": 256,
+          "verify_seconds": 1.5573e-05
+        },
+        "schema": 1,
+        "setup": {
+          "initial_namespace_synced": true,
+          "initialize_seconds": 0.040336788,
+          "open_seconds": 0.0004227
+        },
+        "verification": {
+          "all_payload_bytes": true,
+          "cardinality_checked": true,
+          "keys": 256,
+          "seconds": 5.1337e-05
+        },
+        "version": "working-tree candidate (record source manifest)",
+        "warmup": {
+          "completed": 1000,
+          "cpu_ns_per_operation": 20000.0,
+          "cpu_seconds_total": 0.02,
+          "errors": 0,
+          "latency_ns": {
+            "max": 1330175,
+            "p50": 305407,
+            "p95": 444415,
+            "p99": 635391,
+            "p999": 1046015,
+            "p999_admitted": false,
+            "p999_upper_tail_samples": 1.0,
+            "samples": 1000,
+            "significant_digits": 3
+          },
+          "latency_scope": "closed-loop service time, all successful operations; payload generation and histogram insertion excluded from service latency but included in throughput and CPU; mixed reads compare all bytes",
+          "logical_writes": 2000,
+          "mean_cpu_cores_total": 0.26101878398187234,
+          "operations_per_second": 13050.939199093618,
+          "reads": 0,
+          "resource_scope": "whole client process including all engine threads, plus known RESP server PID; RSS/PSS are endpoints, not peaks; CPU endpoints include measurement-thread teardown",
+          "resources_after": {
+            "client": {
+              "cpu_seconds": 0.02,
+              "lifetime_rss_peak_kib": 4332,
+              "pss_kib": 2413,
+              "rss_kib": 4332
+            },
+            "server": null
+          },
+          "resources_before": {
+            "client": {
+              "cpu_seconds": 0.0,
+              "lifetime_rss_peak_kib": 4172,
+              "pss_kib": 2379,
+              "rss_kib": 4172
+            },
+            "server": null
+          },
+          "seconds": 0.076622838,
+          "total_pss_kib_after": 2413,
+          "total_pss_kib_before": 2379,
+          "total_rss_kib_after": 4332,
+          "total_rss_kib_before": 4172,
+          "worker_completed": [
+            250,
+            250,
+            250,
+            250
+          ],
+          "worker_finish_ns": [
+            76622838,
+            64798038,
+            68944916,
+            68179963
+          ],
+          "worker_start_lag_ns": [
+            14206,
+            22689,
+            17331,
+            12969
+          ],
+          "writes": 1000
+        }
+      }
+    },
+    {
+      "index": 3,
+      "case": {
+        "rep": 0,
+        "engine": "valkey",
+        "workload": "tx2",
+        "workers": 4,
+        "payload": 64,
+        "ops": 100000,
+        "shards": 256,
+        "checkpoint": false
+      },
+      "tag": "batch4-lazy-clocks",
+      "argv": [
+        "/home/runner/work/_temp/durable-build/release/nazo-persistence-bench",
+        "--engine",
+        "valkey",
+        "--workload",
+        "tx2",
+        "--workers",
+        "4",
+        "--keys",
+        "256",
+        "--payload",
+        "64",
+        "--ops",
+        "100000",
+        "--warmup-ops",
+        "1000",
+        "--shards",
+        "256",
+        "--directory",
+        "/home/runner/work/_temp/durable-data",
+        "--server",
+        "/home/runner/work/_temp/valkey/src/valkey-server"
+      ],
+      "started_unix": 1795971255.7487144,
+      "finished_unix": 1795971266.603467,
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "LOADING Valkey is loading the dataset in memory\n"
+    }
+  ]
+}

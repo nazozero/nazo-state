@@ -1,0 +1,48 @@
+name: Durable CPU diagnostic
+
+on:
+  push:
+    branches: [research/persistence-minimum-cost-20261130]
+    paths: [.github/workflows/durable-profile.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CARGO_BUILD_JOBS: "2"
+      PROFILE_ALLOW_SUDO: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@1.100.0
+      - name: Verify unchanged measured production and benchmark sources
+        run: git diff --exit-code 64edb1cb2b4b1203873b284272819c745368bd77 -- src Cargo.toml Cargo.lock rust-toolchain.toml research/persistence-minimum-cost/bench/src research/persistence-minimum-cost/bench/Cargo.toml research/persistence-minimum-cost/bench/Cargo.lock research/persistence-minimum-cost/baseline benchmarks/src/resp.rs benchmarks/src/resources.rs
+      - name: Build fixed benchmark and record diagnostic identity
+        run: |
+          cargo build --manifest-path research/persistence-minimum-cost/bench/Cargo.toml --release --locked --target-dir "$RUNNER_TEMP/durable-profile-build"
+          mkdir -p target/durable-profile
+          python3 - "$RUNNER_TEMP/durable-profile-build/release/nazo-persistence-bench" <<'PY'
+          import hashlib,json,pathlib,subprocess,sys
+          def cmd(*a):
+              r=subprocess.run(a,text=True,capture_output=True)
+              return dict(argv=a,exit_code=r.returncode,stdout=r.stdout,stderr=r.stderr)
+          p=pathlib.Path(sys.argv[1]); paths=subprocess.check_output(['git','ls-files','src','Cargo.toml','Cargo.lock','rust-toolchain.toml','research/persistence-minimum-cost/bench','research/persistence-minimum-cost/baseline','research/persistence-minimum-cost/profile.sh','benchmarks/src/resp.rs','benchmarks/src/resources.rs'],text=True).splitlines()
+          result=dict(git_head=cmd('git','rev-parse','HEAD'),git_status=cmd('git','status','--porcelain'),production_and_benchmark_equal_to='64edb1cb2b4b1203873b284272819c745368bd77',elf_sha256=hashlib.sha256(p.read_bytes()).hexdigest(),source_sha256={s:hashlib.sha256(pathlib.Path(s).read_bytes()).hexdigest() for s in paths},rustc=cmd('rustc','--version','--verbose'),uname=cmd('uname','-a'),cpu=cmd('lscpu'),scope='Separate on-CPU diagnostic; never pool these executions into the 75-run throughput/latency matrix. No kernel policy changes.')
+          pathlib.Path('target/durable-profile/receipt.json').write_text(json.dumps(result,indent=2)+'\n')
+          PY
+      - name: Attempt user-mode CPU sampling with existing runner permissions
+        run: bash research/persistence-minimum-cost/profile.sh "$RUNNER_TEMP/durable-profile-build/release/nazo-persistence-bench" "$RUNNER_TEMP/durable-profile-data" target/durable-profile/profiles
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: durable-cpu-${{ github.run_id }}
+          path: target/durable-profile/
+          retention-days: 7
+          if-no-files-found: error

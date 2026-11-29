@@ -1,0 +1,69 @@
+{
+  "elf_path": "/tmp/nazo-d49-batch4-clocks",
+  "elf_sha256": "5c67354ff5ca969ddc0023551bce2712b22af3617c12cc43f7c4d0f212c720e1",
+  "git_head": "a7d808c25b557201ec0f252f1a5d388e6c9b769c",
+  "production_differs_from_git_head": false,
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "build_command": "CARGO_HOME=/workspace/scratch/f24e11454917/toolchain/cargo CARGO_BUILD_JOBS=2 CARGO_TARGET_DIR=/tmp/nazo-d49-bench-target cargo build --release --locked --offline --manifest-path research/persistence-minimum-cost/bench/Cargo.toml",
+  "source_sha256": {
+    "src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/journal.rs": "a97efbdc2cc0d28c26200a2e370df617564e155f42b6fe01eb79117ee7b680b1",
+    "src/durable.rs": "e816b144fc6b5f91a2462bd50fc6d5e2e123ebcdd1c56467851469186aceb91f",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "research/persistence-minimum-cost/baseline/src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+    "research/persistence-minimum-cost/baseline/src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "research/persistence-minimum-cost/baseline/src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "research/persistence-minimum-cost/baseline/src/durable.rs": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+    "research/persistence-minimum-cost/baseline/src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "research/persistence-minimum-cost/baseline/Cargo.toml": "ecbbeb56a2b7aa49f0c55250a32b739d5c1afcd3edcd31f4d0eda9b767f87bc6",
+    "research/persistence-minimum-cost/baseline/Cargo.lock": "0c402571f80fd03959366a910357d8c84487578d61d6588b1826b26db6e98ee5",
+    "research/persistence-minimum-cost/bench/src/main.rs": "e3d590988e5fcc8d0f474fe12ffb7b82c963323fd4efdaf7dc6c38b8ed4b437a",
+    "research/persistence-minimum-cost/bench/Cargo.toml": "8fbfd108de92113c9db2a025b23b443b91b687471565ef8212b6a3082f7c4456",
+    "research/persistence-minimum-cost/bench/Cargo.lock": "199033e6789f5aee2d0ca452821cf5f791fe3b1f4da6bf27a829165c101cab36",
+    "benchmarks/src/resources.rs": "ae7275299d1846bbeb00bbc772f321bfa347a5eda836e0f4089b8ce8c33360ae",
+    "benchmarks/src/resp.rs": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8"
+  },
+  "smoke": [
+    {
+      "engine": "candidate",
+      "workload": "write",
+      "payload": 4096,
+      "operations": 32,
+      "verified_keys": 8,
+      "recovered_keys": 8,
+      "cardinality_checked": true
+    },
+    {
+      "engine": "candidate",
+      "workload": "tx2",
+      "payload": 64,
+      "operations": 32,
+      "verified_keys": 8,
+      "recovered_keys": 8,
+      "cardinality_checked": true
+    },
+    {
+      "engine": "candidate",
+      "workload": "mixed50",
+      "payload": 64,
+      "operations": 32,
+      "verified_keys": 8,
+      "recovered_keys": 8,
+      "cardinality_checked": true
+    },
+    {
+      "engine": "candidate",
+      "workload": "checkpoint",
+      "payload": 64,
+      "operations": 32,
+      "verified_keys": 8,
+      "recovered_keys": 8,
+      "cardinality_checked": true
+    }
+  ],
+  "smoke_scope": "Four candidate semantic smoke cases with 32 measured operations each; no performance conclusion",
+  "prior_unattributed_build": "Initial combined orchestration built while benchmark lifecycle-metrics source changed; hash guard rejected receipt and its temporary frozen ELF was removed. This receipt comes from the final stable-source rebuild."
+}

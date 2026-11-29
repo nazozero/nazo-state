@@ -1,0 +1,490 @@
+{
+  "schema": 1,
+  "reviewed_utc": "2026-11-29T17:26:36.607291+00:00",
+  "scope": "Read-only review of existing CI diagnostics. No build, rerun, new experiment or source change. These runs are excluded from the 75-run main and 8-run lifecycle performance matrix.",
+  "provenance": {
+    "workflow_run": 46287709266,
+    "workflow_url": "https://github.com/nazozero/nazo-state/actions/runs/46287709266",
+    "artifact_id": 15320674588,
+    "artifact_name": "durable-evidence-46287709266",
+    "source_git": "64edb1cb2b4b1203873b284272819c745368bd77",
+    "zip_sha256": "cbbeb3d53d4b910f3598951789bc35bbae71fde4a64731bd483535ecdb90e64c",
+    "zip_size_bytes": 1144094,
+    "archive_digest_independently_rehashed": true,
+    "archive_digest_matches_download_receipt": true,
+    "elf_sha256_as_recorded": "e65e1ac7360da122f5df0dd6cf90ec7e626e407728db7c7f861ded52d157f523",
+    "elf_verification_scope": "Receipt and profile metadata agree; actual ELF bytes were not included in this artifact and were not independently rehashed here.",
+    "git_source_blobs_verified": {
+      "research/persistence-minimum-cost/profile.sh": "4e5af23e2a2d3d25dfa26a05d2d204e28cedd26e83a22fe323f675e95e46dfb3",
+      "research/persistence-minimum-cost/bench/src/main.rs": "7709e7f1cb9e269e04b60cc9f0743a4a271b52543bbd5a1ffa2afa82f373fb2a",
+      "benchmarks/src/resources.rs": "ae7275299d1846bbeb00bbc772f321bfa347a5eda836e0f4089b8ce8c33360ae",
+      ".github/workflows/durable-performance.yml": "d3390868ae23c105d82ed689554b89347b493546cf68538f1718865195b17c01"
+    }
+  },
+  "validation": {
+    "four_strace_totals_and_oracles_verified": true,
+    "two_loading_oracles_verified": true,
+    "loading_retry_observed_in_both_engines": true,
+    "profile_records_and_failure_text_consistent": true,
+    "usable_cpu_profile_samples_available": false,
+    "profile_limitation_is_not_hidden_by_successful_workflow_step": true
+  },
+  "strace": {
+    "command_scope": "strace -f -c -e trace=write,writev,fdatasync,fsync,futex; complete process including initialization, measurement, verification/reopen and output. No file-descriptor filtering.",
+    "syscall_percent_scope": "Percentages are strace-reported shares of selected syscall time under tracing. They are not CPU hot spots or untraced wall-time shares.",
+    "runs": [
+      {
+        "engine": "baseline",
+        "workers": 1,
+        "measurement_operations": 1024,
+        "initial_keys": 64,
+        "payload_bytes": 64,
+        "warmup_operations": 0,
+        "calls": {
+          "write": 2190,
+          "writev": 0,
+          "fdatasync": 1088,
+          "fsync": 13,
+          "futex": 11
+        },
+        "errors": {
+          "write": 0,
+          "writev": 0,
+          "fdatasync": 0,
+          "fsync": 0,
+          "futex": 0
+        },
+        "write_plus_writev_calls": 2190,
+        "all_selected_calls": 3302,
+        "raw_syscall_rows": {
+          "futex": {
+            "percent_of_selected_syscall_time": 59.5,
+            "reported_syscall_seconds": 0.040502,
+            "reported_usecs_per_call": 3682,
+            "calls": 11,
+            "errors": 0
+          },
+          "fdatasync": {
+            "percent_of_selected_syscall_time": 21.88,
+            "reported_syscall_seconds": 0.014896,
+            "reported_usecs_per_call": 13,
+            "calls": 1088,
+            "errors": 0
+          },
+          "write": {
+            "percent_of_selected_syscall_time": 18.53,
+            "reported_syscall_seconds": 0.012613,
+            "reported_usecs_per_call": 5,
+            "calls": 2190,
+            "errors": 0
+          },
+          "fsync": {
+            "percent_of_selected_syscall_time": 0.08,
+            "reported_syscall_seconds": 5.7e-05,
+            "reported_usecs_per_call": 4,
+            "calls": 13,
+            "errors": 0
+          }
+        },
+        "verified_keys_before_reopen": 64,
+        "verified_keys_after_reopen": 64,
+        "all_payload_bytes_verified": true,
+        "cardinality_checked": true,
+        "directory_removed": true,
+        "input_text": "strace-baseline-1.txt",
+        "input_json": "strace-baseline-1.json"
+      },
+      {
+        "engine": "baseline",
+        "workers": 4,
+        "measurement_operations": 1024,
+        "initial_keys": 64,
+        "payload_bytes": 64,
+        "warmup_operations": 0,
+        "calls": {
+          "write": 2192,
+          "writev": 0,
+          "fdatasync": 542,
+          "fsync": 13,
+          "futex": 2571
+        },
+        "errors": {
+          "write": 0,
+          "writev": 0,
+          "fdatasync": 0,
+          "fsync": 0,
+          "futex": 2
+        },
+        "write_plus_writev_calls": 2192,
+        "all_selected_calls": 5318,
+        "raw_syscall_rows": {
+          "futex": {
+            "percent_of_selected_syscall_time": 87.88,
+            "reported_syscall_seconds": 0.147284,
+            "reported_usecs_per_call": 57,
+            "calls": 2571,
+            "errors": 2
+          },
+          "write": {
+            "percent_of_selected_syscall_time": 8.31,
+            "reported_syscall_seconds": 0.013935,
+            "reported_usecs_per_call": 6,
+            "calls": 2192,
+            "errors": 0
+          },
+          "fdatasync": {
+            "percent_of_selected_syscall_time": 3.77,
+            "reported_syscall_seconds": 0.006312,
+            "reported_usecs_per_call": 11,
+            "calls": 542,
+            "errors": 0
+          },
+          "fsync": {
+            "percent_of_selected_syscall_time": 0.04,
+            "reported_syscall_seconds": 7.3e-05,
+            "reported_usecs_per_call": 5,
+            "calls": 13,
+            "errors": 0
+          }
+        },
+        "verified_keys_before_reopen": 64,
+        "verified_keys_after_reopen": 64,
+        "all_payload_bytes_verified": true,
+        "cardinality_checked": true,
+        "directory_removed": true,
+        "input_text": "strace-baseline-4.txt",
+        "input_json": "strace-baseline-4.json"
+      },
+      {
+        "engine": "candidate",
+        "workers": 1,
+        "measurement_operations": 1024,
+        "initial_keys": 64,
+        "payload_bytes": 64,
+        "warmup_operations": 0,
+        "calls": {
+          "write": 14,
+          "writev": 1088,
+          "fdatasync": 1088,
+          "fsync": 13,
+          "futex": 11
+        },
+        "errors": {
+          "write": 0,
+          "writev": 0,
+          "fdatasync": 0,
+          "fsync": 0,
+          "futex": 0
+        },
+        "write_plus_writev_calls": 1102,
+        "all_selected_calls": 2214,
+        "raw_syscall_rows": {
+          "futex": {
+            "percent_of_selected_syscall_time": 57.75,
+            "reported_syscall_seconds": 0.038949,
+            "reported_usecs_per_call": 3540,
+            "calls": 11,
+            "errors": 0
+          },
+          "fdatasync": {
+            "percent_of_selected_syscall_time": 28.05,
+            "reported_syscall_seconds": 0.018917,
+            "reported_usecs_per_call": 17,
+            "calls": 1088,
+            "errors": 0
+          },
+          "writev": {
+            "percent_of_selected_syscall_time": 14.03,
+            "reported_syscall_seconds": 0.009465,
+            "reported_usecs_per_call": 8,
+            "calls": 1088,
+            "errors": 0
+          },
+          "fsync": {
+            "percent_of_selected_syscall_time": 0.1,
+            "reported_syscall_seconds": 6.8e-05,
+            "reported_usecs_per_call": 5,
+            "calls": 13,
+            "errors": 0
+          },
+          "write": {
+            "percent_of_selected_syscall_time": 0.07,
+            "reported_syscall_seconds": 4.7e-05,
+            "reported_usecs_per_call": 3,
+            "calls": 14,
+            "errors": 0
+          }
+        },
+        "verified_keys_before_reopen": 64,
+        "verified_keys_after_reopen": 64,
+        "all_payload_bytes_verified": true,
+        "cardinality_checked": true,
+        "directory_removed": true,
+        "input_text": "strace-candidate-1.txt",
+        "input_json": "strace-candidate-1.json"
+      },
+      {
+        "engine": "candidate",
+        "workers": 4,
+        "measurement_operations": 1024,
+        "initial_keys": 64,
+        "payload_bytes": 64,
+        "warmup_operations": 0,
+        "calls": {
+          "write": 16,
+          "writev": 530,
+          "fdatasync": 530,
+          "fsync": 13,
+          "futex": 2431
+        },
+        "errors": {
+          "write": 0,
+          "writev": 0,
+          "fdatasync": 0,
+          "fsync": 0,
+          "futex": 0
+        },
+        "write_plus_writev_calls": 546,
+        "all_selected_calls": 3520,
+        "raw_syscall_rows": {
+          "futex": {
+            "percent_of_selected_syscall_time": 87.01,
+            "reported_syscall_seconds": 0.118464,
+            "reported_usecs_per_call": 48,
+            "calls": 2431,
+            "errors": 0
+          },
+          "fdatasync": {
+            "percent_of_selected_syscall_time": 7.35,
+            "reported_syscall_seconds": 0.01001,
+            "reported_usecs_per_call": 18,
+            "calls": 530,
+            "errors": 0
+          },
+          "writev": {
+            "percent_of_selected_syscall_time": 5.47,
+            "reported_syscall_seconds": 0.007446,
+            "reported_usecs_per_call": 14,
+            "calls": 530,
+            "errors": 0
+          },
+          "write": {
+            "percent_of_selected_syscall_time": 0.11,
+            "reported_syscall_seconds": 0.000154,
+            "reported_usecs_per_call": 9,
+            "calls": 16,
+            "errors": 0
+          },
+          "fsync": {
+            "percent_of_selected_syscall_time": 0.05,
+            "reported_syscall_seconds": 7.2e-05,
+            "reported_usecs_per_call": 5,
+            "calls": 13,
+            "errors": 0
+          }
+        },
+        "verified_keys_before_reopen": 64,
+        "verified_keys_after_reopen": 64,
+        "all_payload_bytes_verified": true,
+        "cardinality_checked": true,
+        "directory_removed": true,
+        "input_text": "strace-candidate-4.txt",
+        "input_json": "strace-candidate-4.json"
+      }
+    ],
+    "observed_comparisons": [
+      {
+        "workers": 1,
+        "baseline_write_plus_writev_calls": 2190,
+        "candidate_write_plus_writev_calls": 1102,
+        "observed_call_reduction_percent": 49.68036529680365,
+        "baseline_fdatasync": 1088,
+        "candidate_fdatasync": 1088,
+        "interpretation": "Whole-process traced counts only. Includes setup, recovery and output; not WAL-fd isolated. Concurrency and tracing alter group scheduling; this is not a throughput ratio or an intentional fsync-policy reduction."
+      },
+      {
+        "workers": 4,
+        "baseline_write_plus_writev_calls": 2192,
+        "candidate_write_plus_writev_calls": 546,
+        "observed_call_reduction_percent": 75.09124087591242,
+        "baseline_fdatasync": 542,
+        "candidate_fdatasync": 530,
+        "interpretation": "Whole-process traced counts only. Includes setup, recovery and output; not WAL-fd isolated. Concurrency and tracing alter group scheduling; this is not a throughput ratio or an intentional fsync-policy reduction."
+      }
+    ],
+    "futex_error_note": "baseline/4 records two futex errors; aggregate output does not retain errno. All four benchmark runs report zero operation errors and pass their complete oracle. No write/writev/fdatasync/fsync errors appear."
+  },
+  "loading_readiness": {
+    "purpose": "Exercise LOADING retry before +PONG readiness; post-ack SIGKILL and restart, not power loss.",
+    "runs": [
+      {
+        "engine": "redis",
+        "version": "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=8cb4d936adac6642",
+        "workload": "write",
+        "workers": 4,
+        "total_operations": 8192,
+        "operations_per_worker": 2048,
+        "keys": 256,
+        "payload_bytes_per_key": 4096,
+        "warmup_operations": 0,
+        "errors": 0,
+        "loading_polls": 2,
+        "loading_retry_branch_observed": true,
+        "verified_keys_before_restart": 256,
+        "verified_keys_after_restart": 256,
+        "all_payload_bytes_verified": true,
+        "cardinality_checked": true,
+        "directory_removed": true,
+        "scope": "embedded clean close/reopen or RESP post-ack SIGKILL/restart; no power-loss claim",
+        "input_json": "loading-redis.json"
+      },
+      {
+        "engine": "valkey",
+        "version": "Valkey server v=9.2.1 sha=d1a55172:0 malloc=jemalloc-5.3.0 bits=64 build=aab25c7e85b66afa",
+        "workload": "write",
+        "workers": 4,
+        "total_operations": 8192,
+        "operations_per_worker": 2048,
+        "keys": 256,
+        "payload_bytes_per_key": 4096,
+        "warmup_operations": 0,
+        "errors": 0,
+        "loading_polls": 2,
+        "loading_retry_branch_observed": true,
+        "verified_keys_before_restart": 256,
+        "verified_keys_after_restart": 256,
+        "all_payload_bytes_verified": true,
+        "cardinality_checked": true,
+        "directory_removed": true,
+        "scope": "embedded clean close/reopen or RESP post-ack SIGKILL/restart; no power-loss claim",
+        "input_json": "loading-valkey.json"
+      }
+    ]
+  },
+  "profiles": {
+    "recorded_status": "incomplete",
+    "perf": "/usr/bin/perf",
+    "environment_text": "Linux ip-10-0-143-165 7.0.0-1018-aws #19-Ubuntu SMP PREEMPT Tue Nov 10 20:30:58 UTC 2026 x86_64 GNU/Linux\nperf version 7.0.14\ne65e1ac7360da122f5df0dd6cf90ec7e626e407728db7c7f861ded52d157f523  /home/runner/work/_temp/durable-build/release/nazo-persistence-bench\nc6c3c8573dfafe0592431078a87e88639029c3ec15e3300aae00f52e37547831  /usr/bin/perf",
+    "event": "cpu-clock:u",
+    "frequency_hz": 999,
+    "scope": "Intended exclusive user on-CPU flat sampling of the whole command, including setup, warmup, measurement and recovery. No kernel samples, call stacks or off-CPU synchronization-wait attribution. No samples were obtained.",
+    "cases": [
+      {
+        "engine": "baseline",
+        "elf_sha256": "e65e1ac7360da122f5df0dd6cf90ec7e626e407728db7c7f861ded52d157f523",
+        "privilege": "user",
+        "status": "record_or_workload_failed",
+        "event": "cpu-clock:u",
+        "frequency_hz": 999,
+        "samples": 0,
+        "record_exit": 255,
+        "decode_exit": 255,
+        "report_exit": 255,
+        "workload": "write",
+        "workers": 4,
+        "payload_bytes": 4096,
+        "operations": 20000,
+        "warmup_operations": 256,
+        "shards": 256,
+        "verification": null,
+        "recovered_keys": null,
+        "percentages": "Exclusive user-mode on-CPU sample-period overhead; not wall-time, syscall-wait attribution or throughput. Flat samples only; low counts constrain conclusions.",
+        "diagnosed_failure": "Perf event access unavailable; perf_event_paranoid=4. Empty perf.data causes decode/report failures. No measured hot spots or verified profile workload.",
+        "sudo_retry_trigger_matched": false,
+        "report_empty": true,
+        "hotspots": [],
+        "record_stderr": "profiles/baseline-4096.record.stderr",
+        "command": "env PERF_CONFIG=/dev/null /usr/bin/perf record --event cpu-clock:u --freq 999 --no-buildid-cache --output /tmp/tmp.VeQa714gq2/baseline-4096/perf.data -- /home/runner/work/_temp/durable-build/release/nazo-persistence-bench --engine baseline --workload write --workers 4 --keys 256 --payload 4096 --ops 20000 --warmup-ops 256 --shards 256 --directory /home/runner/work/_temp/durable-data/profile-baseline-4096.oVNYcy"
+      },
+      {
+        "engine": "candidate",
+        "elf_sha256": "e65e1ac7360da122f5df0dd6cf90ec7e626e407728db7c7f861ded52d157f523",
+        "privilege": "user",
+        "status": "record_or_workload_failed",
+        "event": "cpu-clock:u",
+        "frequency_hz": 999,
+        "samples": 0,
+        "record_exit": 255,
+        "decode_exit": 255,
+        "report_exit": 255,
+        "workload": "write",
+        "workers": 4,
+        "payload_bytes": 4096,
+        "operations": 20000,
+        "warmup_operations": 256,
+        "shards": 256,
+        "verification": null,
+        "recovered_keys": null,
+        "percentages": "Exclusive user-mode on-CPU sample-period overhead; not wall-time, syscall-wait attribution or throughput. Flat samples only; low counts constrain conclusions.",
+        "diagnosed_failure": "Perf event access unavailable; perf_event_paranoid=4. Empty perf.data causes decode/report failures. No measured hot spots or verified profile workload.",
+        "sudo_retry_trigger_matched": false,
+        "report_empty": true,
+        "hotspots": [],
+        "record_stderr": "profiles/candidate-4096.record.stderr",
+        "command": "env PERF_CONFIG=/dev/null /usr/bin/perf record --event cpu-clock:u --freq 999 --no-buildid-cache --output /tmp/tmp.VeQa714gq2/candidate-4096/perf.data -- /home/runner/work/_temp/durable-build/release/nazo-persistence-bench --engine candidate --workload write --workers 4 --keys 256 --payload 4096 --ops 20000 --warmup-ops 256 --shards 256 --directory /home/runner/work/_temp/durable-data/profile-candidate-4096.AUPW9o"
+      },
+      {
+        "engine": "kevy",
+        "elf_sha256": "e65e1ac7360da122f5df0dd6cf90ec7e626e407728db7c7f861ded52d157f523",
+        "privilege": "user",
+        "status": "record_or_workload_failed",
+        "event": "cpu-clock:u",
+        "frequency_hz": 999,
+        "samples": 0,
+        "record_exit": 255,
+        "decode_exit": 255,
+        "report_exit": 255,
+        "workload": "write",
+        "workers": 4,
+        "payload_bytes": 4096,
+        "operations": 20000,
+        "warmup_operations": 256,
+        "shards": 256,
+        "verification": null,
+        "recovered_keys": null,
+        "percentages": "Exclusive user-mode on-CPU sample-period overhead; not wall-time, syscall-wait attribution or throughput. Flat samples only; low counts constrain conclusions.",
+        "diagnosed_failure": "Perf event access unavailable; perf_event_paranoid=4. Empty perf.data causes decode/report failures. No measured hot spots or verified profile workload.",
+        "sudo_retry_trigger_matched": false,
+        "report_empty": true,
+        "hotspots": [],
+        "record_stderr": "profiles/kevy-4096.record.stderr",
+        "command": "env PERF_CONFIG=/dev/null /usr/bin/perf record --event cpu-clock:u --freq 999 --no-buildid-cache --output /tmp/tmp.VeQa714gq2/kevy-4096/perf.data -- /home/runner/work/_temp/durable-build/release/nazo-persistence-bench --engine kevy --workload write --workers 4 --keys 256 --payload 4096 --ops 20000 --warmup-ops 256 --shards 256 --directory /home/runner/work/_temp/durable-data/profile-kevy-4096.rCrlpx"
+      }
+    ],
+    "classification_note": "The raw optional-profile script marks these cases record_or_workload_failed/incomplete. Its permission recognizer does not match this perf version wording, so the configured optional sudo retry was not attempted. Raw statuses are preserved; no retrospective success/unsupported rewrite.",
+    "conclusion": "CPU hotspot evidence is unavailable; do not infer serialization, copy, CRC, allocation or lock costs from these empty reports."
+  },
+  "input_sha256": {
+    "build-receipt.json": "442ca100807d9024d3a23e832db710918f4d7861bd200c2755b64c4c407695c6",
+    "loading-redis.json": "0f0bedf1cfa3c3a117fd0ba270800fbfe4dc02372246c26698aa9ab8a179fee3",
+    "loading-valkey.json": "e9e850519ee4d4245dea61296b9aa2097317daf04e47865cfe6e46e15d3f8985",
+    "profiles/baseline-4096.command.txt": "8f7656c1e84ef58314802154e54848cd14dc56d880100db9f5e06dbbab617343",
+    "profiles/baseline-4096.decode.stderr": "18d6b26ddc2e60b6e69f50c787e98fd520417a8f56090b568c845882c98035d4",
+    "profiles/baseline-4096.json": "6b570cea2687de60c3f4c6bfa14c16381f4342d67eea1594ec7530fbd329d4a8",
+    "profiles/baseline-4096.record.stderr": "fa66549fc0b38134c61febcbe994360c7b451b22172d01c13e6c6305f47ad7a8",
+    "profiles/baseline-4096.report.stderr": "18d6b26ddc2e60b6e69f50c787e98fd520417a8f56090b568c845882c98035d4",
+    "profiles/baseline-4096.report.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "profiles/candidate-4096.command.txt": "2f549fe67035c49f156cb37acacd5a3c0eed351d46c6a7eb723f712d0fba2eb3",
+    "profiles/candidate-4096.decode.stderr": "13187695e23eed53866a3622d48d1eebfa8544be2207e67e4500c1e6cda77e6c",
+    "profiles/candidate-4096.json": "897fa10d468d6f82132c907a877d4103c363428eeb533fd8f611901e99c1dff2",
+    "profiles/candidate-4096.record.stderr": "fa66549fc0b38134c61febcbe994360c7b451b22172d01c13e6c6305f47ad7a8",
+    "profiles/candidate-4096.report.stderr": "13187695e23eed53866a3622d48d1eebfa8544be2207e67e4500c1e6cda77e6c",
+    "profiles/candidate-4096.report.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "profiles/environment.txt": "6471cc075aeb3d34f732280b1d7ec7d213ac19cc0cb928eef03a852f6cfe7491",
+    "profiles/kevy-4096.command.txt": "65def59c3c9d8d3aa9bb67c0fff708eb5c1098f402531bb7c52909e036492417",
+    "profiles/kevy-4096.decode.stderr": "4fdb75ab901a127fc7d8a336e7374c9a0342d3e9e26044caca8486e79849861d",
+    "profiles/kevy-4096.json": "2fc66e5b07a3d85eb526debea248f846b5ecc904feef5926619b86259e04293b",
+    "profiles/kevy-4096.record.stderr": "fa66549fc0b38134c61febcbe994360c7b451b22172d01c13e6c6305f47ad7a8",
+    "profiles/kevy-4096.report.stderr": "4fdb75ab901a127fc7d8a336e7374c9a0342d3e9e26044caca8486e79849861d",
+    "profiles/kevy-4096.report.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "profiles/status.json": "39e0de41e7f692500ed2da2e545d63519c765c74fbf855616b494201f69b36d7",
+    "strace-baseline-1.json": "03546fe23d9f061643107035926e2c2973c1a3361835757253a57a522bf716a8",
+    "strace-baseline-1.txt": "b71ae7ad07feba7bf7643370cb4aed5700c6597512e201b8ed4efde2ec48707b",
+    "strace-baseline-4.json": "f4e3a5b678393b703dc0c2e9c6b345cb4d1eacc2557ee0a72a48f5cd260c9ed8",
+    "strace-baseline-4.txt": "6ad0c21c05d624574fdfd257a9227e594c10e924ea61a77f97cc68dd72179289",
+    "strace-candidate-1.json": "25e28740b55ca8315ce0d58697b08cf70e9297fb5fc5a7bf0cbf72748f0c5f6c",
+    "strace-candidate-1.txt": "ae7282235d48f69e6d9ec5d841b7c61651549d719830c919d4ce1600bb709c0a",
+    "strace-candidate-4.json": "06487dc0696adebee395b47b98229da38c5a04408635d500877544bd56929fd6",
+    "strace-candidate-4.txt": "ec21f654ac4714bf62dc1c2fc88cfa0582510b40bf53cd20e7c51f46b2cda189"
+  }
+}

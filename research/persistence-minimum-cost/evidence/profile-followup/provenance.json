@@ -1,0 +1,728 @@
+{
+  "schema": 1,
+  "reviewed_utc": "2026-11-29T17:33:10.046685+00:00",
+  "workflow_run": 46289607711,
+  "workflow_url": "https://github.com/nazozero/nazo-state/actions/runs/46289607711",
+  "artifact_id": 15320554121,
+  "artifact_name": "durable-cpu-46289607711",
+  "zip_sha256": "d5a8c981f43cfe996f2dd1006a93386eb990fa74a99d1b1fd39f41083a0c7532",
+  "zip_size_bytes": 17124,
+  "zip_crc_verified": true,
+  "zip_member_paths_verified": true,
+  "all_24_extracted_files_match_zip": true,
+  "source_git": "e8676080c37230c159f8a04925826ec27417c676",
+  "reference_performance_source": "64edb1cb2b4b1203873b284272819c745368bd77",
+  "fixed_source_file_hashes_verified": {
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "benchmarks/src/resources.rs": "ae7275299d1846bbeb00bbc772f321bfa347a5eda836e0f4089b8ce8c33360ae",
+    "benchmarks/src/resp.rs": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8",
+    "research/persistence-minimum-cost/baseline/Cargo.lock": "0c402571f80fd03959366a910357d8c84487578d61d6588b1826b26db6e98ee5",
+    "research/persistence-minimum-cost/baseline/Cargo.toml": "ecbbeb56a2b7aa49f0c55250a32b739d5c1afcd3edcd31f4d0eda9b767f87bc6",
+    "research/persistence-minimum-cost/baseline/src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "research/persistence-minimum-cost/baseline/src/durable.rs": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+    "research/persistence-minimum-cost/baseline/src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "research/persistence-minimum-cost/baseline/src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "research/persistence-minimum-cost/baseline/src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+    "research/persistence-minimum-cost/bench/Cargo.lock": "199033e6789f5aee2d0ca452821cf5f791fe3b1f4da6bf27a829165c101cab36",
+    "research/persistence-minimum-cost/bench/Cargo.toml": "8fbfd108de92113c9db2a025b23b443b91b687471565ef8212b6a3082f7c4456",
+    "research/persistence-minimum-cost/bench/README.md": "7f4606a3a5990e6358a40a481711a21eecaea8f17107ebb6f82e64f6db0aa9d3",
+    "research/persistence-minimum-cost/bench/src/main.rs": "7709e7f1cb9e269e04b60cc9f0743a4a271b52543bbd5a1ffa2afa82f373fb2a",
+    "research/persistence-minimum-cost/profile.sh": "df0fdcced7cd674680709524d2989f871456954e49dfbc4c83995390393abaca",
+    "rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "e816b144fc6b5f91a2462bd50fc6d5e2e123ebcdd1c56467851469186aceb91f",
+    "src/journal.rs": "a97efbdc2cc0d28c26200a2e370df617564e155f42b6fe01eb79117ee7b680b1",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4"
+  },
+  "workflow_git_blob_sha256": "79769e087bfa76bae2dc31662e38e08f285f7c25ea9834fa2d1c7ecfde64be7a",
+  "production_baseline_and_benchmark_git_diff_empty": true,
+  "compared_git_paths": [
+    "src",
+    "Cargo.toml",
+    "Cargo.lock",
+    "rust-toolchain.toml",
+    "research/persistence-minimum-cost/bench",
+    "research/persistence-minimum-cost/baseline",
+    "benchmarks/src/resp.rs",
+    "benchmarks/src/resources.rs"
+  ],
+  "clean_ci_checkout_recorded": true,
+  "elf_sha256_as_recorded": "e65e1ac7360da122f5df0dd6cf90ec7e626e407728db7c7f861ded52d157f523",
+  "recorded_elf_matches_formal_c4": true,
+  "elf_verification_scope": "Both CI receipts and this profile metadata record the same ELF SHA256. Actual executable bytes were not included, so this review does not claim an independent ELF rehash.",
+  "read_only_review": true,
+  "no_new_experiment": true,
+  "c4_failed_profiles_preserved": true,
+  "not_included_in_main_or_lifecycle_matrix": true,
+  "profile_status": "sampled",
+  "profile_scope": "Exclusive flat user-mode on-CPU samples over the full command, including initialization, warmup, measurement, verification and recovery. No call stacks or kernel/off-CPU waiting evidence.",
+  "cases": [
+    {
+      "engine": "baseline",
+      "status": "sampled",
+      "privilege": "sudo",
+      "samples": 181,
+      "lost_samples_reported": 0,
+      "report_visible_samples": 181,
+      "report_unlisted_samples": 0,
+      "report_percent_threshold": 0.5,
+      "report_lines": 86,
+      "highest_symbol": {
+        "overhead_percent": 36.46,
+        "samples": 66,
+        "shared_object": "nazo-persistence-bench",
+        "symbol": "<&mut postcard::ser::serializer::Serializer<postcard::ser::flavors::alloc_vec::AllocVec> as serde_core::ser::SerializeStructVariant>::serialize_field::<&alloc::vec::Vec<u8>>"
+      },
+      "symbols": [
+        {
+          "overhead_percent": 36.46,
+          "samples": 66,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<&mut postcard::ser::serializer::Serializer<postcard::ser::flavors::alloc_vec::AllocVec> as serde_core::ser::SerializeStructVariant>::serialize_field::<&alloc::vec::Vec<u8>>"
+        },
+        {
+          "overhead_percent": 21.55,
+          "samples": 39,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<postcard::de::deserializer::SeqAccess<postcard::de::flavors::Slice> as serde_core::de::SeqAccess>::next_element::<alloc::vec::Vec<u8>>"
+        },
+        {
+          "overhead_percent": 6.63,
+          "samples": 12,
+          "shared_object": "libc.so.6",
+          "symbol": "syscall"
+        },
+        {
+          "overhead_percent": 3.31,
+          "samples": 6,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "crc32fast::specialized::pclmulqdq::calculate_avx512"
+        },
+        {
+          "overhead_percent": 2.76,
+          "samples": 5,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000000b4712"
+        },
+        {
+          "overhead_percent": 2.21,
+          "samples": 4,
+          "shared_object": "libc.so.6",
+          "symbol": "realloc"
+        },
+        {
+          "overhead_percent": 1.66,
+          "samples": 3,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000000ba529"
+        },
+        {
+          "overhead_percent": 1.66,
+          "samples": 3,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<hdrhistogram::Histogram<u64>>::record_n_inner"
+        },
+        {
+          "overhead_percent": 1.66,
+          "samples": 3,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<nazo_persistence_bench::Worker>::set"
+        },
+        {
+          "overhead_percent": 1.1,
+          "samples": 2,
+          "shared_object": "[vdso]",
+          "symbol": "0x0000000000000a09"
+        },
+        {
+          "overhead_percent": 1.1,
+          "samples": 2,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000000a830c"
+        },
+        {
+          "overhead_percent": 1.1,
+          "samples": 2,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000000ba595"
+        },
+        {
+          "overhead_percent": 1.1,
+          "samples": 2,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000000ba7cc"
+        },
+        {
+          "overhead_percent": 1.1,
+          "samples": 2,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000001bc386"
+        },
+        {
+          "overhead_percent": 1.1,
+          "samples": 2,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000001bc3af"
+        },
+        {
+          "overhead_percent": 1.1,
+          "samples": 2,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<&mut postcard::ser::serializer::Serializer<postcard::ser::flavors::alloc_vec::AllocVec> as serde_core::ser::SerializeStructVariant>::serialize_field::<&[u8; 16]>"
+        },
+        {
+          "overhead_percent": 1.1,
+          "samples": 2,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<alloc::raw_vec::RawVec<u8>>::grow_one"
+        },
+        {
+          "overhead_percent": 1.1,
+          "samples": 2,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<nazo_state_baseline::commit::Committer>::append"
+        },
+        {
+          "overhead_percent": 1.1,
+          "samples": 2,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<parking_lot::raw_condvar::RawCondvar>::wait_until_internal"
+        },
+        {
+          "overhead_percent": 1.1,
+          "samples": 2,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "nazo_state_baseline::journal::write_frame"
+        },
+        {
+          "overhead_percent": 0.55,
+          "samples": 1,
+          "shared_object": "libc.so.6",
+          "symbol": "__call_tls_dtors"
+        },
+        {
+          "overhead_percent": 0.55,
+          "samples": 1,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000000a8310"
+        },
+        {
+          "overhead_percent": 0.55,
+          "samples": 1,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000000a8359"
+        },
+        {
+          "overhead_percent": 0.55,
+          "samples": 1,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000000ba7b9"
+        },
+        {
+          "overhead_percent": 0.55,
+          "samples": 1,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000000bac44"
+        },
+        {
+          "overhead_percent": 0.55,
+          "samples": 1,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000000bb2e4"
+        },
+        {
+          "overhead_percent": 0.55,
+          "samples": 1,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000001bc184"
+        },
+        {
+          "overhead_percent": 0.55,
+          "samples": 1,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000001bc34e"
+        },
+        {
+          "overhead_percent": 0.55,
+          "samples": 1,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000001bc356"
+        },
+        {
+          "overhead_percent": 0.55,
+          "samples": 1,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000001bc394"
+        },
+        {
+          "overhead_percent": 0.55,
+          "samples": 1,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000001bc3d0"
+        },
+        {
+          "overhead_percent": 0.55,
+          "samples": 1,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<parking_lot::raw_condvar::RawCondvar>::notify_all_slow"
+        },
+        {
+          "overhead_percent": 0.55,
+          "samples": 1,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow"
+        },
+        {
+          "overhead_percent": 0.55,
+          "samples": 1,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<std::hash::random::DefaultHasher as core::hash::Hasher>::write"
+        },
+        {
+          "overhead_percent": 0.55,
+          "samples": 1,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>"
+        },
+        {
+          "overhead_percent": 0.55,
+          "samples": 1,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<std::sys::pal::unix::time::Timespec>::now"
+        },
+        {
+          "overhead_percent": 0.55,
+          "samples": 1,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "nazo_state_baseline::journal::recover::<<nazo_state_baseline::durable::DurableStore<[u8; 16], alloc::vec::Vec<u8>>>::open_with_shards<&std::path::Path>::{closure#0}>"
+        },
+        {
+          "overhead_percent": 0.55,
+          "samples": 1,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_persistence_bench::phase::{closure#1}::{closure#0}, core::result::Result<nazo_persistence_bench::WorkerResult, alloc::string::String>>"
+        }
+      ],
+      "record_exit": 0,
+      "decode_exit": 0,
+      "report_exit": 0,
+      "report_stderr_warning": "Invalid HEADER_EVENT_DESC: nre=1 sz=144 (min 64)",
+      "report_timestamp_metadata_available": false,
+      "verified_keys_before_reopen": 256,
+      "recovered_keys": 256,
+      "before_all_payload_bytes_verified": true,
+      "before_cardinality_checked": true,
+      "recovery_oracle_evidence": "Profile JSON retains recovered_keys=256, not a second copy of the byte/cardinality flags. The pinned benchmark obtains this value only after the same verify() checks every byte of every key and exact cardinality; any failure causes the workload to exit nonzero. record_exit=0 and recovered_keys=256 therefore certify that path.",
+      "input_json": "profiles/baseline-4096.json",
+      "input_report": "profiles/baseline-4096.report.txt"
+    },
+    {
+      "engine": "candidate",
+      "status": "sampled",
+      "privilege": "sudo",
+      "samples": 202,
+      "lost_samples_reported": 0,
+      "report_visible_samples": 178,
+      "report_unlisted_samples": 24,
+      "report_percent_threshold": 0.5,
+      "report_lines": 62,
+      "highest_symbol": {
+        "overhead_percent": 31.19,
+        "samples": 63,
+        "shared_object": "nazo-persistence-bench",
+        "symbol": "<&mut postcard::ser::serializer::Serializer<postcard::ser::flavors::alloc_vec::AllocVec> as serde_core::ser::SerializeStructVariant>::serialize_field::<&alloc::vec::Vec<u8>>"
+      },
+      "symbols": [
+        {
+          "overhead_percent": 31.19,
+          "samples": 63,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<&mut postcard::ser::serializer::Serializer<postcard::ser::flavors::alloc_vec::AllocVec> as serde_core::ser::SerializeStructVariant>::serialize_field::<&alloc::vec::Vec<u8>>"
+        },
+        {
+          "overhead_percent": 23.76,
+          "samples": 48,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<postcard::de::deserializer::SeqAccess<postcard::de::flavors::Slice> as serde_core::de::SeqAccess>::next_element::<alloc::vec::Vec<u8>>"
+        },
+        {
+          "overhead_percent": 6.93,
+          "samples": 14,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<nazo_persistence_bench::Worker>::set"
+        },
+        {
+          "overhead_percent": 3.96,
+          "samples": 8,
+          "shared_object": "libc.so.6",
+          "symbol": "syscall"
+        },
+        {
+          "overhead_percent": 3.96,
+          "samples": 8,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000000b4712"
+        },
+        {
+          "overhead_percent": 3.47,
+          "samples": 7,
+          "shared_object": "libc.so.6",
+          "symbol": "cfree"
+        },
+        {
+          "overhead_percent": 3.47,
+          "samples": 7,
+          "shared_object": "libc.so.6",
+          "symbol": "realloc"
+        },
+        {
+          "overhead_percent": 2.48,
+          "samples": 5,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<alloc::raw_vec::RawVec<u8>>::grow_one"
+        },
+        {
+          "overhead_percent": 2.48,
+          "samples": 5,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "crc32fast::specialized::pclmulqdq::calculate_avx512"
+        },
+        {
+          "overhead_percent": 1.49,
+          "samples": 3,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000000ba529"
+        },
+        {
+          "overhead_percent": 1.49,
+          "samples": 3,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000000ba595"
+        },
+        {
+          "overhead_percent": 1.49,
+          "samples": 3,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<hdrhistogram::Histogram<u64>>::record_n_inner"
+        },
+        {
+          "overhead_percent": 0.99,
+          "samples": 2,
+          "shared_object": "[vdso]",
+          "symbol": "0x0000000000000a09"
+        },
+        {
+          "overhead_percent": 0.99,
+          "samples": 2,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000001bc386"
+        }
+      ],
+      "record_exit": 0,
+      "decode_exit": 0,
+      "report_exit": 0,
+      "report_stderr_warning": "Invalid HEADER_EVENT_DESC: nre=1 sz=144 (min 64)",
+      "report_timestamp_metadata_available": false,
+      "verified_keys_before_reopen": 256,
+      "recovered_keys": 256,
+      "before_all_payload_bytes_verified": true,
+      "before_cardinality_checked": true,
+      "recovery_oracle_evidence": "Profile JSON retains recovered_keys=256, not a second copy of the byte/cardinality flags. The pinned benchmark obtains this value only after the same verify() checks every byte of every key and exact cardinality; any failure causes the workload to exit nonzero. record_exit=0 and recovered_keys=256 therefore certify that path.",
+      "input_json": "profiles/candidate-4096.json",
+      "input_report": "profiles/candidate-4096.report.txt"
+    },
+    {
+      "engine": "kevy",
+      "status": "sampled",
+      "privilege": "sudo",
+      "samples": 88,
+      "lost_samples_reported": 0,
+      "report_visible_samples": 88,
+      "report_unlisted_samples": 0,
+      "report_percent_threshold": 0.5,
+      "report_lines": 85,
+      "highest_symbol": {
+        "overhead_percent": 18.18,
+        "samples": 16,
+        "shared_object": "nazo-persistence-bench",
+        "symbol": "kevy_sys::checksum::crc32c_x86"
+      },
+      "symbols": [
+        {
+          "overhead_percent": 18.18,
+          "samples": 16,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "kevy_sys::checksum::crc32c_x86"
+        },
+        {
+          "overhead_percent": 10.23,
+          "samples": 9,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<kevy_store::Store>::set_value"
+        },
+        {
+          "overhead_percent": 6.82,
+          "samples": 6,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000000b4712"
+        },
+        {
+          "overhead_percent": 6.82,
+          "samples": 6,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<kevy_embedded::store::Store>::set"
+        },
+        {
+          "overhead_percent": 5.68,
+          "samples": 5,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<hdrhistogram::Histogram<u64>>::record_n_inner"
+        },
+        {
+          "overhead_percent": 5.68,
+          "samples": 5,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "kevy_embedded::store_glue::commit_write"
+        },
+        {
+          "overhead_percent": 3.41,
+          "samples": 3,
+          "shared_object": "libc.so.6",
+          "symbol": "cfree"
+        },
+        {
+          "overhead_percent": 3.41,
+          "samples": 3,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000001bc3af"
+        },
+        {
+          "overhead_percent": 2.27,
+          "samples": 2,
+          "shared_object": "[vdso]",
+          "symbol": "0x0000000000000a09"
+        },
+        {
+          "overhead_percent": 2.27,
+          "samples": 2,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000000ba595"
+        },
+        {
+          "overhead_percent": 2.27,
+          "samples": 2,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000001bc237"
+        },
+        {
+          "overhead_percent": 2.27,
+          "samples": 2,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000001bc386"
+        },
+        {
+          "overhead_percent": 2.27,
+          "samples": 2,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<std::sys::sync::rwlock::futex::RwLock>::write_contended"
+        },
+        {
+          "overhead_percent": 2.27,
+          "samples": 2,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "kevy_persist::record_pieces::write_frame::<alloc::io::buffered::bufwriter::BufWriter<std::fs::File>, kevy_embedded::store_glue::Parts>"
+        },
+        {
+          "overhead_percent": 1.14,
+          "samples": 1,
+          "shared_object": "[vdso]",
+          "symbol": "0x0000000000000a0b"
+        },
+        {
+          "overhead_percent": 1.14,
+          "samples": 1,
+          "shared_object": "libc.so.6",
+          "symbol": "__lll_lock_wait_private"
+        },
+        {
+          "overhead_percent": 1.14,
+          "samples": 1,
+          "shared_object": "libc.so.6",
+          "symbol": "malloc"
+        },
+        {
+          "overhead_percent": 1.14,
+          "samples": 1,
+          "shared_object": "libc.so.6",
+          "symbol": "rename"
+        },
+        {
+          "overhead_percent": 1.14,
+          "samples": 1,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000000a82cf"
+        },
+        {
+          "overhead_percent": 1.14,
+          "samples": 1,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000000a830c"
+        },
+        {
+          "overhead_percent": 1.14,
+          "samples": 1,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000000a8310"
+        },
+        {
+          "overhead_percent": 1.14,
+          "samples": 1,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000000ba529"
+        },
+        {
+          "overhead_percent": 1.14,
+          "samples": 1,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000000ba635"
+        },
+        {
+          "overhead_percent": 1.14,
+          "samples": 1,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000001bc180"
+        },
+        {
+          "overhead_percent": 1.14,
+          "samples": 1,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000001bc1f3"
+        },
+        {
+          "overhead_percent": 1.14,
+          "samples": 1,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000001bc394"
+        },
+        {
+          "overhead_percent": 1.14,
+          "samples": 1,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000001bc3d0"
+        },
+        {
+          "overhead_percent": 1.14,
+          "samples": 1,
+          "shared_object": "libc.so.6",
+          "symbol": "0x00000000001bc454"
+        },
+        {
+          "overhead_percent": 1.14,
+          "samples": 1,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<alloc::io::buffered::bufwriter::BufWriter<std::fs::File>>::flush_buf"
+        },
+        {
+          "overhead_percent": 1.14,
+          "samples": 1,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<kevy_store::Store>::get_shared_with::<bool, <nazo_persistence_bench::Worker>::equal::{closure#2}>"
+        },
+        {
+          "overhead_percent": 1.14,
+          "samples": 1,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "<nazo_persistence_bench::Worker>::set"
+        },
+        {
+          "overhead_percent": 1.14,
+          "samples": 1,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "kevy_bytes::find_crlf::find_crlf_avx2"
+        },
+        {
+          "overhead_percent": 1.14,
+          "samples": 1,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "kevy_persist::replay_walk::apply_record"
+        },
+        {
+          "overhead_percent": 1.14,
+          "samples": 1,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "kevy_persist::replay_walk::read_fully::<alloc::io::buffered::bufreader::BufReader<std::fs::File>>"
+        },
+        {
+          "overhead_percent": 1.14,
+          "samples": 1,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "kevy_store::string_set::pick_value_for_set_owned"
+        },
+        {
+          "overhead_percent": 1.14,
+          "samples": 1,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "nazo_persistence_bench::sync_tree"
+        },
+        {
+          "overhead_percent": 1.14,
+          "samples": 1,
+          "shared_object": "nazo-persistence-bench",
+          "symbol": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_persistence_bench::phase::{closure#1}::{closure#0}, core::result::Result<nazo_persistence_bench::WorkerResult, alloc::string::String>>"
+        }
+      ],
+      "record_exit": 0,
+      "decode_exit": 0,
+      "report_exit": 0,
+      "report_stderr_warning": "Invalid HEADER_EVENT_DESC: nre=1 sz=144 (min 64)",
+      "report_timestamp_metadata_available": false,
+      "verified_keys_before_reopen": 256,
+      "recovered_keys": 256,
+      "before_all_payload_bytes_verified": true,
+      "before_cardinality_checked": true,
+      "recovery_oracle_evidence": "Profile JSON retains recovered_keys=256, not a second copy of the byte/cardinality flags. The pinned benchmark obtains this value only after the same verify() checks every byte of every key and exact cardinality; any failure causes the workload to exit nonzero. record_exit=0 and recovered_keys=256 therefore certify that path.",
+      "input_json": "profiles/kevy-4096.json",
+      "input_report": "profiles/kevy-4096.report.txt"
+    }
+  ],
+  "limitations": [
+    "Only 181, 202 and 88 samples, one diagnostic execution per engine; no statistical comparison or regression verdict.",
+    "The followup uses a separate CI runner and sudo for existing perf access; no kernel policy change. Profiled wall times are not retained or mixed into the formal performance matrix.",
+    "All three reports warn about HEADER_EVENT_DESC and contain zero first/last/duration metadata. Sample headers match the decoded counts and per-symbol percentages, but these metadata do not supply an elapsed duration.",
+    "Reports retain symbols at >=0.5 percent and at most 100 lines. Candidate has 24 of 202 samples below the visible report threshold; no sample loss is reported.",
+    "Raw perf.data and full sample streams were deliberately deleted by the existing diagnostic script; review is limited to the retained reports, counters, commands, stderr and source checks.",
+    "No inference about fsync waiting, total wall-time shares, or causal speedup from the hotspot percentages."
+  ],
+  "artifact_file_sha256": {
+    "profiles/baseline-4096.command.txt": "e9166965d3fd30e0084a7a142aaccaaf525d615ae3e8d52fa13ed925142607d6",
+    "profiles/baseline-4096.decode.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "profiles/baseline-4096.json": "98321fdfcd00b4afe83f13df9222ed3dba6c9d10b5fdc987803e582f659c032c",
+    "profiles/baseline-4096.record.stderr": "1f9f7328dac7b409d31064198ac3f86e6d362f4a50dc8f18772f244df9dd9aa4",
+    "profiles/baseline-4096.report.stderr": "73b3a559eb66337c5f0ae4ed3b5f31a3ed98bcccc0058df070ede34679d955df",
+    "profiles/baseline-4096.report.txt": "d79ab0067dd661c0e054a160bf99f2124287510922052aeb8f9cecb1d41193d7",
+    "profiles/baseline-4096.user-rejection.txt": "fa66549fc0b38134c61febcbe994360c7b451b22172d01c13e6c6305f47ad7a8",
+    "profiles/candidate-4096.command.txt": "0147f67a533c83bb62bf4d1c174a13b079ae19c6269ccfb190fd2c509ae1d2b0",
+    "profiles/candidate-4096.decode.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "profiles/candidate-4096.json": "ef62d95152667c5d2f3db49c0f5912a82ff0a9f55933e300f1d38bbe40f15f1a",
+    "profiles/candidate-4096.record.stderr": "afefdf658fe2268b046a4919aa8288e67adb8cf620818179e02bc19b166c9cef",
+    "profiles/candidate-4096.report.stderr": "73b3a559eb66337c5f0ae4ed3b5f31a3ed98bcccc0058df070ede34679d955df",
+    "profiles/candidate-4096.report.txt": "e00965153563d2172217ffd14144c2333ad8efec64fa2f90531a655a9343d52f",
+    "profiles/candidate-4096.user-rejection.txt": "fa66549fc0b38134c61febcbe994360c7b451b22172d01c13e6c6305f47ad7a8",
+    "profiles/environment.txt": "201da0c8e55222aa01aea0a498a30b42aa818d9e76eee7aa254b0c5935e7ec0b",
+    "profiles/kevy-4096.command.txt": "95af669b8f7fa50c2928096bfe3bf51fa067eabcd45b188d47fc4fd93a8c7924",
+    "profiles/kevy-4096.decode.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "profiles/kevy-4096.json": "a8987c3d1eeac3628d0fb51629bf72e23bf3bbe9d1fbe56f7a3f09c11711b95e",
+    "profiles/kevy-4096.record.stderr": "0903b83e273a878ae5f293e60585ed3a7ae1708165ea399737fd58d77a44b47d",
+    "profiles/kevy-4096.report.stderr": "73b3a559eb66337c5f0ae4ed3b5f31a3ed98bcccc0058df070ede34679d955df",
+    "profiles/kevy-4096.report.txt": "a6d7648837dcf30b2719b0b525ff06efdccec3cc08ab3d3448eeb727b094d06f",
+    "profiles/kevy-4096.user-rejection.txt": "fa66549fc0b38134c61febcbe994360c7b451b22172d01c13e6c6305f47ad7a8",
+    "profiles/status.json": "6cc3d0f799dd6199412a05c9275600b5d17ff2ded8d22e92a34c4e19ccdedb53",
+    "receipt.json": "7cf7ab5b4b1919d8e8bbf41040807469877184222fae9e066551d34f64e06fcf"
+  },
+  "download_receipt_sha256": "1df52bc9e68d1787cfce25e6c3bd666ab18266041f73e7fe0f1a8e0de093f902",
+  "download_receipt_before_omitting_transient_reference_sha256": "c7deafe9d92170a0ad20f62d60ba612b5a39ccc1bcdcd31e2244bf8b4afef040",
+  "validated_archive_sha256": "d5a8c981f43cfe996f2dd1006a93386eb990fa74a99d1b1fd39f41083a0c7532",
+  "repository_retention_note": "All 24 artifact text/JSON files retained byte-for-byte. Validated ZIP and transient connector reference not duplicated in repository."
+}

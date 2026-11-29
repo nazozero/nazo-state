@@ -1,0 +1,62 @@
+# ========
+# captured on    : Sun Nov 29 17:27:24 2026
+# header version : 1
+# data offset    : 296
+# data size      : 10656
+# feat offset    : 10952
+# hostname : runnervm3lb7s
+# os release : 7.0.0-1020-azure
+# perf version : 7.0.14
+# arch : x86_64
+# nrcpus online : 4
+# nrcpus avail : 4
+# cpudesc : AMD EPYC 9V45 96-Core Processor
+# cpuid : AuthenticAMD,26,2,1
+# total memory : 16366632 kB
+# cmdline : /usr/bin/perf 
+# event desc: not available or unable to read
+# CPU_TOPOLOGY info available, use -I to display
+# NUMA_TOPOLOGY info available, use -I to display
+# pmu mappings: cpu = 4, breakpoint = 5, hwmon_nvme = 4294901760, kprobe = 8, msr = 10, software = 1, tool = 4294967294, tracepoint = 2, uprobe = 9
+# CACHE info available, use -I to display
+# time of first sample : 0.000000
+# time of last sample : 0.000000
+# sample duration :      0.000 ms
+# MEM_TOPOLOGY info available, use -I to display
+# bpf_prog_info empty
+# btf info empty
+# cpu pmu capabilities: not available
+# CPU_DOMAIN_INFO info available, use -I to display
+# e_machine : 62
+#   e_flags : 0
+# missing features: TRACING_DATA BUILD_ID BRANCH_STACK GROUP_DESC AUXTRACE STAT CLOCKID DIR_FORMAT COMPRESSED CLOCK_DATA HYBRID_TOPOLOGY 
+# ========
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 202  of event 'cpu-clock:u'
+# Event count (approx.): 202202202
+#
+# Overhead       Samples  Shared Object           Symbol                                                                                                                                                                             IPC   [IPC Coverage]
+# ........  ............  ......................  .................................................................................................................................................................................  ....................
+#
+    31.19%            63  nazo-persistence-bench  [.] <&mut postcard::ser::serializer::Serializer<postcard::ser::flavors::alloc_vec::AllocVec> as serde_core::ser::SerializeStructVariant>::serialize_field::<&alloc::vec::Vec<u8>>  -      -            
+    23.76%            48  nazo-persistence-bench  [.] <postcard::de::deserializer::SeqAccess<postcard::de::flavors::Slice> as serde_core::de::SeqAccess>::next_element::<alloc::vec::Vec<u8>>                                        -      -            
+     6.93%            14  nazo-persistence-bench  [.] <nazo_persistence_bench::Worker>::set                                                                                                                                          -      -            
+     3.96%             8  libc.so.6               [.] syscall                                                                                                                                                                        -      -            
+     3.96%             8  libc.so.6               [.] 0x00000000000b4712                                                                                                                                                             -      -            
+     3.47%             7  libc.so.6               [.] cfree                                                                                                                                                                          -      -            
+     3.47%             7  libc.so.6               [.] realloc                                                                                                                                                                        -      -            
+     2.48%             5  nazo-persistence-bench  [.] <alloc::raw_vec::RawVec<u8>>::grow_one                                                                                                                                         -      -            
+     2.48%             5  nazo-persistence-bench  [.] crc32fast::specialized::pclmulqdq::calculate_avx512                                                                                                                            -      -            
+     1.49%             3  libc.so.6               [.] 0x00000000000ba529                                                                                                                                                             -      -            
+     1.49%             3  libc.so.6               [.] 0x00000000000ba595                                                                                                                                                             -      -            
+     1.49%             3  nazo-persistence-bench  [.] <hdrhistogram::Histogram<u64>>::record_n_inner                                                                                                                                 -      -            
+     0.99%             2  [vdso]                  [.] 0x0000000000000a09                                                                                                                                                             -      -            
+     0.99%             2  libc.so.6               [.] 0x00000000001bc386                                                                                                                                                             -      -            
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

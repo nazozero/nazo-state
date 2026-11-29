@@ -195,11 +195,10 @@ where
         let result = self
             .inner
             .transact(keys, update, |keys, changes| {
-                let wall = SystemTime::now();
-                let monotonic = Instant::now();
+                let mut clocks = None;
                 let mut operations = Vec::with_capacity(N);
                 for (key, change) in keys.iter().zip(changes) {
-                    if let Some(operation) = encode_operation(key, change, wall, monotonic)? {
+                    if let Some(operation) = encode_operation(key, change, &mut clocks)? {
                         operations.push(operation);
                     }
                 }
@@ -264,9 +263,7 @@ where
     ) -> io::Result<(R, Option<V>)> {
         self.healthy()?;
         let result = self.inner.mutate(key, update, |key, change| {
-            let wall = SystemTime::now();
-            let monotonic = Instant::now();
-            let operation = encode_operation(key, change, wall, monotonic)?.unwrap();
+            let operation = encode_operation(key, change, &mut None)?.unwrap();
             self.append(&[operation])
         })?;
         self.healthy()?;
@@ -294,22 +291,29 @@ where
 fn encode_operation<'a, K, V>(
     key: &'a K,
     change: &'a Change<V>,
-    wall: SystemTime,
-    monotonic: Instant,
+    clocks: &mut Option<(SystemTime, Instant)>,
 ) -> io::Result<Option<Operation<&'a K, &'a V>>> {
     match change {
         Change::Keep => Ok(None),
         Change::Delete => Ok(Some(Operation::Delete { key })),
         Change::Put { value, expires_at } => {
-            if expires_at.is_some_and(|deadline| deadline <= monotonic) {
-                Ok(Some(Operation::Delete { key }))
+            let expires_at = if let Some(deadline) = expires_at {
+                // Capture one mapping for all TTL changes in this transaction.
+                // Ordinary puts and deletions have no deadline to translate.
+                let (wall, monotonic) =
+                    *clocks.get_or_insert_with(|| (SystemTime::now(), Instant::now()));
+                if *deadline <= monotonic {
+                    return Ok(Some(Operation::Delete { key }));
+                }
+                absolute_deadline(Some(*deadline), wall, monotonic)?
             } else {
-                Ok(Some(Operation::Put {
-                    key,
-                    value,
-                    expires_at: absolute_deadline(*expires_at, wall, monotonic)?,
-                }))
-            }
+                None
+            };
+            Ok(Some(Operation::Put {
+                key,
+                value,
+                expires_at,
+            }))
         }
     }
 }

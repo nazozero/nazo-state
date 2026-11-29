@@ -1,0 +1,160 @@
+diff --git a/src/durable.rs b/src/durable.rs
+index 49b0961..8c5bf62 100644
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -195,11 +195,10 @@ where
+         let result = self
+             .inner
+             .transact(keys, update, |keys, changes| {
+-                let wall = SystemTime::now();
+-                let monotonic = Instant::now();
++                let mut clocks = None;
+                 let mut operations = Vec::with_capacity(N);
+                 for (key, change) in keys.iter().zip(changes) {
+-                    if let Some(operation) = encode_operation(key, change, wall, monotonic)? {
++                    if let Some(operation) = encode_operation(key, change, &mut clocks)? {
+                         operations.push(operation);
+                     }
+                 }
+@@ -264,9 +263,7 @@ where
+     ) -> io::Result<(R, Option<V>)> {
+         self.healthy()?;
+         let result = self.inner.mutate(key, update, |key, change| {
+-            let wall = SystemTime::now();
+-            let monotonic = Instant::now();
+-            let operation = encode_operation(key, change, wall, monotonic)?.unwrap();
++            let operation = encode_operation(key, change, &mut None)?.unwrap();
+             self.append(&[operation])
+         })?;
+         self.healthy()?;
+@@ -294,22 +291,29 @@ where
+ fn encode_operation<'a, K, V>(
+     key: &'a K,
+     change: &'a Change<V>,
+-    wall: SystemTime,
+-    monotonic: Instant,
++    clocks: &mut Option<(SystemTime, Instant)>,
+ ) -> io::Result<Option<Operation<&'a K, &'a V>>> {
+     match change {
+         Change::Keep => Ok(None),
+         Change::Delete => Ok(Some(Operation::Delete { key })),
+         Change::Put { value, expires_at } => {
+-            if expires_at.is_some_and(|deadline| deadline <= monotonic) {
+-                Ok(Some(Operation::Delete { key }))
++            let expires_at = if let Some(deadline) = expires_at {
++                // Capture one mapping for all TTL changes in this transaction.
++                // Ordinary puts and deletions have no deadline to translate.
++                let (wall, monotonic) =
++                    *clocks.get_or_insert_with(|| (SystemTime::now(), Instant::now()));
++                if *deadline <= monotonic {
++                    return Ok(Some(Operation::Delete { key }));
++                }
++                absolute_deadline(Some(*deadline), wall, monotonic)?
+             } else {
+-                Ok(Some(Operation::Put {
+-                    key,
+-                    value,
+-                    expires_at: absolute_deadline(*expires_at, wall, monotonic)?,
+-                }))
+-            }
++                None
++            };
++            Ok(Some(Operation::Put {
++                key,
++                value,
++                expires_at,
++            }))
+         }
+     }
+ }
+diff --git a/src/journal.rs b/src/journal.rs
+index 914e2c5..4d1b659 100644
+--- a/src/journal.rs
++++ b/src/journal.rs
+@@ -5,11 +5,14 @@
+ //! Recovery discards only an incomplete final frame, never a checksum failure.
+ 
+ use std::fs::{self, File, OpenOptions, TryLockError};
+-use std::io::{self, BufReader, Read, Seek, SeekFrom, Write};
++use std::io::{self, BufReader, IoSlice, Read, Seek, SeekFrom, Write};
+ use std::path::{Path, PathBuf};
+ 
+ const MAGIC: &[u8; 8] = b"NZSTATE1";
+ const FRAME_HEADER_LEN: usize = 20;
++// Eight iovecs fit Linux's small-vector import path. This only groups frames
++// already ready to write; it introduces no batching delay or larger transaction.
++const WRITE_BATCH_FRAMES: usize = 4;
+ const WAL_NAME: &str = "state.wal";
+ const TEMP_NAME: &str = "checkpoint.tmp";
+ const LOCK_NAME: &str = ".lock";
+@@ -107,8 +110,31 @@ impl Journal {
+     ) -> io::Result<()> {
+         self.check_healthy()?;
+         self.poisoned = true;
+-        for payload in payloads {
+-            write_frame(&mut self.file, payload)?;
++        let mut payloads = payloads.into_iter();
++        loop {
++            let mut headers = [[0; FRAME_HEADER_LEN]; WRITE_BATCH_FRAMES];
++            let mut data = [&[][..]; WRITE_BATCH_FRAMES];
++            let mut count = 0;
++            for (header, slot) in headers.iter_mut().zip(&mut data) {
++                let Some(payload) = payloads.next() else {
++                    break;
++                };
++                *header = frame_header(payload);
++                *slot = payload;
++                count += 1;
++            }
++            if count == 0 {
++                break;
++            }
++            let mut slices = [IoSlice::new(&[]); WRITE_BATCH_FRAMES * 2];
++            for i in 0..count {
++                slices[2 * i] = IoSlice::new(&headers[i]);
++                slices[2 * i + 1] = IoSlice::new(data[i]);
++            }
++            write_slices(&mut self.file, &mut slices[..2 * count])?;
++            if count < WRITE_BATCH_FRAMES {
++                break;
++            }
+         }
+         self.file.sync_data()?;
+         #[cfg(test)]
+@@ -165,14 +191,33 @@ impl Journal {
+     }
+ }
+ 
+-fn write_frame(file: &mut File, payload: &[u8]) -> io::Result<()> {
++fn frame_header(payload: &[u8]) -> [u8; FRAME_HEADER_LEN] {
+     let length = payload.len() as u64;
+     let mut header = [0; FRAME_HEADER_LEN];
+     header[..8].copy_from_slice(&length.to_le_bytes());
+     header[8..16].copy_from_slice(&(!length).to_le_bytes());
+     header[16..].copy_from_slice(&crc32fast::hash(payload).to_le_bytes());
+-    file.write_all(&header)?;
+-    file.write_all(payload)
++    header
++}
++
++fn write_frame(file: &mut File, payload: &[u8]) -> io::Result<()> {
++    let header = frame_header(payload);
++    write_slices(file, &mut [IoSlice::new(&header), IoSlice::new(payload)])
++}
++
++fn write_slices(file: &mut File, mut remaining: &mut [IoSlice<'_>]) -> io::Result<()> {
++    // One syscall on the normal path, without copying the serialized payload.
++    // A vectored write may stop inside either slice; only advance bytes actually
++    // written. The enclosing append/checkpoint retains the sync and poison rules.
++    while !remaining.is_empty() {
++        match file.write_vectored(remaining) {
++            Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
++            Ok(written) => IoSlice::advance_slices(&mut remaining, written),
++            Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
++            Err(error) => return Err(error),
++        }
++    }
++    Ok(())
+ }
+ 
+ fn recover(file: &mut File, replay: &mut impl FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {

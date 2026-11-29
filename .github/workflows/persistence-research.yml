@@ -1,0 +1,44 @@
+name: Persistence research controls
+
+on:
+  push:
+    branches: [research/persistence-minimum-cost-20261130]
+  pull_request:
+    paths:
+      - src/**
+      - research/persistence-minimum-cost/**
+      - .github/workflows/persistence-research.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: persistence-controls-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Check benchmark source
+        run: |
+          cargo fmt --manifest-path research/persistence-minimum-cost/bench/Cargo.toml -- --check
+          cargo clippy --manifest-path research/persistence-minimum-cost/bench/Cargo.toml --all-targets --locked -- -D warnings
+          cargo build --manifest-path research/persistence-minimum-cost/bench/Cargo.toml --release --locked --target-dir target/persistence-bench
+      - name: Exact final state and recovery smoke
+        run: |
+          for engine in baseline candidate kevy; do
+            for workload in write tx2 mixed50; do
+              target/persistence-bench/release/nazo-persistence-bench --engine "$engine" --workload "$workload" --workers 4 --keys 32 --payload 64 --ops 128 --warmup-ops 16 --shards 1 --directory "$RUNNER_TEMP/persistence-smoke"
+            done
+          done
+      - name: Prepare syscall fault dependencies
+        run: cargo build --manifest-path research/persistence-minimum-cost/tests/Cargo.toml --locked
+      - name: Real syscall failure recovery
+        run: python3 research/persistence-minimum-cost/tests/run.py --work-dir "$RUNNER_TEMP/persistence-faults" --output "$RUNNER_TEMP/persistence-faults/results.json"

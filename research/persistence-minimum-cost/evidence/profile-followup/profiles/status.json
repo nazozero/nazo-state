@@ -1,0 +1,88 @@
+{
+  "status": "sampled",
+  "reason": "Completed optional attempts; inspect per-case sample counts and statuses.",
+  "elf_sha256": "e65e1ac7360da122f5df0dd6cf90ec7e626e407728db7c7f861ded52d157f523",
+  "perf": "/usr/bin/perf",
+  "cases": [
+    {
+      "engine": "baseline",
+      "elf_sha256": "e65e1ac7360da122f5df0dd6cf90ec7e626e407728db7c7f861ded52d157f523",
+      "privilege": "sudo",
+      "status": "sampled",
+      "event": "cpu-clock:u",
+      "frequency_hz": 999,
+      "samples": 181,
+      "record_exit": 0,
+      "decode_exit": 0,
+      "report_exit": 0,
+      "workload": "write",
+      "workers": 4,
+      "payload_bytes": 4096,
+      "operations": 20000,
+      "warmup_operations": 256,
+      "shards": 256,
+      "verification": {
+        "all_payload_bytes": true,
+        "cardinality_checked": true,
+        "keys": 256,
+        "seconds": 0.000130984
+      },
+      "recovered_keys": 256,
+      "percentages": "Exclusive user-mode on-CPU sample-period overhead; not wall-time, syscall-wait attribution or throughput. Flat samples only; low counts constrain conclusions."
+    },
+    {
+      "engine": "candidate",
+      "elf_sha256": "e65e1ac7360da122f5df0dd6cf90ec7e626e407728db7c7f861ded52d157f523",
+      "privilege": "sudo",
+      "status": "sampled",
+      "event": "cpu-clock:u",
+      "frequency_hz": 999,
+      "samples": 202,
+      "record_exit": 0,
+      "decode_exit": 0,
+      "report_exit": 0,
+      "workload": "write",
+      "workers": 4,
+      "payload_bytes": 4096,
+      "operations": 20000,
+      "warmup_operations": 256,
+      "shards": 256,
+      "verification": {
+        "all_payload_bytes": true,
+        "cardinality_checked": true,
+        "keys": 256,
+        "seconds": 0.000144165
+      },
+      "recovered_keys": 256,
+      "percentages": "Exclusive user-mode on-CPU sample-period overhead; not wall-time, syscall-wait attribution or throughput. Flat samples only; low counts constrain conclusions."
+    },
+    {
+      "engine": "kevy",
+      "elf_sha256": "e65e1ac7360da122f5df0dd6cf90ec7e626e407728db7c7f861ded52d157f523",
+      "privilege": "sudo",
+      "status": "sampled",
+      "event": "cpu-clock:u",
+      "frequency_hz": 999,
+      "samples": 88,
+      "record_exit": 0,
+      "decode_exit": 0,
+      "report_exit": 0,
+      "workload": "write",
+      "workers": 4,
+      "payload_bytes": 4096,
+      "operations": 20000,
+      "warmup_operations": 256,
+      "shards": 256,
+      "verification": {
+        "all_payload_bytes": true,
+        "cardinality_checked": true,
+        "keys": 256,
+        "seconds": 0.000169091
+      },
+      "recovered_keys": 256,
+      "percentages": "Exclusive user-mode on-CPU sample-period overhead; not wall-time, syscall-wait attribution or throughput. Flat samples only; low counts constrain conclusions."
+    }
+  ],
+  "scope": "Independent post-timing CI diagnostic; user on-CPU only, including setup/warmup/recovery. Cannot attribute synchronization/off-CPU waiting. Do not merge profiled timings into benchmark results.",
+  "retention": "Only bounded text reports and JSON; temporary perf.data and sample streams deleted."
+}
