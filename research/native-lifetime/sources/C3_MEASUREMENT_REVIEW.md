@@ -17,7 +17,7 @@ compiler retained every intended atomic operation in an executed loop.
 | --- | --- |
 | `prototype/src/lib.rs` | `7435062d7a81a78229844fdbdeca1b062db295d5153b904fd8835e43003a372d` |
 | `prototype/src/bin/edge.rs` | `3cd14f7200a7c4eb9d7ca06ac8eff8c17d32faf54e7df8cbfb054aa7df95b93c` |
-| `scripts/run_edge.py` | `12e5ea010fd2c7bf8d81bc8a4c1f60549cfd4be40bed7e1372523b7aae1a9ede` |
+| `scripts/run_edge.py` | `54adc0376f8c772616c851d912a880dad71cf207480484d3a1d032be77a8e043` |
 | `prototype/src/bin/bench.rs` | `e37dd9ac953b8ca9a7e7e5ccc5920ab55209742323dd82a912c357f8eab63b48` |
 | `scripts/run_followup.py` | `da2f5bfb00b0bf888a2352b07ee3fb8898fc47a0b0d3aab91a32255869fca0ef` |
 
@@ -81,9 +81,9 @@ undefined behavior; those remain algorithm-review and separate-test questions.
 
 The checksum is deterministic for a given condition despite hash-directory
 iteration order, because its final combination is an associative wrapping
-sum. The reviewed runner records it but does not itself compare all feature/
-repetition checksums. The campaign audit should check that cross-run equality
-in addition to the stronger in-process identity assertions.
+sum. Following review, the root process added a per-condition checksum map;
+the reviewed final runner requires equality across all feature/repetition
+rows in addition to the stronger in-process identity assertions.
 
 ## 3. Fixed-count timing boundaries
 

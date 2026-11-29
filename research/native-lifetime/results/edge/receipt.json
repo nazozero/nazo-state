@@ -1,0 +1,1663 @@
+{
+  "binaries": {
+    "edge_release": {
+      "features": [
+        "release-narrowing",
+        "edge-support"
+      ],
+      "path": "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+      "sha256": "aeff1ab4cbb7b15818c860a114c34139d42bbea074f06857c1570352595f3ef7"
+    },
+    "trace_release": {
+      "features": [
+        "release-narrowing"
+      ],
+      "path": "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+      "sha256": "66b0fab3de0a88195c361a9b279380a387c8f2e1995f84ac6426abcb2f7fe469"
+    }
+  },
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "compiler_observation": "black_box at actual Domain/Participant/Guard/Collector receivers and native byte access is intended to inhibit private-local scalarization; actual optimized acquisition/publication/collection paths require separate disassembly review",
+  "complete": true,
+  "counters": "marked_objects is per-pass unique marked support cardinality, not all visits; historical_queries counts root-membership queries, not collision-fibre comparisons; index/death counts are entries, not allocation bytes",
+  "elapsed_s": 17.195303350999893,
+  "full_replace": "each full replacement pays the existing per-change metadata staging and private-birth filtering; no direct directory bypass",
+  "hardware": {
+    "affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "cpu_max": null,
+    "cpu_sysfs_available": false,
+    "cpuinfo_first_processor": "processor\t: 0\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 207\nmodel name\t: INTEL(R) XEON(R) PLATINUM 8573C\nstepping\t: 2\nmicrocode\t: 0x1\ncpu MHz\t\t: 2300.000\ncache size\t: 266240 KB\nphysical id\t: 0\nsiblings\t: 9\ncore id\t\t: 0\ncpu cores\t: 9\napicid\t\t: 0\ninitial apicid\t: 0\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 28\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 arat avx512vbmi umip waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid cldemote movdiri movdir64b fsrm serialize tsxldtrk avx512_fp16 arch_capabilities\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs retbleed bhi spectre_v2_user its\nbogomips\t: 4600.00\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 46 bits physical, 57 bits virtual\npower management:",
+    "kernel": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "physical_exclusivity_verified": false,
+    "pmu": {
+      "errno": 2,
+      "error": "No such file or directory",
+      "event": "cycles, self-only, exclude_kernel, exclude_hv",
+      "fd_nonnegative": false,
+      "syscall": 298
+    },
+    "recorded_utc": "2026-11-29T10:43:08Z"
+  },
+  "index_accounting": "edge owner-index size is indexed_births minus reclaimed_objects; maximum before deaths includes newly indexed births before this pass removes deaths; trace fields are zero and not a claim of no retained ownership",
+  "initialization": "Domain::new performs the existing O(N^2) duplicate-key validation; initialization cost is retained separately and included in lifecycle",
+  "instrumentation": "same borrowed atomic construction/drop counters and per-identity drop ledger in both variants; no per-payload Arc; ledger/expected-state allocation precedes lifecycle clock and is included in process CPU/wall",
+  "ordering": "seeded condition order, variant order alternates by round and condition; aggregate first positions balanced, each condition has a 2:1 order split across three rounds",
+  "output_directory": "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/results/edge",
+  "planned_conditions": [
+    [
+      "collision_1024_root",
+      1024,
+      4096,
+      2048,
+      "sparse",
+      "root",
+      "constant",
+      64
+    ],
+    [
+      "sparse_1024_entry",
+      1024,
+      4096,
+      2048,
+      "sparse",
+      "entry",
+      "normal",
+      64
+    ],
+    [
+      "sparse_64_entry",
+      64,
+      4096,
+      2048,
+      "sparse",
+      "entry",
+      "normal",
+      64
+    ],
+    [
+      "sparse_64_root",
+      64,
+      4096,
+      2048,
+      "sparse",
+      "root",
+      "normal",
+      64
+    ],
+    [
+      "collision_16384_entry",
+      16384,
+      4096,
+      2048,
+      "sparse",
+      "entry",
+      "constant",
+      64
+    ],
+    [
+      "collision_1024_entry",
+      1024,
+      4096,
+      2048,
+      "sparse",
+      "entry",
+      "constant",
+      64
+    ],
+    [
+      "sparse_16384_entry",
+      16384,
+      4096,
+      2048,
+      "sparse",
+      "entry",
+      "normal",
+      64
+    ],
+    [
+      "collision_16384_root",
+      16384,
+      4096,
+      2048,
+      "sparse",
+      "root",
+      "constant",
+      64
+    ],
+    [
+      "full_64_root",
+      64,
+      4096,
+      64,
+      "full",
+      "root",
+      "normal",
+      64
+    ],
+    [
+      "full_64_entry",
+      64,
+      4096,
+      64,
+      "full",
+      "entry",
+      "normal",
+      64
+    ],
+    [
+      "sparse_16384_root",
+      16384,
+      4096,
+      2048,
+      "sparse",
+      "root",
+      "normal",
+      64
+    ],
+    [
+      "sparse_1024_root",
+      1024,
+      4096,
+      2048,
+      "sparse",
+      "root",
+      "normal",
+      64
+    ]
+  ],
+  "raw_rows": 72,
+  "retention": "max_live_before_collection is sampled after each successful commit in this sequential no-private-supersession schedule; retained maxima are after-pass observations, not RSS/PSS",
+  "runs": [
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "1024",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "constant",
+        "64"
+      ],
+      "condition": "collision_1024_root",
+      "cpu_s": 0.052508000000000006,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "fb05b5e83a6d01b7cd673376872217b7af6ff9291e192230a8bbd0957fbf5856",
+      "wall_s": 0.1102497929969104
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "1024",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "constant",
+        "64"
+      ],
+      "condition": "collision_1024_root",
+      "cpu_s": 0.03961099999999998,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "a13868696a98153e12dd0c97e0153c5531fa1c3a49de0ce86008b5e5899bc5fd",
+      "wall_s": 0.08262616899446584
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "1024",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_1024_entry",
+      "cpu_s": 0.050662,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "5e418bffb4f7465ee542d14d154289328680862518c9042b66914942be0cfdad",
+      "wall_s": 0.11207911200472154
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "1024",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_1024_entry",
+      "cpu_s": 0.046275999999999984,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "ad0c5dca24ce6e55a272fc7873c2ec2532ce7e6a6f0e15088f7ec63b506e29e7",
+      "wall_s": 0.09837204300129088
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "64",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_64_entry",
+      "cpu_s": 0.009821999999999997,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "b1fb37c1f55aa26d10ca3ac885702f16b5f212e05f19ecaf859b3639664de763",
+      "wall_s": 0.02247264800098492
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "64",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_64_entry",
+      "cpu_s": 0.009344000000000047,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "eca2b8fdbbf6b87e72d4306a20bb0c187ef8e14db048910d38182836babc8c77",
+      "wall_s": 0.022117647000413854
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "64",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_64_root",
+      "cpu_s": 0.007881999999999972,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "368e32a9132d4fa33ed6f8cd257dec1f47516e75e3a4f99883a9a0d0f586f5a5",
+      "wall_s": 0.01692311599617824
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "64",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_64_root",
+      "cpu_s": 0.009812000000000015,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "3d3fd19602ee427bd41b847390dac4242045477ada0959d6ce53f4975fad1d73",
+      "wall_s": 0.02825909399689408
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "16384",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "constant",
+        "64"
+      ],
+      "condition": "collision_16384_entry",
+      "cpu_s": 0.4974709999999999,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "898304dc5f5f9cf2f16719b2107250241fe66eeb10f914afdc419099f11e0c4b",
+      "wall_s": 1.0486323459990672
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "16384",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "constant",
+        "64"
+      ],
+      "condition": "collision_16384_entry",
+      "cpu_s": 0.3883110000000001,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "51481dcf2d502742896748d842d449ec7f0837ddaba4112cc822b64c2b765fa9",
+      "wall_s": 0.6586917189997621
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "1024",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "constant",
+        "64"
+      ],
+      "condition": "collision_1024_entry",
+      "cpu_s": 0.018251000000000073,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "087fd19d1fb5814e8592349ee8302c5f983976aa67b56d66a43c90993866767f",
+      "wall_s": 0.02261484699556604
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "1024",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "constant",
+        "64"
+      ],
+      "condition": "collision_1024_entry",
+      "cpu_s": 0.018005000000000104,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "f130d2f595e4b0b9bd04abae2f9f064ff17c7e06f04a07103be4bb0d6bf94eea",
+      "wall_s": 0.046311516998684965
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "16384",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_16384_entry",
+      "cpu_s": 1.157341,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "95bfd21288fa5a127e4cd35fe1fc3848287d24d6c4cc751348e77a0382185c14",
+      "wall_s": 1.4723584250023123
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "16384",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_16384_entry",
+      "cpu_s": 0.6067610000000001,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "29a208b03930594566ddc6ed78700f95099733c10d2bd9fad2ee85b7542f01c8",
+      "wall_s": 0.6152262060059002
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "16384",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "constant",
+        "64"
+      ],
+      "condition": "collision_16384_root",
+      "cpu_s": 0.4571170000000004,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "73407446bd51ffe965ca5ffb506458c9c8d1df5aac38bcf2d42276b91f50ee39",
+      "wall_s": 0.4577543589984998
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "16384",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "constant",
+        "64"
+      ],
+      "condition": "collision_16384_root",
+      "cpu_s": 0.29917499999999964,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "79686592724ea9b078aa6aa68e8321378387ed5c333b59555c7236abbf926a1e",
+      "wall_s": 0.3008402109990129
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "64",
+        "4096",
+        "64",
+        "full",
+        "root",
+        "normal",
+        "64"
+      ],
+      "condition": "full_64_root",
+      "cpu_s": 0.057869000000000115,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "85b7fa1dd6ce049e7bb218b30454664a355ba3193d27e774809d394e6d4cae43",
+      "wall_s": 0.05942183800652856
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "64",
+        "4096",
+        "64",
+        "full",
+        "root",
+        "normal",
+        "64"
+      ],
+      "condition": "full_64_root",
+      "cpu_s": 0.02000500000000016,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "c46f49f6786856f600e59e7f9caa92a3f09824ac524394ccc078764b9a75dbd9",
+      "wall_s": 0.020692056998086628
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "64",
+        "4096",
+        "64",
+        "full",
+        "entry",
+        "normal",
+        "64"
+      ],
+      "condition": "full_64_entry",
+      "cpu_s": 0.009890999999999761,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "d2900b43a4b4dba54f2726188f183afe6f7d3e142a7ae1c1af3bab438dbe0acc",
+      "wall_s": 0.010038583001005463
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "64",
+        "4096",
+        "64",
+        "full",
+        "entry",
+        "normal",
+        "64"
+      ],
+      "condition": "full_64_entry",
+      "cpu_s": 0.010761999999999772,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "55ad2f8df6fad87a8325e3f2867aac885dae7bc6dbb46fb862f27ab6296e0341",
+      "wall_s": 0.011116209003375843
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "16384",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_16384_root",
+      "cpu_s": 0.5966410000000002,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "e43d32f2e1a2b26cc008cbdbc663679b8fd8492c63d4b7ef5fb087422c2e4573",
+      "wall_s": 0.5986286199986353
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "16384",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_16384_root",
+      "cpu_s": 0.6227460000000002,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "d01180bf76b08a44b419bb05084cbe6046360da320faa5da2a720a089725d973",
+      "wall_s": 0.624682039997424
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "1024",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_1024_root",
+      "cpu_s": 0.030412999999999635,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "ad3a58f8922508312c062e116fe006499b05f512f83e78b6b96e3b1f5689fdf5",
+      "wall_s": 0.030626542000391055
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "1024",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_1024_root",
+      "cpu_s": 0.034294999999999964,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "b7f61a41e3a615edc57119900c123218727d54eb2355b4e6cbbb7b3756860d9e",
+      "wall_s": 0.03444842199678533
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "1024",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "constant",
+        "64"
+      ],
+      "condition": "collision_1024_root",
+      "cpu_s": 0.025949000000000666,
+      "repeat": 1,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "fa8ef5479f72c0a3b9b1f2fbee5e77cf5ec14e8564ea2a46ca2ba2489bb1e97f",
+      "wall_s": 0.026192065997747704
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "1024",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "constant",
+        "64"
+      ],
+      "condition": "collision_1024_root",
+      "cpu_s": 0.018204000000000053,
+      "repeat": 1,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "f82a7604a4e0eb964516224f5d2402496d71e3a6d6315c451d2d6b0c5d24e255",
+      "wall_s": 0.018467823996616062
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "1024",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_1024_entry",
+      "cpu_s": 0.030234999999999512,
+      "repeat": 1,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "ef10be3675ae540be2d6317fe3d2faa40e6ffec9d221c866573c944b4fe98e0c",
+      "wall_s": 0.030350112996529788
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "1024",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_1024_entry",
+      "cpu_s": 0.028380000000000405,
+      "repeat": 1,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "34392015ce939407654afdae1ea66ae6e671b22c061780ba23d134b85a632e42",
+      "wall_s": 0.028563362000568304
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "64",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_64_entry",
+      "cpu_s": 0.007162000000000224,
+      "repeat": 1,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "fc5b63d661e8e2555be9372e73a80c22a47fe89c6da5c3c355c963192e5c3169",
+      "wall_s": 0.0072779350011842325
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "64",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_64_entry",
+      "cpu_s": 0.008280000000000176,
+      "repeat": 1,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "5160d65ebdeeb8818e3969a061967d7ae6354e59b88078d1ce3f6ce352ac7f31",
+      "wall_s": 0.008431473004748113
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "64",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_64_root",
+      "cpu_s": 0.0052349999999991015,
+      "repeat": 1,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "b197776d68e78a24359fcac8298a2218204b2c9ac394d11e731535d8095678df",
+      "wall_s": 0.005357932001061272
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "64",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_64_root",
+      "cpu_s": 0.005318999999999741,
+      "repeat": 1,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "9900de0958bb7dabc7bf4a9b06987416acd99d657d3b13a42d6609fe26a73497",
+      "wall_s": 0.005407087999628857
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "16384",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "constant",
+        "64"
+      ],
+      "condition": "collision_16384_entry",
+      "cpu_s": 0.2845180000000008,
+      "repeat": 1,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "afa884786481f55743f338514490e5b71323ed0deae0ac7b0673a33cd1dff0d1",
+      "wall_s": 0.2847462979989359
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "16384",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "constant",
+        "64"
+      ],
+      "condition": "collision_16384_entry",
+      "cpu_s": 0.2757379999999998,
+      "repeat": 1,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "93e739b05be1335b230be09bf36be432ab63c64575ba03d33c51cd2aded0f106",
+      "wall_s": 0.2765525059949141
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "1024",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "constant",
+        "64"
+      ],
+      "condition": "collision_1024_entry",
+      "cpu_s": 0.01759000000000044,
+      "repeat": 1,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "ca95a5b8d3687c0262b264828f06d4469ab54e21ef23c55499c382e80261927b",
+      "wall_s": 0.018460666993632913
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "1024",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "constant",
+        "64"
+      ],
+      "condition": "collision_1024_entry",
+      "cpu_s": 0.023073999999999595,
+      "repeat": 1,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "5f2b0fc9b2499186c5e0828c0225ee4ddb332ded35e510cfe13339887362b16d",
+      "wall_s": 0.025868425000226125
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "16384",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_16384_entry",
+      "cpu_s": 0.755493,
+      "repeat": 1,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "68861e966ca1a490d908552b5cc7625a95ff05f183c514b416e3131f7b9ee74f",
+      "wall_s": 0.7767293710057857
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "16384",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_16384_entry",
+      "cpu_s": 0.8384150000000006,
+      "repeat": 1,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "a9bed81fa25ab37fdc56dc63c3d2f20d86e8c1e9d4617c41ceae696faa7bfaec",
+      "wall_s": 0.9735383950028336
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "16384",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "constant",
+        "64"
+      ],
+      "condition": "collision_16384_root",
+      "cpu_s": 0.5052119999999998,
+      "repeat": 1,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "4bfe34183e506dd24637254cd5dae461bcf031c06c9b8aadd521f9aaaee3ba1e",
+      "wall_s": 0.6045711749975453
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "16384",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "constant",
+        "64"
+      ],
+      "condition": "collision_16384_root",
+      "cpu_s": 0.5946430000000007,
+      "repeat": 1,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "cbe53c824e44e5551d21d31ab072acfed64c0bbafa92d66849e751d60108296c",
+      "wall_s": 0.5973087460006354
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "64",
+        "4096",
+        "64",
+        "full",
+        "root",
+        "normal",
+        "64"
+      ],
+      "condition": "full_64_root",
+      "cpu_s": 0.016145999999999217,
+      "repeat": 1,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "d60bcc4472cc4ce14a781a797c8cbc55aa03c200ee8f9acd1257fbf8bca7cf9f",
+      "wall_s": 0.017749102997186128
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "64",
+        "4096",
+        "64",
+        "full",
+        "root",
+        "normal",
+        "64"
+      ],
+      "condition": "full_64_root",
+      "cpu_s": 0.012467999999999368,
+      "repeat": 1,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "d55e96aec1e2df568f7781acd0d12fc8d4c52249a39058db599df1bf5ade5509",
+      "wall_s": 0.012687602000369225
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "64",
+        "4096",
+        "64",
+        "full",
+        "entry",
+        "normal",
+        "64"
+      ],
+      "condition": "full_64_entry",
+      "cpu_s": 0.011087000000000846,
+      "repeat": 1,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "670b135dbd5219811ad6e174ccbd50abf49762367a355b8eb88e262f900a4c9c",
+      "wall_s": 0.01136037699325243
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "64",
+        "4096",
+        "64",
+        "full",
+        "entry",
+        "normal",
+        "64"
+      ],
+      "condition": "full_64_entry",
+      "cpu_s": 0.012511999999999968,
+      "repeat": 1,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "e13f01a70d5ffb906e687bcea0f803369a8c20e3b4cac70b6bd83ce8a8deba8a",
+      "wall_s": 0.012628931996005122
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "16384",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_16384_root",
+      "cpu_s": 0.6434799999999984,
+      "repeat": 1,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "80c07e25d2fe07a2d871e9393ae12972f8e6ded7fbc52362f598e4ac38f45d91",
+      "wall_s": 0.6439801779997651
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "16384",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_16384_root",
+      "cpu_s": 0.9967280000000002,
+      "repeat": 1,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "22960011eb6b8062e50e553b1fbcd42e1857269c0d376fe0358f7cee0d1878ae",
+      "wall_s": 1.0923908140030107
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "1024",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_1024_root",
+      "cpu_s": 0.05278199999999855,
+      "repeat": 1,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "4428d0acb80233cce9aae362ffe936b5fefd93d29429f22e523893a930e9e891",
+      "wall_s": 0.053240558998368215
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "1024",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_1024_root",
+      "cpu_s": 0.04841700000000171,
+      "repeat": 1,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "9cc4abc90e8d2b377c6fb979f5dc7af93a20a6d7364f0e305648ff87bdc6e01a",
+      "wall_s": 0.05886035000003176
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "1024",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "constant",
+        "64"
+      ],
+      "condition": "collision_1024_root",
+      "cpu_s": 0.02449100000000015,
+      "repeat": 2,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "69a8c5a9541a76a2f5273262282e7d8de6372dd83a8b43b4321a251805061168",
+      "wall_s": 0.024749683994741645
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "1024",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "constant",
+        "64"
+      ],
+      "condition": "collision_1024_root",
+      "cpu_s": 0.025165000000000215,
+      "repeat": 2,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "b0a612a7f8e5618cfc4cc6bfb4c39be9a9b8cf738146eb7b42df5060b35e5034",
+      "wall_s": 0.02540218100330094
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "1024",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_1024_entry",
+      "cpu_s": 0.031746000000000385,
+      "repeat": 2,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "533db3412ce9d8976b0987b5eadff47c5a9bcbe5b8070a8c40df58ff04d9a4de",
+      "wall_s": 0.03222359799838159
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "1024",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_1024_entry",
+      "cpu_s": 0.0269809999999997,
+      "repeat": 2,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "46d9e61cbabbf9a721e6fb38d910b5dc247174688b812c3dfd76cc99e8457737",
+      "wall_s": 0.027193064001039602
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "64",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_64_entry",
+      "cpu_s": 0.004948999999999093,
+      "repeat": 2,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "61c5657d8e9756e6322a5de33c196b6079cdbad6f13a7d2d2973c6a4b03df648",
+      "wall_s": 0.005135749001055956
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "64",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_64_entry",
+      "cpu_s": 0.006916000000000144,
+      "repeat": 2,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "ada9c782981ef5136db17d5020af0360f3ebb295de00b3eb4bda634cba857ad2",
+      "wall_s": 0.007218286002171226
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "64",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_64_root",
+      "cpu_s": 0.007142999999998456,
+      "repeat": 2,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "1df0d4e2b68f8f4da9e81bd1bd0d96adb107300fe5ec21c2f2fb8e3ba9c6ce3a",
+      "wall_s": 0.007405422002193518
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "64",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_64_root",
+      "cpu_s": 0.006409000000000664,
+      "repeat": 2,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "b39b52542fc7f6fd36f375726af6fc3f85865145cffb617d51e3360c474e4841",
+      "wall_s": 0.0065365089976694435
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "16384",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "constant",
+        "64"
+      ],
+      "condition": "collision_16384_entry",
+      "cpu_s": 0.35731499999999905,
+      "repeat": 2,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "5beabbdddcbfa4cdb7466636fa14df1c87bc5355ebdeec3bd7c80bd1a3d85a9a",
+      "wall_s": 0.35781561199837597
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "16384",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "constant",
+        "64"
+      ],
+      "condition": "collision_16384_entry",
+      "cpu_s": 0.2863089999999987,
+      "repeat": 2,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "c67287ec5fca01c0c4c2bf6a9caee82c1cf7aedfa653aada1473d91c97ed4f33",
+      "wall_s": 0.2867068159976043
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "1024",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "constant",
+        "64"
+      ],
+      "condition": "collision_1024_entry",
+      "cpu_s": 0.01937999999999951,
+      "repeat": 2,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "c8b146743a4f0fe39ca6bb3f713576707c1b038277553039d9ad7af46524fc83",
+      "wall_s": 0.019674939998367336
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "1024",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "constant",
+        "64"
+      ],
+      "condition": "collision_1024_entry",
+      "cpu_s": 0.013293999999999584,
+      "repeat": 2,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "8519e0409de275a2e642e2eaf6f8a7a97aecda3f722964b3280d74fce9d2a945",
+      "wall_s": 0.013887686000089161
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "16384",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_16384_entry",
+      "cpu_s": 0.6089149999999995,
+      "repeat": 2,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "34bf18efe4fc553247aaf54da855bf808cfbdce625c4ef1df7703de3e158afa1",
+      "wall_s": 0.6100446149939671
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "16384",
+        "4096",
+        "2048",
+        "sparse",
+        "entry",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_16384_entry",
+      "cpu_s": 0.7437280000000004,
+      "repeat": 2,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "3e5c8f0600a006072d4ac028b54d840284d779af56cb59ccf331152bbcfa2d43",
+      "wall_s": 0.7603881959948922
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "16384",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "constant",
+        "64"
+      ],
+      "condition": "collision_16384_root",
+      "cpu_s": 0.5234869999999994,
+      "repeat": 2,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "3df70b6d148c20b3a93d6b4810d60f4a75c3538444fc09d24ab3cfb9d301d636",
+      "wall_s": 0.524271313995996
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "16384",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "constant",
+        "64"
+      ],
+      "condition": "collision_16384_root",
+      "cpu_s": 0.39983400000000135,
+      "repeat": 2,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "951024bc236e34e225b524629b24c817de1cbc5ae93072a6dfbd66ec8b421510",
+      "wall_s": 0.40922409100312507
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "64",
+        "4096",
+        "64",
+        "full",
+        "root",
+        "normal",
+        "64"
+      ],
+      "condition": "full_64_root",
+      "cpu_s": 0.013838999999999713,
+      "repeat": 2,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "78c73ffeeaf3a960c7ad748d12c421858f4bd988bb894ad63c75d0d3407dabe2",
+      "wall_s": 0.016217378004512284
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "64",
+        "4096",
+        "64",
+        "full",
+        "root",
+        "normal",
+        "64"
+      ],
+      "condition": "full_64_root",
+      "cpu_s": 0.010723000000000038,
+      "repeat": 2,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "e380d198a1cd830509962a0673af9bf265d61424a50f11957c6eb8734c218993",
+      "wall_s": 0.013036012998782098
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "64",
+        "4096",
+        "64",
+        "full",
+        "entry",
+        "normal",
+        "64"
+      ],
+      "condition": "full_64_entry",
+      "cpu_s": 0.011635000000000062,
+      "repeat": 2,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "63858d626dd4c35d543e14b12726e3f0f03d2939cee968195175d33f23603672",
+      "wall_s": 0.011919219999981578
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "64",
+        "4096",
+        "64",
+        "full",
+        "entry",
+        "normal",
+        "64"
+      ],
+      "condition": "full_64_entry",
+      "cpu_s": 0.010266999999999138,
+      "repeat": 2,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "31b2feaadee569a374888ba2602725ed919454bf741ba8356cf42a85e9a548cd",
+      "wall_s": 0.014979697996750474
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "16384",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_16384_root",
+      "cpu_s": 0.9327110000000003,
+      "repeat": 2,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "8d2fb6e33280aa28b0d0ccb3858f95bf428abfc1ffe523c027b4957130447236",
+      "wall_s": 0.9897019299969543
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "16384",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_16384_root",
+      "cpu_s": 0.641302,
+      "repeat": 2,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "69bec25f1d1a13722b251690ad0a2d2357cb4e1bb8568efeedba01c40034a74a",
+      "wall_s": 0.6423450959991897
+    },
+    {
+      "algorithm": "edge_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+        "1024",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_1024_root",
+      "cpu_s": 0.03305199999999964,
+      "repeat": 2,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "622252df3ec0ce57ca86cf7cac06ba7a2c2a5a0651952b3570545d136bf8d050",
+      "wall_s": 0.033222848003788386
+    },
+    {
+      "algorithm": "trace_release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release",
+        "1024",
+        "4096",
+        "2048",
+        "sparse",
+        "root",
+        "normal",
+        "64"
+      ],
+      "condition": "sparse_1024_root",
+      "cpu_s": 0.029989999999999517,
+      "repeat": 2,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "2ab8f86840e8bbc20ab7522920aaac2e5dd4c1140698fc95a8eba34168b02b2a",
+      "wall_s": 0.03028738099965267
+    }
+  ],
+  "runs_sha256": "2ac105e4f84a173c088ec27f9ad55b31fa93e8b674c59a00cf3fbb3b07d4e509",
+  "scope": "single-thread fixed-successful-count native paths with held initial permissions; not a concurrency or per-operation tail benchmark",
+  "settings": {
+    "budget": 120,
+    "edge_binary": "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-support-release",
+    "out": null,
+    "repeats": 3,
+    "seed": 330503,
+    "smoke": false,
+    "trace_binary": "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/edge-trace-release"
+  },
+  "source_commit": "952fc56362fba0abbf2261f271c47c6ad1fcaac6",
+  "source_sha256": {
+    "research/native-lifetime/EXPERIMENTS.md": "36567074b92c48da9bc9e10829a6edd23c3002df5cf2d376e869cdd7a9723080",
+    "research/native-lifetime/prototype/Cargo.lock": "b9067f71326b34c14fd796ab8e42fe84805f124cecf5e610c55087dd4f71c2be",
+    "research/native-lifetime/prototype/Cargo.toml": "4e945c9b810f106176c3c760e659cd397f63ff6ddd9969c667d506232f9a5306",
+    "research/native-lifetime/prototype/rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+    "research/native-lifetime/prototype/src/bin/bench.rs": "e37dd9ac953b8ca9a7e7e5ccc5920ab55209742323dd82a912c357f8eab63b48",
+    "research/native-lifetime/prototype/src/bin/edge.rs": "3cd14f7200a7c4eb9d7ca06ac8eff8c17d32faf54e7df8cbfb054aa7df95b93c",
+    "research/native-lifetime/prototype/src/bin/lifecycle.rs": "0f6a939a34a359abec37ce2c34447d912eaaa6a0cbf335200c1944365b9f7360",
+    "research/native-lifetime/prototype/src/lib.rs": "7435062d7a81a78229844fdbdeca1b062db295d5153b904fd8835e43003a372d",
+    "research/native-lifetime/prototype/tests/edge_review.rs": "0e2dc6c8ffb68d2f7a3317bb1b98ff39fa1edf3bc7470efe1cbaed9f6f70708c",
+    "research/native-lifetime/prototype/tests/native.rs": "5373bbc2dbb873fde91305a6a23530c0d1bf6c1148ac981e207ad0b6f6ce4876",
+    "research/native-lifetime/prototype/tests/ownership_return.rs": "811951b8356d5e5337ecc253f86061220f3a9b2d300a7cff6db99b7ca1f52d8c",
+    "research/native-lifetime/prototype/tests/return_review.rs": "fb8740773ce147363753036fb25a1e0417555c05d1413131ff2d16d9377a9709",
+    "research/native-lifetime/prototype/tests/review.rs": "6e537453ccb0215100276c97e8ef3335161a4a8011ef15e373d960e132e97688",
+    "research/native-lifetime/scripts/audit_campaign.py": "b4a944f451144afa3ab9b4a88686abbfa26d0ed36ff4ce2e511e4f9afe2cb332",
+    "research/native-lifetime/scripts/audit_followup.py": "bcad6e9c75f09d2a344594fbb3e26ea0c178bfc8036e2baa48eae11839e698b1",
+    "research/native-lifetime/scripts/run_campaign.py": "474c99d1f7890ac63ffbf1eb0b59b5a1401b95574265035edcc0cdff9e42be92",
+    "research/native-lifetime/scripts/run_edge.py": "54adc0376f8c772616c851d912a880dad71cf207480484d3a1d032be77a8e043",
+    "research/native-lifetime/scripts/run_followup.py": "da2f5bfb00b0bf888a2352b07ee3fb8898fc47a0b0d3aab91a32255869fca0ef",
+    "research/native-lifetime/scripts/run_lifecycle.py": "3612fe1f3b5eea19218a389a30cb324bf49e5e53f6ea45bd4c84af53a43baad9",
+    "research/native-lifetime/scripts/verify.py": "bc2a20148d9f8c594a560b0a460adf6974cf5c3f95059bd1c9c48c48d2137df5",
+    "research/native-lifetime/scripts/verify_c2.py": "77e9de588f1b87ad09005557df25220802d27696ed085748fb414d8f55911e82",
+    "research/native-lifetime/scripts/verify_c3.py": "e3e4edc5ab11a3e6573738d8876be23767521f1f5cdd8b996442549282142537"
+  },
+  "source_status": "M research/native-lifetime/sources/C3_MEASUREMENT_REVIEW.md",
+  "sparse_keys": "key = (operation * 104729) modulo N; N is a power of two, so each N-operation period visits every key once and large collision cases do not restrict queries to a short directory prefix",
+  "summary_rows": 24,
+  "summary_sha256": "8c4b6cd2a1967757ab1fa5b139f201986ad3543d9c856703a4cd7449326217a3",
+  "timing": "lifecycle includes native payload/map initialization through held release, final collect, current identity checks, Domain drop and destructor ledger verification; post_setup retains all completion work but subtracts initialization; operation window includes inline collect64, current get and held checks"
+}

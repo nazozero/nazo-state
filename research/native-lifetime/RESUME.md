@@ -269,3 +269,12 @@ in Git. The fixed-count trace/edge SHA-256 identities are
 Concurrent trace/edge are
 `a4c0e696e7d0c7d9df57621c0353199481568fbe2c6b88dacfa8b6d6d5055bfb` and
 `de5d3b079c996e69e1a5328b74c81ae3dfc2592e76317a796dd14adf7e15bf5b`.
+
+The C3 fixed-count campaign from `952fc56362fba0abbf2261f271c47c6ad1fcaac6`
+has now completed:72 processes /72 raw rows /24 summaries in17.195s. All source,
+binary, exact-current/old identity, cross-variant checksum and per-allocation
+destruction gates passed. Its raw evidence is in `results/edge/` and is saved
+before the longer concurrent campaign. No current-source change has been made.
+An independent result audit is still pending; retain both current/post-setup
+and complete-lifecycle endpoints and the reverse cases before drawing conclusions.
+Next run the already frozen concurrent command above into `edge-concurrent`.
