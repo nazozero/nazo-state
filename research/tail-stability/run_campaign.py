@@ -248,30 +248,24 @@ def main():
             lock_path = "/tmp/nazo-state-round5-timing.lock"
             with open(lock_path, "a") as hardware_lock:
                 notice_at = queued_at + 30
+                print(json.dumps({"run_id": run_id, "status": "waiting_for_shared_lock"}), flush=True)
                 while True:
-                    try:
-                        fcntl.flock(hardware_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                        if shutil.disk_usage(args.work_dir).free < 256 * 1024 * 1024:
-                            fcntl.flock(hardware_lock, fcntl.LOCK_UN)
-                            now = time.monotonic()
-                            if now >= notice_at:
-                                print(json.dumps({"run_id": run_id, "status": "waiting_for_workspace_space",
-                                                  "queued_seconds": now-queued_at}), flush=True)
-                                notice_at = now + 30
-                            time.sleep(0.5)
-                            continue
+                    # Join the kernel wait queue instead of missing short
+                    # release intervals between other queued campaigns.
+                    fcntl.flock(hardware_lock, fcntl.LOCK_EX)
+                    if shutil.disk_usage(args.work_dir).free >= 256 * 1024 * 1024:
                         break
-                    except BlockingIOError:
-                        now = time.monotonic()
-                        if now >= notice_at:
-                            print(json.dumps({"run_id": run_id, "status": "waiting_for_shared_lock",
-                                              "queued_seconds": now-queued_at}), flush=True)
-                            notice_at = now + 30
-                        time.sleep(0.5)
+                    fcntl.flock(hardware_lock, fcntl.LOCK_UN)
+                    now = time.monotonic()
+                    if now >= notice_at:
+                        print(json.dumps({"run_id": run_id, "status": "waiting_for_workspace_space",
+                                          "queued_seconds": now-queued_at}), flush=True)
+                        notice_at = now + 30
+                    time.sleep(0.5)
                 queued_seconds = time.monotonic() - queued_at
                 result = execute(row, args, identities)
                 result["coordination"] = {"lock_path": lock_path, "held_for_complete_run": True,
-                                          "queued_seconds": queued_seconds}
+                                          "queued_seconds": queued_seconds, "acquisition": "blocking"}
             record = {"run_id": run_id, "plan_sha256": fingerprint, "plan_row": row,
                       "source": source, **result}
             destination.write(json.dumps(record, separators=(",", ":")) + "\n")

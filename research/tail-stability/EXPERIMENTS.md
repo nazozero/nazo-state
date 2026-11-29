@@ -26,4 +26,12 @@ Preflight (`smoke.jsonl`, 8 runs) is retained separately. It observed scheduler 
 
 ## Decision rules
 
-A causal read-progress repair can be semantically accepted without a general speedup. A performance promotion requires matched offered rate, exact payload correctness, no hidden drain or throughput loss, and CPU/read/write/checkpoint results considered together. A practical comparison is inconclusive when run ranges overlap widely, no-op scheduling dominates, or CPU accounting error can explain the difference. No source or workload changes during the matrix. All adverse runs, failures and timeouts are retained; no automatic retries. The formal dedicated-host gate #35 remains open. No automatic main merge.
+After the first five coordinated rows, the controller was stopped while waiting
+for the next shared lock (exit 130; no new benchmark was active). Lock acquisition
+was changed from 0.5-second nonblocking polling to a blocking kernel wait. The
+complete-run lock scope, binaries, plans, CLI, timing and CPU definitions are
+unchanged. All five rows remain in place and exact-plan resume skips them; no
+measurement is replayed. Both orchestration hashes and the retained-prefix hash
+are recorded in `results/lock-acquisition-correction.json`.
+
+A causal read-progress repair can be semantically accepted without a general speedup. A performance promotion requires matched offered rate, exact payload correctness, no hidden drain or throughput loss, and CPU/read/write/checkpoint results considered together. A practical comparison is inconclusive when run ranges overlap widely, no-op scheduling dominates, or CPU accounting error can explain the difference. No compiled input or workload changes during the matrix; the orchestration-only correction above is separately identified. All adverse runs, failures and timeouts are retained; no automatic retries. The formal dedicated-host gate #35 remains open. No automatic main merge.
