@@ -1,0 +1,231 @@
+{
+  "source_commit": "e7817ec3de33b4545d87cc2f4b64adbbe0f83722",
+  "binary_sha256": "66e3c3a9cbdddfc1a02681c0028a5253a645795bcc488d0142aaf3aa0e514190",
+  "timeout_per_case_s": 10,
+  "scope": "correctness/adversarial stress, not throughput conclusions",
+  "cases": [
+    {
+      "mode": "conflicts2",
+      "returncode": 0,
+      "elapsed_s": 0.023625746001926018,
+      "stdout_sha256": "aea535de8483f9a335aca1d0a1319d9ccf8243f793c3d5cbc1070a4d373bf98b",
+      "stderr": "",
+      "evidence": [
+        {
+          "case": "conflicts",
+          "writers": 2,
+          "readers": 3,
+          "width": 7,
+          "commits": 16000,
+          "validated_reads": 1435803,
+          "retries": 820,
+          "writer_lock_acquisitions": 16000,
+          "lock_wait_ns_sum": 23329943,
+          "lock_wait_ns_max": 408390,
+          "elapsed_ns": 21906241,
+          "scope": "serialized_admission_not_lock_free_multiwriter"
+        }
+      ]
+    },
+    {
+      "mode": "conflicts4",
+      "returncode": 0,
+      "elapsed_s": 0.029247471000417136,
+      "stdout_sha256": "e9b0d0a4f270cec804b5e4df261a91757e8d336c28fdaa7306fbda2242aec98a",
+      "stderr": "",
+      "evidence": [
+        {
+          "case": "conflicts",
+          "writers": 4,
+          "readers": 3,
+          "width": 7,
+          "commits": 32000,
+          "validated_reads": 1919815,
+          "retries": 2236,
+          "writer_lock_acquisitions": 32000,
+          "lock_wait_ns_sum": 59850298,
+          "lock_wait_ns_max": 401803,
+          "elapsed_ns": 27917465,
+          "scope": "serialized_admission_not_lock_free_multiwriter"
+        }
+      ]
+    },
+    {
+      "mode": "paused",
+      "returncode": 0,
+      "elapsed_s": 0.0017353850016661454,
+      "stdout_sha256": "5cafd2bb4a84a7c2cf3babd94191ceccd0937720aa970672cb802cd8f3d9c655",
+      "stderr": "",
+      "evidence": [
+        {
+          "case": "paused_installation",
+          "old_snapshots_while_writer_parked": 10000,
+          "retries": 0,
+          "total_stores": 7,
+          "elapsed_ns": 455865,
+          "scope": "finite_stalled_writer_read_progress"
+        }
+      ]
+    },
+    {
+      "mode": "memory",
+      "returncode": 0,
+      "elapsed_s": 0.2612228830003005,
+      "stdout_sha256": "25219aab617d894081a4610f031f9021508e194f2a45c672c9c293860dedde07",
+      "stderr": "",
+      "evidence": [
+        {
+          "case": "native_pressure",
+          "phase": "before",
+          "created_objects": 0,
+          "dropped_objects": 0,
+          "live_objects": 0,
+          "live_payload_bytes": 0,
+          "held_snapshot_arrays": 0,
+          "held_arc_handles": 0,
+          "pressure_bytes": 0,
+          "smaps_available": true,
+          "Rss_KiB": 1096,
+          "Pss_KiB": 264,
+          "Private_Clean_KiB": 0,
+          "Private_Dirty_KiB": 128,
+          "Anonymous_KiB": 128,
+          "Swap_KiB": 0
+        },
+        {
+          "case": "native_pressure",
+          "phase": "active_only",
+          "created_objects": 4,
+          "dropped_objects": 0,
+          "live_objects": 4,
+          "live_payload_bytes": 262144,
+          "held_snapshot_arrays": 0,
+          "held_arc_handles": 0,
+          "pressure_bytes": 0,
+          "smaps_available": true,
+          "Rss_KiB": 1432,
+          "Pss_KiB": 546,
+          "Private_Clean_KiB": 0,
+          "Private_Dirty_KiB": 388,
+          "Anonymous_KiB": 388,
+          "Swap_KiB": 0
+        },
+        {
+          "case": "native_pressure",
+          "phase": "retained_versions",
+          "created_objects": 132,
+          "dropped_objects": 0,
+          "live_objects": 132,
+          "live_payload_bytes": 8650752,
+          "held_snapshot_arrays": 33,
+          "held_arc_handles": 132,
+          "pressure_bytes": 0,
+          "smaps_available": true,
+          "Rss_KiB": 9704,
+          "Pss_KiB": 9031,
+          "Private_Clean_KiB": 0,
+          "Private_Dirty_KiB": 9000,
+          "Anonymous_KiB": 8604,
+          "Swap_KiB": 0
+        },
+        {
+          "case": "native_pressure",
+          "phase": "pressure_live",
+          "created_objects": 132,
+          "dropped_objects": 0,
+          "live_objects": 132,
+          "live_payload_bytes": 8650752,
+          "held_snapshot_arrays": 33,
+          "held_arc_handles": 132,
+          "pressure_bytes": 67108864,
+          "smaps_available": true,
+          "Rss_KiB": 75240,
+          "Pss_KiB": 74567,
+          "Private_Clean_KiB": 0,
+          "Private_Dirty_KiB": 74536,
+          "Anonymous_KiB": 74140,
+          "Swap_KiB": 0
+        },
+        {
+          "case": "native_pressure",
+          "phase": "main_guards_released",
+          "created_objects": 132,
+          "dropped_objects": 124,
+          "live_objects": 8,
+          "live_payload_bytes": 524288,
+          "held_snapshot_arrays": 1,
+          "held_arc_handles": 4,
+          "pressure_bytes": 67108864,
+          "smaps_available": true,
+          "Rss_KiB": 75244,
+          "Pss_KiB": 74571,
+          "Private_Clean_KiB": 0,
+          "Private_Dirty_KiB": 74540,
+          "Anonymous_KiB": 74144,
+          "Swap_KiB": 0
+        },
+        {
+          "case": "native_pressure",
+          "phase": "paused_guard_released",
+          "created_objects": 132,
+          "dropped_objects": 128,
+          "live_objects": 4,
+          "live_payload_bytes": 262144,
+          "held_snapshot_arrays": 0,
+          "held_arc_handles": 0,
+          "pressure_bytes": 67108864,
+          "smaps_available": true,
+          "Rss_KiB": 75260,
+          "Pss_KiB": 74574,
+          "Private_Clean_KiB": 0,
+          "Private_Dirty_KiB": 74540,
+          "Anonymous_KiB": 74144,
+          "Swap_KiB": 0
+        },
+        {
+          "case": "native_pressure",
+          "phase": "pressure_released",
+          "created_objects": 132,
+          "dropped_objects": 128,
+          "live_objects": 4,
+          "live_payload_bytes": 262144,
+          "held_snapshot_arrays": 0,
+          "held_arc_handles": 0,
+          "pressure_bytes": 0,
+          "smaps_available": true,
+          "Rss_KiB": 9724,
+          "Pss_KiB": 9038,
+          "Private_Clean_KiB": 0,
+          "Private_Dirty_KiB": 9004,
+          "Anonymous_KiB": 8608,
+          "Swap_KiB": 0
+        },
+        {
+          "case": "native_pressure",
+          "phase": "all_roots_released",
+          "created_objects": 132,
+          "dropped_objects": 132,
+          "live_objects": 0,
+          "live_payload_bytes": 0,
+          "held_snapshot_arrays": 0,
+          "held_arc_handles": 0,
+          "pressure_bytes": 0,
+          "smaps_available": true,
+          "Rss_KiB": 9724,
+          "Pss_KiB": 9038,
+          "Private_Clean_KiB": 0,
+          "Private_Dirty_KiB": 9004,
+          "Anonymous_KiB": 8608,
+          "Swap_KiB": 0
+        },
+        {
+          "case": "native_pressure_complete",
+          "paused_guard_stable": true,
+          "elapsed_ns": 259437336,
+          "scope": "bounded_allocation_pressure_not_reclamation_performance"
+        }
+      ]
+    }
+  ],
+  "complete": true
+}

@@ -1,0 +1,122 @@
+{
+  "source_commit": "e7817ec3de33b4545d87cc2f4b64adbbe0f83722",
+  "sources": {
+    "research/hardware-local-seal/prototype/Cargo.lock": "7af7dc59dbad6cdb223061bf366a758a00464aa92bd85f84c57066025039cbe7",
+    "research/hardware-local-seal/prototype/Cargo.toml": "92a50e538528f991fc819f90a734ac59b479f0db6b087698b8cadf9285699f05",
+    "research/hardware-local-seal/prototype/atomic_probes.rs": "b6165255c0118e73d2f02c11f529470c72f65c58ef83dbc2957d195cddc876cf",
+    "research/hardware-local-seal/prototype/rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+    "research/hardware-local-seal/prototype/src/bin/adversarial.rs": "73b27b5a43e12ca507217f4eb9a0ad9fab81fc10048a03cdb0bc8f9d406b856a",
+    "research/hardware-local-seal/prototype/src/durable.rs": "30e43e7d4a43baf365e58e740e5e5324b4fd50ea12df769c2a3fdda19db50894",
+    "research/hardware-local-seal/prototype/src/group.rs": "0789ee5cbe62b9ff168f9c11336f7093c4d70681e4d8824752a8ba1a3e34ad05",
+    "research/hardware-local-seal/prototype/src/lib.rs": "2ac175505f7ce90c891403c059a4a572542bee07d317438733d5194621b68aac",
+    "research/hardware-local-seal/prototype/src/main.rs": "de2cec4c2426745c7e088def57cf63624be0b6d5b3469dc33249799385e4fcaf",
+    "research/hardware-local-seal/prototype/src/native.rs": "f7a16a20c2bac81d4c7690e02b333127563048f19c36500157259a5a93bf246c",
+    "research/hardware-local-seal/prototype/src/tree.rs": "0067d2dd3e186e5ed718b663a4a89fe4176df143bad9630903213c9e43aca4c8",
+    "research/hardware-local-seal/scripts/crash_model.py": "05bf04b436422c43b57ff3e5e1c2650e09e2b2fb1b7d54594f0e0254153569ee",
+    "research/hardware-local-seal/scripts/prefix_model.py": "b066210cef772b9980aefae7a4254ff1de5a48108ac46f57a374fd88e0013f1e",
+    "research/hardware-local-seal/scripts/run_campaign.py": "2d2d1274522d56463f2066591283824c3a36a5f0fe356eb87760eda5660041dd",
+    "research/hardware-local-seal/scripts/verify.py": "485b213a589ddc39a8421c3bbbf1ceaeee2d591e47b67a3d4f6c06e5d0fad026"
+  },
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "timeout_per_command_s": 60,
+  "commands": [
+    {
+      "name": "format",
+      "argv": [
+        "/home/agent/.cargo/bin/cargo",
+        "+1.100.0",
+        "fmt",
+        "--manifest-path",
+        "/workspace/scratch/2eeaaf6deeb3/nazo-state/research/hardware-local-seal/prototype/Cargo.toml",
+        "--check"
+      ],
+      "returncode": 0,
+      "elapsed_s": 0.07873458200265304,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "clippy",
+      "argv": [
+        "/home/agent/.cargo/bin/cargo",
+        "+1.100.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--manifest-path",
+        "/workspace/scratch/2eeaaf6deeb3/nazo-state/research/hardware-local-seal/prototype/Cargo.toml",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "returncode": 0,
+      "elapsed_s": 0.3732294359979278,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "c39244cb6f63806885c3d397fa027dc0392df7e9bc01418ecdeff535462841a5"
+    },
+    {
+      "name": "tests",
+      "argv": [
+        "/home/agent/.cargo/bin/cargo",
+        "+1.100.0",
+        "test",
+        "--locked",
+        "--offline",
+        "--manifest-path",
+        "/workspace/scratch/2eeaaf6deeb3/nazo-state/research/hardware-local-seal/prototype/Cargo.toml"
+      ],
+      "returncode": 0,
+      "elapsed_s": 0.8171755490002397,
+      "stdout_sha256": "7b8cd3b54c8b918b552bea4deb509d3416ca8fc086ab4495cba90d2bc242cbc3",
+      "stderr_sha256": "ee6007fb37c1beab7bb71f113382bc5fe735bba19981d7e7ea8ed03a85541474",
+      "test_result_lines": [
+        "test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "name": "release-build",
+      "argv": [
+        "/home/agent/.cargo/bin/cargo",
+        "+1.100.0",
+        "build",
+        "--locked",
+        "--offline",
+        "--release",
+        "--manifest-path",
+        "/workspace/scratch/2eeaaf6deeb3/nazo-state/research/hardware-local-seal/prototype/Cargo.toml",
+        "--bins"
+      ],
+      "returncode": 0,
+      "elapsed_s": 10.235895322999568,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "fc317695e5b1033316873acacfca3ca9b806068527bd570581ba26f4b3a870e9"
+    },
+    {
+      "name": "prefix-model",
+      "argv": [
+        "python3",
+        "/workspace/scratch/2eeaaf6deeb3/nazo-state/research/hardware-local-seal/scripts/prefix_model.py"
+      ],
+      "returncode": 0,
+      "elapsed_s": 0.17304590700223343,
+      "stdout_sha256": "0291aec783260b64b23f527912ad4bcaf3a982d9d1cf10caef1f361c53b29da9",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "crash-model",
+      "argv": [
+        "python3",
+        "/workspace/scratch/2eeaaf6deeb3/nazo-state/research/hardware-local-seal/scripts/crash_model.py"
+      ],
+      "returncode": 0,
+      "elapsed_s": 0.03984633199797827,
+      "stdout_sha256": "b782c0ecbc14f442ddbee0d70d0ccd16d7c6232fa431d11389b9188f7d9aa60f",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "complete": true
+}

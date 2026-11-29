@@ -1,0 +1,298 @@
+{
+  "scope": "exploratory, virtualized host; no PMU evidence",
+  "source_commit": "e7817ec3de33b4545d87cc2f4b64adbbe0f83722",
+  "source_status": " M research/hardware-local-seal/results/benchmark-assembly-audit.json\n?? research/hardware-local-seal/results/adversarial.json\n?? research/hardware-local-seal/results/verification.json\n",
+  "binary_sha256": "6963f9695aa5d03c7da4036b7a7e3171cec595227bcf852a8fbca0fb58a3c8d4",
+  "args": {
+    "repeats": 3,
+    "iters": 500000,
+    "thread_ms": 120,
+    "budget": 300
+  },
+  "sources": {
+    "research/hardware-local-seal/prototype/Cargo.lock": "7af7dc59dbad6cdb223061bf366a758a00464aa92bd85f84c57066025039cbe7",
+    "research/hardware-local-seal/prototype/Cargo.toml": "92a50e538528f991fc819f90a734ac59b479f0db6b087698b8cadf9285699f05",
+    "research/hardware-local-seal/prototype/atomic_probes.rs": "b6165255c0118e73d2f02c11f529470c72f65c58ef83dbc2957d195cddc876cf",
+    "research/hardware-local-seal/prototype/rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+    "research/hardware-local-seal/prototype/src/bin/adversarial.rs": "73b27b5a43e12ca507217f4eb9a0ad9fab81fc10048a03cdb0bc8f9d406b856a",
+    "research/hardware-local-seal/prototype/src/durable.rs": "30e43e7d4a43baf365e58e740e5e5324b4fd50ea12df769c2a3fdda19db50894",
+    "research/hardware-local-seal/prototype/src/group.rs": "0789ee5cbe62b9ff168f9c11336f7093c4d70681e4d8824752a8ba1a3e34ad05",
+    "research/hardware-local-seal/prototype/src/lib.rs": "2ac175505f7ce90c891403c059a4a572542bee07d317438733d5194621b68aac",
+    "research/hardware-local-seal/prototype/src/main.rs": "de2cec4c2426745c7e088def57cf63624be0b6d5b3469dc33249799385e4fcaf",
+    "research/hardware-local-seal/prototype/src/native.rs": "f7a16a20c2bac81d4c7690e02b333127563048f19c36500157259a5a93bf246c",
+    "research/hardware-local-seal/prototype/src/tree.rs": "0067d2dd3e186e5ed718b663a4a89fe4176df143bad9630903213c9e43aca4c8",
+    "research/hardware-local-seal/scripts/crash_model.py": "05bf04b436422c43b57ff3e5e1c2650e09e2b2fb1b7d54594f0e0254153569ee",
+    "research/hardware-local-seal/scripts/prefix_model.py": "b066210cef772b9980aefae7a4254ff1de5a48108ac46f57a374fd88e0013f1e",
+    "research/hardware-local-seal/scripts/run_campaign.py": "2d2d1274522d56463f2066591283824c3a36a5f0fe356eb87760eda5660041dd",
+    "research/hardware-local-seal/scripts/verify.py": "485b213a589ddc39a8421c3bbbf1ceaeee2d591e47b67a3d4f6c06e5d0fad026"
+  },
+  "key_stride": 104729,
+  "key_stride_gcd": {
+    "127": 1,
+    "4095": 1,
+    "65535": 1
+  },
+  "per_process_timeout_s": 60,
+  "runs": [
+    {
+      "repeat": 0,
+      "mode": "primitives",
+      "command": [
+        "/workspace/scratch/2eeaaf6deeb3/nazo-state/research/hardware-local-seal/prototype/target/release/hardware-local-seal",
+        "primitives",
+        "500000"
+      ],
+      "status": 0,
+      "wall_s": 0.09426068199900328,
+      "child_cpu_s": 0.047201,
+      "stdout_sha256": "ca56aa154c8744fac2f016655dfeac09013d40fe9f20af5939a68b017c3863f9",
+      "stderr": "exploratory; mode=primitives; amount=500000; cpu0_pin=true; sampling throughput=none sequential latency=1/16 separate pass concurrent latency=1/1024\n"
+    },
+    {
+      "repeat": 0,
+      "mode": "groups",
+      "command": [
+        "/workspace/scratch/2eeaaf6deeb3/nazo-state/research/hardware-local-seal/prototype/target/release/hardware-local-seal",
+        "groups",
+        "500000"
+      ],
+      "status": 0,
+      "wall_s": 1.926440254002955,
+      "child_cpu_s": 0.9625249999999999,
+      "stdout_sha256": "32cc5d990e545c94a592ef8de12b531d7d754831a0b002bab146d7cddceb9c5f",
+      "stderr": "exploratory; mode=groups; amount=500000; cpu0_pin=true; sampling throughput=none sequential latency=1/16 separate pass concurrent latency=1/1024\n"
+    },
+    {
+      "repeat": 0,
+      "mode": "native",
+      "command": [
+        "/workspace/scratch/2eeaaf6deeb3/nazo-state/research/hardware-local-seal/prototype/target/release/hardware-local-seal",
+        "native",
+        "500000"
+      ],
+      "status": 0,
+      "wall_s": 1.724733509003272,
+      "child_cpu_s": 0.863158,
+      "stdout_sha256": "05ce3201116d8a5dda7d0fd74b96d79e0bd753dba5f9ee7adac9cb72fede9f6c",
+      "stderr": "exploratory; mode=native; amount=500000; cpu0_pin=true; sampling throughput=none sequential latency=1/16 separate pass concurrent latency=1/1024\n"
+    },
+    {
+      "repeat": 0,
+      "mode": "lines",
+      "command": [
+        "/workspace/scratch/2eeaaf6deeb3/nazo-state/research/hardware-local-seal/prototype/target/release/hardware-local-seal",
+        "lines",
+        "120"
+      ],
+      "status": 0,
+      "wall_s": 1.0318100609983958,
+      "child_cpu_s": 3.442647,
+      "stdout_sha256": "5df198300c81415c3f6b2e0393a420e095af5a3134536202141423fc3c508e5b",
+      "stderr": "exploratory; mode=lines; amount=120; cpu0_pin=true; sampling throughput=none sequential latency=1/16 separate pass concurrent latency=1/1024\n"
+    },
+    {
+      "repeat": 0,
+      "mode": "scalar",
+      "command": [
+        "/workspace/scratch/2eeaaf6deeb3/nazo-state/research/hardware-local-seal/prototype/target/release/hardware-local-seal",
+        "scalar",
+        "500000"
+      ],
+      "status": 0,
+      "wall_s": 2.3641595610024524,
+      "child_cpu_s": 1.1832290000000005,
+      "stdout_sha256": "61c7798bbc07e5377bd89a17687e849e8b51a1664c5dec4d8bfd0a720b705d24",
+      "stderr": "exploratory; mode=scalar; amount=500000; cpu0_pin=true; sampling throughput=none sequential latency=1/16 separate pass concurrent latency=1/1024\n"
+    },
+    {
+      "repeat": 0,
+      "mode": "threads",
+      "command": [
+        "/workspace/scratch/2eeaaf6deeb3/nazo-state/research/hardware-local-seal/prototype/target/release/hardware-local-seal",
+        "threads",
+        "120"
+      ],
+      "status": 0,
+      "wall_s": 5.1854779299974325,
+      "child_cpu_s": 11.987243000000001,
+      "stdout_sha256": "3c7ebfdac688dfe3d50aa91dfd0719c76243badcec4d0263ecb974192c815d71",
+      "stderr": "exploratory; mode=threads; amount=120; cpu0_pin=true; sampling throughput=none sequential latency=1/16 separate pass concurrent latency=1/1024\n"
+    },
+    {
+      "repeat": 1,
+      "mode": "groups",
+      "command": [
+        "/workspace/scratch/2eeaaf6deeb3/nazo-state/research/hardware-local-seal/prototype/target/release/hardware-local-seal",
+        "groups",
+        "500000"
+      ],
+      "status": 0,
+      "wall_s": 1.835038020999491,
+      "child_cpu_s": 0.9167630000000005,
+      "stdout_sha256": "f33b8626830b746f90105d9872249b7cb8d0e2c8421b678454ef045739987302",
+      "stderr": "exploratory; mode=groups; amount=500000; cpu0_pin=true; sampling throughput=none sequential latency=1/16 separate pass concurrent latency=1/1024\n"
+    },
+    {
+      "repeat": 1,
+      "mode": "threads",
+      "command": [
+        "/workspace/scratch/2eeaaf6deeb3/nazo-state/research/hardware-local-seal/prototype/target/release/hardware-local-seal",
+        "threads",
+        "120"
+      ],
+      "status": 0,
+      "wall_s": 4.988661666000553,
+      "child_cpu_s": 11.875369000000003,
+      "stdout_sha256": "d14313fa52434662e8604863b3f92f6c7c4461042351502c031218b1a97f8a84",
+      "stderr": "exploratory; mode=threads; amount=120; cpu0_pin=true; sampling throughput=none sequential latency=1/16 separate pass concurrent latency=1/1024\n"
+    },
+    {
+      "repeat": 1,
+      "mode": "lines",
+      "command": [
+        "/workspace/scratch/2eeaaf6deeb3/nazo-state/research/hardware-local-seal/prototype/target/release/hardware-local-seal",
+        "lines",
+        "120"
+      ],
+      "status": 0,
+      "wall_s": 1.0172567549998348,
+      "child_cpu_s": 3.413678000000002,
+      "stdout_sha256": "38624fdb8c54896b146dc65ba0e51abc5bab4ee37d612256a11ab34830dab887",
+      "stderr": "exploratory; mode=lines; amount=120; cpu0_pin=true; sampling throughput=none sequential latency=1/16 separate pass concurrent latency=1/1024\n"
+    },
+    {
+      "repeat": 1,
+      "mode": "primitives",
+      "command": [
+        "/workspace/scratch/2eeaaf6deeb3/nazo-state/research/hardware-local-seal/prototype/target/release/hardware-local-seal",
+        "primitives",
+        "500000"
+      ],
+      "status": 0,
+      "wall_s": 0.08824683299826575,
+      "child_cpu_s": 0.04596299999999354,
+      "stdout_sha256": "82c18678cb9119ae5e45c1363b1ce885598422178e2c881bec9c8d9ca1583c06",
+      "stderr": "exploratory; mode=primitives; amount=500000; cpu0_pin=true; sampling throughput=none sequential latency=1/16 separate pass concurrent latency=1/1024\n"
+    },
+    {
+      "repeat": 1,
+      "mode": "native",
+      "command": [
+        "/workspace/scratch/2eeaaf6deeb3/nazo-state/research/hardware-local-seal/prototype/target/release/hardware-local-seal",
+        "native",
+        "500000"
+      ],
+      "status": 0,
+      "wall_s": 1.6848703720024787,
+      "child_cpu_s": 0.8432240000000042,
+      "stdout_sha256": "c965d63c173abdb414797c50ff1363c2fda148a739372305aaa542bbddf39c63",
+      "stderr": "exploratory; mode=native; amount=500000; cpu0_pin=true; sampling throughput=none sequential latency=1/16 separate pass concurrent latency=1/1024\n"
+    },
+    {
+      "repeat": 1,
+      "mode": "scalar",
+      "command": [
+        "/workspace/scratch/2eeaaf6deeb3/nazo-state/research/hardware-local-seal/prototype/target/release/hardware-local-seal",
+        "scalar",
+        "500000"
+      ],
+      "status": 0,
+      "wall_s": 2.310987942000793,
+      "child_cpu_s": 1.1547479999999937,
+      "stdout_sha256": "6c08afeb4e599d30aac8e20be4d60c82b29993b88ac8ac98910034eface20a7a",
+      "stderr": "exploratory; mode=scalar; amount=500000; cpu0_pin=true; sampling throughput=none sequential latency=1/16 separate pass concurrent latency=1/1024\n"
+    },
+    {
+      "repeat": 2,
+      "mode": "groups",
+      "command": [
+        "/workspace/scratch/2eeaaf6deeb3/nazo-state/research/hardware-local-seal/prototype/target/release/hardware-local-seal",
+        "groups",
+        "500000"
+      ],
+      "status": 0,
+      "wall_s": 1.8954319010008476,
+      "child_cpu_s": 0.9450150000000088,
+      "stdout_sha256": "6d00f3e9fb9666778c752c29b205520dfb94a07b048f3976a227dad3797a8313",
+      "stderr": "exploratory; mode=groups; amount=500000; cpu0_pin=true; sampling throughput=none sequential latency=1/16 separate pass concurrent latency=1/1024\n"
+    },
+    {
+      "repeat": 2,
+      "mode": "primitives",
+      "command": [
+        "/workspace/scratch/2eeaaf6deeb3/nazo-state/research/hardware-local-seal/prototype/target/release/hardware-local-seal",
+        "primitives",
+        "500000"
+      ],
+      "status": 0,
+      "wall_s": 0.08227604499916197,
+      "child_cpu_s": 0.04189599999999738,
+      "stdout_sha256": "317d45b6276b4b2940f39381aab24245d306797068a3ac0d881c1f3a92facf92",
+      "stderr": "exploratory; mode=primitives; amount=500000; cpu0_pin=true; sampling throughput=none sequential latency=1/16 separate pass concurrent latency=1/1024\n"
+    },
+    {
+      "repeat": 2,
+      "mode": "scalar",
+      "command": [
+        "/workspace/scratch/2eeaaf6deeb3/nazo-state/research/hardware-local-seal/prototype/target/release/hardware-local-seal",
+        "scalar",
+        "500000"
+      ],
+      "status": 0,
+      "wall_s": 2.3752357500015933,
+      "child_cpu_s": 1.1854050000000007,
+      "stdout_sha256": "6516db8897f8d9a686ed8f09e19ad04b23cd7b7fc83e012f5db5b2302478f7f2",
+      "stderr": "exploratory; mode=scalar; amount=500000; cpu0_pin=true; sampling throughput=none sequential latency=1/16 separate pass concurrent latency=1/1024\n"
+    },
+    {
+      "repeat": 2,
+      "mode": "threads",
+      "command": [
+        "/workspace/scratch/2eeaaf6deeb3/nazo-state/research/hardware-local-seal/prototype/target/release/hardware-local-seal",
+        "threads",
+        "120"
+      ],
+      "status": 0,
+      "wall_s": 5.018480817001546,
+      "child_cpu_s": 11.925598999999993,
+      "stdout_sha256": "db5fa63cab8c4cfd87d1f02360f10f5ed347ea5de1e97c9811554b4be7a36c02",
+      "stderr": "exploratory; mode=threads; amount=120; cpu0_pin=true; sampling throughput=none sequential latency=1/16 separate pass concurrent latency=1/1024\n"
+    },
+    {
+      "repeat": 2,
+      "mode": "lines",
+      "command": [
+        "/workspace/scratch/2eeaaf6deeb3/nazo-state/research/hardware-local-seal/prototype/target/release/hardware-local-seal",
+        "lines",
+        "120"
+      ],
+      "status": 0,
+      "wall_s": 1.0193916790012736,
+      "child_cpu_s": 3.4153589999999987,
+      "stdout_sha256": "1e762748cd3c5bb856a8a56d0240688adc7e12d9eb8c121ed068958926fcd28b",
+      "stderr": "exploratory; mode=lines; amount=120; cpu0_pin=true; sampling throughput=none sequential latency=1/16 separate pass concurrent latency=1/1024\n"
+    },
+    {
+      "repeat": 2,
+      "mode": "native",
+      "command": [
+        "/workspace/scratch/2eeaaf6deeb3/nazo-state/research/hardware-local-seal/prototype/target/release/hardware-local-seal",
+        "native",
+        "500000"
+      ],
+      "status": 0,
+      "wall_s": 1.6816925720013387,
+      "child_cpu_s": 0.8433540000000046,
+      "stdout_sha256": "29bb4813773f052e49a420c9289b0a10dea43a3f3fa414a1846f85e3539c093f",
+      "stderr": "exploratory; mode=native; amount=500000; cpu0_pin=true; sampling throughput=none sequential latency=1/16 separate pass concurrent latency=1/1024\n"
+    }
+  ],
+  "complete": true,
+  "aggregation": "median of per-run values and full min/max; quantiles are medians of separately sampled per-run quantiles, not pooled",
+  "timing": "sequential throughput unsampled, latency separate 1/16 pass; concurrent reads sample 1/1024, saturated writers and readers measured over respective barrier-start windows; clock overhead included",
+  "elapsed_s": 36.39851513899703,
+  "raw_rows": 777,
+  "summary_rows": 259,
+  "runs_sha256": "e5fe715107ecd3fbb32625cc31b1bd963f9e260b5511bb6ad7e5cb4d9848ff4b",
+  "summary_sha256": "bd5cebdede8cd1a2c9a638639323e959649477da870d88ec9686869cc2b4e0a7"
+}

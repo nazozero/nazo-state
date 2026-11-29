@@ -113,3 +113,24 @@ Commands after C3 push (all capped):
 
 No timing interpretation until full receipt, pin success, actual binary and
 source hashes, and independent output review have been checked.
+
+## C4 data checkpoint and one targeted follow-up
+
+Corrected campaign complete: 18 subprocesses, 259 conditions x 3 = 777 rows,
+36.4s; source e7817ec and actual audited binary 6963f969... bound in receipt.
+Independent measurement review accepts only exploratory interpretation. All four
+adversarial processes passed. Keep writer and reader rates paired. Reader
+aggregate throughput inverse is not per-operation latency; writer Pxx=0 is
+unsampled, not zero latency. Temp file smoke was on /tmp tmpfs.
+
+Concrete remaining measurement risk: 120ms paced cases did not reach exactly
+the same actual write rate, and P99.9 ranges are noisy. Freeze and run a single
+longer-window follow-up, reusing the exact binary and eight line cases, three
+1s repetitions (about24s, each process30s cap). This checks persistence of the
+observed pattern and actual rate; fixed case order/catch-up bursts/VM limits
+still prohibit a formal causal claim. Do not rerun unrelated benchmark tracks.
+
+    python3 research/hardware-local-seal/scripts/run_line_followup.py
+
+Afterward write the final report, source-bound selection tables and a final
+integrity audit; no code changes or optional broad retesting are needed.

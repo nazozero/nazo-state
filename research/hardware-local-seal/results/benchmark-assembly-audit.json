@@ -1,6 +1,6 @@
 {
   "scope": "independent audit of the actual optimized benchmark loop, not just atomic wrappers",
-  "binary_sha256": "22e12b03e6fc8d4bebeaa3cb3c868f759421d17fb867d82911b73ecbb67a2243",
+  "binary_sha256": "6963f9695aa5d03c7da4036b7a7e3171cec595227bcf852a8fbca0fb58a3c8d4",
   "compiler": "Rust 1.100.0 / LLVM 23.1.5",
   "symbol": "hardware_local_seal::group_single::<7>",
   "symbol_address": "0x34de0",
@@ -24,7 +24,84 @@
   "write": {
     "odd_sequence_store": "0x37ef5",
     "seven_payload_stores": "0x37ef9..0x37f17",
-    "even_sequence_store": "0x37f1c"
+    "even_sequence_store": "0x37f1c",
+    "payload_store_addresses": [
+      "0x37ef9",
+      "0x37efe",
+      "0x37f03",
+      "0x37f08",
+      "0x37f0d",
+      "0x37f12",
+      "0x37f17"
+    ]
   },
-  "conclusion": "Required loads and stores are present after per-operation receiver black_box; prior empty loops rejected. Addresses are meaningful only for this exact binary."
+  "conclusion": "Required Sequence<7> loads and stores are present in the final actual optimized unsampled benchmark loops, after per-operation receiver black_box. The audited loop addresses and instructions match the prior passing audit, but the complete binary hash differs; both hashes are retained without transferring evidence across builds. This check does not validate every benchmark variant or measure timing. Addresses apply only to the explicitly identified binaries.",
+  "source_checkpoint": "e7817ec3de33b4545d87cc2f4b64adbbe0f83722",
+  "audit_status": "independently_rechecked_final_actual_binary",
+  "binary_hash_stable_before_and_after_disassembly": true,
+  "receiver_escape": {
+    "read": "0x377fc..0x37806",
+    "write": "0x37f6e..0x37f78"
+  },
+  "verified_instructions": {
+    "read_sequence": [
+      "0x37815: mov (%rdi),%r15",
+      "0x37840: mov (%rdi),%rbx"
+    ],
+    "read_payload": "Seven movzwl instructions at the recorded addresses access offsets 0x8,0xa,0xc,0xe,0x10,0x12,0x14 from %rdi.",
+    "write_sequence": [
+      "0x37ef5: mov %rcx,0x0(%r13)",
+      "0x37f1c: mov %r12,0x0(%r13)"
+    ],
+    "write_payload": "Seven 16-bit mov instructions at the recorded addresses store offsets 0x8,0xa,0xc,0xe,0x10,0x12,0x14 from %r13."
+  },
+  "verification_commands": [
+    "sha256sum prototype/target/release/hardware-local-seal",
+    "nm -S -C prototype/target/release/hardware-local-seal",
+    "objdump -d -C --start-address=0x377f0 --stop-address=0x37848 prototype/target/release/hardware-local-seal",
+    "objdump -d -C --start-address=0x37ee9 --stop-address=0x37f20 prototype/target/release/hardware-local-seal",
+    "objdump -d -C --start-address=0x37f56 --stop-address=0x37f7d prototype/target/release/hardware-local-seal",
+    "sha256sum prototype/target/release/hardware-local-seal"
+  ],
+  "audit_history": [
+    {
+      "binary_sha256": "22e12b03e6fc8d4bebeaa3cb3c868f759421d17fb867d82911b73ecbb67a2243",
+      "symbol": "hardware_local_seal::group_single::<7>",
+      "symbol_address": "0x34de0",
+      "read": {
+        "loop": "0x377f0",
+        "sequence_loads": [
+          "0x37815",
+          "0x37840"
+        ],
+        "payload_movzwl": [
+          "0x3781e",
+          "0x37823",
+          "0x37828",
+          "0x3782c",
+          "0x37831",
+          "0x37836",
+          "0x3783b"
+        ],
+        "validation": "0x37843 cmp, 0x37846 jne"
+      },
+      "write": {
+        "odd_sequence_store": "0x37ef5",
+        "seven_payload_stores": "0x37ef9..0x37f17",
+        "even_sequence_store": "0x37f1c",
+        "payload_store_addresses": [
+          "0x37ef9",
+          "0x37efe",
+          "0x37f03",
+          "0x37f08",
+          "0x37f0d",
+          "0x37f12",
+          "0x37f17"
+        ]
+      },
+      "conclusion": "Required loads and stores are present after per-operation receiver black_box; prior empty loops rejected. Addresses are meaningful only for this exact binary.",
+      "status": "passed_for_previous_binary_only",
+      "superseded_reason": "Final rebuild produced a different binary hash; final binary was independently disassembled again. The reason for the overall hash change was not inferred from these loop checks."
+    }
+  ]
 }

@@ -23,5 +23,7 @@
   },
   "cpu.max": "not exposed",
   "memory.max": "not exposed",
-  "memory_available_kb": "MemAvailable:    7917248 kB"
+  "memory_available_kb": "MemAvailable:    7917248 kB",
+  "file_sync_smoke_filesystem": "tmpfs (/tmp; stat -f -c %T /tmp)",
+  "file_sync_smoke_scope": "syscall/record/reopen correctness only; no physical storage durability measured"
 }
