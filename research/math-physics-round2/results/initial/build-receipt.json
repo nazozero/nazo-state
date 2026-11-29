@@ -1,0 +1,17 @@
+{
+  "source_commit": "1f3b90266c7b64b01c5d6f0790b087c7f4e1381a",
+  "toolchain_bin": "/workspace/scratch/d692b3b2d8c8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin",
+  "command": "cargo build --release --manifest-path research/math-physics-round2/prototype/Cargo.toml --bin measure --locked",
+  "package_profile": {
+    "lto": "thin",
+    "codegen_units": 1,
+    "debug": 1
+  },
+  "binary_sha256": "872f657621e2aabdfc1928ff9b627e756a0ea4fffdd5bd3490279e69d36b46f1",
+  "baseline_tests": 45,
+  "prototype_tests": 31,
+  "clippy_all_targets_warnings_denied": "passed",
+  "smoke_trials": 30,
+  "initial_diagnostic_trials": 285,
+  "all_trials_cross_control_semantic_checks": "passed"
+}

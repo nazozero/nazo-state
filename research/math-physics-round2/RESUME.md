@@ -54,15 +54,26 @@ branch heads. Baseline code is in the repository root.
 8. Local HTTPS git push has no credentials. Checkpoints are pushed with the
    authenticated GitHub Git Data API, then fetched and reconciled locally. Use
    fast-forward updates with the expected branch SHA; never overwrite others.
+9. Initial measurement review is retained in `MEASUREMENT_REVIEW.md`. Source
+   `1f3b90266c7b64b01c5d6f0790b087c7f4e1381a` produced 30 smoke and 285 initial
+   shared-host diagnostic runs, with matching checks across all controls. Raw
+   samples, exact commands, source/binary hashes, CPU/RSS scope and summaries are
+   in `results/smoke/` and `results/initial/`. These are component diagnostics,
+   not isolated hardware experiments or full-engine comparisons.
+10. Initial evidence rejects a general win: trees reduce sparse expiry checks
+    but pay ancestor synchronization on shortened deadlines; inbox deferral
+    moves work into cleanup and loses on concentrated stale/dense cases. Before
+    any stronger conclusion, add known O(n) dense rebuilding to both heap modes.
 
 ## Next executable actions
 
-1. Finish independent measurement-harness review and add an immediate indexed
-   heap control. Validate it under the same fixed-slot tests before any timings.
-2. Run randomized diagnostic matrices with complete small raw measurements,
-   separately charging foreground and final maintenance. Include root-quiet,
-   sparse/dense/stale expiry and shortening/extension cases. Strengthen dense
-   heap maintenance against O(n) rebuild when the initial evidence requires it.
+1. Keep the original five controls and their initial evidence immutable. Add
+   adaptive O(n) dense heap rebuilding to eager/deferred heap controls, with
+   explicit dirty/pending/installed coverage during concurrent writers. This is
+   a known algorithmic improvement, not an originality claim.
+2. Independently review and test rebuilding, then save a source checkpoint
+   before strengthened diagnostics. Include targeted dense/stale cases and hot
+   keys; retain all raw observations and count any repeated leaf inspection.
 3. Keep exact source/binary/compiler hashes with every measurement. Do not use
    a later source tree to explain older results. Re-run correctness and Clippy
    only when a substantive implementation/review change requires it.
