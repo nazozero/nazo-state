@@ -8,6 +8,7 @@ not retained, so this cannot reconstruct within-process latency quantiles.
 
 import argparse
 import csv
+from decimal import Decimal
 import hashlib
 import json
 import math
@@ -144,6 +145,8 @@ def audit(directory):
     sample_totals = {'reader': 0, 'writer': 0}
     max_start_lag = {'reader': 0, 'writer': 0}
     max_overrun = {'reader': 0, 'writer': 0}
+    low_reader_samples = []
+    maximum_service = {}
     lifecycle_gaps = []
     for index, (record, expected) in enumerate(zip(records, expected_order)):
         repeat, condition, backend, mode = expected
@@ -214,6 +217,13 @@ def audit(directory):
                 require(observed_quantiles == sorted(observed_quantiles)
                         and observed_quantiles[-1] <= row['elapsed_ns'],
                         row_label + ': invalid quantile order or endpoint')
+                observation = dict(index=index, repeat=repeat, condition=name,
+                                   backend=backend, role=role, samples=row['samples'],
+                                   max_ns=row['max_ns'])
+                if role == 'reader' and row['samples'] < 1000:
+                    low_reader_samples.append(observation)
+                if role not in maximum_service or row['max_ns'] > maximum_service[role]['max_ns']:
+                    maximum_service[role] = observation
             else:
                 require(all(row[field] is None for field in QUANTILES),
                         row_label + ': zero-sample quantiles should be null')
@@ -259,7 +269,8 @@ def audit(directory):
         require(set(row) == set(expected) | {'condition', 'backend', 'mode', 'role'},
                 'unexpected summary columns')
         for field, value in expected.items():
-            require(row[field] == '' if value is None else float(row[field]) == value,
+            require(row[field] == '' if value is None else
+                    Decimal(row[field]) == Decimal(str(value)),
                     f'summary arithmetic mismatch: {key}/{field}')
             summary_cells_checked += 1
     require(seen == set(independently_computed), 'summary omitted a group')
@@ -295,6 +306,12 @@ def audit(directory):
         'raw_rate_equations_checked': raw_rates_checked,
         'version_equations_checked': len(records),
         'samples_total': sample_totals, 'maximum_role_start_lag_ns': max_start_lag,
+        'sample_count_bounds': {role: {
+            'min': min(row['samples'] for row in all_rows if row['role'] == role and row['samples']),
+            'max': max(row['samples'] for row in all_rows if row['role'] == role and row['samples']),
+        } for role in ('reader', 'writer')},
+        'reader_runs_below_1000_samples': low_reader_samples,
+        'maximum_observed_service': maximum_service,
         'maximum_role_deadline_overrun_ns': max_overrun,
         'lifecycle_timestamp_gap_ns': {'min': min(lifecycle_gaps), 'max': max(lifecycle_gaps)},
         'within_process_quantiles_recomputed': False,
