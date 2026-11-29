@@ -123,6 +123,11 @@ def main():
                 if (index + 1) % 20 == 0:
                     print(json.dumps({"completed_rows": index + 1, "total": len(executions)}), flush=True)
         status = "complete"
+    except Exception as error:
+        meta.setdefault("failure", {}).update({
+            "exception": type(error).__name__, "message": str(error),
+            "completed_rows": meta["completed_rows"]})
+        raise
     finally:
         meta["status"] = status
         meta["finished_unix_ns"] = time.time_ns()
