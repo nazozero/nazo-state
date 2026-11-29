@@ -1,0 +1,16 @@
+{
+  "status":"passed",
+  "oracle_cases":10937,
+  "admitted":8673,
+  "infeasible":2264,
+  "max_old_moves":2,
+  "max_changed_blocks":3,
+  "max_mask_tests":34,
+  "max_bucket_reads":16,
+  "max_candidate_reads":3,
+  "max_key_slot_probes":9,
+  "named_lifecycle_accepted":137,
+  "sharp_family":[{"q":1,"old_moves":0,"blocks":1,"index_buffer_bytes":96},{"q":2,"old_moves":1,"blocks":2,"index_buffer_bytes":128},{"q":3,"old_moves":2,"blocks":3,"index_buffer_bytes":192},{"q":4,"old_moves":3,"blocks":4,"index_buffer_bytes":320},{"q":5,"old_moves":4,"blocks":5,"index_buffer_bytes":640},{"q":6,"old_moves":5,"blocks":6,"index_buffer_bytes":1152},{"q":7,"old_moves":6,"blocks":7,"index_buffer_bytes":2176},{"q":8,"old_moves":7,"blocks":8,"index_buffer_bytes":4224}],
+  "operation_count_scaling":[{"N":3,"mask_tests":33,"bucket_reads":13,"candidate_reads":2,"index_relinks":6,"key_slot_probes":9,"index_buffer_bytes":192},{"N":16,"mask_tests":33,"bucket_reads":13,"candidate_reads":2,"index_relinks":6,"key_slot_probes":48,"index_buffer_bytes":384},{"N":256,"mask_tests":33,"bucket_reads":13,"candidate_reads":2,"index_relinks":6,"key_slot_probes":768,"index_buffer_bytes":4224},{"N":4096,"mask_tests":33,"bucket_reads":13,"candidate_reads":2,"index_relinks":6,"key_slot_probes":12288,"index_buffer_bytes":65664}],
+  "scope":"Sequential exact-identity prototype; operation counts, not timings; full-key lookup and initialization separately charged; no concurrent or durable publication"
+}

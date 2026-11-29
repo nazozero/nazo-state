@@ -308,3 +308,85 @@ This bound uses both shortest-path ordering and the specified terminal
 priority. It must not be asserted for arbitrary selection among terminal
 blocks without that argument. This is a proof about support; the extension
 oracle separately checks the exact movement optimum of the exposed methods.
+
+## 6. Weighted exact identity: a positive theorem and two distinct limits
+
+The weighted extension in `theory/identity.md` is valid under its stated
+restriction: survivors retain their classes, a movement penalty is
+nonnegative, and it depends on the moved identity rather than its chosen
+destination. After a named deletion, the survivors at a source cell are a
+subset of its former tokens. For a conformal reduction of a count delta,
+the required number of departures from every source cell can only decrease.
+Choose these fewer departures from the exact identities moved by the
+original endpoint and match them to the new deficits. Class-homogeneous
+permissions make this possible, and the selected moved-identity set is a
+subset of the original one. Therefore any monotone moved-set objective
+cannot increase. The additive special case selects the cheapest required
+number of surviving identities at each source cell.
+
+This is stronger than saying a count-level L1 objective is preserved. It
+retains the identities on which the objective is actually evaluated. The
+global optimum may therefore be sought among marked primitive witnesses
+for these operations, while a weighted maintained finder still needs the
+extra ordered-index and donor-selection costs stated in the discovery note.
+
+`verify_weighted.py` makes two finite comparisons independently of the
+Rust finder:
+
+* For every exact feasible endpoint in small typed-slot instances, it
+  computes the minimum weighted cost of the actual identity assignments
+  and checks the fixed-endpoint departure formula. Across all endpoints it
+  compares the global optimum with the optimum restricted to primitive
+  marked count/slack directions. Primitive verification enumerates every
+  proper integer conformal subvector, including intermediate amplitudes
+  when a slack coordinate has absolute value greater than one.
+* In a one-class model with up to two distinct donor identities per block,
+  it enumerates all exact assignments and checks that moving the required
+  `k` cheapest survivors attains the fixed-count endpoint optimum.
+
+The first comparison uses `q=2,N=1..3` and `q=3,N=1..2`, all valid old
+capacities, insert, named delete, unit shrink, unit capacity growth, and
+grow-and-insert. Three weight profiles include unequal and zero weights.
+This is a finite certificate, not an implementation of weighted search.
+
+### Retag refutes the monotonicity inference, not every optimal-witness theorem
+
+Take three full one-capacity blocks holding exact tokens `P:A,Q:A,R:B`.
+Retag `P` to `B`, with movement weights `100,1,1`. A count endpoint
+`(B,B,A)` can retain `P` at its old block and move only `Q,R`, costing two.
+A conformal marked primitive endpoint changes the second block from `A`
+to `B` while leaving the first block's count unchanged: `(A,B,B)`. Exact
+identity then requires `Q` to replace `P` at the first block and `P` to
+move to the second, costing 101. Conformal count reduction increased the
+identity movement cost because retag raised a survivor class count above
+that coordinate's original count. The checker retains this exact witness.
+
+Another endpoint retags `P` in place and costs zero. Thus this control
+refutes the stated monotone extraction inference outside its hypotheses;
+it does not prove that all retag models lack an optimal primitive witness.
+
+### Destination-dependent cost can force unbounded exact support
+
+Use one type and `n+1` one-capacity blocks. Token `i` starts in block `i`
+for `0<=i<n`, and block `n` is empty. Shrink block zero's capacity to zero.
+The unique post-count vector simply moves occupancy from block zero to
+block `n`; its augmented marked direction is primitive with support two.
+
+Charge zero for a token staying at its old block, one for token `i` moving
+to block `i+1`, and `n+1` for every other destination change. Moving every
+token to its successor costs `n`. Any endpoint of cost at most `n` can use
+only stays and successor moves. Token zero must leave its now-disabled
+block, which forces token one onward, and so on. Therefore this endpoint
+is uniquely optimal: all `n` old tokens move and `n+1` exact physical blocks
+change. Directly moving token zero to the last block costs `n+1` for
+`n>1`. The checker enumerates all `n!` exact target assignments for `n=1..8`.
+
+This is a genuine parameterized failure of bounded **optimal exact
+support** under arbitrary destination-dependent penalties, even though
+unweighted feasibility still has a two-block count witness. It does not
+contradict the destination-independent weighted theorem.
+
+```bash
+python3 research/issue28-marked-layout/verification/verify_weighted.py \
+  --out research/issue28-marked-layout/results/weighted-oracle.json
+```

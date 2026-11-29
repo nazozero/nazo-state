@@ -5,7 +5,7 @@ Parent: `e4743a0748e783bebbd7746edddb78c878ee7ef4`.
 Current exact checkpoint: see the latest status in Issue 28 (avoid a circular
 self-hash in this file).
 
-## Stage CP3: extension oracle and reduced finder saved
+## Stage CP4: full prototype comparison passed; weighted checker saved
 
 The isolated branch, contract, hypotheses, fixed input hashes and parent
 marked-Graver reproduction are saved. The independent exact oracle and
@@ -14,15 +14,18 @@ and **2,264** infeasible. Full keys, non-Clone payload addresses, destructor
 counts, sharp q=1..8 families and sustained named updates are checked.
 `results/primary-manifest.json` binds the exact source and result hashes.
 
-The extension oracle now supplies **7,909** further exact cases for
-nonsaturated grow and named class changes. Its source was saved in CP2.
-The Rust verifier now checks these requests and exact unchanged classes of
-all other records. The finder removes vacancy exchange probes: an already
-vacant witness would have terminated at the earlier terminal check.
+The extension comparison passed all **7,909** further exact cases for
+nonsaturated grow and named class changes: **7,266** admitted / **643**
+infeasible. Combined primary+extension total: **18,846**, all matching the
+independent exact optimum. The Rust verifier checks the named record's new
+class and all other records' unchanged classes. Removing dominated vacancy
+exchange probes also passed the primary corpus again; the q=3 scaling
+control now uses 13 bucket reads instead of16, with the same 33 mask tests.
 
-Next step: compile this saved source, replay the primary oracle to check the
-predicate reduction, compare the extension corpus, and check the weighted
-mover-set proof/countercontrols. No broad performance matrix is needed.
+Next step: run the saved `verification/verify_weighted.py` with a120-second
+process budget, then finish the integrated report and final source/result
+bindings. No broader performance matrix or original researcher rerun is
+needed. Preserve any weighted counterexample rather than weakening the claim.
 
 Next executable actions:
 
@@ -58,6 +61,8 @@ timeout 120s target/release/issue28-marked-layout /tmp/issue28-oracle.tsv
 timeout 120s python3 ../verification/verify_extensions.py \
   --vectors /tmp/issue28-extensions.tsv --out ../results/extensions-oracle.json
 timeout 120s target/release/issue28-marked-layout /tmp/issue28-extensions.tsv
+timeout 120s python3 ../verification/verify_weighted.py \
+  --out ../results/weighted-oracle.json
 ```
 
 The initial source compiled and passed. Record any further compilation

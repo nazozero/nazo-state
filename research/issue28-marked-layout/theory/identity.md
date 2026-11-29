@@ -421,6 +421,35 @@ own admission and intermediate-state analysis; it is not automatically
 one bounded request. Likewise, changing many distinct blocks at once is
 not a single-anchor template.
 
+For complete parameter accounting, one concrete fixed family is the
+following. Let `e_cap` be local row `q`, and `e_role(t)` local row `t`.
+Every type choice is expanded as a separate column in `C,D`.
+
+| Request family | Local increment c | Global increment d | Columns |
+|---|---|---|---:|
+| Insert class t | 0 | +e_t | q |
+| Delete named class t | 0 | -e_t | q |
+| Retag named a to b, a!=b | 0 | -e_a+e_b | q(q-1) |
+| Total capacity +1 or -1 | +/-e_cap | 0 | 2 |
+| Class-role capacity +1 or -1 | +/-e_role(t) | 0 | 2q |
+| Grow total capacity and insert class t | +e_cap | +e_t | q |
+
+Thus `T=q^2+4q+2`, the augmented local dimension is `2q+1+T`,
+and the augmented local/global row counts are `q+1` and `q`. Every
+augmented coefficient is in `{-1,0,1}`. For q=2 this is T=14, data
+dimension5 and augmented dimension19; for q=3 it is T=23, data dimension7
+and augmented dimension30. These are matrix parameters, not the physical
+record-storage dimensions. RHS values need their actual capacity/count
+bit widths; native keys and payloads retain their full separate bytes.
+
+The bounded one-role specialization removes the q role-slack coordinates
+and the 2q role-capacity-change templates. Its data dimension is `q+1`,
+local row count1, global row countq and full mathematical template count
+`T_b=q^2+2q+2`. The Rust prototype implements insert, named delete/retag,
+shrink and grow-insert; standalone capacity growth is a trivial modeled
+template but is not an additional public prototype method. Initialization
+and append are separately charged operations, not hidden marker columns.
+
 **Lemma 3 — dynamic-capacity reduction.** Every admitted unit change in
 the declared finite template set fits the unchanged-box marked theorem,
 including a capacity decrease that forces token evacuation.
