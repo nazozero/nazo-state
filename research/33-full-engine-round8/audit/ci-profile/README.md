@@ -3,7 +3,8 @@
 The parent [CI_PROFILE_REVIEW.md](../CI_PROFILE_REVIEW.md) explains the findings
 and attribution limits. This directory preserves approximately 385 KB of text
 evidence from the existing CI artifact; it is separate from local round-8 timing
-and diagnostic results. The original download is `ci-profile.zip`, SHA-256
+and diagnostic results. The complete 254,600-byte original download is also
+retained as [original-artifact.zip](original-artifact.zip), SHA-256
 `bc432035ac0f4b3dc002e3e4e7082e0ce32721b743fc44b674a566b3315a196b`.
 
 ## Retention
@@ -25,8 +26,9 @@ and diagnostic results. The original download is `ci-profile.zip`, SHA-256
 - `selected-stacks.txt`: a few verbatim original sample stacks with their original
   1-based sample ordinals. Selection is purposeful, not statistically random.
 - `omitted-raw-files.json`: hashes and sizes of selected raw `perf.data` and full
-  decoded `samples.txt`, neither of which is copied here. The original Actions
-  artifact has 14-day retention.
+  decoded `samples.txt`, which are not duplicated as loose files here. Their
+  complete original bytes remain in `original-artifact.zip`, so reproduction
+  does not depend on the Actions artifact's 14-day retention.
 
 The original per-case benchmark JSON is retained to bind inputs, source revision
 and path mix. Its profile-instrumented timing values must not be appended to the
@@ -42,6 +44,14 @@ working tree, and the registry paths recorded in the script. Invocation used:
 
 ```sh
 python3 research/33-full-engine-round8/audit/ci-profile/inspect_profiles.py /workspace/scratch/9a14c82de1a3/ci-profile/run.PTzsBI
+```
+
+The separate [independent review](../CI_PROFILE_INDEPENDENT_REVIEW.md) and its
+checker recompute counts directly from the retained ZIP, without an extracted
+temporary directory or a new profile:
+
+```sh
+python3 research/33-full-engine-round8/audit/check_ci_profile_independent.py
 ```
 
 All six selected attempts contain decoded `cpu-clock:u` samples and usable

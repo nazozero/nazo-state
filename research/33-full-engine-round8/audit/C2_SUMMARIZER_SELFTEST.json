@@ -1,0 +1,29 @@
+{
+  "benchmark_executed": false,
+  "checked_at_utc": "2026-11-29T18:01:51.861772+00:00",
+  "checks": [
+    "direct ratios",
+    "empty role",
+    "P99.9 sample admission",
+    "zero denominator",
+    "mixed adverse repeats",
+    "complete grid",
+    "unpassed audit rejected",
+    "JSON and Markdown"
+  ],
+  "cpu_affinity": [
+    0
+  ],
+  "direct_paired_medians": [
+    2.0,
+    2.0,
+    1.0
+  ],
+  "formal_measurement_data_read": false,
+  "independent_auditor_sha256": "99c62696774976dba9ea7c92d7e5e337de0dd192b796c11e701f0b62cc60cbd2",
+  "numeric_core_sha256": "d282a429d8bb67f817792e3013757179d7cf21fe5f1221ffd0a7a4c7c7b3053f",
+  "plan_sha256": "027f15c32ef1857638931bbe53ad5e52e1af8f5338c2edb5fcb2044370b8be91",
+  "status": "passed",
+  "summarizer_sha256": "083795d2b446725cf07887fc0284f34610e1f69ed6da2dff3d6405fcae4f2c7e",
+  "synthetic_rows": 144
+}

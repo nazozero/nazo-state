@@ -1,0 +1,12 @@
+{
+  "observed_utc": "2026-11-29T18:09:36.665313+00:00",
+  "unified_exec_session": 10006,
+  "observed_exit_code": 130,
+  "stop_method": "write_stdin control-C to this exact waiting session",
+  "reason": "Independent review found missing job.repeat metadata required by the existing frozen controller; restart with corrected generator before any command or workload",
+  "raw_receipt_state": "waiting_for_shared_lock",
+  "commands_started": 0,
+  "smokes_completed": 0,
+  "lock_acquired_recorded": false,
+  "scope": "external cancellation observation; original raw waiting receipt is preserved unchanged"
+}

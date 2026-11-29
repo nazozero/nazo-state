@@ -1,0 +1,21 @@
+{
+  "/proc/sys/kernel/sched_schedstats": {
+    "error": "[Errno 2] No such file or directory: '/proc/sys/kernel/sched_schedstats'"
+  },
+  "/proc/sys/kernel/perf_event_paranoid": "2",
+  "/proc/self/schedstat": "44292569 7020297 325",
+  "/proc/sys/kernel/sched_rr_timeslice_ms": "100",
+  "strace": "/usr/bin/strace",
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "scope": "read-only availability; no kernel setting changed, no workload started"
+}

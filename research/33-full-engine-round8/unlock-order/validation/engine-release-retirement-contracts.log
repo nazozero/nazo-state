@@ -1,0 +1,40 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling scopeguard v1.2.0
+   Compiling serde_core v1.0.229
+   Compiling semver v1.0.28
+   Compiling syn v3.0.10
+   Compiling rustc_version v0.4.1
+   Compiling libc v0.2.191
+   Compiling serde v1.0.229
+   Compiling thiserror v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling heapless v0.7.17
+   Compiling lock_api v0.4.14
+   Compiling byteorder v1.5.0
+   Compiling hash32 v0.2.1
+   Compiling spin v0.9.9
+   Compiling crc32fast v1.5.6
+   Compiling stable_deref_trait v1.2.1
+   Compiling smallvec v1.16.6
+   Compiling parking_lot_core v0.10.0
+   Compiling cobs v0.3.0
+   Compiling lock_api v0.5.0
+   Compiling cfg-if v1.0.5
+   Compiling parking_lot v0.13.0
+   Compiling postcard v1.2.0
+   Compiling hashbrown v0.17.2
+   Compiling nazo-state v0.1.0 (/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine)
+    Finished `release` profile [optimized + debuginfo] target(s) in 18.03s
+     Running tests/round8_retirement.rs (/tmp/nazo-state-p8-retirement-9a14c82de1a3/release/build/nazo-state/df2fda7e48d4165c/out/round8_retirement-df2fda7e48d4165c)
+
+running 4 tests
+test keep_panic_duplicate_and_expired_paths_preserve_ownership ... ok
+test replaced_and_deleted_values_drop_after_all_shards_unlock_before_return ... ok
+test opposite_order_native_transactions_never_publish_a_fractured_pair ... ok
+test colliding_growth_delete_and_replacement_keep_every_native_owner ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

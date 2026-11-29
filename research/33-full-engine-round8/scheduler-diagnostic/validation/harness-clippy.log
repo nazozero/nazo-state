@@ -1,0 +1,23 @@
+    Checking kevy-hash v7.0.0
+    Checking kevy-sys v7.0.0
+    Checking kevy-bytes v7.0.0
+    Checking kevy-madvise v7.0.0
+    Checking kevy-compress v7.0.0
+    Checking kevy-map v7.0.0
+    Checking kevy-vlog v7.0.0
+    Checking kevy-seg v7.0.0
+    Checking kevy-resp v7.0.0
+    Checking kevy-ranktree v7.0.0
+    Checking kevy-store v7.0.0
+    Checking kevy-replicate v7.0.0
+    Checking zmij v1.0.23
+    Checking serde_core v1.0.229
+    Checking kevy-persist v7.0.0
+    Checking kevy-verbs v7.0.0
+    Checking itoa v1.0.19
+    Checking memchr v2.8.3
+    Checking kevy-embedded v7.0.0
+    Checking serde_json v1.0.154
+    Checking nazo-state v0.1.0 (/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine)
+    Checking nazo-scheduler-diagnostic-round8 v0.0.0 (/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/scheduler-diagnostic/harness)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.06s

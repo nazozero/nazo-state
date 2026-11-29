@@ -1,0 +1,163 @@
+{
+  "schema": "independent-original-phase-auditor-review-v1",
+  "status": "passed",
+  "started_utc": "2026-11-29T18:28:21.567214+00:00",
+  "completed_utc": "2026-11-29T18:28:21.587884+00:00",
+  "reviewer": "baseline_audit agent; independent of this auditor implementation author; no audit-source changes",
+  "reviewed_source": "research/33-full-engine-round8/audit/audit_original_phases.py",
+  "reviewed_source_sha256": "800142cc1dcf00f8edd5757429c6ace05a895f3eb3ddfe2b51536c359b1650f7",
+  "predecessor_source_sha256": "217092335d57b4cb2f89b688681c3a3e7537d4d5b9a7f823a19df0a642fa6ff1",
+  "only_revision_verified_by_reverse_hash": true,
+  "revision_scope": "Only derived unavailable bytes SET phase sums are null instead of zero; validation, work, protocol and CSV logic unchanged",
+  "revision_patch": "--- before-21709233\n+++ after-800142cc\n@@ -89,7 +89,8 @@\n         joint_sums = {f: (None if missing and f in JOINT[:3] else sum(j[f] for j in joints)) for f in JOINT}\n         joint_wall = joint_sums['wall_ns']\n         output[role] = dict(samples=samples, missing_callbacks=missing, distributions=summaries,\n-                            all_sample_sum_ns=weighted, top_joint_count=len(joints), top_joint_sum_ns=joint_sums,\n+                            all_sample_sum_ns={f: None if missing and f in FIELDS[:3] else weighted[f] for f in FIELDS},\n+                            top_joint_count=len(joints), top_joint_sum_ns=joint_sums,\n                             top_joint_stage_wall_fractions={f: joint_sums[f] / joint_wall\n                               if joint_wall and joint_sums[f] is not None else None for f in JOINT[:3]},\n                             slowest_actual_joint=joints[0] if joints else None,\n",
+  "numeric_core_sha256": "d282a429d8bb67f817792e3013757179d7cf21fe5f1221ffd0a7a4c7c7b3053f",
+  "frozen_plan_sha256": "c0d76aead5ecc0a45300093e204bc58deac616d2069932a104c4060c35755e7d",
+  "frozen_runner_sha256": "a197177e30dd2880bc4617400a93df91f2b94d50f9290aef14c6e942d8bbf7aa",
+  "frozen_elf_sha256_declared_by_auditor": "98f9460077298fed33fa328c640675da7457cd235be3b1a9840e971af215c6c1",
+  "scope": "Read-only source inspection and seven tiny in-memory numeric fixtures; no benchmark or completed-campaign audit was executed by this review",
+  "source_modified": false,
+  "benchmark_executed": false,
+  "formal_34_audit_executed": false,
+  "synthetic_cases": 7,
+  "synthetic_results": [
+    {
+      "case": "valid_native_and_zero_write_role",
+      "expected": "accept",
+      "actual": "accept",
+      "read_samples": 2,
+      "write_samples": 0
+    },
+    {
+      "case": "valid_byte_set_missing_callbacks",
+      "expected": "accept with null unavailable stage sums",
+      "actual": "accept with null unavailable stage sums",
+      "all_sample_sum_ns": {
+        "pre_callback_ns": null,
+        "callback_ns": null,
+        "post_callback_ns": null,
+        "operation_wall_ns": 16,
+        "operation_cpu_ns": 9
+      },
+      "top_joint_sum_ns": {
+        "pre_ns": null,
+        "callback_ns": null,
+        "post_ns": null,
+        "wall_ns": 16,
+        "cpu_ns": 9
+      }
+    },
+    {
+      "case": "reversed_top_rank",
+      "expected": "reject",
+      "actual": "reject",
+      "reason": "read: retained wall ranks differ"
+    },
+    {
+      "case": "broken_joint_conservation",
+      "expected": "reject",
+      "actual": "reject",
+      "reason": "joint stages do not conserve wall"
+    },
+    {
+      "case": "invented_joint_cpu",
+      "expected": "reject",
+      "actual": "reject",
+      "reason": "joint values exceed marginal frequency"
+    },
+    {
+      "case": "wrong_missing_count",
+      "expected": "reject",
+      "actual": "reject",
+      "reason": "write: callback coverage or systematic sample count differs"
+    },
+    {
+      "case": "zero_filled_missing_stage",
+      "expected": "reject",
+      "actual": "reject",
+      "reason": "byte SET callback must be unavailable"
+    }
+  ],
+  "fixture_definition": {
+    "native_job": {
+      "args": [
+        "native",
+        "baseline",
+        "point",
+        "hot",
+        "1",
+        "2048",
+        "100",
+        "64",
+        "throughput",
+        "256",
+        "16",
+        "vec"
+      ]
+    },
+    "native_samples": [
+      {
+        "pre_ns": 2,
+        "callback_ns": 3,
+        "post_ns": 5,
+        "wall_ns": 10,
+        "cpu_ns": 4
+      },
+      {
+        "pre_ns": 4,
+        "callback_ns": 2,
+        "post_ns": 7,
+        "wall_ns": 13,
+        "cpu_ns": 6
+      }
+    ],
+    "bytes_job": {
+      "args": [
+        "bytes",
+        "kevy",
+        "point",
+        "hot",
+        "1",
+        "2048",
+        "0",
+        "64",
+        "throughput",
+        "256",
+        "16",
+        "vec"
+      ]
+    },
+    "bytes_samples": [
+      {
+        "pre_ns": null,
+        "callback_ns": null,
+        "post_ns": null,
+        "wall_ns": 7,
+        "cpu_ns": 3
+      },
+      {
+        "pre_ns": null,
+        "callback_ns": null,
+        "post_ns": null,
+        "wall_ns": 9,
+        "cpu_ns": 6
+      }
+    ],
+    "histogram_construction": "Exact ascending Counter bins with independently computed nearest ranks, p999 admitted only at100000; empty distribution is samples0/histogram[]",
+    "mutations": "One isolated mutation per named rejection case; base fixtures unchanged"
+  },
+  "static_findings": {
+    "bytes_set_coverage": "All byte writes require missing callbacks and null joint stages; whole-operation wall/CPU remain available.",
+    "rank_and_conservation": "Top64 wall ranks reconstructed from complete sorted exact-bin histogram; stage/wall weighted totals and per-joint sums checked; each joint marginal multiplicity bounded by recorded marginal bins.",
+    "csv": "Independent core recomputes every expected CSV cell and checks schema/order/null/numeric values; no runner flatten code imported.",
+    "bindings": "Frozen plan/ELF/runner identities plus build/source manifest consistency; raw stdout, per-record gzip, ledger, canonical archive and summary hashes are linked.",
+    "coordination": "UTC order encloses full child life between acquired lock and pre-release boundary; common inode/device stable across records; child affinity restored and independently checked.",
+    "remaining_blockers": []
+  },
+  "limits": [
+    "This validates the audit implementation against synthetic examples, not the future34 real records.",
+    "Captured joint association relies on the SHA-bound harness retaining complete Sample objects; marginals alone cannot reconstruct arbitrary historical correlation.",
+    "The release boundary is a timestamp taken before ledger persistence and actual unlock, not an exact unlock timestamp.",
+    "Systematic sampled distributions are diagnostic and may alias role/key traces; no sampled population P99.9 claim.",
+    "Common advisory flock is not physical exclusivity; stage prefix is not pure lock wait and CPU/wall residual is not exact blocked time."
+  ]
+}

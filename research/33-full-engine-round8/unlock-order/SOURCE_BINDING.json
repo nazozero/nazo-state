@@ -1,5 +1,5 @@
 {
-  "status": "source-prepared-not-compiled-not-executed",
+  "status": "compiled-and-correctness-admitted-no-author-formal-panel",
   "parent_commit": "68c0777e523d7790cf0be2b379184b6be9d8baa6",
   "parent_store_sha256": "df582df8ad5d5e9d7067ce7f709736d3406cef93131e7239bc74002b01f9613b",
   "parent_harness_main_sha256": "1a4e3b57fafed56da4cde1348e95e6f5f7880c9fb28e1ec850510414f6e9e962",
@@ -17,8 +17,8 @@
     "research/33-full-engine-round8/harness/Cargo.lock": "9d732082de712c40b8b28775d9ce083a8f40ef38fb50296411844f027b715f30"
   },
   "source_sha256": {
-    "README.md": "c1eceeff6dc931fd97a12ab0d9fbd47e5e7ab6666118e847f25be33f9386b778",
-    "TEST_PLAN.md": "250565133e273519da14f0c6e8af0b9f08f0b1374088b6b74d5b1737cf8952a6",
+    "README.md": "d7d121cd424ed47be183c517935cf7f77413fbe0d565058e16dd811c202a9c60",
+    "TEST_PLAN.md": "e440be5deed72431083fdda55504a441ffa9255b50963c09691123353ff6492c",
     "engine/Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
     "engine/Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
     "engine/README.md": "2dd376882ac146c2da26616f1f422123ad24e72022b995d2fba9290dc49a0d1d",
@@ -45,11 +45,13 @@
     "reverse-normal-release.patch": "33e6bf4c47668eb4b58d3333e7c1fe575400ca0fe3b0b996d7dc75f8a7a56218",
     "validation/PRE_ADMISSION_REVISION.md": "bae9833d3788027bfd6c3c9ff6605fa003c846b0d1012980067981089e9d66d7",
     "PLAN.json": "027f15c32ef1857638931bbe53ad5e52e1af8f5338c2edb5fcb2044370b8be91",
-    "validate_locked.py": "24c9ba8bab4c6fdd0410edec3145c790ee06ba2131b14169a128aa0e48cebe87"
+    "validate_locked.py": "24c9ba8bab4c6fdd0410edec3145c790ee06ba2131b14169a128aa0e48cebe87",
+    "validation/ELF_REVIEW.md": "c00416de8f1e3ac647988e56b63747dc549189f79e92c012eb1ff06696d22d86",
+    ".gitignore": "2e3d663a0e2f18b890f07bcf28f09fa74f8e83ea8c867c97bed610cd70977891"
   },
   "planned_compiler": "rustc 1.100.0",
-  "binary_sha256": null,
-  "validation_executed": false,
+  "binary_sha256": "be5755e312870405415326c950c9d607d2e842163403372cbb7bddfcd89dfb81",
+  "validation_executed": true,
   "retirement_meaning": "Complete round-8 retirement Store at 68c0777e",
   "normal_retirement_alias": "retirement",
   "harness_main_change": "Only add retirement module, Native/Bytes implementations and dispatch arms; all execution/oracle/measurement logic unchanged",
@@ -81,5 +83,10 @@
     "formal_timing_started": false,
     "parent_plan_rebinding": "completed; canonical arguments and job order unchanged"
   },
-  "plan_sha256": "027f15c32ef1857638931bbe53ad5e52e1af8f5338c2edb5fcb2044370b8be91"
+  "plan_sha256": "027f15c32ef1857638931bbe53ad5e52e1af8f5338c2edb5fcb2044370b8be91",
+  "normal_build_receipt": "validation/BUILD.json",
+  "normal_build_receipt_sha256": "2b2dc16abddbb525dc03bc32c145c31cf4c66ce08ce52d88d7446e51d97fd46b",
+  "postbuild_commit_binding": "validation/COMMIT_BINDING_1704eff.json",
+  "postbuild_commit_binding_sha256": "00c75337e38e5c78732c18b7517d9c16a17b0cce32a13ef76e167a9c1a2133e5",
+  "static_checks_phase": "Historical source-preparation checks; execution status is recorded separately in BUILD.json."
 }

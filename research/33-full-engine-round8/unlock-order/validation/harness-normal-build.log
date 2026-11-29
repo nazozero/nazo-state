@@ -1,0 +1,23 @@
+   Compiling kevy-hash v7.0.0
+   Compiling kevy-sys v7.0.0
+   Compiling kevy-bytes v7.0.0
+   Compiling kevy-compress v7.0.0
+   Compiling kevy-madvise v7.0.0
+   Compiling kevy-map v7.0.0
+   Compiling kevy-vlog v7.0.0
+   Compiling kevy-seg v7.0.0
+   Compiling kevy-resp v7.0.0
+   Compiling kevy-ranktree v7.0.0
+   Compiling kevy-store v7.0.0
+   Compiling zmij v1.0.23
+   Compiling serde_core v1.0.229
+   Compiling kevy-replicate v7.0.0
+   Compiling serde_json v1.0.154
+   Compiling kevy-persist v7.0.0
+   Compiling kevy-verbs v7.0.0
+   Compiling itoa v1.0.19
+   Compiling memchr v2.8.3
+   Compiling nazo-state v0.1.0 (/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine)
+   Compiling kevy-embedded v7.0.0
+   Compiling nazo-full-engine-round8 v0.0.0 (/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/harness)
+    Finished `release` profile [optimized + debuginfo] target(s) in 49.75s

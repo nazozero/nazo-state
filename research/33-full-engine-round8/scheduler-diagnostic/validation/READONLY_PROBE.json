@@ -1,0 +1,26 @@
+{
+  "scope": "Read-only availability observation; no measurement workload or kernel setting change",
+  "utc": "2026-11-29T17:41:11.977452+00:00",
+  "path": "/proc/thread-self/schedstat",
+  "raw": "189322377 2760465 4\n",
+  "fields": {
+    "runtime_ns": 189322377,
+    "runqueue_wait_ns": 2760465,
+    "timeslices": 4
+  },
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "prior_probe": "research/33-full-engine-round8/audit/SCHEDULER_OBSERVABILITY.json",
+  "semantics_source": "https://docs.kernel.org/scheduler/sched-stats.html",
+  "semantics_section": "/proc/<pid>/schedstat",
+  "limitation": "Availability and nonzero counts at this instant do not validate counter accounting granularity, enablement on other hosts, or per-operation attribution."
+}

@@ -1,0 +1,84 @@
+{
+  "actual_depfile_sources": [
+    "research/33-full-engine-round8/unlock-order/harness/src/baseline.rs",
+    "research/33-full-engine-round8/unlock-order/harness/src/phases.rs",
+    "research/33-full-engine-round8/unlock-order/harness/src/retirement.rs",
+    "research/33-full-engine-round8/scheduler-diagnostic/harness/src/main.rs",
+    "research/33-full-engine-round8/scheduler-diagnostic/harness/src/scheduler.rs",
+    "research/33-full-engine-round8/unlock-order/engine/src/lib.rs",
+    "research/33-full-engine-round8/unlock-order/engine/src/store.rs"
+  ],
+  "all_observed_runqueue_deltas_zero": true,
+  "all_scheduler_deltas_ok": true,
+  "auditor_sha256": "ce231c051af0a0c41286f58dae09b8223cdde57eae6b53d11ddfa7cd2dc98094",
+  "author_admission_observations": [
+    {
+      "all_scheduler_ok": true,
+      "file": "smoke-00.log",
+      "operations": 10000,
+      "raw_sha256": "c878d2f6cc734d5122717becc5a62e0af35d18ae4d20bad835556c4782f3da08",
+      "sampled_roles": {
+        "read": 3,
+        "write": 7
+      },
+      "workers": 2
+    },
+    {
+      "all_scheduler_ok": true,
+      "file": "smoke-01.log",
+      "operations": 10000,
+      "raw_sha256": "5b5553a24fd38140de2ffd3f2c3df0967ec3f518dbe449c6def474feaced6054",
+      "sampled_roles": {
+        "read": 3,
+        "write": 7
+      },
+      "workers": 2
+    },
+    {
+      "all_scheduler_ok": true,
+      "file": "smoke-02.log",
+      "operations": 10000,
+      "raw_sha256": "e5b7ae231dcb0263ceaa76232bf3c72078ed1c719a3790c709bc8db5990f5463",
+      "sampled_roles": {
+        "read": 3,
+        "write": 7
+      },
+      "workers": 2
+    },
+    {
+      "all_scheduler_ok": true,
+      "file": "smoke-03.log",
+      "operations": 200,
+      "raw_sha256": "c8e4a9ca996ab044265e2b76748ce547be87db40001158a103c11b224056f014",
+      "sampled_roles": {
+        "read": 2,
+        "write": 0
+      },
+      "workers": 2
+    },
+    {
+      "all_scheduler_ok": true,
+      "file": "smoke-04.log",
+      "operations": 800,
+      "raw_sha256": "6f1a22c0ad94ccc062a949225e6fb56fe66e1db57a7b743bb832fe174c2d9481",
+      "sampled_roles": {
+        "read": 8,
+        "write": 0
+      },
+      "workers": 8
+    }
+  ],
+  "benchmark_executed": false,
+  "formal_measurement_data_read": false,
+  "independent": true,
+  "joint_samples_checked": 40,
+  "loop_bytes": 764,
+  "loop_exactly_matches_frozen_c2": true,
+  "loop_sha256": "1cc2f05f7c6d9ea240f7b763960993cf819e65b179575331a8896c55858eedbd",
+  "phase_histograms_checked": 60,
+  "review_scope": "Independent recheck of author admission bytes; no benchmark launched or formal data read",
+  "status": "passed",
+  "total_operations": 31000,
+  "total_workers": 16,
+  "zero_interpretation": "Retained raw zeros do not establish absence of delay or enabled accounting"
+}

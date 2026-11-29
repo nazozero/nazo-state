@@ -1,17 +1,19 @@
-# Normal transaction unlock-order control — pre-admission
+# Normal transaction unlock-order control — admitted diagnostic
 
-**No build, test or workload has been executed for this control.** The first
-admission attempt acquired the shared lock and stopped at a harness module-order
-format check. The authorized format-only revision and original failed receipt
-are preserved in `validation/`. The production root source, original round-8
-harness and original formal ELF files remain byte-for-byte unchanged.
+**The complete engine, normal three-control harness and 15 tiny correctness
+smokes passed admission. No formal panel has been executed by this author.**
+The successful build/test/smoke window held the shared advisory lock from
+2026-11-29T17:29:22.354277Z to 17:30:50.139058Z. The original failed format check
+and its authorized format-only revision remain preserved in `validation/`.
+The production root source, original round-8 harness and original formal ELF
+files remain byte-for-byte unchanged.
 
 The question was already proposed in round-7 P's `minimum-coordination/review/PRIOR_ART.md`.
 Its current source/ELF basis, scope, counterexample and attribution limits are
 reviewed in [UNLOCK_ORDER_HYPOTHESIS.md](../audit/UNLOCK_ORDER_HYPOTHESIS.md).
 This directory contains a diagnostic control, not an adoption decision.
 
-## Three complete Store controls in one future ELF
+## Three complete Store controls in one ELF
 
 | Harness backend | Source | Identity and purpose |
 |---|---|---|
@@ -40,11 +42,21 @@ Native/Bytes implementations and dispatch arms, recorded in
 Original main/source hashes and all copied inputs are in
 [SOURCE_BINDING.json](SOURCE_BINDING.json).
 
-The copied binary/package names intentionally stay the same; a future build must
-use a distinct target/output path under this directory or a separately named
-root-managed target. It must not replace the original normal or phases ELF.
-Source receipts do not yet constitute a build receipt: `binary_sha256` is null
-and `validation_executed` is false.
+The copied binary/package names intentionally stay the same. The isolated build
+reused the author-owned target directory and saved its output as
+`bin/bench-unlock-order-normal`, SHA-256
+`be5755e312870405415326c950c9d607d2e842163403372cbb7bddfcd89dfb81`.
+The original normal and phases ELF files were not replaced. The normal binary
+has harness features `[]`; the complete engine was separately tested with all
+features, including persistence. Exact input hashes, commands, toolchain, lock
+window and tiny smoke receipts are in [validation/BUILD.json](validation/BUILD.json)
+and [validation/BUILD_TEST_RECEIPT.json](validation/BUILD_TEST_RECEIPT.json).
+
+The assembly review in [validation/ELF_REVIEW.md](validation/ELF_REVIEW.md)
+confirms reverse release on both normal candidate exits and the existing order
+of guard/container release before retired native Vec frees. This is author
+admission and static machine-code review, not an independent replication or a
+performance result.
 
 ## Comparisons and completion gates
 

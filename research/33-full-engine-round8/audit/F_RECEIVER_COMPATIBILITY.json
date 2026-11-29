@@ -1,0 +1,507 @@
+{
+  "schema": "nazo-p8-f8-static-compatibility-v1",
+  "status": "passed-static-with-explicit-source-differences",
+  "completed_utc": "2026-11-29T18:32:28.000888+00:00",
+  "issue_updated_at": "2026-11-29T18:23:53Z",
+  "latest_f8": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+  "earlier_f8": "0e1bf8c1ba2c61c128541f034e55c4ee5c0cc3f7",
+  "earlier_f8_commit": "07b1222ac2105819efd50929e14a01e288ea2a23",
+  "f7": "ac8f72426d1563c524b933df5c50b9980f461033",
+  "c1_tested_source": "68c0777e523d7790cf0be2b379184b6be9d8baa6",
+  "c2_tested_source": "1704eff06ff0c0e5034d3de834fe76cc67cfbb3b",
+  "source_proof_sha256": "78a356f1c728d026ab376163468fa4f4497131426b12c8c3934aab106e1fc857",
+  "static_checker_sha256": "ad885658d82ecfff345517597bd6fbc2707cf317d87e283109bc6aa8f3bd9d77",
+  "remote_snapshot_files": {
+    "Cargo.lock": {
+      "bytes": 8047,
+      "sha256": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+      "git_blob": "699ca52447da51e0388acac090adc21f30d8156b"
+    },
+    "Cargo.toml": {
+      "bytes": 744,
+      "sha256": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+      "git_blob": "b78435914d88c07a5ef641b4165fa141928717d5"
+    },
+    "rust-toolchain.toml": {
+      "bytes": 87,
+      "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+      "git_blob": "87cd0e8bf775c8a63f40ba57bba6088064a387fc"
+    },
+    "src/commit.rs": {
+      "bytes": 16252,
+      "sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+      "git_blob": "242109784d2474a6f8b00353d10b589bf5a75ba2"
+    },
+    "src/durable.rs": {
+      "bytes": 11685,
+      "sha256": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+      "git_blob": "21ae6f32c63eff1c2f94c38756ce0ab13194dc57"
+    },
+    "src/journal.rs": {
+      "bytes": 19970,
+      "sha256": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+      "git_blob": "914e2c5134e2fa54d4c441e158555abe688b8085"
+    },
+    "src/lib.rs": {
+      "bytes": 974,
+      "sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+      "git_blob": "14fd08c659c9e408152fa2e2f889d0990c2bdec4"
+    },
+    "src/store.rs": {
+      "bytes": 23620,
+      "sha256": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae",
+      "git_blob": "0e1bf8c1ba2c61c128541f034e55c4ee5c0cc3f7"
+    },
+    "tests/crash.rs": {
+      "bytes": 9668,
+      "sha256": "b0da47ff209a0e8bf94887f9ce1ef5b6bedc237da708e6c14d791d14e4d65b68",
+      "git_blob": "de1dfcadb1ce8baab975106dca83ea5dc09e391f"
+    },
+    "tests/linearizability.rs": {
+      "bytes": 9412,
+      "sha256": "3e00451eb91e5d75b13f7714e4fd773e2048640837efb1c9714ea8237e465e20",
+      "git_blob": "28e8a527bd69c6bd4b202fc18dfd46e6ad34238c"
+    },
+    "tests/persistence.rs": {
+      "bytes": 4190,
+      "sha256": "b9be22fe75e94c700017a62461929494206912c34512a0e7337baa59aede5be9",
+      "git_blob": "eaa24a89a24600eb89f9551ad632a2b672f15c62"
+    },
+    "tests/round7_durable_rejected_drop.rs": {
+      "bytes": 6132,
+      "sha256": "3f18637931695337fed11efb2d2138c2f428c16fa7787234f100ca052487fc8e",
+      "git_blob": "54abd37a180c617ba3e1aeceabc3e4a687b5923f"
+    },
+    "tests/round7_rejected_candidate_drop.rs": {
+      "bytes": 8602,
+      "sha256": "20aeb2778688c71c03f3afdc897e2a5d0a9b380e5333fa016582e2565ca836c8",
+      "git_blob": "df7a8b84790524b65fea8f08372901327e3a6015"
+    },
+    "tests/round8_transaction_retirement.rs": {
+      "bytes": 12237,
+      "sha256": "f7b5602e0c5ee074a626deddea163bd41b57a19c34e06be59024726999dd6e05",
+      "git_blob": "d09f8bf0667b197af8c1d3ebc4bd2a921430cd95"
+    },
+    "tests/state.rs": {
+      "bytes": 20212,
+      "sha256": "c208ba504bd96c2576f65dd87431391903c2781f952b33eed6f4bad46dcec32b",
+      "git_blob": "0131802d6895409195206636db4cba88c21c8fc2"
+    }
+  },
+  "production_build_comparisons": [
+    {
+      "path": "Cargo.lock",
+      "bytes": 8047,
+      "sha256": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+      "git_blob": "699ca52447da51e0388acac090adc21f30d8156b",
+      "matches_f7_blob": true,
+      "matches_earlier_f8_blob": true,
+      "matches_c1_blob": true
+    },
+    {
+      "path": "Cargo.toml",
+      "bytes": 744,
+      "sha256": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+      "git_blob": "b78435914d88c07a5ef641b4165fa141928717d5",
+      "matches_f7_blob": true,
+      "matches_earlier_f8_blob": true,
+      "matches_c1_blob": true
+    },
+    {
+      "path": "rust-toolchain.toml",
+      "bytes": 87,
+      "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+      "git_blob": "87cd0e8bf775c8a63f40ba57bba6088064a387fc",
+      "matches_f7_blob": true,
+      "matches_earlier_f8_blob": true,
+      "matches_c1_blob": true
+    },
+    {
+      "path": "src/commit.rs",
+      "bytes": 16252,
+      "sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+      "git_blob": "242109784d2474a6f8b00353d10b589bf5a75ba2",
+      "matches_f7_blob": true,
+      "matches_earlier_f8_blob": true,
+      "matches_c1_blob": true
+    },
+    {
+      "path": "src/durable.rs",
+      "bytes": 11685,
+      "sha256": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+      "git_blob": "21ae6f32c63eff1c2f94c38756ce0ab13194dc57",
+      "matches_f7_blob": true,
+      "matches_earlier_f8_blob": true,
+      "matches_c1_blob": true
+    },
+    {
+      "path": "src/journal.rs",
+      "bytes": 19970,
+      "sha256": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+      "git_blob": "914e2c5134e2fa54d4c441e158555abe688b8085",
+      "matches_f7_blob": true,
+      "matches_earlier_f8_blob": true,
+      "matches_c1_blob": true
+    },
+    {
+      "path": "src/lib.rs",
+      "bytes": 974,
+      "sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+      "git_blob": "14fd08c659c9e408152fa2e2f889d0990c2bdec4",
+      "matches_f7_blob": true,
+      "matches_earlier_f8_blob": true,
+      "matches_c1_blob": true
+    },
+    {
+      "path": "src/store.rs",
+      "bytes": 23620,
+      "sha256": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae",
+      "git_blob": "0e1bf8c1ba2c61c128541f034e55c4ee5c0cc3f7",
+      "matches_f7_blob": false,
+      "matches_earlier_f8_blob": true,
+      "matches_c1_blob": false
+    }
+  ],
+  "store_sources": {
+    "f7": {
+      "bytes": 23277,
+      "sha256": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+      "git_blob": "df4ea99643534d7cb8b4cbfc45a4458ff43fd3a9"
+    },
+    "c1": {
+      "bytes": 25007,
+      "sha256": "df582df8ad5d5e9d7067ce7f709736d3406cef93131e7239bc74002b01f9613b",
+      "git_blob": "2668d131dcd3eccf423d49c794778da9079d2d8f"
+    },
+    "c2": {
+      "bytes": 25173,
+      "sha256": "6780fea4f099b91fabbf5dbc486741b60f6d93d0ff43d22ef4549493feb56468",
+      "git_blob": "3ca11c7fbf80c4ab57989f155e7f98eb369f4660"
+    },
+    "f8": {
+      "bytes": 23620,
+      "sha256": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae",
+      "git_blob": "0e1bf8c1ba2c61c128541f034e55c4ee5c0cc3f7"
+    },
+    "f7_combined": {
+      "bytes": 23719,
+      "sha256": "b8b94e66294f987b21ec38c7cab741a725342637639968d69061a746a16eca6b",
+      "git_blob": "d84df6c3a0722c3f7c004159ce55b80dca8746e9"
+    },
+    "f8_patched": {
+      "bytes": 23786,
+      "sha256": "14feab68b899a60bfd8957aabb74bf7449ba0f9cc700644035849028212b8a93",
+      "git_blob": "3e9efe6fa31db2f21c36898548e106e672455667"
+    }
+  },
+  "production_relation": {
+    "f7_combined_equals_c2_before_cfg_test": true,
+    "f8_equals_c1_after_only_documented_comment_and_predicate_substitution": true,
+    "f8_patched_equals_c2_after_only_documented_comment_and_predicate_substitution": true,
+    "full_f8_store_equals_c1": false,
+    "full_f8_patched_store_equals_c2": false,
+    "f8_predicate": "retired_records.capacity() == 0",
+    "c1_c2_predicate": "retired_records.is_empty()",
+    "equivalence_scope": "Vec starts empty, only pushes after actual Delete; Record has u64 hash (non-ZST); actual Delete implies N>0. No arbitrary Vec equivalence or machine-code identity is claimed."
+  },
+  "patches": {
+    "combined-retirement-reverse.patch": {
+      "bytes": 3366,
+      "sha256": "75637e1a3d15b0dcd13a3f4b190e2122aa169431e84a2d157940d558f652b16c",
+      "git_blob": "0bcf48796b6106c7b1acdd7814bf1b86b1740bab"
+    },
+    "normal-reverse-release.patch": {
+      "bytes": 658,
+      "sha256": "33e6bf4c47668eb4b58d3333e7c1fe575400ca0fe3b0b996d7dc75f8a7a56218",
+      "git_blob": "beb0ce7680312b59a8d39d9df518d9da80a67e2f"
+    },
+    "f8-normal-reverse-release.patch": {
+      "bytes": 658,
+      "sha256": "b431dde9641ff46c6c1339f9dd7a31198d115797cdd1f9d0ec4d48fbefa11945",
+      "git_blob": "b10d62f49570b352800566c6ac578540b6da5565"
+    }
+  },
+  "f7_combined_forward_reverse_exact": true,
+  "f8_combined_check": "does-not-apply",
+  "f8_delta_forward_reverse_exact": true,
+  "f8_original_normal_delta_hunk2_offset_lines": 1,
+  "p7_rejected_drop": {
+    "src/store.rs": {
+      "matches_f7_and_after_patch": true,
+      "bytes": 407,
+      "sha256": "18d75aab85664be2d93f006d16d647f2eca524951a11ab4cb4cf308824bf630f",
+      "git_blob": "b3f7b84814f0331c17a49315b02b3ac97d16e2fc"
+    },
+    "src/durable.rs": {
+      "matches_f7_and_after_patch": true,
+      "bytes": 479,
+      "sha256": "a2826aec852e70f5e6661655188954b52711d6ebd01f4f7e019aeaa6f062df4c",
+      "git_blob": "7a147368ab62cbaa5ca9a752a35e2c768777ffc7"
+    }
+  },
+  "test_difference": {
+    "f8_inline_tests_identical_f7": true,
+    "c1_c2_extra_inline_test": "failed_transaction_drops_staged_native_owners_without_publication",
+    "f8_retirement_integration_tests": [
+      "replaced_and_deleted_values_drop_after_all_shards_unlock_before_return",
+      "colliding_mixed_transaction_preserves_owners_through_growth_and_deletion",
+      "failed_encoding_drops_only_staged_values_and_keeps_the_transaction_unpublished"
+    ],
+    "p8_separately_copied_tests": [
+      "colliding_growth_delete_and_replacement_keep_every_native_owner",
+      "replaced_and_deleted_values_drop_after_all_shards_unlock_before_return",
+      "opposite_order_native_transactions_never_publish_a_fractured_pair",
+      "keep_panic_duplicate_and_expired_paths_preserve_ownership"
+    ],
+    "copied_from_commit": "1704eff06ff0c0e5034d3de834fe76cc67cfbb3b",
+    "copied_from_path": "tests/round8_retirement.rs",
+    "copied_to": "tests/p8_round8_retirement.rs",
+    "copied_bytes": {
+      "bytes": 12618,
+      "sha256": "cde12b3dcd937774b51782820f018deef49a21ee048fbe44d062573747105924",
+      "git_blob": "de62253d56742c9085ae1aaffbf6e2c684d26401"
+    },
+    "original_f8_tests_unchanged": true
+  },
+  "integration_directory": "/tmp/nazo-p8-f8-integration-9a14c82de1a3",
+  "integration_files": {
+    "Cargo.lock": {
+      "bytes": 8047,
+      "sha256": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+      "git_blob": "699ca52447da51e0388acac090adc21f30d8156b"
+    },
+    "Cargo.toml": {
+      "bytes": 744,
+      "sha256": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+      "git_blob": "b78435914d88c07a5ef641b4165fa141928717d5"
+    },
+    "rust-toolchain.toml": {
+      "bytes": 87,
+      "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+      "git_blob": "87cd0e8bf775c8a63f40ba57bba6088064a387fc"
+    },
+    "src/commit.rs": {
+      "bytes": 16252,
+      "sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+      "git_blob": "242109784d2474a6f8b00353d10b589bf5a75ba2"
+    },
+    "src/durable.rs": {
+      "bytes": 11685,
+      "sha256": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+      "git_blob": "21ae6f32c63eff1c2f94c38756ce0ab13194dc57"
+    },
+    "src/journal.rs": {
+      "bytes": 19970,
+      "sha256": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+      "git_blob": "914e2c5134e2fa54d4c441e158555abe688b8085"
+    },
+    "src/lib.rs": {
+      "bytes": 974,
+      "sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+      "git_blob": "14fd08c659c9e408152fa2e2f889d0990c2bdec4"
+    },
+    "src/store.rs": {
+      "bytes": 23786,
+      "sha256": "14feab68b899a60bfd8957aabb74bf7449ba0f9cc700644035849028212b8a93",
+      "git_blob": "3e9efe6fa31db2f21c36898548e106e672455667"
+    },
+    "tests/crash.rs": {
+      "bytes": 9668,
+      "sha256": "b0da47ff209a0e8bf94887f9ce1ef5b6bedc237da708e6c14d791d14e4d65b68",
+      "git_blob": "de1dfcadb1ce8baab975106dca83ea5dc09e391f"
+    },
+    "tests/linearizability.rs": {
+      "bytes": 9412,
+      "sha256": "3e00451eb91e5d75b13f7714e4fd773e2048640837efb1c9714ea8237e465e20",
+      "git_blob": "28e8a527bd69c6bd4b202fc18dfd46e6ad34238c"
+    },
+    "tests/persistence.rs": {
+      "bytes": 4190,
+      "sha256": "b9be22fe75e94c700017a62461929494206912c34512a0e7337baa59aede5be9",
+      "git_blob": "eaa24a89a24600eb89f9551ad632a2b672f15c62"
+    },
+    "tests/round7_durable_rejected_drop.rs": {
+      "bytes": 6132,
+      "sha256": "3f18637931695337fed11efb2d2138c2f428c16fa7787234f100ca052487fc8e",
+      "git_blob": "54abd37a180c617ba3e1aeceabc3e4a687b5923f"
+    },
+    "tests/round7_rejected_candidate_drop.rs": {
+      "bytes": 8602,
+      "sha256": "20aeb2778688c71c03f3afdc897e2a5d0a9b380e5333fa016582e2565ca836c8",
+      "git_blob": "df7a8b84790524b65fea8f08372901327e3a6015"
+    },
+    "tests/round8_transaction_retirement.rs": {
+      "bytes": 12237,
+      "sha256": "f7b5602e0c5ee074a626deddea163bd41b57a19c34e06be59024726999dd6e05",
+      "git_blob": "d09f8bf0667b197af8c1d3ebc4bd2a921430cd95"
+    },
+    "tests/state.rs": {
+      "bytes": 20212,
+      "sha256": "c208ba504bd96c2576f65dd87431391903c2781f952b33eed6f4bad46dcec32b",
+      "git_blob": "0131802d6895409195206636db4cba88c21c8fc2"
+    },
+    "tests/p8_round8_retirement.rs": {
+      "bytes": 12618,
+      "sha256": "cde12b3dcd937774b51782820f018deef49a21ee048fbe44d062573747105924",
+      "git_blob": "de62253d56742c9085ae1aaffbf6e2c684d26401"
+    }
+  },
+  "commands": [
+    {
+      "snapshot": "f7",
+      "command": [
+        "git",
+        "apply",
+        "--check",
+        "--verbose",
+        "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/candidates/combined-retirement-reverse.patch"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "Checking patch src/store.rs...\n"
+    },
+    {
+      "snapshot": "f7",
+      "command": [
+        "git",
+        "apply",
+        "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/candidates/combined-retirement-reverse.patch"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "snapshot": "f7",
+      "command": [
+        "git",
+        "apply",
+        "--reverse",
+        "--check",
+        "--verbose",
+        "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/candidates/combined-retirement-reverse.patch"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "Checking patch src/store.rs...\n"
+    },
+    {
+      "snapshot": "f7",
+      "command": [
+        "git",
+        "apply",
+        "--reverse",
+        "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/candidates/combined-retirement-reverse.patch"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "snapshot": "f8",
+      "command": [
+        "git",
+        "apply",
+        "--check",
+        "--verbose",
+        "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/candidates/combined-retirement-reverse.patch"
+      ],
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Checking patch src/store.rs...\nerror: while searching for:\n                    .at(now)\n            })\n        });\n        let (changes, result) = update(entries);\n        if changes.iter().all(|c| matches!(c, Change::Keep)) {\n            return Ok(result);\n        }\n        before_publish(&keys, &changes).map_err(TxError::Commit)?;\n        // Drop replaced values/keys only after every change has published and all\n        // locks have been released, including when a value has an expensive Drop.\n        let mut retired_values = Vec::with_capacity(N);\n        let mut retired_records = Vec::with_capacity(N);\n        let mut keys = keys.map(Some);\n        // Bucket indices remain valid while only values/deadlines change. Any\n        // insertion or removal invalidates this shard's saved indices, even if\n        // the current HashTable implementation happens not to relocate entries.\n        let mut stable = [true; N];\n        for (i, change) in changes.into_iter().enumerate() {\n            if matches!(change, Change::Keep) {\n                continue;\n            }\n\nerror: patch failed: src/store.rs:445\nerror: src/store.rs: patch does not apply\n"
+    },
+    {
+      "snapshot": "f8",
+      "command": [
+        "git",
+        "apply",
+        "--reverse",
+        "--check",
+        "--verbose",
+        "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/candidates/combined-retirement-reverse.patch"
+      ],
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Checking patch src/store.rs...\nerror: while searching for:\n                    .at(now)\n            })\n        });\n        let (mut changes, result) = update(entries);\n        if changes.iter().all(|c| matches!(c, Change::Keep)) {\n            for (_, guard) in locked.into_iter().rev() {\n                drop(guard);\n            }\n            return Ok(result);\n        }\n        before_publish(&keys, &changes).map_err(TxError::Commit)?;\n        // Reuse staged Put slots for replaced values. Removed records need\n        // storage only if a Delete actually finds one. Both retire after unlock.\n        let mut retired_records = Vec::new();\n        let mut keys = keys.map(Some);\n        // Bucket indices remain valid while only values/deadlines change. Any\n        // insertion or removal invalidates this shard's saved indices, even if\n        // the current HashTable implementation happens not to relocate entries.\n        let mut stable = [true; N];\n        for (i, change) in changes.iter_mut().enumerate() {\n            if matches!(change, Change::Keep) {\n                continue;\n            }\n\nerror: patch failed: src/store.rs:445\nerror: src/store.rs: patch does not apply\n"
+    },
+    {
+      "snapshot": "f8",
+      "command": [
+        "git",
+        "apply",
+        "--check",
+        "--verbose",
+        "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/candidates/normal-reverse-release.patch"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "Checking patch src/store.rs...\nHunk #2 succeeded at 514 (offset 1 line).\n"
+    },
+    {
+      "snapshot": "f8",
+      "command": [
+        "git",
+        "apply",
+        "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/candidates/normal-reverse-release.patch"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "snapshot": "f8",
+      "command": [
+        "git",
+        "apply",
+        "--reverse",
+        "--check",
+        "--verbose",
+        "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/candidates/f8-normal-reverse-release.patch"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "Checking patch src/store.rs...\n"
+    },
+    {
+      "snapshot": "f8",
+      "command": [
+        "git",
+        "apply",
+        "--reverse",
+        "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/candidates/f8-normal-reverse-release.patch"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "snapshot": "f8",
+      "command": [
+        "git",
+        "apply",
+        "--check",
+        "--verbose",
+        "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/candidates/f8-normal-reverse-release.patch"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "Checking patch src/store.rs...\n"
+    },
+    {
+      "snapshot": "f8",
+      "command": [
+        "git",
+        "apply",
+        "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/candidates/f8-normal-reverse-release.patch"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "compilation_executed": false,
+  "tests_executed": false,
+  "benchmarks_executed": false,
+  "performance_transfer_to_f8": false,
+  "integration_gate": "Prepared for separately recorded all-features/fmt/Clippy and targeted release validation; not yet run by this checker."
+}

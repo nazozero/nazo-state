@@ -1,0 +1,135 @@
+{
+  "independently_retrieved": true,
+  "retrieved_at_utc": "2026-11-29T18:05:31.395Z",
+  "run": {
+    "id": 46284186946,
+    "head_sha": "68c0777e523d7790cf0be2b379184b6be9d8baa6",
+    "event": "pull_request",
+    "path": ".github/workflows/profile.yml",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/nazozero/nazo-state/actions/runs/46284186946"
+  },
+  "commit": {
+    "sha": "26551afca0d4469de5e26daff9cd1bd662ca62d1",
+    "tree": "382cf7c5e9e2df6746b9b0729fe4a1c69194897f",
+    "parents": [
+      "ac8f72426d1563c524b933df5c50b9980f461033",
+      "68c0777e523d7790cf0be2b379184b6be9d8baa6"
+    ],
+    "url": "https://github.com/nazozero/nazo-state/commit/26551afca0d4469de5e26daff9cd1bd662ca62d1"
+  },
+  "tree_truncated": false,
+  "blobs": [
+    {
+      "path": ".github/workflows/profile.yml",
+      "sha": "b394c9efcb5df59b650483baf4c83685327f1763",
+      "size": 1449
+    },
+    {
+      "path": "Cargo.lock",
+      "sha": "699ca52447da51e0388acac090adc21f30d8156b",
+      "size": 8047
+    },
+    {
+      "path": "Cargo.toml",
+      "sha": "b78435914d88c07a5ef641b4165fa141928717d5",
+      "size": 744
+    },
+    {
+      "path": "benchmarks/Cargo.lock",
+      "sha": "bfcf619f51a05e1833ae26282e133ee5d3dd3afc",
+      "size": 13187
+    },
+    {
+      "path": "benchmarks/Cargo.toml",
+      "sha": "3adf7583b97aca9ca60f75a9252e2027eb7151fe",
+      "size": 479
+    },
+    {
+      "path": "benchmarks/build.rs",
+      "sha": "7e24c5a90e4a27c8bc952b7563b60f39d0900ea3",
+      "size": 443
+    },
+    {
+      "path": "benchmarks/scripts/profile.sh",
+      "sha": "fa804065228cbeb32641f138b4442745dfcc5f43",
+      "size": 10355
+    },
+    {
+      "path": "benchmarks/src/backend.rs",
+      "sha": "5fbfafd94b700a15950c8661292d0f819ad32f40",
+      "size": 24428
+    },
+    {
+      "path": "benchmarks/src/bin/checkpoint_soak.rs",
+      "sha": "ea8be35f3cfbf368d8ae36e2f11322e2fa6337de",
+      "size": 14314
+    },
+    {
+      "path": "benchmarks/src/bin/kevy_characterize.rs",
+      "sha": "c3f78cf9753aca09e77104d28d2fa5eb4dd7337c",
+      "size": 2172
+    },
+    {
+      "path": "benchmarks/src/bin/soak.rs",
+      "sha": "6ad4483d1ccbb9eddff7399503625babd8b38b5c",
+      "size": 3440
+    },
+    {
+      "path": "benchmarks/src/config.rs",
+      "sha": "6843cc198c37725417a2e2c93818c2c6cf46c686",
+      "size": 10568
+    },
+    {
+      "path": "benchmarks/src/kevy_reference.rs",
+      "sha": "535c666da651cd18234931cc4eead15db1d21360",
+      "size": 8200
+    },
+    {
+      "path": "benchmarks/src/main.rs",
+      "sha": "0f9a535f4944480738d21bf8c1dcebf0ee9cfbb5",
+      "size": 7979
+    },
+    {
+      "path": "benchmarks/src/resources.rs",
+      "sha": "72edf68157688d5e612234b011eb23c880d97b6a",
+      "size": 2874
+    },
+    {
+      "path": "benchmarks/src/resp.rs",
+      "sha": "ad9b7f169bfb43e07246875111722e373ec8b2b1",
+      "size": 6119
+    },
+    {
+      "path": "benchmarks/src/runner.rs",
+      "sha": "5a54cebdd2c1fba425af71ef86176308b892b8bf",
+      "size": 17519
+    },
+    {
+      "path": "src/commit.rs",
+      "sha": "242109784d2474a6f8b00353d10b589bf5a75ba2",
+      "size": 16252
+    },
+    {
+      "path": "src/durable.rs",
+      "sha": "21ae6f32c63eff1c2f94c38756ce0ab13194dc57",
+      "size": 11685
+    },
+    {
+      "path": "src/journal.rs",
+      "sha": "914e2c5134e2fa54d4c441e158555abe688b8085",
+      "size": 19970
+    },
+    {
+      "path": "src/lib.rs",
+      "sha": "14fd08c659c9e408152fa2e2f889d0990c2bdec4",
+      "size": 974
+    },
+    {
+      "path": "src/store.rs",
+      "sha": "2668d131dcd3eccf423d49c794778da9079d2d8f",
+      "size": 25007
+    }
+  ]
+}

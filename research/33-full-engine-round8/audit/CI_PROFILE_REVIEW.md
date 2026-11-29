@@ -58,7 +58,7 @@ in [source-binding.json](ci-profile/source-binding.json).
 | Guest | Azure Linux `7.0.0-1020-azure`, AMD EPYC 9V74 model, 4 visible logical CPUs; topology reports 2 cores × 2 threads |
 | Recording | `cpu-clock:u`, 99 Hz, frame-pointer call graphs; spawned benchmark and its own threads |
 | Inputs | 2 workers, 256 shards, 65,536 keys, 64-byte payload, seed `5638887505191518548`, uniform selection, pipeline 1 |
-| Duration | 1 s warmup + 5 s measured phase, one repetition; recording also includes preload/setup/teardown |
+| Duration | 1 s warmup + 5 s measured phase, one repetition; recording also includes observed preload/setup/teardown |
 | Churn | 20 ms TTL, manual maintenance every 100 ms; GETDEL followed by TTL SET, explicitly nontransactional |
 
 The model name is not evidence that the job had 80 usable physical cores. The
@@ -66,6 +66,11 @@ workflow does not pin worker affinity; scheduling on distinct physical cores is
 not established. Source identity and flags are well recorded, but the artifact
 does not contain the ELF itself. Its hash/build ID are receipts, not an
 independently re-symbolized binary. No build or workload was run for this review.
+Observed teardown does not certify completion of Kevy's detached final
+reclamation before process exit. The CI wrapper does not perform the round-8
+harness's explicit payload drain, and these profiles are not a complete-lifecycle
+cleanup census. This does not change the synchronous replacement-Drop boundary
+of ordinary public SET discussed below.
 See [environment.txt](ci-profile/environment.txt),
 [commands.txt](ci-profile/commands.txt), [build.txt](ci-profile/build.txt) and
 [binary-notes.txt](ci-profile/binary-notes.txt).
@@ -84,9 +89,11 @@ All six `report.stderr` files also contain
 `Invalid HEADER_EVENT_DESC: nre=1 sz=144 (min 64)`. The report's event description
 is unavailable. This metadata warning is preserved rather than hidden: the
 command and decoded sample labels independently identify `cpu-clock:u`, and the
-decoded counts agree with the receipts. The reports' zero first/last-sample times
-are not evidence of zero execution duration; timestamps were omitted from the
-decoded sample fields. The retained text cannot isolate the five measured seconds
+decoded counts agree with the receipts. The reports show zero first/last-sample
+times. Separately, the selected `perf script` fields omit timestamps. The script
+field selection does not explain the independent report-header zeros; header
+time metadata is uninformative here, while benchmark receipts report the
+measured elapsed interval. The retained text cannot isolate the five measured seconds
 from preload/warmup. [Status and warnings](ci-profile/status.json) accompany each
 case's report.
 

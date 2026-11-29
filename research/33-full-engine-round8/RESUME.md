@@ -1,5 +1,6 @@
 # Recovery — active round-eight measurement and I/O recovery
 
+Latest published source checkpoint is `1704eff06ff0c0e5034d3de834fe76cc67cfbb3b`.
 Scientific C1 source is fixed at `68c0777e523d7790cf0be2b379184b6be9d8baa6`
 ([Draft PR #53](https://github.com/nazozero/nazo-state/pull/53)). Do not rerun any
 attempted job or modify its source, PLAN or formal binaries.
@@ -41,27 +42,66 @@ top of C1: six added / one removed production lines. Its three-backend normal
 panel has 144 processes / 180,000,000 operations, with F7, C1 and C1+reverse release
 in one ELF. Plan SHA is `027f15c32ef1857638931bbe53ad5e52e1af8f5338c2edb5fcb2044370b8be91`.
 The first admission stopped before compilation at a formatting check; that
-failure and the formatting-only revision are preserved. Corrected validation is
-queued under the common lock. **No C2 performance job has run at this checkpoint.**
-Read its `validation/BUILD_TEST_RECEIPT.json` before starting further work.
+failure and the formatting-only revision are preserved. Corrected validation
+passed: 59 ordinary + 2 doc tests, 4 release lifetime tests, strict Clippy, fmt
+and 15 tiny correctness admissions. The actual ELF's reverse iteration and
+lock-external native frees were inspected. See `unlock-order/validation/`.
+
+**The C2 normal controller is now queued/running: do not start it again.** Tool
+session 12066; output `/tmp/nazo-p8-c2-9a14c82de1a3`, log
+`/tmp/nazo-p8-c2-progress-9a14c82de1a3.log`. Its new independent plan has no data
+dependency on the interrupted C1 campaign. The two controllers both hold the
+same lock over every complete subprocess, so their work is serialized even
+though both controllers are alive. This scheduling change does not alter either
+plan, executable or arguments. C2 binding receipt is
+`unlock-order/validation/BUILD_NORMAL_BINDING.json`, SHA
+`771dd6316ce4a45f39f553311bd577e3017829e5365a9321ea93ca13f5c9ff3c`.
+It explicitly references the historical author BUILD and later byte-equality
+commit binding; it is not another build. C2 ELF SHA:
+`be5755e312870405415326c950c9d607d2e842163403372cbb7bddfcd89dfb81`.
+
+An additional, separately named `scheduler-diagnostic/` is being prepared.
+The read-only environment probe found per-thread schedstat counters available.
+This diagnostic adds two bracketed snapshots per worker around completed work,
+retains existing sampled callback boundaries, and does not modify C1/C2 normal
+source. Its finite panel is 16 diagnostic processes / 23,600,000 operations.
+Author admission and independent source/build review are now complete: 4 sampler
+tests, strict Clippy, and 5 tiny correctness cases passed. The initial default
+json! macro recursion-limit failure and zero-load waiting cancellation remain
+recorded. The corrected diagnostic changes only its compilation recursion limit.
+The parent explicitly admitted the finite 16-process diagnostic after independent
+review. It cannot supply normal performance claims.
+
+A one-shot dependency queue is already alive (tool session 9166):
+`scripts/run_diagnostic_queue.py`, log
+`/tmp/nazo-p8-diagnostic-progress-9a14c82de1a3.log`. **Do not start another.**
+It waits for the two existing normal receipts, then runs the frozen 34-process
+callback diagnostic followed by the 16-process scheduler diagnostic with the
+unchanged locked runner. Outputs are `/tmp/nazo-p8-phases-9a14c82de1a3` and
+`/tmp/nazo-p8-scheduler-9a14c82de1a3`.
+[DIAGNOSTIC_QUEUE_START.json](audit/DIAGNOSTIC_QUEUE_START.json) records the
+execution decision and exact input hashes. A failed normal gate or diagnostic
+ends this queue; it never reruns a job or restarts a normal controller.
 
 ## Required completion order
 
-1. Let the current I/O suffix and corrected C2 build/test admission finish under
-   the shared lock. Never launch the same attempt twice. Review all failures.
+1. Let the current I/O suffix and C2 normal controllers finish under the shared
+   lock. Never launch the same attempt twice. Review all failures.
 2. Run `audit/audit_io_recovery.py` after the suffix receipt exists. Its output
    explicitly accounts for 281 verifiable results plus one unavailable attempt;
    it must not call the original measurements complete. Generate the separate
    C1 segment tables from the audited small CSVs.
-3. After C2 source/ELF admission and independent controller review, use
-   `scripts/run_locked_plan.py` for the frozen C2 plan, fresh `/tmp` output and
-   its actual new BUILD receipt. This runner must start with CPUs 0–8 available;
-   it pins only its controller and restores the child's initial mask.
-4. Run the separately frozen 34-process `DIAGNOSTIC_PLAN.json` with the existing
-   phases ELF, using the same new locked controller and `--diagnostic`. No normal
-   performance claim may use those diagnostic timings. Preserve joint top-64
-   samples and do not add marginal phase percentiles.
-5. Independently audit all exact distributions/CSV/identities, compact the
+3. Run `audit/audit_locked_c2.py` after C2's receipt is complete, using its normal
+   binding receipt. The normal controller is already active, not a future command.
+4. Let the already-running dependency queue execute the frozen 34-process
+   `DIAGNOSTIC_PLAN.json` and then the admitted 16-process scheduler diagnostic.
+   Never start a second copy. No normal performance claim may use these timings.
+5. Independently audit the complete callback and scheduler evidence with
+   `audit/audit_original_phases.py` and `audit/audit_scheduler_diagnostic.py`.
+   Preserve joint top-64 samples, raw counter text and observation windows. Do
+   not add marginal phase percentiles or label a wall-minus-CPU residual as exact
+   blocked time or as per-operation tail attribution.
+6. Independently audit all exact distributions/CSV/identities, compact the
    remaining records losslessly, complete Chinese findings and F_HANDOFF, and
    publish a fixed research checkpoint. No production adoption decision has yet
    been made; preserve negative throughput, CPU and tail results.

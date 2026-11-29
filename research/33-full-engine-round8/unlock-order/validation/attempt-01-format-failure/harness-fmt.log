@@ -1,0 +1,13 @@
+Diff in /workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/harness/src/main.rs:1:
+ //! Whole public Store paths. Native and byte contracts are deliberately separate.
+ #[allow(dead_code)]
+ mod baseline;
+-#[allow(dead_code)]
+-mod retirement;
+ #[cfg(feature = "phases")]
+ mod phases;
++#[allow(dead_code)]
++mod retirement;
+ 
+ use serde_json::{Value, json};
+ use std::collections::hash_map::DefaultHasher;

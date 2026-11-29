@@ -1,8 +1,12 @@
 # Pending validation and bounded measurement definition
 
-Status: **build/test/small admission authorized; formal panel not started**.
+Status: **build/test/small admission passed; formal panel owned by the parent**.
 The first attempt stopped at a format check before compilation, tests or loads.
 The format-only revision and failed receipt are retained under `validation/`.
+The successful run passed all-features engine tests, four release lifecycle
+contracts, strict Clippy, both format checks and 15 tiny three-control smokes.
+It completed 2,700 timed operations plus the existing 27,000 read-only worker
+warmup operations. See `validation/BUILD.json` for the exact executed scope.
 All subsequent builds, tests and smoke work must hold the shared advisory lock
 for their complete setup-to-drop window. The parent task owns the frozen timing
 panel. This file does not authorize concurrent load or prescribe new performance
