@@ -6,6 +6,15 @@ Branch: `research/34-observation-round6`. Parent: fifth-round R4
 
 ## Research question
 
+**Controlling user correction:** minimum necessary computation and best actual
+performance are the objective. Originality is optional. Retain an established
+algorithm when it is the simplest competitive solution; do not add structures
+for novelty, theoretical unification or continuity with earlier research.
+The colored-address construction is now a bounded controlled experiment, not
+a required architecture. Ordinary non-Clone native values do not require
+stable addresses between exclusive operations; inline Swiss controls are
+therefore essential, alongside a separately labelled stable-address tier.
+
 Can a dictionary use observations already required by exact lookup to derive
 negative termination, legal updates and capacity changes without another
 dependent locator, pointer-ranking controller or hidden lifetime assumption?
