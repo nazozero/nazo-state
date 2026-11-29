@@ -143,3 +143,49 @@ Correctness acceptance does not establish a timing winner. The original
 variable-length-key objective, dynamic latency tails, fragmentation under
 long histories, isolation at multiple cores and complete durability remain
 separate evidence requirements for a general engine claim.
+
+## 5. C7 regional certificate map: independent read-only review
+
+Reviewed `prototype/src/certificate_map.rs` at SHA-256
+`6a74eb0330b0109d8c1aaa790c2c149439c3757e7f99d7ac79669e46398e65bc`,
+with certificate cell SHA-256
+`d33bd55c3b01016ebad1dfa6dc4baea551c177323f246add5f6fd9bccdf7e01d`.
+No prototype source was changed by this review. The coordinating C7 source
+freeze is commit `0c6057c428bca5b2f1287e94f9c40e40398bd5cd`.
+
+The exact-u64 map places the full key in the cell, so different keys remain
+different local descriptors even under a constant routing hasher. A separate
+exact-hash collision fibre is not needed in this restricted key tier. Local
+order and slot changes retain complete word-owner association and move only
+Boxes, preserving the native addresses of surviving values.
+
+Placement increments the counters for full regions crossed before its final
+destination. Removal decrements precisely the strict home-to-destination path;
+the destination is excluded. A counter transition between zero and positive
+changes the affected cell's encoded certificate. Internal swaps and vacancy
+repairs do not change destination regions, so they do not invalidate other
+descriptors' route contributions. Empty cells retain their prior certificate,
+including true. The complete-circle lookup guard also covers histories where
+every regional certificate is positive.
+
+Rebuilding stages all user-code hash calculations and replacement allocations
+before consuming old owners. The staged key traversal and each cell's
+`into_entries` drain use the same physical region/slot order. Their zip therefore
+associates each moved Box with its own precomputed hash even when the first pair
+or a singleton occupies an unusual position. A panic in this staging phase
+does not partially relocate the old directory's owners.
+
+The `EMBEDDED=false` control retains the same encoded layouts and certificate
+maintenance, changing only the source of the continuation read. It isolates
+that read-location choice; it is not an optimized alternative explicit-bit
+layout and should not be described as one. Allocation, exact counter writes
+and flag-induced descriptor movement remain charged in both modes.
+
+No correctness defect was found in these inspected paths. The standalone cell
+execution is recorded in `certificate_cell_receipt.json`. The separate
+`CERTIFICATE_REVIEW.md` and finite endpoint oracle independently review the
+controller. Its minimum changed-survivor endpoint is scoped to the admitted
+live-position family; hardware optimality does not follow. The full raw-state
+orbit is strictly smaller than that legal family, as now proved in F4 and
+`theory/REGION_CERTIFICATES.md`; the implementation retains its lower-store
+behavior instead of clearing inactive words to obscure that distinction.

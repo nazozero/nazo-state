@@ -30,10 +30,11 @@ The prototype specializes to four u64 words and four `Option<T>` owners:
 \texttt{words:[u64;4]},\quad\texttt{slots:[Option<T>;4]}.
 \]
 
-For a one-word niche owner such as `Box<Record<V>>`, its size and alignment
-are both **64 bytes** on the measured 64-bit target. A generic `Option<u64>`
-does not meet this condition. No owner needs Clone or Copy; payload bytes
-never serve as metadata.
+For a one-word niche owner such as `Box<Record<V>>`, the instantiated
+`CertificateCell<Box<Record<V>>>` has size and alignment both **64 bytes** on
+the measured 64-bit target. The Box itself is one word. A generic `Option<u64>`
+does not meet this one-line layout condition. No owner needs Clone or Copy;
+payload bytes never serve as metadata.
 
 Let `n` be the number of live slots, derived from owner occupancy. Legal
 representations are:
@@ -61,6 +62,58 @@ additional per-region field and retains all bits of every live descriptor.
 The role of m>=2 is real: with a single full slot, fixed complete-word and
 unchanged opaque-owner fields have no ordering/position freedom to represent
 an independent Boolean in this model.
+
+### 1.1 Reachability: the represented quotient and the complete field image
+
+Let F be the legal physical family above. Identify two members of F when they
+have the same live word-owner pairs at the same slots and the same certificate,
+ignoring inactive word contents except the canonical empty certificate word.
+This is a quotient of physical states, not permission to overlook those bytes
+when claiming exact raw-state reachability.
+
+**Quotient reachability theorem.** Every member of F modulo this equivalence
+is reachable from `new()` using insertion and a certificate change. Set the
+desired b while empty. For a singleton, insert its sole descriptor into slot b.
+For a target prefix `d_0,...,d_(n-1)` with n>=2, first insert d_b, then
+d_(1-b). The target first-pair order is the unique order having comparison b,
+so the singleton insertion rule puts both descriptors in their target slots
+without moving the first descriptor. Append the remaining target descriptors
+in slot order. This constructs every legal live permutation and certificate
+for every m>=2, with each native owner supplied exactly once.
+
+**The full field image has a strictly smaller reachable set.** Let R be the
+completed states reachable from `new()` through the specified controller,
+without direct external writes to its fields. Then R is a subset of F and its
+quotient covers all of F's quotient, but R is not F. In every reachable
+singleton with b=true and live word x in slot 1, the inactive first word d
+satisfies
+
+\[
+d\le x\quad\text{or}\quad d=1.
+\]
+
+To prove this invariant, examine the last transition into that singleton:
+
+- Inserting into an empty true cell leaves its canonical `words[0]=1`.
+- Flipping a false singleton to true copies x from slot 0 to slot 1 and leaves
+  the inactive source word equal to x.
+- Deleting from a true two-record cell starts with words x_0<x_1. Deleting
+  x_0 leaves d=x_0<x_1; deleting x_1 moves x_0 to slot 1 and leaves d=x_0.
+- A no-op request preserves the invariant. No other completed transition can
+  enter a true singleton.
+
+Consequently, the physical image with live word **0 in slot 1** and inactive
+`words[0]=2` is legal but unreachable. It still has a well-defined true
+certificate and exact membership, and every permitted operation on it has a
+legal successor. The tests deliberately admit arbitrary inactive words, so
+their closure domain is broader than the operational orbit.
+
+We retain the reduced stores rather than adding writes to make a stronger
+reachability claim true. In particular, no statement below calls the whole
+legal raw-byte family a single reachable orbit. For a concrete one-word niche
+layout, the counterexample differs in an actual u64 field, independent of any
+language-level padding convention. It is preserved separately as F4 in
+`COUNTEREXAMPLES.md`.
 
 ## 2. Local queries require no identity reconstruction
 
@@ -151,6 +204,37 @@ occupancy and repeated operation. Initialize empty with either Boolean and
 apply induction. This parameterized proof does not extrapolate a performance
 or global lookup guarantee from four slots.
 
+### 5.1 Minimum changed-survivor endpoint within this family
+
+Within the admitted live-slot family, the controller minimizes the number of
+surviving descriptor identities whose final slot differs from their initial
+slot, for every request and every m>=2. This narrower objective is useful as a
+bound, not a replacement for the hardware costs in Section 6.
+
+For insertion, zero changes is optimal whenever the controller achieves it.
+The singleton-to-pair case has a unique legal order for the two words and b;
+if the old descriptor is not in its required position, that survivor must move.
+For deletion from one or two records, the surviving singleton's slot is fixed
+by b, so the controller's zero or one change is forced. At old n>=3, deleting
+the tail admits zero changes. For any other deletion, the old tail descriptor
+must leave the slot outside the new prefix. If exactly one survivor changed
+position, the only possible endpoint would move that tail into the deleted
+slot. When its first-pair direction is wrong, every legal endpoint therefore
+changes at least two survivors; the fused two-vacancy plan attains that bound.
+
+A changed certificate on a singleton forces its one identity to move. With
+n>=2 and fixed membership, a nonidentity permutation cannot move exactly one
+identity; at least two must move, and exchanging the first pair attains two.
+Empty and unchanged-certificate cases move no survivors. Rejected insertion
+and missing deletion are also zero-change endpoints.
+
+The two-survivor deletion bound is tight already with m=3: begin with the true
+prefix `[0,1,2]` and delete 0. The sole one-change endpoint `[2,1]` has the
+wrong certificate. Moving 1 into slot 0 and 2 into slot 1 gives `[1,2]` with
+two changes. This theorem does **not** establish minimum executed transfers,
+field writes, instructions, latency or coherence traffic. It also does not
+compare against different legal families or additional persistent state.
+
 ## 6. Field-write model, line locality and native address stability
 
 Let `a=sizeof(Option<T>)`; a descriptor occupies `8+a` bytes. The model counts
@@ -205,6 +289,27 @@ updates those side counters and asks the affected region to set its Boolean.
 The local family proves the encoding update, not the truth of the counter.
 That truth requires the global path-accounting invariant.
 
+Precisely, in a directory of N regions, a resident descriptor with home h and
+destination j contributes one to every region in the cyclic path from h up to
+but excluding j. The path is the bounded forward route used for placement;
+when h=j it is empty. P_i is the sum of these contributions, and the encoded
+bit is maintained equal to `[P_i>0]`. Inserting a new descriptor increments
+exactly the regions it crosses before placement. Deleting it decrements the
+same strict home-to-destination path. Moving or swapping descriptors **inside
+one region** changes no destination and therefore no path contribution.
+Rebuilding recomputes homes and paths under the new geometry. Adding or
+removing a key within an existing nonempty exact-hash collision fibre changes
+neither its descriptor nor its contribution.
+
+**No false stop.** After checking local exact membership, a query may stop at
+a zero certificate. If its descriptor existed later on that query's bounded
+home-to-destination path, that descriptor would contribute at least one to the
+stopping region, contradicting P_i=0. This proves safety of stopping; it does
+not prove eventual encounter with a zero. The full-circle bound below supplies
+termination even when all bits are positive. Certificate updates and local
+membership updates are published together under the caller's exclusive access;
+the sequential proof does not authorize intermediate states for racing readers.
+
 As the two-region counterexample already established, every P_i can be
 positive while slots remain free. Global negative queries must therefore
 stop after a complete circle as well as when a zero certificate is found.
@@ -250,8 +355,11 @@ coherence traffic on probe paths. A local theorem cannot decide that tradeoff.
 
 `prototype/src/certificate_cell.rs` is independently compilable with safe
 Rust **1.100.0**, Edition **2024**. Its finite test reconstructs all 212
-representations over five ordered words: two empty certificates, ten singleton
-representations, twenty two-record, sixty three-record and 120 full states.
+admitted live-position arrangements over five ordered words: two empty
+certificates, ten singleton arrangements, twenty two-record, sixty three-record
+and 120 full arrangements. It supplies one hostile inactive-word pattern,
+overriding live fields and the empty certificate word as required; it does not
+enumerate all possible inactive u64 contents.
 Across two native label alphabets including zero and maximum u64, it checks
 **8,480** query/insert/delete/certificate requests, exact native returns,
 unchanged pointee addresses, preserved certificates and slot-order drains.
@@ -266,3 +374,11 @@ All three standalone Rust tests passed. The coordinating checkpoint binds the
 source, compiler, test executable and retained receipt. These checks support
 the parameterized proof; they are not a proof-assistant artifact or a claim
 that the global map and hardware timing have already been accepted.
+
+The independently written `verification/certificate_review_oracle.py` checks
+212 admitted live-position states and 2,968 requests, enumerating 20,228 legal
+successor endpoints. It confirms the controller's minimum changed-survivor
+endpoint in every checked case without calling its Rust vacancy executor.
+Its receipt is `results/certificate-review-oracle.json`; the standalone Rust
+receipt is `verification/certificate_cell_receipt.json`. These finite checks
+do not assert that all arbitrary inactive-word assignments are reachable.

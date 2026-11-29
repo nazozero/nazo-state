@@ -15,12 +15,55 @@ A physical operation is charged for the union of read/written cache lines, depen
 
 All implementations and measurements use Rust 1.100.0 / Edition 2024. Exact full keys, non-Clone values, deletion results and live-object addresses must survive all claimed operations. A single-thread map, a lock-wrapped map and the Nazo-State engine are different semantic tiers.
 
-## First falsifiable candidates
+## Results and current candidates
 
-1. Compile the certified 79-state local representation into a 64-byte descriptor region and constant-time comparison/transition tables. Retain a literal parent decoder as a control. Test query-specific lazy decoding.
-2. Study fixed-endpoint identity moves under equal-weight metric and line-activation costs. Test whether path-shortcut arguments remove the arbitrary pair-cost obstruction, and preserve unequal-weight counterexamples.
-3. Use identical exact-key routing and ownership fixtures for the implicit family and an explicit descriptor control. Routing alone is not a new algorithm. Search for improvements justified by the representation itself.
+1. The certified 79-state representation is implemented in a 64-byte owning
+   cell, with direct finite plans, a dense decoder, an occupancy-stratified
+   decoder and query-local bit planes. Native values are never cloned or
+   relocated by descriptor transitions. The complete generic and exact-word
+   maps have been measured from small working sets through millions of keys.
+2. Equal-weight region-metric identity shortcuts and bounded typed-cell
+   optimal support are proved under explicit restrictions. Unequal inline
+   byte weights and a nearest-anchor finite-witness finder have concrete
+   counterexamples. A small independent oracle checks exact identities and
+   source/destination line-set domination.
+3. The generic explicit-63 control falsifies the claim that recovering an
+   unused fingerprint bit supplies a unique advantage. The exact-word tier
+   makes that bit necessary, but complete map measurements still expose
+   decoder, mutation and negative-query costs.
+4. The subsequent **region-certificate family** retains complete u64 keys and
+   spends physical arrangement on one necessary routing bit. Its variable
+   occupancy controller needs at most one survivor move on insert and two
+   on delete. A same-layout side-counter control isolates certificate reading
+   from the other layout changes. Pair-order bit encoding is credited as
+   prior art; no worldwide novelty or general map superiority is claimed.
+
+## Reading order
+
+- [Hardware cost model](theory/HARDWARE_COST.md): state, lines, instruction
+  dependencies, allocations and coherence, including what was not measurable.
+- [Metric transport and finder boundaries](theory/METRIC_MOVES.md).
+- [Inherited family compilation](theory/ORBIT_HARDWARE.md).
+- [Full-key region certificates](theory/REGION_CERTIFICATES.md).
+- [Hardware feedback and regressions](HARDWARE_LOG.md),
+  [counterexamples](COUNTEREXAMPLES.md), [prior art](theory/PRIOR_ART.md).
+- [Measurement contract](measurement/METHOD.md),
+  [concurrency contract](measurement/CONTENTION.md),
+  [variable-key memory lifecycle](measurement/MEMORY_LIFECYCLE.md).
+- [Source review](verification/FINAL_REVIEW.md) and
+  [independent integration review](verification/ORBIT_REVIEW.md).
+
+Raw CSVs and source/binary/command manifests are in `results/`. C2 dictionary
+timings are explicitly historical: they predate the cyclic-miss correction.
+All retained rounds, including slow results, belong to the evidence. Batch
+timing quantiles are not individual-operation latency percentiles. Process
+RSS/PSS is not a precise live-map or fragmentation measurement.
 
 ## Status
 
-C0 freezes inputs, environment, and the first hypotheses before timing. See `RESUME.md`. No performance or worldwide novelty claim is accepted at intake.
+C0–C7 form successive committed research steps. C7 source is frozen at
+`0c6057c428bca5b2f1287e94f9c40e40398bd5cd`; its new region protocol has passed
+29 library tests, all-target Clippy and a five-control smoke. See `RESUME.md`
+for the current result checkpoint and executable recovery steps. Production
+source and main are unchanged; global routing and concurrency remain open
+research problems rather than implied consequences of local theorems.

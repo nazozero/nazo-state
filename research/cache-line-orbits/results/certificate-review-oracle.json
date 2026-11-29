@@ -1,0 +1,131 @@
+{
+  "scope": "symbolic endpoint enumeration, not Rust execution or hardware timing",
+  "slots": 4,
+  "initial_labels": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "request_labels": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "admitted_initial_states": 212,
+  "checked_requests": 2968,
+  "enumerated_legal_successors": 20228,
+  "all_controller_endpoints_minimize_changed_survivors": true,
+  "minimum_changed_survivor_histograms": {
+    "insert": {
+      "0": 1242,
+      "1": 30,
+      "2": 0
+    },
+    "remove": {
+      "0": 772,
+      "1": 380,
+      "2": 120
+    },
+    "flag": {
+      "0": 214,
+      "1": 10,
+      "2": 200
+    }
+  },
+  "tight_examples": {
+    "flag_1": {
+      "before": [
+        0,
+        null,
+        null,
+        null
+      ],
+      "flag": false,
+      "argument": true,
+      "after": [
+        null,
+        0,
+        null,
+        null
+      ],
+      "next_flag": true
+    },
+    "insert_1": {
+      "before": [
+        0,
+        null,
+        null,
+        null
+      ],
+      "flag": false,
+      "argument": 1,
+      "after": [
+        1,
+        0,
+        null,
+        null
+      ],
+      "next_flag": false
+    },
+    "flag_2": {
+      "before": [
+        1,
+        0,
+        null,
+        null
+      ],
+      "flag": false,
+      "argument": true,
+      "after": [
+        0,
+        1,
+        null,
+        null
+      ],
+      "next_flag": true
+    },
+    "remove_1": {
+      "before": [
+        1,
+        0,
+        null,
+        null
+      ],
+      "flag": false,
+      "argument": 1,
+      "after": [
+        0,
+        null,
+        null,
+        null
+      ],
+      "next_flag": false
+    },
+    "remove_2": {
+      "before": [
+        1,
+        0,
+        2,
+        null
+      ],
+      "flag": false,
+      "argument": 0,
+      "after": [
+        2,
+        1,
+        null,
+        null
+      ],
+      "next_flag": false
+    }
+  },
+  "sha256": {
+    "verification/certificate_review_oracle.py": "ee87c20e54d9f30f5ea744411728400540f2f369084a1eeb809836d1399b6fee",
+    "prototype/src/certificate_cell.rs": "d33bd55c3b01016ebad1dfa6dc4baea551c177323f246add5f6fd9bccdf7e01d"
+  }
+}

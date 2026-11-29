@@ -44,3 +44,35 @@ the original generic-key failure has disappeared.
 See theory/METRIC_MOVES.md for the unequal-value-size line/ultrametric
 counterexamples and the q=3 fixed-K nearest-anchor finder obstruction.
 Neither refutes all geometric indexing or all implicit representations.
+
+## F4: legal certificate images need not be byte-for-byte reachable
+
+The regional certificate family permits arbitrary inactive u64 words except
+that an empty region's first word is the canonical Boolean. Keeping such words
+after a vacancy transfer saves an eight-byte field write. Closure over this
+legal family does not imply that every admitted raw image can be produced by
+the controller from its initialized state.
+
+Concrete witness: a singleton with live key 0 in slot 1, an empty owner in
+slot 0, and inactive `words[0]=2`. This is a legal true-certificate state, but
+every completed true singleton reachable from `new()` satisfies
+`words[0] <= live_key || words[0] == 1`.
+
+There are only three ways to enter a true singleton. Insertion into a true
+empty cell leaves the dead certificate word equal to 1. Flipping a false
+singleton copies its key into slot 1 and leaves the same key in word 0.
+Deleting from a true pair `[x<y]` leaves x in word 0 and either x or y as the
+surviving key in slot 1. Unchanged requests preserve the condition. The witness
+with live 0 and dead 2 violates it, so no finite controller history reaches
+that complete field image.
+
+The represented quotient remains fully reachable: ignore inactive word values,
+set the desired certificate while empty, insert the target first-pair member
+that belongs in slot b first, insert the other member next, and append the
+target tail in order. This constructs every legal live permutation and bit.
+The legal family is closed; the quotient is fully reachable; the raw-byte orbit
+is a strict subset. These are three separate claims.
+
+No extra clearing stores were added to erase this distinction. The correction
+is to state the exact model and preserve the counterexample. See
+`theory/REGION_CERTIFICATES.md`, Section 1.1, for the proof and its scope.

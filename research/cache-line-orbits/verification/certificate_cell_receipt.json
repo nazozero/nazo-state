@@ -1,0 +1,73 @@
+{
+  "scope": "Standalone safe Rust certificate-cell correctness; no hardware timing",
+  "execution_date_utc": "2026-11-29",
+  "receipt_kind": "Reconstructed from the previously observed successful execution; not a verbatim stdout transcript and not a rerun during the C7 timing freeze",
+  "recorded_tool_chunk_id": "6b5a7c",
+  "source": "prototype/src/certificate_cell.rs",
+  "source_sha256": "d33bd55c3b01016ebad1dfa6dc4baea551c177323f246add5f6fd9bccdf7e01d",
+  "compiler": {
+    "version": "1.100.0",
+    "commit": "0ef1bc386059596dada8fb65b50425aab2ea637a",
+    "commit_date": "2026-11-09",
+    "host": "x86_64-unknown-linux-gnu",
+    "llvm_version": "23.1.5",
+    "version_output_source": "results/environment.json"
+  },
+  "edition": 2024,
+  "working_directory": "/workspace/scratch/a4754a05a4cb/nazo-state",
+  "compile_argv": [
+    "/home/agent/.cargo/bin/rustc",
+    "+1.100.0",
+    "--edition=2024",
+    "-D",
+    "unsafe-code",
+    "-O",
+    "--test",
+    "research/cache-line-orbits/prototype/src/certificate_cell.rs",
+    "-o",
+    "/workspace/scratch/a4754a05a4cb/certificate-cell-tests"
+  ],
+  "run_argv": [
+    "/workspace/scratch/a4754a05a4cb/certificate-cell-tests",
+    "--nocapture"
+  ],
+  "executable_sha256": "1e859f96e340a7d21ff182e03fd3e96c0bec80438b8c801383626e56c5454453",
+  "source_and_executable_hashes_rechecked_when_writing_receipt": true,
+  "compile_exit_code": 0,
+  "run_exit_code": 0,
+  "observed_tests": {
+    "all_physical_states_requests_flags_extremes_and_empty_certificates": "passed",
+    "native_non_clone_addresses_and_destructors_survive_long_histories": "passed",
+    "niche_owners_fit_one_line_and_swap_cost_is_not_two_transfers": "passed"
+  },
+  "passed": 3,
+  "failed": 0,
+  "finite_coverage": {
+    "admitted_live_position_arrangements": 212,
+    "arrangements_by_occupancy": [2, 10, 20, 60, 120],
+    "ordered_native_label_alphabets": 2,
+    "includes_zero_and_u64_max": true,
+    "inactive_word_initial_pattern": ["u64::MAX", "0xdead_beef", "91", "0"],
+    "inactive_word_pattern_overrides": "Live words are supplied by the arrangement; an empty cell's first word is set to its canonical Boolean",
+    "requests_per_arrangement_and_alphabet": 20,
+    "checked_local_requests": 8480,
+    "mixed_native_owner_history_requests": 20000,
+    "checks": [
+      "Exact word-owner membership and original removed owner",
+      "Preserved continuation across insert and remove, including empty true cells",
+      "Every surviving native Box pointee address",
+      "Exactly one destruction per native payload in the long history",
+      "Physical slot order of consuming drain",
+      "Duplicate and full insertion rejection",
+      "Modeled local store and survivor-transfer bounds",
+      "64-byte size and alignment for niche owners",
+      "Two moved survivors versus three conceptual swap transfers"
+    ]
+  },
+  "limits": [
+    "The 212 arrangements enumerate a quotient by inactive word contents, not every raw byte image",
+    "The counterexample in COUNTEREXAMPLES.md F4 distinguishes legal closure from full-image reachability",
+    "This receipt does not measure retired instructions, cache traffic, latency, or concurrency",
+    "Global-map validation and formal timing have separate C7 receipts"
+  ]
+}

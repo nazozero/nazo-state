@@ -1,0 +1,3 @@
+results/*.csv.log
+results/line-latency.log
+verification/__pycache__/
