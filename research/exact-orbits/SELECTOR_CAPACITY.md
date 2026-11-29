@@ -63,6 +63,12 @@ too. Full reconstruction after each update gives a slow but correct closed
 family with at most c surviving identities changing position. The search and
 movement costs of that generic upper bound are not being hidden.
 
+Here the generic H-home bound is endpoint support. Executing a cyclic
+permutation can require one temporary record and more than c literal transfers;
+that scratch and work are charged. It is not the two-vacancy-transfer result
+proved separately for the four-slot contextual family. The binary construction
+below needs at most one direct survivor transfer and no such permutation cycle.
+
 **Theorem 1 (exact reduction).** For arbitrary residue universes, the minimum
 number of selector values for record-local capacity c is exactly the minimum
 number of integral m-capacity vectors that dominate every H-part composition

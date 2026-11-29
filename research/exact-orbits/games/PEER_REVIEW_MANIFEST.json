@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "CAPACITY_REVIEW.md",
+      "bytes": 7144,
+      "sha256": "509c13ed973a5f263e9c8aed5102d4cda4b78c3a5037e176fbb08d230aabf566"
+    },
+    {
+      "path": "ORBIT_REVIEW.md",
+      "bytes": 9380,
+      "sha256": "b59b744fa5ed81ddc9a09d7eafd428ce6e3ce72bd185c716393fa85cded57e1e"
+    },
+    {
+      "path": "audit_rank_targeted.py",
+      "bytes": 5403,
+      "sha256": "e4fe1430cd5cf376210631df1d58a707be1bd41bc011495841d5a152dc45aaf4"
+    },
+    {
+      "path": "rank-targeted-review.json",
+      "bytes": 1670,
+      "sha256": "f04dc2bfb0324a134aedd0fc5d689da8966ee79b0d54b1de142bd8e13b4d2b00"
+    },
+    {
+      "path": "SELECTOR_NATIVE_REVIEW.md",
+      "bytes": 4306,
+      "sha256": "f8547b2ea57967a0aed68b8c651ea7c20cc6af3c20cb00275fc0a64566aa8435"
+    },
+    {
+      "path": "selector-native-binding.json",
+      "bytes": 450,
+      "sha256": "ac52e081b6c3572f15fceb004a782ec0c4fffea836800e8d41f972746e22943e"
+    }
+  ]
+}

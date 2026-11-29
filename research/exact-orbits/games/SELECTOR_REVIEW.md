@@ -117,7 +117,8 @@ charged; the one selector bit remains the only added mutable model state.
 For insertion with `n` old records and `h=4-n` holes, procedural enumeration
 considers `h` direct placements plus at most `n*h*h` choices obtained by moving
 one old record to a hole and then choosing a hole for the inserted record.
-There are at most 18 array candidates, or 36 including both selectors.
+For `n=0,1,2,3` the bounds are `4,12,10,4`: at most 12 array candidates,
+or 24 including both selectors.
 Deletion first erases its record and considers at most
 `1+(n-1)*(5-n)` arrays, at most 5, or 10 including both selectors.
 

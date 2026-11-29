@@ -8,8 +8,8 @@
     },
     {
       "path": "SELECTOR_REVIEW.md",
-      "bytes": 8979,
-      "sha256": "a827d383c4d4a1abb10622476fd7d56c74422fcabc0c9831428d702b66b45ee4"
+      "bytes": 9013,
+      "sha256": "10363083a9abc386734dd113bab821715628ad35a28b5aee3ce8c2581a518dce"
     },
     {
       "path": "check_selector_lift.py",

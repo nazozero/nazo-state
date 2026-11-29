@@ -6,6 +6,7 @@ placements by Cartesian products, then all same-keyset endpoints by slot
 permutations.  Numeric identities are compared before normalization.
 """
 import argparse
+import copy
 import hashlib
 import itertools
 import json
@@ -75,7 +76,7 @@ def verify(family):
     assert len(logical_sets) == sum(
         len(list(itertools.combinations(range(8), k))) for k in range(5))
     encoded = json.dumps(witnesses, separators=(',', ':')).encode()
-    return {
+    report = {
         'selected_normalized_states': len(accepted),
         'selected_concrete_states': len(concrete),
         'logical_keysets': len(logical_sets),
@@ -89,17 +90,94 @@ def verify(family):
         'counts_by_occupancy': dict(sorted(Counter(sum(x >= 0 for x in s)
                                                  for s in accepted).items())),
     }
+    ids = {s: i for i, s in enumerate(concrete)}
+    edges = []
+    for before, kind, key, after, _ in witnesses:
+        current = list(before)
+        returned = before.index(key) if kind == 'delete' else -1
+        if returned >= 0:
+            current[returned] = -1
+        surviving = {x for x in current if x >= 0}
+        pending = [(before.index(x), after.index(x)) for x in sorted(surviving)
+                   if before.index(x) != after.index(x)]
+        ordered = []
+        while pending:
+            move = next((a, b) for a, b in pending if current[b] == -1)
+            src, dst = move
+            current[dst], current[src] = current[src], -1
+            ordered.append([src, dst])
+            pending.remove(move)
+        edges.append([ids[before], 0 if kind == 'delete' else 1, key,
+                      ids[after], returned, ordered])
+    certificate = {
+        'model': 'm4_u4_rank_equivariant_no_origin_two_vacancy_transfers',
+        'edge_columns': ['from', 'kind_0_delete_1_insert', 'exact_key', 'to',
+                         'return_old_value_from_or_minus1', 'ordered_vacancy_moves'],
+        'states': concrete,
+        'edges': edges,
+        'nonchanging_requests': 'query, value replacement, absent delete and full rejection retain layout',
+    }
+    verify_successors(certificate, family)
+    return report, certificate
+
+
+def verify_successors(certificate, family):
+    assert certificate['model'] == 'm4_u4_rank_equivariant_no_origin_two_vacancy_transfers'
+    states = [tuple(s) for s in certificate['states']]
+    assert len(states) == len(set(states))
+    accepted = set(family)
+    expected_states = set()
+    for s in itertools.product(range(-1, 8), repeat=4):
+        live = [x for x in s if x >= 0]
+        if len(live) == len(set(live)) and normalize(s) in accepted:
+            expected_states.add(s)
+    assert set(states) == expected_states, 'incomplete or extra state list'
+    expected_requests = set()
+    for i, before in enumerate(states):
+        live = {x for x in before if x >= 0}
+        expected_requests.update((i, 0, x) for x in live)
+        if len(live) < 4:
+            expected_requests.update((i, 1, x) for x in range(8) if x not in live)
+    seen = set()
+    for src_state, kind, key, dst_state, returned, moves in certificate['edges']:
+        request = (src_state, kind, key)
+        assert request in expected_requests and request not in seen
+        seen.add(request)
+        assert 0 <= dst_state < len(states)
+        before, after = states[src_state], states[dst_state]
+        current = list(before)
+        expected_return = before.index(key) if kind == 0 else -1
+        assert returned == expected_return, 'incorrect returned native-value source'
+        if kind == 0:
+            current[returned] = -1
+        assert len(moves) <= 2
+        moved_keys = set()
+        for src, dst in moves:
+            assert 0 <= src < 4 and 0 <= dst < 4 and src != dst
+            assert current[src] >= 0 and current[dst] == -1, 'move is not into a vacancy'
+            assert current[src] not in moved_keys, 'survivor transferred more than once'
+            moved_keys.add(current[src])
+            current[dst], current[src] = current[src], -1
+        if kind == 1:
+            assert key in after and key not in before
+            dst = after.index(key)
+            assert current[dst] == -1
+            current[dst] = key
+        assert tuple(current) == after, 'moves do not implement the endpoint'
+    assert seen == expected_requests, 'incomplete state/request certificate'
 
 
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('candidate', type=Path)
     p.add_argument('--out', type=Path, required=True)
+    p.add_argument('--emit-successors', type=Path)
+    p.add_argument('--check-successors', type=Path)
     args = p.parse_args()
     data = json.loads(args.candidate.read_text())
     assert data['model'] == 'm4_u4_rank_equivariant_no_origin_two_vacancy_transfers'
     family = [tuple(s) for s in data['selected_normalized_exact_states']]
-    report = verify(family)
+    report, certificate = verify(family)
     rejected = []
     bad_families = {
         'missing_empty': [s for s in family if any(x >= 0 for x in s)],
@@ -115,6 +193,38 @@ def main():
             rejected.append(name)
         else:
             raise AssertionError(('corrupt certificate accepted', name))
+    bad_edges = copy.deepcopy(certificate)
+    bad_edges['edges'].pop()
+    wrong_return = copy.deepcopy(certificate)
+    deletion = next(e for e in wrong_return['edges'] if e[1] == 0)
+    deletion[4] = -1
+    cyclic_moves = copy.deepcopy(certificate)
+    for edge in cyclic_moves['edges']:
+        before = certificate['states'][edge[0]]
+        surviving = [i for i, x in enumerate(before) if x >= 0
+                     and not (edge[1] == 0 and x == edge[2])]
+        if len(surviving) >= 2:
+            a, b = surviving[:2]
+            edge[5] = [[a, b], [b, a]]
+            break
+    for name, corrupt in [('missing_successor_edge', bad_edges),
+                          ('wrong_return_source', wrong_return),
+                          ('nonvacant_survivor_cycle', cyclic_moves)]:
+        try:
+            verify_successors(corrupt, family)
+        except AssertionError:
+            rejected.append(name)
+        else:
+            raise AssertionError(('corrupt edge certificate accepted', name))
+    if args.emit_successors:
+        args.emit_successors.write_text(json.dumps(certificate, separators=(',', ':')) + '\n')
+        verify_successors(json.loads(args.emit_successors.read_text()), family)
+        report['explicit_successor_certificate'] = args.emit_successors.name
+        report['explicit_successor_certificate_sha256'] = hashlib.sha256(
+            args.emit_successors.read_bytes()).hexdigest()
+        report['explicit_successor_certificate_bytes'] = args.emit_successors.stat().st_size
+    if args.check_successors:
+        verify_successors(json.loads(args.check_successors.read_text()), family)
     report.update({
         'status': 'complete_positive_family_checked',
         'model': data['model'],
