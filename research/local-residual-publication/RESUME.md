@@ -6,11 +6,17 @@ Tracking Issue: https://github.com/nazozero/nazo-state/issues/25
 
 ## Current checkpoint
 
-Checkpoint 6 preparation: accepted C5 results are retained; new observable-domain
-proof, hidden-root replacement implementation and independent oracle extension
-are saved before their expanded verification. The source has passed 12 focused
-Rust tests, format and warning-free Clippy. Do not infer that the new independent
-replacement histories/model have passed until their receipts are present.
+Checkpoint 7 preparation: C6 replacement acceptance completed all 17 commands
+from a clean source checkpoint. All 1,424 actual Rust histories passed the
+independent array oracle (including 80 actual threaded histories). The observable
+model checked 13,552 request prefixes and 260,678 scalar answers; all visible
+quiescent queries are local. Twelve tests, Clippy and formatting passed. Exact
+receipts and old/new oracle reference controls are saved in `results/`.
+
+A stronger replacement-only local-seal hypothesis is now recorded in
+`HYPOTHESIS_SEAL.md`: a local seal and support cancellation may eliminate even
+remote phase reads and the anchor-address field. Dedicated proof/source is being
+prepared separately. It has not yet passed prototype acceptance at this checkpoint.
 
 Published recovery history:
 
@@ -21,6 +27,7 @@ Published recovery history:
 | C3 | `e8027acc431cba2ae07bafabdabc1768db010dba` | SC residual theory and first Rust |
 | C4 | `44e25bcb3f812abaf089777453fa221fd8bc2cd0` | Boundary evidence; anchor source frozen |
 | C5 | `b77046b589a97f2d6d25d206fdb6044bfe5232a7` | Anchor evidence; batch and colored models frozen |
+| C6 | `4b73c51bee0afc3814e1ccd09a294ef6521e39a4` | Batch/colored evidence; observable replacement source frozen |
 
 Accepted evidence includes 161,163 C-model states / 17,927 positive abstract
 histories, 8,752,136 boundary label checks, 54,828 anchor-model states / 9,536
@@ -38,26 +45,22 @@ fixed-capacity scalar state, not a dynamic dictionary or reclaimed native arena.
 
 ## Next executable actions
 
-1. Run the newly frozen portable acceptance entry:
-   `python3 research/local-residual-publication/verify.py --out /tmp/issue25-replacement-verification`.
-   It runs all three actual Rust history harnesses, the direct-array oracle,
-   12 crate tests, lint/format, operation counts, old/new oracle reference
-   controls, targeted anchor negatives and the new observable-domain model.
-   Each subprocess is capped at 60 seconds. Raw histories and binaries stay in
-   that separate output. The larger C/anchor/batch/colored models were already
-   accepted from C5; `--models` is a complete replay, not required merely to
-   repeat unchanged accepted evidence.
-2. Preserve compact new receipts, update `REPORT.zh_CN.md`, and mark exact
-   scope/stage. Inspect hidden-root additional-load control and generation
-   wrap / late-anchor negative witnesses instead of weakening their contracts.
-3. Final review must bind the actual source, not inherit approval from an older
-   source hash. Keep source manifests from different accepted checkpoints
-   distinct. Save the results and final next-action plan before ending work.
-4. Investigate overlapping paths and writer operand commitments; independent
-   colors alone do not solve overlapping physical edges. Extend native values
-   only after a precise borrow/retire state is specified. Batch publication has
-   a parameterized proof and finite Python construction, not a Rust transaction
-   engine. Dynamic topology still needs a common-dimension directory rule.
+1. Freeze the dedicated local-seal proof, checker, Rust module and actual-history
+   harness before their expanded run. Preserve accepted general anchor behavior;
+   the new decoder must forbid hidden-root queries, swaps, cleanup and abort.
+   `HYPOTHESIS_SEAL.md` contains the reason, negative control and finite budget.
+2. Validate the new source with the exact toolchain and independent array oracle.
+   Reuse existing accepted receipts where the code/specification did not change;
+   broaden checking only for a concrete new risk. Save a source-bound manifest.
+3. Review the fixed-owner direct-sum encoding as a separate multiwriter theorem,
+   with every plane, owner lookup and sparse-addressing cost charged. A hidden
+   root observation can be invalid when independent phases are sampled.
+4. Review the native-lifetime indistinguishability argument and finite-budget
+   polynomial representation as mathematics, not an implemented reclamation
+   algorithm. An unannounced native borrow is absent from the scalar edge state.
+5. Keep overlap/admission, generation reuse, dynamic topology, panic staging and
+   stable-log-before-publication as explicit next obligations. No mature engine
+   or hardware speed claim is admitted by the scalar results.
 
 ## Budget and recovery
 

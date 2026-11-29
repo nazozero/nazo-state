@@ -1,0 +1,295 @@
+{
+  "schema": 1,
+  "source_checkpoint": "b77046b589a97f2d6d25d206fdb6044bfe5232a7",
+  "source_status": " M research/local-residual-publication/checker/README.md\n?? research/local-residual-publication/results/counter-costs.json\n",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "compiler_sha256": "5073422953727c9427a76b7fce03aa9404da46315e5a1e4965389512a41e8db0",
+  "timeout_seconds_per_command": 60,
+  "commands": [
+    {
+      "name": "format",
+      "argv": [
+        "/home/agent/.cargo/bin/cargo",
+        "+1.100.0",
+        "fmt",
+        "--manifest-path",
+        "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/prototype/Cargo.toml",
+        "--check"
+      ],
+      "status": "passed",
+      "returncode": 0,
+      "stdout": "format.stdout.txt",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "clippy",
+      "argv": [
+        "/home/agent/.cargo/bin/cargo",
+        "+1.100.0",
+        "clippy",
+        "--offline",
+        "--manifest-path",
+        "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/prototype/Cargo.toml",
+        "--target-dir",
+        "/workspace/scratch/3890b4079ed4/verification25/build",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "status": "passed",
+      "returncode": 0,
+      "stdout": "clippy.stdout.txt",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "tests",
+      "argv": [
+        "/home/agent/.cargo/bin/cargo",
+        "+1.100.0",
+        "test",
+        "--offline",
+        "--manifest-path",
+        "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/prototype/Cargo.toml",
+        "--target-dir",
+        "/workspace/scratch/3890b4079ed4/verification25/build"
+      ],
+      "status": "passed",
+      "returncode": 0,
+      "stdout": "tests.stdout.txt",
+      "stdout_sha256": "3eb8a166ced51b9d31fb1ec102a0c1d224068c004f05ae4012a14bb9afca631b"
+    },
+    {
+      "name": "build",
+      "argv": [
+        "/home/agent/.cargo/bin/cargo",
+        "+1.100.0",
+        "build",
+        "--offline",
+        "--manifest-path",
+        "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/prototype/Cargo.toml",
+        "--target-dir",
+        "/workspace/scratch/3890b4079ed4/verification25/build",
+        "--release",
+        "--bins"
+      ],
+      "status": "passed",
+      "returncode": 0,
+      "stdout": "build.stdout.txt",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "counter-histories",
+      "argv": [
+        "/workspace/scratch/3890b4079ed4/verification25/build/release/residual-publication-research",
+        "histories"
+      ],
+      "status": "passed",
+      "returncode": 0,
+      "stdout": "counter-histories.jsonl",
+      "stdout_sha256": "a19437b08e10fcddd6926b0dcf6d9584e0fd962923cad4b95008aaf00d1bf46e"
+    },
+    {
+      "name": "counter-history-check",
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/checker/verify_histories.py",
+        "/workspace/scratch/3890b4079ed4/verification25/counter-histories.jsonl",
+        "--summary-only"
+      ],
+      "status": "passed",
+      "returncode": 0,
+      "stdout": "counter-history-check.json",
+      "stdout_sha256": "8db7064dd2bd8a8779539a6f5a636d67c76ec8dfad69c8ed3791bb3afe3a5094"
+    },
+    {
+      "name": "counter-costs",
+      "argv": [
+        "/workspace/scratch/3890b4079ed4/verification25/build/release/residual-publication-research",
+        "costs"
+      ],
+      "status": "passed",
+      "returncode": 0,
+      "stdout": "counter-costs.json",
+      "stdout_sha256": "ebd7f222d0c70478b4f269bfb7e4a4a00c666ac63acffa1d6c376a22e6cade9c"
+    },
+    {
+      "name": "anchor-histories",
+      "argv": [
+        "/workspace/scratch/3890b4079ed4/verification25/build/release/anchor_evidence",
+        "histories"
+      ],
+      "status": "passed",
+      "returncode": 0,
+      "stdout": "anchor-histories.jsonl",
+      "stdout_sha256": "36e5aecdfbe905d196c7acd4592a0df8711d74f779df7ec528840b1123a7f241"
+    },
+    {
+      "name": "anchor-history-check",
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/checker/verify_histories.py",
+        "/workspace/scratch/3890b4079ed4/verification25/anchor-histories.jsonl",
+        "--summary-only"
+      ],
+      "status": "passed",
+      "returncode": 0,
+      "stdout": "anchor-history-check.json",
+      "stdout_sha256": "991e78a0ab67da2af5aa75f93eb72b710a8e7b6d356a45f0fb867bab505c06cc"
+    },
+    {
+      "name": "anchor-costs",
+      "argv": [
+        "/workspace/scratch/3890b4079ed4/verification25/build/release/anchor_evidence",
+        "costs"
+      ],
+      "status": "passed",
+      "returncode": 0,
+      "stdout": "anchor-costs.json",
+      "stdout_sha256": "0cad069efc9128639a0395a9f02c05b0c9b2293b1ae1a595a17a848c8f98137c"
+    },
+    {
+      "name": "controls",
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/checker/controls.py",
+        "--out",
+        "/workspace/scratch/3890b4079ed4/verification25/controls.json"
+      ],
+      "status": "passed",
+      "returncode": 0,
+      "stdout": "controls.stdout.txt",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "sc",
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/checker/explore_sc.py",
+        "--out",
+        "/workspace/scratch/3890b4079ed4/verification25/sc.json"
+      ],
+      "status": "passed",
+      "returncode": 0,
+      "stdout": "sc.stdout.txt",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "algebra",
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/checker/algebra_sweep.py",
+        "--out",
+        "/workspace/scratch/3890b4079ed4/verification25/algebra.json"
+      ],
+      "status": "passed",
+      "returncode": 0,
+      "stdout": "algebra.stdout.txt",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "anchor-sc",
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/checker/explore_anchor.py",
+        "--out",
+        "/workspace/scratch/3890b4079ed4/verification25/anchor-sc.json"
+      ],
+      "status": "passed",
+      "returncode": 0,
+      "stdout": "anchor-sc.stdout.txt",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "batch",
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/theory/verify_batch.py"
+      ],
+      "status": "passed",
+      "returncode": 0,
+      "stdout": "batch.json",
+      "stdout_sha256": "2efdaa41d5f05f66f3aaf846e03409f95068f2fb101919f7aaec41c683ab0214"
+    },
+    {
+      "name": "multiwriter",
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/checker/multiwriter_sc.py",
+        "--out",
+        "/workspace/scratch/3890b4079ed4/verification25/multiwriter.json"
+      ],
+      "status": "passed",
+      "returncode": 0,
+      "stdout": "multiwriter.stdout.txt",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "sources": [
+    {
+      "path": "research/local-residual-publication/checker/algebra_sweep.py",
+      "sha256": "cb7596a9c4245e2ee5386f6a250e93fbc9ce1f0b43977a526e86b0c8bb4cad91"
+    },
+    {
+      "path": "research/local-residual-publication/checker/anchor_controls.py",
+      "sha256": "f5a08785918bc123486d43ca10091046a057c62dfccaddfa18dcfe6b6c2da563"
+    },
+    {
+      "path": "research/local-residual-publication/checker/controls.py",
+      "sha256": "6f2cdcfe53265356687f447ce7b64777cd263821c06eeeb51238ea797f46bfeb"
+    },
+    {
+      "path": "research/local-residual-publication/checker/explore_anchor.py",
+      "sha256": "110a537150be40417c272a9b9b86f55cc288ecf99fb1e1a667eb7e8ca1c288c8"
+    },
+    {
+      "path": "research/local-residual-publication/checker/explore_sc.py",
+      "sha256": "1593d8a2af761c64ea5c1027fce543aa63e5ba11c0e371093a0225141676211a"
+    },
+    {
+      "path": "research/local-residual-publication/checker/multiwriter_sc.py",
+      "sha256": "d6715dd9758eea8a78f5d5150c4cb3e46952c7ae63d41771ed18a5512dabbba8"
+    },
+    {
+      "path": "research/local-residual-publication/checker/verify_histories.py",
+      "sha256": "a0d18fa1a7ef48d54ba90154d01dc5a6e1deba51e6734bc04d8034e6aac5b5cc"
+    },
+    {
+      "path": "research/local-residual-publication/prototype/Cargo.lock",
+      "sha256": "4227237e913fd674cbf431599d6bd22d706087fc21c07929a9a5c2026632507c"
+    },
+    {
+      "path": "research/local-residual-publication/prototype/Cargo.toml",
+      "sha256": "e3f62f630778a7134a050a525a72951d30f43d1f193a2084066292cff7351d83"
+    },
+    {
+      "path": "research/local-residual-publication/prototype/rust-toolchain.toml",
+      "sha256": "c2fc27f24988f62d5483262746c3d4465e1026da01ffcb8456de49368769e9a0"
+    },
+    {
+      "path": "research/local-residual-publication/prototype/src/anchor.rs",
+      "sha256": "53a734a4e30e49897ca483888983dea755e7fef1a41af6d48dcbc8d255aea90d"
+    },
+    {
+      "path": "research/local-residual-publication/prototype/src/bin/anchor_evidence.rs",
+      "sha256": "5c665c52d1a69b7fa907430c19f60b2df1b8e883d87b1fde12ade54bc0558bf9"
+    },
+    {
+      "path": "research/local-residual-publication/prototype/src/lib.rs",
+      "sha256": "a5a6df61ccc1df5662dca715b397cf63ebea714eca414a1a10c09dd0789a9646"
+    },
+    {
+      "path": "research/local-residual-publication/prototype/src/main.rs",
+      "sha256": "9f061e8213ab470edadebf1ebb3094a16835ec5f458c3b27f77a735323697569"
+    },
+    {
+      "path": "research/local-residual-publication/theory/verify_batch.py",
+      "sha256": "025ce37647f4ee220e6b2c5481f1aadf73205b57c8c1f2361d7de2f46c96c5b6"
+    },
+    {
+      "path": "research/local-residual-publication/verify.py",
+      "sha256": "36882177a881a936fb8138f42c30c3644ed578aff1f9af44ad164b8f50313dc9"
+    }
+  ],
+  "complete": true
+}

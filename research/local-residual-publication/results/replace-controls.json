@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "scope": "independent reference for direct scalar replacement histories",
+  "factorial_reference_histories": 810,
+  "pending_replacement_controls": 3,
+  "no_op_control": {
+    "name": "replacement_noop",
+    "initial": [
+      1
+    ],
+    "operations": [
+      {
+        "id": "w",
+        "kind": "replace",
+        "vertex": 0,
+        "new_value": 1,
+        "call": 0,
+        "return": 3
+      },
+      {
+        "id": "r",
+        "kind": "read",
+        "vertex": 0,
+        "result": 1,
+        "call": 1,
+        "return": 2
+      }
+    ]
+  },
+  "fixture": {
+    "name": "visible_replacement_fixture",
+    "initial": [
+      1,
+      2,
+      3
+    ],
+    "operations": [
+      {
+        "id": "w0",
+        "kind": "replace",
+        "vertex": 0,
+        "new_value": 4,
+        "call": 1,
+        "return": 5
+      },
+      {
+        "id": "r0",
+        "kind": "read",
+        "vertex": 0,
+        "result": 4,
+        "call": 2,
+        "return": 6
+      },
+      {
+        "id": "w1",
+        "kind": "replace",
+        "vertex": 1,
+        "new_value": 5,
+        "call": 7,
+        "return": 10
+      },
+      {
+        "id": "r1",
+        "kind": "read",
+        "vertex": 1,
+        "result": 5,
+        "call": 8,
+        "return": 11
+      }
+    ]
+  },
+  "index_mapping": "fixture contains visible coordinates only; prototype internal vertex = exported vertex + 1",
+  "source_sha256": {
+    "replace_controls.py": "214e285c25f0375b2874a5de0add052a337a97e8eddefb2ab3562a90a4f71672",
+    "verify_histories.py": "02fc0a4dbf3606f0c236b31577a5cdd47ce810c1fccf882906628f4ee4146238"
+  }
+}

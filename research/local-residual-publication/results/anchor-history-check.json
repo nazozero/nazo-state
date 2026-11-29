@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "specification": "fixed labels, atomic swaps, single-label reads",
-  "input_sha256": "36e5aecdfbe905d196c7acd4592a0df8711d74f779df7ec528840b1123a7f241",
-  "checker_sha256": "a0d18fa1a7ef48d54ba90154d01dc5a6e1deba51e6734bc04d8034e6aac5b5cc",
+  "specification": "direct array, atomic swaps/replacements, single-label reads",
+  "input_sha256": "13c2928aed7d32a43c7a73f6f884896ad738699383c6b8b4f73273d8c5a11142",
+  "checker_sha256": "02fc0a4dbf3606f0c236b31577a5cdd47ce810c1fccf882906628f4ee4146238",
   "histories": 144,
   "expected_linearizable": true,
   "unexpected": [],

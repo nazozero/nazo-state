@@ -20,7 +20,10 @@ increment. The anchor theorem can publish that whole increment atomically.
 For one visible replacement `x_v -> y`, let `delta=x_v XOR y`; toggle the unique
 path from v to the balancing vertex by delta. The visible vertex becomes y,
 the balancing coordinate changes by delta, and every other visible label is
-unchanged. The publication and one-settlement proofs apply to this path.
+unchanged. `OBSERVABLE_BOUNDARY.md` strengthens this: because only the visible
+endpoint needs a local witness, choose its adjacent edge as the final anchor
+and omit settlement entirely. `anchor.rs` now implements this fixed-root
+replacement and its independent finite receipts are retained in `results/`.
 This is algebraic homogenization with a charged extra coordinate, not a newly
 claimed algebraic law or an implemented arbitrary-key insertion.
 
