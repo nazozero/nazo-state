@@ -1,0 +1,205 @@
+{
+  "status": "passed",
+  "reports": [
+    {
+      "N": 1,
+      "admitted_requests": 1,
+      "infeasible_requests": 1,
+      "old_request_target_cases": 1,
+      "max_changed_data_blocks": 1
+    },
+    {
+      "N": 2,
+      "admitted_requests": 6,
+      "infeasible_requests": 2,
+      "old_request_target_cases": 6,
+      "max_changed_data_blocks": 2
+    },
+    {
+      "N": 3,
+      "admitted_requests": 21,
+      "infeasible_requests": 3,
+      "old_request_target_cases": 30,
+      "max_changed_data_blocks": 2
+    },
+    {
+      "N": 4,
+      "admitted_requests": 60,
+      "infeasible_requests": 4,
+      "old_request_target_cases": 140,
+      "max_changed_data_blocks": 2
+    },
+    {
+      "N": 5,
+      "admitted_requests": 155,
+      "infeasible_requests": 5,
+      "old_request_target_cases": 630,
+      "max_changed_data_blocks": 2
+    }
+  ],
+  "two_block_example": {
+    "N": 2,
+    "old": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "request_block": 1,
+    "chosen_target": [
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "marked_graver_move": [
+      [
+        1,
+        -1,
+        0
+      ],
+      [
+        0,
+        1,
+        1
+      ]
+    ],
+    "direct_post_state": [
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        1
+      ]
+    ]
+  },
+  "growing_identity_path_negative_control": [
+    {
+      "old_keys": 1,
+      "new_key_pinned_slot": 0,
+      "unique_post_destinations": [
+        1
+      ],
+      "old_keys_moved": 1
+    },
+    {
+      "old_keys": 2,
+      "new_key_pinned_slot": 0,
+      "unique_post_destinations": [
+        1,
+        2
+      ],
+      "old_keys_moved": 2
+    },
+    {
+      "old_keys": 3,
+      "new_key_pinned_slot": 0,
+      "unique_post_destinations": [
+        1,
+        2,
+        3
+      ],
+      "old_keys_moved": 3
+    },
+    {
+      "old_keys": 4,
+      "new_key_pinned_slot": 0,
+      "unique_post_destinations": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "old_keys_moved": 4
+    },
+    {
+      "old_keys": 5,
+      "new_key_pinned_slot": 0,
+      "unique_post_destinations": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "old_keys_moved": 5
+    },
+    {
+      "old_keys": 6,
+      "new_key_pinned_slot": 0,
+      "unique_post_destinations": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "old_keys_moved": 6
+    },
+    {
+      "old_keys": 7,
+      "new_key_pinned_slot": 0,
+      "unique_post_destinations": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "old_keys_moved": 7
+    },
+    {
+      "old_keys": 8,
+      "new_key_pinned_slot": 0,
+      "unique_post_destinations": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "old_keys_moved": 8
+    }
+  ],
+  "changed_box_negative_control": {
+    "local_matrix": [
+      1,
+      1,
+      0
+    ],
+    "old": [
+      1,
+      0,
+      0
+    ],
+    "target": [
+      0,
+      1,
+      1
+    ],
+    "marked_kernel_element": [
+      0,
+      0,
+      1
+    ],
+    "new_upper_bound_first_coordinate": 0,
+    "marked_move_violates_new_bound": true
+  },
+  "scope": "All binary old states and feasible targets for N<=5; full Graver basis not computed."
+}
