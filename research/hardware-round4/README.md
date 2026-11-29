@@ -11,10 +11,19 @@ a noisy timing result establishes an engine speedup.
 
 ## Current checkpoint
 
-Initial source/contract checkpoint. The pinned predecessor inventory is in
-`SOURCE_SNAPSHOT.json`. The independent audit, proofs and reproducible kernels
-are being developed under this directory only. No changes to other research
-branches or the production engine are included.
+C2 source checkpoint, following the C1 matrix at
+`a599a63b8284f3f243430e9f719d9fae6f72dfaf`. That matrix retained 405 throughput,
+56 latency and 58 allocation-census rows, all exploratory and source-bound.
+`results/c1-exploratory-provenance.json` records the binary, compiler, full source
+hashes and unavailable PMU status. `SOURCE_SNAPSHOT.json` pins the predecessor
+inventory; `audit/` covers the earlier rounds and independent cross-review.
+
+The first measurement-to-theory feedback produced an exact sufficient-statistic
+seal optimizer with the same canonical choices as the generic physical-support
+optimizer, and a changing-target #28 workload that forces repair on every cycle.
+The implicit-layout search cost also led to a finite controller compilation
+theorem and checked certificate. These are scoped research results, not a complete
+engine or a verified physical-hardware speedup. All work stays in this directory.
 
 Rust is exactly **1.100.0**, Edition **2024**. The standalone harness has no crate
 dependencies and does not inherit the baseline package's historical MSRV.
@@ -44,4 +53,12 @@ wall-clock nanoseconds are not converted to any of those metrics.
 samples and bulky profiling outputs in ignored `work/` or `harness/target/`.
 Retain only compact aggregate rows, verification receipts, provenance and exact
 reproduction commands.
+
+## Reading order
+
+- `EXPERIMENTS.md`: shared semantics, measurements, resource admission and calibration.
+- `audit/`: predecessor scope, hidden costs, compatibility and independent review.
+- `theory-seals.md`, `theory-layouts.md`, `theory-block-observability.md`: exact new statements and their limits.
+- `results/` and `evidence/`: compact measurements and source-hashed finite certificates.
+- `RESUME.md`: fixed checkpoints, executable commands and outstanding gates.
 

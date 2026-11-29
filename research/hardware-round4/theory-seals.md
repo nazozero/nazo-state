@@ -146,7 +146,7 @@ but requires a new search/representation theorem before any cheap dynamic
 algorithm is claimed. The graphic decoder's original cell min-cut result cannot
 simply be reused for this union-of-lines cost.
 
-## 4. Executed evidence and code
+## 4. C1 executed evidence and code
 
 `harness/src/seals/gauge.rs` implements both the old word-mode and the new exact
 weighted policy. Its direct support calculator is separate from selection.
@@ -206,3 +206,91 @@ the separate allocator census records executed hot-loop allocation calls.
 All five questions preserve the original semantic contract. They turn observed
 costs into representation or proof obligations while leaving immature positive
 constructions available for further research.
+
+## 6. C2 feedback: a fused sufficient statistic and dominated candidates
+
+The C1 source is frozen at `a599a63`. Exploratory measurements of that source
+showed that reduced written-line support did not compensate for the generic
+selector's work in the examined small group. The root runner retains those
+timing receipts and their isolation/PMU limitations. The following response
+keeps alpha=1, beta=3, the physical layout, SC publication and the legal request
+space unchanged. It replaces a general line scan and sort with a proved
+sufficient statistic specialized to that fixed layout.
+
+Write the six arbitrary leaf increments as d0,...,d5. They can independently
+be any u16, including zero; the structured benchmark half is only a subset.
+The tree corrections and odd-cut mask are
+
+    q0 = [d0 XOR d1, d2 XOR d3, d4 XOR d5, d0,d1,d2,d3,d4,d5],
+    p  = [0,0,0,1,1,1,1,1,1].
+
+Line 0 contains all three fixed (p=0) internal corrections and the first four
+odd-cut leaves. Therefore line 0 can cancel only if
+
+    d0=d1=d2=d3=t!=0 and d4=d5,
+
+and its cancellation parameter is t. Checking only the first four equalities
+would be wrong: the last sibling XOR is physically in this same line. Lines 1
+and 2 contain d4 and d5 respectively, and f is alone in forced line 3.
+
+Consequently the exact saving score for each nonzero epsilon reduces to
+
+    score(epsilon) = sum_(i=0..3)[epsilon=di]
+        + 4[epsilon=d4] + 4[epsilon=d5]
+        + 3[d0=d1=d2=d3 and d4=d5 and epsilon=d0].
+
+This identity removes all grouping, address lookup and dynamic scratch from
+selection. The layout is fixed at construction and checked against actual
+address classes before timing. All request-dependent comparisons still happen
+inside the timed operation, along with the q0 computation needed for stores.
+
+### Candidate dominance lemma
+
+If d4 or d5 is nonzero, an optimal epsilon exists among their nonzero values.
+
+- If d4=d5=b!=0, b has score at least eight. Any outside candidate has at most
+  four from the first leaves and three from the line-0 bonus, hence at most
+  seven. Therefore b is the unique optimum.
+- If d4!=d5, the line-0 bonus is impossible. Each nonzero last-leaf candidate
+  has at least four points. Every outside candidate has at most four. Restricting
+  the optimization to the last two nonzero candidates therefore preserves an
+  optimum, though it need not preserve the old tie winner.
+- If both last increments are zero, only the first four supply candidates. If
+  they are homogeneous, the possible line bonus belongs to their sole nonzero
+  label; otherwise there is no bonus. Ordinary nonzero mode selection on those
+  four values gives the optimum. With all six zero, any epsilon!=0 has the same
+  cost inside the artificially forced nonzero family; the operation's global
+  optimum is still to skip publication as a no-op.
+
+For a timing experiment about selection work, changing an equal-cost tie can
+still change actual stores and lines. Example [1,1,1,1,2,0] gives the same model
+cost for epsilon=1 and epsilon=2, but the supports are respectively 4 words/4
+lines and 7 words/3 lines. We preserve the generic selector's smallest-value
+tie rule: after considering the last two candidates, the only possible omitted
+winner is a nonzero label shared by all first four, with score four and a smaller
+value. Checking this single exceptional label suffices. Thus the new implementation
+has **exactly the same selected epsilon and write trace**, not merely the same
+logical result or scalar model cost, for every legal request in this layout.
+
+### Implementation and C2 acceptance
+
+`group::fused_weighted` implements the dominance cases with scalar stack state.
+The additional case `group-gauge-fused` retains the two C1 policies and the lock
+control. Its timed operation still generates the same request, computes q0,
+chooses epsilon, folds old words, installs corrections and seals f last.
+The generic optimizer remains the independent code oracle and the post-timing
+support calculator. No hardware measurement is run by this verification step.
+
+The new finite test checks all 4096 two-bit requests, including the zero vector,
+against the generic selector's **exact epsilon** and the independently enumerated
+minimum support cost. It adds full-width values and explicit outside-candidate
+ties. The per-store direct-array history check now includes the fused policy,
+so its three separate continuous sequences contain 3*4095=12,285 nonzero requests.
+Twelve seal tests pass on Rust 1.100.0/Edition 2024. This is not an exhaustive
+interleaved-reader history test and does not extend the publication contract.
+
+The sufficient-statistic and dominance arguments hold for arbitrary u16 values;
+the finite checks validate the implementation and retain zero/tie controls.
+The broader next problem is to derive comparable small sufficient summaries
+and candidate-dominance certificates for other physical layouts or more kernel
+parameters. The result above does not provide those certificates automatically.

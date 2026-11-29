@@ -56,7 +56,8 @@ code forbids unsafe. Derived source provenance is recorded in each module.
 | `orbit-update-line` | Same pair/closed family/direct decoder; selects safe successor by full-cell line envelope before movement count; candidate-evaluation cost is inside timing |
 | `orbit-inline-update-direct`, `orbit-inline-update-line` | Same exact pair trace with native inline `[u8; 16/64/256]` payloads and no Clone/Copy; paired minimum-transfer versus line-envelope controllers; no owning pointer substituted for inline data |
 | `marked-finder`, `marked-plan` | Same frozen admissible request; first includes only class finder, second additionally exact full-key uniqueness scan; no mutation/publication in either |
-| `marked-cycle` | Grow+insert, named removal, capacity shrink; all lookup/planning/index relinks included; logical map and capacity restored, but physical placements evolve |
+| `marked-cycle` | Grow+insert, named removal, capacity shrink at a fixed target/class; retained as a settled-workload negative control because the observed trace stops forcing repairs |
+| `marked-churn` | Seeded varying target, charged current singleton-kind read, same-kind grow+insert/named remove/shrink; exactly two old-record transfers on every cycle; complete lookup/planning/index relinks included |
 
 The finder/whole-plan timing difference is a component decomposition, not a
 semantics-equivalent engine race. The update pair is two dictionary operations;
@@ -148,3 +149,28 @@ control needed to separate the first two causes.
 No supported physical exclusivity or PMU availability is inferred from successful
 Rust execution. Hardware qualification and official/exploratory run classification
 are controlled by the common fourth-round protocol and receipts.
+
+## C1 feedback: a settled trace was not sustained repair
+
+The original fixed-target `marked-cycle` permits one initial repair to change the
+anchor's class. Later insertions can fit the anchor directly, so its average
+survivor movement tends to zero. Its source and measurements remain preserved;
+they do not represent sustained layout conversion.
+
+`marked-churn` is a new, explicitly adaptive workload. The seeded trace chooses a
+target index, reads its full capacity-one singleton class through a charged
+metadata accessor, and chooses that same class for the off-map incoming record.
+The full anchor cannot take a duplicate role, while a resident of the other class
+exists, so insertion must transfer one old record into the grown anchor. Named
+removal leaves a vacancy at the donor; shrinking the two-record anchor must move
+one old record back out. Each cycle therefore has exactly two survivor handle
+transfers. The incoming key/native payload never changes and its class is set
+only while it is outside the logical map. Resident keys, payloads and classes are
+preserved. Target selection, metadata access, key lookup, planning and relinking
+are all timed. Per-cycle minimum/maximum and the number of cycles with movement
+are reported and checked; finite controls cover N=2,3,16,256.
+
+This fixes an experiment-admission error, not an algorithm speedup. The old cycle
+and new churn have different traces and must not be described as a paired
+performance win. Finder/whole-plan controls retain their own identical immutable
+request and are not silently retargeted to this adaptive workload.

@@ -23,6 +23,7 @@ pub fn cases() -> &'static [&'static str] {
         "row-lock-replace",
         "group-gauge-word",
         "group-gauge-line",
+        "group-gauge-fused",
         "group-lock",
         "seal-one-writer-readers",
         "direct-one-writer-readers",
@@ -317,8 +318,11 @@ fn run_group(case: &str, cfg: &crate::Config) -> crate::RunResult {
             assert_eq!(&*actual.read().unwrap(), wanted);
         }
     } else {
-        assert!(case == "group-gauge-word" || case == "group-gauge-line");
+        assert!(
+            case == "group-gauge-word" || case == "group-gauge-line" || case == "group-gauge-fused"
+        );
         let weighted = case == "group-gauge-line";
+        let fused = case == "group-gauge-fused";
         let groups: Box<[_]> = (0..cfg.n).map(|_| group::Group::default()).collect();
         let mut generations = vec![0_u32; cfg.n];
         let (line_ids, seal_line) = groups[0].actual_line_ids();
@@ -330,7 +334,9 @@ fn run_group(case: &str, cfg: &crate::Config) -> crate::RunResult {
         result = crate::measure(cfg, |i| {
             let (index, deltas) = group_request(i, cfg);
             let q0 = group::corrections(deltas);
-            let epsilon = if weighted {
+            let epsilon = if fused {
+                group::fused_weighted(&deltas)
+            } else if weighted {
                 optimizer.weighted(&q0, 1, |_| 3)
             } else {
                 optimizer.word_mode(&q0)
@@ -348,7 +354,9 @@ fn run_group(case: &str, cfg: &crate::Config) -> crate::RunResult {
                 expected[index][j + 3] ^= deltas[j];
             }
             let q0 = group::corrections(deltas);
-            let epsilon = if weighted {
+            let epsilon = if fused {
+                group::fused_weighted(&deltas)
+            } else if weighted {
                 optimizer.weighted(&q0, 1, |_| 3)
             } else {
                 optimizer.word_mode(&q0)
@@ -394,6 +402,7 @@ mod tests {
             ["seal-read", "direct-atomic-read", "row-lock-read"],
             ["seal-replace", "direct-atomic-replace", "row-lock-replace"],
             ["group-gauge-word", "group-gauge-line", "group-lock"],
+            ["group-gauge-line", "group-gauge-fused", "group-lock"],
         ] {
             let sums: Vec<_> = family.iter().map(|case| run(case, &cfg).checksum).collect();
             assert!(sums.iter().all(|x| *x == sums[0]));

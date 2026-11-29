@@ -1,0 +1,1333 @@
+{
+  "schema_version": 1,
+  "data_file": "c1-exploratory.csv",
+  "data_sha256": "18946ea1363f5ab5cd9fe9f7842e7340b4c4856d6ff287bd94c56e211074ea22",
+  "row_counts": {
+    "throughput": 405,
+    "latency": 56,
+    "census": 58
+  },
+  "source": {
+    "commit": "a599a63b8284f3f243430e9f719d9fae6f72dfaf",
+    "source_changes": "",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "binary_sha256": "ffa4bea0ff68c962e208644f042d620120d00b966fb1bb53a48721ac9f109ed6",
+    "sources": {
+      "research/hardware-round4/harness/Cargo.lock": "cb249fd3186738473610e1223ffac67da7a9e4071b609f033a0cd1d2ef98a689",
+      "research/hardware-round4/harness/Cargo.toml": "a2140bded6f5bc67178a1297b05ad0afd3454bd2e2ee3c59a70a95afa1c4ceb0",
+      "research/hardware-round4/harness/rust-toolchain.toml": "c2fc27f24988f62d5483262746c3d4465e1026da01ffcb8456de49368769e9a0",
+      "research/hardware-round4/harness/src/allocations.rs": "d0c28216cebf9f2c245c3080e0242946bd023c2aa1f538a53a668a730c18e94e",
+      "research/hardware-round4/harness/src/bin/bench.rs": "9b060fd476441a1dce94285c09578f12452d7a9410cc534d071a87e0b79d1304",
+      "research/hardware-round4/harness/src/bin/probe.rs": "6aa40163274449baf78871478e9cfddbb815f92b46ca0bfe66d9f241d1ef1d76",
+      "research/hardware-round4/harness/src/calibration.rs": "4edfcf6ece860003e43e949f46745fb4806f954d5e7d2d7397038792740855a2",
+      "research/hardware-round4/harness/src/layouts/family.rs": "bfca6726a3ea1ef1ec49fca47cc68a2ee0dcb5cdd3c55ef49fcf8ee47befa980",
+      "research/hardware-round4/harness/src/layouts/marked.rs": "07decd222481852b8c3e466b9e76eea85b43775b297a9ee62ceaa9ba7620b705",
+      "research/hardware-round4/harness/src/layouts/orbit.rs": "3f78c4aad6a60a39685dd3828fd98e6ebf849ccfc021001b251d3f8f8ce7b47e",
+      "research/hardware-round4/harness/src/layouts.rs": "9683b55aa1e25caecbc0f288611b4f7345aed95e928c00114bb4e1b2a4ac28c7",
+      "research/hardware-round4/harness/src/lib.rs": "6e65a055ab8b751e7d5775cba581f7584a929f8ee696b1b6dfe923f2cab0a07a",
+      "research/hardware-round4/harness/src/pmu.rs": "744bb1f33db20861d2b8904d0943953dec0661887546a9e67e829455ded7cee6",
+      "research/hardware-round4/harness/src/resources.rs": "b98e681e1cf64fa5154203937ab802e7f319dfa6f330c0a4a76324a2c1d00bb3",
+      "research/hardware-round4/harness/src/seals/gauge.rs": "592331ece68689b7b3ae7cf5732eb8ce51fa7b8dcea7190805772987cf3dfbc8",
+      "research/hardware-round4/harness/src/seals/group.rs": "4ab0c8b621daa543a30eab5de86c2921162ae432d0c69a6e57fc24f062c6160b",
+      "research/hardware-round4/harness/src/seals/parallel.rs": "40a217a1dc08ec30a87a1b6ab869387447636f27331714bdc86201044a9660f6",
+      "research/hardware-round4/harness/src/seals/pinned.rs": "2043cd6870e7eb79b30cb675e423fb3e130116debb043242cb548dc1dd0e5466",
+      "research/hardware-round4/harness/src/seals.rs": "62ea564e9bce181d7db20a11c2bbd879dcbadae9a468f4f74f9ba61051dcca24"
+    },
+    "rustflags": "",
+    "profile": "release, thin LTO, codegen-units=1; standard System allocator with disabled TLS census hooks",
+    "build_command": [
+      "/home/agent/.cargo/bin/cargo",
+      "+1.100.0",
+      "build",
+      "--release",
+      "--offline",
+      "--manifest-path",
+      "/workspace/scratch/d2b5f531db09/nazo-state/research/hardware-round4/harness/Cargo.toml"
+    ]
+  },
+  "matrix": {
+    "seed": 1312905807,
+    "repetitions": 3,
+    "scenarios": [
+      {
+        "case": "seal-read",
+        "n": 64,
+        "ops": 200000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "direct-atomic-read",
+        "n": 64,
+        "ops": 200000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "row-lock-read",
+        "n": 64,
+        "ops": 200000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "seal-replace",
+        "n": 64,
+        "ops": 200000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "direct-atomic-replace",
+        "n": 64,
+        "ops": 200000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "row-lock-replace",
+        "n": 64,
+        "ops": 200000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "seal-read",
+        "n": 4096,
+        "ops": 200000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "direct-atomic-read",
+        "n": 4096,
+        "ops": 200000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "row-lock-read",
+        "n": 4096,
+        "ops": 200000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "seal-replace",
+        "n": 4096,
+        "ops": 200000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "direct-atomic-replace",
+        "n": 4096,
+        "ops": 200000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "row-lock-replace",
+        "n": 4096,
+        "ops": 200000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "seal-read",
+        "n": 65535,
+        "ops": 200000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "direct-atomic-read",
+        "n": 65535,
+        "ops": 200000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "row-lock-read",
+        "n": 65535,
+        "ops": 200000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "seal-replace",
+        "n": 65535,
+        "ops": 200000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "direct-atomic-replace",
+        "n": 65535,
+        "ops": 200000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "row-lock-replace",
+        "n": 65535,
+        "ops": 200000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "group-gauge-word",
+        "n": 1,
+        "ops": 50000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "group-gauge-line",
+        "n": 1,
+        "ops": 50000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "group-lock",
+        "n": 1,
+        "ops": 50000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "group-gauge-word",
+        "n": 256,
+        "ops": 50000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "group-gauge-line",
+        "n": 256,
+        "ops": 50000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "group-lock",
+        "n": 256,
+        "ops": 50000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "group-gauge-word",
+        "n": 4096,
+        "ops": 50000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "group-gauge-line",
+        "n": 4096,
+        "ops": 50000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "group-lock",
+        "n": 4096,
+        "ops": 50000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-read-scan",
+        "n": 4,
+        "ops": 50000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-read-direct",
+        "n": 4,
+        "ops": 50000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-read-explicit",
+        "n": 4,
+        "ops": 50000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-update-scan",
+        "n": 4,
+        "ops": 50000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-update-direct",
+        "n": 4,
+        "ops": 50000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-update-line",
+        "n": 4,
+        "ops": 50000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-update-explicit",
+        "n": 4,
+        "ops": 50000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-read-scan",
+        "n": 64,
+        "ops": 31250,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-read-direct",
+        "n": 64,
+        "ops": 31250,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-read-explicit",
+        "n": 64,
+        "ops": 31250,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-update-scan",
+        "n": 64,
+        "ops": 31250,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-update-direct",
+        "n": 64,
+        "ops": 31250,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-update-line",
+        "n": 64,
+        "ops": 31250,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-update-explicit",
+        "n": 64,
+        "ops": 31250,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-read-scan",
+        "n": 1024,
+        "ops": 1953,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-read-direct",
+        "n": 1024,
+        "ops": 1953,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-read-explicit",
+        "n": 1024,
+        "ops": 1953,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-update-scan",
+        "n": 1024,
+        "ops": 1953,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-update-direct",
+        "n": 1024,
+        "ops": 1953,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-update-line",
+        "n": 1024,
+        "ops": 1953,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-update-explicit",
+        "n": 1024,
+        "ops": 1953,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-read-scan",
+        "n": 16384,
+        "ops": 122,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-read-direct",
+        "n": 16384,
+        "ops": 122,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-read-explicit",
+        "n": 16384,
+        "ops": 122,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-update-scan",
+        "n": 16384,
+        "ops": 122,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-update-direct",
+        "n": 16384,
+        "ops": 122,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-update-line",
+        "n": 16384,
+        "ops": 122,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-update-explicit",
+        "n": 16384,
+        "ops": 122,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-inline-update-direct",
+        "n": 64,
+        "ops": 10000,
+        "threads": 1,
+        "key": 16,
+        "payload": 16
+      },
+      {
+        "case": "orbit-inline-update-line",
+        "n": 64,
+        "ops": 10000,
+        "threads": 1,
+        "key": 16,
+        "payload": 16
+      },
+      {
+        "case": "orbit-inline-update-direct",
+        "n": 64,
+        "ops": 10000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-inline-update-line",
+        "n": 64,
+        "ops": 10000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "orbit-inline-update-direct",
+        "n": 64,
+        "ops": 10000,
+        "threads": 1,
+        "key": 16,
+        "payload": 256
+      },
+      {
+        "case": "orbit-inline-update-line",
+        "n": 64,
+        "ops": 10000,
+        "threads": 1,
+        "key": 16,
+        "payload": 256
+      },
+      {
+        "case": "marked-finder",
+        "n": 16,
+        "ops": 10000,
+        "threads": 1,
+        "key": 8,
+        "payload": 64
+      },
+      {
+        "case": "marked-plan",
+        "n": 16,
+        "ops": 10000,
+        "threads": 1,
+        "key": 8,
+        "payload": 64
+      },
+      {
+        "case": "marked-cycle",
+        "n": 16,
+        "ops": 10000,
+        "threads": 1,
+        "key": 8,
+        "payload": 64
+      },
+      {
+        "case": "marked-finder",
+        "n": 16,
+        "ops": 10000,
+        "threads": 1,
+        "key": 128,
+        "payload": 64
+      },
+      {
+        "case": "marked-plan",
+        "n": 16,
+        "ops": 10000,
+        "threads": 1,
+        "key": 128,
+        "payload": 64
+      },
+      {
+        "case": "marked-cycle",
+        "n": 16,
+        "ops": 10000,
+        "threads": 1,
+        "key": 128,
+        "payload": 64
+      },
+      {
+        "case": "marked-finder",
+        "n": 256,
+        "ops": 3906,
+        "threads": 1,
+        "key": 8,
+        "payload": 64
+      },
+      {
+        "case": "marked-plan",
+        "n": 256,
+        "ops": 3906,
+        "threads": 1,
+        "key": 8,
+        "payload": 64
+      },
+      {
+        "case": "marked-cycle",
+        "n": 256,
+        "ops": 3906,
+        "threads": 1,
+        "key": 8,
+        "payload": 64
+      },
+      {
+        "case": "marked-finder",
+        "n": 256,
+        "ops": 3906,
+        "threads": 1,
+        "key": 128,
+        "payload": 64
+      },
+      {
+        "case": "marked-plan",
+        "n": 256,
+        "ops": 3906,
+        "threads": 1,
+        "key": 128,
+        "payload": 64
+      },
+      {
+        "case": "marked-cycle",
+        "n": 256,
+        "ops": 3906,
+        "threads": 1,
+        "key": 128,
+        "payload": 64
+      },
+      {
+        "case": "marked-finder",
+        "n": 4096,
+        "ops": 244,
+        "threads": 1,
+        "key": 8,
+        "payload": 64
+      },
+      {
+        "case": "marked-plan",
+        "n": 4096,
+        "ops": 244,
+        "threads": 1,
+        "key": 8,
+        "payload": 64
+      },
+      {
+        "case": "marked-cycle",
+        "n": 4096,
+        "ops": 244,
+        "threads": 1,
+        "key": 8,
+        "payload": 64
+      },
+      {
+        "case": "marked-finder",
+        "n": 4096,
+        "ops": 244,
+        "threads": 1,
+        "key": 128,
+        "payload": 64
+      },
+      {
+        "case": "marked-plan",
+        "n": 4096,
+        "ops": 244,
+        "threads": 1,
+        "key": 128,
+        "payload": 64
+      },
+      {
+        "case": "marked-cycle",
+        "n": 4096,
+        "ops": 244,
+        "threads": 1,
+        "key": 128,
+        "payload": 64
+      },
+      {
+        "case": "seal-read",
+        "n": 4096,
+        "ops": 100000,
+        "threads": 2,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "direct-atomic-read",
+        "n": 4096,
+        "ops": 100000,
+        "threads": 2,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "row-lock-read",
+        "n": 4096,
+        "ops": 100000,
+        "threads": 2,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "seal-one-writer-readers",
+        "n": 4096,
+        "ops": 50000,
+        "threads": 2,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "direct-one-writer-readers",
+        "n": 4096,
+        "ops": 50000,
+        "threads": 2,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "lock-one-writer-readers",
+        "n": 4096,
+        "ops": 50000,
+        "threads": 2,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "seal-read",
+        "n": 4096,
+        "ops": 100000,
+        "threads": 4,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "direct-atomic-read",
+        "n": 4096,
+        "ops": 100000,
+        "threads": 4,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "row-lock-read",
+        "n": 4096,
+        "ops": 100000,
+        "threads": 4,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "seal-one-writer-readers",
+        "n": 4096,
+        "ops": 50000,
+        "threads": 4,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "direct-one-writer-readers",
+        "n": 4096,
+        "ops": 50000,
+        "threads": 4,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "lock-one-writer-readers",
+        "n": 4096,
+        "ops": 50000,
+        "threads": 4,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "seal-read",
+        "n": 4096,
+        "ops": 100000,
+        "threads": 8,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "direct-atomic-read",
+        "n": 4096,
+        "ops": 100000,
+        "threads": 8,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "row-lock-read",
+        "n": 4096,
+        "ops": 100000,
+        "threads": 8,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "seal-one-writer-readers",
+        "n": 4096,
+        "ops": 50000,
+        "threads": 8,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "direct-one-writer-readers",
+        "n": 4096,
+        "ops": 50000,
+        "threads": 8,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "lock-one-writer-readers",
+        "n": 4096,
+        "ops": 50000,
+        "threads": 8,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "cal-atomic-packed",
+        "n": 4096,
+        "ops": 200000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "cal-atomic-padded",
+        "n": 4096,
+        "ops": 200000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "cal-atomic-packed",
+        "n": 4096,
+        "ops": 200000,
+        "threads": 2,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "cal-atomic-padded",
+        "n": 4096,
+        "ops": 200000,
+        "threads": 2,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "cal-atomic-packed",
+        "n": 4096,
+        "ops": 200000,
+        "threads": 4,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "cal-atomic-padded",
+        "n": 4096,
+        "ops": 200000,
+        "threads": 4,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "cal-atomic-packed",
+        "n": 4096,
+        "ops": 200000,
+        "threads": 8,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "cal-atomic-padded",
+        "n": 4096,
+        "ops": 200000,
+        "threads": 8,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "cal-dependent8",
+        "n": 64,
+        "ops": 100000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "cal-independent8",
+        "n": 64,
+        "ops": 100000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "cal-dependent8",
+        "n": 4096,
+        "ops": 100000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "cal-independent8",
+        "n": 4096,
+        "ops": 100000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "cal-dependent8",
+        "n": 131072,
+        "ops": 100000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "cal-independent8",
+        "n": 131072,
+        "ops": 100000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "cal-dependent8",
+        "n": 1048576,
+        "ops": 100000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "cal-independent8",
+        "n": 1048576,
+        "ops": 100000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "cal-key-eq",
+        "n": 4096,
+        "ops": 50000,
+        "threads": 1,
+        "key": 8,
+        "payload": 64
+      },
+      {
+        "case": "cal-key-scalar",
+        "n": 4096,
+        "ops": 50000,
+        "threads": 1,
+        "key": 8,
+        "payload": 64
+      },
+      {
+        "case": "cal-key-eq",
+        "n": 4096,
+        "ops": 50000,
+        "threads": 1,
+        "key": 32,
+        "payload": 64
+      },
+      {
+        "case": "cal-key-scalar",
+        "n": 4096,
+        "ops": 50000,
+        "threads": 1,
+        "key": 32,
+        "payload": 64
+      },
+      {
+        "case": "cal-key-eq",
+        "n": 4096,
+        "ops": 50000,
+        "threads": 1,
+        "key": 128,
+        "payload": 64
+      },
+      {
+        "case": "cal-key-scalar",
+        "n": 4096,
+        "ops": 50000,
+        "threads": 1,
+        "key": 128,
+        "payload": 64
+      },
+      {
+        "case": "cal-key-eq",
+        "n": 4096,
+        "ops": 50000,
+        "threads": 1,
+        "key": 1024,
+        "payload": 64
+      },
+      {
+        "case": "cal-key-scalar",
+        "n": 4096,
+        "ops": 50000,
+        "threads": 1,
+        "key": 1024,
+        "payload": 64
+      },
+      {
+        "case": "cal-allocate",
+        "n": 4096,
+        "ops": 100000,
+        "threads": 1,
+        "key": 16,
+        "payload": 8
+      },
+      {
+        "case": "cal-allocate",
+        "n": 4096,
+        "ops": 100000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      },
+      {
+        "case": "cal-allocate",
+        "n": 4096,
+        "ops": 100000,
+        "threads": 1,
+        "key": 16,
+        "payload": 1024
+      },
+      {
+        "case": "native-read",
+        "n": 4096,
+        "ops": 100000,
+        "threads": 1,
+        "key": 8,
+        "payload": 64
+      },
+      {
+        "case": "native-hot-read",
+        "n": 4096,
+        "ops": 100000,
+        "threads": 1,
+        "key": 8,
+        "payload": 64
+      },
+      {
+        "case": "native-update",
+        "n": 4096,
+        "ops": 100000,
+        "threads": 1,
+        "key": 8,
+        "payload": 64
+      },
+      {
+        "case": "native-ttl",
+        "n": 4096,
+        "ops": 100000,
+        "threads": 1,
+        "key": 8,
+        "payload": 64
+      },
+      {
+        "case": "native-transaction",
+        "n": 4096,
+        "ops": 100000,
+        "threads": 1,
+        "key": 8,
+        "payload": 64
+      },
+      {
+        "case": "native-read",
+        "n": 4096,
+        "ops": 100000,
+        "threads": 1,
+        "key": 128,
+        "payload": 64
+      },
+      {
+        "case": "native-hot-read",
+        "n": 4096,
+        "ops": 100000,
+        "threads": 1,
+        "key": 128,
+        "payload": 64
+      },
+      {
+        "case": "native-update",
+        "n": 4096,
+        "ops": 100000,
+        "threads": 1,
+        "key": 128,
+        "payload": 64
+      },
+      {
+        "case": "native-ttl",
+        "n": 4096,
+        "ops": 100000,
+        "threads": 1,
+        "key": 128,
+        "payload": 64
+      },
+      {
+        "case": "native-transaction",
+        "n": 4096,
+        "ops": 100000,
+        "threads": 1,
+        "key": 128,
+        "payload": 64
+      },
+      {
+        "case": "cal-noop",
+        "n": 4096,
+        "ops": 200000,
+        "threads": 1,
+        "key": 16,
+        "payload": 64
+      }
+    ]
+  },
+  "environment": {
+    "schema_version": 1,
+    "captured_at_utc": "2026-11-29T07:44:33.232484+00:00",
+    "user_timezone": "Asia/Shanghai",
+    "os": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "cpu_advertised": {
+      "vendor_id": "GenuineIntel",
+      "cpu family": "6",
+      "model": "207",
+      "model name": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "stepping": "2",
+      "microcode": "0x1",
+      "cpu MHz": "2300.000",
+      "cache size": "266240 KB",
+      "clflush size": "64"
+    },
+    "hypervisor_flag": true,
+    "allowed_logical_cpus": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "requested_logical_cpus": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "topology": {
+      "0": {
+        "topology/physical_package_id": null,
+        "topology/core_id": null,
+        "topology/thread_siblings_list": null,
+        "cpufreq/scaling_governor": null,
+        "cpufreq/scaling_min_freq": null,
+        "cpufreq/scaling_max_freq": null,
+        "caches": []
+      },
+      "1": {
+        "topology/physical_package_id": null,
+        "topology/core_id": null,
+        "topology/thread_siblings_list": null,
+        "cpufreq/scaling_governor": null,
+        "cpufreq/scaling_min_freq": null,
+        "cpufreq/scaling_max_freq": null,
+        "caches": []
+      },
+      "2": {
+        "topology/physical_package_id": null,
+        "topology/core_id": null,
+        "topology/thread_siblings_list": null,
+        "cpufreq/scaling_governor": null,
+        "cpufreq/scaling_min_freq": null,
+        "cpufreq/scaling_max_freq": null,
+        "caches": []
+      },
+      "3": {
+        "topology/physical_package_id": null,
+        "topology/core_id": null,
+        "topology/thread_siblings_list": null,
+        "cpufreq/scaling_governor": null,
+        "cpufreq/scaling_min_freq": null,
+        "cpufreq/scaling_max_freq": null,
+        "caches": []
+      },
+      "4": {
+        "topology/physical_package_id": null,
+        "topology/core_id": null,
+        "topology/thread_siblings_list": null,
+        "cpufreq/scaling_governor": null,
+        "cpufreq/scaling_min_freq": null,
+        "cpufreq/scaling_max_freq": null,
+        "caches": []
+      },
+      "5": {
+        "topology/physical_package_id": null,
+        "topology/core_id": null,
+        "topology/thread_siblings_list": null,
+        "cpufreq/scaling_governor": null,
+        "cpufreq/scaling_min_freq": null,
+        "cpufreq/scaling_max_freq": null,
+        "caches": []
+      },
+      "6": {
+        "topology/physical_package_id": null,
+        "topology/core_id": null,
+        "topology/thread_siblings_list": null,
+        "cpufreq/scaling_governor": null,
+        "cpufreq/scaling_min_freq": null,
+        "cpufreq/scaling_max_freq": null,
+        "caches": []
+      },
+      "7": {
+        "topology/physical_package_id": null,
+        "topology/core_id": null,
+        "topology/thread_siblings_list": null,
+        "cpufreq/scaling_governor": null,
+        "cpufreq/scaling_min_freq": null,
+        "cpufreq/scaling_max_freq": null,
+        "caches": []
+      }
+    },
+    "numa_nodes": [],
+    "isolated_cpus": null,
+    "nohz_full": null,
+    "cpuset_partition": null,
+    "cpu_max": null,
+    "perf_event_paranoid": "2",
+    "affinity_note": "logical affinity does not establish physical exclusivity",
+    "pmu_probe": {
+      "scope": "calling_threads_user_space",
+      "raw_counts": null,
+      "enabled_ns": null,
+      "running_ns": null,
+      "error": "cycles: No such file or directory (os error 2)",
+      "coherence_events": null,
+      "tlb_events": null
+    },
+    "formal_admission": "blocked",
+    "blockers": [
+      "physical core/cache topology is unavailable",
+      "virtualized CPU exposure; physical backing and tenant exclusivity unverified",
+      "hardware PMU unavailable: cycles: No such file or directory (os error 2)",
+      "independently verified exclusive physical-resource reservation is not supplied"
+    ]
+  },
+  "integrity": {
+    "source_and_binary_unchanged_during_matrix": true
+  },
+  "pmu_states": {
+    "0": {
+      "coherence_events": null,
+      "enabled_ns": null,
+      "error": "cycles: No such file or directory (os error 2)",
+      "raw_counts": null,
+      "running_ns": null,
+      "scope": "calling_threads_user_space",
+      "tlb_events": null
+    },
+    "1": {
+      "coherence_events": null,
+      "enabled_ns": null,
+      "error": "at least one worker PMU unavailable: cycles: No such file or directory (os error 2)",
+      "raw_counts": null,
+      "running_ns": null,
+      "scope": "calling_threads_user_space",
+      "tlb_events": null
+    }
+  },
+  "semantics": {
+    "orbit-update-scan": "sequential full-capacity remove+reinsert pair; exact (u64,bit) key; original lookup/planner/apply included; non-Clone owning value; no allocation by layout in timed pair; payload heap address stable; not TTL/transaction/concurrent",
+    "seal-read": "fixed-budget parallel workers; common-origin last-completion throughput; samples_ns are readers only; writer samples have separate metrics; logical affinity requested and reported, physical exclusivity unverified; concurrency decreases after first completion",
+    "direct-one-writer-readers": "fixed-budget parallel workers; common-origin last-completion throughput; samples_ns are readers only; writer samples have separate metrics; logical affinity requested and reported, physical exclusivity unverified; concurrency decreases after first completion",
+    "direct-atomic-read": "fixed-budget parallel workers; common-origin last-completion throughput; samples_ns are readers only; writer samples have separate metrics; logical affinity requested and reported, physical exclusivity unverified; concurrency decreases after first completion",
+    "orbit-inline-update-line": "sequential exact remove+reinsert pair; non-Clone inline payload; direct decoder and safe line-envelope successor selection; complete lookup/selection/movement included; source-level bytes and full-cell address envelopes are not PMU/store-traffic measurements",
+    "group-gauge-line": "fixed six-leaf atomic XOR group updates; 50% structured/50% independently generated deltas; actual address classes at modeled 64B; alpha=1 beta=3 are uncalibrated model weights; one worker; no engine claim",
+    "orbit-update-explicit": "sequential exact (u64,bit) remove+reinsert pair; paid one-byte home bitplane per four cells; same native ownership/full capacity; zero survivor transfers; cfg.key_bytes/read_pct ignored",
+    "marked-plan": "frozen #28 full-key uniqueness scan plus exact class-path finder; immutable snapshot and no publication; variable common-prefix keys; native payload setup excluded; scratch allocations included",
+    "marked-cycle": "sequential grow+insert/remove/shrink cycle; all full-key lookup/planning/index relinks included; logical map/capacity restored but placements evolve; preallocated non-Clone payload reused; scratch allocations included; not an atomic transaction",
+    "cal-atomic-packed": "independent per-worker u64 increments, Relaxed RMW valid for this scalar-only contract; outer interval includes barrier/join; no publication protocol",
+    "cal-independent8": "eight source loads per operation; one dependency chain versus eight streams; different address order",
+    "cal-atomic-padded": "independent per-worker u64 increments, Relaxed RMW valid for this scalar-only contract; outer interval includes barrier/join; no publication protocol",
+    "native-read": "control only: Mutex<HashMap>, exact owned variable keys, borrowed non-Clone values, clock after protection, two-key transaction under one lock; no persistence",
+    "marked-finder": "frozen #28 class-path finder only; exact same admissible request as marked-plan; excludes full-key uniqueness lookup and mutation; scratch allocations included",
+    "orbit-read-explicit": "sequential exact (u64,bit) lookup; same initial physical records and 7/8 hits + 1/8 misses as orbit; paid one-byte home bitplane per four cells; cfg.key_bytes/read_pct ignored",
+    "orbit-update-line": "sequential exact remove+reinsert pair; direct decoder; same closed family, safe successor minimizes full-cell 64-byte address-line envelope before transfers/lex; all selection/lookup/apply cost included; envelope is not actual stores/cache traffic; non-Clone owning payload; no concurrency/TTL claim",
+    "cal-key-scalar": "exact equal variable-length keys at prelocated slots; std equality may vectorize; scalar control inhibits vectorization",
+    "cal-key-eq": "exact equal variable-length keys at prelocated slots; std equality may vectorize; scalar control inhibits vectorization",
+    "lock-one-writer-readers": "fixed-budget parallel workers; common-origin last-completion throughput; samples_ns are readers only; writer samples have separate metrics; logical affinity requested and reported, physical exclusivity unverified; concurrency decreases after first completion",
+    "seal-replace": "fixed indexed u16 point read/replace; no keys, native V, TTL, deletion, transaction or durability; one worker; SC atomic controls; finite generation",
+    "orbit-inline-update-direct": "sequential exact remove+reinsert pair; non-Clone inline payload; direct decoder and original minimum-transfer controller; complete lookup/planning/movement included; no pointer substitution for inline value",
+    "cal-dependent8": "eight source loads per operation; one dependency chain versus eight streams; different address order",
+    "group-lock": "fixed six-leaf atomic XOR group updates; 50% structured/50% independently generated deltas; actual address classes at modeled 64B; alpha=1 beta=3 are uncalibrated model weights; one worker; no engine claim",
+    "row-lock-read": "fixed-budget parallel workers; common-origin last-completion throughput; samples_ns are readers only; writer samples have separate metrics; logical affinity requested and reported, physical exclusivity unverified; concurrency decreases after first completion",
+    "orbit-read-direct": "sequential exact (u64,bit) lookup; 7/8 uniform hits + 1/8 misses; borrowed non-Clone value; complete O(blocks) lookup included; cfg.key_bytes/read_pct ignored by this fixed inherited key model",
+    "cal-allocate": "allocate, initialize and drop one native non-Clone boxed payload per operation",
+    "seal-one-writer-readers": "fixed-budget parallel workers; common-origin last-completion throughput; samples_ns are readers only; writer samples have separate metrics; logical affinity requested and reported, physical exclusivity unverified; concurrency decreases after first completion",
+    "direct-atomic-replace": "fixed indexed u16 point read/replace; no keys, native V, TTL, deletion, transaction or durability; one worker; SC atomic controls; finite generation",
+    "orbit-update-direct": "sequential full-capacity remove+reinsert pair; exact (u64,bit) key; original lookup/planner/apply included; non-Clone owning value; no allocation by layout in timed pair; payload heap address stable; not TTL/transaction/concurrent",
+    "group-gauge-word": "fixed six-leaf atomic XOR group updates; 50% structured/50% independently generated deltas; actual address classes at modeled 64B; alpha=1 beta=3 are uncalibrated model weights; one worker; no engine claim",
+    "orbit-read-scan": "sequential exact (u64,bit) lookup; 7/8 uniform hits + 1/8 misses; borrowed non-Clone value; complete O(blocks) lookup included; cfg.key_bytes/read_pct ignored by this fixed inherited key model",
+    "native-transaction": "control only: Mutex<HashMap>, exact owned variable keys, borrowed non-Clone values, clock after protection, two-key transaction under one lock; no persistence",
+    "row-lock-replace": "fixed indexed u16 point read/replace; no keys, native V, TTL, deletion, transaction or durability; one worker; SC atomic controls; finite generation",
+    "native-hot-read": "control only: Mutex<HashMap>, exact owned variable keys, borrowed non-Clone values, clock after protection, two-key transaction under one lock; no persistence",
+    "native-update": "control only: Mutex<HashMap>, exact owned variable keys, borrowed non-Clone values, clock after protection, two-key transaction under one lock; no persistence",
+    "cal-noop": "timer and harness control",
+    "native-ttl": "control only: Mutex<HashMap>, exact owned variable keys, borrowed non-Clone values, clock after protection, two-key transaction under one lock; no persistence"
+  },
+  "retention": "all per-run scalar aggregates retained; no individual latency samples, binaries or profiler dumps committed"
+}

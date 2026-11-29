@@ -108,7 +108,7 @@ def scenarios(profile, names):
     for n in [64, 4096, 65535]:
         rows += [scenario(c, n=n, ops=200_000) for c in scalar]
     for n in [1, 256, 4096]:
-        rows += [scenario(c, n=n, ops=50_000) for c in ["group-gauge-word", "group-gauge-line", "group-lock"]]
+        rows += [scenario(c, n=n, ops=50_000) for c in ["group-gauge-word", "group-gauge-line", "group-gauge-fused", "group-lock"]]
     for n in [4, 64, 1024, 16384]:
         count = max(64, min(50_000, 2_000_000 // n))
         rows += [scenario(c, n=n, ops=count) for c in names if c.startswith("orbit-") and "inline" not in c]
@@ -117,7 +117,7 @@ def scenarios(profile, names):
     for n in [16, 256, 4096]:
         for key in [8, 128]:
             count = max(128, min(10_000, 1_000_000 // n))
-            rows += [scenario(c, n=n, ops=count, key=key) for c in ["marked-finder", "marked-plan", "marked-cycle"]]
+            rows += [scenario(c, n=n, ops=count, key=key) for c in ["marked-finder", "marked-plan", "marked-cycle", "marked-churn"]]
     for threads in [2, 4, 8]:
         rows += [scenario(c, n=4096, ops=100_000, threads=threads) for c in scalar[:3]]
         rows += [scenario(c, n=4096, ops=50_000, threads=threads) for c in names if "one-writer-readers" in c]
@@ -163,6 +163,7 @@ def main():
         raise SystemExit(build.stderr)
     metadata = source_manifest()
     metadata["build_command"] = [str(x) for x in build_command]
+    metadata["run_command"] = [sys.executable] + sys.argv
     if "release: 1.100.0" not in metadata["rustc"]:
         raise SystemExit("exact Rust 1.100.0 is required")
     env = environment(cpus)

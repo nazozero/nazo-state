@@ -516,4 +516,12 @@ impl<K: Eq, V> Layout<K, V> {
                 .sum::<usize>()
             + self.index_bytes()
     }
+
+    /// Charged target metadata observation, not a free key/donor search.
+    pub(super) fn singleton_kind(&self, block: usize) -> usize {
+        let b = &self.blocks[block];
+        assert_eq!(b.capacity, 1);
+        assert_eq!(b.mask.count_ones(), 1);
+        b.mask.trailing_zeros() as usize
+    }
 }

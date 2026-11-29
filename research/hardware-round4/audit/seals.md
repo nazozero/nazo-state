@@ -126,7 +126,7 @@ selection; it should not be dismissed as a parameter-tuning problem.
 |---|---|---|
 | seal-read / direct-atomic-read / row-lock-read | Fixed indexed u16 point read, same initial rows and input stream | One worker or multiple read-only workers; source-load counts for explicit atomic code; elapsed time and sampled read latency |
 | seal-replace / direct-atomic-replace / row-lock-replace | Fixed indexed u16 replacement; direct atomic is the strongest same-scope scalar control | One serial writer, exact final direct-array state; path-load/store work; no added native/key/TTL semantics |
-| group-gauge-word / group-gauge-line / group-lock | Atomic XOR update of six fixed leaf coordinates; 50% structured deltas and 50% independently generated deltas | q0 preparation and optimizer included; final direct-array equality; actual SC source stores; replayed exact line-support sum; allocation census separately |
+| group-gauge-word / group-gauge-line / group-gauge-fused / group-lock | Atomic XOR update of six fixed leaf coordinates; 50% structured deltas and 50% independently generated deltas | q0 preparation and optimizer included; final direct-array equality; actual SC source stores; replayed exact line-support sum; allocation census separately |
 | seal/direct/lock-one-writer-readers | One writer updates a leaf; readers query its logically unchanged parent | Detects physical path interference/retries without logical point conflict; original value asserted on every read; reader samples separate from writer metrics |
 
 The group kernels expose arbitrary independent six-coordinate XOR updates in
@@ -155,7 +155,7 @@ not a miss/transfer count. `source_kernel_hot_path_allocations=0` is a source
 property; the separately executed allocator census is the observed quantity,
 including any measured harness sample-vector growth.
 
-## Verification completed in this environment
+## C1 verification completed in this environment
 
 Rust 1.100.0 `(0ef1bc386 2026-11-09)` and Edition 2024 were used. The PATH initially
 omitted `/home/agent/.cargo/bin`; the actual compiler was found and used instead
@@ -191,3 +191,34 @@ One attempted parent result filename `results/local-seal-check.json` did not
 exist; this is not a missing-proof conclusion. The inherited final-audit and
 Issue evidence links, rather than that guessed filename, identify the parent
 acceptance receipts. No inherited acceptance count is described as rerun here.
+
+## C2 response to measured selector overhead
+
+The first exploration used frozen source `a599a63`. Its group-line result
+motivated the next theory/prototype step, documented in Section 6 of
+[theory-seals.md](../theory-seals.md). This step leaves both original policies
+available and adds `group-gauge-fused` with the same fixed layout, objective
+weights, request stream, SC memory order, finite generations and publication
+method. No semantic gate or physical work requirement was relaxed.
+
+The new proof reduces the physical-line cancellation calculation to six leaf
+labels with weights [1,1,1,1,4,4] and a precise first-line bonus. A candidate
+dominance lemma eliminates the need to scan/sort a generic line representation:
+the last two nonzero labels contain an optimum, except for the explicitly
+handled zero-tail mode case. An extra constant-size tie check preserves the
+generic selector's smallest-label choice. This matters because equal weighted
+cost can correspond to different actual word and line supports.
+
+The first-line condition includes **d4=d5**, despite these two leaves themselves
+residing elsewhere: their p=0 parent correction is in line 0. The final seal's
+line remains forced. Zero is never selected as epsilon. An all-zero operation
+is skipped by the publication history checker; the forced-nonzero-family
+optimizer's answer is not described as the operation's global optimum.
+
+Current C2 verification has twelve passing seals tests. The fused selector
+agrees with the generic selector's exact epsilon on all 4096 two-bit requests,
+plus full-width and tie controls. The split-state publication checker now runs
+three policies, totaling 12,285 nonzero requests with every store checked.
+These new finite checks establish neither a counterfactual timing win nor a
+general algorithm for different layouts. The root runner will freeze and measure
+the new source separately; no long benchmark was run by this reviewer.

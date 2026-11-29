@@ -14,7 +14,8 @@ an explicit specialization, not the invention of observability or I/O models.
 ## 1. A block-observation theorem
 
 Let x range over every vector in F^n. All matrices below are fixed independently
-of x. The query must return Dx, and Cx is already available. Physical block j
+of x. The query must terminate and return Dx on every input, and Cx is already
+available. There are finitely many physical blocks. Physical block j
 contains the rows of R_j x and has nonnegative cost w_j. Reading a block reveals
 all of these rows in this **block-transfer model**. Neither address metadata
 nor a hidden transcript carries extra x-dependent information. Arithmetic and
@@ -26,6 +27,9 @@ Define
 tau_blocks(C,D) = min sum_(j in S) w_j
   subject to row(D) <= row(C) + sum_(j in S) row(R_j).
 ```
+
+The minimum over an empty feasible family is infinity: in that case no exact
+decoder exists from the available observations.
 
 **Theorem B1.** This is the exact optimum worst-case weighted block-access cost
 of deterministic exact decoders, including adaptive nonlinear decoders.
@@ -124,6 +128,15 @@ each span has at most its block's dimension, and the directions span U.
 these bases. Coordinates in that basis give the required T and fixed block
 placement. Each direction changes coordinates only in its component. QED.
 
+Zero directions can be removed as no-ops; excluding them makes the unique-block
+assignment unambiguous. The proof takes spans over the declared field. Its
+negative coefficients are algebraic relations, not a requirement to execute
+negative updates as an operation sequence. Indeed, any allowed nonzero scalar
+amplitude along each generator already has the same support after T; allowing
+every amplitude is a convenient explicit model premise. This is not a theorem
+about a constrained reachable domain, arbitrary modules over rings with zero
+divisors, nonlinear/history-dependent encodings, or changing block partitions.
+
 **Circuit consequence.** Every minimally dependent set of generator directions
 must lie in a single block. Otherwise a dependence splits into at least two
 nonempty proper zero sums by the direct-sum property, contradicting minimality.
@@ -132,7 +145,9 @@ component has rank greater than every allowed block capacity, the canonical
 one-block endpoint is impossible. This is elementary represented-matroid
 decomposition, not a new general matroid theorem.
 
-For the two coprime-period fold model in #24, directions are the reduced binary
+For the two coprime-period fold model in #24, assume the raw length is a positive
+multiple of ab and every raw coordinate may be toggled. The Chinese remainder
+theorem then supplies every residue pair, so directions are the reduced binary
 incidence columns of K_(a,b), rank a+b-1. For a,b>=2, any two edges share a
 four-cycle: disjoint edges complete a rectangle; adjacent ones use another
 vertex on the common-endpoint side. That cycle is a circuit. All directions
@@ -157,6 +172,15 @@ v belongs to im(G_j). A **known** witness u with G_j u=v then supplies that
 local change. This is an immediate linear-algebra equivalence. The spaces may
 overlap, producing gauge freedom and extra representations of the same x;
 the direct-sum obstruction no longer applies.
+
+Here every tuple of block vectors is an admissible representation. If an
+additional family invariant restricts tuples, membership in im(G_j) remains
+necessary but is not sufficient: the selected local change must also preserve
+that invariant. For example over GF(2), with decoder x=z1+z2 and admissible
+tuples only {(0,0),(1,0)}, im(G2) is the whole logical space but block 2 cannot
+perform a legal nonzero update. The closed layout family of #26 must therefore
+be checked separately; its safe-successor condition cannot be inferred from a
+linear image cover.
 
 This states a concrete follow-up problem: construct small block image spaces
 covering all required directions while simultaneously preserving cheap query

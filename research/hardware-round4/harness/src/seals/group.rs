@@ -130,6 +130,62 @@ pub fn corrections(deltas: [u16; 6]) -> [u16; 9] {
     ]
 }
 
+/// Exact alpha=1, beta=3 optimizer for this fixed physical layout, over every
+/// six-leaf request. Tail candidates dominate: equal nonzero tails have weight
+/// eight; distinct tails disable line 0's bonus and have weight four each.
+/// An outside first-four label can only tie at four, when all four agree.
+/// The special tie check preserves the generic optimizer's minimum-label rule,
+/// so timing comparisons do not silently change the selected write support.
+#[inline]
+pub fn fused_weighted(deltas: &[u16; 6]) -> u16 {
+    if deltas[4] == deltas[5] && deltas[4] != 0 {
+        return deltas[4];
+    }
+    let first_four_count = |candidate| {
+        u8::from(candidate == deltas[0])
+            + u8::from(candidate == deltas[1])
+            + u8::from(candidate == deltas[2])
+            + u8::from(candidate == deltas[3])
+    };
+    let mut best_value = 1_u16;
+    let mut best_score = 0_u8;
+    if deltas[4] != 0 || deltas[5] != 0 {
+        for &candidate in &deltas[4..] {
+            if candidate == 0 {
+                continue;
+            }
+            let score = 4 + first_four_count(candidate);
+            if score > best_score || (score == best_score && candidate < best_value) {
+                best_score = score;
+                best_value = candidate;
+            }
+        }
+        if best_score == 4
+            && deltas[0] != 0
+            && deltas[0] < best_value
+            && deltas[0] == deltas[1]
+            && deltas[0] == deltas[2]
+            && deltas[0] == deltas[3]
+        {
+            return deltas[0];
+        }
+        return best_value;
+    }
+    // Both tails are zero. A possible line-0 bonus belongs to the sole label
+    // when all four agree, so it cannot change the first-four word mode.
+    for &candidate in &deltas[..4] {
+        if candidate == 0 {
+            continue;
+        }
+        let score = first_four_count(candidate);
+        if score > best_score || (score == best_score && candidate < best_value) {
+            best_score = score;
+            best_value = candidate;
+        }
+    }
+    best_value
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::gauge::Optimizer;
@@ -145,7 +201,7 @@ mod tests {
 
     #[test]
     fn every_split_state_matches_direct_atomic_group_specification() {
-        for weighted in [false, true] {
+        for policy in ["word", "weighted", "fused"] {
             let group = Group::default();
             let (lines, seal) = group.actual_line_ids();
             let mut optimizer = Optimizer::new(&PARITY, &lines, seal);
@@ -157,10 +213,10 @@ mod tests {
                     continue;
                 }
                 let q = corrections(deltas);
-                let epsilon = if weighted {
-                    optimizer.weighted(&q, 1, |_| 3)
-                } else {
-                    optimizer.word_mode(&q)
+                let epsilon = match policy {
+                    "weighted" => optimizer.weighted(&q, 1, |_| 3),
+                    "fused" => fused_weighted(&deltas),
+                    _ => optimizer.word_mode(&q),
                 };
                 let old = expected;
                 for i in 0..6 {
@@ -169,11 +225,47 @@ mod tests {
                 let count = group.apply_observed(&q, epsilon, encoded + 1, |image, committed| {
                     let direct = if committed { expected } else { old };
                     for (row, wanted) in direct.into_iter().enumerate() {
-                        assert_eq!(image.read(row), wanted, "request={encoded}, weighted={weighted}, committed={committed}, row={row}");
+                        assert_eq!(
+                            image.read(row),
+                            wanted,
+                            "request={encoded}, policy={policy}, committed={committed}, row={row}"
+                        );
                     }
                 });
                 assert_eq!(count, optimizer.support(&q, epsilon, 1, |_| 3).stores);
             }
+        }
+    }
+
+    #[test]
+    fn fused_sufficient_statistic_matches_generic_for_every_two_bit_request() {
+        let group = Group::default();
+        let (lines, seal) = group.actual_line_ids();
+        let mut optimizer = Optimizer::new(&PARITY, &lines, seal);
+        for encoded in 0..4096_u32 {
+            let deltas = std::array::from_fn(|i| ((encoded >> (2 * i)) & 3) as u16);
+            let q = corrections(deltas);
+            let generic = optimizer.weighted(&q, 1, |_| 3);
+            let fused = fused_weighted(&deltas);
+            assert_eq!(fused, generic, "request={encoded}");
+            assert_eq!(
+                optimizer.support(&q, fused, 1, |_| 3).weighted_cost,
+                (1..=3)
+                    .map(|e| optimizer.support(&q, e, 1, |_| 3).weighted_cost)
+                    .min()
+                    .unwrap()
+            );
+        }
+        // Full-width labels exercise high bits and the same equality partitions.
+        for deltas in [
+            [0, 0, 0, 0, 0, 0],
+            [u16::MAX, 1, 255, 256, 32768, 0],
+            [32768, 32768, 32768, 32768, u16::MAX, u16::MAX],
+            [1, 1, 1, 1, u16::MAX, 32768],
+            [7, 7, 7, 7, 0, 9],
+        ] {
+            let q = corrections(deltas);
+            assert_eq!(fused_weighted(&deltas), optimizer.weighted(&q, 1, |_| 3));
         }
     }
 }

@@ -189,6 +189,7 @@ pub fn cases() -> &'static [&'static str] {
         "marked-finder",
         "marked-plan",
         "marked-cycle",
+        "marked-churn",
     ]
 }
 
@@ -384,11 +385,36 @@ fn marked_run(case: &str, cfg: &Config) -> RunResult {
     let mut candidate_ids = 0_u64;
     let mut moves = 0_u64;
     let mut relinks = 0_u64;
-    let mut result = measure(cfg, |_| {
-        if case == "marked-cycle" {
-            let insert = layout.insert(token.take().unwrap(), Some(0)).ok().unwrap();
+    let mut target_kind_reads = 0_u64;
+    let mut moving_cycles = 0_u64;
+    let mut min_cycle_moves = u64::MAX;
+    let mut max_cycle_moves = 0_u64;
+    let cycling = matches!(case, "marked-cycle" | "marked-churn");
+    let mut result = measure(cfg, |i| {
+        if cycling {
+            let target = if case == "marked-churn" {
+                let target = (mix64(i as u64 ^ cfg.seed) % n as u64) as usize;
+                let kind = layout.singleton_kind(target);
+                target_kind_reads += 1;
+                // The incoming record is outside the map; exact key/native value
+                // do not change. Adaptive request-class selection is charged.
+                token.as_mut().unwrap().kind = kind;
+                target
+            } else {
+                0
+            };
+            let insert = layout
+                .insert(token.take().unwrap(), Some(target))
+                .ok()
+                .unwrap();
             let (record, remove) = layout.remove(&key).unwrap();
-            let shrink = layout.shrink(0).unwrap();
+            let shrink = layout.shrink(target).unwrap();
+            let cycle_moves = (insert.old_record_moves
+                + remove.old_record_moves
+                + shrink.old_record_moves) as u64;
+            moving_cycles += u64::from(cycle_moves > 0);
+            min_cycle_moves = min_cycle_moves.min(cycle_moves);
+            max_cycle_moves = max_cycle_moves.max(cycle_moves);
             let checksum = record.value.touch();
             token = Some(record);
             for w in [insert, remove, shrink] {
@@ -410,15 +436,22 @@ fn marked_run(case: &str, cfg: &Config) -> RunResult {
         }
     });
     layout.validate();
+    if case == "marked-churn" {
+        assert_eq!(moving_cycles, cfg.ops as u64);
+        assert_eq!(min_cycle_moves, 2);
+        assert_eq!(max_cycle_moves, 2);
+    }
     let mut seen = vec![false; n];
     for (_, record) in layout.records() {
         let i = record.value.id as usize;
         assert!(i < n && !seen[i]);
         seen[i] = true;
         assert_eq!(record.key, exact_key(i, cfg.key_bytes));
+        record.value.verify_payload();
     }
     assert!(seen.iter().all(|x| *x));
     assert_eq!(token.as_ref().unwrap().value.id, n as u64);
+    token.as_ref().unwrap().value.verify_payload();
     assert!(layout.get(&key).is_none());
     result.semantics = match case {
         "marked-finder" => {
@@ -426,6 +459,9 @@ fn marked_run(case: &str, cfg: &Config) -> RunResult {
         }
         "marked-plan" => {
             "frozen #28 full-key uniqueness scan plus exact class-path finder; immutable snapshot and no publication; variable common-prefix keys; native payload setup excluded; scratch allocations included"
+        }
+        "marked-churn" => {
+            "sequential sustained repair: seeded target index, charged singleton-kind read, grow+insert same kind/remove/shrink; exactly two survivor handle transfers each cycle; map/capacity unchanged, resident identities/classes preserved; preallocated non-Clone request value; not atomic transaction"
         }
         _ => {
             "sequential grow+insert/remove/shrink cycle; all full-key lookup/planning/index relinks included; logical map/capacity restored but placements evolve; preallocated non-Clone payload reused; scratch allocations included; not an atomic transaction"
@@ -459,9 +495,16 @@ fn marked_run(case: &str, cfg: &Config) -> RunResult {
         ),
         ("heap_payload_bytes_moved", 0),
         ("software_index_relinks", relinks),
+        ("software_target_kind_reads", target_kind_reads),
+        ("cycles_with_survivor_movement", moving_cycles),
+        (
+            "minimum_survivor_transfers_per_cycle",
+            if cycling { min_cycle_moves } else { 0 },
+        ),
+        ("maximum_survivor_transfers_per_cycle", max_cycle_moves),
         (
             "logical_operations",
-            (cfg.ops * if case == "marked-cycle" { 3 } else { 1 }) as u64,
+            (cfg.ops * if cycling { 3 } else { 1 }) as u64,
         ),
     ]);
     result
@@ -491,7 +534,7 @@ pub fn run(case: &str, cfg: &Config) -> RunResult {
         "orbit-inline-update-line" => inline_run::<true>(cfg),
         "orbit-read-explicit" => explicit_run(cfg, false),
         "orbit-update-explicit" => explicit_run(cfg, true),
-        "marked-finder" | "marked-plan" | "marked-cycle" => marked_run(case, cfg),
+        "marked-finder" | "marked-plan" | "marked-cycle" | "marked-churn" => marked_run(case, cfg),
         _ => panic!("unknown layout case: {case}"),
     }
 }
@@ -609,6 +652,25 @@ mod tests {
                 .unwrap()
                 .1;
             assert!(stride >= payload_bytes as u64);
+        }
+    }
+
+    #[test]
+    fn marked_churn_forces_repair_on_every_cycle() {
+        for n in [2, 3, 16, 256] {
+            let cfg = Config {
+                n,
+                ops: 257,
+                key_bytes: 31,
+                payload_bytes: 73,
+                ..Config::default()
+            };
+            let result = run("marked-churn", &cfg);
+            let value = |name| result.metrics.iter().find(|(n, _)| *n == name).unwrap().1;
+            assert_eq!(value("cycles_with_survivor_movement"), cfg.ops as u64);
+            assert_eq!(value("semantic_survivor_transfers"), 2 * cfg.ops as u64);
+            assert_eq!(value("minimum_survivor_transfers_per_cycle"), 2);
+            assert_eq!(value("maximum_survivor_transfers_per_cycle"), 2);
         }
     }
 }
