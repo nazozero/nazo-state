@@ -22,7 +22,7 @@ Each process checks every read's complete key-specific payload and the final com
 
 CPU includes the generator, pacing, histograms and background work. External server CPU is sampled at the same boundaries; it must be non-null. Measurement calling-thread CPU sums foreground and explicitly managed background threads separately from the raw process snapshots. Snapshot calls have before/after clock brackets; no simplistic zero-error CPU attribution is claimed. Main-thread snapshot lateness and residual warmup work are retained. The harness's conservative zero-warmup-overhang CPU qualification often fails even for small sleep overshoot: this does not justify discarding the run. Any CPU conclusion must show the overhang and bound possible accounting bias, not erase it. Server CPU tick resolution is coarser than native getrusage. RSS/PSS includes harness data and histograms; server memory is additional.
 
-Preflight (`smoke.jsonl`, 8 runs) is retained separately. It observed scheduler tails even for noop and saturation of some 50k/s competitors. It is not formal improvement evidence. Configurations were reduced before this fixed formal matrix; different-rate rows are never used to claim a same-load win.
+Preflight ([smoke.jsonl.gz](results/smoke.jsonl.gz), 8 runs) is retained separately. It observed scheduler tails even for noop and saturation of some 50k/s competitors. It is not formal improvement evidence. Configurations were reduced before this fixed formal matrix; different-rate rows are never used to claim a same-load win.
 
 ## Decision rules
 

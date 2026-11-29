@@ -1,0 +1,42 @@
+{
+  "observed_unix": 1795978469.3697248,
+  "tool_session": 61723,
+  "observed_error": "write_stdin failed: Unknown process id 61723",
+  "formal_completed": {
+    "checkpoint": 30,
+    "comparators": 51,
+    "durability": 5
+  },
+  "durability_prefix_sha256": "47efa4f967ba8887431c80fba3d618656136afc45031b7322d01fc8b7b2371de",
+  "durability_prefix_run_ids": [
+    "sync-nazo-durable-r0",
+    "sync-kevy-durable-r0",
+    "sync-redis-r0",
+    "sync-valkey-r0",
+    "sync-kevy-durable-r1"
+  ],
+  "last_append_unix": 1795978241.176196,
+  "observed_next_directory": "/workspace/scratch/965aacf9dd1f/measure-work/nazo-tail-qmm6kkl0",
+  "observed_next_run_id": "sync-redis-r1",
+  "shared_lock_probe": "LOCK_EX|LOCK_NB returned EWOULDBLOCK; no lock held by probe",
+  "new_exec_process_namespace": "new exec exposes only its own namespace processes; not proof old controller is dead",
+  "action": "Do not restart, alter frozen plans, clear locks or signal guessed PIDs. Await independent read-only state check.",
+  "research_delivery_state": {
+    "planned_runs": 93,
+    "complete_receipts": 86,
+    "missing_receipts": 7,
+    "checkpoint": 30,
+    "comparators": 51,
+    "durability": 5,
+    "software_profiles_executed": 0,
+    "status": "blocked_pending_controller_state",
+    "no_recovery_or_rerun_started": true
+  },
+  "coordination_comment": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7260863167",
+  "incomplete_attempt_server_log": {
+    "archived_path": "research/tail-stability/review/interrupted-redis-r1-server.log",
+    "bytes": 1617,
+    "sha256": "f81d3131b6de409fa3f82245b42549b440f72a3549801bcbce6060616bbfc575",
+    "meaning": "A started server and its log are not a completed worker measurement or a verified worker exit."
+  }
+}

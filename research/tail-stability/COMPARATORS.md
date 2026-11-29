@@ -79,6 +79,15 @@ the physical key-to-shard mapping are identical. A single-key hotspot is a
 portable exact contention case; arbitrary multi-key shard-local assumptions
 need validation.
 
+The frozen tail harness specifically constructs Nazo with
+`Store::with_shards`, using its default randomly keyed `RandomState`; it does
+not select `kevy_hash::FxHasher`. In the inspected Kevy 7.0.0 source,
+`KevyHash for [u8]` calls the two-stream `hash_bytes_pipelined`, while the
+`std::hash::Hasher` implementation of `FxHasher` retains a distinct single-state
+absorption path. Equal byte keys or shard counts therefore do not establish
+hash-algorithm parity. The separate Q8 custom-hasher comparison must not be
+attributed to this harness.
+
 ### Time and maintenance
 
 `shard.rs::fresh_keyspace` intentionally avoids a cached clock. In the native
@@ -112,7 +121,7 @@ API acknowledgement is suitable for a sync-on-ack comparison. The default
 `EverySec` is not. For the benchmark disable staging/driver modes unless their
 reply barrier is separately verified, and record that configuration.
 
-`atomic` groups one shard's changes and fsyncs once. `atomic_all` groups and
+`atomic` groups one shard's changes and fsyncs once. `atomic_all_shards` groups and
 syncs the participating shard files separately. This does **not** establish
 the same crash-atomic cross-shard single-record contract as Nazo's WAL; the
 benchmark must not award a durable transaction winner without resolving that

@@ -1,0 +1,10 @@
+{
+  "started_unix": 1795971142.5284615,
+  "formal_source": "6d825ae5fd657743eae24c60cc445672dd32bef1",
+  "plans": {
+    "checkpoint": "ca9de6262cacea828b48df6702f9ce00b34dc1cc96fd31656fd58f3e917c84b5",
+    "comparators": "cae60387098877ad686d92cbbf997300deeff1a1ba82e7a4083d9fcfa1ee11e2",
+    "durability": "f294990ff5d2f168c289f29f64cbe9acc8cc89dc9ae1cf0d5abeade9e31f381d"
+  },
+  "no_concurrent_owned_build": true
+}

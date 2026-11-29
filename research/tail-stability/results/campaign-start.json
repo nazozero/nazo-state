@@ -1,0 +1,12 @@
+{
+  "started_unix": 1795971533.709812,
+  "formal_source_local": "45b2c4756963a4755ad6b1181cde8217d8f4c404",
+  "plans": {
+    "checkpoint": "ca9de6262cacea828b48df6702f9ce00b34dc1cc96fd31656fd58f3e917c84b5",
+    "comparators": "cae60387098877ad686d92cbbf997300deeff1a1ba82e7a4083d9fcfa1ee11e2",
+    "durability": "f294990ff5d2f168c289f29f64cbe9acc8cc89dc9ae1cf0d5abeade9e31f381d"
+  },
+  "runner_sha256": "4d94f463c2efc8e4608a54d36fc19e3623484dedab960b5ecf4f61c32f3cac21",
+  "shared_lock": "/tmp/nazo-state-round5-timing.lock",
+  "no_concurrent_owned_build": true
+}
