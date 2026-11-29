@@ -30,6 +30,7 @@ jobs:
           workspaces: |
             research/ttl-minimum-cost/bench
             research/ttl-minimum-cost/controls
+            research/ttl-minimum-cost/external
       - name: Check full-path harness
         run: |
           cargo fmt --manifest-path research/ttl-minimum-cost/bench/Cargo.toml -- --check
@@ -40,6 +41,11 @@ jobs:
           cargo fmt --manifest-path research/ttl-minimum-cost/controls/Cargo.toml -- --check
           cargo clippy --manifest-path research/ttl-minimum-cost/controls/Cargo.toml --locked --all-targets -- -D warnings
           cargo test --manifest-path research/ttl-minimum-cost/controls/Cargo.toml --locked
+      - name: Check public TTL controls
+        run: |
+          cargo fmt --manifest-path research/ttl-minimum-cost/external/Cargo.toml -- --check
+          cargo clippy --manifest-path research/ttl-minimum-cost/external/Cargo.toml --locked --all-targets -- -D warnings
+          cargo test --manifest-path research/ttl-minimum-cost/external/Cargo.toml --locked
       - name: Verify complete native and byte states
         shell: bash
         run: |
@@ -57,3 +63,18 @@ jobs:
             for work in read ttl-read mixed50; do
               "$binary" bytes "$engine" "$work" 128 256 4 128 throughput
             done
+          done
+      - name: Verify complete public TTL states
+        shell: bash
+        run: |
+          cargo build --release --manifest-path research/ttl-minimum-cost/external/Cargo.toml --locked
+          binary=research/ttl-minimum-cost/external/target/release/nazo-ttl-external
+          for engine in f7 candidate kevy; do
+            for bytes in 64 4096; do
+              for work in renew cancel-rearm ttl-query; do
+                for phase in throughput latency; do
+                  "$binary" "$engine" "$work" 32 "$bytes" 128 "$phase"
+                done
+              done
+            done
+          done

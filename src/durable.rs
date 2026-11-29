@@ -158,9 +158,9 @@ where
 
     /// Change a live entry's deadline without replacing its native value.
     ///
-    /// `None` cancels expiration; absent or expired entries return false. The
-    /// existing value is serialized in a complete synced Put before publication,
-    /// so recovery never depends on retaining an older expired incarnation.
+    /// `None` cancels expiration; absent or expired entries return false. A complete
+    /// synced Put preserves the value for recovery; an elapsed new deadline uses
+    /// Delete. Publication follows sync and never relies on an older incarnation.
     pub fn set_expiration<Q>(&self, key: &Q, expires_at: Option<Instant>) -> io::Result<bool>
     where
         K: Borrow<Q>,
@@ -170,7 +170,17 @@ where
         let result = self
             .inner
             .change_expiration(key, expires_at, |key, value, expires_at| {
-                let operation = encode_put(key, value, expires_at, &mut None)?;
+                let wall = SystemTime::now();
+                let monotonic = Instant::now();
+                let operation = if expires_at.is_some_and(|deadline| deadline <= monotonic) {
+                    Operation::Delete { key }
+                } else {
+                    Operation::Put {
+                        key,
+                        value,
+                        expires_at: absolute_deadline(expires_at, wall, monotonic)?,
+                    }
+                };
                 self.append(&[operation])
             })?;
         self.healthy()?;
@@ -218,10 +228,11 @@ where
         let result = self
             .inner
             .transact(keys, update, |keys, changes| {
-                let mut clocks = None;
+                let wall = SystemTime::now();
+                let monotonic = Instant::now();
                 let mut operations = Vec::with_capacity(N);
                 for (key, change) in keys.iter().zip(changes) {
-                    if let Some(operation) = encode_operation(key, change, &mut clocks)? {
+                    if let Some(operation) = encode_operation(key, change, wall, monotonic)? {
                         operations.push(operation);
                     }
                 }
@@ -286,7 +297,9 @@ where
     ) -> io::Result<(R, Option<V>)> {
         self.healthy()?;
         let result = self.inner.mutate(key, update, |key, change| {
-            let operation = encode_operation(key, change, &mut None)?.unwrap();
+            let wall = SystemTime::now();
+            let monotonic = Instant::now();
+            let operation = encode_operation(key, change, wall, monotonic)?.unwrap();
             self.append(&[operation])
         })?;
         self.healthy()?;
@@ -314,35 +327,24 @@ where
 fn encode_operation<'a, K, V>(
     key: &'a K,
     change: &'a Change<V>,
-    clocks: &mut Option<(SystemTime, Instant)>,
+    wall: SystemTime,
+    monotonic: Instant,
 ) -> io::Result<Option<Operation<&'a K, &'a V>>> {
     match change {
         Change::Keep => Ok(None),
         Change::Delete => Ok(Some(Operation::Delete { key })),
-        Change::Put { value, expires_at } => encode_put(key, value, *expires_at, clocks).map(Some),
-    }
-}
-
-fn encode_put<'a, K, V>(
-    key: &'a K,
-    value: &'a V,
-    expires_at: Option<Instant>,
-    clocks: &mut Option<(SystemTime, Instant)>,
-) -> io::Result<Operation<&'a K, &'a V>> {
-    let expires_at = if let Some(deadline) = expires_at {
-        let (wall, monotonic) = *clocks.get_or_insert_with(|| (SystemTime::now(), Instant::now()));
-        if deadline <= monotonic {
-            return Ok(Operation::Delete { key });
+        Change::Put { value, expires_at } => {
+            if expires_at.is_some_and(|deadline| deadline <= monotonic) {
+                Ok(Some(Operation::Delete { key }))
+            } else {
+                Ok(Some(Operation::Put {
+                    key,
+                    value,
+                    expires_at: absolute_deadline(*expires_at, wall, monotonic)?,
+                }))
+            }
         }
-        absolute_deadline(Some(deadline), wall, monotonic)?
-    } else {
-        None
-    };
-    Ok(Operation::Put {
-        key,
-        value,
-        expires_at,
-    })
+    }
 }
 
 fn absolute_deadline(
@@ -363,48 +365,4 @@ fn codec_error(error: postcard::Error) -> io::Error {
 }
 fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{Operation, encode_operation};
-    use crate::Change;
-    use std::time::{Duration, Instant};
-
-    #[test]
-    fn untimed_encoding_needs_no_clock_pair_and_ttls_share_one() {
-        let mut clocks = None;
-        let untimed = Change::set(7);
-        assert!(matches!(
-            encode_operation(&1, &untimed, &mut clocks).unwrap(),
-            Some(Operation::Put {
-                expires_at: None,
-                ..
-            })
-        ));
-        assert!(clocks.is_none());
-        let delete = Change::<u64>::Delete;
-        assert!(matches!(
-            encode_operation(&2, &delete, &mut clocks).unwrap(),
-            Some(Operation::Delete { .. })
-        ));
-        assert!(clocks.is_none());
-        let deadline = Instant::now() + Duration::from_secs(60);
-        let timed = Change::until(8, deadline);
-        let Some(Operation::Put {
-            expires_at: first, ..
-        }) = encode_operation(&1, &timed, &mut clocks).unwrap()
-        else {
-            panic!("expected put")
-        };
-        let pair = clocks.unwrap();
-        let Some(Operation::Put {
-            expires_at: second, ..
-        }) = encode_operation(&2, &timed, &mut clocks).unwrap()
-        else {
-            panic!("expected put")
-        };
-        assert_eq!(clocks, Some(pair));
-        assert_eq!(first, second);
-    }
 }

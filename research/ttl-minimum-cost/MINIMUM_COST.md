@@ -8,19 +8,25 @@ Physical reclamation is separate: `sweep(budget)` visits at most that many shard
 
 ## Work that can be absent
 
-| Path | Necessary time information | Current decision |
+| Path | Necessary time information | Final decision after C1/C2 |
 |---|---|---|
 | Absent key or permanent-record read/update/remove | None | Already conditional in F7; retain |
-| Transaction containing only absent/permanent residents | None | Delete unconditional `Instant::now` |
-| Transaction containing finite deadlines | One common protected observation | Test for finite residents once, then create one common observation; never call `live()` separately per record |
-| Durable untimed Put/Delete | No conversion of monotonic time to wall time | Delete both unconditional encoding clock reads |
-| Durable transaction containing finite Put deadlines | One wall/monotonic pair for those encodings | Reuse one pair; retain existing clock-conversion assumptions |
-| Zero-budget sweep | No state observation | Return empty stats; no cursor or clock |
-| Complete sweep | No change to cursor modulo power-of-two shard count | Read the cursor; partial passes still reserve positions with RMW |
-| Visited summaries all infinite | No time comparison is logically needed | C1 lazy sampling was tested and rejected after full-path regression; C2 retains one clock outside the simple gate loop |
+| Transaction containing only absent/permanent residents | None | Both conditional-sampling candidates measured; keep F7's existing unconditional sample in the final narrow patch because the combinations do not pass full-path nonregression |
+| Transaction containing finite deadlines | One common protected observation | Keep the original F7 transaction body byte for byte; no per-key time sampling |
+| Durable untimed Put/Delete | No conversion of monotonic time to wall time | Logical removable work identified, but restore the original encoding body; no independently established durable-path speedup |
+| Durable transaction containing finite Put deadlines | One wall/monotonic pair for those encodings | Keep the F7 shared pair and conversion assumptions |
+| Zero-budget sweep | No state observation | Experimental early return wins locally; omit it from the API-only adoption to keep one independently useful change |
+| Complete sweep | No change to cursor modulo power-of-two shard count | Experimental cursor load is not promoted; retain the F7 sweep body |
+| Visited summaries all infinite | No time comparison is logically needed | Lazy sampling adds checks to finite-summary paths; retain F7 after the adverse complete-path evidence |
 | Native deadline-only mutation | Key resolution, write guard, live check if previously timed, lower-bound maintenance for finite new deadline | No reconstruction, copying or destruction of K/V |
 
 A source clock call is not necessarily a kernel system call: the Linux implementation may use vDSO. No syscall or cache-counter saving is inferred from the call count alone.
+
+## Queries and exact clock accounting
+
+Checking whether a value is live and returning a remaining TTL are different queries. F7's `read`/`PreparedRead` need no clock for an absent or permanent record and one fresh monotonic observation for a finite resident. They do not expose the deadline. The existing public route to the deadline is `update` with `Change::Keep`, which still takes the shard write lock and passes `EntryRef`. A caller converting that exact deadline to a remaining duration must obtain its own observation; the shared entry-validation observation is not exposed. The final competitor campaign measures this real public route, including both time observations, against Kevy's public `ttl_ms`; it does not invent a cheaper native query API for the control. Both report milliseconds for the comparison, with live finite state checked away from a boundary.
+
+The new absolute-deadline setter does not itself compute a relative duration. On a missing key or permanent old record it performs zero current-clock reads; an old finite record requires one `live()` observation. A finite new deadline still requires the existing conservative-bound calculation and possible lowering. A relative-TTL caller additionally pays `Instant::now() + duration`, inside the measured operation in the final external campaign. Cancellation of a finite record requires its live check and changes the exact deadline to `None`; it leaves any earlier conservative summary for a future safe repair. The durable setter additionally uses the existing wall/monotonic conversion pair and full synced record. These are source-path counts, not measured syscall counts.
 
 ## Costs that were not eliminated
 
@@ -46,8 +52,10 @@ If an old deadline passes while sync is pending, a renewal accepted at the locke
 
 ## Adoption rule
 
-The source change introduces no Store/Shard/Record fields and no shared state on ordinary data operations. That is a structural result, not a promise that every compiled workload becomes faster. Same-binary complete-path controls, all unfavorable repeats, per-kind tails and native lifecycle costs determine the final recommendation. Component heap/wheel ratios do not certify a full-engine replacement.
+The final API-only source change introduces no Store/Shard/Record fields and no shared state on ordinary data operations. Deleting its three inserted blocks restores both production files byte for byte to F7: 40 lines of native API/helper, 31 lines of durable API, and 17 lines of a failed-publication unit test. All pre-existing method bodies are unchanged. That is a structural result, not a promise that every compiled workload becomes faster. The final extracted implementation has its own source-bound competitor campaign and correctness gates. C1/C2 results are not reassigned to that implementation. Component heap/wheel ratios do not certify a full-engine replacement.
 
 ## C1 falsification and C2 bounded follow-up
 
 C1 retained evidence shows finite no-due sweep 387.323 vs F7 226.488 ns/pass and mixed-TTL tx2 193.312 vs158.262 ns/op (three-run medians in the shared guest). Assembly confirms extra per-shard lazy-state checks, a stack cursor reload and differing loop layout; this does not identify a PMU cause for every cycle. C2 removes that loop state, retains only zero-budget/full-cursor simplifications, and tests a single short-circuit finite-resident predicate before transaction time sampling. The latter has an extra temporary reference array and a predicate traversal, so N=8/32 controls are required. C1 ordinary and lifecycle regressions remain recorded and prohibit default promotion of the C1 combination.
+
+C2 completed its separate 348-row campaign. Mixed-TTL two-key transactions remain 20.6% above contemporaneous F7 median, TTL32 read transactions 8.3% above, and four-worker mixed-byte CPU cost 33.7% above. These are observed shared-guest ratios, not a PMU causal attribution. They are enough to withhold general promotion. Both experiments remain reproducible at their fixed commits; the final handoff retains only native/durable deadline mutation and its required tests. No new expiration algorithm, default timer index, background thread or policy layer is introduced.
