@@ -1,0 +1,37 @@
+{
+  "commands": [
+    {
+      "command": "cargo fmt --manifest-path research/minimum-storage-round7/controls/Cargo.toml",
+      "status": "passed"
+    },
+    {
+      "command": "CARGO_INCREMENTAL=0 cargo test --offline --locked --manifest-path research/minimum-storage-round7/controls/Cargo.toml",
+      "differential_configurations": 7,
+      "differential_operations": 140000,
+      "status": "passed",
+      "tests": 4
+    },
+    {
+      "command": "CARGO_INCREMENTAL=0 cargo clippy --offline --locked --all-targets --manifest-path research/minimum-storage-round7/controls/Cargo.toml -- -D warnings",
+      "status": "passed"
+    }
+  ],
+  "notes": [
+    "Author verification; source/prototype correctness, not performance evidence.",
+    "A first rerun failed before compiling source due to full filesystem; generated local target removed, then complete test and clippy commands passed.",
+    "No measured library implementation changed after first successful verification; recompute FILTER=true configuration added to tests.",
+    "No timings, generated executable or target artifacts are included."
+  ],
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "schema": 1,
+  "source_sha256": {
+    ".gitignore": "306fd52e74fca6746e12acc750f232de15e71da917756a1270d74c91f5eb7368",
+    "Cargo.lock": "a78c75e8cd6185d7cd258b7704f037f7eedfb2f366b55ab885de470d83a89689",
+    "Cargo.toml": "0e5df6c8edc280f69e08aff5a0be94744c6ce24998352e66f378970a02c3b30e",
+    "README.md": "496a50581264aeca0a59e9834553a792ec30acc0c503e882f204557fa4fcbf95",
+    "rust-toolchain.toml": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+    "src/lib.rs": "63da94336d35928fdf46a6deb0b0908d5a69fe14c8b7056a5071ff8f4111cb74",
+    "src/tests.rs": "1aa95ba529aec7897581892dde44fe40fc01ab2c0a95c2683370c8fcb9fd3344"
+  },
+  "verified_at_utc": "2026-11-29T14:34:43.840419+00:00"
+}

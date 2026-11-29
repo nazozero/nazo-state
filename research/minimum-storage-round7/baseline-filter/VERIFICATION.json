@@ -1,0 +1,23 @@
+{
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "edition": "2024",
+  "changed_predicate_sites": 6,
+  "upstream_state_tests_passed": 14,
+  "targeted_tests_passed": 3,
+  "strict_all_target_clippy": "passed",
+  "format": "passed",
+  "performance_measurements": false,
+  "durable_wrapper_instantiated": false,
+  "source_sha256": {
+    "src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+    "tests/state.rs": "69a7d1f6ce33b5b4341dcbb583c7e7edc4ca4385f08b5439386b238daffb4504",
+    "research/minimum-storage-round7/baseline-filter/build.rs": "67d72a3dad610def8d8f9c1e19cd4ca043cbc99a14b094436f73c5e6ea11f157",
+    "research/minimum-storage-round7/baseline-filter/src/lib.rs": "fa52c695eaac6eecc4ecda4faece9b77444a62d7329791b5c8f25d291e7a34d3",
+    "research/minimum-storage-round7/baseline-filter/tests/prefilter.rs": "1ad9f43784414df456c47d8243e1b550172a5d3c5b345425b72633359026e9f3",
+    "research/minimum-storage-round7/baseline-filter/tests/upstream_state.rs": "0db17a125b3658ecab94b92e9c1aeddac6c748be7c512c48525206d113db491b",
+    "research/minimum-storage-round7/baseline-filter/Cargo.toml": "80657bf074c0f7b02304f9c5b602523cae8ec657f083f6ad72682fe475aaca1f",
+    "research/minimum-storage-round7/baseline-filter/Cargo.lock": "07b8ce5079d4d07abf0aecea0b08577a1133a6ef82dc06d463a9ec04ea2a419a",
+    "research/minimum-storage-round7/baseline-filter/rust-toolchain.toml": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+    "research/minimum-storage-round7/baseline-filter/baseline-filter.patch": "9eb73ca10c42c74432f60ab89463da84f5b645ec67a256a8f648da791df657a4"
+  }
+}

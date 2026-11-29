@@ -1,0 +1,26 @@
+{
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "flags": "-C target-cpu=native",
+  "profile": {
+    "lto": "thin",
+    "codegen-units": 1,
+    "debug": 1
+  },
+  "binaries": {
+    "mapbench": "254199c83f39cef20d132d408c0cf058a4e691421b0ba89560c1bfe6c9001257",
+    "enginebench": "cec938adf4c78620f03fe6b671bfc2762f4a99b3f31474089971f6ea4f43106f",
+    "storage-census": "f3c64f63f00e4f75b185d6186effae9c81882d677ccd880439ea25496d872970"
+  },
+  "correctness_smoke": {
+    "processes": 32,
+    "accepted_as_timing": false,
+    "result": "passed"
+  },
+  "harness_gates": [
+    "native release build",
+    "strict all-target Clippy",
+    "models unit test",
+    "32 full-state smoke processes"
+  ],
+  "dependency_and_wrapper_gates": "See controls/VERIFICATION.json, baseline-filter/VERIFICATION.json, census/verification/native-aligned-smoke/receipt.json. All source packages fmt/strict Clippy/tests passed; generated production delta is six predicates."
+}
