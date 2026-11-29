@@ -1,7 +1,7 @@
 {
   "scope": "Archival integrity, source/data/binary bindings, preserved completed verification receipts, local links and branch isolation. No new benchmark, model run, Rust test or universal correctness claim.",
-  "recorded_utc": "2026-11-29T11:28:01.614080+00:00",
-  "prepublication_head": "49869dabe17e96b02232cbd8f3b3feb538220005",
+  "recorded_utc": "2026-11-29T11:34:11.739425+00:00",
+  "prepublication_head": "c5311d1e2155723891f223b3983b44a75586ca7a",
   "implementation_freeze": "d48efac4d9cd8680fefe8e925ee2285ef158db4e",
   "parent": "f0c662d9da699985c03b158c7d0ae39c21e8d9f7",
   "remote_frozen_refs": {
@@ -170,6 +170,7 @@
       },
       "runtime_source_status": "",
       "historical_bound_sources": 25,
+      "current_bound_source_files_unchanged": 25,
       "preserved_binaries": {
         "edge_release": "ad504eaebe98307c29acba12304f2b92de35eaf9688b9ce1a62bfacbff3ff396",
         "partition_release": "fe90925418cef5015ddf4df50be445a293d3a8c85473023a8e52db4907dccd1c",
@@ -192,6 +193,7 @@
       },
       "runtime_source_status": "",
       "historical_bound_sources": 25,
+      "current_bound_source_files_unchanged": 25,
       "preserved_binaries": {
         "edge": "1ac3bf0737fcbd5720e64353b5afc2d8ce1c22a8d67badb0fffe8100c9da7b7b",
         "partition": "31945198e2ecd4b1133357c6d6e858a98119e07674d72a213cc719a8ac06ba80",
@@ -283,13 +285,19 @@
     "edge-model.json": "b62cda96d2098c5e7e2fbe51e658da236cbf6fe380b7d05b26b871b576a0c42a",
     "ownership-partition-model.json": "0b3dc85dce2bf3a8992118c7fdf75948bca08766730dd7e27975df53b91072a3"
   },
+  "report_and_theory_review_hashes": {
+    "REPORT.zh_CN.md": "99cc308c06dfcf884bc3a050272d7afd591fe316b2a51192acdad2419f22ca0d",
+    "sources/C4_REPORT_REVIEW.md": "9522d443203e1a197e8ac263a6c240f25f943fe9dab627ccbbe531e694544984",
+    "theory/DISJOINT_COMMIT_FRONTIER.md": "cf160315d0ab8a56aef7fc19ebb09d698ef8dd6e76eaf997c2654d551179e40a",
+    "theory/DISJOINT_FRONTIER_REVIEW.md": "0d38b9015a6b34381dd8c5e80c71c849b1656955a2b7b5fc05664ca3887f0551"
+  },
   "native_test_counts_per_order": {
     "trace": 17,
     "indexed_edge": 23,
     "ownership_partition": 27
   },
-  "local_navigation_links": 52,
-  "artifact_count": 109,
+  "local_navigation_links": 54,
+  "artifact_count": 111,
   "artifact_manifest_excluding_self": {
     "research/native-lifetime/.gitignore": {
       "sha256": "d2e9af771f3faf60813f592e02f32f37a791af40c1dcb07be1a765fec0c4c52b",
@@ -308,8 +316,8 @@
       "bytes": 34471
     },
     "research/native-lifetime/RESUME.md": {
-      "sha256": "78a3f9a83874845ce89a094c0b8a082b3864c29baee5e2b8d9b2ee31b79fcd7a",
-      "bytes": 27949
+      "sha256": "ac3fa0225c21c8cd0ed72c9949f9a1a651acd4db9d78a29a1dd8bf5f5a815004",
+      "bytes": 30349
     },
     "research/native-lifetime/model/check_lifetime.py": {
       "sha256": "31c5d5f477902b0019ba37d242e817e48617bf463f230b15d54639e71951b3bf",
@@ -694,6 +702,14 @@
     "research/native-lifetime/theory/COMPATIBILITY.md": {
       "sha256": "9c2a36e7acdb4336d401c3f9cd9278ba56d45a196dcdd0389a16af9d6f7ed9b7",
       "bytes": 13467
+    },
+    "research/native-lifetime/theory/DISJOINT_COMMIT_FRONTIER.md": {
+      "sha256": "cf160315d0ab8a56aef7fc19ebb09d698ef8dd6e76eaf997c2654d551179e40a",
+      "bytes": 14259
+    },
+    "research/native-lifetime/theory/DISJOINT_FRONTIER_REVIEW.md": {
+      "sha256": "0d38b9015a6b34381dd8c5e80c71c849b1656955a2b7b5fc05664ca3887f0551",
+      "bytes": 6926
     },
     "research/native-lifetime/theory/EDGE_REVIEW.md": {
       "sha256": "c94a6715136ffff50dd5d09759b39434d98426715e9c1ecbf64ba604704a6651",

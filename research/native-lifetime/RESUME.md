@@ -11,6 +11,9 @@ or overwrite any existing receipt to restore this work.
 - C4 machine-code/smoke gates: `788f2c587357c3a50db4fd7ca2322d5f4e1a2538`.
 - C4 fixed-count data: `60ead124fec55976731a45b2a0e3c65244dca29c`.
 - Both C4 datasets fixed: `2551d66e1635c1d422e3e094dbc27f86b23fd82d`.
+- C4 arithmetic audit checkpoint: `49869dabe17e96b02232cbd8f3b3feb538220005`.
+- Complete reviewed C4 report and artifact audit:
+  `c5311d1e2155723891f223b3983b44a75586ca7a`.
 - Latest full explanation: [REPORT.zh_CN.md](REPORT.zh_CN.md); source/data/review
   map: [README.md](README.md). Issue#33 records the latest pushed documentation
   checkpoint, without a self-referential commit hash inside its own tree.
@@ -44,6 +47,41 @@ transaction API. Do not silently weaken atomic snapshots or conditional
 failure semantics. Keep generation/ABA, descriptor lifetime and synchronous
 recovery decisions as separate proof obligations. Main and frozen parent
 branches remain untouched; no merge has been performed or authorized here.
+
+## Next theory checkpoint — explicitly unimplemented
+
+Read [DISJOINT_COMMIT_FRONTIER.md](theory/DISJOINT_COMMIT_FRONTIER.md) and its
+[separate independent review](theory/DISJOINT_FRONTIER_REVIEW.md). Final note
+SHA256 is`cf160315d0ab8a56aef7fc19ebb09d698ef8dd6e76eaf997c2654d551179e40a`.
+This is a new conditional derivation with hand-derived witnesses, not a C5 Rust
+implementation, model-checker run or hardware measurement. It does not change
+C4's audited report or measured source.
+
+The existing whole-View expected-identity contract allows at most one success
+from one captured version, including no-op publications; this outcome theorem
+does not mandate a physical global CAS/cache line. A different local-read-set
+transaction API may admit disjoint commits, but must cover all reads, negative
+queries, predicate/layout dependencies and write preconditions. Preserve both
+contracts separately; never report the weaker validation predicate as the same
+whole-version success semantics.
+
+Two concrete next failure gates are fixed: unchanged descriptor pointers can
+hide a commit-status change and produce a mixed snapshot; retiring a descriptor
+from an anchor shard can free metadata still installed elsewhere. A delayed
+installer can recreate physical support after cleanup. Per-descriptor status
+memoization also fails to establish one common cut across dependent descriptors.
+The note gives only conditional resolved-Root interval and fixed-home native
+partition lemmas; it leaves safe descriptor admission, all-installation closure,
+prepared-birth responsibility and finite slot capacity as real obligations.
+
+Next executable research starts with a minimal two-shard, two-transaction,
+full-snapshot-reader/collector SC model that rejects these histories under both
+explicit API contracts. Only after its lifetime/decision handoff is independently
+reviewed should a non-Clone native Rust1.100.0 prototype and full-path hardware
+comparison follow. Preserve actual borrowing, owning return, exact Drop, failed
+preparation, helpers, final drain and dynamic interpretation support. No C4
+campaign needs to be repeated to start this next experiment, and no new timing
+has been manufactured for this theory-only extension.
 
 ## Historical checkpoint log
 
