@@ -56,3 +56,33 @@ payload ownership, FnOnce behavior, concurrent visibility, TTL, panic staging,
 durability or measured whole-engine improvement has been inferred from them.
 No proof-kernel formalization was run. Scientific priority outside the bounded
 source audit remains unresolved.
+
+## C3 review
+
+Independently expanded the proposed four-unavailable triangle and four-cycle
+exponents, then accepted the prior-art reviewer's simpler product exponent uv.
+Enumerated all twelve H=5 Hamiltonian cycles independently: the signed sums
+35,-1,8,12,5,-23,20,-17,12,12,12,-9 are nonzero and below the order budget.
+The zero-edge Moore count, its concavity endpoint argument and the polynomial
+certificate at H>=7 establish the claimed all-H exact probe theorem; the
+H=6 floor and H=5 cycle cases are retained explicitly.
+
+The nonlinear capacity reduction, equality support uniqueness and linear
+alphabet lower bound were reviewed separately. H>=5 is essential for the
+uniqueness argument, and |K|>=H is not asserted for nonlinear encoders.
+The code's field-order gate was changed to an overflow-safe finite range.
+The data-cell optimum excludes arithmetic, address routing, coefficient
+reconstruction and transient certificate storage; those costs are documented.
+
+The new prime-field prototype accepts symbols 0..256 stored in u16. It does
+not preserve every native u16 bit pattern. The GF(256) uniform construction
+does support a lane-wise u64 lift, but neither scalar program establishes
+generic borrowed-value ownership or complete engine behavior.
+
+The product-exponent ingredient has an exact classical match in Fossorier
+2004, Section III.B.2. It is credited directly. The scoped ordered-pair
+construction and exact read-cost statements are kept distinct from the QC
+array theorem. All-hint availability is explicit: the full stored systematic
+vector (x,Gx) has distance at most three under two-hint updates, even when
+every four columns of G are independent. No arbitrary hint-failure tolerance
+has been inferred from the raw-unavailability result.

@@ -59,3 +59,43 @@ ordered-pair exponent v(u+v), with a declared field-order bound, may attain
 the new frontier without searching edge coefficients. Test triangle/four-cycle
 factorizations and independent ranks before claiming it. No large search is
 needed; preserve any small-dimension exception in the subsequent read theorem.
+
+## C3 — four-unavailable frontier and a simpler explicit formula
+
+The fixed-footprint nonlinear capacity is now bounded by
+L<=binom(H,2)-s(H-3)/2, using the classical restricted Hall count. At equality
+and H>=5, every hint pair occurs exactly once. A field-linear full-capacity
+encoding needs at least H field elements; unlike the three-unavailable
+family, no fixed field serves unbounded H.
+
+The initial exponent v(u+v) was correct. A bounded primary-source audit
+identified the classical product-exponent ingredient and prompted the simpler
+w(u,v)=uv. An element of order M>3H^2 gives four-column independence without
+an edge-coefficient search or table. Root and two researchers independently
+checked all triangle/four-cycle identities and the twelve H=5 five-cycles.
+The old square term and the stronger M>6H^2 condition were unnecessary.
+
+The minimum successful forbidden-tree component has m<=4 vertices and exact
+cost mH-m(m+1)/2. A C3/C4-free zero-coefficient graph bounds every competing
+support. The remaining H=5 case is closed by twelve explicit nonzero cycle
+exponents. The theorem covers all H>=3, including exact deterministic
+adaptive decoders in the fixed independent-symbol model.
+
+Rust F257/alpha=3 on H=3..6 passed 8,518 complete query certificates, 2,388
+column-rank checks, all 168 small cell-subset optima and 4,096 sequential
+delta steps. A separate graph checker independently repeated the 2,388
+rank configurations and checked 4,960 triangle / 107,880 four-cycle identities,
+34 path-gain cases and 32,893 integer cost bounds. Repeated coverage is not
+added together. The CLI field-budget gate was made overflow-safe before
+binding the accepted source and receipt.
+
+The audit credits restricted Hall counting, gain-cycle rank tests, product
+exponents, sparse update/local repair concepts and classical extremal bounds.
+It found no exact retrieval-cost theorem match in the inspected sources, which
+does not establish worldwide priority. All hints must remain available:
+the kernel-code distance is not the distance of the systematic stored vector.
+
+Next: consolidate the accepted claims, runbook, source bindings and precise
+recovery tasks. The next mathematical frontier is the gap between the linear
+alphabet lower bound Omega(H) and the explicit O(H^2) construction; no large
+search is authorized by a speculative extrapolation of these receipts.

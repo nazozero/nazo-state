@@ -1,0 +1,447 @@
+{
+  "status": "passed",
+  "field_prime": 257,
+  "alpha": 3,
+  "alpha_order": 256,
+  "exponent_formula": "u*v",
+  "order_requirement": "M>3H^2",
+  "predecessor": "v*(u+v), M>6H^2 was correct but its extra square term is unnecessary",
+  "rank_cases": 2388,
+  "distinct_path_gain_cases": 34,
+  "integer_triangle_checks": 4960,
+  "integer_four_cycle_checks": 107880,
+  "H5_undirected_five_cycle_exponents": [
+    35,
+    -1,
+    8,
+    12,
+    5,
+    -23,
+    20,
+    -17,
+    12,
+    12,
+    12,
+    -9
+  ],
+  "integer_zero_graph_cost_bound_cases": 32893,
+  "profiles": [
+    {
+      "h": 3,
+      "raws": 3,
+      "rank_counts_by_size": {
+        "1": 3,
+        "2": 3,
+        "3": 1
+      },
+      "minimum_required_order_exclusive": 27,
+      "observed_alpha_order": 256
+    },
+    {
+      "h": 4,
+      "raws": 6,
+      "rank_counts_by_size": {
+        "1": 6,
+        "2": 15,
+        "3": 20,
+        "4": 15
+      },
+      "minimum_required_order_exclusive": 48,
+      "observed_alpha_order": 256
+    },
+    {
+      "h": 5,
+      "raws": 10,
+      "rank_counts_by_size": {
+        "1": 10,
+        "2": 45,
+        "3": 120,
+        "4": 210
+      },
+      "minimum_required_order_exclusive": 75,
+      "observed_alpha_order": 256
+    },
+    {
+      "h": 6,
+      "raws": 15,
+      "rank_counts_by_size": {
+        "1": 15,
+        "2": 105,
+        "3": 455,
+        "4": 1365
+      },
+      "minimum_required_order_exclusive": 108,
+      "observed_alpha_order": 256
+    }
+  ],
+  "full_encoding_witnesses": [
+    {
+      "h": 4,
+      "pairs": [
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "columns": [
+        [
+          1,
+          248,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          230,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          176
+        ],
+        [
+          0,
+          1,
+          42,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          121
+        ],
+        [
+          0,
+          0,
+          1,
+          35
+        ]
+      ]
+    },
+    {
+      "h": 6,
+      "pairs": [
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          5,
+          6
+        ]
+      ],
+      "columns": [
+        [
+          1,
+          248,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          230,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          176,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          14,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          42
+        ],
+        [
+          0,
+          1,
+          42,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          121,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          61,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          35
+        ],
+        [
+          0,
+          0,
+          1,
+          35,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0,
+          174,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0,
+          0,
+          72
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          134,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0,
+          60
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          1,
+          50
+        ]
+      ]
+    }
+  ],
+  "footprint_equality_linear_systems": [
+    {
+      "h": 4,
+      "pair_variables": 6,
+      "triple_equations": 4,
+      "rational_rank": 4,
+      "solution_dimension": 2
+    },
+    {
+      "h": 5,
+      "pair_variables": 10,
+      "triple_equations": 10,
+      "rational_rank": 10,
+      "solution_dimension": 0
+    }
+  ],
+  "negative_controls": [
+    {
+      "name": "balanced_gains_if_order_condition_removed",
+      "alpha": 1,
+      "triangle_indices": [
+        0,
+        1,
+        3
+      ],
+      "rank": 2
+    },
+    {
+      "name": "four_independence_does_not_imply_five",
+      "h": 4,
+      "column_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "pairs": [
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          2,
+          4
+        ]
+      ],
+      "rank": 4
+    },
+    {
+      "name": "H4_nonuniform_capacity_footprints",
+      "weights": [
+        {
+          "pair": [
+            0,
+            1
+          ],
+          "multiplicity": 2
+        },
+        {
+          "pair": [
+            2,
+            3
+          ],
+          "multiplicity": 2
+        },
+        {
+          "pair": [
+            0,
+            2
+          ],
+          "multiplicity": 1
+        },
+        {
+          "pair": [
+            1,
+            3
+          ],
+          "multiplicity": 1
+        },
+        {
+          "pair": [
+            0,
+            3
+          ],
+          "multiplicity": 0
+        },
+        {
+          "pair": [
+            1,
+            2
+          ],
+          "multiplicity": 0
+        }
+      ]
+    }
+  ],
+  "source_sha256": "45310dff1a69b1cb342c489017dca0301d712df9262f970ca9b4bda7ad7b0b85",
+  "independence": "direct modular Gaussian rank; no gain-graph oracle or candidate code imported",
+  "protected_search_executed": false,
+  "formal_proof_kernel_claim": false,
+  "performance_claim": false
+}

@@ -1,0 +1,675 @@
+{
+  "status": "pass",
+  "field": "F_257",
+  "primitive_alpha": 3,
+  "alpha_order_verified": 256,
+  "batch": [
+    {
+      "h": 3,
+      "l": 3,
+      "rank_subsets": 7,
+      "query_certificates": 12,
+      "exact_support_subset_optimizations": 12,
+      "max_probes": 3,
+      "max_hint_support": 3,
+      "short_cycles": 1,
+      "certificate_stream_sha256": "21f41fa478e624b0a352b5d5784ccd24356df9d6b9c625e31d95d13fc9a747a3",
+      "edges": [
+        [
+          0,
+          1,
+          9
+        ],
+        [
+          0,
+          2,
+          27
+        ],
+        [
+          1,
+          2,
+          215
+        ]
+      ],
+      "max_cost_example": {
+        "kind": "query",
+        "target": 0,
+        "forbidden": [
+          1,
+          2
+        ],
+        "q": [
+          [
+            0,
+            120
+          ],
+          [
+            1,
+            156
+          ],
+          [
+            2,
+            33
+          ]
+        ],
+        "raw": [],
+        "cost": 3
+      },
+      "five_column_obstruction": null,
+      "rust_dynamic_steps": 1024,
+      "rust_growth_added_coordinates": 3
+    },
+    {
+      "h": 4,
+      "l": 6,
+      "rank_subsets": 56,
+      "query_certificates": 156,
+      "exact_support_subset_optimizations": 156,
+      "max_probes": 6,
+      "max_hint_support": 4,
+      "short_cycles": 7,
+      "certificate_stream_sha256": "51b157e2b07e3e7c25d14294e17846c512767b6b7e67177392e2c31bec1a094e",
+      "edges": [
+        [
+          0,
+          1,
+          9
+        ],
+        [
+          0,
+          2,
+          27
+        ],
+        [
+          1,
+          2,
+          215
+        ],
+        [
+          0,
+          3,
+          81
+        ],
+        [
+          1,
+          3,
+          136
+        ],
+        [
+          2,
+          3,
+          222
+        ]
+      ],
+      "max_cost_example": {
+        "kind": "query",
+        "target": 0,
+        "forbidden": [
+          1,
+          2
+        ],
+        "q": [
+          [
+            0,
+            120
+          ],
+          [
+            1,
+            156
+          ],
+          [
+            2,
+            33
+          ]
+        ],
+        "raw": [
+          [
+            3,
+            120
+          ],
+          [
+            4,
+            156
+          ],
+          [
+            5,
+            33
+          ]
+        ],
+        "cost": 6
+      },
+      "five_column_obstruction": {
+        "columns": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "rank": 4
+      },
+      "rust_dynamic_steps": 1024,
+      "rust_growth_added_coordinates": 4
+    },
+    {
+      "h": 5,
+      "l": 10,
+      "rank_subsets": 385,
+      "query_certificates": 1300,
+      "exact_support_subset_optimizations": 0,
+      "max_probes": 10,
+      "max_hint_support": 4,
+      "short_cycles": 25,
+      "certificate_stream_sha256": "1c26ccf3e18010ac6b9cf9c9a2874cae48028ec6b1c13fa11811c99fa19f3db5",
+      "edges": [
+        [
+          0,
+          1,
+          9
+        ],
+        [
+          0,
+          2,
+          27
+        ],
+        [
+          1,
+          2,
+          215
+        ],
+        [
+          0,
+          3,
+          81
+        ],
+        [
+          1,
+          3,
+          136
+        ],
+        [
+          2,
+          3,
+          222
+        ],
+        [
+          0,
+          4,
+          243
+        ],
+        [
+          1,
+          4,
+          196
+        ],
+        [
+          2,
+          4,
+          83
+        ],
+        [
+          3,
+          4,
+          123
+        ]
+      ],
+      "max_cost_example": {
+        "kind": "query",
+        "target": 0,
+        "forbidden": [
+          1,
+          2,
+          3
+        ],
+        "q": [
+          [
+            0,
+            120
+          ],
+          [
+            1,
+            156
+          ],
+          [
+            2,
+            33
+          ],
+          [
+            3,
+            11
+          ]
+        ],
+        "raw": [
+          [
+            4,
+            202
+          ],
+          [
+            5,
+            161
+          ],
+          [
+            6,
+            120
+          ],
+          [
+            7,
+            156
+          ],
+          [
+            8,
+            33
+          ],
+          [
+            9,
+            11
+          ]
+        ],
+        "cost": 10
+      },
+      "five_column_obstruction": {
+        "columns": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "rank": 4
+      },
+      "rust_dynamic_steps": 1024,
+      "rust_growth_added_coordinates": 5
+    },
+    {
+      "h": 6,
+      "l": 15,
+      "rank_subsets": 1940,
+      "query_certificates": 7050,
+      "exact_support_subset_optimizations": 0,
+      "max_probes": 14,
+      "max_hint_support": 4,
+      "short_cycles": 65,
+      "certificate_stream_sha256": "fd19f6becfe1d5a7684a97f8fef9068624d99a5b8950ace41a790a108c184b95",
+      "edges": [
+        [
+          0,
+          1,
+          9
+        ],
+        [
+          0,
+          2,
+          27
+        ],
+        [
+          1,
+          2,
+          215
+        ],
+        [
+          0,
+          3,
+          81
+        ],
+        [
+          1,
+          3,
+          136
+        ],
+        [
+          2,
+          3,
+          222
+        ],
+        [
+          0,
+          4,
+          243
+        ],
+        [
+          1,
+          4,
+          196
+        ],
+        [
+          2,
+          4,
+          83
+        ],
+        [
+          3,
+          4,
+          123
+        ],
+        [
+          0,
+          5,
+          215
+        ],
+        [
+          1,
+          5,
+          222
+        ],
+        [
+          2,
+          5,
+          185
+        ],
+        [
+          3,
+          5,
+          197
+        ],
+        [
+          4,
+          5,
+          207
+        ]
+      ],
+      "max_cost_example": {
+        "kind": "query",
+        "target": 0,
+        "forbidden": [
+          1,
+          2,
+          3
+        ],
+        "q": [
+          [
+            0,
+            120
+          ],
+          [
+            1,
+            156
+          ],
+          [
+            2,
+            33
+          ],
+          [
+            3,
+            11
+          ]
+        ],
+        "raw": [
+          [
+            4,
+            202
+          ],
+          [
+            5,
+            161
+          ],
+          [
+            6,
+            120
+          ],
+          [
+            7,
+            156
+          ],
+          [
+            8,
+            33
+          ],
+          [
+            9,
+            11
+          ],
+          [
+            10,
+            120
+          ],
+          [
+            11,
+            156
+          ],
+          [
+            12,
+            33
+          ],
+          [
+            13,
+            11
+          ]
+        ],
+        "cost": 14
+      },
+      "five_column_obstruction": {
+        "columns": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "rank": 4
+      },
+      "rust_dynamic_steps": 1024,
+      "rust_growth_added_coordinates": 6
+    }
+  ],
+  "total_query_certificates": 8518,
+  "total_rank_subsets": 2388,
+  "total_exact_support_subset_optimizations": 168,
+  "total_rust_dynamic_steps": 4096,
+  "h5_cycles": [
+    {
+      "cycle": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        1
+      ],
+      "exponent": 35
+    },
+    {
+      "cycle": [
+        1,
+        2,
+        3,
+        5,
+        4,
+        1
+      ],
+      "exponent": -1
+    },
+    {
+      "cycle": [
+        1,
+        2,
+        4,
+        3,
+        5,
+        1
+      ],
+      "exponent": 8
+    },
+    {
+      "cycle": [
+        1,
+        2,
+        4,
+        5,
+        3,
+        1
+      ],
+      "exponent": 12
+    },
+    {
+      "cycle": [
+        1,
+        2,
+        5,
+        3,
+        4,
+        1
+      ],
+      "exponent": 5
+    },
+    {
+      "cycle": [
+        1,
+        2,
+        5,
+        4,
+        3,
+        1
+      ],
+      "exponent": -23
+    },
+    {
+      "cycle": [
+        1,
+        3,
+        2,
+        4,
+        5,
+        1
+      ],
+      "exponent": 20
+    },
+    {
+      "cycle": [
+        1,
+        3,
+        2,
+        5,
+        4,
+        1
+      ],
+      "exponent": -17
+    },
+    {
+      "cycle": [
+        1,
+        3,
+        4,
+        2,
+        5,
+        1
+      ],
+      "exponent": 12
+    },
+    {
+      "cycle": [
+        1,
+        3,
+        5,
+        2,
+        4,
+        1
+      ],
+      "exponent": 12
+    },
+    {
+      "cycle": [
+        1,
+        4,
+        2,
+        3,
+        5,
+        1
+      ],
+      "exponent": 12
+    },
+    {
+      "cycle": [
+        1,
+        4,
+        3,
+        2,
+        5,
+        1
+      ],
+      "exponent": -9
+    }
+  ],
+  "equality_triangle_matrix_ranks": [
+    {
+      "h": 4,
+      "pairs": 6,
+      "rank_mod257": 4
+    },
+    {
+      "h": 5,
+      "pairs": 10,
+      "rank_mod257": 10
+    },
+    {
+      "h": 6,
+      "pairs": 15,
+      "rank_mod257": 15
+    },
+    {
+      "h": 7,
+      "pairs": 21,
+      "rank_mod257": 21
+    },
+    {
+      "h": 8,
+      "pairs": 28,
+      "rank_mod257": 28
+    },
+    {
+      "h": 9,
+      "pairs": 36,
+      "rank_mod257": 36
+    },
+    {
+      "h": 10,
+      "pairs": 45,
+      "rank_mod257": 45
+    },
+    {
+      "h": 11,
+      "pairs": 55,
+      "rank_mod257": 55
+    },
+    {
+      "h": 12,
+      "pairs": 66,
+      "rank_mod257": 66
+    }
+  ],
+  "h4_non_simple_hall_support": [
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      1,
+      3
+    ]
+  ],
+  "source_sha256": {
+    "four_unavailable.rs": "27908c5b6c483d52aa39fe752b0406a055f88292885d132c8331c588e74290dc",
+    "verify_four_unavailable.py": "ce211e69478a158b0fa3f8e31dd1a9b33febdeaeff84dc9dd5033fcaf793c2ef"
+  },
+  "evidence_limits": [
+    "no proof-kernel formalization",
+    "no hardware timings",
+    "dynamic updates/growth are same-source Rust evidence",
+    "no arbitrary-bit payload or concurrent state engine"
+  ]
+}
