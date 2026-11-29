@@ -23,6 +23,8 @@ Rust 1.100.0 actually runs and the baseline passed 43 runtime tests plus 2 docte
 
 ## Next exact actions
 
+**C8 immediate action:** the independent checker is frozen in `scripts/validate_screen_independent.py`; after its published checkpoint, run `python research/round2-complexity/scripts/validate_screen_independent.py` once. Follow `NUMERICAL-VALIDATION.md`; do not run the old benchmark commands. Publish its verified evidence and limitations before summarizing timings.
+
 1. Preserve `evidence/build-screen.json`, `screen.manifest.json`, all 228 `screen.jsonl` rows and 228 lossless `screen.samples.jsonl` records. Do not rerun the completed matrix. Its source HEAD is C5, not the later evidence commit; that is intentional.
 2. Prepare and publish an independent numerical validator, then reconstruct traces/sampling/model counts and quantiles from every row. Generate descriptive medians using active plus final drain, retain all repetitions and setup/support costs, and independently review the report. None of these fixed-slot scalar candidates currently meets full-engine semantics.
 3. Investigate a transparent graphic-matroid obstruction for the H=5/two-update instance and assess two separate recent mathematical constructions. Do not use solver UNSAT as a mathematical premise, and publish any new finite-search source before running it.

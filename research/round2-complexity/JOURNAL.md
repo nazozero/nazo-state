@@ -79,3 +79,13 @@ The user clarified that early scientific discovery is judged separately from eve
 Independent source inspection found two accounting limitations: final drain is measured but Rust destruction/allocator release is not separately timed; GroupParity construction consumes Shape even though its runtime does not retain it. The existing records cannot supply an isolated full-lifecycle teardown cost. `RECOVERY-AUDIT.md` states the correction and how to summarize available totals without inventing missing data.
 
 Next source freeze: independent numerical validator reconstructing all original traces, samples, digests, quantiles and maintenance counts, followed by a single read-only validation of the retained matrix. Meanwhile derive a solver-independent graphic obstruction and inspect two independent recent constructions for new mathematical relations. Publish new finite-check source before execution. No new hardware or solver run is queued.
+
+## C8 — independent numerical validator source freeze, before execution
+
+`scripts/validate_screen_independent.py` and `NUMERICAL-VALIDATION.md` are prepared and source-reviewed. No full validation has executed at this checkpoint. The checker does not import the producer scripts. It derives supports with subsets/integer binomials, sampling positions from independent stratum ordinals, and lazy maintenance from write-prefix arithmetic. Root review added the group owner-table read, raw update RMWs, update support traversal, pending-log contributions, whole-child CPU scope and the distinction between retained support and actual process allocation.
+
+After this checkpoint is pushed, execute exactly:
+
+    python research/round2-complexity/scripts/validate_screen_independent.py
+
+Expected output: exclusively created `evidence/numerical-validation.json`, checking 228 rows / 933,888 samples and deriving 76 three-repetition summaries. All original evidence stays unchanged. Stop on any assertion failure; preserve the failure and publish a correction before rerunning only this arithmetic validator. No `screen`, Cargo, Z3 or hardware measurement will be invoked. The output records source identity and hashes. If interrupted, inspect the output presence and last trace log, preserve any partial output, and use the documented stdout mode for read-only revalidation.
