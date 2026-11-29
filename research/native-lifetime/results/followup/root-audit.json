@@ -1,0 +1,16 @@
+{
+  "scope": "Independent root-agent recomputation with Python csv/statistics/defaultdict; no imports of runner or audit_followup.py",
+  "frozen_source": "3735ee5edc9f3f38eb509809f3f60a2baf134159",
+  "method": "Group raw CSV by all summary columns before repeats; require3 rows; recompute each median/min/max from original values; compare numeric tolerance1e-12 and all-empty columns separately. Compare committed C2 data byte hashes with receipt and working files.",
+  "raw_rows": 432,
+  "summary_rows": 144,
+  "numeric_cells": 10344,
+  "empty_cells": 1320,
+  "passed": true,
+  "file_sha256": {
+    "runs.csv": "dc274d53934313cf06e3d33128e09100d96ad68d8cd2e0a91c75f5e5906d82cf",
+    "summary.csv": "07cdcbc087a5d0ba6501549dba9a52d280b3e163008065f01405a4906a40559a"
+  },
+  "exact_committed_data": "eea7fc4439e1c8c9e1cf2f7f560f2d6174456bb4",
+  "limits": "Summary arithmetic and file binding only; does not regenerate timing samples or prove concurrent Rust safety."
+}

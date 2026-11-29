@@ -1,0 +1,5130 @@
+{
+  "all_affinity_semantic_checks_and_subprocesses_pass": true,
+  "binaries": {
+    "release": {
+      "feature": "release-narrowing",
+      "path": "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-release",
+      "sha256": "4eae7a76bacbb4045f732ab195abdb55897b7e8b3d9342b7c1a4607b0ea29050"
+    },
+    "sc": {
+      "feature": "default",
+      "path": "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-sc",
+      "sha256": "18afc829b8d0b4bf1cb4fdbd2c4d6e8187be6ecd3b3bf252816504cfd36c47fa"
+    }
+  },
+  "binary_checks": {
+    "release": true,
+    "sc": true
+  },
+  "campaign_elapsed_seconds": 150.10735183100041,
+  "candidate_conservation_runs": 96,
+  "complete": true,
+  "derived_results": [
+    {
+      "backend": "cut",
+      "collector_policy": "background",
+      "condition": "order_mixed64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 990.657601,
+          "median": 982.31439,
+          "min": 935.305999
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 304956.9696405822,
+          "median": 287977.61673422134,
+          "min": 240135.45610431387
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9862215191376223,
+          "median": 0.981679419674903,
+          "min": 0.9668679160405256
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 17239.484024735928,
+          "median": 14820.520108487186,
+          "min": 13949.152760609806
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.004535,
+          "median": 0.00411,
+          "min": 0.00385
+        },
+        "final_drain_milliseconds": {
+          "max": 18.486516,
+          "median": 6.780054,
+          "min": 0.492938
+        },
+        "lifecycle_milliseconds": {
+          "max": 1034.349546,
+          "median": 1018.687982,
+          "min": 1014.023254
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 4164.3163247230095,
+          "median": 3472.492103172429,
+          "min": 3279.1511575504737
+        },
+        "max_pending_views_observed": {
+          "max": 30851,
+          "median": 15900,
+          "min": 7517
+        },
+        "max_retained_objects_observed": {
+          "max": 65,
+          "median": 65,
+          "min": 64
+        },
+        "max_retained_views_observed": {
+          "max": 2,
+          "median": 2,
+          "min": 1
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 4.333388,
+          "median": 4.327828999999994,
+          "min": 4.282012000000009
+        },
+        "process_wall_seconds": {
+          "max": 1.0458965319994604,
+          "median": 1.0331718489978812,
+          "min": 1.0302439680017415
+        },
+        "reader_operations_per_second": {
+          "max": 36191039.825579,
+          "median": 35286854.976442,
+          "min": 32545769.771064
+        },
+        "reader_p50_nanoseconds": {
+          "max": 91,
+          "median": 89,
+          "min": 89
+        },
+        "reader_p95_nanoseconds": {
+          "max": 375,
+          "median": 333,
+          "min": 331
+        },
+        "reader_p999_nanoseconds": {
+          "max": 984,
+          "median": 909,
+          "min": 791
+        },
+        "reader_p99_nanoseconds": {
+          "max": 692,
+          "median": 660,
+          "min": 626
+        },
+        "reader_samples": {
+          "max": 565488,
+          "median": 551358,
+          "min": 508567
+        },
+        "writer_operations_per_second": {
+          "max": 310648.225407,
+          "median": 292000.946183,
+          "min": 248364.28236
+        },
+        "writer_p50_nanoseconds": {
+          "max": 1414,
+          "median": 1394,
+          "min": 1336
+        },
+        "writer_p95_nanoseconds": {
+          "max": 10290,
+          "median": 10116,
+          "min": 9805
+        },
+        "writer_p999_nanoseconds": {
+          "max": 144900,
+          "median": 133496,
+          "min": 116720
+        },
+        "writer_p99_nanoseconds": {
+          "max": 26937,
+          "median": 25378,
+          "min": 23455
+        },
+        "writer_samples": {
+          "max": 310656,
+          "median": 292016,
+          "min": 248384
+        }
+      },
+      "mode": "latency"
+    },
+    {
+      "backend": "cut",
+      "collector_policy": "background",
+      "condition": "order_mixed64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 1029.500049,
+          "median": 995.882166,
+          "min": 977.637962
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 309186.64382577664,
+          "median": 294158.76234943303,
+          "min": 288038.2729952079
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9817006548586948,
+          "median": 0.980630529959592,
+          "min": 0.9225773045736869
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 14637.903533645982,
+          "median": 13715.248528367012,
+          "min": 13695.879100210623
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.00521,
+          "median": 0.004784,
+          "min": 0.00446
+        },
+        "final_drain_milliseconds": {
+          "max": 24.4275,
+          "median": 8.779338,
+          "min": 2.20486
+        },
+        "lifecycle_milliseconds": {
+          "max": 1084.475599,
+          "median": 1019.759444,
+          "min": 1018.642408
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 3471.7608517831823,
+          "median": 3399.5247736733877,
+          "min": 3234.2923601948646
+        },
+        "max_pending_views_observed": {
+          "max": 57280,
+          "median": 22107,
+          "min": 17702
+        },
+        "max_retained_objects_observed": {
+          "max": 66,
+          "median": 64,
+          "min": 64
+        },
+        "max_retained_views_observed": {
+          "max": 3,
+          "median": 1,
+          "min": 1
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 4.369094999999991,
+          "median": 4.324363000000005,
+          "min": 4.294878000000001
+        },
+        "process_wall_seconds": {
+          "max": 1.0935107650002465,
+          "median": 1.0270358830020996,
+          "min": 1.0259912379988236
+        },
+        "reader_operations_per_second": {
+          "max": 37266457.354684,
+          "median": 36818490.404626,
+          "min": 35291913.59563
+        },
+        "writer_operations_per_second": {
+          "max": 318844.568245,
+          "median": 315293.716012,
+          "min": 293407.436951
+        }
+      },
+      "mode": "throughput"
+    },
+    {
+      "backend": "cut_release",
+      "collector_policy": "background",
+      "condition": "order_mixed64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 1027.327271,
+          "median": 993.722022,
+          "min": 898.978053
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 297758.58763815684,
+          "median": 277024.9402799738,
+          "min": 262030.34732045082
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9829604371011385,
+          "median": 0.9822533604998027,
+          "min": 0.9029738693250057
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 16060.365524278273,
+          "median": 14466.391786179878,
+          "min": 14275.696680213227
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.00477,
+          "median": 0.00476,
+          "min": 0.003968
+        },
+        "final_drain_milliseconds": {
+          "max": 62.505211,
+          "median": 0.850629,
+          "min": 0.003271
+        },
+        "lifecycle_milliseconds": {
+          "max": 1107.481513,
+          "median": 1018.113373,
+          "min": 1017.34781
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 3816.3518471280236,
+          "median": 3609.783288787484,
+          "min": 3358.4253872644745
+        },
+        "max_pending_views_observed": {
+          "max": 48812,
+          "median": 12608,
+          "min": 6683
+        },
+        "max_retained_objects_observed": {
+          "max": 65,
+          "median": 65,
+          "min": 63
+        },
+        "max_retained_views_observed": {
+          "max": 2,
+          "median": 2,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 4.438288999999987,
+          "median": 4.327706,
+          "min": 4.2813080000000046
+        },
+        "process_wall_seconds": {
+          "max": 1.1423645870017936,
+          "median": 1.0317630220015417,
+          "min": 1.031581825001922
+        },
+        "reader_operations_per_second": {
+          "max": 43627555.462707,
+          "median": 42385386.420038,
+          "min": 40365002.20892
+        },
+        "reader_p50_nanoseconds": {
+          "max": 79,
+          "median": 78,
+          "min": 77
+        },
+        "reader_p95_nanoseconds": {
+          "max": 350,
+          "median": 346,
+          "min": 293
+        },
+        "reader_p999_nanoseconds": {
+          "max": 992,
+          "median": 918,
+          "min": 880
+        },
+        "reader_p99_nanoseconds": {
+          "max": 683,
+          "median": 675,
+          "min": 622
+        },
+        "reader_samples": {
+          "max": 681684,
+          "median": 662275,
+          "min": 630716
+        },
+        "writer_operations_per_second": {
+          "max": 306791.757426,
+          "median": 303138.273293,
+          "min": 266572.628389
+        },
+        "writer_p50_nanoseconds": {
+          "max": 1394,
+          "median": 1368,
+          "min": 1356
+        },
+        "writer_p95_nanoseconds": {
+          "max": 10236,
+          "median": 10158,
+          "min": 9857
+        },
+        "writer_p999_nanoseconds": {
+          "max": 182246,
+          "median": 124934,
+          "min": 121574
+        },
+        "writer_p99_nanoseconds": {
+          "max": 28088,
+          "median": 24538,
+          "min": 23433
+        },
+        "writer_samples": {
+          "max": 306800,
+          "median": 303152,
+          "min": 266576
+        }
+      },
+      "mode": "latency"
+    },
+    {
+      "backend": "cut_release",
+      "collector_policy": "background",
+      "condition": "order_mixed64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 1014.183379,
+          "median": 1007.458169,
+          "min": 985.00813
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 311216.50125605793,
+          "median": 307773.0778973349,
+          "min": 268343.3415314563
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.95812918276146,
+          "median": 0.950035897295096,
+          "min": 0.9188350681594067
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 15319.971157690343,
+          "median": 13457.248864085357,
+          "min": 12869.984057628764
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.004808,
+          "median": 0.004807,
+          "min": 0.004649
+        },
+        "final_drain_milliseconds": {
+          "max": 54.094875,
+          "median": 28.89729,
+          "min": 27.013116
+        },
+        "lifecycle_milliseconds": {
+          "max": 1088.374166,
+          "median": 1052.619684,
+          "min": 1043.975969
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 3726.569082329088,
+          "median": 3249.1470886013435,
+          "min": 3213.1972307510628
+        },
+        "max_pending_views_observed": {
+          "max": 69216,
+          "median": 42075,
+          "min": 34037
+        },
+        "max_retained_objects_observed": {
+          "max": 65,
+          "median": 63,
+          "min": 63
+        },
+        "max_retained_views_observed": {
+          "max": 2,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 4.359718000000004,
+          "median": 4.3593210000000155,
+          "min": 4.2917980000000036
+        },
+        "process_wall_seconds": {
+          "max": 1.0959392809963902,
+          "median": 1.059916530000919,
+          "min": 1.0534679060001508
+        },
+        "reader_operations_per_second": {
+          "max": 44512805.559393,
+          "median": 44212529.306425,
+          "min": 20795951.702862
+        },
+        "writer_operations_per_second": {
+          "max": 338707.687637,
+          "median": 323959.419611,
+          "min": 280070.105743
+        }
+      },
+      "mode": "throughput"
+    },
+    {
+      "backend": "cut",
+      "collector_policy": "background",
+      "condition": "order_point64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 16.04122,
+          "median": 15.632813,
+          "min": 14.808443
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.003034,
+          "median": 0.002933,
+          "min": 0.002032
+        },
+        "final_drain_milliseconds": {
+          "max": 0.005932,
+          "median": 0.002701,
+          "min": 0.002546
+        },
+        "inverse_single_reader_rate_nanoseconds": {
+          "max": 45.52259927178691,
+          "median": 41.51052788707035,
+          "min": 40.26602705549684
+        },
+        "lifecycle_milliseconds": {
+          "max": 1022.846671,
+          "median": 1017.406977,
+          "min": 1004.86586
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 63,
+          "median": 63,
+          "min": 63
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.0937169999999945,
+          "median": 1.083285000000001,
+          "min": 1.0757849999999838
+        },
+        "process_wall_seconds": {
+          "max": 1.0325910059982562,
+          "median": 1.027510693995282,
+          "min": 1.0118636469997
+        },
+        "reader_operations_per_second": {
+          "max": 24834831.572078,
+          "median": 24090274.224421,
+          "min": 21967111.19305
+        },
+        "reader_p50_nanoseconds": {
+          "max": 66,
+          "median": 65,
+          "min": 65
+        },
+        "reader_p95_nanoseconds": {
+          "max": 90,
+          "median": 89,
+          "min": 88
+        },
+        "reader_p999_nanoseconds": {
+          "max": 272,
+          "median": 238,
+          "min": 211
+        },
+        "reader_p99_nanoseconds": {
+          "max": 100,
+          "median": 99,
+          "min": 99
+        },
+        "reader_samples": {
+          "max": 388045,
+          "median": 376411,
+          "min": 343237
+        },
+        "writer_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        }
+      },
+      "mode": "latency"
+    },
+    {
+      "backend": "cut",
+      "collector_policy": "background",
+      "condition": "order_point64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 15.880387,
+          "median": 15.054682,
+          "min": 14.815425
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.002518,
+          "median": 0.00223,
+          "min": 0.001957
+        },
+        "final_drain_milliseconds": {
+          "max": 0.002987,
+          "median": 0.00271,
+          "min": 0.002579
+        },
+        "inverse_single_reader_rate_nanoseconds": {
+          "max": 40.71885330100667,
+          "median": 39.672352971420494,
+          "min": 39.13415174769821
+        },
+        "lifecycle_milliseconds": {
+          "max": 1003.478297,
+          "median": 1003.061295,
+          "min": 1002.816203
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 63,
+          "median": 63,
+          "min": 63
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.0774839999999983,
+          "median": 1.0731519999999959,
+          "min": 1.0690270000000286
+        },
+        "process_wall_seconds": {
+          "max": 1.0138789460033877,
+          "median": 1.0126691140030744,
+          "min": 1.008534480999515
+        },
+        "reader_operations_per_second": {
+          "max": 25553128.286697,
+          "median": 25206470.630073,
+          "min": 24558648.363884
+        },
+        "writer_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        }
+      },
+      "mode": "throughput"
+    },
+    {
+      "backend": "cut_release",
+      "collector_policy": "background",
+      "condition": "order_point64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 17.09998,
+          "median": 15.319261,
+          "min": 14.385446
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.002669,
+          "median": 0.002445,
+          "min": 0.002433
+        },
+        "final_drain_milliseconds": {
+          "max": 0.005346,
+          "median": 0.005244,
+          "min": 0.002688
+        },
+        "inverse_single_reader_rate_nanoseconds": {
+          "max": 37.6999610128021,
+          "median": 35.695367185286585,
+          "min": 34.73376882706754
+        },
+        "lifecycle_milliseconds": {
+          "max": 1046.288666,
+          "median": 1028.249842,
+          "min": 1004.466977
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 63,
+          "median": 63,
+          "min": 63
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.1068750000000014,
+          "median": 1.1011180000000422,
+          "min": 1.0741019999999928
+        },
+        "process_wall_seconds": {
+          "max": 1.0636227210052311,
+          "median": 1.0379227740049828,
+          "min": 1.0106998830015073
+        },
+        "reader_operations_per_second": {
+          "max": 28790425.967847,
+          "median": 28014839.987756,
+          "min": 26525226.369874
+        },
+        "reader_p50_nanoseconds": {
+          "max": 59,
+          "median": 59,
+          "min": 58
+        },
+        "reader_p95_nanoseconds": {
+          "max": 77,
+          "median": 76,
+          "min": 75
+        },
+        "reader_p999_nanoseconds": {
+          "max": 207,
+          "median": 203,
+          "min": 159
+        },
+        "reader_p99_nanoseconds": {
+          "max": 85,
+          "median": 85,
+          "min": 83
+        },
+        "reader_samples": {
+          "max": 449851,
+          "median": 437732,
+          "min": 414479
+        },
+        "writer_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        }
+      },
+      "mode": "latency"
+    },
+    {
+      "backend": "cut_release",
+      "collector_policy": "background",
+      "condition": "order_point64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 17.825982,
+          "median": 14.674215,
+          "min": 14.366205
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.002389,
+          "median": 0.001772,
+          "min": 0.001595
+        },
+        "final_drain_milliseconds": {
+          "max": 0.002866,
+          "median": 0.002644,
+          "min": 0.00259
+        },
+        "inverse_single_reader_rate_nanoseconds": {
+          "max": 34.97960442364978,
+          "median": 34.663529652289334,
+          "min": 34.204791078801485
+        },
+        "lifecycle_milliseconds": {
+          "max": 1002.685168,
+          "median": 1002.578824,
+          "min": 1002.155787
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 63,
+          "median": 63,
+          "min": 63
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.0760229999999815,
+          "median": 1.0740160000000003,
+          "min": 1.0617049999999821
+        },
+        "process_wall_seconds": {
+          "max": 1.0104286470013903,
+          "median": 1.0079056220056373,
+          "min": 1.0073408359967289
+        },
+        "reader_operations_per_second": {
+          "max": 29235670.456112,
+          "median": 28848764.393904,
+          "min": 28588087.729314
+        },
+        "writer_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        }
+      },
+      "mode": "throughput"
+    },
+    {
+      "backend": "cut",
+      "collector_policy": "background",
+      "condition": "order_point8",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 6.938119,
+          "median": 3.94201,
+          "min": 3.788633
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.000528,
+          "median": 0.000442,
+          "min": 0.000407
+        },
+        "final_drain_milliseconds": {
+          "max": 0.002831,
+          "median": 0.002085,
+          "min": 0.000852
+        },
+        "inverse_single_reader_rate_nanoseconds": {
+          "max": 44.7549927334014,
+          "median": 38.134034028368916,
+          "min": 37.09517144937059
+        },
+        "lifecycle_milliseconds": {
+          "max": 1048.899693,
+          "median": 1004.957846,
+          "min": 1004.314539
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 7,
+          "median": 7,
+          "min": 7
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.1037700000000115,
+          "median": 1.0674690000000133,
+          "min": 1.0655560000000053
+        },
+        "process_wall_seconds": {
+          "max": 1.057796449000307,
+          "median": 1.0118912899997667,
+          "min": 1.0118092999982764
+        },
+        "reader_operations_per_second": {
+          "max": 26957686.430021,
+          "median": 26223294.374156,
+          "min": 22343875.820891
+        },
+        "reader_p50_nanoseconds": {
+          "max": 57,
+          "median": 57,
+          "min": 57
+        },
+        "reader_p95_nanoseconds": {
+          "max": 78,
+          "median": 77,
+          "min": 77
+        },
+        "reader_p999_nanoseconds": {
+          "max": 366,
+          "median": 199,
+          "min": 197
+        },
+        "reader_p99_nanoseconds": {
+          "max": 88,
+          "median": 87,
+          "min": 87
+        },
+        "reader_samples": {
+          "max": 421214,
+          "median": 409739,
+          "min": 353157
+        },
+        "writer_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        }
+      },
+      "mode": "latency"
+    },
+    {
+      "backend": "cut",
+      "collector_policy": "background",
+      "condition": "order_point8",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 4.274407,
+          "median": 4.119627,
+          "min": 3.719419
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.000549,
+          "median": 0.000549,
+          "min": 0.000461
+        },
+        "final_drain_milliseconds": {
+          "max": 0.001252,
+          "median": 0.000941,
+          "min": 0.00088
+        },
+        "inverse_single_reader_rate_nanoseconds": {
+          "max": 41.11966736600757,
+          "median": 36.36487267643015,
+          "min": 35.779587360202775
+        },
+        "lifecycle_milliseconds": {
+          "max": 1004.623777,
+          "median": 1002.74131,
+          "min": 1002.271211
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 7,
+          "median": 7,
+          "min": 7
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.0620969999999872,
+          "median": 1.061318000000007,
+          "min": 1.0514429999999981
+        },
+        "process_wall_seconds": {
+          "max": 1.0114862379996339,
+          "median": 1.0083797229963238,
+          "min": 1.0070801630063215
+        },
+        "reader_operations_per_second": {
+          "max": 27948896.948775,
+          "median": 27499065.070236,
+          "min": 24319262.874842
+        },
+        "writer_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        }
+      },
+      "mode": "throughput"
+    },
+    {
+      "backend": "cut_release",
+      "collector_policy": "background",
+      "condition": "order_point8",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 4.734737,
+          "median": 3.961911,
+          "min": 3.826228
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.000509,
+          "median": 0.000458,
+          "min": 0.000449
+        },
+        "final_drain_milliseconds": {
+          "max": 0.002406,
+          "median": 0.000968,
+          "min": 0.000911
+        },
+        "inverse_single_reader_rate_nanoseconds": {
+          "max": 33.635652945836746,
+          "median": 29.689525593266936,
+          "min": 28.11740822147858
+        },
+        "lifecycle_milliseconds": {
+          "max": 1023.53098,
+          "median": 1012.498673,
+          "min": 1006.141291
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 7,
+          "median": 7,
+          "min": 7
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.0765689999999992,
+          "median": 1.0758150000000022,
+          "min": 1.0704220000000015
+        },
+        "process_wall_seconds": {
+          "max": 1.0316068479951355,
+          "median": 1.0211237149997032,
+          "min": 1.013675483998668
+        },
+        "reader_operations_per_second": {
+          "max": 35565155.654571,
+          "median": 33681912.392254,
+          "min": 29730357.891678
+        },
+        "reader_p50_nanoseconds": {
+          "max": 52,
+          "median": 51,
+          "min": 50
+        },
+        "reader_p95_nanoseconds": {
+          "max": 68,
+          "median": 65,
+          "min": 65
+        },
+        "reader_p999_nanoseconds": {
+          "max": 207,
+          "median": 152,
+          "min": 146
+        },
+        "reader_p99_nanoseconds": {
+          "max": 76,
+          "median": 73,
+          "min": 73
+        },
+        "reader_samples": {
+          "max": 555706,
+          "median": 526281,
+          "min": 464537
+        },
+        "writer_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        }
+      },
+      "mode": "latency"
+    },
+    {
+      "backend": "cut_release",
+      "collector_policy": "background",
+      "condition": "order_point8",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 4.173767,
+          "median": 4.17315,
+          "min": 3.7505
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.000671,
+          "median": 0.000606,
+          "min": 0.000447
+        },
+        "final_drain_milliseconds": {
+          "max": 0.001237,
+          "median": 0.001172,
+          "min": 0.00093
+        },
+        "inverse_single_reader_rate_nanoseconds": {
+          "max": 38.59853474107615,
+          "median": 28.710253464291593,
+          "min": 27.450813312543836
+        },
+        "lifecycle_milliseconds": {
+          "max": 1009.688121,
+          "median": 1003.95641,
+          "min": 1002.767231
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 7,
+          "median": 7,
+          "min": 7
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.0671300000000201,
+          "median": 1.0670570000000108,
+          "min": 1.058814999999993
+        },
+        "process_wall_seconds": {
+          "max": 1.0154662450004253,
+          "median": 1.0113092019964824,
+          "min": 1.0107254280010238
+        },
+        "reader_operations_per_second": {
+          "max": 36428793.151387,
+          "median": 34830761.812805,
+          "min": 25907719.210279
+        },
+        "writer_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        }
+      },
+      "mode": "throughput"
+    },
+    {
+      "backend": "cut",
+      "collector_policy": "background",
+      "condition": "order_snapshot64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 16.145164,
+          "median": 14.654094,
+          "min": 13.844411
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.003921,
+          "median": 0.003348,
+          "min": 0.002955
+        },
+        "final_drain_milliseconds": {
+          "max": 0.002525,
+          "median": 0.00252,
+          "min": 0.002262
+        },
+        "inverse_single_reader_rate_nanoseconds": {
+          "max": 238.78800742150108,
+          "median": 228.23366108990774,
+          "min": 224.1135331504406
+        },
+        "lifecycle_milliseconds": {
+          "max": 1168.030353,
+          "median": 1134.574659,
+          "min": 1104.744434
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 63,
+          "median": 63,
+          "min": 63
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.2716409999999794,
+          "median": 1.2585610000000322,
+          "min": 1.194578999999993
+        },
+        "process_wall_seconds": {
+          "max": 1.2156454210053198,
+          "median": 1.2018759709972073,
+          "min": 1.135601249996398
+        },
+        "reader_operations_per_second": {
+          "max": 4462024.16223,
+          "median": 4381474.648501,
+          "min": 4187815.002932
+        },
+        "reader_p50_nanoseconds": {
+          "max": 157,
+          "median": 145,
+          "min": 144
+        },
+        "reader_p95_nanoseconds": {
+          "max": 203,
+          "median": 199,
+          "min": 196
+        },
+        "reader_p999_nanoseconds": {
+          "max": 1904,
+          "median": 1832,
+          "min": 1676
+        },
+        "reader_p99_nanoseconds": {
+          "max": 233,
+          "median": 231,
+          "min": 230
+        },
+        "reader_samples": {
+          "max": 4462080,
+          "median": 4381504,
+          "min": 4187840
+        },
+        "writer_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        }
+      },
+      "mode": "latency"
+    },
+    {
+      "backend": "cut",
+      "collector_policy": "background",
+      "condition": "order_snapshot64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 13.907831,
+          "median": 13.897882,
+          "min": 13.673298
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.002151,
+          "median": 0.001998,
+          "min": 0.00186
+        },
+        "final_drain_milliseconds": {
+          "max": 0.00396,
+          "median": 0.003866,
+          "min": 0.002864
+        },
+        "inverse_single_reader_rate_nanoseconds": {
+          "max": 238.5572119091461,
+          "median": 143.1434451924806,
+          "min": 140.12673517693008
+        },
+        "lifecycle_milliseconds": {
+          "max": 1004.950088,
+          "median": 1002.912188,
+          "min": 1002.781121
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 63,
+          "median": 63,
+          "min": 63
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.0803850000000015,
+          "median": 1.0737989999999513,
+          "min": 1.0721710000000009
+        },
+        "process_wall_seconds": {
+          "max": 1.0202105200005462,
+          "median": 1.0090029079947271,
+          "min": 1.0077073000065866
+        },
+        "reader_operations_per_second": {
+          "max": 7136396.910535,
+          "median": 6985999.244711,
+          "min": 4191866.563149
+        },
+        "writer_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        }
+      },
+      "mode": "throughput"
+    },
+    {
+      "backend": "cut_release",
+      "collector_policy": "background",
+      "condition": "order_snapshot64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 17.407893,
+          "median": 14.708517,
+          "min": 13.906771
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.003094,
+          "median": 0.00259,
+          "min": 0.002464
+        },
+        "final_drain_milliseconds": {
+          "max": 0.002771,
+          "median": 0.002613,
+          "min": 0.002535
+        },
+        "inverse_single_reader_rate_nanoseconds": {
+          "max": 221.13959139753914,
+          "median": 214.15276787916392,
+          "min": 200.5068304235908
+        },
+        "lifecycle_milliseconds": {
+          "max": 1110.064303,
+          "median": 1078.128075,
+          "min": 1036.118621
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 63,
+          "median": 63,
+          "min": 63
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.2050180000000186,
+          "median": 1.1771379999999496,
+          "min": 1.123509999999997
+        },
+        "process_wall_seconds": {
+          "max": 1.1443442739982856,
+          "median": 1.1106087590014795,
+          "min": 1.0675714340031845
+        },
+        "reader_operations_per_second": {
+          "max": 4987361.26788,
+          "median": 4669563.741358,
+          "min": 4522030.603748
+        },
+        "reader_p50_nanoseconds": {
+          "max": 139,
+          "median": 139,
+          "min": 137
+        },
+        "reader_p95_nanoseconds": {
+          "max": 193,
+          "median": 191,
+          "min": 188
+        },
+        "reader_p999_nanoseconds": {
+          "max": 1937,
+          "median": 1826,
+          "min": 1578
+        },
+        "reader_p99_nanoseconds": {
+          "max": 233,
+          "median": 220,
+          "min": 220
+        },
+        "reader_samples": {
+          "max": 4987392,
+          "median": 4669568,
+          "min": 4522048
+        },
+        "writer_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        }
+      },
+      "mode": "latency"
+    },
+    {
+      "backend": "cut_release",
+      "collector_policy": "background",
+      "condition": "order_snapshot64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 14.955448,
+          "median": 14.285015,
+          "min": 13.92868
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.021046,
+          "median": 0.00283,
+          "min": 0.002185
+        },
+        "final_drain_milliseconds": {
+          "max": 0.00399,
+          "median": 0.002847,
+          "min": 0.002589
+        },
+        "inverse_single_reader_rate_nanoseconds": {
+          "max": 141.45584263731305,
+          "median": 140.6989082633927,
+          "min": 135.08080647758283
+        },
+        "lifecycle_milliseconds": {
+          "max": 1003.481945,
+          "median": 1002.493448,
+          "min": 1002.254285
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 63,
+          "median": 63,
+          "min": 63
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.0733520000000123,
+          "median": 1.0725389999999848,
+          "min": 1.0651719999999951
+        },
+        "process_wall_seconds": {
+          "max": 1.0129161139993812,
+          "median": 1.006903997003974,
+          "min": 1.0063720170001034
+        },
+        "reader_operations_per_second": {
+          "max": 7402976.233829,
+          "median": 7107375.688573,
+          "min": 7069343.912248
+        },
+        "writer_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        }
+      },
+      "mode": "throughput"
+    },
+    {
+      "backend": "arc_swap",
+      "collector_policy": "background",
+      "condition": "paced100k64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 0.121466,
+          "median": 0.10497,
+          "min": 0.085098
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 89906.44581052294,
+          "median": 88691.79512999958,
+          "min": 83969.72488372555
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9909454530127385,
+          "median": 0.9887393165244835,
+          "min": 0.9680415236251497
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 47151.18959793461,
+          "median": 45416.998122989084,
+          "min": 44651.93965517243
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.088439,
+          "median": 0.005034,
+          "min": 0.004652
+        },
+        "final_drain_milliseconds": {
+          "max": 4.4e-05,
+          "median": 4e-05,
+          "min": 3.2e-05
+        },
+        "lifecycle_milliseconds": {
+          "max": 1033.134265,
+          "median": 1011.540376,
+          "min": 1009.15761
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 11909.054142843968,
+          "median": 11275.00011172685,
+          "min": 11122.67302955665
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 11392,
+          "median": 8839,
+          "min": 7280
+        },
+        "process_cpu_seconds": {
+          "max": 4.090460000000023,
+          "median": 4.065003000000015,
+          "min": 4.060826000000001
+        },
+        "process_wall_seconds": {
+          "max": 1.059148053995159,
+          "median": 1.022731502998795,
+          "min": 1.0177223270002287
+        },
+        "reader_operations_per_second": {
+          "max": 18067474.44384,
+          "median": 17192697.639068,
+          "min": 16876479.823136
+        },
+        "reader_p50_nanoseconds": {
+          "max": 135,
+          "median": 132,
+          "min": 120
+        },
+        "reader_p95_nanoseconds": {
+          "max": 305,
+          "median": 303,
+          "min": 285
+        },
+        "reader_p999_nanoseconds": {
+          "max": 1819,
+          "median": 1610,
+          "min": 1374
+        },
+        "reader_p99_nanoseconds": {
+          "max": 688,
+          "median": 668,
+          "min": 646
+        },
+        "reader_samples": {
+          "max": 282307,
+          "median": 268638,
+          "min": 263697
+        },
+        "writer_operations_per_second": {
+          "max": 90930.384084,
+          "median": 89502.196978,
+          "min": 86741.862652
+        },
+        "writer_p50_nanoseconds": {
+          "max": 3383,
+          "median": 3256,
+          "min": 3198
+        },
+        "writer_p95_nanoseconds": {
+          "max": 10442,
+          "median": 9502,
+          "min": 9171
+        },
+        "writer_p999_nanoseconds": {
+          "max": 85625,
+          "median": 70811,
+          "min": 63837
+        },
+        "writer_p99_nanoseconds": {
+          "max": 12609,
+          "median": 11989,
+          "min": 11951
+        },
+        "writer_samples": {
+          "max": 90944,
+          "median": 89504,
+          "min": 86752
+        }
+      },
+      "mode": "latency"
+    },
+    {
+      "backend": "arc_swap",
+      "collector_policy": "background",
+      "condition": "paced100k64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 0.099856,
+          "median": 0.099602,
+          "min": 0.078923
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 88071.00809757427,
+          "median": 87752.40389393132,
+          "min": 87578.29712593887
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.995076255521735,
+          "median": 0.9946776639234445,
+          "min": 0.9937036104276907
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 46304.80088896911,
+          "median": 46033.49428726881,
+          "min": 45622.68518518524
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.005325,
+          "median": 0.004992,
+          "min": 0.004885
+        },
+        "final_drain_milliseconds": {
+          "max": 3.1e-05,
+          "median": 2.8e-05,
+          "min": 2.6e-05
+        },
+        "lifecycle_milliseconds": {
+          "max": 1007.372864,
+          "median": 1005.552246,
+          "min": 1005.009505
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 11418.354007979688,
+          "median": 11395.699213080552,
+          "min": 11354.474322493224
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 10049,
+          "median": 9995,
+          "min": 9535
+        },
+        "process_cpu_seconds": {
+          "max": 4.083712999999964,
+          "median": 4.061259000000003,
+          "min": 4.040345000000005
+        },
+        "process_wall_seconds": {
+          "max": 1.0224379540013615,
+          "median": 1.0148389250025502,
+          "min": 1.0090384490031283
+        },
+        "reader_operations_per_second": {
+          "max": 18244864.340684,
+          "median": 18062537.387747,
+          "min": 17328844.299885
+        },
+        "writer_operations_per_second": {
+          "max": 88542.259761,
+          "median": 88186.612239,
+          "min": 88133.218202
+        }
+      },
+      "mode": "throughput"
+    },
+    {
+      "backend": "cut",
+      "collector_policy": "background",
+      "condition": "paced100k64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 186.684401,
+          "median": 184.054755,
+          "min": 181.516627
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 87994.17611115564,
+          "median": 86638.40339308429,
+          "min": 83875.42238988126
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9899167341334196,
+          "median": 0.989082135992128,
+          "min": 0.9412163385814372
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 47226.99771689505,
+          "median": 47074.320993187415,
+          "min": 46651.795356371666
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.003654,
+          "median": 0.003344,
+          "min": 0.003243
+        },
+        "final_drain_milliseconds": {
+          "max": 0.007031,
+          "median": 0.002876,
+          "min": 0.002652
+        },
+        "lifecycle_milliseconds": {
+          "max": 1064.054254,
+          "median": 1011.098965,
+          "min": 1010.248677
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 11922.44368501255,
+          "median": 11542.22562785388,
+          "min": 11364.388465172786
+        },
+        "max_pending_views_observed": {
+          "max": 370,
+          "median": 120,
+          "min": 71
+        },
+        "max_retained_objects_observed": {
+          "max": 65,
+          "median": 65,
+          "min": 65
+        },
+        "max_retained_views_observed": {
+          "max": 2,
+          "median": 2,
+          "min": 2
+        },
+        "pacing_skipped_periods": {
+          "max": 9795,
+          "median": 8457,
+          "min": 8256
+        },
+        "process_cpu_seconds": {
+          "max": 4.20128899999999,
+          "median": 4.147158000000015,
+          "min": 4.137085000000006
+        },
+        "process_wall_seconds": {
+          "max": 1.0812124250005581,
+          "median": 1.0234966200005147,
+          "min": 1.0206648820021655
+        },
+        "reader_operations_per_second": {
+          "max": 50351253.758855,
+          "median": 50282706.433983,
+          "min": 50047333.564468
+        },
+        "reader_p50_nanoseconds": {
+          "max": 87,
+          "median": 87,
+          "min": 87
+        },
+        "reader_p95_nanoseconds": {
+          "max": 221,
+          "median": 221,
+          "min": 219
+        },
+        "reader_p999_nanoseconds": {
+          "max": 763,
+          "median": 752,
+          "min": 739
+        },
+        "reader_p99_nanoseconds": {
+          "max": 421,
+          "median": 421,
+          "min": 390
+        },
+        "reader_samples": {
+          "max": 786740,
+          "median": 785669,
+          "min": 781991
+        },
+        "writer_operations_per_second": {
+          "max": 89113.861449,
+          "median": 88890.482479,
+          "min": 87594.750972
+        },
+        "writer_p50_nanoseconds": {
+          "max": 1215,
+          "median": 1208,
+          "min": 1208
+        },
+        "writer_p95_nanoseconds": {
+          "max": 10096,
+          "median": 10036,
+          "min": 9961
+        },
+        "writer_p999_nanoseconds": {
+          "max": 70247,
+          "median": 68317,
+          "min": 67659
+        },
+        "writer_p99_nanoseconds": {
+          "max": 22350,
+          "median": 21979,
+          "min": 21032
+        },
+        "writer_samples": {
+          "max": 89248,
+          "median": 88896,
+          "min": 87600
+        }
+      },
+      "mode": "latency"
+    },
+    {
+      "backend": "cut",
+      "collector_policy": "background",
+      "condition": "paced100k64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 188.789723,
+          "median": 188.738028,
+          "min": 168.943974
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 90539.8834335387,
+          "median": 85619.90629316494,
+          "min": 78282.46899927448
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9942857932540696,
+          "median": 0.9929093383197347,
+          "min": 0.9924515094068331
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 52315.22069244745,
+          "median": 47873.04107937687,
+          "min": 45446.28425860856
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.004264,
+          "median": 0.003377,
+          "min": 0.002995
+        },
+        "final_drain_milliseconds": {
+          "max": 0.011076,
+          "median": 0.004166,
+          "min": 0.00351
+        },
+        "lifecycle_milliseconds": {
+          "max": 1009.472504,
+          "median": 1007.616146,
+          "min": 1005.877151
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 12774.252176553959,
+          "median": 11679.526914873888,
+          "min": 11044.856278548841
+        },
+        "max_pending_views_observed": {
+          "max": 258,
+          "median": 164,
+          "min": 131
+        },
+        "max_retained_objects_observed": {
+          "max": 65,
+          "median": 65,
+          "min": 65
+        },
+        "max_retained_views_observed": {
+          "max": 2,
+          "median": 2,
+          "min": 2
+        },
+        "pacing_skipped_periods": {
+          "max": 18799,
+          "median": 11075,
+          "min": 6233
+        },
+        "process_cpu_seconds": {
+          "max": 4.138883999999999,
+          "median": 4.134157999999967,
+          "min": 4.130103000000001
+        },
+        "process_wall_seconds": {
+          "max": 1.0198965789968497,
+          "median": 1.0158945380026125,
+          "min": 1.0110522550021415
+        },
+        "reader_operations_per_second": {
+          "max": 51253446.149658,
+          "median": 51129920.518448,
+          "min": 50863568.151014
+        },
+        "writer_operations_per_second": {
+          "max": 91060.220359,
+          "median": 86271.123054,
+          "min": 78841.507455
+        }
+      },
+      "mode": "throughput"
+    },
+    {
+      "backend": "cut_release",
+      "collector_policy": "background",
+      "condition": "paced100k64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 188.56669,
+          "median": 182.097116,
+          "min": 180.64402
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 89291.95117314445,
+          "median": 87046.03908766904,
+          "min": 81772.60834237341
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.987586914004356,
+          "median": 0.9858435514709595,
+          "min": 0.9508825935024231
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 49114.37604612237,
+          "median": 47005.7404891304,
+          "min": 45877.001503892396
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.004983,
+          "median": 0.00337,
+          "min": 0.003095
+        },
+        "final_drain_milliseconds": {
+          "max": 0.003964,
+          "median": 0.003002,
+          "min": 0.002722
+        },
+        "lifecycle_milliseconds": {
+          "max": 1052.088245,
+          "median": 1014.635484,
+          "min": 1012.767655
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 12229.03390598847,
+          "median": 11488.173505434783,
+          "min": 11199.217699486908
+        },
+        "max_pending_views_observed": {
+          "max": 203,
+          "median": 189,
+          "min": 167
+        },
+        "max_retained_objects_observed": {
+          "max": 65,
+          "median": 65,
+          "min": 65
+        },
+        "max_retained_views_observed": {
+          "max": 2,
+          "median": 2,
+          "min": 2
+        },
+        "pacing_skipped_periods": {
+          "max": 11423,
+          "median": 9111,
+          "min": 6839
+        },
+        "process_cpu_seconds": {
+          "max": 4.225408,
+          "median": 4.151546999999997,
+          "min": 4.148748999999997
+        },
+        "process_wall_seconds": {
+          "max": 1.1026428589975694,
+          "median": 1.0265410939973663,
+          "min": 1.025873935999698
+        },
+        "reader_operations_per_second": {
+          "max": 59982028.17388,
+          "median": 58892533.897008,
+          "min": 57791659.335219
+        },
+        "reader_p50_nanoseconds": {
+          "max": 77,
+          "median": 76,
+          "min": 75
+        },
+        "reader_p95_nanoseconds": {
+          "max": 212,
+          "median": 212,
+          "min": 211
+        },
+        "reader_p999_nanoseconds": {
+          "max": 732,
+          "median": 718,
+          "min": 649
+        },
+        "reader_p99_nanoseconds": {
+          "max": 402,
+          "median": 357,
+          "min": 353
+        },
+        "reader_samples": {
+          "max": 937222,
+          "median": 920198,
+          "min": 902996
+        },
+        "writer_operations_per_second": {
+          "max": 90414.271298,
+          "median": 88295.996822,
+          "min": 85996.535115
+        },
+        "writer_p50_nanoseconds": {
+          "max": 1197,
+          "median": 1195,
+          "min": 1163
+        },
+        "writer_p95_nanoseconds": {
+          "max": 10263,
+          "median": 10115,
+          "min": 9724
+        },
+        "writer_p999_nanoseconds": {
+          "max": 68841,
+          "median": 65958,
+          "min": 55840
+        },
+        "writer_p99_nanoseconds": {
+          "max": 22602,
+          "median": 22065,
+          "min": 21305
+        },
+        "writer_samples": {
+          "max": 90432,
+          "median": 88320,
+          "min": 86032
+        }
+      },
+      "mode": "latency"
+    },
+    {
+      "backend": "cut_release",
+      "collector_policy": "background",
+      "condition": "paced100k64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 188.573208,
+          "median": 185.518822,
+          "min": 180.373029
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 90674.0829741492,
+          "median": 86390.48664908577,
+          "min": 86269.32909190634
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9943510205338792,
+          "median": 0.9941334575790106,
+          "min": 0.9935988608885984
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 47574.05916451984,
+          "median": 47561.60171365394,
+          "min": 45360.734649122904
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.006187,
+          "median": 0.003953,
+          "min": 0.003532
+        },
+        "final_drain_milliseconds": {
+          "max": 0.004839,
+          "median": 0.004498,
+          "min": 0.003886
+        },
+        "lifecycle_milliseconds": {
+          "max": 1006.522259,
+          "median": 1006.40711,
+          "min": 1005.800081
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 11591.605157084945,
+          "median": 11575.348615200588,
+          "min": 11028.509660087719
+        },
+        "max_pending_views_observed": {
+          "max": 237,
+          "median": 226,
+          "min": 128
+        },
+        "max_retained_objects_observed": {
+          "max": 66,
+          "median": 65,
+          "min": 65
+        },
+        "max_retained_views_observed": {
+          "max": 3,
+          "median": 2,
+          "min": 2
+        },
+        "pacing_skipped_periods": {
+          "max": 10533,
+          "median": 10515,
+          "min": 6238
+        },
+        "process_cpu_seconds": {
+          "max": 4.1368990000000085,
+          "median": 4.1362790000000125,
+          "min": 4.1298689999999985
+        },
+        "process_wall_seconds": {
+          "max": 1.0153760869943653,
+          "median": 1.0145550730012474,
+          "min": 1.010359015002905
+        },
+        "reader_operations_per_second": {
+          "max": 62537773.575214,
+          "median": 59796641.556493,
+          "min": 59046074.620862
+        },
+        "writer_operations_per_second": {
+          "max": 91189.208943,
+          "median": 86900.290892,
+          "min": 86825.108691
+        }
+      },
+      "mode": "throughput"
+    },
+    {
+      "backend": "rwlock_arc",
+      "collector_policy": "background",
+      "condition": "paced100k64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 0.095775,
+          "median": 0.091731,
+          "min": 0.084695
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 78518.95302409842,
+          "median": 70767.83537634277,
+          "min": 63831.216721594916
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9938250997066872,
+          "median": 0.9915009719487214,
+          "min": 0.9887168546098009
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 53263.67719950475,
+          "median": 47486.17182246157,
+          "min": 45528.57938436603
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.004709,
+          "median": 0.004689,
+          "min": 0.004113
+        },
+        "final_drain_milliseconds": {
+          "max": 4.4e-05,
+          "median": 4.2e-05,
+          "min": 2.8e-05
+        },
+        "lifecycle_milliseconds": {
+          "max": 1011.417349,
+          "median": 1008.5938,
+          "min": 1006.228394
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 15666.315814745973,
+          "median": 14130.713405066128,
+          "min": 12735.778579384367
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 33124,
+          "median": 25797,
+          "min": 18396
+        },
+        "process_cpu_seconds": {
+          "max": 3.597121999999991,
+          "median": 3.438703000000027,
+          "min": 3.389373000000017
+        },
+        "process_wall_seconds": {
+          "max": 1.0188383420027094,
+          "median": 1.0180550470031449,
+          "min": 1.014492168003926
+        },
+        "reader_operations_per_second": {
+          "max": 6983484.707141,
+          "median": 6911257.070648,
+          "min": 6631662.777671
+        },
+        "reader_p50_nanoseconds": {
+          "max": 319,
+          "median": 307,
+          "min": 291
+        },
+        "reader_p95_nanoseconds": {
+          "max": 769,
+          "median": 769,
+          "min": 725
+        },
+        "reader_p999_nanoseconds": {
+          "max": 28775,
+          "median": 27702,
+          "min": 27350
+        },
+        "reader_p99_nanoseconds": {
+          "max": 1158,
+          "median": 1120,
+          "min": 1081
+        },
+        "reader_samples": {
+          "max": 109118,
+          "median": 107990,
+          "min": 103623
+        },
+        "writer_operations_per_second": {
+          "max": 79006.812212,
+          "median": 71374.448819,
+          "min": 64559.652669
+        },
+        "writer_p50_nanoseconds": {
+          "max": 3766,
+          "median": 3620,
+          "min": 3515
+        },
+        "writer_p95_nanoseconds": {
+          "max": 30788,
+          "median": 10896,
+          "min": 10215
+        },
+        "writer_p999_nanoseconds": {
+          "max": 697301,
+          "median": 294380,
+          "min": 223003
+        },
+        "writer_p99_nanoseconds": {
+          "max": 86318,
+          "median": 73974,
+          "min": 68194
+        },
+        "writer_samples": {
+          "max": 79008,
+          "median": 71376,
+          "min": 64560
+        }
+      },
+      "mode": "latency"
+    },
+    {
+      "backend": "rwlock_arc",
+      "collector_policy": "background",
+      "condition": "paced100k64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 0.088268,
+          "median": 0.086613,
+          "min": 0.085103
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 71708.7335804479,
+          "median": 70275.34242388338,
+          "min": 68373.39805315218
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.994156056566487,
+          "median": 0.9940447041873546,
+          "min": 0.9908000938983897
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 48941.3090253543,
+          "median": 48272.374802616854,
+          "min": 47938.91383898877
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.006048,
+          "median": 0.004019,
+          "min": 0.003734
+        },
+        "final_drain_milliseconds": {
+          "max": 4.8e-05,
+          "median": 3.8e-05,
+          "min": 2.6e-05
+        },
+        "lifecycle_milliseconds": {
+          "max": 1009.287149,
+          "median": 1006.069922,
+          "min": 1006.005288
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 14625.571179344033,
+          "median": 14229.742118768329,
+          "min": 13945.30275559991
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 28161,
+          "median": 26385,
+          "min": 25335
+        },
+        "process_cpu_seconds": {
+          "max": 3.458505000000006,
+          "median": 3.423863000000008,
+          "min": 3.36637899999997
+        },
+        "process_wall_seconds": {
+          "max": 1.031113754004764,
+          "median": 1.0166546950058546,
+          "min": 1.0119865470041987
+        },
+        "reader_operations_per_second": {
+          "max": 6890473.95993,
+          "median": 6688227.281811,
+          "min": 6578957.630602
+        },
+        "writer_operations_per_second": {
+          "max": 72138.338727,
+          "median": 70927.872188,
+          "min": 68775.317116
+        }
+      },
+      "mode": "throughput"
+    },
+    {
+      "backend": "arc_swap",
+      "collector_policy": "background",
+      "condition": "placement_mixed64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 0.109514,
+          "median": 0.104139,
+          "min": 0.091672
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 279583.0781000323,
+          "median": 263771.1478196634,
+          "min": 263284.1634896199
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9911755236012262,
+          "median": 0.9893486544013161,
+          "min": 0.9542035822916991
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 15288.391300427022,
+          "median": 15102.657367883097,
+          "min": 13899.402879267067
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.050237,
+          "median": 0.010747,
+          "min": 0.007857
+        },
+        "final_drain_milliseconds": {
+          "max": 3e-05,
+          "median": 2.9e-05,
+          "min": 2.6e-05
+        },
+        "lifecycle_milliseconds": {
+          "max": 1049.44835,
+          "median": 1010.801396,
+          "min": 1008.935216
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 3798.17755365839,
+          "median": 3791.1652137317383,
+          "min": 3576.7543829752426
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 4.078195999999991,
+          "median": 4.0686690000000425,
+          "min": 4.019239999999993
+        },
+        "process_wall_seconds": {
+          "max": 1.064068943996972,
+          "median": 1.024459416999889,
+          "min": 1.020163118999335
+        },
+        "reader_operations_per_second": {
+          "max": 13803754.091231,
+          "median": 13685817.464964,
+          "min": 10244181.007967
+        },
+        "reader_p50_nanoseconds": {
+          "max": 219,
+          "median": 210,
+          "min": 208
+        },
+        "reader_p95_nanoseconds": {
+          "max": 638,
+          "median": 621,
+          "min": 608
+        },
+        "reader_p999_nanoseconds": {
+          "max": 7285,
+          "median": 6275,
+          "min": 4141
+        },
+        "reader_p99_nanoseconds": {
+          "max": 860,
+          "median": 832,
+          "min": 817
+        },
+        "reader_samples": {
+          "max": 215686,
+          "median": 213845,
+          "min": 160454
+        },
+        "writer_operations_per_second": {
+          "max": 293001.497048,
+          "median": 266119.513183,
+          "min": 266118.68558
+        },
+        "writer_p50_nanoseconds": {
+          "max": 2780,
+          "median": 2767,
+          "min": 2418
+        },
+        "writer_p95_nanoseconds": {
+          "max": 8992,
+          "median": 8590,
+          "min": 6837
+        },
+        "writer_p999_nanoseconds": {
+          "max": 72503,
+          "median": 69583,
+          "min": 62265
+        },
+        "writer_p99_nanoseconds": {
+          "max": 15518,
+          "median": 11647,
+          "min": 10664
+        },
+        "writer_samples": {
+          "max": 293408,
+          "median": 266128,
+          "min": 266128
+        }
+      },
+      "mode": "latency"
+    },
+    {
+      "backend": "arc_swap",
+      "collector_policy": "background",
+      "condition": "placement_mixed64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 0.098529,
+          "median": 0.090379,
+          "min": 0.087682
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 296644.07941301237,
+          "median": 286772.23863579315,
+          "min": 240646.4048824252
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9944155555526804,
+          "median": 0.9938307118407456,
+          "min": 0.9929429758665853
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 16731.206611570233,
+          "median": 13981.820072082044,
+          "min": 13464.661869927386
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.048794,
+          "median": 0.010367,
+          "min": 0.007916
+        },
+        "final_drain_milliseconds": {
+          "max": 3.6e-05,
+          "median": 2.9e-05,
+          "min": 2.7e-05
+        },
+        "lifecycle_milliseconds": {
+          "max": 1010.126346,
+          "median": 1006.234081,
+          "min": 1005.62483
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 4155.474504132231,
+          "median": 3487.0878881341837,
+          "min": 3371.0431773280648
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 4.048951999999996,
+          "median": 4.034659000000001,
+          "min": 4.034593999999995
+        },
+        "process_wall_seconds": {
+          "max": 1.0240369169987389,
+          "median": 1.0183241109989467,
+          "min": 1.011733343002561
+        },
+        "reader_operations_per_second": {
+          "max": 14145354.996037,
+          "median": 13549653.528232,
+          "min": 13345431.567835
+        },
+        "writer_operations_per_second": {
+          "max": 298752.382184,
+          "median": 288552.40155,
+          "min": 241997.828311
+        }
+      },
+      "mode": "throughput"
+    },
+    {
+      "backend": "cut",
+      "collector_policy": "background",
+      "condition": "placement_mixed64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 1094.730257,
+          "median": 1014.360009,
+          "min": 998.978944
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 130730.23855265316,
+          "median": 122185.55067279893,
+          "min": 113112.71331116786
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9801814444252221,
+          "median": 0.9365315361933422,
+          "min": 0.889486147862542
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 34115.26607120346,
+          "median": 32650.576192227596,
+          "min": 31652.441218809916
+        },
+        "domain_drop_milliseconds": {
+          "max": 18.661922,
+          "median": 3.524286,
+          "min": 0.01059
+        },
+        "final_drain_milliseconds": {
+          "max": 25.693745,
+          "median": 18.827687,
+          "min": 2.976358
+        },
+        "lifecycle_milliseconds": {
+          "max": 1124.400576,
+          "median": 1068.145941,
+          "min": 1020.238328
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 8840.739212479557,
+          "median": 8184.273790915778,
+          "min": 7649.3396713051825
+        },
+        "max_pending_views_observed": {
+          "max": 45160,
+          "median": 37144,
+          "min": 12832
+        },
+        "max_retained_objects_observed": {
+          "max": 65,
+          "median": 63,
+          "min": 63
+        },
+        "max_retained_views_observed": {
+          "max": 2,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 4.338915999999941,
+          "median": 4.261292000000008,
+          "min": 4.2216759999999915
+        },
+        "process_wall_seconds": {
+          "max": 1.157938254000328,
+          "median": 1.0803003909968538,
+          "min": 1.0319540640048217
+        },
+        "reader_operations_per_second": {
+          "max": 40787676.478069,
+          "median": 40058296.162318,
+          "min": 39351842.303263
+        },
+        "reader_p50_nanoseconds": {
+          "max": 94,
+          "median": 93,
+          "min": 92
+        },
+        "reader_p95_nanoseconds": {
+          "max": 352,
+          "median": 345,
+          "min": 338
+        },
+        "reader_p999_nanoseconds": {
+          "max": 990,
+          "median": 965,
+          "min": 947
+        },
+        "reader_p99_nanoseconds": {
+          "max": 629,
+          "median": 611,
+          "min": 603
+        },
+        "reader_samples": {
+          "max": 637309,
+          "median": 625913,
+          "min": 614874
+        },
+        "writer_operations_per_second": {
+          "max": 133373.50885,
+          "median": 130466.02912,
+          "min": 127166.357321
+        },
+        "writer_p50_nanoseconds": {
+          "max": 3237,
+          "median": 3230,
+          "min": 2986
+        },
+        "writer_p95_nanoseconds": {
+          "max": 23198,
+          "median": 21587,
+          "min": 20510
+        },
+        "writer_p999_nanoseconds": {
+          "max": 200378,
+          "median": 192760,
+          "min": 156012
+        },
+        "writer_p99_nanoseconds": {
+          "max": 52826,
+          "median": 41826,
+          "min": 38017
+        },
+        "writer_samples": {
+          "max": 133376,
+          "median": 130512,
+          "min": 127184
+        }
+      },
+      "mode": "latency"
+    },
+    {
+      "backend": "cut",
+      "collector_policy": "background",
+      "condition": "placement_mixed64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 1029.328233,
+          "median": 1012.172755,
+          "min": 953.705115
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 156391.98893700293,
+          "median": 127963.77246458425,
+          "min": 98937.31315335125
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9609932153727735,
+          "median": 0.9566747469241623,
+          "min": 0.950071331258368
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 40458.30773955774,
+          "median": 30647.522522522617,
+          "min": 26163.286140454224
+        },
+        "domain_drop_milliseconds": {
+          "max": 13.132293,
+          "median": 0.283639,
+          "min": 0.042898
+        },
+        "final_drain_milliseconds": {
+          "max": 18.077404,
+          "median": 7.613388,
+          "min": 2.376284
+        },
+        "lifecycle_milliseconds": {
+          "max": 1053.111275,
+          "median": 1045.987081,
+          "min": 1040.919609
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 10107.410117859337,
+          "median": 7814.71177927928,
+          "min": 6394.189413390062
+        },
+        "max_pending_views_observed": {
+          "max": 53237,
+          "median": 34827,
+          "min": 19431
+        },
+        "max_retained_objects_observed": {
+          "max": 64,
+          "median": 63,
+          "min": 63
+        },
+        "max_retained_views_observed": {
+          "max": 1,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 4.279895000000064,
+          "median": 4.215432,
+          "min": 4.082250000000013
+        },
+        "process_wall_seconds": {
+          "max": 1.0691109330000472,
+          "median": 1.0593273190024775,
+          "min": 1.0539154569996754
+        },
+        "reader_operations_per_second": {
+          "max": 41792006.903201,
+          "median": 39731347.573152,
+          "min": 35911646.063494
+        },
+        "writer_operations_per_second": {
+          "max": 163474.565875,
+          "median": 133157.831312,
+          "min": 104136.721
+        }
+      },
+      "mode": "throughput"
+    },
+    {
+      "backend": "cut",
+      "collector_policy": "inline64",
+      "condition": "placement_mixed64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 181.254466,
+          "median": 177.883462,
+          "min": 168.985774
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 448360.5325070975,
+          "median": 430974.7381368334,
+          "min": 244099.12463630803
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9890551153584713,
+          "median": 0.9638042540973196,
+          "min": 0.9546006506107563
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 11897.06904175359,
+          "median": 9139.050336164251,
+          "min": 8980.26815021341
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.185079,
+          "median": 0.01514,
+          "min": 0.010061
+        },
+        "final_drain_milliseconds": {
+          "max": 4.166223,
+          "median": 0.030871,
+          "min": 0.010277
+        },
+        "lifecycle_milliseconds": {
+          "max": 1049.156621,
+          "median": 1037.676806,
+          "min": 1011.079181
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 4096.696378940054,
+          "median": 2320.3216140304316,
+          "min": 2230.347962181908
+        },
+        "max_pending_views_observed": {
+          "max": 67,
+          "median": 67,
+          "min": 67
+        },
+        "max_retained_objects_observed": {
+          "max": 66,
+          "median": 66,
+          "min": 66
+        },
+        "max_retained_views_observed": {
+          "max": 3,
+          "median": 3,
+          "min": 3
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 4.132313000000028,
+          "median": 4.071006999999945,
+          "min": 3.0134800000000173
+        },
+        "process_wall_seconds": {
+          "max": 1.0662014039990027,
+          "median": 1.0573421029985184,
+          "min": 1.025972154995543
+        },
+        "reader_operations_per_second": {
+          "max": 34111836.489089,
+          "median": 33590034.776191,
+          "min": 26110211.702121
+        },
+        "reader_p50_nanoseconds": {
+          "max": 103,
+          "median": 95,
+          "min": 93
+        },
+        "reader_p95_nanoseconds": {
+          "max": 485,
+          "median": 469,
+          "min": 355
+        },
+        "reader_p999_nanoseconds": {
+          "max": 1594,
+          "median": 875,
+          "min": 840
+        },
+        "reader_p99_nanoseconds": {
+          "max": 694,
+          "median": 692,
+          "min": 632
+        },
+        "reader_samples": {
+          "max": 533064,
+          "median": 524847,
+          "min": 408065
+        },
+        "writer_operations_per_second": {
+          "max": 453322.090493,
+          "median": 451471.238639,
+          "min": 253266.286799
+        },
+        "writer_p50_nanoseconds": {
+          "max": 1830,
+          "median": 1589,
+          "min": 1555
+        },
+        "writer_p95_nanoseconds": {
+          "max": 2970,
+          "median": 2389,
+          "min": 2343
+        },
+        "writer_p999_nanoseconds": {
+          "max": 101966,
+          "median": 53997,
+          "min": 53749
+        },
+        "writer_p99_nanoseconds": {
+          "max": 30538,
+          "median": 23548,
+          "min": 23418
+        },
+        "writer_samples": {
+          "max": 453328,
+          "median": 452160,
+          "min": 253296
+        }
+      },
+      "mode": "latency"
+    },
+    {
+      "backend": "cut",
+      "collector_policy": "inline64",
+      "condition": "placement_mixed64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 236.468652,
+          "median": 201.848637,
+          "min": 189.429665
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 505372.89766952145,
+          "median": 433914.34808412875,
+          "min": 220257.85264455367
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9950043453528522,
+          "median": 0.992235277653185,
+          "min": 0.992094207337556
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 15091.993116620999,
+          "median": 9292.10540798368,
+          "min": 7975.5519205422115
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.011466,
+          "median": 0.011383,
+          "min": 0.011278
+        },
+        "final_drain_milliseconds": {
+          "max": 0.019113,
+          "median": 0.014693,
+          "min": 0.006643
+        },
+        "lifecycle_milliseconds": {
+          "max": 1008.87088,
+          "median": 1007.836939,
+          "min": 1005.02784
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 4540.133248342223,
+          "median": 2304.602289404168,
+          "min": 1978.7368982614698
+        },
+        "max_pending_views_observed": {
+          "max": 67,
+          "median": 67,
+          "min": 67
+        },
+        "max_retained_objects_observed": {
+          "max": 66,
+          "median": 66,
+          "min": 66
+        },
+        "max_retained_views_observed": {
+          "max": 3,
+          "median": 3,
+          "min": 3
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 4.06638299999997,
+          "median": 4.0522500000000505,
+          "min": 3.3501809999999956
+        },
+        "process_wall_seconds": {
+          "max": 1.0167534629945294,
+          "median": 1.0143934649968287,
+          "min": 1.011507098999573
+        },
+        "reader_operations_per_second": {
+          "max": 33740063.845719,
+          "median": 31941575.984581,
+          "min": 24148549.887889
+        },
+        "writer_operations_per_second": {
+          "max": 509400.109316,
+          "median": 436092.917695,
+          "min": 221981.477181
+        }
+      },
+      "mode": "throughput"
+    },
+    {
+      "backend": "rwlock_arc",
+      "collector_policy": "background",
+      "condition": "placement_mixed64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 0.106378,
+          "median": 0.102957,
+          "min": 0.102319
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 188249.99323239457,
+          "median": 160845.67947991527,
+          "min": 159661.1678059452
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9917801077060219,
+          "median": 0.9888213178516826,
+          "min": 0.9807272638634972
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 19710.372392279212,
+          "median": 18815.75482011526,
+          "min": 16571.768978837714
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.028975,
+          "median": 0.007645,
+          "min": 0.007188
+        },
+        "final_drain_milliseconds": {
+          "max": 3.8e-05,
+          "median": 2.7e-05,
+          "min": 2.6e-05
+        },
+        "lifecycle_milliseconds": {
+          "max": 1020.406644,
+          "median": 1012.100966,
+          "min": 1008.335353
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 6263.263721178692,
+          "median": 6217.1393302788065,
+          "min": 5312.085184329862
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 3.235024000000003,
+          "median": 3.157385999999992,
+          "min": 3.0291859999999957
+        },
+        "process_wall_seconds": {
+          "max": 1.0306163640052546,
+          "median": 1.0233714790010708,
+          "min": 1.0172589509966201
+        },
+        "reader_operations_per_second": {
+          "max": 4779383.247507,
+          "median": 4772481.946391,
+          "min": 4647098.734993
+        },
+        "reader_p50_nanoseconds": {
+          "max": 448,
+          "median": 356,
+          "min": 353
+        },
+        "reader_p95_nanoseconds": {
+          "max": 1081,
+          "median": 1072,
+          "min": 1064
+        },
+        "reader_p999_nanoseconds": {
+          "max": 47610,
+          "median": 43224,
+          "min": 42943
+        },
+        "reader_p99_nanoseconds": {
+          "max": 1931,
+          "median": 1769,
+          "min": 1577
+        },
+        "reader_samples": {
+          "max": 74680,
+          "median": 74649,
+          "min": 72612
+        },
+        "writer_operations_per_second": {
+          "max": 190378.170286,
+          "median": 164006.534137,
+          "min": 160984.442585
+        },
+        "writer_p50_nanoseconds": {
+          "max": 3544,
+          "median": 3453,
+          "min": 2974
+        },
+        "writer_p95_nanoseconds": {
+          "max": 20796,
+          "median": 14276,
+          "min": 5964
+        },
+        "writer_p999_nanoseconds": {
+          "max": 307465,
+          "median": 180834,
+          "min": 175843
+        },
+        "writer_p99_nanoseconds": {
+          "max": 49784,
+          "median": 46926,
+          "min": 39758
+        },
+        "writer_samples": {
+          "max": 190528,
+          "median": 164128,
+          "min": 160992
+        }
+      },
+      "mode": "latency"
+    },
+    {
+      "backend": "rwlock_arc",
+      "collector_policy": "background",
+      "condition": "placement_mixed64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 0.137794,
+          "median": 0.111248,
+          "min": 0.093719
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 208436.2961851559,
+          "median": 188487.46556913812,
+          "min": 178824.17754991815
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9937667503520311,
+          "median": 0.9933310795119693,
+          "min": 0.9932379625138048
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 17647.078661158095,
+          "median": 17480.4947986129,
+          "min": 16251.78231033172
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.042127,
+          "median": 0.008778,
+          "min": 0.008632
+        },
+        "final_drain_milliseconds": {
+          "max": 4.7e-05,
+          "median": 3.1e-05,
+          "min": 3e-05
+        },
+        "lifecycle_milliseconds": {
+          "max": 1006.836181,
+          "median": 1006.73445,
+          "min": 1006.306879
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 5592.084994887526,
+          "median": 5305.3925733496335,
+          "min": 4797.62890773923
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 3.4102740000000082,
+          "median": 3.3489919999999387,
+          "min": 3.145649999999989
+        },
+        "process_wall_seconds": {
+          "max": 1.0152516730013303,
+          "median": 1.0136144230054924,
+          "min": 1.0119818029997987
+        },
+        "reader_operations_per_second": {
+          "max": 4833553.780473,
+          "median": 4812715.570531,
+          "min": 4537961.176322
+        },
+        "writer_operations_per_second": {
+          "max": 209835.673608,
+          "median": 189770.702171,
+          "min": 179945.824799
+        }
+      },
+      "mode": "throughput"
+    },
+    {
+      "backend": "arc_swap",
+      "collector_policy": "background",
+      "condition": "placement_write64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 0.116121,
+          "median": 0.111071,
+          "min": 0.111053
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 612020.8963860251,
+          "median": 578932.1167982558,
+          "min": 560344.0848041779
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9906992976253537,
+          "median": 0.9898761643510751,
+          "min": 0.9676900471577301
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 1910.6424939902079,
+          "median": 1834.2281282486047,
+          "min": 1720.5087280826813
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.047065,
+          "median": 0.009151,
+          "min": 0.007646
+        },
+        "final_drain_milliseconds": {
+          "max": 3.7e-05,
+          "median": 2.7e-05,
+          "min": 2.6e-05
+        },
+        "lifecycle_milliseconds": {
+          "max": 1033.393616,
+          "median": 1010.24625,
+          "min": 1009.403443
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 1784.617750269404,
+          "median": 1727.3182312469223,
+          "min": 1633.9311384709022
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.1063689999999937,
+          "median": 1.072773999999992,
+          "min": 1.0628890000000064
+        },
+        "process_wall_seconds": {
+          "max": 1.0471595179988071,
+          "median": 1.0238389930018457,
+          "min": 1.0198078419998637
+        },
+        "reader_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "writer_operations_per_second": {
+          "max": 617766.559291,
+          "median": 584853.07319,
+          "min": 579053.268606
+        },
+        "writer_p50_nanoseconds": {
+          "max": 1328,
+          "median": 1299,
+          "min": 1297
+        },
+        "writer_p95_nanoseconds": {
+          "max": 2003,
+          "median": 1988,
+          "min": 1952
+        },
+        "writer_p999_nanoseconds": {
+          "max": 53004,
+          "median": 50626,
+          "min": 45065
+        },
+        "writer_p99_nanoseconds": {
+          "max": 3692,
+          "median": 3365,
+          "min": 3361
+        },
+        "writer_samples": {
+          "max": 617776,
+          "median": 584864,
+          "min": 579056
+        }
+      },
+      "mode": "latency"
+    },
+    {
+      "backend": "arc_swap",
+      "collector_policy": "background",
+      "condition": "placement_write64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 0.221555,
+          "median": 0.119072,
+          "min": 0.118467
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 640736.4224070573,
+          "median": 623363.3944754844,
+          "min": 550478.388403064
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9968237603552838,
+          "median": 0.9966645293667903,
+          "min": 0.9963525835274354
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 1932.5844120116767,
+          "median": 1697.527823973424,
+          "min": 1651.625727937871
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.009691,
+          "median": 0.008947,
+          "min": 0.00853
+        },
+        "final_drain_milliseconds": {
+          "max": 3.8e-05,
+          "median": 3e-05,
+          "min": 2.7e-05
+        },
+        "lifecycle_milliseconds": {
+          "max": 1003.723328,
+          "median": 1003.395433,
+          "min": 1003.202956
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 1816.6017432600702,
+          "median": 1604.2007099910452,
+          "min": 1560.7041601338908
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.0678069999999877,
+          "median": 1.0618499999999926,
+          "min": 1.0615660000000204
+        },
+        "process_wall_seconds": {
+          "max": 1.013464297997416,
+          "median": 1.0095414309980697,
+          "min": 1.0083574900054373
+        },
+        "reader_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "writer_operations_per_second": {
+          "max": 642880.73221,
+          "median": 625349.654841,
+          "min": 552493.562524
+        }
+      },
+      "mode": "throughput"
+    },
+    {
+      "backend": "cut",
+      "collector_policy": "background",
+      "condition": "placement_write64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 1020.528437,
+          "median": 1020.242149,
+          "min": 999.412142
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 94532.20273470208,
+          "median": 91273.28360492321,
+          "min": 81108.9901349643
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9798436724547048,
+          "median": 0.9618410028003147,
+          "min": 0.9594146095284678
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 14100.700483091856,
+          "median": 12678.922805247264,
+          "min": 12386.169433593792
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.01093,
+          "median": 0.010568,
+          "min": 0.009761
+        },
+        "final_drain_milliseconds": {
+          "max": 15.931251,
+          "median": 14.09322,
+          "min": 13.33354
+        },
+        "lifecycle_milliseconds": {
+          "max": 1042.32034,
+          "median": 1039.899602,
+          "min": 1020.848612
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 12329.089516908212,
+          "median": 10956.108518331652,
+          "min": 10578.405782063803
+        },
+        "max_pending_views_observed": {
+          "max": 35674,
+          "median": 34074,
+          "min": 17493
+        },
+        "max_retained_objects_observed": {
+          "max": 63,
+          "median": 63,
+          "min": 63
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.217610000000004,
+          "median": 1.206222000000004,
+          "min": 1.1675380000000057
+        },
+        "process_wall_seconds": {
+          "max": 1.062246124005469,
+          "median": 1.0568179639958544,
+          "min": 1.038090326001111
+        },
+        "reader_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "writer_operations_per_second": {
+          "max": 98282.566931,
+          "median": 95134.348277,
+          "min": 82777.480138
+        },
+        "writer_p50_nanoseconds": {
+          "max": 4196,
+          "median": 3898,
+          "min": 3479
+        },
+        "writer_p95_nanoseconds": {
+          "max": 41796,
+          "median": 40099,
+          "min": 32476
+        },
+        "writer_p999_nanoseconds": {
+          "max": 310941,
+          "median": 185674,
+          "min": 166980
+        },
+        "writer_p99_nanoseconds": {
+          "max": 74215,
+          "median": 63853,
+          "min": 61242
+        },
+        "writer_samples": {
+          "max": 98304,
+          "median": 95136,
+          "min": 82800
+        }
+      },
+      "mode": "latency"
+    },
+    {
+      "backend": "cut",
+      "collector_policy": "background",
+      "condition": "placement_write64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 1014.878505,
+          "median": 1006.974218,
+          "min": 1006.294872
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 79866.79091975883,
+          "median": 60918.62553935354,
+          "min": 42918.111705021365
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9783554256017262,
+          "median": 0.9758308835683753,
+          "min": 0.9620374876862716
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 25371.331571272265,
+          "median": 18350.403535741432,
+          "min": 14223.718442859692
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.011494,
+          "median": 0.010612,
+          "min": 0.009803
+        },
+        "final_drain_milliseconds": {
+          "max": 26.452274,
+          "median": 11.974417,
+          "min": 2.828238
+        },
+        "lifecycle_milliseconds": {
+          "max": 1039.530937,
+          "median": 1025.105203,
+          "min": 1022.598578
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 23300.18633795115,
+          "median": 16415.340811555216,
+          "min": 12520.84863412989
+        },
+        "max_pending_views_observed": {
+          "max": 33555,
+          "median": 28677,
+          "min": 18872
+        },
+        "max_retained_objects_observed": {
+          "max": 63,
+          "median": 63,
+          "min": 63
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.180909999999983,
+          "median": 1.1459459999999808,
+          "min": 1.113496999999997
+        },
+        "process_wall_seconds": {
+          "max": 1.0597375579964137,
+          "median": 1.0412603530057822,
+          "min": 1.0359445009962656
+        },
+        "reader_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "writer_operations_per_second": {
+          "max": 83018.377082,
+          "median": 62427.441645,
+          "min": 43867.607397
+        }
+      },
+      "mode": "throughput"
+    },
+    {
+      "backend": "cut",
+      "collector_policy": "inline64",
+      "condition": "placement_write64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 145.892211,
+          "median": 143.095972,
+          "min": 139.321429
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 834746.0860094887,
+          "median": 803044.5693235995,
+          "min": 759329.0483111676
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9937710527660334,
+          "median": 0.9820969584114002,
+          "min": 0.9589184136427893
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 1399.706926165055,
+          "median": 1323.1942931927213,
+          "min": 1278.4338749309388
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.196182,
+          "median": 0.059981,
+          "min": 0.011587
+        },
+        "final_drain_milliseconds": {
+          "max": 0.015347,
+          "median": 0.004807,
+          "min": 0.00432
+        },
+        "lifecycle_milliseconds": {
+          "max": 1042.851209,
+          "median": 1018.246308,
+          "min": 1006.274859
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 1316.9521200645643,
+          "median": 1245.2608960948396,
+          "min": 1197.9690791729365
+        },
+        "max_pending_views_observed": {
+          "max": 64,
+          "median": 64,
+          "min": 64
+        },
+        "max_retained_objects_observed": {
+          "max": 63,
+          "median": 63,
+          "min": 63
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.1081170000000036,
+          "median": 1.082231000000002,
+          "min": 1.0738639999999897
+        },
+        "process_wall_seconds": {
+          "max": 1.0559383279978647,
+          "median": 1.0334236199996667,
+          "min": 1.0197126040002331
+        },
+        "reader_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "writer_operations_per_second": {
+          "max": 839978.266308,
+          "median": 837448.272865,
+          "min": 773171.163812
+        },
+        "writer_p50_nanoseconds": {
+          "max": 771,
+          "median": 771,
+          "min": 764
+        },
+        "writer_p95_nanoseconds": {
+          "max": 1378,
+          "median": 1375,
+          "min": 1350
+        },
+        "writer_p999_nanoseconds": {
+          "max": 48288,
+          "median": 43754,
+          "min": 42946
+        },
+        "writer_p99_nanoseconds": {
+          "max": 9596,
+          "median": 9544,
+          "min": 9543
+        },
+        "writer_samples": {
+          "max": 839984,
+          "median": 837456,
+          "min": 773184
+        }
+      },
+      "mode": "latency"
+    },
+    {
+      "backend": "cut",
+      "collector_policy": "inline64",
+      "condition": "placement_write64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 165.194745,
+          "median": 163.42246,
+          "min": 159.995198
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 983235.5697360301,
+          "median": 975138.9170971406,
+          "min": 959723.8434371158
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9977621770667507,
+          "median": 0.9974844687680657,
+          "min": 0.9942611822263687
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 1103.0225927829213,
+          "median": 1087.0795826514104,
+          "min": 1075.7799308351637
+        },
+        "domain_drop_milliseconds": {
+          "max": 1.020457,
+          "median": 0.01556,
+          "min": 0.011212
+        },
+        "final_drain_milliseconds": {
+          "max": 0.007557,
+          "median": 0.006143,
+          "min": 0.004445
+        },
+        "lifecycle_milliseconds": {
+          "max": 1005.772657,
+          "median": 1002.523828,
+          "min": 1002.274562
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 1041.9664019377083,
+          "median": 1025.4949140752865,
+          "min": 1017.0502682978309
+        },
+        "max_pending_views_observed": {
+          "max": 64,
+          "median": 64,
+          "min": 64
+        },
+        "max_retained_objects_observed": {
+          "max": 63,
+          "median": 63,
+          "min": 63
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.0647080000000138,
+          "median": 1.0627290000000187,
+          "min": 1.0601509999999905
+        },
+        "process_wall_seconds": {
+          "max": 1.0182116420037346,
+          "median": 1.0074475889996393,
+          "min": 1.0066939309981535
+        },
+        "reader_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "writer_operations_per_second": {
+          "max": 985440.811784,
+          "median": 977598.095639,
+          "min": 965263.313698
+        }
+      },
+      "mode": "throughput"
+    },
+    {
+      "backend": "rwlock_arc",
+      "collector_policy": "background",
+      "condition": "placement_write64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 0.22567,
+          "median": 0.136745,
+          "min": 0.11136
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 654266.1861248083,
+          "median": 629696.7138250214,
+          "min": 590441.4647639485
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9935890155893816,
+          "median": 0.9890516151518072,
+          "min": 0.9727964241261962
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 1798.541913800034,
+          "median": 1686.1619540519869,
+          "min": 1611.5597412020832
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.077547,
+          "median": 0.010806,
+          "min": 0.007323
+        },
+        "final_drain_milliseconds": {
+          "max": 4.1e-05,
+          "median": 3.6e-05,
+          "min": 2.7e-05
+        },
+        "lifecycle_milliseconds": {
+          "max": 1027.976584,
+          "median": 1011.086946,
+          "min": 1006.452767
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 1693.6479899828655,
+          "median": 1588.0660928427164,
+          "min": 1528.4298978111017
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.0916430000000688,
+          "median": 1.068621999999987,
+          "min": 1.066079000000002
+        },
+        "process_wall_seconds": {
+          "max": 1.0402432570044766,
+          "median": 1.0222205499958363,
+          "min": 1.0177833730049315
+        },
+        "reader_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "writer_operations_per_second": {
+          "max": 661508.637266,
+          "median": 633759.737623,
+          "min": 606952.749949
+        },
+        "writer_p50_nanoseconds": {
+          "max": 1301,
+          "median": 1207,
+          "min": 1203
+        },
+        "writer_p95_nanoseconds": {
+          "max": 1972,
+          "median": 1848,
+          "min": 1833
+        },
+        "writer_p999_nanoseconds": {
+          "max": 54749,
+          "median": 51932,
+          "min": 42560
+        },
+        "writer_p99_nanoseconds": {
+          "max": 3737,
+          "median": 3187,
+          "min": 3171
+        },
+        "writer_samples": {
+          "max": 661520,
+          "median": 633760,
+          "min": 606960
+        }
+      },
+      "mode": "latency"
+    },
+    {
+      "backend": "rwlock_arc",
+      "collector_policy": "background",
+      "condition": "placement_write64",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 0.116027,
+          "median": 0.109745,
+          "min": 0.108053
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 680778.2486213302,
+          "median": 673446.1284415987,
+          "min": 644201.0725194794
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9969676550369062,
+          "median": 0.9969551856266027,
+          "min": 0.9888121105019811
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 1638.227854318638,
+          "median": 1586.5501906724146,
+          "min": 1549.654103891833
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.240601,
+          "median": 0.007024,
+          "min": 0.006381
+        },
+        "final_drain_milliseconds": {
+          "max": 2.9e-05,
+          "median": 2.8e-05,
+          "min": 2.7e-05
+        },
+        "lifecycle_milliseconds": {
+          "max": 1011.33641,
+          "median": 1003.063775,
+          "min": 1003.055733
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 1552.31036187038,
+          "median": 1484.8997681730975,
+          "min": 1468.9070957028046
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.0717209999999788,
+          "median": 1.06731200000001,
+          "min": 1.0582029999999927
+        },
+        "process_wall_seconds": {
+          "max": 1.0277640179992886,
+          "median": 1.0184536390006542,
+          "min": 1.0077420329980669
+        },
+        "reader_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "writer_operations_per_second": {
+          "max": 682857.422717,
+          "median": 675494.460667,
+          "min": 651489.869185
+        }
+      },
+      "mode": "throughput"
+    },
+    {
+      "backend": "arc_swap",
+      "collector_policy": "background",
+      "condition": "placement_write8",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 0.194775,
+          "median": 0.111607,
+          "min": 0.096225
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 2027542.3093229746,
+          "median": 1930437.22428802,
+          "min": 1904496.4838205052
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9872544743488568,
+          "median": 0.9733646468585144,
+          "min": 0.9534023698205097
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 559.1871509293561,
+          "median": 553.2993244311009,
+          "min": 527.8332865890701
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.002476,
+          "median": 0.002052,
+          "min": 0.001874
+        },
+        "final_drain_milliseconds": {
+          "max": 4.4e-05,
+          "median": 3.1e-05,
+          "min": 2.7e-05
+        },
+        "lifecycle_milliseconds": {
+          "max": 1048.964439,
+          "median": 1027.37076,
+          "min": 1012.914991
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 525.0731668424797,
+          "median": 518.0173628121049,
+          "min": 493.2079569446392
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.1204090000000022,
+          "median": 1.0941190000000005,
+          "min": 1.084025999999998
+        },
+        "process_wall_seconds": {
+          "max": 1.0682428200016147,
+          "median": 1.0466020390013,
+          "min": 1.0332284100004472
+        },
+        "reader_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "writer_operations_per_second": {
+          "max": 2053718.025092,
+          "median": 2024787.524549,
+          "min": 1956611.522688
+        },
+        "writer_p50_nanoseconds": {
+          "max": 367,
+          "median": 362,
+          "min": 360
+        },
+        "writer_p95_nanoseconds": {
+          "max": 508,
+          "median": 500,
+          "min": 497
+        },
+        "writer_p999_nanoseconds": {
+          "max": 18384,
+          "median": 13466,
+          "min": 10878
+        },
+        "writer_p99_nanoseconds": {
+          "max": 599,
+          "median": 579,
+          "min": 579
+        },
+        "writer_samples": {
+          "max": 2053728,
+          "median": 2024960,
+          "min": 1956624
+        }
+      },
+      "mode": "latency"
+    },
+    {
+      "backend": "arc_swap",
+      "collector_policy": "background",
+      "condition": "placement_write8",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 0.115822,
+          "median": 0.112092,
+          "min": 0.095173
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 2476200.48980277,
+          "median": 2463886.1420342224,
+          "min": 2418767.222539057
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9973151442479217,
+          "median": 0.9971233738819797,
+          "min": 0.9965796318726786
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 436.5331013326297,
+          "median": 428.5526392468173,
+          "min": 426.4552236403206
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.042915,
+          "median": 0.002373,
+          "min": 0.002188
+        },
+        "final_drain_milliseconds": {
+          "max": 3.7e-05,
+          "median": 3.7e-05,
+          "min": 2.8e-05
+        },
+        "lifecycle_milliseconds": {
+          "max": 1003.434096,
+          "median": 1002.890498,
+          "min": 1002.692602
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 413.4337486805647,
+          "median": 405.8629101969722,
+          "min": 403.84452071554597
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.059614999999999,
+          "median": 1.0589569999999995,
+          "min": 1.0587150000000003
+        },
+        "process_wall_seconds": {
+          "max": 1.0109428329960792,
+          "median": 1.0076351959942258,
+          "min": 1.00691183500021
+        },
+        "reader_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "writer_operations_per_second": {
+          "max": 2484699.075326,
+          "median": 2470994.268685,
+          "min": 2425278.746131
+        }
+      },
+      "mode": "throughput"
+    },
+    {
+      "backend": "cut",
+      "collector_policy": "background",
+      "condition": "placement_write8",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 1028.145276,
+          "median": 1016.091997,
+          "min": 1013.322824
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 112406.18996016019,
+          "median": 79271.39702171921,
+          "min": 63672.74877080884
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9613306601297832,
+          "median": 0.9601667872991558,
+          "min": 0.9410258462790559
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 17242.874396135532,
+          "median": 14045.812342569281,
+          "min": 10088.45934904897
+        },
+        "domain_drop_milliseconds": {
+          "max": 5.20771,
+          "median": 0.000782,
+          "min": 0.000726
+        },
+        "final_drain_milliseconds": {
+          "max": 29.566721,
+          "median": 21.37475,
+          "min": 17.980206
+        },
+        "lifecycle_milliseconds": {
+          "max": 1062.717276,
+          "median": 1041.687205,
+          "min": 1040.319466
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 15705.305948067633,
+          "median": 12614.890585642317,
+          "min": 8896.307226091616
+        },
+        "max_pending_views_observed": {
+          "max": 54225,
+          "median": 36901,
+          "min": 30594
+        },
+        "max_retained_objects_observed": {
+          "max": 7,
+          "median": 7,
+          "min": 7
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.2051269999999938,
+          "median": 1.159847000000001,
+          "min": 1.1421680000000176
+        },
+        "process_wall_seconds": {
+          "max": 1.0886410919993068,
+          "median": 1.0583250239942572,
+          "min": 1.0509846569984802
+        },
+        "reader_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "writer_operations_per_second": {
+          "max": 119450.693522,
+          "median": 82560.028185,
+          "min": 66233.972775
+        },
+        "writer_p50_nanoseconds": {
+          "max": 10847,
+          "median": 7844,
+          "min": 2963
+        },
+        "writer_p95_nanoseconds": {
+          "max": 38046,
+          "median": 26400,
+          "min": 24370
+        },
+        "writer_p999_nanoseconds": {
+          "max": 183012,
+          "median": 168996,
+          "min": 138986
+        },
+        "writer_p99_nanoseconds": {
+          "max": 66045,
+          "median": 62385,
+          "min": 52341
+        },
+        "writer_samples": {
+          "max": 119456,
+          "median": 82576,
+          "min": 66240
+        }
+      },
+      "mode": "latency"
+    },
+    {
+      "backend": "cut",
+      "collector_policy": "background",
+      "condition": "placement_write8",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 1023.002525,
+          "median": 1011.921458,
+          "min": 1006.363116
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 88194.55259764369,
+          "median": 82390.54322149004,
+          "min": 52260.99549875714
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9659147117512334,
+          "median": 0.9506466604838587,
+          "min": 0.9308688805009414
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 20744.714665878182,
+          "median": 13508.539671064516,
+          "min": 12629.451198482477
+        },
+        "domain_drop_milliseconds": {
+          "max": 5.342573,
+          "median": 0.000902,
+          "min": 0.000654
+        },
+        "final_drain_milliseconds": {
+          "max": 47.632137,
+          "median": 35.652753,
+          "min": 20.202321
+        },
+        "lifecycle_milliseconds": {
+          "max": 1074.492248,
+          "median": 1052.037765,
+          "min": 1035.41847
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 19134.729265227677,
+          "median": 12137.315290077715,
+          "min": 11338.568772633213
+        },
+        "max_pending_views_observed": {
+          "max": 72955,
+          "median": 60135,
+          "min": 33285
+        },
+        "max_retained_objects_observed": {
+          "max": 7,
+          "median": 7,
+          "min": 7
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.1958839999999995,
+          "median": 1.1718109999999982,
+          "min": 1.1225380000000003
+        },
+        "process_wall_seconds": {
+          "max": 1.092980378998618,
+          "median": 1.0742017560041859,
+          "min": 1.0414162330052932
+        },
+        "reader_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "writer_operations_per_second": {
+          "max": 92773.220865,
+          "median": 88509.28949,
+          "min": 54105.186372
+        }
+      },
+      "mode": "throughput"
+    },
+    {
+      "backend": "cut",
+      "collector_policy": "inline64",
+      "condition": "placement_write8",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 217.408254,
+          "median": 215.608257,
+          "min": 207.601601
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 1564849.7593665745,
+          "median": 1488904.8595535555,
+          "min": 1479455.304190567
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9893964013574488,
+          "median": 0.9820419655973942,
+          "min": 0.9552298214469146
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 731.6958786696626,
+          "median": 717.2634535934666,
+          "min": 684.6459859183446
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.003349,
+          "median": 0.002042,
+          "min": 0.001966
+        },
+        "final_drain_milliseconds": {
+          "max": 0.002518,
+          "median": 0.000974,
+          "min": 0.000858
+        },
+        "lifecycle_milliseconds": {
+          "max": 1046.890263,
+          "median": 1018.288282,
+          "min": 1010.724506
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 675.9244413585819,
+          "median": 671.634586712174,
+          "min": 639.0389837838385
+        },
+        "max_pending_views_observed": {
+          "max": 64,
+          "median": 64,
+          "min": 64
+        },
+        "max_retained_objects_observed": {
+          "max": 7,
+          "median": 7,
+          "min": 7
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.1405089999999767,
+          "median": 1.0828580000000034,
+          "min": 1.0805660000000006
+        },
+        "process_wall_seconds": {
+          "max": 1.1003155330035952,
+          "median": 1.0368717159944936,
+          "min": 1.0286509579964331
+        },
+        "reader_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "writer_operations_per_second": {
+          "max": 1581620.629729,
+          "median": 1558687.580857,
+          "min": 1506509.249114
+        },
+        "writer_p50_nanoseconds": {
+          "max": 375,
+          "median": 374,
+          "min": 367
+        },
+        "writer_p95_nanoseconds": {
+          "max": 573,
+          "median": 572,
+          "min": 572
+        },
+        "writer_p999_nanoseconds": {
+          "max": 28398,
+          "median": 26858,
+          "min": 23044
+        },
+        "writer_p99_nanoseconds": {
+          "max": 7384,
+          "median": 7361,
+          "min": 7213
+        },
+        "writer_samples": {
+          "max": 1581632,
+          "median": 1558720,
+          "min": 1506512
+        }
+      },
+      "mode": "latency"
+    },
+    {
+      "backend": "cut",
+      "collector_policy": "inline64",
+      "condition": "placement_write8",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 297.857426,
+          "median": 295.891422,
+          "min": 294.827489
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 1800328.989222215,
+          "median": 1755156.0378646029,
+          "min": 1731687.4051913663
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9974741241317472,
+          "median": 0.9973591114260232,
+          "min": 0.9972228617422407
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 612.7361642320677,
+          "median": 601.4866504854399,
+          "min": 588.2652744661801
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.001243,
+          "median": 0.001167,
+          "min": 0.001081
+        },
+        "final_drain_milliseconds": {
+          "max": 0.007975,
+          "median": 0.002676,
+          "min": 0.000678
+        },
+        "lifecycle_milliseconds": {
+          "max": 1002.796311,
+          "median": 1002.652299,
+          "min": 1002.536598
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 577.471428736003,
+          "median": 569.7499130713429,
+          "min": 555.4540342273908
+        },
+        "max_pending_views_observed": {
+          "max": 64,
+          "median": 64,
+          "min": 64
+        },
+        "max_retained_objects_observed": {
+          "max": 7,
+          "median": 7,
+          "min": 7
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.0637590000000081,
+          "median": 1.0618799999999995,
+          "min": 1.0586550000000052
+        },
+        "process_wall_seconds": {
+          "max": 1.0085114670000621,
+          "median": 1.007588530999783,
+          "min": 1.0066302580016782
+        },
+        "reader_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "writer_operations_per_second": {
+          "max": 1805096.046747,
+          "median": 1760043.923179,
+          "min": 1736072.508847
+        }
+      },
+      "mode": "throughput"
+    },
+    {
+      "backend": "rwlock_arc",
+      "collector_policy": "background",
+      "condition": "placement_write8",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 0.118306,
+          "median": 0.104461,
+          "min": 0.093877
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 2595367.2836678727,
+          "median": 2573353.320170011,
+          "min": 2449704.5797724253
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9829348873812132,
+          "median": 0.9800332048278511,
+          "min": 0.9615742932055595
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 438.4785680640616,
+          "median": 417.89875510304086,
+          "min": 412.10139805215215
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.003154,
+          "median": 0.002717,
+          "min": 0.002295
+        },
+        "final_drain_milliseconds": {
+          "max": 4.6e-05,
+          "median": 2.8e-05,
+          "min": 2.8e-05
+        },
+        "lifecycle_milliseconds": {
+          "max": 1039.962133,
+          "median": 1020.378124,
+          "min": 1017.368264
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 408.21248743915845,
+          "median": 388.5980180653678,
+          "min": 385.3019209623239
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.1170680000000033,
+          "median": 1.094079000000006,
+          "min": 1.0913500000000003
+        },
+        "process_wall_seconds": {
+          "max": 1.0635433970019221,
+          "median": 1.0436154740018537,
+          "min": 1.04202498900122
+        },
+        "reader_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "writer_operations_per_second": {
+          "max": 2648244.233851,
+          "median": 2618030.302115,
+          "min": 2547597.826899
+        },
+        "writer_p50_nanoseconds": {
+          "max": 296,
+          "median": 275,
+          "min": 274
+        },
+        "writer_p95_nanoseconds": {
+          "max": 403,
+          "median": 387,
+          "min": 386
+        },
+        "writer_p999_nanoseconds": {
+          "max": 9843,
+          "median": 9150,
+          "min": 8594
+        },
+        "writer_p99_nanoseconds": {
+          "max": 461,
+          "median": 444,
+          "min": 442
+        },
+        "writer_samples": {
+          "max": 2648256,
+          "median": 2618048,
+          "min": 2547600
+        }
+      },
+      "mode": "latency"
+    },
+    {
+      "backend": "rwlock_arc",
+      "collector_policy": "background",
+      "condition": "placement_write8",
+      "metrics": {
+        "collection_milliseconds": {
+          "max": 0.10689,
+          "median": 0.10615,
+          "min": 0.105784
+        },
+        "completed_writes_per_lifecycle_second": {
+          "max": 3193065.2235469213,
+          "median": 3029316.662482381,
+          "min": 3016709.6584103773
+        },
+        "completion_fraction_of_writer_window_rate": {
+          "max": 0.9977357177347663,
+          "median": 0.9977197959952083,
+          "min": 0.996818930022598
+        },
+        "cpu_nanoseconds_per_completed_write": {
+          "max": 354.2543114624839,
+          "median": 349.69720223022216,
+          "min": 329.640216375116
+        },
+        "domain_drop_milliseconds": {
+          "max": 0.002606,
+          "median": 0.001939,
+          "min": 0.001707
+        },
+        "final_drain_milliseconds": {
+          "max": 3.6e-05,
+          "median": 2.8e-05,
+          "min": 2.5e-05
+        },
+        "lifecycle_milliseconds": {
+          "max": 1003.193901,
+          "median": 1002.287074,
+          "min": 1002.273451
+        },
+        "lifecycle_nanoseconds_per_completed_write": {
+          "max": 331.4869885512745,
+          "median": 330.1074504309324,
+          "min": 313.17869507506634
+        },
+        "max_pending_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_objects_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "max_retained_views_observed": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "pacing_skipped_periods": {
+          "max": 0,
+          "median": 0,
+          "min": 0
+        },
+        "process_cpu_seconds": {
+          "max": 1.0711119999999994,
+          "median": 1.0627270000000273,
+          "min": 1.0549699999999973
+        },
+        "process_wall_seconds": {
+          "max": 1.0092785300003015,
+          "median": 1.0063828959973762,
+          "min": 1.005776986006822
+        },
+        "reader_operations_per_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0
+        },
+        "writer_operations_per_second": {
+          "max": 3200362.7034,
+          "median": 3038983.882874,
+          "min": 3023555.842282
+        }
+      },
+      "mode": "throughput"
+    }
+  ],
+  "exact_stdout_hash_reconstructions": 144,
+  "independently_recomputed_numeric_cells": 10344,
+  "inline_batch_accounting_runs": 18,
+  "lifecycle": {
+    "binary_sha256": "da5e80e93bb1bb52deebe33d2f8cb9efbae57e34434d1c37c4df3e7d04e6e5fd",
+    "evidence": [
+      {
+        "backend": "cut",
+        "held_pss_kib": 2648,
+        "held_rss_kib": 3272,
+        "live_objects_by_phase": [
+          64,
+          68,
+          68,
+          64,
+          0,
+          0
+        ],
+        "mode": "point",
+        "pressure_rss_increase_kib": 65540,
+        "rss_after_all_released_kib": 3272
+      },
+      {
+        "backend": "cut",
+        "held_pss_kib": 3584,
+        "held_rss_kib": 4208,
+        "live_objects_by_phase": [
+          64,
+          128,
+          128,
+          64,
+          0,
+          0
+        ],
+        "mode": "root",
+        "pressure_rss_increase_kib": 65540,
+        "rss_after_all_released_kib": 4208
+      },
+      {
+        "backend": "arc_swap",
+        "held_pss_kib": 2620,
+        "held_rss_kib": 3240,
+        "live_objects_by_phase": [
+          64,
+          68,
+          68,
+          64,
+          0,
+          0
+        ],
+        "mode": "point",
+        "pressure_rss_increase_kib": 65540,
+        "rss_after_all_released_kib": 3240
+      },
+      {
+        "backend": "arc_swap",
+        "held_pss_kib": 3544,
+        "held_rss_kib": 4164,
+        "live_objects_by_phase": [
+          64,
+          128,
+          128,
+          64,
+          0,
+          0
+        ],
+        "mode": "root",
+        "pressure_rss_increase_kib": 65540,
+        "rss_after_all_released_kib": 4164
+      }
+    ],
+    "phase_rows": 24,
+    "processes": 4,
+    "receipt_sha256": "f425c9f7a1473007c1afb79f64be7fc3d25692d0933b266267a0da52a0fd0f8b",
+    "source_bindings": {
+      "current_worktree_matches": {
+        "research/native-lifetime/prototype/src/bin/lifecycle.rs": true,
+        "research/native-lifetime/prototype/src/lib.rs": false
+      },
+      "frozen_commit_matches": {
+        "research/native-lifetime/prototype/src/bin/lifecycle.rs": true,
+        "research/native-lifetime/prototype/src/lib.rs": true
+      }
+    }
+  },
+  "limits": [
+    "Raw latency samples were not retained; per-run quantile ordering and cross-run aggregation are verified, not independent quantile reconstruction.",
+    "Writer samples measure service including retries/inline collection, exclude pacing wait, and are not arrival-to-completion latency.",
+    "Pacer target is not achieved load; integer skipped periods omit fractional delays and do not form an exact offered-minus-completed conservation identity.",
+    "Lifecycle starts before the coordinator start barrier and includes remaining setup wait, final validation and Domain drop; process CPU/wall also includes initialization and reporting.",
+    "Collector times are elapsed wall time inside calls, not collector CPU; process CPU aggregates all workers and instrumentation.",
+    "Observed retention maxima exclude uncut chains between scans and are not continuous native-allocation or RSS peaks.",
+    "Collection placement comparison also changes batching; allocator locality is not independently isolated.",
+    "Held-guard lifecycle runs use sequential publication with guards kept live; they are not an additional concurrent schedule or weak-memory proof.",
+    "Lifecycle construction/destruction counters are aggregate totals, not an independent per-object identity ledger.",
+    "All C2 writers are single-writer; no new multi-writer scalability conclusion is supported."
+  ],
+  "minimum_nonempty_latency_sample_counts": {
+    "reader": 72612,
+    "writer": 64560
+  },
+  "pacing_accounting_runs": 24,
+  "processes": 144,
+  "raw_rows": 432,
+  "receipt_sha256": "a558e8c9109ecf63c266de23f17f3f890da84220b66fbce216f9506440318dc8",
+  "runs_sha256": "dc274d53934313cf06e3d33128e09100d96ad68d8cd2e0a91c75f5e5906d82cf",
+  "scope": "separate recomputation by benchmark author, not second-author validation; no benchmarks rerun",
+  "source_bindings": {
+    "current_worktree_matches": {
+      "research/native-lifetime/EXPERIMENTS.md": true,
+      "research/native-lifetime/prototype/Cargo.lock": true,
+      "research/native-lifetime/prototype/Cargo.toml": false,
+      "research/native-lifetime/prototype/rust-toolchain.toml": true,
+      "research/native-lifetime/prototype/src/bin/bench.rs": true,
+      "research/native-lifetime/prototype/src/bin/lifecycle.rs": true,
+      "research/native-lifetime/prototype/src/lib.rs": false,
+      "research/native-lifetime/prototype/tests/native.rs": true,
+      "research/native-lifetime/prototype/tests/ownership_return.rs": true,
+      "research/native-lifetime/prototype/tests/return_review.rs": true,
+      "research/native-lifetime/prototype/tests/review.rs": true,
+      "research/native-lifetime/scripts/audit_campaign.py": true,
+      "research/native-lifetime/scripts/run_campaign.py": true,
+      "research/native-lifetime/scripts/run_followup.py": true,
+      "research/native-lifetime/scripts/run_lifecycle.py": true,
+      "research/native-lifetime/scripts/verify.py": true,
+      "research/native-lifetime/scripts/verify_c2.py": true
+    },
+    "frozen_commit_matches": {
+      "research/native-lifetime/EXPERIMENTS.md": true,
+      "research/native-lifetime/prototype/Cargo.lock": true,
+      "research/native-lifetime/prototype/Cargo.toml": true,
+      "research/native-lifetime/prototype/rust-toolchain.toml": true,
+      "research/native-lifetime/prototype/src/bin/bench.rs": true,
+      "research/native-lifetime/prototype/src/bin/lifecycle.rs": true,
+      "research/native-lifetime/prototype/src/lib.rs": true,
+      "research/native-lifetime/prototype/tests/native.rs": true,
+      "research/native-lifetime/prototype/tests/ownership_return.rs": true,
+      "research/native-lifetime/prototype/tests/return_review.rs": true,
+      "research/native-lifetime/prototype/tests/review.rs": true,
+      "research/native-lifetime/scripts/audit_campaign.py": true,
+      "research/native-lifetime/scripts/run_campaign.py": true,
+      "research/native-lifetime/scripts/run_followup.py": true,
+      "research/native-lifetime/scripts/run_lifecycle.py": true,
+      "research/native-lifetime/scripts/verify.py": true,
+      "research/native-lifetime/scripts/verify_c2.py": true
+    }
+  },
+  "source_commit": "3735ee5edc9f3f38eb509809f3f60a2baf134159",
+  "sum_process_wall_seconds": 149.24238557703939,
+  "summary_rows": 144,
+  "summary_sha256": "07cdcbc087a5d0ba6501549dba9a52d280b3e163008065f01405a4906a40559a",
+  "verified_empty_summary_cells": 1320
+}

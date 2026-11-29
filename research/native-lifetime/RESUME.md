@@ -206,3 +206,11 @@ at this checkpoint. It adds death descriptors, a collector owner index and
 pending-death bookkeeping. Address reuse, delayed owner arrival and the
 mass-death/long-held-Root reverse regime must remain explicit. Independent
 review precedes a Rust variant; any new timing needs another source freeze.
+
+C2 audit is now complete. The measurement author's separate checker reproduced
+all 144 emitted stdout hashes, 10,344 numeric and 1,320 empty summary cells,
+17 frozen-source hashes and all lifecycle/conservation gates. A second root-
+agent recomputation independently checked the same summary arithmetic and
+byte-exact committed data at `eea7fc4439e1c8c9e1cf2f7f560f2d6174456bb4`.
+See `sources/C2_MEASUREMENT_AUDIT.md` and both follow-up audit receipts.
+No previously recorded timing or CSV byte has been changed.
