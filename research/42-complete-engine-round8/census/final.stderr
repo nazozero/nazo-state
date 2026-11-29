@@ -1,0 +1,4 @@
+   Compiling nazo-state v0.1.0 (/workspace/scratch/15124f6f5496/nazo-state)
+   Compiling round8-retirement-census v0.1.0 (/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/census)
+    Finished `release` profile [optimized + debuginfo] target(s) in 8.16s
+     Running `/tmp/nazo42-r8-census-target/release/round8-retirement-census --iterations 256`

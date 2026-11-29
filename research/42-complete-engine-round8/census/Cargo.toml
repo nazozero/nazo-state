@@ -1,0 +1,18 @@
+[package]
+name = "round8-retirement-census"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[workspace]
+
+[dependencies]
+nazo-state = { path = "../../.." }
+hashbrown = { version = "0.17.2", default-features = false, features = ["inline-more"] }
+parking_lot = "0.13.0"
+
+[profile.release]
+debug = 1
+lto = "thin"
+codegen-units = 1

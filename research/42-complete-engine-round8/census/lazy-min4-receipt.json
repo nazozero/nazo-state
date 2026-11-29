@@ -1,0 +1,31 @@
+{
+  "label": "initial lazy Vec minimum-capacity candidate; allocation/lifetime only",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "profile": {
+    "optimization": "release",
+    "lto": "thin",
+    "codegen_units": 1
+  },
+  "command": [
+    "/tmp/nazo42-r8-census-target/release/round8-retirement-census",
+    "--iterations",
+    "256"
+  ],
+  "files": {
+    "src/store.rs": "80f3633b87b1a10a2dfd69fe7bfda99786ace9257020dba10dc8eaae38da489d",
+    "research/42-complete-engine-round8/audit/control_store.rs": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+    "research/42-complete-engine-round8/census/src/main.rs": "c730d7ecdac53535d8898e3782f156f65b76020398d53f7b1a75cf1937dca912",
+    "research/42-complete-engine-round8/census/Cargo.toml": "fb7b3cee1346697352ec29ae6a4457e3cdc27e55122f270541eb8c778cab7a76",
+    "research/42-complete-engine-round8/census/Cargo.lock": "455cddf16e17dadd72ffbd542904206f88acbab2e0662ef92022f0118c60e2c1",
+    "/tmp/nazo42-r8-census-target/release/round8-retirement-census": "34c58ba1ecb0007be5094aa1d83caee31bd17b249d547b243a240cfff0d1f802",
+    "research/42-complete-engine-round8/census/lazy-min4.jsonl": "7ae11dea538284bda20ae7822861c0e7a05e6a86a4adfdb024f63243dd365c43",
+    "research/42-complete-engine-round8/census/lazy-min4.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "research/42-complete-engine-round8/census/lazy-min4.patch": "a347acbd433a308478eb7fe46b1a2eb58633d73b99ada079e3617c830eccebda"
+  },
+  "source_stable_during_run": true,
+  "exit_code": 0,
+  "rows": 24,
+  "hash_scope": "Historical build/run file hashes. Current root source and target binary may change; reproduce the source using the bound F7 control plus the saved patch.",
+  "binary_retained_in_repository": false,
+  "original_binary_overwritten_by_final_build": true
+}

@@ -142,6 +142,7 @@ trait Native<V>: Sized {
     fn put(&self, key: u64, value: V, deadline: Option<Instant>) -> Option<V>;
     fn take(&self, key: u64) -> Option<V>;
     fn with<R>(&self, key: u64, f: impl FnOnce(Option<&V>) -> R) -> R;
+    fn replace_pair(&self, keys: [u64; 2], values: [V; 2]);
     fn sweep_all(&self, shards: usize) -> (usize, usize);
     fn len(&self) -> usize;
 }
@@ -170,6 +171,17 @@ macro_rules! native {
             #[inline]
             fn with<R>(&self, key: u64, f: impl FnOnce(Option<&V>) -> R) -> R {
                 self.read(&key, f)
+            }
+            fn replace_pair(&self, keys: [u64; 2], values: [V; 2]) {
+                let [first, second] = values;
+                self.transaction(keys, |entries| {
+                    assert!(entries.iter().all(Option::is_some));
+                    (
+                        [$module::Change::set(first), $module::Change::set(second)],
+                        (),
+                    )
+                })
+                .unwrap();
             }
             fn sweep_all(&self, shards: usize) -> (usize, usize) {
                 let s = self.sweep(shards);
@@ -714,19 +726,39 @@ fn lifecycle<S: Native<V>, V: Life>(input: &Input) -> Value {
     }
     assert_eq!(CREATED.load(Ordering::Relaxed), input.n * 2);
     assert_eq!(DROPPED.load(Ordering::Relaxed), 0);
+    let mut replacement = life_phase("replace_all_pairs", input.n * 2, || {
+        for first in (0..input.n as u64 * 2).step_by(2) {
+            let keys = [first, first + 1];
+            let values = keys.map(|key| V::make(input.n as u64 * 2 + key));
+            store.replace_pair(keys, values);
+        }
+    });
+    replacement["transactions"] = json!(input.n);
+    stages.push(replacement);
+    // The timed replacement includes new native construction, complete two-key
+    // publication, and synchronous retirement. Validate both ownership epochs.
+    for key in 0..input.n as u64 * 2 {
+        store.with(key, |value| {
+            let value = value.unwrap();
+            assert_eq!(value.id(), input.n as u64 * 2 + key);
+            value.check();
+        });
+    }
+    assert_eq!(CREATED.load(Ordering::Relaxed), input.n * 4);
+    assert_eq!(DROPPED.load(Ordering::Relaxed), input.n * 2);
     stages.push(life_phase("remove_and_drop_2n", input.n * 2, || {
         for i in 0..input.n as u64 * 2 {
             let v = store.take(i).unwrap();
-            assert_eq!(v.id(), i);
+            assert_eq!(v.id(), input.n as u64 * 2 + i);
             drop(v);
         }
     }));
     assert_eq!(store.len(), 0);
-    assert_eq!(DROPPED.load(Ordering::Relaxed), input.n * 2);
+    assert_eq!(DROPPED.load(Ordering::Relaxed), input.n * 4);
     stages.push(life_phase("drop_empty_store", 0, || drop(store)));
     json!({"stages":stages,"created":CREATED.load(Ordering::Relaxed),"dropped":DROPPED.load(Ordering::Relaxed),
-        "memory_empty":empty,"memory_constructed":constructed,"memory_after_store_drop":memory(),"verified_values":input.n*2,
-        "contract":"non-Clone identity-bearing native object; all inserted payload bytes validated outside timing; owned removal plus actual Drop timed",
+        "memory_empty":empty,"memory_constructed":constructed,"memory_after_store_drop":memory(),"verified_values":input.n*4,
+        "contract":"non-Clone identity-bearing native object; both ownership epochs validated outside timing; replacement construction plus complete two-key transaction plus old Drop timed; owned removal plus actual Drop timed",
         "unit":"full lifecycle stage; no quantiles claimed from a handful of batches"})
 }
 macro_rules! dispatch_life {

@@ -1,0 +1,37 @@
+{
+  "label": "bounded lazy deletion reservation; allocation/lifetime only",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "profile": {
+    "optimization": "release",
+    "lto": "thin",
+    "codegen_units": 1
+  },
+  "command": [
+    "/home/agent/.cargo/bin/cargo",
+    "+1.100.0",
+    "run",
+    "--offline",
+    "--release",
+    "--manifest-path",
+    "research/42-complete-engine-round8/census/Cargo.toml",
+    "--",
+    "--iterations",
+    "256"
+  ],
+  "files": {
+    "src/store.rs": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae",
+    "research/42-complete-engine-round8/audit/control_store.rs": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+    "research/42-complete-engine-round8/census/src/main.rs": "c730d7ecdac53535d8898e3782f156f65b76020398d53f7b1a75cf1937dca912",
+    "research/42-complete-engine-round8/census/Cargo.toml": "fb7b3cee1346697352ec29ae6a4457e3cdc27e55122f270541eb8c778cab7a76",
+    "research/42-complete-engine-round8/census/Cargo.lock": "455cddf16e17dadd72ffbd542904206f88acbab2e0662ef92022f0118c60e2c1",
+    "/tmp/nazo42-r8-census-target/release/round8-retirement-census": "239588e4a043e226718e66c298d4af04dbf1d23efe1398ff81ab5085d61b5e4e",
+    "research/42-complete-engine-round8/census/final.jsonl": "1fcf2600a0ff9e7893948240240af94a6f1c8ffdcfec64700125b18afe69e6da",
+    "research/42-complete-engine-round8/census/final.stderr": "ef5678649984d960ea1a4c08ff93b31af71849fe30a87fc973614c3a8e208cc4",
+    "research/42-complete-engine-round8/census/final.patch": "d1c5098ad19a4b22f4da260f9a516475f1372637e1179685bcbbc6eb169abf20"
+  },
+  "source_stable_during_build_and_run": true,
+  "exit_code": 0,
+  "rows": 24,
+  "hash_scope": "Historical build/run file hashes. Current root source and target binary may change; reproduce the source using the bound F7 control plus the saved patch.",
+  "binary_retained_in_repository": false
+}
