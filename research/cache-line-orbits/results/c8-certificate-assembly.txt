@@ -1,0 +1,207 @@
+# C8 standalone certificate-reader assembly
+
+Rust 1.100.0; Edition 2024; -O; default x86_64-unknown-linux-gnu target.
+Public inline-never Rust wrappers; no no_mangle attribute or unsafe code.
+
+This file excludes embedded LLVM bitcode and trailing panic string/location
+objects. It retains both complete wrapper bodies (including the original
+reader's invalid-state panic branch), the 16-entry jump table and SIMD constants.
+Static instruction counts include all listed basic blocks, not one execution.
+Code spans are nm symbol sizes in the generated rlib object, not linked-map spans.
+The whole-map benchmark may inline, reuse prior loads, and optimize differently.
+
+{
+  "continuation_original": {
+    "symbol": "_RNvCs65jdWhvTV3L_19certificate_codegen21continuation_original",
+    "static_instruction_count_including_all_blocks": 55,
+    "static_code_span_bytes": 221,
+    "conditional_branch_count": 1,
+    "indirect_jump_count": 1,
+    "call_count_including_invalid_state_panic_path": 1,
+    "return_count_across_all_blocks": 4,
+    "conditional_move_count": 0,
+    "referenced_cell_offsets": [
+      0,
+      8,
+      32,
+      48
+    ],
+    "jump_table_bytes": 64,
+    "simd_constant_bytes": 48
+  },
+  "continuation_two_fields": {
+    "symbol": "_RNvCs65jdWhvTV3L_19certificate_codegen23continuation_two_fields",
+    "static_instruction_count_including_all_blocks": 14,
+    "static_code_span_bytes": 45,
+    "conditional_branch_count": 0,
+    "indirect_jump_count": 0,
+    "call_count_including_invalid_state_panic_path": 0,
+    "return_count_across_all_blocks": 1,
+    "conditional_move_count": 1,
+    "referenced_cell_offsets": [
+      0,
+      8,
+      32,
+      40
+    ],
+    "jump_table_bytes": 0,
+    "simd_constant_bytes": 0
+  }
+}
+
+## Compiler assembly
+
+	.section	.rodata.cst16,"aM",@progbits,16
+	.p2align	4, 0x0
+.LCPI0_0:
+	.byte	0
+	.byte	255
+	.byte	255
+	.byte	255
+	.byte	255
+	.byte	255
+	.byte	255
+	.byte	255
+	.byte	255
+	.byte	255
+	.byte	255
+	.byte	255
+	.byte	255
+	.byte	255
+	.byte	255
+	.byte	255
+.LCPI0_1:
+	.byte	0
+	.byte	2
+	.byte	4
+	.byte	8
+	.zero	1
+	.zero	1
+	.zero	1
+	.zero	1
+	.zero	1
+	.zero	1
+	.zero	1
+	.zero	1
+	.zero	1
+	.zero	1
+	.zero	1
+	.zero	1
+.LCPI0_2:
+	.long	1
+	.long	0
+	.long	0
+	.long	0
+	.section	.text._RNvCs65jdWhvTV3L_19certificate_codegen21continuation_original,"ax",@progbits
+	.globl	_RNvCs65jdWhvTV3L_19certificate_codegen21continuation_original
+	.prefalign	4, .Lfunc_end0, nop
+	.type	_RNvCs65jdWhvTV3L_19certificate_codegen21continuation_original,@function
+_RNvCs65jdWhvTV3L_19certificate_codegen21continuation_original:
+	.cfi_startproc
+	pxor	%xmm0, %xmm0
+	movdqa	48(%rdi), %xmm1
+	pcmpeqd	%xmm0, %xmm1
+	pshufd	$177, %xmm1, %xmm2
+	pand	%xmm1, %xmm2
+	movdqa	32(%rdi), %xmm1
+	pcmpeqd	%xmm0, %xmm1
+	pshufd	$177, %xmm1, %xmm3
+	pand	%xmm1, %xmm3
+	movdqa	%xmm3, %xmm1
+	shufps	$136, %xmm2, %xmm1
+	packssdw	%xmm1, %xmm1
+	packsswb	%xmm1, %xmm1
+	movdqa	.LCPI0_0(%rip), %xmm2
+	pand	%xmm2, %xmm1
+	por	%xmm2, %xmm3
+	pcmpeqd	%xmm2, %xmm2
+	pxor	%xmm3, %xmm2
+	por	%xmm1, %xmm2
+	psllw	$7, %xmm2
+	pcmpgtb	%xmm2, %xmm0
+	movdqa	%xmm0, %xmm1
+	pandn	.LCPI0_1(%rip), %xmm1
+	pand	.LCPI0_2(%rip), %xmm0
+	por	%xmm1, %xmm0
+	movdqa	%xmm0, %xmm1
+	psrld	$16, %xmm1
+	por	%xmm0, %xmm1
+	movdqa	%xmm1, %xmm0
+	psrlw	$8, %xmm0
+	por	%xmm1, %xmm0
+	movd	%xmm0, %eax
+	cmpb	$15, %al
+	ja	.LBB0_3
+	movzbl	%al, %eax
+	leaq	.LJTI0_0(%rip), %rcx
+	movslq	(%rcx,%rax,4), %rax
+	addq	%rcx, %rax
+	jmpq	*%rax
+.LBB0_6:
+	movq	(%rdi), %rax
+	cmpq	8(%rdi), %rax
+	setb	%al
+	retq
+.LBB0_2:
+	xorl	%eax, %eax
+	retq
+.LBB0_4:
+	cmpq	$0, (%rdi)
+	setne	%al
+	retq
+.LBB0_5:
+	movb	$1, %al
+	retq
+.LBB0_3:
+	pushq	%rax
+	.cfi_def_cfa_offset 16
+	leaq	.Lanon.5ad80e06bf739bc626ac553e26e175a0.0(%rip), %rdi
+	leaq	.Lanon.5ad80e06bf739bc626ac553e26e175a0.2(%rip), %rdx
+	movl	$165, %esi
+	callq	*_RNvNtCs8uuN1nrGffB_4core9panicking9panic_fmt@GOTPCREL(%rip)
+.Lfunc_end0:
+	.size	_RNvCs65jdWhvTV3L_19certificate_codegen21continuation_original, .Lfunc_end0-_RNvCs65jdWhvTV3L_19certificate_codegen21continuation_original
+	.cfi_endproc
+	.section	.rodata._RNvCs65jdWhvTV3L_19certificate_codegen21continuation_original,"a",@progbits
+	.p2align	2, 0x0
+.LJTI0_0:
+	.long	.LBB0_4-.LJTI0_0
+	.long	.LBB0_2-.LJTI0_0
+	.long	.LBB0_5-.LJTI0_0
+	.long	.LBB0_6-.LJTI0_0
+	.long	.LBB0_3-.LJTI0_0
+	.long	.LBB0_3-.LJTI0_0
+	.long	.LBB0_3-.LJTI0_0
+	.long	.LBB0_6-.LJTI0_0
+	.long	.LBB0_3-.LJTI0_0
+	.long	.LBB0_3-.LJTI0_0
+	.long	.LBB0_3-.LJTI0_0
+	.long	.LBB0_3-.LJTI0_0
+	.long	.LBB0_3-.LJTI0_0
+	.long	.LBB0_3-.LJTI0_0
+	.long	.LBB0_3-.LJTI0_0
+	.long	.LBB0_6-.LJTI0_0
+
+	.section	.text._RNvCs65jdWhvTV3L_19certificate_codegen23continuation_two_fields,"ax",@progbits
+	.globl	_RNvCs65jdWhvTV3L_19certificate_codegen23continuation_two_fields
+	.prefalign	4, .Lfunc_end1, nop
+	.type	_RNvCs65jdWhvTV3L_19certificate_codegen23continuation_two_fields,@function
+_RNvCs65jdWhvTV3L_19certificate_codegen23continuation_two_fields:
+	.cfi_startproc
+	movq	(%rdi), %rcx
+	movq	40(%rdi), %rdx
+	testq	%rdx, %rdx
+	setne	%al
+	cmpq	8(%rdi), %rcx
+	setb	%sil
+	andb	%al, %sil
+	xorl	%eax, %eax
+	orq	%rdx, %rcx
+	setne	%al
+	cmpq	$0, 32(%rdi)
+	movzbl	%sil, %ecx
+	cmovnel	%ecx, %eax
+	retq
+.Lfunc_end1:
+	.size	_RNvCs65jdWhvTV3L_19certificate_codegen23continuation_two_fields, .Lfunc_end1-_RNvCs65jdWhvTV3L_19certificate_codegen23continuation_two_fields
+	.cfi_endproc

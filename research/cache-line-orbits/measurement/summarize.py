@@ -15,6 +15,7 @@ import statistics
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
 MANIFESTS = ["c3-runs.json", "c3-large-runs.json", "c5-runs.json", "c7-runs.json", "memory-runs.json"]
+STABLE = {"orbit", "explicit", "residue", "hashbrown_boxed", "word_orbit", "word_compact", "word_query", "word_explicit", "word_certificate", "word_certificate_side", "btree_boxed"}
 
 
 def digest(path):
@@ -46,7 +47,7 @@ def main():
         for row in rows:
             if "expected_checksum" in row:
                 assert row["checksum"] == row["expected_checksum"], (filename, row)
-            if row.get("address_checks", "0") != "0" and "address_changes" in row and row["structure"] != "hashbrown_inline":
+            if row.get("address_checks", "0") != "0" and "address_changes" in row and row["structure"] in STABLE:
                 assert row["address_changes"] == "0", (filename, row)
             if "expected_final_increments" in row:
                 assert row["expected_final_increments"] == row["actual_final_increments"], (filename, row)

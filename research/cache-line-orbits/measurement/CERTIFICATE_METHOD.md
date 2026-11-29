@@ -145,3 +145,66 @@ hardware labels, no available PMU events, whole-process RSS/PSS, batch rather
 than individual-request percentiles, and separate dependent/independent/hot
 access patterns. The regional representation is a new candidate under study;
 its performance outcome must come from the source-bound formal rows.
+
+## C8: isolate the continuation getter and target ISA
+
+C8 adds `CertificateMap<V, S, EMBEDDED, TWO_FIELDS = false>` and the label
+`word_certificate_two`. The default remains the C7 getter. When both constants
+are true, only the query's continuation read uses
+`CertificateCell::continuation_two_fields()`. Every membership mutation,
+certificate flip, overflow update, allocation and rehash still uses the same
+implementation. The side-counter variant continues to maintain the same
+encoded layouts and reads the side counter.
+
+The new getter examines owner presence and full words at the first two
+descriptor positions. Writing those presence bits as `p0, p1` and words as
+`w0, w1`, its expression is:
+
+```
+(p0 & p1 & (w0 < w1)) | (!p0 & (p1 | (w0 != 0)))
+```
+
+This uses the existing admitted occupancy masks: multi-member cells have both
+first owners present; singleton position carries the bit; empty cells carry it
+in `w0`. It avoids reconstructing the complete occupancy mask for this getter.
+The two positions remain within the same cache line, so the change does not
+claim to reduce the number of directory lines read. Compiler inlining, common
+subexpression reuse after key matching and target ISA can change the net
+instruction effect. Static wrapper code generation alone does not establish
+the integrated lookup cost.
+
+The five selected C8 controls are:
+
+```
+--filter word_certificate,word_certificate_two,word_certificate_side,word_explicit,hashbrown_boxed
+--scenarios hit,miss,dependent
+```
+
+Five formal rounds balance ordinal execution position as above. The planned
+sizes are 128, 16384, 262144 and 8388608 records. This is a focused read-path
+experiment; it does not add new claims about update throughput or concurrency.
+The run manifest and raw rows establish which planned runs actually completed.
+
+The same frozen sources produce two retained binaries: the default release
+target and a separate release build with `RUSTFLAGS='-C target-cpu=native'`
+under `target/c8-native`. The latter is needed because generic target code can
+lower occupancy extraction differently from instructions available on the
+visible Xeon. Candidate comparisons must be made **within the same target
+mode**. Different-time default/native runs also differ in host scheduling and
+other time-dependent conditions; their absolute speeds are not a strict
+measurement of the compiler flag alone. Neither build supplies PMU counts.
+
+The C8 gate passed 31 library tests and all-target Clippy with warnings denied.
+Its new map test covers uniform and fully colliding routing, delete/reinsert,
+growth/shrink, native ownership and addresses, positive continuation cycles,
+identical physical layouts and equal mutation-work counters between old/new
+getters. The cell test also varies inactive words to check that the predicate
+does not rely on an unstated dead-word ordering.
+
+Each release binary's validation smoke uses 32 records, 128 requested
+operations, three rounds and the five selected controls. Each yields 45 rows
+with 33 columns, equal actual/expected checksums and the expected active-list
+rotation. These read-only smoke rows are not growth tests or performance
+evidence; growth and address guarantees are checked by the library tests.
+Exact commands, source/binary hashes and smoke checks are recorded in
+`verification/c8_harness_receipt.json`.

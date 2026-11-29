@@ -1,0 +1,61 @@
+{
+  "scope": "C8 certificate reader correctness; edits add one getter and cfg(test) comparisons only",
+  "base_checkpoint": "5b72598d701b53c33de3e22c3f0d7ffd05b090d5",
+  "base_source_sha256": "d33bd55c3b01016ebad1dfa6dc4baea551c177323f246add5f6fd9bccdf7e01d",
+  "source": "prototype/src/certificate_cell.rs",
+  "source_sha256": "caa31b184c5d96a2ff1be67ee7b4243440bf0ee3cd3af9e6d2e724a3588339d3",
+  "compiler_version_output": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "compile_argv": [
+    "/home/agent/.cargo/bin/rustc",
+    "+1.100.0",
+    "--edition=2024",
+    "-D",
+    "unsafe-code",
+    "-O",
+    "--test",
+    "/workspace/scratch/a4754a05a4cb/nazo-state/research/cache-line-orbits/prototype/src/certificate_cell.rs",
+    "-o",
+    "/workspace/scratch/a4754a05a4cb/certificate-cell-c8-tests"
+  ],
+  "compile_exit_code": 0,
+  "compile_stdout": "",
+  "compile_stderr": "",
+  "run_argv": [
+    "/workspace/scratch/a4754a05a4cb/certificate-cell-c8-tests",
+    "--nocapture"
+  ],
+  "run_exit_code": 0,
+  "run_stdout": "\nrunning 4 tests\ntest tests::niche_owners_fit_one_line_and_swap_cost_is_not_two_transfers ... ok\ntest tests::two_field_reader_matches_with_arbitrary_inactive_word_relations ... ok\ntest tests::native_non_clone_addresses_and_destructors_survive_long_histories ... ok\ntest tests::all_physical_states_requests_flags_extremes_and_empty_certificates ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+  "run_stderr": "",
+  "executable_sha256": "47e95349f8a1c6bc131d95f84fd1967bc96f29ca45c7c61b8c830b49503051be",
+  "original_function_body_sha256_for_review": {
+    "new": "49ef32396178e4c1a29f9df568b28c2db1de8544a584b24d420f717a9dddeb99",
+    "occupancy": "e3837ff0c5212f71268547114f3e5379bec6988d11d51a5ab225143934e4a7a5",
+    "len": "b2638846f2bf80837d9f64ddc70445104afca2de53b3bb2e81b4c7a992f59191",
+    "is_empty": "0db6326da97b425584dc21c4c7179b44ac0dd8f9c37dad9a37719cc138f2c1aa",
+    "continuation": "e1b6a57de5bb3d69c542b6d096d53dedcb85d8d527603a73e33c1669b7460bf5",
+    "matching_mask": "1d5d2402478396435514a8f3d6c5dc2f8ee6ace07fd02263583da642ba950ffd",
+    "find_index": "9663b98fdc0c8b4329c4030665486f674b4ed34b361098c8bf081e76aa7741b6",
+    "find": "0aefa9260405a6e0f551fdc197f8019565103e93c49abac6a46a27ed6c4daae5",
+    "get_slot": "01b8dcda741e791168918030d0da1d263581c052804f40818fc857154fbc0488",
+    "get_slot_mut": "da506ab3a609e750b602470ba3e7f0282d9ab1b915623d9ad0a65c4e1874b1ba",
+    "owner_width": "88b584002f0e3bcb8a2a0d053e955432e0de1eff6dfef1d437884a5773e1207f",
+    "move_into_vacancy": "85ed13b5a7e588a96f1c5be9539944e0070e84d7a697367db82e732506f3b2be",
+    "set_continuation": "379ea7915673782f77ccc71c56f25413ae2397787eccdeb9f1169f418fcf5ee4",
+    "insert": "a0a331c86a5fda42da98207b66189efb831f6ba77796e8908703333fd678915a",
+    "remove": "6cb9194f85a0224cee386d8e2e53a96c0d3cd6692488df416146259d6b20737c",
+    "entries": "95679c4f93ed173c0fb2304b228104fa227ced9622ff3772ee2f9a65a519658b",
+    "into_entries": "efee02eb71b3aff126d79679addbe146df333c070b7d7e8464916caa7cfe0d10",
+    "validate": "4daabd5c5557c5c5aed98d6c48f5906b45c706d4440a69f1ddb8f3b564a9eda0"
+  },
+  "original_function_check_scope": "Recorded current bodies of original functions; the edit patch leaves them unchanged. Remote checkpoint object is not present in the current local Git object database, so this is not an automated Git base-content comparison.",
+  "finite_local_requests_with_reader_comparison": 8480,
+  "additional_dead_word_reader_cases": 15264,
+  "native_owner_history_requests_with_before_and_after_reader_comparison": 20000,
+  "test_count": 4,
+  "limits": [
+    "No hardware timing",
+    "Inactive garbage cases are finite; universal equivalence is proved separately by legal occupancy cases",
+    "Standalone compilation, not a whole-map optimizer claim"
+  ]
+}

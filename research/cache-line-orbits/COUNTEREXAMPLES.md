@@ -76,3 +76,32 @@ is a strict subset. These are three separate claims.
 No extra clearing stores were added to erase this distinction. The correction
 is to state the exact model and preserve the counterexample. See
 `theory/REGION_CERTIFICATES.md`, Section 1.1, for the proof and its scope.
+
+## F5. Stable native virtual addresses do not force distinct physical frames
+
+This counterexample concerns a missing premise in a proposed page-reclamation
+lower bound, not a failure of the current map's identity or address checks.
+
+Take two virtual pages A and B, two equal-width slots per page, and `P=2b`.
+Initially all four slots are live. Delete A's second object and B's first
+object, leaving x at virtual address `A+0` and y at `B+b`. Put x and y at offsets
+zero and b of one physical frame F, then map **both entire virtual pages** to F.
+The two surviving native virtual addresses are unchanged, their contents are
+resident and directly readable, and independent writes target disjoint live
+byte intervals. There are two nonempty virtual pages but only one resident
+physical frame. No per-object address translation is required.
+
+Consequently, ordinary page-granular mappings, stable addresses and resident
+direct reads alone do not prove one distinct frame per nonempty virtual page.
+Whole-page aliases must be excluded or handled by a stronger content/offset
+argument. The private-frame theorem explicitly assumes injective backing; the
+alternative same-offset theorem requires pairwise distinct native byte strings
+or independent non-faulting native writes. The exact page-count ratio to a
+compact layout is `N/ceil(N/k)`, equal to k when k divides N.
+
+This quiescent mapping construction is established in the memory-compaction
+design space; see [Mesh, PLDI 2019, Section 2.1](https://people.cs.umass.edu/~mcgregor/papers/19-pldi.pdf).
+It pays copying, remapping and publication costs and constrains subsequent
+allocation. No such allocator is implemented in this checkpoint. The detailed
+proof, corrected scope and separation from the observed RSS retention are in
+`theory/ADDRESS_STABILITY.md`.

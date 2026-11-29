@@ -1,0 +1,40 @@
+{
+  "checkpoint": "C8 equivalent two-owner predicate, frozen before performance measurement",
+  "rust": "1.100.0",
+  "edition": 2024,
+  "source_sha256": {
+    "prototype/src/bin/bench.rs": "2b33fc19d6138858f27be42d63b22f59543c3ae8fb8bc6789b15fbac59973737",
+    "prototype/src/bin/cell_bench.rs": "560dcf4a23cc3c729334674fc721a73ae2891a0acb286e5c516b1526332664b8",
+    "prototype/src/bin/contention.rs": "e15e4532d1d1f1d4f81f26735d62f037d93d66eb42c2745e8e567b6d6ee1fe0f",
+    "prototype/src/bin/line_latency.rs": "dc4fa8a105d864956d25c142a78039720ac7317f487a2aeea619dacbe12db1f1",
+    "prototype/src/bin/memory_lifecycle.rs": "68e096828891e70889d36d1fd3cfe92f53fd7c4573bbc1cbca5609c6a8a3ce13",
+    "prototype/src/bin/word_bench.rs": "9057dd449944cd156ed874d0f78ad0a862ba90eb3faaa7ed9dbd77d234c0d29f",
+    "prototype/src/certificate_cell.rs": "caa31b184c5d96a2ff1be67ee7b4243440bf0ee3cd3af9e6d2e724a3588339d3",
+    "prototype/src/certificate_map.rs": "86a23973dfcb5f9b834ea6afbf37d042d3408c177e165d40f2ac860dad9cf74e",
+    "prototype/src/lib.rs": "733462bedf287c3576091748e7f4587c7747f52bc385faff41a966f4652d8356",
+    "prototype/src/orbit_cell.rs": "e51f17db70e83ff53381a92e8543ce3b30595a60c3f0fd7d1f251ba3f14fe1df",
+    "prototype/src/orbit_tables.rs": "89a93bc0447dff36f11493f5ccc2f93cf835f1e4408d6a1490f32d113a0a5564",
+    "prototype/src/tests.rs": "1e1d9572ada22943e2e54d7cc52f18ae2ed996266d843aba933f866fc7d5fac9",
+    "prototype/src/word_map.rs": "05478374ef26ad7fe40f8f2e0d0f78c7bae7bfa6adc4aef502c8211e476d4a00",
+    "prototype/Cargo.toml": "e46a98e0ec89a22431a3c6feed78dc531d2912c75116dabfdf85dba37b70c798",
+    "prototype/Cargo.lock": "a0035d0c7d21c73a9aa6daf6a973f8fc899166478d364f114f623a7f491d4f6f",
+    "prototype/rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+    "measurement/run_c7.py": "d3a6d424cb103fe356bbd715c6c3dbdc6d12b93abdf565636d36b942d0a1c7da",
+    "measurement/run_c8.py": "6b4b5719b2d1f503c642e65abdd09cdfed8763c23c3081c84174af6ee4c822bd",
+    "verification/certificate_codegen.rs": "7fba3600a1e6aeb3d95c866f35f538521865e8a96345163539af28c7888fba52"
+  },
+  "word_bench_binaries": {
+    "default": {
+      "path": "prototype/target/release/word_bench",
+      "sha256": "8deda657979dba26e1eaea3896b1f7817ada0fc64d888c1166eba468d168ba63",
+      "RUSTFLAGS": ""
+    },
+    "native": {
+      "path": "prototype/target/c8-native/release/word_bench",
+      "sha256": "f1955877da196a3fedde65d26cd1da2bde24af5fb89747deb485ba9a599eff5e",
+      "RUSTFLAGS": "-C target-cpu=native"
+    }
+  },
+  "validation": "31 library tests; all-target Clippy warnings denied; standalone four cell tests incl 15264 extra dead-word cases; both target binaries built and each passed 45-row/33-column selected-control rotation smoke. See verification/c8_harness_receipt.json and c8_cell_receipt.json. Root reviewed Git diff against C7b: original cell/mutation bodies retained.",
+  "planned": "Two compilation targets, five selected controls, five balanced rounds, successful/negative/dependent reads only; n128/16384/262144 and n8388608. Compare structures within target; cross-target runs cannot remove temporal drift."
+}

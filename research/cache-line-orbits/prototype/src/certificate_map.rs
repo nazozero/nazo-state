@@ -13,7 +13,9 @@ use std::hash::BuildHasher;
 /// `EMBEDDED=false` maintains precisely the same encoded layouts and mutation
 /// work, but reads the continuation bit from the side counter. It is a causal
 /// read-path control, not an optimized explicit-metadata implementation.
-pub struct CertificateMap<V, S, const EMBEDDED: bool = true> {
+/// `TWO_FIELDS=true` changes only the embedded query getter; all mutations keep
+/// using the original certified controller and the default remains C7 behavior.
+pub struct CertificateMap<V, S, const EMBEDDED: bool = true, const TWO_FIELDS: bool = false> {
     cells: Vec<CertificateCell<Box<V>>>,
     overflow: Vec<usize>,
     records: usize,
@@ -23,7 +25,9 @@ pub struct CertificateMap<V, S, const EMBEDDED: bool = true> {
     swaps: u64,
 }
 
-impl<V, S, const EMBEDDED: bool> CertificateMap<V, S, EMBEDDED> {
+impl<V, S, const EMBEDDED: bool, const TWO_FIELDS: bool>
+    CertificateMap<V, S, EMBEDDED, TWO_FIELDS>
+{
     pub fn with_capacity_and_hasher(capacity: usize, hash_builder: S) -> Self {
         let cells = Self::required_cells(capacity);
         Self {
@@ -83,7 +87,11 @@ impl<V, S, const EMBEDDED: bool> CertificateMap<V, S, EMBEDDED> {
     #[inline]
     fn continuation(&self, index: usize) -> bool {
         if EMBEDDED {
-            self.cells[index].continuation()
+            if TWO_FIELDS {
+                self.cells[index].continuation_two_fields()
+            } else {
+                self.cells[index].continuation()
+            }
         } else {
             self.overflow[index] != 0
         }
@@ -149,7 +157,9 @@ impl<V, S, const EMBEDDED: bool> CertificateMap<V, S, EMBEDDED> {
     }
 }
 
-impl<V, S: BuildHasher, const EMBEDDED: bool> CertificateMap<V, S, EMBEDDED> {
+impl<V, S: BuildHasher, const EMBEDDED: bool, const TWO_FIELDS: bool>
+    CertificateMap<V, S, EMBEDDED, TWO_FIELDS>
+{
     #[inline]
     pub fn get(&self, key: &u64) -> Option<&V> {
         let hash = self.hash_builder.hash_one(key);
@@ -305,11 +315,13 @@ mod tests {
         }
     }
 
-    fn differential<S: BuildHasher + Default, const EMBEDDED: bool>() {
+    fn differential<S: BuildHasher + Default, const EMBEDDED: bool, const TWO_FIELDS: bool>() {
         let dropped = Arc::new(AtomicUsize::new(0));
         let mut constructed = 0;
-        let mut map =
-            CertificateMap::<Native, S, EMBEDDED>::with_capacity_and_hasher(0, S::default());
+        let mut map = CertificateMap::<Native, S, EMBEDDED, TWO_FIELDS>::with_capacity_and_hasher(
+            0,
+            S::default(),
+        );
         let mut expected = BTreeMap::new();
         let mut addresses = BTreeMap::new();
         for key in [0, 1, 2, 3, u64::MAX - 1, u64::MAX, 1 << 63, (1 << 63) + 1] {
@@ -380,10 +392,10 @@ mod tests {
     #[test]
     fn differential_nonclone_identity_addresses_and_capacity() {
         assert_eq!(std::mem::size_of::<CertificateCell<Box<Native>>>(), 64);
-        differential::<BuildHasherDefault<Mixing>, true>();
-        differential::<BuildHasherDefault<Mixing>, false>();
-        differential::<BuildHasherDefault<Collision>, true>();
-        differential::<BuildHasherDefault<Collision>, false>();
+        differential::<BuildHasherDefault<Mixing>, true, false>();
+        differential::<BuildHasherDefault<Mixing>, false, false>();
+        differential::<BuildHasherDefault<Collision>, true, false>();
+        differential::<BuildHasherDefault<Collision>, false, false>();
     }
 
     #[derive(Default)]
@@ -400,9 +412,9 @@ mod tests {
         }
     }
 
-    fn positive_cycle<const EMBEDDED: bool>() {
+    fn positive_cycle<const EMBEDDED: bool, const TWO_FIELDS: bool>() {
         let mut map =
-            CertificateMap::<u64, BuildHasherDefault<Identity>, EMBEDDED>::with_capacity_and_hasher(
+            CertificateMap::<u64, BuildHasherDefault<Identity>, EMBEDDED, TWO_FIELDS>::with_capacity_and_hasher(
                 12,
                 BuildHasherDefault::default(),
             );
@@ -460,8 +472,8 @@ mod tests {
 
     #[test]
     fn all_positive_continuation_cycle_is_valid_and_misses_terminate() {
-        positive_cycle::<true>();
-        positive_cycle::<false>();
+        positive_cycle::<true, false>();
+        positive_cycle::<false, false>();
     }
 
     #[derive(Clone)]
@@ -537,13 +549,23 @@ mod tests {
         panic_case::<false>();
     }
 
-    #[test]
-    fn side_counter_control_preserves_identical_physical_layouts() {
+    fn same_layout<
+        const LEFT_EMBEDDED: bool,
+        const LEFT_TWO: bool,
+        const RIGHT_EMBEDDED: bool,
+        const RIGHT_TWO: bool,
+    >() {
         type Builder = BuildHasherDefault<Mixing>;
         let mut embedded =
-            CertificateMap::<u64, Builder, true>::with_capacity_and_hasher(0, Builder::default());
+            CertificateMap::<u64, Builder, LEFT_EMBEDDED, LEFT_TWO>::with_capacity_and_hasher(
+                0,
+                Builder::default(),
+            );
         let mut side =
-            CertificateMap::<u64, Builder, false>::with_capacity_and_hasher(0, Builder::default());
+            CertificateMap::<u64, Builder, RIGHT_EMBEDDED, RIGHT_TWO>::with_capacity_and_hasher(
+                0,
+                Builder::default(),
+            );
         for step in 0..1_000_u64 {
             let key = step.wrapping_mul(73) % 191;
             if step % 5 == 0 {
@@ -579,5 +601,34 @@ mod tests {
             embedded.write_work().modeled_descriptor_store_bytes,
             side.write_work().modeled_descriptor_store_bytes
         );
+        let left = embedded.write_work();
+        let right = side.write_work();
+        assert_eq!(
+            (
+                left.survivor_transfers,
+                left.overflow_counter_updates,
+                left.allocations,
+                left.rehashes
+            ),
+            (
+                right.survivor_transfers,
+                right.overflow_counter_updates,
+                right.allocations,
+                right.rehashes
+            )
+        );
+    }
+
+    #[test]
+    fn side_counter_control_preserves_identical_physical_layouts() {
+        same_layout::<true, false, false, false>();
+    }
+
+    #[test]
+    fn two_field_query_preserves_semantics_layout_and_mutation_work() {
+        differential::<BuildHasherDefault<Mixing>, true, true>();
+        differential::<BuildHasherDefault<Collision>, true, true>();
+        positive_cycle::<true, true>();
+        same_layout::<true, false, true, true>();
     }
 }

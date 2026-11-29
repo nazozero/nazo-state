@@ -99,8 +99,12 @@ impl<const ORBIT: bool, const DECODER: u8> Map for WordMap<Value, Builder, ORBIT
     }
 }
 
-impl<const EMBEDDED: bool> Map for CertificateMap<Value, Builder, EMBEDDED> {
-    const NAME: &'static str = if EMBEDDED {
+impl<const EMBEDDED: bool, const TWO_FIELDS: bool> Map
+    for CertificateMap<Value, Builder, EMBEDDED, TWO_FIELDS>
+{
+    const NAME: &'static str = if EMBEDDED && TWO_FIELDS {
+        "word_certificate_two"
+    } else if EMBEDDED {
         "word_certificate"
     } else {
         "word_certificate_side"
@@ -331,7 +335,7 @@ impl Options {
         while let Some(name) = args.next() {
             if name == "--help" {
                 eprintln!(
-                    "word_bench --sizes 128,16384,262144 --rounds 3 --ops 262144 --batch 256 --filter word_orbit,word_compact,word_query,word_certificate,word_certificate_side,word_explicit,hashbrown_boxed,hashbrown_inline,btree_boxed --scenarios hit,miss,hot,dependent,replace,churn,grow"
+                    "word_bench --sizes 128,16384,262144 --rounds 3 --ops 262144 --batch 256 --filter word_orbit,word_compact,word_query,word_certificate,word_certificate_two,word_certificate_side,word_explicit,hashbrown_boxed,hashbrown_inline,btree_boxed --scenarios hit,miss,hot,dependent,replace,churn,grow"
                 );
                 std::process::exit(0);
             }
@@ -564,6 +568,7 @@ fn main() {
         "word_compact",
         "word_query",
         "word_certificate",
+        "word_certificate_two",
         "word_certificate_side",
         "word_explicit",
         "hashbrown_boxed",
@@ -593,11 +598,12 @@ fn main() {
                     1 => run::<WordMap<Value, Builder, true, 1>>(&o, &input, round),
                     2 => run::<WordMap<Value, Builder, true, 2>>(&o, &input, round),
                     3 => run::<CertificateMap<Value, Builder>>(&o, &input, round),
-                    4 => run::<CertificateMap<Value, Builder, false>>(&o, &input, round),
-                    5 => run::<WordMap<Value, Builder, false>>(&o, &input, round),
-                    6 => run::<Boxed>(&o, &input, round),
-                    7 => run::<Inline>(&o, &input, round),
-                    8 => run::<Tree>(&o, &input, round),
+                    4 => run::<CertificateMap<Value, Builder, true, true>>(&o, &input, round),
+                    5 => run::<CertificateMap<Value, Builder, false>>(&o, &input, round),
+                    6 => run::<WordMap<Value, Builder, false>>(&o, &input, round),
+                    7 => run::<Boxed>(&o, &input, round),
+                    8 => run::<Inline>(&o, &input, round),
+                    9 => run::<Tree>(&o, &input, round),
                     _ => unreachable!(),
                 }
             }

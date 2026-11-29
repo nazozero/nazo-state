@@ -1,0 +1,109 @@
+{
+  "purpose": "C8 query getter isolation; no formal timings",
+  "toolchain": "Rust 1.100.0, Edition 2024",
+  "commands": [
+    "/home/agent/.cargo/bin/cargo +1.100.0 test --offline --manifest-path research/cache-line-orbits/prototype/Cargo.toml --lib",
+    "/home/agent/.cargo/bin/cargo +1.100.0 clippy --offline --manifest-path research/cache-line-orbits/prototype/Cargo.toml --all-targets -- -D warnings",
+    "/home/agent/.cargo/bin/cargo +1.100.0 build --offline --release --manifest-path research/cache-line-orbits/prototype/Cargo.toml --bin word_bench",
+    "env RUSTFLAGS='-C target-cpu=native' CARGO_TARGET_DIR=research/cache-line-orbits/prototype/target/c8-native /home/agent/.cargo/bin/cargo +1.100.0 build --offline --release --manifest-path research/cache-line-orbits/prototype/Cargo.toml --bin word_bench"
+  ],
+  "gates": {
+    "lib_tests": {
+      "passed": 31,
+      "failed": 0
+    },
+    "all_target_clippy": "passed with -D warnings",
+    "default_release_build": "passed",
+    "native_release_build": "passed"
+  },
+  "smoke_arguments": "--sizes 32 --rounds 3 --ops 128 --scenarios hit,miss,dependent --filter word_certificate,word_certificate_two,word_certificate_side,word_explicit,hashbrown_boxed",
+  "smokes": {
+    "default": {
+      "path": "/workspace/scratch/a4754a05a4cb/certificate-two-default-smoke.csv",
+      "sha256": "fef3608f782e73cc747c276471ecdb7c857f70e46644a51980225b3d5a6910af",
+      "rows": 45,
+      "columns": 33,
+      "checksums_equal": true,
+      "reported_address_changes": 0,
+      "scenarios": [
+        "hit",
+        "miss",
+        "dependent"
+      ],
+      "orders": {
+        "0": [
+          "word_certificate",
+          "word_certificate_two",
+          "word_certificate_side",
+          "word_explicit",
+          "hashbrown_boxed"
+        ],
+        "1": [
+          "word_certificate_two",
+          "word_certificate_side",
+          "word_explicit",
+          "hashbrown_boxed",
+          "word_certificate"
+        ],
+        "2": [
+          "word_certificate_side",
+          "word_explicit",
+          "hashbrown_boxed",
+          "word_certificate",
+          "word_certificate_two"
+        ]
+      },
+      "performance_evidence": false
+    },
+    "native": {
+      "path": "/workspace/scratch/a4754a05a4cb/certificate-two-native-smoke.csv",
+      "sha256": "9cc93a1d99e48381bb711a73eacfe0ce63cce384e08ab239545e7a7cceaf7c56",
+      "rows": 45,
+      "columns": 33,
+      "checksums_equal": true,
+      "reported_address_changes": 0,
+      "scenarios": [
+        "hit",
+        "miss",
+        "dependent"
+      ],
+      "orders": {
+        "0": [
+          "word_certificate",
+          "word_certificate_two",
+          "word_certificate_side",
+          "word_explicit",
+          "hashbrown_boxed"
+        ],
+        "1": [
+          "word_certificate_two",
+          "word_certificate_side",
+          "word_explicit",
+          "hashbrown_boxed",
+          "word_certificate"
+        ],
+        "2": [
+          "word_certificate_side",
+          "word_explicit",
+          "hashbrown_boxed",
+          "word_certificate",
+          "word_certificate_two"
+        ]
+      },
+      "performance_evidence": false
+    }
+  },
+  "sha256": {
+    "research/cache-line-orbits/prototype/src/certificate_cell.rs": "caa31b184c5d96a2ff1be67ee7b4243440bf0ee3cd3af9e6d2e724a3588339d3",
+    "research/cache-line-orbits/prototype/src/certificate_map.rs": "86a23973dfcb5f9b834ea6afbf37d042d3408c177e165d40f2ac860dad9cf74e",
+    "research/cache-line-orbits/prototype/src/bin/word_bench.rs": "9057dd449944cd156ed874d0f78ad0a862ba90eb3faaa7ed9dbd77d234c0d29f",
+    "research/cache-line-orbits/prototype/target/release/word_bench": "8deda657979dba26e1eaea3896b1f7817ada0fc64d888c1166eba468d168ba63",
+    "research/cache-line-orbits/prototype/target/c8-native/release/word_bench": "f1955877da196a3fedde65d26cd1da2bde24af5fb89747deb485ba9a599eff5e"
+  },
+  "limits": [
+    "Read-only smoke does not test growth; growth/shrink/native-address tests are in the full library gate.",
+    "Native target changes ISA selection; compare candidates within each target mode.",
+    "Smoke elapsed times are not performance evidence.",
+    "No PMU event measurements available."
+  ]
+}

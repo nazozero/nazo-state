@@ -1,0 +1,9 @@
+
+running 4 tests
+test tests::niche_owners_fit_one_line_and_swap_cost_is_not_two_transfers ... ok
+test tests::two_field_reader_matches_with_arbitrary_inactive_word_relations ... ok
+test tests::native_non_clone_addresses_and_destructors_survive_long_histories ... ok
+test tests::all_physical_states_requests_flags_extremes_and_empty_certificates ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

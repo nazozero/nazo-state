@@ -135,6 +135,94 @@ descriptor is a full 64-bit hash of an arbitrary key, matching the hash only
 selects an external exact-key collision fibre; full key equality still decides
 identity. Section 7 states that boundary precisely.
 
+### 2.1 C8: a two-owner-field certificate reader
+
+The original getter constructs the complete four-slot occupancy mask and
+switches among its admitted values. Keep that getter and every mutation path
+unchanged as a control. A second getter reads only the first two owner
+occupancy predicates p_0 and p_1 and the first two word fields w_0 and w_1:
+
+\[
+C=(p_0\land p_1\land [w_0<w_1])
+\lor(\neg p_0\land(p_1\lor[w_0\ne0])).
+\]
+
+This formula is exactly equivalent over the entire legal physical family,
+including inactive word images that cannot be reached from `new()`:
+
+| Legal occupancy | p_0,p_1 | Reduced expression | Required certificate |
+|---|---|---|---|
+| Empty | 0,0 | `[w_0!=0]` | Canonical empty Boolean |
+| Singleton in slot 0 | 1,0 | false | false |
+| Singleton in slot 1 | 0,1 | true | true |
+| Prefix with n>=2 | 1,1 | `[w_0<w_1]` | First-pair comparison |
+
+These are all admitted shapes. At n=0, the formula ignores w_1 and requires
+only the already stated canonical w_0. At n=1 it ignores every word value in
+the final result, so any inactive garbage, equality with the live word, and
+zero or maximum live keys remain valid. At n>=2 both first words are live and
+distinct; later words and owners have no influence. Thus the equivalence is
+universal for arbitrary inactive u64 contents, not an extrapolation from the
+finite test alphabets. It makes no promise for illegal occupancy shapes.
+
+The source uses Boolean bitwise operations, with no occupancy-mask construction
+or switch in the new getter. This reduces the declared dependency set from
+four owner fields to two. It does not prove fewer physical line reads, retired
+instructions, branches, or lower time: both readers use one existing region,
+the caller may already have loaded occupancy while matching a key, and compiler
+inlining or common-subexpression elimination can change the generated code.
+The C8 comparison changes only which getter an embedded-certificate query
+calls. Mutation planning and execution continue to call the original getter.
+
+Finite and non-Clone history tests compare both readers before and after every
+applicable operation. An additional 15,264 checks cover all 212 live-position
+arrangements, two ordered native label alphabets and 36 combinations of
+inactive first-word/second-word garbage, including the legal but unreachable
+F4 image. The static wrappers in `verification/certificate_codegen.rs` retain
+both getters with `inline(never)` only to expose their separate compiler
+output; their instruction listings are not the benchmark's inlined code or
+hardware-retired instruction counts.
+
+The standalone Rust 1.100.0 default-target compilation produced the following
+static evidence, preserved in `results/c8-certificate-assembly.txt` and bound
+to source/compiler/rlib hashes in `results/c8-certificate-codegen.json`:
+
+| Static wrapper property | Original reader | Two-owner-field reader |
+|---|---:|---:|
+| Instructions across every emitted block | 55 | 14 |
+| Object symbol code span | 221 B | 45 B |
+| Conditional branches | 1 | 0 |
+| Indirect jumps | 1 | 0 |
+| Conditional moves | 0 | 1 |
+| Jump-table data | 64 B | 0 B |
+| SIMD constant data | 48 B | 0 B |
+
+The original count includes its invalid-state panic path and all four return
+blocks. The table sizes do not specify linked cache-line placement. The new
+wrapper has one straight-line body and a conditional move. This establishes a
+concrete generated-code difference for these wrappers; the benchmark remains
+the test of whether it helps the optimized map. No native-CPU tuning flag was
+used for this standalone evidence. All four extended Rust tests passed;
+`verification/c8_cell_receipt.json` and `results/c8-cell-test.log` retain the
+executed commands, raw outputs, source hash and test executable hash.
+
+The required same-wrapper `-C target-cpu=native` control **substantially reduces
+the original reader's cost**: its emitted body is 28 instructions and 97 bytes,
+with occupancy extraction implemented by `vmovdqa`, `vptestmq` and `kmovb`.
+The 48 bytes of SIMD constants disappear. The 64-byte jump table and indirect
+jump remain. The new reader remains 14 instructions and 45 bytes, without
+a jump table. The native original listing contains one conditional branch,
+but its preceding `xor/test` sequence sets that branch's condition to false;
+it must not be described as an observed unpredictable branch.
+
+These native artifacts are `results/c8-certificate-assembly-native.txt` and
+`results/c8-certificate-codegen-native.json`, with the compiler's native target
+configuration, source/compiler/rlib hashes and exact compile command. The
+default-target 55-instruction result is therefore not a lower bound imposed
+by the representation on a modern CPU. Runtime attribution requires comparing
+old and new variants **within the same compiler target settings**, and the
+generated standalone wrappers still do not establish the inlined map's cost.
+
 ## 3. Changing the certificate without changing the map
 
 If the requested b equals the current certificate, do nothing. Otherwise:
@@ -353,8 +441,9 @@ coherence traffic on probe paths. A local theorem cannot decide that tradeoff.
 
 ## 9. Executed local validation
 
-`prototype/src/certificate_cell.rs` is independently compilable with safe
-Rust **1.100.0**, Edition **2024**. Its finite test reconstructs all 212
+The initial C7 version of `prototype/src/certificate_cell.rs` was independently
+compiled with safe Rust **1.100.0**, Edition **2024**. Its finite test
+reconstructs all 212
 admitted live-position arrangements over five ordered words: two empty
 certificates, ten singleton arrangements, twenty two-record, sixty three-record
 and 120 full arrangements. It supplies one hostile inactive-word pattern,
@@ -370,7 +459,7 @@ and exactly one destruction per created object. A separate layout/cost control
 checks 64-byte size/alignment, rejects `Option<u64>` as a one-line owner layout,
 and distinguishes two changed identities from three temporary swap transfers.
 
-All three standalone Rust tests passed. The coordinating checkpoint binds the
+All three initial standalone Rust tests passed. The coordinating checkpoint binds the
 source, compiler, test executable and retained receipt. These checks support
 the parameterized proof; they are not a proof-assistant artifact or a claim
 that the global map and hardware timing have already been accepted.

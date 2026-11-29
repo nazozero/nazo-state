@@ -66,6 +66,17 @@ impl<T> CertificateCell<T> {
         }
     }
 
+    /// Equivalent on every admitted state, using only the first two owners.
+    /// Inactive words may contain arbitrary data except the empty certificate.
+    #[inline]
+    pub fn continuation_two_fields(&self) -> bool {
+        let p0 = self.slots[0].is_some();
+        let p1 = self.slots[1].is_some();
+        let w0 = self.words[0];
+        let w1 = self.words[1];
+        (p0 & p1 & (w0 < w1)) | (!p0 & (p1 | (w0 != 0)))
+    }
+
     #[inline]
     pub fn matching_mask(&self, word: u64) -> u8 {
         let matches = u8::from(self.words[0] == word)
@@ -333,8 +344,13 @@ mod tests {
             cell.words[0] = u64::from(flag);
         }
         cell.validate();
-        assert_eq!(cell.continuation(), flag);
+        assert_certificate(&cell, flag);
         cell
+    }
+
+    fn assert_certificate<T>(cell: &CertificateCell<T>, expected: bool) {
+        assert_eq!(cell.continuation(), expected);
+        assert_eq!(cell.continuation_two_fields(), expected);
     }
 
     fn snapshot(cell: &CertificateCell<Box<u64>>) -> BTreeMap<u64, (u64, usize)> {
@@ -357,7 +373,7 @@ mod tests {
                     assert!(work.survivor_transfers <= 3);
                     assert!(work.moved_survivors <= 2);
                     assert!(work.modeled_store_bytes <= 32);
-                    assert_eq!(cell.continuation(), wanted_flag);
+                    assert_certificate(&cell, wanted_flag);
                     assert_eq!(snapshot(&cell), before);
                     cell.validate();
                     requests += 1;
@@ -366,6 +382,7 @@ mod tests {
                     let cell = make(layout, flag, labels);
                     let expected = snapshot(&cell);
                     assert_eq!(cell.find(key).map(|v| **v), expected.get(&key).map(|x| x.0));
+                    assert_certificate(&cell, flag);
                     let mut cell = make(layout, flag, labels);
                     let mut expected = snapshot(&cell);
                     let incoming = Box::new(1234);
@@ -383,7 +400,7 @@ mod tests {
                         assert_eq!(*result.unwrap_err(), 1234);
                     }
                     cell.validate();
-                    assert_eq!(cell.continuation(), flag);
+                    assert_certificate(&cell, flag);
                     assert_eq!(snapshot(&cell), expected);
                     let mut cell = make(layout, flag, labels);
                     let mut expected = snapshot(&cell);
@@ -397,7 +414,7 @@ mod tests {
                     assert_eq!(work.swaps, 0);
                     assert!(work.modeled_store_bytes <= 56);
                     cell.validate();
-                    assert_eq!(cell.continuation(), flag);
+                    assert_certificate(&cell, flag);
                     assert_eq!(snapshot(&cell), expected);
                     let positions: Vec<_> = cell
                         .entries()
@@ -419,6 +436,34 @@ mod tests {
         assert_eq!(requests, 212 * 2 * (2 + 6 * 3));
     }
 
+    #[test]
+    fn two_field_reader_matches_with_arbitrary_inactive_word_relations() {
+        let garbage = [0, 1, 2, 17, (1 << 63) - 1, u64::MAX];
+        let mut checked = 0;
+        for (layout, flag) in layouts() {
+            for labels in [[0, 1, 2, 3, 4], [0, 17, 1 << 40, (1 << 63) - 1, u64::MAX]] {
+                let mut cell = make(layout, flag, labels);
+                for d0 in garbage {
+                    for d1 in garbage {
+                        let words = [d0, d1, !d0, !d1];
+                        for (slot, word) in words.into_iter().enumerate() {
+                            if cell.slots[slot].is_none() {
+                                cell.words[slot] = word;
+                            }
+                        }
+                        if cell.is_empty() {
+                            cell.words[0] = u64::from(flag);
+                        }
+                        cell.validate();
+                        assert_certificate(&cell, flag);
+                        checked += 1;
+                    }
+                }
+            }
+        }
+        assert_eq!(checked, 212 * 2 * 36);
+    }
+
     struct Native {
         serial: u64,
         drops: Arc<AtomicUsize>,
@@ -438,6 +483,7 @@ mod tests {
         let mut flag = false;
         let mut rng = 0xd3c0_6464_2024_1100_u64;
         for step in 0..20_000 {
+            assert_certificate(&cell, flag);
             rng ^= rng << 13;
             rng ^= rng >> 7;
             rng ^= rng << 17;
@@ -472,7 +518,7 @@ mod tests {
                 }
             }
             cell.validate();
-            assert_eq!(cell.continuation(), flag);
+            assert_certificate(&cell, flag);
             assert_eq!(cell.len(), expected.len());
             for (key, &(serial, address)) in &expected {
                 let value = cell.find(*key).unwrap();
@@ -490,17 +536,22 @@ mod tests {
         assert_eq!(std::mem::align_of::<CertificateCell<Box<Native>>>(), 64);
         assert!(std::mem::size_of::<CertificateCell<u64>>() > 64);
         let mut cell = CertificateCell::new();
+        assert_certificate(&cell, false);
         cell.insert(0, Box::new(4)).unwrap();
+        assert_certificate(&cell, false);
         cell.insert(u64::MAX, Box::new(5)).unwrap();
+        assert_certificate(&cell, false);
         let work = cell.set_continuation(true);
+        assert_certificate(&cell, true);
         assert_eq!(work.moved_survivors, 2);
         assert_eq!(work.survivor_transfers, 3);
         assert_eq!(work.swaps, 1);
         assert_eq!(work.modeled_store_bytes, 32);
         cell.remove(0);
+        assert_certificate(&cell, true);
         cell.remove(u64::MAX);
         assert_eq!(cell.occupancy(), 0);
         assert_eq!(cell.words[0], 1);
-        assert!(cell.continuation());
+        assert_certificate(&cell, true);
     }
 }
