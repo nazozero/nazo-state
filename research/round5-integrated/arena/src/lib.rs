@@ -7,7 +7,9 @@
 pub mod lifecycle;
 mod map;
 mod store;
-pub use store::{Change, DuplicateKey, EntryRef, NarrowPreparedRead, PreparedRead, Store, SweepStats};
+pub use store::{
+    Change, DuplicateKey, EntryRef, NarrowPreparedRead, PreparedRead, Store, SweepStats,
+};
 
 #[cfg(feature = "persistence")]
 mod durable;

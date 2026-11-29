@@ -1,0 +1,45 @@
+name: Issue 42 minimum-cost controls
+on:
+  push:
+    paths:
+      - 'research/issue42-paid-location/**'
+      - '.github/workflows/research-issue42.yml'
+  pull_request:
+    paths:
+      - 'research/issue42-paid-location/**'
+      - '.github/workflows/research-issue42.yml'
+permissions:
+  contents: read
+jobs:
+  native-semantics:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        crate: [direct-native, grouped-swiss]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: research/issue42-paid-location/${{ matrix.crate }}
+      - run: cargo fmt --manifest-path research/issue42-paid-location/${{ matrix.crate }}/Cargo.toml -- --check
+      - run: cargo clippy --manifest-path research/issue42-paid-location/${{ matrix.crate }}/Cargo.toml --locked --all-targets --all-features -- -D warnings
+      - run: cargo test --manifest-path research/issue42-paid-location/${{ matrix.crate }}/Cargo.toml --locked --all-features
+      - run: cargo test --manifest-path research/issue42-paid-location/${{ matrix.crate }}/Cargo.toml --locked --release --all-features
+  harnesses:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        crate: [controls, native, external, census]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: research/issue42-paid-location/hardware/${{ matrix.crate }}
+      - run: cargo fmt --manifest-path research/issue42-paid-location/hardware/${{ matrix.crate }}/Cargo.toml -- --check
+      - run: cargo clippy --manifest-path research/issue42-paid-location/hardware/${{ matrix.crate }}/Cargo.toml --locked --all-targets --all-features -- -D warnings
