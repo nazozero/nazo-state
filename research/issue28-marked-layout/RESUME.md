@@ -5,12 +5,20 @@ Parent: `e4743a0748e783bebbd7746edddb78c878ee7ef4`.
 Current exact checkpoint: see the latest status in Issue 28 (avoid a circular
 self-hash in this file).
 
-## Stage CP1: sources saved before bounded validation
+## Stage CP2: primary exact validation passed
 
 The isolated branch, contract, hypotheses, fixed input hashes and parent
-marked-Graver reproduction are saved. Draft proofs, the independent exact
-oracle, and the safe Rust prototype are now present. New claims require the
-independent review/receipts below before being marked accepted.
+marked-Graver reproduction are saved. The independent exact oracle and
+Rust prototype agree on all **10,937** primary requests: **8,673** admitted
+and **2,264** infeasible. Full keys, non-Clone payload addresses, destructor
+counts, sharp q=1..8 families and sustained named updates are checked.
+`results/primary-manifest.json` binds the exact source and result hashes.
+
+Next step: finish weighted mover-set proof/countercontrols and independently
+check the extra public operations (nonsaturated grow and named class change).
+Save their source checkpoint before running. No broad performance matrix is
+needed; the remaining risk is exact admission and minimum movement for these
+additional operations.
 
 Next executable actions:
 
@@ -45,9 +53,9 @@ timeout 120s cargo +1.100.0 build --release
 timeout 120s target/release/issue28-marked-layout /tmp/issue28-oracle.tsv
 ```
 
-The initial source snapshot has not yet been compiled. Record compilation
-errors and any mathematical counterexample instead of silently discarding
-them. The Rust runner compares every TSV admission and minimum movement with
+The initial source compiled and passed. Record any further compilation
+error or mathematical counterexample instead of silently discarding
+it. The Rust runner compares every TSV admission and minimum movement with
 native full-key/payload identity, address and destructor-count checks; it
 also exercises sustained named updates/deletes and index maintenance.
 

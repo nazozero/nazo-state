@@ -1,0 +1,569 @@
+{
+  "status": "passed",
+  "method": "distinct-token exhaustive target injections",
+  "identity_renaming_scope": "one canonical labeled old state per occupancy; every exact target",
+  "reports": [
+    {
+      "scope": "saturated_grow",
+      "q": 2,
+      "n": 1,
+      "distinct_exact_target_assignments_enumerated": 4,
+      "requests": 6,
+      "admitted_requests": 4,
+      "admitted_exact_targets": 4,
+      "maximum_old_moves": 0,
+      "maximum_changed_blocks": 1,
+      "infeasible_requests": 2
+    },
+    {
+      "scope": "saturated_grow",
+      "q": 2,
+      "n": 2,
+      "distinct_exact_target_assignments_enumerated": 84,
+      "requests": 48,
+      "admitted_requests": 36,
+      "admitted_exact_targets": 72,
+      "maximum_old_moves": 1,
+      "maximum_changed_blocks": 2,
+      "infeasible_requests": 12
+    },
+    {
+      "scope": "saturated_grow",
+      "q": 2,
+      "n": 3,
+      "distinct_exact_target_assignments_enumerated": 2652,
+      "requests": 288,
+      "admitted_requests": 234,
+      "admitted_exact_targets": 1524,
+      "maximum_old_moves": 1,
+      "maximum_changed_blocks": 2,
+      "infeasible_requests": 54
+    },
+    {
+      "scope": "saturated_grow",
+      "q": 2,
+      "n": 4,
+      "distinct_exact_target_assignments_enumerated": 122056,
+      "requests": 1536,
+      "admitted_requests": 1320,
+      "admitted_exact_targets": 43024,
+      "maximum_old_moves": 1,
+      "maximum_changed_blocks": 2,
+      "infeasible_requests": 216
+    },
+    {
+      "scope": "saturated_grow",
+      "q": 3,
+      "n": 1,
+      "distinct_exact_target_assignments_enumerated": 12,
+      "requests": 21,
+      "admitted_requests": 12,
+      "admitted_exact_targets": 12,
+      "maximum_old_moves": 0,
+      "maximum_changed_blocks": 1,
+      "infeasible_requests": 9
+    },
+    {
+      "scope": "saturated_grow",
+      "q": 3,
+      "n": 2,
+      "distinct_exact_target_assignments_enumerated": 882,
+      "requests": 336,
+      "admitted_requests": 234,
+      "admitted_exact_targets": 666,
+      "maximum_old_moves": 1,
+      "maximum_changed_blocks": 2,
+      "infeasible_requests": 102
+    },
+    {
+      "scope": "saturated_grow",
+      "q": 3,
+      "n": 3,
+      "distinct_exact_target_assignments_enumerated": 135252,
+      "requests": 4032,
+      "admitted_requests": 3195,
+      "admitted_exact_targets": 57690,
+      "maximum_old_moves": 2,
+      "maximum_changed_blocks": 3,
+      "infeasible_requests": 837
+    },
+    {
+      "scope": "all_capacity_insert_and_shrink",
+      "q": 2,
+      "n": 1,
+      "distinct_exact_target_assignments_enumerated": 8,
+      "requests": 23,
+      "infeasible_requests": 13,
+      "admitted_exact_targets": 10,
+      "admitted_requests": 10,
+      "maximum_old_moves": 0,
+      "maximum_changed_blocks": 1
+    },
+    {
+      "scope": "all_capacity_insert_and_shrink",
+      "q": 2,
+      "n": 2,
+      "distinct_exact_target_assignments_enumerated": 133,
+      "requests": 240,
+      "infeasible_requests": 74,
+      "admitted_exact_targets": 334,
+      "admitted_requests": 166,
+      "maximum_old_moves": 1,
+      "maximum_changed_blocks": 2
+    },
+    {
+      "scope": "all_capacity_insert_and_shrink",
+      "q": 2,
+      "n": 3,
+      "distinct_exact_target_assignments_enumerated": 3808,
+      "requests": 2368,
+      "infeasible_requests": 388,
+      "admitted_exact_targets": 14004,
+      "admitted_requests": 1980,
+      "maximum_old_moves": 2,
+      "maximum_changed_blocks": 3
+    },
+    {
+      "scope": "all_capacity_insert_and_shrink",
+      "q": 3,
+      "n": 1,
+      "distinct_exact_target_assignments_enumerated": 20,
+      "requests": 79,
+      "infeasible_requests": 43,
+      "admitted_exact_targets": 36,
+      "admitted_requests": 36,
+      "maximum_old_moves": 0,
+      "maximum_changed_blocks": 1
+    },
+    {
+      "scope": "all_capacity_insert_and_shrink",
+      "q": 3,
+      "n": 2,
+      "distinct_exact_target_assignments_enumerated": 1225,
+      "requests": 1960,
+      "infeasible_requests": 514,
+      "admitted_exact_targets": 4940,
+      "admitted_requests": 1446,
+      "maximum_old_moves": 1,
+      "maximum_changed_blocks": 2
+    }
+  ],
+  "total_requests": 10937,
+  "shortest_path_witness_choices_checked": 9938,
+  "tight_examples": {
+    "grow_q2": {
+      "q": 2,
+      "masks": [
+        1,
+        2
+      ],
+      "capacities": [
+        1,
+        1
+      ],
+      "anchor": 0,
+      "kind": 0,
+      "type_path": [
+        0,
+        1
+      ],
+      "witness_blocks": [
+        1
+      ],
+      "terminal_block": 0,
+      "old_moves": 1,
+      "changed_blocks": 2
+    },
+    "grow_q3": {
+      "q": 3,
+      "masks": [
+        1,
+        3,
+        6
+      ],
+      "capacities": [
+        1,
+        2,
+        2
+      ],
+      "anchor": 1,
+      "kind": 1,
+      "type_path": [
+        1,
+        0,
+        2
+      ],
+      "witness_blocks": [
+        0,
+        2
+      ],
+      "terminal_block": 1,
+      "old_moves": 2,
+      "changed_blocks": 3
+    },
+    "insert_q2": {
+      "q": 2,
+      "masks": [
+        1,
+        2
+      ],
+      "capacities": [
+        1,
+        2
+      ],
+      "anchor": -1,
+      "kind": 1,
+      "type_path": [
+        1,
+        0
+      ],
+      "witness_blocks": [
+        0
+      ],
+      "terminal_block": 1,
+      "old_moves": 1,
+      "changed_blocks": 2
+    },
+    "shrink_q2": {
+      "q": 2,
+      "masks": [
+        1,
+        1,
+        2
+      ],
+      "capacities": [
+        1,
+        2,
+        1
+      ],
+      "anchor": 0,
+      "kind": -1,
+      "type_path": [
+        0,
+        1
+      ],
+      "witness_blocks": [
+        2
+      ],
+      "terminal_block": 1,
+      "old_moves": 2,
+      "changed_blocks": 3
+    }
+  },
+  "movement_vs_block_metric_gap": null,
+  "negative_and_packet_controls": {
+    "native_payload_clone_rejected": true,
+    "same_coarse_fingerprint_distinct_full_keys": true,
+    "pinned_fresh_identity_scope_control": {
+      "old_masks": [
+        1,
+        2
+      ],
+      "anchor": 0,
+      "fresh_kind": 0,
+      "unpinned_old_moves": 1,
+      "pinned_old_moves": 2
+    },
+    "growing_identity_chain": [
+      {
+        "old_tokens": 1,
+        "old_tokens_moved": 1
+      },
+      {
+        "old_tokens": 2,
+        "old_tokens_moved": 2
+      },
+      {
+        "old_tokens": 3,
+        "old_tokens_moved": 3
+      },
+      {
+        "old_tokens": 4,
+        "old_tokens_moved": 4
+      },
+      {
+        "old_tokens": 5,
+        "old_tokens_moved": 5
+      },
+      {
+        "old_tokens": 6,
+        "old_tokens_moved": 6
+      },
+      {
+        "old_tokens": 7,
+        "old_tokens_moved": 7
+      },
+      {
+        "old_tokens": 8,
+        "old_tokens_moved": 8
+      }
+    ],
+    "changed_box_marker_only_fails": true,
+    "marked_plus_silent_positive": {
+      "old": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "marked": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          -1
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "silent": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          -1,
+          1
+        ],
+        [
+          1,
+          -1
+        ]
+      ],
+      "direct_post": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "full_post": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    "coupled_marker_packets": [
+      {
+        "roles": 2,
+        "balanced_marker_subvectors": 2,
+        "proper_nonzero_balanced_marker_subvectors": 0
+      },
+      {
+        "roles": 3,
+        "balanced_marker_subvectors": 2,
+        "proper_nonzero_balanced_marker_subvectors": 0
+      },
+      {
+        "roles": 4,
+        "balanced_marker_subvectors": 2,
+        "proper_nonzero_balanced_marker_subvectors": 0
+      },
+      {
+        "roles": 5,
+        "balanced_marker_subvectors": 2,
+        "proper_nonzero_balanced_marker_subvectors": 0
+      },
+      {
+        "roles": 6,
+        "balanced_marker_subvectors": 2,
+        "proper_nonzero_balanced_marker_subvectors": 0
+      },
+      {
+        "roles": 7,
+        "balanced_marker_subvectors": 2,
+        "proper_nonzero_balanced_marker_subvectors": 0
+      },
+      {
+        "roles": 8,
+        "balanced_marker_subvectors": 2,
+        "proper_nonzero_balanced_marker_subvectors": 0
+      }
+    ],
+    "uncoupled_two_marker_decomposition": [
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "local_geometry_vs_witness_quotient": [
+      {
+        "q": 1,
+        "local_geometry_states": 3,
+        "current_witness_predicates": 2
+      },
+      {
+        "q": 2,
+        "local_geometry_states": 8,
+        "current_witness_predicates": 6
+      },
+      {
+        "q": 3,
+        "local_geometry_states": 20,
+        "current_witness_predicates": 14
+      },
+      {
+        "q": 4,
+        "local_geometry_states": 48,
+        "current_witness_predicates": 30
+      },
+      {
+        "q": 5,
+        "local_geometry_states": 112,
+        "current_witness_predicates": 62
+      },
+      {
+        "q": 6,
+        "local_geometry_states": 256,
+        "current_witness_predicates": 126
+      },
+      {
+        "q": 7,
+        "local_geometry_states": 576,
+        "current_witness_predicates": 254
+      }
+    ],
+    "same_witness_predicates_not_future_congruent": {
+      "q": 3,
+      "old_mask": 1,
+      "capacities": [
+        2,
+        3
+      ],
+      "insert_kind": 1,
+      "new_mask": 3,
+      "new_spare_flags": [
+        false,
+        true
+      ]
+    },
+    "representative_truncation_below_k_plus_e_fails": [
+      {
+        "roles": 1,
+        "excluded": 0,
+        "bad_retained_per_role": 0
+      },
+      {
+        "roles": 1,
+        "excluded": 1,
+        "bad_retained_per_role": 1
+      },
+      {
+        "roles": 1,
+        "excluded": 2,
+        "bad_retained_per_role": 2
+      },
+      {
+        "roles": 2,
+        "excluded": 0,
+        "bad_retained_per_role": 1
+      },
+      {
+        "roles": 2,
+        "excluded": 1,
+        "bad_retained_per_role": 2
+      },
+      {
+        "roles": 2,
+        "excluded": 2,
+        "bad_retained_per_role": 3
+      },
+      {
+        "roles": 3,
+        "excluded": 0,
+        "bad_retained_per_role": 2
+      },
+      {
+        "roles": 3,
+        "excluded": 1,
+        "bad_retained_per_role": 3
+      },
+      {
+        "roles": 3,
+        "excluded": 2,
+        "bad_retained_per_role": 4
+      },
+      {
+        "roles": 4,
+        "excluded": 0,
+        "bad_retained_per_role": 3
+      },
+      {
+        "roles": 4,
+        "excluded": 1,
+        "bad_retained_per_role": 4
+      },
+      {
+        "roles": 4,
+        "excluded": 2,
+        "bad_retained_per_role": 5
+      }
+    ]
+  },
+  "vectors": {
+    "filename": "issue28-oracle.tsv",
+    "bytes": 306419,
+    "sha256": "3a202343fa9769d6a51f281b4919a5e959011c24d40c05571e38e38c52107d58"
+  },
+  "checker_sha256": "92186b2e2ff206f3cb1347874852ab5306e420e566880d059df683a1c7a3e3e0",
+  "limits": [
+    "finite verification, not an arbitrary-size proof",
+    "not a Lean proof-kernel formalization",
+    "sequential whole-operation semantics; no concurrent publication proof",
+    "fresh insertion identity is not physically pinned to quota anchor",
+    "minimum metric counts existing tokens changing blocks, not payload bytes",
+    "no engine timing or lookup-complexity claim"
+  ]
+}

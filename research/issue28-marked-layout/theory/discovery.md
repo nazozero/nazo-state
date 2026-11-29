@@ -237,6 +237,14 @@ composite request) attains the globally minimum exact weighted survivor
 relocation cost. This is a conditional positive result, not merely a count
 support estimate.
 
+More strongly, Theorem 2b there constructs a conformal lift whose moved
+surviving-identity set is a subset of the original realization's moved set.
+Corollary 2c therefore covers any nondecreasing destination-independent cost
+on that identity set, including some correlated setup costs. This preserves
+an optimum inside the marked catalogue but need not produce separable role
+costs or a cheap evaluator. The additive specialization above is what feeds
+the independent per-role candidate finder.
+
 For every silent recipe role `u`, the selection cost at block `i` is then
 the locally computable sum `sum_t F[i,t](max(-u[t],0))`. Marked anchors use
 their separately known deletion counts and are excluded from silent
@@ -252,6 +260,18 @@ per-key allowed destinations require new arguments. A surviving token's
 class change can create `E[i,t]>x[i,t]`, breaking the simple conformal
 monotonicity calculation. The failure of that calculation alone is not a
 proof that every differently constructed weighted algorithm is impossible.
+
+There is, however, a genuine support obstruction for arbitrary pair costs,
+proved in `identity.md`. With one class, tokens in blocks `0,...,n-1`, a
+hole in block `n`, and unit capacities, shrink block zero to capacity zero.
+The unique count endpoint changes only blocks zero and `n`. Assign cost
+one to moving a token from `i` to `i+1`, zero to staying, and `n+1` to every
+other relocation. The optimal exact-token plan shifts every old token one
+block, costing `n` and touching `n+1` blocks. Any plan using a shortcut costs
+more. This fixed-one-class example shows that optimizing destination-dependent
+exact movement can require unbounded decorated support even when the count
+endpoint has support two. The metric and per-token cost assumptions cannot
+be omitted from a minimum-movement claim.
 
 ## 5. Weighted representatives and a discovery lower boundary
 

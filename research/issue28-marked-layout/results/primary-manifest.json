@@ -1,0 +1,68 @@
+{
+  "source_checkpoint": "fb91722e5eded8e4c647ce591e43e93c767960fc",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "edition": "2024",
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "files": [
+    {
+      "path": "prototype/Cargo.toml",
+      "bytes": 146,
+      "sha256": "67557dcda3f061f31b82052b01c457492c3f924c673d2c8fcd2b69fa554278fb"
+    },
+    {
+      "path": "prototype/Cargo.lock",
+      "bytes": 165,
+      "sha256": "de2136c6881177ddbcf01f6ed4aaeb00bad10c7f9d76c2c94a4660cc622299ad"
+    },
+    {
+      "path": "prototype/rust-toolchain.toml",
+      "bytes": 52,
+      "sha256": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e"
+    },
+    {
+      "path": "prototype/src/lib.rs",
+      "bytes": 15457,
+      "sha256": "508f13af248908a51d17453e0148a9e2020bfe769dbf9ff2d07576c6cd899a04"
+    },
+    {
+      "path": "prototype/src/main.rs",
+      "bytes": 12584,
+      "sha256": "5e9bcb0a15bd5760c12ea97a4023dbd4e9cfe16a99d017ccf1dd07dcdd427b7c"
+    },
+    {
+      "path": "verification/verify_exact_layout.py",
+      "bytes": 21428,
+      "sha256": "92186b2e2ff206f3cb1347874852ab5306e420e566880d059df683a1c7a3e3e0"
+    },
+    {
+      "path": "results/exact-oracle.json",
+      "bytes": 11868,
+      "sha256": "0e4e3a721e06d6a59d34d812a0a456b0261429d2c133f65dba0abedae838c88f"
+    },
+    {
+      "path": "results/rust-validation.json",
+      "bytes": 1477,
+      "sha256": "643cf2679bbc139472eed31524462c0a216186b1a92b9e8992350e65ed8e9803"
+    }
+  ],
+  "commands": [
+    {
+      "command": "timeout 120s python3 research/issue28-marked-layout/verification/verify_exact_layout.py --vectors /tmp/issue28-oracle.tsv --out research/issue28-marked-layout/results/exact-oracle.json",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo +1.100.0 fmt && timeout 120s cargo +1.100.0 build --release",
+      "exit_code": 0
+    },
+    {
+      "command": "timeout 120s target/release/issue28-marked-layout /tmp/issue28-oracle.tsv",
+      "exit_code": 0
+    }
+  ],
+  "scope": "Independent finite labeled oracle plus sequential Rust construction, not timing/concurrency/durability or proof assistant validation",
+  "failures_before_primary_run": [
+    "CLI git push unavailable (no login); used authorized GitHub connector, no credential workaround.",
+    "Secondary changed-block metric initially omitted capacity-only anchor; corrected before first enumeration in fb91722e. Expected old-token movement unchanged."
+  ]
+}
