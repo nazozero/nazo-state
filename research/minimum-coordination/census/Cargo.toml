@@ -1,0 +1,17 @@
+[package]
+name = "minimum-coordination-census"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100.0"
+publish = false
+
+[workspace]
+
+[dependencies]
+nazo-state = { path = "../../.." }
+minimum-coordination-controls = { path = "../controls" }
+
+[profile.release]
+debug = 1
+lto = "thin"
+codegen-units = 1

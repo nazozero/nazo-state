@@ -1,0 +1,255 @@
+{
+  "seed": 330701,
+  "repeats": 3,
+  "budget_seconds": 900,
+  "process_timeout_seconds": 30,
+  "conditions": [
+    {
+      "name": "hot_read8",
+      "operation": "point",
+      "pattern": "hot",
+      "threads": 8,
+      "read_percent": 100,
+      "bytes": 64,
+      "keys": 1024,
+      "throughput_operations": 1000000,
+      "latency_operations": 100000,
+      "backends": [
+        "baseline",
+        "mutex",
+        "inline",
+        "parked"
+      ]
+    },
+    {
+      "name": "uniform90_1",
+      "operation": "point",
+      "pattern": "uniform",
+      "threads": 1,
+      "read_percent": 90,
+      "bytes": 64,
+      "keys": 1024,
+      "throughput_operations": 1000000,
+      "latency_operations": 100000,
+      "backends": [
+        "baseline",
+        "stack",
+        "mutex",
+        "inline",
+        "parked"
+      ]
+    },
+    {
+      "name": "uniform90_4",
+      "operation": "point",
+      "pattern": "uniform",
+      "threads": 4,
+      "read_percent": 90,
+      "bytes": 64,
+      "keys": 1024,
+      "throughput_operations": 200000,
+      "latency_operations": 50000,
+      "backends": [
+        "baseline",
+        "stack",
+        "mutex",
+        "inline",
+        "parked"
+      ]
+    },
+    {
+      "name": "uniform90_8_large",
+      "operation": "point",
+      "pattern": "uniform",
+      "threads": 8,
+      "read_percent": 90,
+      "bytes": 64,
+      "keys": 65536,
+      "throughput_operations": 200000,
+      "latency_operations": 50000,
+      "backends": [
+        "baseline",
+        "stack",
+        "mutex",
+        "inline",
+        "parked"
+      ]
+    },
+    {
+      "name": "hot99_8",
+      "operation": "point",
+      "pattern": "hot",
+      "threads": 8,
+      "read_percent": 99,
+      "bytes": 64,
+      "keys": 1024,
+      "throughput_operations": 100000,
+      "latency_operations": 100000,
+      "backends": [
+        "baseline",
+        "mutex",
+        "inline",
+        "parked"
+      ]
+    },
+    {
+      "name": "hot90_8",
+      "operation": "point",
+      "pattern": "hot",
+      "threads": 8,
+      "read_percent": 90,
+      "bytes": 64,
+      "keys": 1024,
+      "throughput_operations": 100000,
+      "latency_operations": 50000,
+      "backends": [
+        "baseline",
+        "mutex",
+        "inline",
+        "parked"
+      ]
+    },
+    {
+      "name": "hot50_8",
+      "operation": "point",
+      "pattern": "hot",
+      "threads": 8,
+      "read_percent": 50,
+      "bytes": 64,
+      "keys": 1024,
+      "throughput_operations": 50000,
+      "latency_operations": 30000,
+      "backends": [
+        "baseline",
+        "mutex",
+        "inline",
+        "parked"
+      ]
+    },
+    {
+      "name": "hot_write8",
+      "operation": "point",
+      "pattern": "hot",
+      "threads": 8,
+      "read_percent": 0,
+      "bytes": 64,
+      "keys": 1024,
+      "throughput_operations": 50000,
+      "latency_operations": 30000,
+      "backends": [
+        "baseline",
+        "mutex",
+        "inline",
+        "parked"
+      ]
+    },
+    {
+      "name": "uniform50_8",
+      "operation": "point",
+      "pattern": "uniform",
+      "threads": 8,
+      "read_percent": 50,
+      "bytes": 64,
+      "keys": 1024,
+      "throughput_operations": 100000,
+      "latency_operations": 50000,
+      "backends": [
+        "baseline",
+        "mutex",
+        "inline",
+        "parked"
+      ]
+    },
+    {
+      "name": "uniform90_8_4k",
+      "operation": "point",
+      "pattern": "uniform",
+      "threads": 8,
+      "read_percent": 90,
+      "bytes": 4096,
+      "keys": 1024,
+      "throughput_operations": 50000,
+      "latency_operations": 50000,
+      "backends": [
+        "baseline",
+        "mutex",
+        "inline",
+        "parked"
+      ]
+    },
+    {
+      "name": "pair_uniform1",
+      "operation": "pair",
+      "pattern": "uniform",
+      "threads": 1,
+      "read_percent": 50,
+      "bytes": 64,
+      "keys": 1024,
+      "throughput_operations": 200000,
+      "latency_operations": 50000,
+      "backends": [
+        "baseline",
+        "stack",
+        "fair",
+        "mutex",
+        "inline",
+        "parked"
+      ]
+    },
+    {
+      "name": "pair_uniform4",
+      "operation": "pair",
+      "pattern": "uniform",
+      "threads": 4,
+      "read_percent": 50,
+      "bytes": 64,
+      "keys": 1024,
+      "throughput_operations": 50000,
+      "latency_operations": 30000,
+      "backends": [
+        "baseline",
+        "stack",
+        "fair",
+        "mutex",
+        "inline",
+        "parked"
+      ]
+    },
+    {
+      "name": "pair_hot4",
+      "operation": "pair",
+      "pattern": "hot",
+      "threads": 4,
+      "read_percent": 50,
+      "bytes": 64,
+      "keys": 1024,
+      "throughput_operations": 20000,
+      "latency_operations": 20000,
+      "backends": [
+        "baseline",
+        "stack",
+        "fair",
+        "mutex",
+        "inline",
+        "parked"
+      ]
+    },
+    {
+      "name": "churn_private4_4k",
+      "operation": "churn",
+      "pattern": "uniform",
+      "threads": 4,
+      "read_percent": 50,
+      "bytes": 4096,
+      "keys": 1024,
+      "throughput_operations": 50000,
+      "latency_operations": 50000,
+      "backends": [
+        "baseline",
+        "mutex",
+        "inline",
+        "parked"
+      ]
+    }
+  ]
+}

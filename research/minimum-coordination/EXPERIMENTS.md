@@ -25,8 +25,8 @@ thread warmup/initialization and post-measurement histogram construction must
 not be confused with operation CPU. Fixed participant slot registration and
 final destruction remain part of the full lifecycle costs.
 
-The finite matrix and binary are frozen before the first formal run. Balanced
-backend order and three repeats; no outcome-driven tuning, deletion or replacement
+The finite matrix and binary are frozen before the first formal run. Predetermined
+rotated backend order with reversed pass order and three repeats; no outcome-driven tuning, deletion or replacement
 of runs. Each process has a timeout and the campaign has a finite global budget.
 Failed or censored processes remain failures; they are not replaced with a faster
 rerun. Exploratory results on this shared guest do not establish physical
@@ -37,3 +37,8 @@ changes, exact Drop, same-shard keys, zero/large declared footprints, explicit
 reader pauses and cross-partition atomicity. Mature locking semantics are taken
 from the actual resolved parking_lot 0.13.0 source. Durable patch tests use the
 actual root implementation with the candidate diff applied; no fsync is removed.
+
+The exact matrix is `PLAN.json`: 14 conditions, 65 backend/condition pairs,
+390 processes and 258,000,000 timed operations. The 900-second campaign budget
+caps new process timeouts by the remaining budget; each individual process is
+limited to 30 seconds. Three rotations are not all permutations of 4–6 backends.

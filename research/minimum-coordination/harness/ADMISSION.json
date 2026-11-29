@@ -1,0 +1,500 @@
+{
+  "binary_sha256": "8b0152f01a27795ffac54ecb020f949044ddfef04835faf5809b6f5e1c120676",
+  "note": "Only compact noncomparative correctness summaries retained; no timing claim.",
+  "passed": true,
+  "processes": [
+    {
+      "arguments": [
+        "baseline",
+        "point",
+        "uniform",
+        "4",
+        "1000",
+        "90",
+        "64",
+        "throughput"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout_sha256": "c863def9dca9e9fc5ee96c4597863374950b5e0bb93fe3f8badf63b6d995a5ec",
+      "summary": {
+        "all_affinity_succeeded": true,
+        "all_threads_completed": true,
+        "completed_reads": 3600,
+        "completed_writes": 400,
+        "correct": true,
+        "exact_histogram_and_quantiles_checked": true,
+        "lifecycle_endpoints_ordered": true,
+        "read_samples": 0,
+        "write_samples": 0
+      }
+    },
+    {
+      "arguments": [
+        "baseline",
+        "pair",
+        "hot",
+        "4",
+        "1000",
+        "50",
+        "64",
+        "latency"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout_sha256": "85e566ceb7445aea39748bba335f6a6131d3e85ebcb7c69430f7d3284f31a88b",
+      "summary": {
+        "all_affinity_succeeded": true,
+        "all_threads_completed": true,
+        "completed_reads": 2000,
+        "completed_writes": 2000,
+        "correct": true,
+        "exact_histogram_and_quantiles_checked": true,
+        "lifecycle_endpoints_ordered": true,
+        "read_samples": 2000,
+        "write_samples": 2000
+      }
+    },
+    {
+      "arguments": [
+        "baseline",
+        "churn",
+        "uniform",
+        "4",
+        "1000",
+        "50",
+        "4096",
+        "throughput"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout_sha256": "676524acc30983380c5f42f61e830c4d45c1c25ea34b7be9623fa54f06c2fdfe",
+      "summary": {
+        "all_affinity_succeeded": true,
+        "all_threads_completed": true,
+        "completed_reads": 2000,
+        "completed_writes": 2000,
+        "correct": true,
+        "exact_histogram_and_quantiles_checked": true,
+        "lifecycle_endpoints_ordered": true,
+        "read_samples": 0,
+        "write_samples": 0
+      }
+    },
+    {
+      "arguments": [
+        "stack",
+        "point",
+        "uniform",
+        "4",
+        "1000",
+        "90",
+        "64",
+        "throughput"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout_sha256": "2c6620f41c12aca211579d6e48f97894715842d69d14d8e358a895071fb57189",
+      "summary": {
+        "all_affinity_succeeded": true,
+        "all_threads_completed": true,
+        "completed_reads": 3600,
+        "completed_writes": 400,
+        "correct": true,
+        "exact_histogram_and_quantiles_checked": true,
+        "lifecycle_endpoints_ordered": true,
+        "read_samples": 0,
+        "write_samples": 0
+      }
+    },
+    {
+      "arguments": [
+        "stack",
+        "pair",
+        "hot",
+        "4",
+        "1000",
+        "50",
+        "64",
+        "latency"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout_sha256": "e8e379491fc10e86584965bdd4a006ad698ba3be6a0ed80f64fc03324f166f10",
+      "summary": {
+        "all_affinity_succeeded": true,
+        "all_threads_completed": true,
+        "completed_reads": 2000,
+        "completed_writes": 2000,
+        "correct": true,
+        "exact_histogram_and_quantiles_checked": true,
+        "lifecycle_endpoints_ordered": true,
+        "read_samples": 2000,
+        "write_samples": 2000
+      }
+    },
+    {
+      "arguments": [
+        "stack",
+        "churn",
+        "uniform",
+        "4",
+        "1000",
+        "50",
+        "4096",
+        "throughput"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout_sha256": "63758cccd9747dd4aff6617207c25fb6fa8943ac66c32b9f4b3cc46022c1adf2",
+      "summary": {
+        "all_affinity_succeeded": true,
+        "all_threads_completed": true,
+        "completed_reads": 2000,
+        "completed_writes": 2000,
+        "correct": true,
+        "exact_histogram_and_quantiles_checked": true,
+        "lifecycle_endpoints_ordered": true,
+        "read_samples": 0,
+        "write_samples": 0
+      }
+    },
+    {
+      "arguments": [
+        "fair",
+        "point",
+        "uniform",
+        "4",
+        "1000",
+        "90",
+        "64",
+        "throughput"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout_sha256": "6dd487fbcba40c521aed71efe41c188be87e04d24f56faebe3ed15c2fdee2e0e",
+      "summary": {
+        "all_affinity_succeeded": true,
+        "all_threads_completed": true,
+        "completed_reads": 3600,
+        "completed_writes": 400,
+        "correct": true,
+        "exact_histogram_and_quantiles_checked": true,
+        "lifecycle_endpoints_ordered": true,
+        "read_samples": 0,
+        "write_samples": 0
+      }
+    },
+    {
+      "arguments": [
+        "fair",
+        "pair",
+        "hot",
+        "4",
+        "1000",
+        "50",
+        "64",
+        "latency"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout_sha256": "9338cf94791642335fb9e44fc1070a0984e4eba7629be15afaee7896e02c8360",
+      "summary": {
+        "all_affinity_succeeded": true,
+        "all_threads_completed": true,
+        "completed_reads": 2000,
+        "completed_writes": 2000,
+        "correct": true,
+        "exact_histogram_and_quantiles_checked": true,
+        "lifecycle_endpoints_ordered": true,
+        "read_samples": 2000,
+        "write_samples": 2000
+      }
+    },
+    {
+      "arguments": [
+        "fair",
+        "churn",
+        "uniform",
+        "4",
+        "1000",
+        "50",
+        "4096",
+        "throughput"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout_sha256": "dffead6519aced19c18095a52d5c3a81df2d91e4051e9e2d54205421028fa18c",
+      "summary": {
+        "all_affinity_succeeded": true,
+        "all_threads_completed": true,
+        "completed_reads": 2000,
+        "completed_writes": 2000,
+        "correct": true,
+        "exact_histogram_and_quantiles_checked": true,
+        "lifecycle_endpoints_ordered": true,
+        "read_samples": 0,
+        "write_samples": 0
+      }
+    },
+    {
+      "arguments": [
+        "mutex",
+        "point",
+        "uniform",
+        "4",
+        "1000",
+        "90",
+        "64",
+        "throughput"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout_sha256": "69177dbfc5fc0bf78ff3c59cbd951b3cb031b5293ec0d701fde0158110d9d4a0",
+      "summary": {
+        "all_affinity_succeeded": true,
+        "all_threads_completed": true,
+        "completed_reads": 3600,
+        "completed_writes": 400,
+        "correct": true,
+        "exact_histogram_and_quantiles_checked": true,
+        "lifecycle_endpoints_ordered": true,
+        "read_samples": 0,
+        "write_samples": 0
+      }
+    },
+    {
+      "arguments": [
+        "mutex",
+        "pair",
+        "hot",
+        "4",
+        "1000",
+        "50",
+        "64",
+        "latency"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout_sha256": "3863511047cbe64a2cb79f4ddfc5a93de4f978ea46033a89bbbcdb661a01a015",
+      "summary": {
+        "all_affinity_succeeded": true,
+        "all_threads_completed": true,
+        "completed_reads": 2000,
+        "completed_writes": 2000,
+        "correct": true,
+        "exact_histogram_and_quantiles_checked": true,
+        "lifecycle_endpoints_ordered": true,
+        "read_samples": 2000,
+        "write_samples": 2000
+      }
+    },
+    {
+      "arguments": [
+        "mutex",
+        "churn",
+        "uniform",
+        "4",
+        "1000",
+        "50",
+        "4096",
+        "throughput"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout_sha256": "103b13272ae6f31f27b7dc2d4356ee79f79353bddebe2d3e5729fd90f2e0952b",
+      "summary": {
+        "all_affinity_succeeded": true,
+        "all_threads_completed": true,
+        "completed_reads": 2000,
+        "completed_writes": 2000,
+        "correct": true,
+        "exact_histogram_and_quantiles_checked": true,
+        "lifecycle_endpoints_ordered": true,
+        "read_samples": 0,
+        "write_samples": 0
+      }
+    },
+    {
+      "arguments": [
+        "inline",
+        "point",
+        "uniform",
+        "4",
+        "1000",
+        "90",
+        "64",
+        "throughput"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout_sha256": "63708965409690045ae748d4957f57017bfb9f588306676dfdee22abf2ac8902",
+      "summary": {
+        "all_affinity_succeeded": true,
+        "all_threads_completed": true,
+        "completed_reads": 3600,
+        "completed_writes": 400,
+        "correct": true,
+        "exact_histogram_and_quantiles_checked": true,
+        "lifecycle_endpoints_ordered": true,
+        "read_samples": 0,
+        "write_samples": 0
+      }
+    },
+    {
+      "arguments": [
+        "inline",
+        "pair",
+        "hot",
+        "4",
+        "1000",
+        "50",
+        "64",
+        "latency"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout_sha256": "e94be47dc90de067020ed5afffa10720d050aa4270da06645c81693cea34b160",
+      "summary": {
+        "all_affinity_succeeded": true,
+        "all_threads_completed": true,
+        "completed_reads": 2000,
+        "completed_writes": 2000,
+        "correct": true,
+        "exact_histogram_and_quantiles_checked": true,
+        "lifecycle_endpoints_ordered": true,
+        "read_samples": 2000,
+        "write_samples": 2000
+      }
+    },
+    {
+      "arguments": [
+        "inline",
+        "churn",
+        "uniform",
+        "4",
+        "1000",
+        "50",
+        "4096",
+        "throughput"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout_sha256": "1eb511ed108234ae61dc4461338006129963cfe2c4a9c650333dafa69841da9e",
+      "summary": {
+        "all_affinity_succeeded": true,
+        "all_threads_completed": true,
+        "completed_reads": 2000,
+        "completed_writes": 2000,
+        "correct": true,
+        "exact_histogram_and_quantiles_checked": true,
+        "lifecycle_endpoints_ordered": true,
+        "read_samples": 0,
+        "write_samples": 0
+      }
+    },
+    {
+      "arguments": [
+        "parked",
+        "point",
+        "uniform",
+        "4",
+        "1000",
+        "90",
+        "64",
+        "throughput"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout_sha256": "2daaf340a00a11d97ab5a64ddddc97979ad774b268299a724f8955853ca4d79a",
+      "summary": {
+        "all_affinity_succeeded": true,
+        "all_threads_completed": true,
+        "completed_reads": 3600,
+        "completed_writes": 400,
+        "correct": true,
+        "exact_histogram_and_quantiles_checked": true,
+        "lifecycle_endpoints_ordered": true,
+        "read_samples": 0,
+        "write_samples": 0
+      }
+    },
+    {
+      "arguments": [
+        "parked",
+        "pair",
+        "hot",
+        "4",
+        "1000",
+        "50",
+        "64",
+        "latency"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout_sha256": "e760e4a2ed70028a9371e2efee0a3a64ff51e487cd7b612506fb2240d7982fe4",
+      "summary": {
+        "all_affinity_succeeded": true,
+        "all_threads_completed": true,
+        "completed_reads": 2000,
+        "completed_writes": 2000,
+        "correct": true,
+        "exact_histogram_and_quantiles_checked": true,
+        "lifecycle_endpoints_ordered": true,
+        "read_samples": 2000,
+        "write_samples": 2000
+      }
+    },
+    {
+      "arguments": [
+        "parked",
+        "churn",
+        "uniform",
+        "4",
+        "1000",
+        "50",
+        "4096",
+        "throughput"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout_sha256": "231adbced4734957024baf48ff5f42586c33058226261bb5ea8cb1695972438e",
+      "summary": {
+        "all_affinity_succeeded": true,
+        "all_threads_completed": true,
+        "completed_reads": 2000,
+        "completed_writes": 2000,
+        "correct": true,
+        "exact_histogram_and_quantiles_checked": true,
+        "lifecycle_endpoints_ordered": true,
+        "read_samples": 0,
+        "write_samples": 0
+      }
+    }
+  ],
+  "purpose": "18-process correctness admission only; no performance ranking",
+  "raw_stdout_retained": false,
+  "source_sha256": {
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "Cargo.toml": "6dce571e7f406e3ad5849ea703b86a967045af688f28852fd11557c364b98f39",
+    "research/local-frontier/inline-prototype/Cargo.toml": "8a8bbcae4b06a9a06c5efb2a7f5191d80c5d285e5130bcb3ad9e6f15f186c300",
+    "research/local-frontier/inline-prototype/src/lib.rs": "7f7eaddd1c91aacff4751f0ae60166d63df5efa18f43a63096182404d01d7fbd",
+    "research/minimum-coordination/controls/Cargo.lock": "8d16947667e560cc5cab7e6436a6d3f88e3ae721da2cee1e04521c5f2d21d01a",
+    "research/minimum-coordination/controls/Cargo.toml": "05817abf6f2b98d61ef8ce0e20b6e4cde0f57c9a8a5c63480cc5dc49f9403a7d",
+    "research/minimum-coordination/controls/src/fair.rs": "58f70871fd5a92d2a43edf281ff0cc63e2a35dd97a9b939386b9ba1e6b955f50",
+    "research/minimum-coordination/controls/src/lib.rs": "e86fc59dc901ad5054f3501ddec08fb9bee7b6ec572960006fa9ddae0824d594",
+    "research/minimum-coordination/controls/src/mutex.rs": "1eb89e52613d075f269dec4155d2c119f3b347980a6435aba7b33e31be86fcd7",
+    "research/minimum-coordination/controls/src/parked.rs": "9be8a771470379f00f4dd82823d99e07342d453bbc66277ad707567d9fc2ba61",
+    "research/minimum-coordination/controls/src/stack.rs": "3a9491b98c9fcce7e5f8408479c053914ed136373ed251097d300fe95afe72ac",
+    "research/minimum-coordination/harness/Cargo.lock": "58f4454ce9a2f101df20310d0d91909534c5069cbe1095be9f9f154e34e1f620",
+    "research/minimum-coordination/harness/Cargo.toml": "996532d789a05864a84d1ac799135bf89ea3f36556e52f34f23a955becf3694b",
+    "research/minimum-coordination/harness/README.md": "5c4b069431ed4647977250b87e0ac25215e278b68db04c99f93954b6d407e889",
+    "research/minimum-coordination/harness/admit.py": "e5fc437840b70f2ea8e764755166feb84929e091ce0bfaddfea139073207e48f",
+    "research/minimum-coordination/harness/src/main.rs": "25abcc66addb5b37924624d6558d30eae5e6fd8add4e6a66e95daec8858d44a5",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4"
+  }
+}

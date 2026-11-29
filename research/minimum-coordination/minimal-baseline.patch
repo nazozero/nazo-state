@@ -1,0 +1,107 @@
+--- a/src/store.rs
++++ b/src/store.rs
+@@ -273,13 +273,24 @@
+     /// Atomically insert if the key is absent or expired.
+     #[inline]
+     pub fn insert_if_absent(&self, key: K, value: V, expires_at: Option<Instant>) -> bool {
+-        self.update(key, |entry| {
++        // Keep an unaccepted candidate outside the protected callback, so its
++        // destructor cannot extend the shard critical section.
++        let mut unused = Some(value);
++        let inserted = self.update(key, |entry| {
+             if entry.is_some() {
+                 (Change::Keep, false)
+             } else {
+-                (Change::Put { value, expires_at }, true)
+-            }
+-        })
++                (
++                    Change::Put {
++                        value: unused.take().unwrap(),
++                        expires_at,
++                    },
++                    true,
++                )
++            }
++        });
++        drop(unused);
++        inserted
+     }
+ 
+     /// Atomically take the live value. Exactly one competing remover can obtain it.
+@@ -395,18 +406,26 @@
+         let shard_ids = hashes.map(|h| self.shard_for(h));
+         let mut order = shard_ids;
+         order.sort_unstable();
+-        let mut locked: Vec<(usize, RwLockWriteGuard<'_, Table<K, V>>)> = Vec::with_capacity(N);
+-        for id in order {
+-            if locked.last().is_none_or(|(last, _)| *last != id) {
+-                locked.push((id, self.shards[id].0.write()));
+-            }
+-        }
+-        let positions =
+-            shard_ids.map(|id| locked.binary_search_by_key(&id, |(id, _)| *id).unwrap());
++        // The declared footprint already has a const bound. Only guard handles
++        // live on the stack; native V and retired records do not.
++        let mut distinct = 0;
++        for index in 0..N {
++            if distinct == 0 || order[index] != order[distinct - 1] {
++                order[distinct] = order[index];
++                distinct += 1;
++            }
++        }
++        let mut locked: [Option<RwLockWriteGuard<'_, Table<K, V>>>; N] =
++            std::array::from_fn(|_| None);
++        for (slot, &id) in locked.iter_mut().zip(&order[..distinct]) {
++            *slot = Some(self.shards[id].0.write());
++        }
++        let positions = shard_ids.map(|id| order[..distinct].binary_search(&id).unwrap());
+         let now = Instant::now();
+         let entries = std::array::from_fn(|i| {
+             locked[positions[i]]
+-                .1
++                .as_ref()
++                .unwrap()
+                 .entries
+                 .find(hashes[i], |e| e.key == keys[i])
+                 .and_then(|e| e.at(now))
+@@ -422,7 +441,7 @@
+         let mut retired_records = Vec::with_capacity(N);
+         let mut keys = keys.map(Some);
+         for (i, change) in changes.into_iter().enumerate() {
+-            let table = &mut locked[positions[i]].1;
++            let table = locked[positions[i]].as_mut().unwrap();
+             match change {
+                 Change::Keep => {}
+                 Change::Delete => {
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -170,13 +170,24 @@
+         value: V,
+         expires_at: Option<Instant>,
+     ) -> io::Result<bool> {
+-        self.update(key, |entry| {
++        // Keep an unaccepted candidate outside the protected callback, so its
++        // destructor cannot extend the shard critical section.
++        let mut unused = Some(value);
++        let inserted = self.update(key, |entry| {
+             if entry.is_some() {
+                 (Change::Keep, false)
+             } else {
+-                (Change::Put { value, expires_at }, true)
+-            }
+-        })
++                (
++                    Change::Put {
++                        value: unused.take().unwrap(),
++                        expires_at,
++                    },
++                    true,
++                )
++            }
++        });
++        drop(unused);
++        inserted
+     }
+ 
+     /// Take a value with a durable deletion. The key is owned for serialization.

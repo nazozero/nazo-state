@@ -1,0 +1,339 @@
+{
+  "scope": "allocation calls and requested sizes only; no timing, allocator-residency or RSS claim",
+  "raw_sha256": "3b07bffef5704bdf4f32abfccbe0e1da0faa72454365ae53ce7e53baa1e53282",
+  "allocation_rows": 22,
+  "exact_drop_objects": 528,
+  "all_checks_pass": true,
+  "summary": [
+    {
+      "backend": "baseline",
+      "operation": "read",
+      "completed": 64,
+      "per_completed_operation": {
+        "alloc": 0.0,
+        "alloc_zeroed": 0.0,
+        "realloc": 0.0,
+        "dealloc": 0.0,
+        "alloc_requested_bytes": 0.0,
+        "realloc_new_requested_bytes": 0.0,
+        "realloc_old_requested_bytes": 0.0,
+        "dealloc_requested_bytes": 0.0
+      }
+    },
+    {
+      "backend": "baseline",
+      "operation": "update_keep",
+      "completed": 64,
+      "per_completed_operation": {
+        "alloc": 0.0,
+        "alloc_zeroed": 0.0,
+        "realloc": 0.0,
+        "dealloc": 0.0,
+        "alloc_requested_bytes": 0.0,
+        "realloc_new_requested_bytes": 0.0,
+        "realloc_old_requested_bytes": 0.0,
+        "dealloc_requested_bytes": 0.0
+      }
+    },
+    {
+      "backend": "baseline",
+      "operation": "tx_keep_0",
+      "completed": 64,
+      "per_completed_operation": {
+        "alloc": 0.0,
+        "alloc_zeroed": 0.0,
+        "realloc": 0.0,
+        "dealloc": 0.0,
+        "alloc_requested_bytes": 0.0,
+        "realloc_new_requested_bytes": 0.0,
+        "realloc_old_requested_bytes": 0.0,
+        "dealloc_requested_bytes": 0.0
+      }
+    },
+    {
+      "backend": "baseline",
+      "operation": "tx_keep_1",
+      "completed": 64,
+      "per_completed_operation": {
+        "alloc": 1.0,
+        "alloc_zeroed": 0.0,
+        "realloc": 0.0,
+        "dealloc": 1.0,
+        "alloc_requested_bytes": 16.0,
+        "realloc_new_requested_bytes": 0.0,
+        "realloc_old_requested_bytes": 0.0,
+        "dealloc_requested_bytes": 16.0
+      }
+    },
+    {
+      "backend": "baseline",
+      "operation": "tx_keep_2",
+      "completed": 64,
+      "per_completed_operation": {
+        "alloc": 1.0,
+        "alloc_zeroed": 0.0,
+        "realloc": 0.0,
+        "dealloc": 1.0,
+        "alloc_requested_bytes": 32.0,
+        "realloc_new_requested_bytes": 0.0,
+        "realloc_old_requested_bytes": 0.0,
+        "dealloc_requested_bytes": 32.0
+      }
+    },
+    {
+      "backend": "baseline",
+      "operation": "tx_keep_8",
+      "completed": 64,
+      "per_completed_operation": {
+        "alloc": 1.0,
+        "alloc_zeroed": 0.0,
+        "realloc": 0.0,
+        "dealloc": 1.0,
+        "alloc_requested_bytes": 128.0,
+        "realloc_new_requested_bytes": 0.0,
+        "realloc_old_requested_bytes": 0.0,
+        "dealloc_requested_bytes": 128.0
+      }
+    },
+    {
+      "backend": "baseline",
+      "operation": "replace_pair_construct_outside_store",
+      "completed": 64,
+      "per_completed_operation": {
+        "alloc": 4.0,
+        "alloc_zeroed": 0.0,
+        "realloc": 0.0,
+        "dealloc": 0.0,
+        "alloc_requested_bytes": 8266.0,
+        "realloc_new_requested_bytes": 0.0,
+        "realloc_old_requested_bytes": 0.0,
+        "dealloc_requested_bytes": 0.0
+      }
+    },
+    {
+      "backend": "baseline",
+      "operation": "tx_replace_pair",
+      "completed": 64,
+      "per_completed_operation": {
+        "alloc": 3.0,
+        "alloc_zeroed": 0.0,
+        "realloc": 0.0,
+        "dealloc": 7.0,
+        "alloc_requested_bytes": 320.0,
+        "realloc_new_requested_bytes": 0.0,
+        "realloc_old_requested_bytes": 0.0,
+        "dealloc_requested_bytes": 8586.0
+      }
+    },
+    {
+      "backend": "baseline",
+      "operation": "delete_pair_construct_outside_store",
+      "completed": 64,
+      "per_completed_operation": {
+        "alloc": 4.0,
+        "alloc_zeroed": 0.0,
+        "realloc": 0.0,
+        "dealloc": 0.0,
+        "alloc_requested_bytes": 8266.0,
+        "realloc_new_requested_bytes": 0.0,
+        "realloc_old_requested_bytes": 0.0,
+        "dealloc_requested_bytes": 0.0
+      }
+    },
+    {
+      "backend": "baseline",
+      "operation": "tx_delete_pair",
+      "completed": 64,
+      "per_completed_operation": {
+        "alloc": 3.0,
+        "alloc_zeroed": 0.0,
+        "realloc": 0.0,
+        "dealloc": 7.0,
+        "alloc_requested_bytes": 320.0,
+        "realloc_new_requested_bytes": 0.0,
+        "realloc_old_requested_bytes": 0.0,
+        "dealloc_requested_bytes": 8586.0
+      }
+    },
+    {
+      "backend": "baseline",
+      "operation": "store_final_drop",
+      "completed": 1,
+      "per_completed_operation": {
+        "alloc": 0.0,
+        "alloc_zeroed": 0.0,
+        "realloc": 0.0,
+        "dealloc": 29.0,
+        "alloc_requested_bytes": 0.0,
+        "realloc_new_requested_bytes": 0.0,
+        "realloc_old_requested_bytes": 0.0,
+        "dealloc_requested_bytes": 49886.0
+      }
+    },
+    {
+      "backend": "stack",
+      "operation": "read",
+      "completed": 64,
+      "per_completed_operation": {
+        "alloc": 0.0,
+        "alloc_zeroed": 0.0,
+        "realloc": 0.0,
+        "dealloc": 0.0,
+        "alloc_requested_bytes": 0.0,
+        "realloc_new_requested_bytes": 0.0,
+        "realloc_old_requested_bytes": 0.0,
+        "dealloc_requested_bytes": 0.0
+      }
+    },
+    {
+      "backend": "stack",
+      "operation": "update_keep",
+      "completed": 64,
+      "per_completed_operation": {
+        "alloc": 0.0,
+        "alloc_zeroed": 0.0,
+        "realloc": 0.0,
+        "dealloc": 0.0,
+        "alloc_requested_bytes": 0.0,
+        "realloc_new_requested_bytes": 0.0,
+        "realloc_old_requested_bytes": 0.0,
+        "dealloc_requested_bytes": 0.0
+      }
+    },
+    {
+      "backend": "stack",
+      "operation": "tx_keep_0",
+      "completed": 64,
+      "per_completed_operation": {
+        "alloc": 0.0,
+        "alloc_zeroed": 0.0,
+        "realloc": 0.0,
+        "dealloc": 0.0,
+        "alloc_requested_bytes": 0.0,
+        "realloc_new_requested_bytes": 0.0,
+        "realloc_old_requested_bytes": 0.0,
+        "dealloc_requested_bytes": 0.0
+      }
+    },
+    {
+      "backend": "stack",
+      "operation": "tx_keep_1",
+      "completed": 64,
+      "per_completed_operation": {
+        "alloc": 0.0,
+        "alloc_zeroed": 0.0,
+        "realloc": 0.0,
+        "dealloc": 0.0,
+        "alloc_requested_bytes": 0.0,
+        "realloc_new_requested_bytes": 0.0,
+        "realloc_old_requested_bytes": 0.0,
+        "dealloc_requested_bytes": 0.0
+      }
+    },
+    {
+      "backend": "stack",
+      "operation": "tx_keep_2",
+      "completed": 64,
+      "per_completed_operation": {
+        "alloc": 0.0,
+        "alloc_zeroed": 0.0,
+        "realloc": 0.0,
+        "dealloc": 0.0,
+        "alloc_requested_bytes": 0.0,
+        "realloc_new_requested_bytes": 0.0,
+        "realloc_old_requested_bytes": 0.0,
+        "dealloc_requested_bytes": 0.0
+      }
+    },
+    {
+      "backend": "stack",
+      "operation": "tx_keep_8",
+      "completed": 64,
+      "per_completed_operation": {
+        "alloc": 0.0,
+        "alloc_zeroed": 0.0,
+        "realloc": 0.0,
+        "dealloc": 0.0,
+        "alloc_requested_bytes": 0.0,
+        "realloc_new_requested_bytes": 0.0,
+        "realloc_old_requested_bytes": 0.0,
+        "dealloc_requested_bytes": 0.0
+      }
+    },
+    {
+      "backend": "stack",
+      "operation": "replace_pair_construct_outside_store",
+      "completed": 64,
+      "per_completed_operation": {
+        "alloc": 4.0,
+        "alloc_zeroed": 0.0,
+        "realloc": 0.0,
+        "dealloc": 0.0,
+        "alloc_requested_bytes": 8266.0,
+        "realloc_new_requested_bytes": 0.0,
+        "realloc_old_requested_bytes": 0.0,
+        "dealloc_requested_bytes": 0.0
+      }
+    },
+    {
+      "backend": "stack",
+      "operation": "tx_replace_pair",
+      "completed": 64,
+      "per_completed_operation": {
+        "alloc": 2.0,
+        "alloc_zeroed": 0.0,
+        "realloc": 0.0,
+        "dealloc": 6.0,
+        "alloc_requested_bytes": 288.0,
+        "realloc_new_requested_bytes": 0.0,
+        "realloc_old_requested_bytes": 0.0,
+        "dealloc_requested_bytes": 8554.0
+      }
+    },
+    {
+      "backend": "stack",
+      "operation": "delete_pair_construct_outside_store",
+      "completed": 64,
+      "per_completed_operation": {
+        "alloc": 4.0,
+        "alloc_zeroed": 0.0,
+        "realloc": 0.0,
+        "dealloc": 0.0,
+        "alloc_requested_bytes": 8266.0,
+        "realloc_new_requested_bytes": 0.0,
+        "realloc_old_requested_bytes": 0.0,
+        "dealloc_requested_bytes": 0.0
+      }
+    },
+    {
+      "backend": "stack",
+      "operation": "tx_delete_pair",
+      "completed": 64,
+      "per_completed_operation": {
+        "alloc": 2.0,
+        "alloc_zeroed": 0.0,
+        "realloc": 0.0,
+        "dealloc": 6.0,
+        "alloc_requested_bytes": 288.0,
+        "realloc_new_requested_bytes": 0.0,
+        "realloc_old_requested_bytes": 0.0,
+        "dealloc_requested_bytes": 8554.0
+      }
+    },
+    {
+      "backend": "stack",
+      "operation": "store_final_drop",
+      "completed": 1,
+      "per_completed_operation": {
+        "alloc": 0.0,
+        "alloc_zeroed": 0.0,
+        "realloc": 0.0,
+        "dealloc": 29.0,
+        "alloc_requested_bytes": 0.0,
+        "realloc_new_requested_bytes": 0.0,
+        "realloc_old_requested_bytes": 0.0,
+        "dealloc_requested_bytes": 49886.0
+      }
+    }
+  ]
+}

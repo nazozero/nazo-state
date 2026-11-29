@@ -1,0 +1,28 @@
+{
+  "purpose": "single-thread allocation-call census; not a timing benchmark",
+  "rustc_vv": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "edition": "2024",
+  "command": "cargo build --release --offline; target/release/minimum-coordination-census",
+  "binary_sha256": "11658fa7847461aadff04007afdabad1092da842db8a158e8ef736cb6234bf45",
+  "raw_sha256": "3b07bffef5704bdf4f32abfccbe0e1da0faa72454365ae53ce7e53baa1e53282",
+  "source_sha256": {
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+    "Cargo.toml": "6dce571e7f406e3ad5849ea703b86a967045af688f28852fd11557c364b98f39",
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "research/minimum-coordination/controls/src/fair.rs": "58f70871fd5a92d2a43edf281ff0cc63e2a35dd97a9b939386b9ba1e6b955f50",
+    "research/minimum-coordination/controls/src/lib.rs": "e86fc59dc901ad5054f3501ddec08fb9bee7b6ec572960006fa9ddae0824d594",
+    "research/minimum-coordination/controls/src/mutex.rs": "1eb89e52613d075f269dec4155d2c119f3b347980a6435aba7b33e31be86fcd7",
+    "research/minimum-coordination/controls/src/parked.rs": "9be8a771470379f00f4dd82823d99e07342d453bbc66277ad707567d9fc2ba61",
+    "research/minimum-coordination/controls/src/stack.rs": "3a9491b98c9fcce7e5f8408479c053914ed136373ed251097d300fe95afe72ac",
+    "research/minimum-coordination/controls/Cargo.toml": "05817abf6f2b98d61ef8ce0e20b6e4cde0f57c9a8a5c63480cc5dc49f9403a7d",
+    "research/minimum-coordination/controls/Cargo.lock": "8d16947667e560cc5cab7e6436a6d3f88e3ae721da2cee1e04521c5f2d21d01a",
+    "research/minimum-coordination/census/Cargo.toml": "923518173fedeb557c8911e6d1b25262eec1f6207dc81e10ef9a32c787939882",
+    "research/minimum-coordination/census/Cargo.lock": "8db5c28bcb12f29f3cf4d5448cb7adf654ba7df22c5fb02b60065ba818c0c951",
+    "research/minimum-coordination/census/src/main.rs": "8fdc8d4d1f1186663ec630805298a5dd1703bd71725ca8bc2c1123884c0a2a64"
+  },
+  "no_measurement_workers": true
+}

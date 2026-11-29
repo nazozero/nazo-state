@@ -1,5 +1,38 @@
 # Recovery
 
+## R1 — source admission complete, finite campaign next
+
+The source freeze contains all controls, the exact `PLAN.json`, the admitted
+single ELF and independent source/protocol/ELF reviews. The 18 tiny harness
+processes are correctness admission only, not performance data. Four compile-fail
+doctests, 14 new native contract tests and 10 inherited tests for the changed
+parked writer protocol pass; native tests ran in debug and release.
+
+The independently measured allocator census confirms one guard allocation is
+removed per N>0 transaction (32 requested bytes for N=2), with all 528 native
+objects destroyed once. Ordinary read/update-Keep have no allocations in either
+control. This is an allocation fact, not a throughput, RSS or tail claim.
+
+The exact small patch has also been applied to a detached Baseline checkout:
+45 existing tests pass, including persistence/recovery and process-kill cases;
+the new durable rejected-candidate lifetime test passes debug/release. Neither
+fsync nor commit-before-publication order changes. See the separate receipts.
+
+Next executable command after the source commit is remotely fixed:
+
+```sh
+python3 research/minimum-coordination/scripts/run_campaign.py \
+  --binary research/minimum-coordination/harness/target/release/bench-coordination \
+  --rustc /path/to/rust-1.100.0/bin/rustc \
+  --out research/minimum-coordination/results/campaign
+```
+
+The runner verifies HEAD against tracked source, admitted source hashes against
+the admitted binary, and the exact compiler. No measured input may change during
+the campaign. Record all 390 processes or an explicit failure/incomplete result;
+do not replace unsuccessful runs. Independent histogram/arithmetic audit and
+complete findings, including regressions, follow before the F handoff.
+
 ## R0 — restored, implementation and admission in progress
 
 Branch: `research/33-minimum-coordination-round7`, parent

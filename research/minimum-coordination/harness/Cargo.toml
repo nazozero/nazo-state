@@ -1,0 +1,29 @@
+[package]
+name = "minimum-coordination-harness"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100.0"
+publish = false
+
+[workspace]
+
+[[bin]]
+name = "bench-coordination"
+path = "src/main.rs"
+
+[dependencies]
+nazo-state = { path = "../../.." }
+local-frontier-inline = { path = "../../local-frontier/inline-prototype" }
+minimum-coordination-controls = { path = "../controls" }
+libc = "=0.2.191"
+
+[profile.release]
+debug = 1
+lto = "thin"
+codegen-units = 1
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"
