@@ -56,8 +56,9 @@ H=\bigcup_{v\in H_R}S(v)\;\cup\;H_E.
 ## 3. 一个 CAS 同时发布目录并移交前驱链
 
 最小 View 保存按 cached hash 排序的不可变描述符、前驱指针及相应生命周期元数据。
-描述符只复制指针与 hash，原生 Entry 中的 `K,V` 不要求 Clone。所有任意键 Hash/Eq、
-原生分配和失败可能性均在发布前处理。成功 root CAS 把新目录与它的前驱链同时交给
+描述符只复制指针与 hash，原生 Entry 中的 `K,V` 不要求 Clone。本次提交的 Hash/Eq、
+私有分配和 fallible staging 在 CAS 前处理；CAS仍可冲突，后续回收Drop仍可panic。
+成功 root CAS 把新目录与它的前驱链同时交给
 Domain；失败 proposal 仅销毁自己的私有分配。
 
 这消除了“发布已经成功，但写者暂停在稍后 retirement enqueue 之前”的独立交接
@@ -70,8 +71,10 @@ Domain；失败 proposal 仅销毁自己的私有分配。
 最早那次已经失效的分配 provenance 冒充当前对象。
 
 独占 collector 也取得受保护的 cut root `r`，再用一次原子交换拿走 `r.previous`
-以下的链。no-resurrection 保证，对这次 cut 之前已存在的对象，任何后继 root 的
-支持都包含在 cut root 的支持之内。原追踪变体因此只需标记 cut root、已知受保护
+以下的链。no-resurrection 保证，对截至 cut root 已成功发布过的身份，任何后继
+root 对这些身份的支持都包含在 cut root 的支持之内。这里不是按实际分配时间划分：
+cut前私有分配、cut后才首次发布的新对象不属于这个祖先候选集。原追踪变体因此
+只需标记 cut root、已知受保护
 历史 Root 与精确 Entry，而不解引用未知或尚未验证的 hazard 地址。
 
 “单个 root hazard”本身并不会自动保护任意子对象；上述支持定理与唯一 Owner
@@ -104,7 +107,8 @@ Rust 1.100.0 / LLVM 23.1.5 的实际 x86 二进制中，成功点读从三次内
 `remove_owned` 消耗一个受保护 snapshot，成功 CAS 后返回不可复制的 Removal
 ticket。ticket 仍是该 Entry 的借用权限，同时具有请求唯一 Owner 的能力。
 `try_recover` 先进行普通 collection，再检查其他 Entry 和已知旧 Root 的支持；
-只有所有其他权限结束，才能清除 ticket 并还原拥有的 `(K,V)`。
+只有其他权限都不再覆盖目标身份，并已取得其唯一析构责任，才能清除 ticket 并还原
+拥有的 `(K,V)`；无关的 Root 或 Entry 权限无需结束。
 
 旧 View 可能继承过目标，即使它不是出生 View，也必须阻止取回。重新插入相同键的
 新对象不阻止旧对象取回，因为它们是不同分配身份。错误 Domain 的 collector 不能
@@ -117,8 +121,10 @@ snapshot 不含目标，不伪装成一次额外 current-root 验证。
 按普通 Rust 所有权规则移动，不宣称 Pin 或所有机器字节都从未复制。
 
 任意用户 Drop 也会执行。回收先恢复保留状态再调用它；析构 panic 是成功提交之后
-的错误，不能把已发生的删除说成回滚。现有 Domain 独占析构发生 panic 时仍有记录
-的泄漏边界，没有声称已经证明所有异常路径都精确清空。[所有权证明](theory/OWNERSHIP_RETURN.md)。
+的错误，不能把已发生的删除说成回滚。C1–C3的Domain独占析构发生panic时有记录
+的泄漏边界。C4改为先把全部责任放进RAII batch，并测试单次普通unwind下的精确
+清理；这仍不是任意进程终止、分配失败或双重panic的恢复承诺。
+[所有权证明](theory/OWNERSHIP_RETURN.md)。
 
 ## 6. 发布边的精确删除支持
 
@@ -187,7 +193,8 @@ J 是尚未消费的拥有边，C 是 pending death。成功 CAS 把继承身份
 违反；27项原生测试在SC/Release两配置通过。模型的准入是已验证的抽象grant，
 不替代逐槽扫描、内存序和Rust别名论证。retirement record承担回收责任与一次性
 retire在HP文献中已有明确先例；本次具体改进是消去C3不必要的独立出生库存，而非
-宣称发明新的全球回收类别。[分区证明](theory/OWNERSHIP_PARTITION.md)。
+宣称发明新的全球回收类别。[分区证明](theory/OWNERSHIP_PARTITION.md)、
+[C4 独立代码审查](theory/PARTITION_REVIEW.md)。
 
 ## 7. 已确定的硬件事实：顺序与放置都必须走完整路径
 
@@ -270,8 +277,9 @@ View 之间共享。最小可审查的适配是每个 View 私有完整 Q metada
 fresh Entry，overflow 关系也属于该 View，最后一次 root CAS 发布整个解释闭包。
 本轮审查了这个适配需要满足的条件，**没有实现或测量完整并发 Q**。
 
-区域可以单独成为生命周期身份。split 用新区域B/C替代A、独立分配的原生 Entry
-全部保留时，只需宣布A的 region death；投影成 Entry 权限后可结束A的描述符寿命。
+区域可以条件性地成为独立生命周期身份，并纳入同样的支持与唯一责任协议。split
+用新区域B/C替代A、独立分配的原生 Entry 全部保留时，可只宣布A的 region death；
+投影成 Entry 权限且没有其他 Root/region 权限仍覆盖A时，才可结束A的描述符寿命。
 若 Value 内联在A中，其借用仍依赖A，不能把内部指针误当成独立分配来提前释放A。
 
 本轮新路径没有有限 generation 字段，身份与一次性边消费代替数值回绕协议。
@@ -319,7 +327,8 @@ Owner移交和发布边证据组合；没有全球优先性结论，也没有移
 一个成本只有在明确模型中被证明必要，才能叫根本限制；索引、全量标记、每对象Arc
 或某种回收放置的开销，都不能仅凭现有实现慢就宣布不可避免。
 
-API边界也保持明确：存储期间的Key应保持Hash/Eq一致性；snapshot固定的是View的
+API边界也保持明确：存储期间Key的Hash/Eq所依赖状态应保持稳定，且相等键产生
+相等hash；snapshot固定的是View的
 键与Entry关联，Value自身通过内部可变性暴露的修改由其自己的同步合同负责。当前
 guard不能跨线程发送，participant数固定，collector为唯一拥有者；分配、用户Drop
 和完整回收路径没有被宣称lock-free。若将来让Local Seal在同一个已发布区域内

@@ -352,3 +352,15 @@ versus both tracing and indexed-edge controls, complete cleanup/CPU, and old
 Root/hash-collision/writer-conflict reversals. C4 inventory zeros do not mean
 zero native live support. The Chinese report is being completed as the new
 data arrive; its final delivery must include C3/C4 complete-path results.
+
+C4 source freeze: `d48efac4d9cd8680fefe8e925ee2285ef158db4e`.
+All six freshly rebuilt release artifacts passed actual synchronization/native
+load disassembly gates (`results/c4-assembly-audit.json`). Twelve fixed-count
+and ten concurrent smoke processes passed under distinct C4 binary names.
+Smoke timings are not comparative results. The indexed C3 binaries remain
+unchanged for historical audit. Next execute the two source-bound full campaigns
+above without changing prototype/scripts/EXPERIMENTS. Their receipts will bind
+the six exact binary hashes and all source bytes, including the3-way inventory
+counter distinction. Independent final report review has also tightened the
+prefix premise to identities already successfully published by the cut root,
+not every allocation whose physical allocation happened before the cut.

@@ -1,0 +1,249 @@
+{
+  "scope": "C4 actual optimized executable presence gate; static sites, not dynamic counts or PMU evidence",
+  "source_commit": "d48efac4d9cd8680fefe8e925ee2285ef158db4e",
+  "command": "objdump -d -C --no-show-raw-insn <binary>",
+  "passed": true,
+  "records": [
+    {
+      "binary": "research/native-lifetime/prototype/target/release/edge-trace-c4",
+      "sha256": "b889d692f1411b8677aa25ecc40cfd67702cb80e436fe25b5ac5514bf33e419c",
+      "functions": [
+        {
+          "symbol": "000000000001fe70 <edge::main>:",
+          "selected_sites": [
+            "   21a58:\tmov    $0x1,%dil\n   21a5b:\txor    %eax,%eax\n   21a5d:\tlock cmpxchg %dil,0x8(%rsi)\n   21a63:\tjne    23716 <edge::main+0x38a6>\n   21a69:\tmov    %rdx,0x290(%rsp)",
+            "   21aa0:\tmov    (%rdx),%rsi\n   21aa3:\txor    %eax,%eax\n   21aa5:\tlock cmpxchg %dil,0x48(%rsi)\n   21aab:\tjne    23749 <edge::main+0x38d9>\n   21ab1:\tmov    %rdx,0x178(%rsp)",
+            "   21af5:\tmov    $0x1,%r8b\n   21af8:\txor    %eax,%eax\n   21afa:\tlock cmpxchg %r8b,0x8(%rdx,%rsi,1)\n   21b01:\tjne    23767 <edge::main+0x38f7>\n   21b07:\tmov    %rcx,0x198(%rsp)",
+            "   21b70:\tmov    0x10(%rax),%rsi\n   21b74:\tmov    %rsi,%rdx\n   21b77:\txchg   %rdx,(%rcx)\n   21b7a:\tmov    0x10(%rax),%rdx\n   21b7e:\tcmp    %rdx,%rsi",
+            "   21be0:\tmov    0x10(%rax),%rsi\n   21be4:\tmov    %rsi,%rdx\n   21be7:\txchg   %rdx,(%rcx)\n   21bea:\tmov    0x10(%rax),%rdx\n   21bee:\tcmp    %rdx,%rsi",
+            "   21df0:\tmov    0x10(%rbp),%rcx\n   21df4:\tmov    %rcx,%rsi\n   21df7:\txchg   %rsi,(%rax)\n   21dfa:\tmov    0x10(%rbp),%r14\n   21dfe:\tcmp    %r14,%rcx",
+            "   21ff8:\tlea    0x320(%rsp),%rdi\n   22000:\tlea    0x1c0(%rsp),%rsi\n   22008:\tcall   27470 <<native_lifetime_research::SnapshotGuard<edge::Key<false>, edge::Native>>::commit>\n   2200d:\tlea    0x320(%rsp),%r15\n   22015:\ttest   %al,%al",
+            "   221ef:\tmov    %r14,%rdi\n   221f2:\tlea    0x230(%rsp),%rsi\n   221fa:\tcall   27470 <<native_lifetime_research::SnapshotGuard<edge::Key<false>, edge::Native>>::commit>\n   221ff:\ttest   %al,%al\n   22201:\tmov    %r12,%rdx",
+            "   22248:\tmov    0x10(%rax),%rsi\n   2224c:\tmov    %rsi,%rdi\n   2224f:\txchg   %rdi,(%rcx)\n   22252:\tmov    0x10(%rax),%rdi\n   22256:\tcmp    %rdi,%rsi",
+            "   223e2:\tmov    0x8(%rax),%rdx\n   223e6:\tlea    0x320(%rsp),%rdi\n   223ee:\tcall   28a50 <<native_lifetime_research::Collector<edge::Key<false>, edge::Native>>::collect>\n   223f3:\tlea    0x1c0(%rsp),%rdi\n   223fb:\tcall   *0x49df7(%rip)        # 6c1f8 <_DYNAMIC+0x4e8>"
+          ],
+          "memory_xchg_present": true,
+          "cas_present": true,
+          "native_byte_load_present": true
+        },
+        {
+          "symbol": "0000000000026db0 <<edge::Native>::check>:",
+          "selected_sites": [
+            "   26dfa:\tjae    26e50 <<edge::Native>::check+0xa0>\n   26dfc:\tmov    (%r8),%rax\n   26dff:\tmovzbl (%rax,%rdx,1),%eax\n   26e03:\tmov    %al,0xe(%rsp)\n   26e07:\tmov    %sil,0xf(%rsp)"
+          ],
+          "memory_xchg_present": false,
+          "cas_present": false,
+          "native_byte_load_present": true
+        },
+        {
+          "symbol": "0000000000027470 <<native_lifetime_research::SnapshotGuard<edge::Key<false>, edge::Native>>::commit>:",
+          "selected_sites": [
+            "   276ac:\tmov    0x8(%rax),%rcx\n   276b0:\tmov    $0x1,%dl\n   276b2:\txchg   %dl,(%rcx,%rdi,1)\n   276b5:\tmov    %dl,0x60(%rsp)\n   276b9:\ttest   %dl,%dl",
+            "   27757:\tmov    0x8(%rax),%rcx\n   2775b:\tmov    $0x1,%dl\n   2775d:\txchg   %dl,(%rcx,%rdi,1)\n   27760:\tmov    %dl,0x60(%rsp)\n   27764:\ttest   %dl,%dl",
+            "   2782c:\tmov    (%r14),%rbx\n   2782f:\tmov    %rbp,%rax\n   27832:\tlock cmpxchg %r15,0x10(%rbx)\n   27838:\tsete   %bpl\n   2783c:\tje     27863 <<native_lifetime_research::SnapshotGuard<edge::Key<false>, edge::Native>>::commit+0x3f3>"
+          ],
+          "memory_xchg_present": true,
+          "cas_present": true,
+          "native_byte_load_present": false
+        },
+        {
+          "symbol": "0000000000027f50 <<native_lifetime_research::SnapshotGuard<edge::Key<true>, edge::Native>>::commit>:",
+          "selected_sites": [
+            "   2819d:\tmov    0x8(%rax),%rcx\n   281a1:\tmov    $0x1,%dl\n   281a3:\txchg   %dl,(%rcx,%rdi,1)\n   281a6:\tmov    %dl,0x70(%rsp)\n   281aa:\ttest   %dl,%dl",
+            "   28247:\tmov    0x8(%rax),%rcx\n   2824b:\tmov    $0x1,%dl\n   2824d:\txchg   %dl,(%rcx,%rdi,1)\n   28250:\tmov    %dl,0x70(%rsp)\n   28254:\ttest   %dl,%dl",
+            "   28323:\tmov    (%r14),%rbx\n   28326:\tmov    %r13,%rax\n   28329:\tlock cmpxchg %r15,0x10(%rbx)\n   2832f:\tsete   %bpl\n   28333:\tje     2835a <<native_lifetime_research::SnapshotGuard<edge::Key<true>, edge::Native>>::commit+0x40a>"
+          ],
+          "memory_xchg_present": true,
+          "cas_present": true,
+          "native_byte_load_present": false
+        },
+        {
+          "symbol": "0000000000028a50 <<native_lifetime_research::Collector<edge::Key<false>, edge::Native>>::collect>:",
+          "selected_sites": [
+            "   28a90:\tmov    0x10(%r12),%rcx\n   28a95:\tmov    %rcx,%rdx\n   28a98:\txchg   %rdx,(%rax)\n   28a9b:\tmov    0x10(%r12),%rbx\n   28aa0:\tcmp    %rbx,%rcx",
+            "   28ad3:\tmov    %rax,0xa8(%rsp)\n   28adb:\txor    %r14d,%r14d\n   28ade:\txchg   %r14,0x30(%rbx)\n   28ae2:\tpxor   %xmm0,%xmm0\n   28ae6:\tmov    0x8(%rsp),%rax"
+          ],
+          "memory_xchg_present": true,
+          "cas_present": false,
+          "native_byte_load_present": true
+        }
+      ]
+    },
+    {
+      "binary": "research/native-lifetime/prototype/target/release/edge-support-c4",
+      "sha256": "ad504eaebe98307c29acba12304f2b92de35eaf9688b9ce1a62bfacbff3ff396",
+      "functions": [
+        {
+          "symbol": "0000000000020710 <edge::main>:",
+          "selected_sites": [
+            "   22301:\tmov    $0x1,%sil\n   22304:\txor    %eax,%eax\n   22306:\tlock cmpxchg %sil,0x8(%rdx)\n   2230c:\tjne    240ff <edge::main+0x39ef>\n   22312:\tmov    %rcx,0x218(%rsp)",
+            "   22349:\tmov    (%rcx),%rdx\n   2234c:\txor    %eax,%eax\n   2234e:\tlock cmpxchg %sil,0x48(%rdx)\n   22354:\tjne    24132 <edge::main+0x3a22>\n   2235a:\tmov    %rcx,0x140(%rsp)",
+            "   223a6:\tmov    $0x1,%r8b\n   223a9:\txor    %eax,%eax\n   223ab:\tlock cmpxchg %r8b,0x8(%rdx,%rsi,1)\n   223b2:\tmov    0x210(%rsp),%r15\n   223ba:\tjne    24150 <edge::main+0x3a40>",
+            "   22420:\tmov    0x10(%rax),%rsi\n   22424:\tmov    %rsi,%rdx\n   22427:\txchg   %rdx,(%rcx)\n   2242a:\tmov    0x10(%rax),%rdx\n   2242e:\tcmp    %rdx,%rsi",
+            "   224a0:\tmov    0x10(%rax),%rsi\n   224a4:\tmov    %rsi,%rdx\n   224a7:\txchg   %rdx,(%rcx)\n   224aa:\tmov    0x10(%rax),%rdx\n   224ae:\tcmp    %rdx,%rsi",
+            "   226b0:\tmov    0x10(%rbp),%rcx\n   226b4:\tmov    %rcx,%rdx\n   226b7:\txchg   %rdx,(%rax)\n   226ba:\tmov    0x10(%rbp),%r14\n   226be:\tcmp    %r14,%rcx",
+            "   228a7:\tlea    0x310(%rsp),%rdi\n   228af:\tlea    0x1b0(%rsp),%rsi\n   228b7:\tcall   27ee0 <<native_lifetime_research::SnapshotGuard<edge::Key<false>, edge::Native>>::commit>\n   228bc:\tmov    0x300(%rsp),%r13\n   228c4:\tmov    0x2c8(%rsp),%rbp",
+            "   22a78:\tmov    %r14,%rdi\n   22a7b:\tlea    0x230(%rsp),%rsi\n   22a83:\tcall   27ee0 <<native_lifetime_research::SnapshotGuard<edge::Key<false>, edge::Native>>::commit>\n   22a88:\tmov    0x300(%rsp),%r13\n   22a90:\tmov    0x2c8(%rsp),%rbp",
+            "   22ade:\tmov    0x10(%rax),%rsi\n   22ae2:\tmov    %rsi,%rdx\n   22ae5:\txchg   %rdx,(%rcx)\n   22ae8:\tmov    0x10(%rax),%rdx\n   22aec:\tcmp    %rdx,%rsi",
+            "   22c75:\tmov    0x8(%rax),%rdx\n   22c79:\tmov    %r12,%rdi\n   22c7c:\tcall   298d0 <<native_lifetime_research::Collector<edge::Key<false>, edge::Native>>::collect>\n   22c81:\tlea    0x1b0(%rsp),%rdi\n   22c89:\tcall   *0x4a291(%rip)        # 6cf20 <_DYNAMIC+0x4e8>"
+          ],
+          "memory_xchg_present": true,
+          "cas_present": true,
+          "native_byte_load_present": true
+        },
+        {
+          "symbol": "0000000000027830 <<edge::Native>::check>:",
+          "selected_sites": [
+            "   2787a:\tjae    278d0 <<edge::Native>::check+0xa0>\n   2787c:\tmov    (%r8),%rax\n   2787f:\tmovzbl (%rax,%rdx,1),%eax\n   27883:\tmov    %al,0xe(%rsp)\n   27887:\tmov    %sil,0xf(%rsp)"
+          ],
+          "memory_xchg_present": false,
+          "cas_present": false,
+          "native_byte_load_present": true
+        },
+        {
+          "symbol": "0000000000027ee0 <<native_lifetime_research::SnapshotGuard<edge::Key<false>, edge::Native>>::commit>:",
+          "selected_sites": [
+            "   28560:\tmov    0x8(%rax),%rcx\n   28564:\tmov    $0x1,%dl\n   28566:\txchg   %dl,(%rcx,%rdi,1)\n   28569:\tmov    %dl,0xd0(%rsp)\n   28570:\ttest   %dl,%dl",
+            "   285f7:\tmov    0x8(%rax),%rcx\n   285fb:\tmov    $0x1,%dl\n   285fd:\txchg   %dl,(%rcx,%rdi,1)\n   28600:\tmov    %dl,0xd0(%rsp)\n   28607:\ttest   %dl,%dl",
+            "   28704:\tmov    0x0(%rbp),%r15\n   28708:\tmov    %rbx,%rax\n   2870b:\tlock cmpxchg %r14,0x10(%r15)\n   28711:\tsete   %bl\n   28714:\tje     2874c <<native_lifetime_research::SnapshotGuard<edge::Key<false>, edge::Native>>::commit+0x86c>"
+          ],
+          "memory_xchg_present": true,
+          "cas_present": true,
+          "native_byte_load_present": false
+        },
+        {
+          "symbol": "0000000000028bd0 <<native_lifetime_research::SnapshotGuard<edge::Key<true>, edge::Native>>::commit>:",
+          "selected_sites": [
+            "   28e1f:\tmov    0x8(%rax),%rcx\n   28e23:\tmov    $0x1,%dl\n   28e25:\txchg   %dl,(%rcx,%rdi,1)\n   28e28:\tmov    %dl,0xd0(%rsp)\n   28e2f:\ttest   %dl,%dl",
+            "   28eb9:\tmov    0x8(%rax),%rcx\n   28ebd:\tmov    $0x1,%dl\n   28ebf:\txchg   %dl,(%rcx,%rdi,1)\n   28ec2:\tmov    %dl,0xd0(%rsp)\n   28ec9:\ttest   %dl,%dl",
+            "   28fc2:\tmov    (%r12),%r14\n   28fc6:\tmov    %rbx,%rax\n   28fc9:\tlock cmpxchg %r15,0x10(%r14)\n   28fcf:\tsete   %bl\n   28fd2:\tje     2900a <<native_lifetime_research::SnapshotGuard<edge::Key<true>, edge::Native>>::commit+0x43a>"
+          ],
+          "memory_xchg_present": true,
+          "cas_present": true,
+          "native_byte_load_present": false
+        },
+        {
+          "symbol": "00000000000298d0 <<native_lifetime_research::Collector<edge::Key<false>, edge::Native>>::collect>:",
+          "selected_sites": [
+            "   29910:\tmov    0x10(%r14),%rdx\n   29914:\tmov    %rdx,%rax\n   29917:\txchg   %rax,(%rcx)\n   2991a:\tmov    0x10(%r14),%rax\n   2991e:\tcmp    %rax,%rdx",
+            "   29938:\tmovq   $0x0,0x58(%rsp)\n   29941:\txor    %r13d,%r13d\n   29944:\txchg   %r13,0x48(%rax)\n   29948:\ttest   %r13,%r13\n   2994b:\tje     29b4b <<native_lifetime_research::Collector<edge::Key<false>, edge::Native>>::collect+0x27b>",
+            "   2a06d:\tmov    0x8(%rax),%rcx\n   2a071:\tmov    $0x1,%dl\n   2a073:\txchg   %dl,(%rcx,%rdi,1)\n   2a076:\tmov    %dl,0x7(%rsp)\n   2a07a:\ttest   %dl,%dl"
+          ],
+          "memory_xchg_present": true,
+          "cas_present": false,
+          "native_byte_load_present": true
+        }
+      ]
+    },
+    {
+      "binary": "research/native-lifetime/prototype/target/release/edge-partition-c4",
+      "sha256": "fe90925418cef5015ddf4df50be445a293d3a8c85473023a8e52db4907dccd1c",
+      "functions": [
+        {
+          "symbol": "0000000000020130 <edge::main>:",
+          "selected_sites": [
+            "   21cf3:\tmov    $0x1,%dil\n   21cf6:\txor    %eax,%eax\n   21cf8:\tlock cmpxchg %dil,0x8(%rsi)\n   21cfe:\tjne    239e5 <edge::main+0x38b5>\n   21d04:\tmov    %rdx,0x208(%rsp)",
+            "   21d3b:\tmov    (%rdx),%rsi\n   21d3e:\txor    %eax,%eax\n   21d40:\tlock cmpxchg %dil,0x48(%rsi)\n   21d46:\tjne    23a18 <edge::main+0x38e8>\n   21d4c:\tmov    %rdx,0x158(%rsp)",
+            "   21d90:\tmov    $0x1,%r8b\n   21d93:\txor    %eax,%eax\n   21d95:\tlock cmpxchg %r8b,0x8(%rdx,%rsi,1)\n   21d9c:\tjne    23a36 <edge::main+0x3906>\n   21da2:\tmov    %rcx,0x178(%rsp)",
+            "   21e00:\tmov    0x10(%rax),%rsi\n   21e04:\tmov    %rsi,%rdx\n   21e07:\txchg   %rdx,(%rcx)\n   21e0a:\tmov    0x10(%rax),%rdx\n   21e0e:\tcmp    %rdx,%rsi",
+            "   21e70:\tmov    0x10(%rax),%rsi\n   21e74:\tmov    %rsi,%rdx\n   21e77:\txchg   %rdx,(%rcx)\n   21e7a:\tmov    0x10(%rax),%rdx\n   21e7e:\tcmp    %rdx,%rsi",
+            "   22090:\tmov    0x10(%rbp),%rcx\n   22094:\tmov    %rcx,%rdx\n   22097:\txchg   %rdx,(%rax)\n   2209a:\tmov    0x10(%rbp),%r14\n   2209e:\tcmp    %r14,%rcx",
+            "   22401:\tmov    %r14,%rdi\n   22404:\tlea    0x220(%rsp),%rsi\n   2240c:\tcall   27770 <<native_lifetime_research::SnapshotGuard<edge::Key<false>, edge::Native>>::commit>\n   22411:\tmov    0x8(%rsp),%r13\n   22416:\tlea    0x158(%rsp),%rcx",
+            "   2245c:\tmov    0x10(%rax),%rsi\n   22460:\tmov    %rsi,%rdx\n   22463:\txchg   %rdx,(%rcx)\n   22466:\tmov    0x10(%rax),%rdx\n   2246a:\tcmp    %rdx,%rsi",
+            "   22615:\tmov    0x8(%rax),%rdx\n   22619:\tmov    %r12,%rdi\n   2261c:\tcall   29140 <<native_lifetime_research::Collector<edge::Key<false>, edge::Native>>::collect>\n   22621:\tlea    0x1a0(%rsp),%rdi\n   22629:\tcall   *0x49af9(%rip)        # 6c128 <_DYNAMIC+0x4e8>",
+            "   227c3:\tlea    0x300(%rsp),%rdi\n   227cb:\tlea    0x1a0(%rsp),%rsi\n   227d3:\tcall   27770 <<native_lifetime_research::SnapshotGuard<edge::Key<false>, edge::Native>>::commit>\n   227d8:\tlea    0x300(%rsp),%r15\n   227e0:\tlea    0x158(%rsp),%rcx"
+          ],
+          "memory_xchg_present": true,
+          "cas_present": true,
+          "native_byte_load_present": true
+        },
+        {
+          "symbol": "00000000000270c0 <<edge::Native>::check>:",
+          "selected_sites": [
+            "   2710a:\tjae    27160 <<edge::Native>::check+0xa0>\n   2710c:\tmov    (%r8),%rax\n   2710f:\tmovzbl (%rax,%rdx,1),%eax\n   27113:\tmov    %al,0xe(%rsp)\n   27117:\tmov    %sil,0xf(%rsp)"
+          ],
+          "memory_xchg_present": false,
+          "cas_present": false,
+          "native_byte_load_present": true
+        },
+        {
+          "symbol": "0000000000027770 <<native_lifetime_research::SnapshotGuard<edge::Key<false>, edge::Native>>::commit>:",
+          "selected_sites": [
+            "   27df0:\tmov    0x8(%rax),%rcx\n   27df4:\tmov    $0x1,%dl\n   27df6:\txchg   %dl,(%rcx,%rdi,1)\n   27df9:\tmov    %dl,0xd0(%rsp)\n   27e00:\ttest   %dl,%dl",
+            "   27e87:\tmov    0x8(%rax),%rcx\n   27e8b:\tmov    $0x1,%dl\n   27e8d:\txchg   %dl,(%rcx,%rdi,1)\n   27e90:\tmov    %dl,0xd0(%rsp)\n   27e97:\ttest   %dl,%dl",
+            "   27f8b:\tmov    0x0(%rbp),%r15\n   27f8f:\tmov    %rbx,%rax\n   27f92:\tlock cmpxchg %r14,0x10(%r15)\n   27f98:\tsete   %bl\n   27f9b:\tjne    27fb3 <<native_lifetime_research::SnapshotGuard<edge::Key<false>, edge::Native>>::commit+0x843>"
+          ],
+          "memory_xchg_present": true,
+          "cas_present": true,
+          "native_byte_load_present": false
+        },
+        {
+          "symbol": "0000000000028450 <<native_lifetime_research::SnapshotGuard<edge::Key<true>, edge::Native>>::commit>:",
+          "selected_sites": [
+            "   2869f:\tmov    0x8(%rax),%rcx\n   286a3:\tmov    $0x1,%dl\n   286a5:\txchg   %dl,(%rcx,%rdi,1)\n   286a8:\tmov    %dl,0xd0(%rsp)\n   286af:\ttest   %dl,%dl",
+            "   28739:\tmov    0x8(%rax),%rcx\n   2873d:\tmov    $0x1,%dl\n   2873f:\txchg   %dl,(%rcx,%rdi,1)\n   28742:\tmov    %dl,0xd0(%rsp)\n   28749:\ttest   %dl,%dl",
+            "   28839:\tmov    (%r12),%r14\n   2883d:\tmov    %rbx,%rax\n   28840:\tlock cmpxchg %r15,0x10(%r14)\n   28846:\tsete   %bl\n   28849:\tjne    28861 <<native_lifetime_research::SnapshotGuard<edge::Key<true>, edge::Native>>::commit+0x411>"
+          ],
+          "memory_xchg_present": true,
+          "cas_present": true,
+          "native_byte_load_present": false
+        },
+        {
+          "symbol": "0000000000029140 <<native_lifetime_research::Collector<edge::Key<false>, edge::Native>>::collect>:",
+          "selected_sites": [
+            "   29180:\tmov    0x10(%r15),%rdx\n   29184:\tmov    %rdx,%rax\n   29187:\txchg   %rax,(%rcx)\n   2918a:\tmov    0x10(%r15),%rax\n   2918e:\tcmp    %rax,%rdx",
+            "   291d4:\tmovq   $0x0,0x40(%rsp)\n   291dd:\txor    %r13d,%r13d\n   291e0:\txchg   %r13,0x30(%rax)\n   291e4:\ttest   %r13,%r13\n   291e7:\tje     293eb <<native_lifetime_research::Collector<edge::Key<false>, edge::Native>>::collect+0x2ab>"
+          ],
+          "memory_xchg_present": true,
+          "cas_present": false,
+          "native_byte_load_present": false
+        }
+      ]
+    },
+    {
+      "binary": "research/native-lifetime/prototype/target/release/bench-trace-c4",
+      "sha256": "c911a8053326939f3bcacbb8f562c77c246c2c3e0e6c0a95ccdbcaba9e3444cb",
+      "functions": [
+        {
+          "symbol": "0000000000035620 <<bench::CutClient as bench::Client>::point>:",
+          "selected_sites": [
+            "   35680:\tmov    0x10(%r12),%rcx\n   35685:\tmov    %rcx,%rdx\n   35688:\txchg   %rdx,(%rax)\n   3568b:\tmov    0x10(%r12),%rbp\n   35690:\tcmp    %rbp,%rcx"
+          ],
+          "memory_xchg_present": true,
+          "cas_present": false,
+          "native_byte_load_present": true
+        }
+      ]
+    },
+    {
+      "binary": "research/native-lifetime/prototype/target/release/bench-edge-c4",
+      "sha256": "1ac3bf0737fcbd5720e64353b5afc2d8ce1c22a8d67badb0fffe8100c9da7b7b",
+      "functions": [
+        {
+          "symbol": "0000000000035a30 <<bench::CutClient as bench::Client>::point>:",
+          "selected_sites": [
+            "   35a90:\tmov    0x10(%r12),%rcx\n   35a95:\tmov    %rcx,%rdx\n   35a98:\txchg   %rdx,(%rax)\n   35a9b:\tmov    0x10(%r12),%rbp\n   35aa0:\tcmp    %rbp,%rcx"
+          ],
+          "memory_xchg_present": true,
+          "cas_present": false,
+          "native_byte_load_present": true
+        }
+      ]
+    },
+    {
+      "binary": "research/native-lifetime/prototype/target/release/bench-partition-c4",
+      "sha256": "31945198e2ecd4b1133357c6d6e858a98119e07674d72a213cc719a8ac06ba80",
+      "functions": [
+        {
+          "symbol": "0000000000035800 <<bench::CutClient as bench::Client>::point>:",
+          "selected_sites": [
+            "   35860:\tmov    0x10(%r12),%rcx\n   35865:\tmov    %rcx,%rdx\n   35868:\txchg   %rdx,(%rax)\n   3586b:\tmov    0x10(%r12),%rbp\n   35870:\tcmp    %rbp,%rcx"
+          ],
+          "memory_xchg_present": true,
+          "cas_present": false,
+          "native_byte_load_present": true
+        }
+      ]
+    }
+  ]
+}

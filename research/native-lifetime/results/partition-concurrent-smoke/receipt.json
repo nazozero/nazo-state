@@ -1,0 +1,342 @@
+{
+  "binaries": {
+    "edge": {
+      "feature": "release-narrowing,edge-support",
+      "path": "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-edge-c4",
+      "sha256": "1ac3bf0737fcbd5720e64353b5afc2d8ce1c22a8d67badb0fffe8100c9da7b7b"
+    },
+    "partition": {
+      "feature": "release-narrowing,edge-ownership",
+      "path": "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-partition-c4",
+      "sha256": "31945198e2ecd4b1133357c6d6e858a98119e07674d72a213cc719a8ac06ba80"
+    },
+    "release": {
+      "feature": "release-narrowing",
+      "path": "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-trace-c4",
+      "sha256": "c911a8053326939f3bcacbb8f562c77c246c2c3e0e6c0a95ccdbcaba9e3444cb"
+    }
+  },
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "complete": true,
+  "completion": "lifecycle_wall_ns starts immediately before the coordinator waits at the start barrier and ends after final validation and Domain drop; includes any remaining barrier/setup wait conservatively; process CPU/wall also includes initialization",
+  "elapsed_s": 0.5082620109969866,
+  "hardware": {
+    "affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "cpu_max": null,
+    "cpu_sysfs_available": false,
+    "cpuinfo_first_processor": "processor\t: 0\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 207\nmodel name\t: INTEL(R) XEON(R) PLATINUM 8573C\nstepping\t: 2\nmicrocode\t: 0x1\ncpu MHz\t\t: 2300.000\ncache size\t: 266240 KB\nphysical id\t: 0\nsiblings\t: 9\ncore id\t\t: 0\ncpu cores\t: 9\napicid\t\t: 0\ninitial apicid\t: 0\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 28\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 arat avx512vbmi umip waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid cldemote movdiri movdir64b fsrm serialize tsxldtrk avx512_fp16 arch_capabilities\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs retbleed bhi spectre_v2_user its\nbogomips\t: 4600.00\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 46 bits physical, 57 bits virtual\npower management:",
+    "kernel": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "physical_exclusivity_verified": false,
+    "pmu": {
+      "errno": 2,
+      "error": "No such file or directory",
+      "event": "cycles, self-only, exclude_kernel, exclude_hv",
+      "fd_nonnegative": false,
+      "syscall": 298
+    },
+    "recorded_utc": "2026-11-29T11:07:13Z"
+  },
+  "pacing": "next target is actual start plus period; no catch-up; skipped whole periods counted, actual achieved write rate retained",
+  "planned_conditions": [
+    [
+      "edge_small_write8",
+      8,
+      4096,
+      0,
+      1,
+      "point",
+      0
+    ]
+  ],
+  "raw_rows": 30,
+  "retention": "max_*_observed fields are collection-observation maxima, not continuous global allocation or uncut-chain peaks",
+  "runs": [
+    {
+      "build": "release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-trace-c4",
+        "cut",
+        "8",
+        "4096",
+        "0",
+        "1",
+        "point",
+        "throughput",
+        "40",
+        "0",
+        "inline64"
+      ],
+      "condition": "edge_small_write8",
+      "cpu_s": 0.0553,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "4c767a3344a818701df50a0cda1f59f21f0503c0514515549bad633ef819ebd5",
+      "wall_s": 0.054663148999679834
+    },
+    {
+      "build": "release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-trace-c4",
+        "cut",
+        "8",
+        "4096",
+        "0",
+        "1",
+        "point",
+        "latency",
+        "40",
+        "0",
+        "inline64"
+      ],
+      "condition": "edge_small_write8",
+      "cpu_s": 0.048079999999999984,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "3ff02e90f80634bcf6ef44cb02ff61b29fd025774a8b042fa78ba6f212849954",
+      "wall_s": 0.04678454300301382
+    },
+    {
+      "build": "edge",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-edge-c4",
+        "cut",
+        "8",
+        "4096",
+        "0",
+        "1",
+        "point",
+        "throughput",
+        "40",
+        "0",
+        "inline64"
+      ],
+      "condition": "edge_small_write8",
+      "cpu_s": 0.047335,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "1e70bb62b92890009115a17ae9e16a4dc85bb61952f37c98acef086b8d624982",
+      "wall_s": 0.04682140899967635
+    },
+    {
+      "build": "edge",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-edge-c4",
+        "cut",
+        "8",
+        "4096",
+        "0",
+        "1",
+        "point",
+        "latency",
+        "40",
+        "0",
+        "inline64"
+      ],
+      "condition": "edge_small_write8",
+      "cpu_s": 0.04470099999999999,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "16f18053a940acd3236a0f835e56a4399b1bcf875ab0c7d379d56e544e48da69",
+      "wall_s": 0.046666685993841384
+    },
+    {
+      "build": "partition",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-partition-c4",
+        "cut",
+        "8",
+        "4096",
+        "0",
+        "1",
+        "point",
+        "throughput",
+        "40",
+        "0",
+        "inline64"
+      ],
+      "condition": "edge_small_write8",
+      "cpu_s": 0.04584899999999999,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "5cf1496920c0ed7fc9912bf34531268d708bcf462cf03f81ba5b7f5f90ee8b55",
+      "wall_s": 0.045548258000053465
+    },
+    {
+      "build": "partition",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-partition-c4",
+        "cut",
+        "8",
+        "4096",
+        "0",
+        "1",
+        "point",
+        "latency",
+        "40",
+        "0",
+        "inline64"
+      ],
+      "condition": "edge_small_write8",
+      "cpu_s": 0.04629400000000003,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "2e24b8ee5bd5692a4e05e22448b098c5815531017b7a633b94ce8b32475005e1",
+      "wall_s": 0.04701784200005932
+    },
+    {
+      "build": "release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-trace-c4",
+        "arc_swap",
+        "8",
+        "4096",
+        "0",
+        "1",
+        "point",
+        "throughput",
+        "40",
+        "0",
+        "background"
+      ],
+      "condition": "edge_small_write8",
+      "cpu_s": 0.045407,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "f49720526f5e72071b7f09dc784b80aa9c86cdf6ed698318f176dadf8ba066e6",
+      "wall_s": 0.046383788001548965
+    },
+    {
+      "build": "release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-trace-c4",
+        "arc_swap",
+        "8",
+        "4096",
+        "0",
+        "1",
+        "point",
+        "latency",
+        "40",
+        "0",
+        "background"
+      ],
+      "condition": "edge_small_write8",
+      "cpu_s": 0.045617000000000046,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "d09f3ce1ee3afdcb27fb03d1792e231287d05c1d3c8dd4ccc430b31a166a9768",
+      "wall_s": 0.047329453998827375
+    },
+    {
+      "build": "release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-trace-c4",
+        "rwlock_arc",
+        "8",
+        "4096",
+        "0",
+        "1",
+        "point",
+        "throughput",
+        "40",
+        "0",
+        "background"
+      ],
+      "condition": "edge_small_write8",
+      "cpu_s": 0.04461499999999999,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "b712ceaebdd3e799d3addc50b072010e013be3f5068d1d23fbaf65e0eb5ab730",
+      "wall_s": 0.04609218299447093
+    },
+    {
+      "build": "release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-trace-c4",
+        "rwlock_arc",
+        "8",
+        "4096",
+        "0",
+        "1",
+        "point",
+        "latency",
+        "40",
+        "0",
+        "background"
+      ],
+      "condition": "edge_small_write8",
+      "cpu_s": 0.050011,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "0f98a786e31c3a974b7493771308c1b92170384fc10edd5b40de9bdaf7fbfbc9",
+      "wall_s": 0.04904462600097759
+    }
+  ],
+  "runs_sha256": "ad2f88dd67a2b3ca3db997f6214398d49b80b62aab7b7cbed565c09313d8c662",
+  "scope": "C4 direct ownership-partition concurrent path; three Release builds and matched Arc controls",
+  "settings": {
+    "budget": 30,
+    "edge_binary": "research/native-lifetime/prototype/target/release/bench-edge-c4",
+    "edge_matrix": true,
+    "milliseconds": 40,
+    "out": "research/native-lifetime/results/partition-concurrent-smoke",
+    "partition_binary": "research/native-lifetime/prototype/target/release/bench-partition-c4",
+    "release_binary": "research/native-lifetime/prototype/target/release/bench-trace-c4",
+    "repeats": 1,
+    "sc_binary": "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-sc",
+    "seed": 330502,
+    "smoke": true
+  },
+  "source_commit": "d48efac4d9cd8680fefe8e925ee2285ef158db4e",
+  "source_sha256": {
+    "research/native-lifetime/EXPERIMENTS.md": "d002948e7310d7e5c22c65392a554503a20ec4cd83dabf04c613df50e6bba313",
+    "research/native-lifetime/prototype/Cargo.lock": "b9067f71326b34c14fd796ab8e42fe84805f124cecf5e610c55087dd4f71c2be",
+    "research/native-lifetime/prototype/Cargo.toml": "6766eb62508872b3f259c8fc2cefb892b3c383c68cda3b311060e9df64fd3876",
+    "research/native-lifetime/prototype/rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+    "research/native-lifetime/prototype/src/bin/bench.rs": "e2da4a2696305beeccd8df0a66889fa864eabea740ea36a56f0db10e60c0fe59",
+    "research/native-lifetime/prototype/src/bin/edge.rs": "fe7a2b723055ae97238c6fd28a20dc7458633ccc99794e79676c6f607e3d1de8",
+    "research/native-lifetime/prototype/src/bin/lifecycle.rs": "0f6a939a34a359abec37ce2c34447d912eaaa6a0cbf335200c1944365b9f7360",
+    "research/native-lifetime/prototype/src/lib.rs": "1cd55f7e01bf80210c3779532e9ec804e24ad114be175506eee7d5d9b7aa25c3",
+    "research/native-lifetime/prototype/tests/edge_review.rs": "7d76a031f1218af813611f66ed546b6294b3440118b83e952af40b034d7733ba",
+    "research/native-lifetime/prototype/tests/native.rs": "5373bbc2dbb873fde91305a6a23530c0d1bf6c1148ac981e207ad0b6f6ce4876",
+    "research/native-lifetime/prototype/tests/ownership_return.rs": "811951b8356d5e5337ecc253f86061220f3a9b2d300a7cff6db99b7ca1f52d8c",
+    "research/native-lifetime/prototype/tests/partition_review.rs": "fb2f6f337a2ca8c6c9765d0200f2d9f6ab5b5255457acacf16baf95e3cc138c9",
+    "research/native-lifetime/prototype/tests/return_review.rs": "61e495398a9f95954f4b1bb1510417f52ddcbd2ff64fdb0ce96aa857738a3010",
+    "research/native-lifetime/prototype/tests/review.rs": "6e537453ccb0215100276c97e8ef3335161a4a8011ef15e373d960e132e97688",
+    "research/native-lifetime/scripts/audit_campaign.py": "b4a944f451144afa3ab9b4a88686abbfa26d0ed36ff4ce2e511e4f9afe2cb332",
+    "research/native-lifetime/scripts/audit_edge.py": "7825f8934c257cd745d838cf45a456fb27e82d40735a002cc22ff98bea0edc74",
+    "research/native-lifetime/scripts/audit_followup.py": "bcad6e9c75f09d2a344594fbb3e26ea0c178bfc8036e2baa48eae11839e698b1",
+    "research/native-lifetime/scripts/run_campaign.py": "474c99d1f7890ac63ffbf1eb0b59b5a1401b95574265035edcc0cdff9e42be92",
+    "research/native-lifetime/scripts/run_edge.py": "e62948371dacdf1ffe5afbfa573e8891303e87cd41afaafc61bc3684bfca9caf",
+    "research/native-lifetime/scripts/run_followup.py": "0b8f8fcf06dafc87db711ba04a392d84829ffa88d3726138d365d392530449b9",
+    "research/native-lifetime/scripts/run_lifecycle.py": "3612fe1f3b5eea19218a389a30cb324bf49e5e53f6ea45bd4c84af53a43baad9",
+    "research/native-lifetime/scripts/verify.py": "bc2a20148d9f8c594a560b0a460adf6974cf5c3f95059bd1c9c48c48d2137df5",
+    "research/native-lifetime/scripts/verify_c2.py": "77e9de588f1b87ad09005557df25220802d27696ed085748fb414d8f55911e82",
+    "research/native-lifetime/scripts/verify_c3.py": "e3e4edc5ab11a3e6573738d8876be23767521f1f5cdd8b996442549282142537",
+    "research/native-lifetime/scripts/verify_c4.py": "143130babc7b53f17ade4a55ee138719f91032426e57d426e5c4921c35c81579"
+  },
+  "source_status": "?? research/native-lifetime/results/c4-assembly-audit.json\n?? research/native-lifetime/results/partition-smoke/",
+  "summary_rows": 30,
+  "summary_sha256": "c677285cd244e18d39d10ba60c73ba64576ab96c8aae4ba1bd37f9a9425be7ae",
+  "timing": "independent throughput/latency processes; all latency-pass writes sampled including inline collect; point reader 1/64 and snapshot reader 1/1"
+}
