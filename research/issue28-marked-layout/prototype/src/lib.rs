@@ -213,12 +213,14 @@ impl<K: Eq, V> Layout<K, V> {
     fn edge(&self, a: usize, b: usize, excluded: Option<usize>, work: &mut Work) -> Option<usize> {
         for mask in 0..(1 << self.q) {
             work.mask_tests += 1;
-            if mask & (1 << a) == 0 && mask & (1 << b) != 0 {
-                for free in 0..2 {
-                    if let Some(id) = self.index.candidate(2 * mask + free, excluded, work) {
-                        return Some(id);
-                    }
-                }
+            // path() has already checked every terminal for a. A block
+            // with spare capacity and an empty a cell would terminate that
+            // path immediately, so only full blocks can supply this edge.
+            if mask & (1 << a) == 0
+                && mask & (1 << b) != 0
+                && let Some(id) = self.index.candidate(2 * mask, excluded, work)
+            {
+                return Some(id);
             }
         }
         None

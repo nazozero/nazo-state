@@ -270,3 +270,41 @@ python3 research/issue28-marked-layout/verification/verify_exact_layout.py \
 The command performs finite enumeration only. Save its source checkpoint
 before execution. No live branch, retained timing matrix, original H=5
 search, or external solver is invoked.
+
+## 5. Extension oracle and the virtual-anchor support proof
+
+`verify_extensions.py` uses the same exact target-permutation oracle for
+all capacities at `q=2,N=1..3` and `q=3,N=1..2`. It covers grow requests
+whose old layout is not saturated and every named-token retag to every
+class, including a no-op retag. Retag changes the token's class while
+preserving its complete key, payload object, and old home for movement
+accounting. The TSV operation is `retag`, with `anchor=i*q+t` identifying
+the named old token rather than a block. Every target token injection is
+still enumerated. Generating this file is not itself a test of Rust: the
+Rust verifier must consume it and check admission, exact requested kinds,
+native identity, rejected-state preservation, and optimum movement.
+
+```bash
+python3 research/issue28-marked-layout/verification/verify_extensions.py \
+  --vectors /workspace/scratch/d009f4a29d70/issue28-extensions.tsv \
+  --out research/issue28-marked-layout/results/extensions-oracle.json
+```
+
+The implemented finder gives a virtual vacancy at a grow or retag anchor
+priority over ordinary vacancies for the same reached type. This detail
+also proves a useful support bound when grow starts from a nonsaturated
+state. A capacity-only anchor must be counted even when insertion ends
+elsewhere. If the chosen path ends at the virtual anchor, it uses at most
+`q` blocks as before. If it ends elsewhere, every type along that path
+must already be present in the virtual anchor mask: at the first missing
+type, the search would have terminated at that anchor, and at the same
+final type the anchor has priority. The virtual mask has at most `q-1`
+types. The path therefore uses at most `q-1` physical blocks, plus the
+separately changed anchor, still at most `q` blocks. The retag virtual mask
+is obtained after removing the named old type, so the same cardinality
+argument applies.
+
+This bound uses both shortest-path ordering and the specified terminal
+priority. It must not be asserted for arbitrary selection among terminal
+blocks without that argument. This is a proof about support; the extension
+oracle separately checks the exact movement optimum of the exposed methods.

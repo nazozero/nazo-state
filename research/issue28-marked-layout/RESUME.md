@@ -5,7 +5,7 @@ Parent: `e4743a0748e783bebbd7746edddb78c878ee7ef4`.
 Current exact checkpoint: see the latest status in Issue 28 (avoid a circular
 self-hash in this file).
 
-## Stage CP2: primary exact validation passed
+## Stage CP3: extension oracle and reduced finder saved
 
 The isolated branch, contract, hypotheses, fixed input hashes and parent
 marked-Graver reproduction are saved. The independent exact oracle and
@@ -14,11 +14,15 @@ and **2,264** infeasible. Full keys, non-Clone payload addresses, destructor
 counts, sharp q=1..8 families and sustained named updates are checked.
 `results/primary-manifest.json` binds the exact source and result hashes.
 
-Next step: finish weighted mover-set proof/countercontrols and independently
-check the extra public operations (nonsaturated grow and named class change).
-Save their source checkpoint before running. No broad performance matrix is
-needed; the remaining risk is exact admission and minimum movement for these
-additional operations.
+The extension oracle now supplies **7,909** further exact cases for
+nonsaturated grow and named class changes. Its source was saved in CP2.
+The Rust verifier now checks these requests and exact unchanged classes of
+all other records. The finder removes vacancy exchange probes: an already
+vacant witness would have terminated at the earlier terminal check.
+
+Next step: compile this saved source, replay the primary oracle to check the
+predicate reduction, compare the extension corpus, and check the weighted
+mover-set proof/countercontrols. No broad performance matrix is needed.
 
 Next executable actions:
 
@@ -51,6 +55,9 @@ cd research/issue28-marked-layout/prototype
 cargo +1.100.0 fmt --check
 timeout 120s cargo +1.100.0 build --release
 timeout 120s target/release/issue28-marked-layout /tmp/issue28-oracle.tsv
+timeout 120s python3 ../verification/verify_extensions.py \
+  --vectors /tmp/issue28-extensions.tsv --out ../results/extensions-oracle.json
+timeout 120s target/release/issue28-marked-layout /tmp/issue28-extensions.tsv
 ```
 
 The initial source compiled and passed. Record any further compilation

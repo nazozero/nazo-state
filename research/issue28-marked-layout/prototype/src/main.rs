@@ -148,6 +148,7 @@ fn verify_corpus(file: &str) -> Totals {
                 }
             }
             "shrink" => layout.shrink(anchor as usize),
+            "retag" => layout.change_kind(&key(anchor as usize), kind as usize),
             _ => panic!("unknown operation {operation}"),
         };
         layout.validate();
@@ -175,11 +176,20 @@ fn verify_corpus(file: &str) -> Totals {
                 wanted_capacities[anchor as usize] -= 1;
             }
             assert_eq!(layout.capacities(), wanted_capacities);
-            assert_eq!(
-                after.len(),
-                before.len() + usize::from(operation != "shrink")
-            );
-            if operation != "shrink" {
+            let inserted = matches!(operation, "insert" | "grow");
+            assert_eq!(after.len(), before.len() + usize::from(inserted));
+            for (old_key, old) in &before {
+                let expected_kind = if operation == "retag" && *old_key == key(anchor as usize) {
+                    kind as usize
+                } else {
+                    old.kind
+                };
+                assert_eq!(
+                    after[old_key].kind, expected_kind,
+                    "only the named key changes class"
+                );
+            }
+            if inserted {
                 let fresh = after.get(&key(n * q)).expect("fresh exact key");
                 assert_eq!(fresh.payload, n * q);
                 assert_eq!(fresh.kind, kind as usize);
@@ -232,7 +242,7 @@ fn verify_named_lifecycle() -> usize {
                 check_survivors(&before, &snapshot(&layout)),
                 work.old_record_moves
             );
-            assert!(work.changed_blocks <= 4);
+            assert!(work.changed_blocks <= 3);
             accepted += 1;
         } else {
             assert_eq!(before, snapshot(&layout));
