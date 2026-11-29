@@ -110,7 +110,10 @@ fn stale_expiration_summary_cannot_delete_a_replacement_incarnation() {
     let swept = store.sweep(1);
     assert_eq!(swept.removed, 0);
     let current = identity(&store);
-    assert_eq!((current.0, current.1, current.2), (original.0, original.1, 2));
+    assert_eq!(
+        (current.0, current.1, current.2),
+        (original.0, original.1, 2)
+    );
     assert_eq!(current.3, Some(future));
     assert_eq!(drops.load(Ordering::Relaxed), 1);
     drop(store);
@@ -155,7 +158,10 @@ fn concurrent_renewal_cancel_and_sweep_preserve_the_live_native_incarnation() {
     });
     assert!(store.set_expiration("alpha", None));
     let current = identity(&store);
-    assert_eq!((current.0, current.1, current.2), (original.0, original.1, 4));
+    assert_eq!(
+        (current.0, current.1, current.2),
+        (original.0, original.1, 4)
+    );
     assert_eq!(current.3, None);
     assert_eq!(drops.load(Ordering::Relaxed), 1);
     drop(store);

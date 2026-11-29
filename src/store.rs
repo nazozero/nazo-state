@@ -79,9 +79,9 @@ impl<K, V> Record<K, V> {
             .is_none_or(|deadline| Instant::now() < deadline)
     }
     #[inline]
-    fn at(&self, now: &mut Option<Instant>) -> Option<EntryRef<'_, V>> {
+    fn at(&self, now: Instant) -> Option<EntryRef<'_, V>> {
         self.expires_at
-            .is_none_or(|deadline| *now.get_or_insert_with(Instant::now) < deadline)
+            .is_none_or(|deadline| now < deadline)
             .then_some(EntryRef {
                 value: &self.value,
                 expires_at: self.expires_at,
@@ -468,25 +468,23 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         }
         let positions =
             shard_ids.map(|id| locked.binary_search_by_key(&id, |(id, _)| *id).unwrap());
-        // Untimed and absent entries are time-independent. Sample once, only
-        // if a declared resident has a deadline; all TTLs share that observation.
-        let mut now = None;
         let indices: [_; N] = std::array::from_fn(|i| {
             locked[positions[i]]
                 .1
                 .entries
                 .find_bucket_index(hashes[i], |e| e.key == keys[i])
         });
-        let entries = std::array::from_fn(|i| {
-            indices[i].and_then(|index| {
-                locked[positions[i]]
-                    .1
-                    .entries
-                    .get_bucket(index)
-                    .unwrap()
-                    .at(&mut now)
-            })
+        let current: [_; N] = std::array::from_fn(|i| {
+            indices[i].map(|index| locked[positions[i]].1.entries.get_bucket(index).unwrap())
         });
+        // Permanent and absent entries do not depend on time. One short-circuit
+        // test selects a shared observation; their unused time can be the origin.
+        let now = if current.iter().flatten().any(|e| e.expires_at.is_some()) {
+            Instant::now()
+        } else {
+            self.expiry_origin
+        };
+        let entries = current.map(|entry| entry.and_then(|e| e.at(now)));
         let (changes, result) = update(entries);
         if changes.iter().all(|c| matches!(c, Change::Keep)) {
             return Ok(result);
@@ -568,22 +566,15 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         } else {
             self.sweep_cursor.fetch_add(count, Ordering::Relaxed)
         };
-        let mut observation = None;
+        let now = Instant::now();
+        let tick = expiry_tick(self.expiry_origin, now);
         let mut stats = SweepStats {
             shards: count,
             ..SweepStats::default()
         };
         for offset in 0..count {
             let shard = &self.shards[start.wrapping_add(offset) & (self.shards.len() - 1)];
-            let bound = shard.1.load(Ordering::Acquire);
-            if bound == NO_EXPIRY {
-                continue;
-            }
-            let (now, tick) = *observation.get_or_insert_with(|| {
-                let now = Instant::now();
-                (now, expiry_tick(self.expiry_origin, now))
-            });
-            if bound > tick {
+            if shard.1.load(Ordering::Acquire) > tick {
                 continue;
             }
             let mut table = shard.0.write();
@@ -642,25 +633,19 @@ mod tests {
     use std::time::{Duration, Instant};
 
     #[test]
-    fn transaction_clock_is_absent_without_ttl_and_shared_when_needed() {
+    fn transaction_deadlines_use_one_explicit_observation() {
+        let now = Instant::now();
         let mut record = Record {
             hash: 0,
             key: 1,
             value: 7,
             expires_at: None,
         };
-        let mut observation = None;
-        assert_eq!(*record.at(&mut observation).unwrap().value, 7);
-        assert_eq!(observation, None);
-        record.expires_at = Some(Instant::now() + Duration::from_secs(60));
-        assert!(record.at(&mut observation).is_some());
-        let first = observation.unwrap();
-        record.expires_at = Some(first);
-        assert!(record.at(&mut observation).is_none());
-        assert_eq!(observation, Some(first));
-        record.expires_at = Some(first + Duration::from_nanos(1));
-        assert!(record.at(&mut observation).is_some());
-        assert_eq!(observation, Some(first));
+        assert_eq!(*record.at(now).unwrap().value, 7);
+        record.expires_at = Some(now);
+        assert!(record.at(now).is_none());
+        record.expires_at = Some(now + Duration::from_nanos(1));
+        assert!(record.at(now).is_some());
     }
 
     #[test]

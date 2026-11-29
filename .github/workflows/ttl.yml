@@ -45,8 +45,8 @@ jobs:
         run: |
           cargo build --release --manifest-path research/ttl-minimum-cost/bench/Cargo.toml --locked
           binary=research/ttl-minimum-cost/bench/target/release/nazo-ttl-bench
-          for engine in baseline f7 candidate; do
-            for work in read ttl-read tx2 ttl-tx2 mixed-ttl-tx2 renew no-ttl-sweep no-due-sweep zero-sweep sparse-expire dense-expire; do
+          for engine in baseline f7 c1 candidate; do
+            for work in read ttl-read tx2 ttl-tx2 mixed-ttl-tx2 tx8-read tx32-read ttl-tx32-read renew no-ttl-sweep no-due-sweep zero-sweep sparse-expire dense-expire; do
               "$binary" native "$engine" "$work" 128 16 1 32 throughput
             done
             for work in renew64 renew4096 cancel-rearm4096; do

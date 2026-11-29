@@ -93,6 +93,28 @@ does not run a concurrent campaign. Sparse/minimum-extension direct scans with
 large key populations are intentionally expensive, so choose the campaign size
 before running rather than truncating an unfavorable configuration.
 
+The finite default campaign is prepared by `runner.py`: 108 primary runs
+(`4096 keys × 6 workloads × 3 engines × 2 phases × 3 repeats`, 400,000 requested
+operations), plus 27 throughput stress runs (`65536 keys × sparse/renew-min/burst
+× 3 engines × 3 repeats`, 100,000 requested operations). It acquires
+`/tmp/nazo-state-round5-timing.lock` before building and holds the same exclusive
+lock throughout serial measurement. It freezes source before/after the actual
+build, hashes the measured ELF, checks both before every process, and records
+fixed-seed randomized order. Do not launch it concurrently outside that lock.
+
+```sh
+python research/ttl-minimum-cost/controls/runner.py --plan-only --output /tmp/ttl-control-plan
+python research/ttl-minimum-cost/controls/runner.py --output research/ttl-minimum-cost/results/controls
+```
+
+Use a new output directory for every explicitly named campaign. The runner does
+not overwrite, resume, retry or replace failed observations. It independently
+recomputes all per-kind and combined quantiles from the exact histograms,
+preserves every successful row in deterministic `runs.jsonl.gz`, and retains
+failure output separately. The compact `summary.csv`, `receipt.json`,
+`manifest.json`, and source/ELF build receipt bind the complete outcome. Only a
+`status: complete` receipt with all 135 rows supports the full default campaign.
+
 Throughput has no per-operation timestamp. Latency is a separate pass, with
 nearest-rank P50/P95/P99 and P99.9 only when a distribution contains at least
 100,000 observations. Every latency pass retains exact per-kind integer-ns

@@ -3,6 +3,9 @@
 #[path = "../../../42-baseline-round7/baseline_store.rs"]
 mod baseline;
 #[allow(dead_code)]
+#[path = "../../c1_store.rs"]
+mod c1;
+#[allow(dead_code)]
 #[path = "../../f7_store.rs"]
 mod f7;
 
@@ -150,6 +153,7 @@ trait Scalar: Native<u64> {
     fn renew(&self, key: u64, deadline: Instant);
     fn pair(&self, first: u64, second: u64) -> u64;
     fn pair_ttl(&self, first: u64, second: u64) -> u64;
+    fn group_read<const N: usize>(&self, first: u64) -> u64;
     fn move_pair(&self, first: u64, second: u64) -> u64;
 }
 macro_rules! native {
@@ -206,6 +210,18 @@ macro_rules! native {
                 .unwrap()
             }
             #[inline]
+            fn group_read<const N: usize>(&self, first: u64) -> u64 {
+                let first = first & !(N as u64 - 1);
+                self.transaction(std::array::from_fn(|i| first + i as u64), |v| {
+                    (
+                        std::array::from_fn::<_, N, _>(|_| $module::Change::Keep),
+                        v.iter()
+                            .fold(0u64, |sum, e| sum.wrapping_add(*e.unwrap().value)),
+                    )
+                })
+                .unwrap()
+            }
+            #[inline]
             fn pair_ttl(&self, first: u64, second: u64) -> u64 {
                 self.transaction([first, second], |v| {
                     let a = v[0].unwrap().value.wrapping_add(1);
@@ -246,6 +262,7 @@ macro_rules! native {
 }
 native!(baseline);
 native!(f7);
+native!(c1);
 native!(nazo_state);
 
 fn native_run<S: Scalar>(input: &Input) -> Value {
@@ -264,6 +281,9 @@ fn native_run<S: Scalar>(input: &Input) -> Value {
         "zero-sweep" => native_case::<S, 12>(input),
         "ttl-tx2" => native_case::<S, 13>(input),
         "mixed-ttl-tx2" => native_case::<S, 14>(input),
+        "tx8-read" => native_case::<S, 15>(input),
+        "tx32-read" => native_case::<S, 16>(input),
+        "ttl-tx32-read" => native_case::<S, 17>(input),
         "no-due-sweep" => native_case::<S, 10>(input),
         _ => panic!("invalid native workload"),
     }
@@ -274,7 +294,7 @@ fn native_case<S: Scalar, const W: u8>(input: &Input) -> Value {
     let store = S::new(input.n, input.shards);
     let future = Instant::now() + Duration::from_secs(3600);
     let past = Instant::now() - Duration::from_secs(1);
-    let has_ttl = matches!(W, 2 | 7 | 8 | 9 | 10 | 13 | 14);
+    let has_ttl = matches!(W, 2 | 7 | 8 | 9 | 10 | 13 | 14 | 17);
     for k in 0..input.n {
         if W != 6 || k.is_multiple_of(2) {
             store.put(
@@ -310,6 +330,8 @@ fn native_case<S: Scalar, const W: u8>(input: &Input) -> Value {
             }
             5 => store.pair(key, key ^ 1),
             13 | 14 => store.pair_ttl(key, key ^ 1),
+            15 => store.group_read::<8>(key),
+            16 | 17 => store.group_read::<32>(key),
             6 => store.move_pair(key & !1, (key & !1) + 1),
             7 => {
                 renew_sequence += 1;
@@ -344,7 +366,7 @@ fn native_case<S: Scalar, const W: u8>(input: &Input) -> Value {
                 }
                 removed as u64
             }
-            10 | 11 | 12 => {
+            10..=12 => {
                 let (removed, seen) = store.sweep_all(if W == 12 { 0 } else { input.shards });
                 assert_eq!(removed, 0);
                 examined += seen as u64;
@@ -373,13 +395,20 @@ fn native_case<S: Scalar, const W: u8>(input: &Input) -> Value {
     for (phase, indices) in [(false, &warm), (true, &measured)] {
         for &k in indices {
             let out = match W {
+                15..=17 => {
+                    let width = if W == 15 { 8 } else { 32 };
+                    let first = k & !(width - 1);
+                    expected[first..first + width]
+                        .iter()
+                        .fold(0u64, |sum, v| sum.wrapping_add(v.unwrap()))
+                }
                 7 => {
                     expected_renew_sequence += 1;
                     expected_deadlines[k] =
                         Some(future + Duration::from_nanos(expected_renew_sequence));
                     expected[k].unwrap()
                 }
-                1 | 10 | 11 | 12 => 0,
+                1 | 10..=12 => 0,
                 3 => {
                     expected[k] = Some(k as u64 ^ TARGET);
                     k as u64 ^ TARGET
@@ -466,6 +495,7 @@ macro_rules! bytes {
 }
 bytes!(baseline);
 bytes!(f7);
+bytes!(c1);
 bytes!(nazo_state);
 struct Kevy(kevy_embedded::Store);
 impl Bytes for Kevy {
@@ -806,16 +836,20 @@ fn main() {
     let result = match (input.mode.as_str(), input.engine.as_str()) {
         ("native", "baseline") => native_run::<baseline::Store<u64, u64, Hash>>(&input),
         ("native", "f7") => native_run::<f7::Store<u64, u64, Hash>>(&input),
+        ("native", "c1") => native_run::<c1::Store<u64, u64, Hash>>(&input),
         ("native", "candidate") => native_run::<nazo_state::Store<u64, u64, Hash>>(&input),
         ("payload", "baseline") => payload_run::<baseline::Store<u64, Vec<u8>, Hash>>(&input),
         ("payload", "f7") => payload_run::<f7::Store<u64, Vec<u8>, Hash>>(&input),
+        ("payload", "c1") => payload_run::<c1::Store<u64, Vec<u8>, Hash>>(&input),
         ("payload", "candidate") => payload_run::<nazo_state::Store<u64, Vec<u8>, Hash>>(&input),
         ("bytes", "baseline") => bytes_run::<baseline::Store<Key, Vec<u8>>>(&input),
         ("bytes", "f7") => bytes_run::<f7::Store<Key, Vec<u8>>>(&input),
+        ("bytes", "c1") => bytes_run::<c1::Store<Key, Vec<u8>>>(&input),
         ("bytes", "candidate") => bytes_run::<nazo_state::Store<Key, Vec<u8>>>(&input),
         ("bytes", "kevy") => bytes_run::<Kevy>(&input),
         ("life", "baseline") => dispatch_life!(input, baseline),
         ("life", "f7") => dispatch_life!(input, f7),
+        ("life", "c1") => dispatch_life!(input, c1),
         ("life", "candidate") => dispatch_life!(input, nazo_state),
         _ => panic!("unsupported mode/engine combination"),
     };
@@ -851,6 +885,11 @@ macro_rules! rebuilding_payload {
 rebuilding_payload!(baseline);
 rebuilding_payload!(f7);
 impl Payload for nazo_state::Store<u64, Vec<u8>, Hash> {
+    fn expiration(&self, key: u64, deadline: Option<Instant>) -> bool {
+        self.set_expiration(&key, deadline)
+    }
+}
+impl Payload for c1::Store<u64, Vec<u8>, Hash> {
     fn expiration(&self, key: u64, deadline: Option<Instant>) -> bool {
         self.set_expiration(&key, deadline)
     }

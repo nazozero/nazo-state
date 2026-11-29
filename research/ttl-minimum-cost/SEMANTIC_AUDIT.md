@@ -424,3 +424,47 @@ Per-kind exact integer histograms retain sweep observations even when there are
 too few for P99.9. A pooled P99.9 can conceal rare maintenance classes; report
 the sweep count and its tail availability separately. The source applies the
 100,000-observation P99.9 threshold to each distribution independently.
+
+## C2 transaction proposal after retained C1 adverse evidence
+
+After C1 completed, the parent reported finite/mixed-TTL transaction regressions
+alongside a no-TTL transaction improvement. Those source-bound C1 measurements
+remain evidence; the following is a proposed new implementation, not a rewrite
+of those results.
+
+The proposed transaction uses the already resolved bucket indices to form
+`[Option<&Record<K,V>>; N]`. A short-circuit `any` checks whether any protected
+resident has a finite deadline. Only then is one `Instant::now` sampled. All
+records subsequently use the original pure `Record::at(now)` predicate. When
+every resident is permanent or absent, the existing immutable `expiry_origin`
+may serve as an unused Instant placeholder.
+
+**The proposal is semantically sound under the existing contract.** The complete
+key set is locked before pointer collection; no concurrent store operation can
+change those records or deadlines during the predicate and callback. A finite
+record always causes a real post-admission sample, shared by every finite record.
+When none exists, the output is independent of time, so any actual instant in
+the protected interval supplies a valid semantic observation despite the unused
+implementation placeholder. The placeholder must never become a finite TTL
+comparison or an externally reported observation timestamp.
+
+The temporary references own nothing and cannot outlive the guards. Their last
+use is the construction of callback entries; Rust's normal non-lexical lifetimes
+allow those borrows to end before publication mutably accesses buckets. The
+change does not move or clone native values, weaken the callback result lifetime
+or alter transaction index invalidation rules.
+
+The extra work is explicit: an N-reference temporary and an `any` pass. An
+all-permanent set inspects all N entries; a finite first entry stops that pass
+immediately. This can remove mutable Option state and its conditional
+initialization from each finite-record check, but it does not prove lower cost
+for arbitrary N or erase an additional pointer/deadline traversal. Same-binary
+complete operation measurements must decide. No new heap allocation or persistent
+store field is required; this is local transaction work only.
+
+No shorter alternative reviewed here simultaneously eliminates the mutable
+per-finite observation branch and preserves one shared time without either a
+pre-check or duplicated timed/untimed mapping loops. Calling `live` independently
+remains invalid. Broad adoption must retain the finite/mixed cases and state the
+measured transaction sizes rather than extrapolating a two-key result to large
+declared sets.

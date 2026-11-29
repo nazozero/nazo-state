@@ -32,7 +32,7 @@ def sha(path: Path) -> str:
 def source_map() -> dict[str, str]:
     files = [ROOT / "Cargo.toml", ROOT / "Cargo.lock", HERE / "Cargo.toml", HERE / "Cargo.lock",
              HERE / "rust-toolchain.toml", HERE / "runner.py", HERE.parent.parent / "42-baseline-round7/baseline_store.rs",
-             HERE.parent / "f7_store.rs"]
+             HERE.parent / "f7_store.rs", HERE.parent / "c1_store.rs"]
     files += sorted((ROOT / "src").glob("**/*.rs"))
     files += sorted((HERE / "src").glob("**/*.rs"))
     return {str(p.relative_to(ROOT)): sha(p) for p in files}
@@ -64,6 +64,19 @@ def plan(args):
     if args.suite in ("all", "life"):
         for work,n in [("owned64",args.life_keys),("inline4096",args.inline_keys)]:
             add("life",["f7","candidate"],work,n,ops=1,tails=False)
+    if args.suite == "c2":
+        engines=["f7","c1","candidate"]
+        for work in ["read","ttl-read","tx2","ttl-tx2","mixed-ttl-tx2","tx8-read","tx32-read","ttl-tx32-read","no-ttl-sweep","no-due-sweep","sparse-expire"]:
+            add("native",engines,work,args.keys,ops=args.sparse_cycles if work=="sparse-expire" else args.throughput_ops)
+        for work in ["no-ttl-sweep","no-due-sweep"]:
+            add("native",engines,work,args.keys,shards=16)
+        add("native",engines,"zero-sweep",args.keys,tails=False)
+        add("native",engines,"dense-expire",args.dense_keys,ops=args.dense_cycles,tails=False)
+        for work in ["renew4096","cancel-rearm4096"]:
+            add("payload",engines,work,8192)
+        for work in ["read","mixed50","ttl-read"]:
+            add("bytes",["f7","candidate","kevy"],work,args.keys,threads=4)
+        add("life",["f7","candidate"],"owned64",args.life_keys,ops=1,tails=False)
     rng = random.Random(args.order_seed)
     tasks=[]
     for repeat in range(args.repeats):
@@ -147,7 +160,7 @@ def validate_histogram(stats):
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--suite", choices=["all", "native", "bytes", "life"], default="all")
+    parser.add_argument("--suite", choices=["all", "native", "bytes", "life", "c2"], default="all")
     parser.add_argument("--binary", type=Path, default=HERE / "target/release/nazo-ttl-bench")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--repeats", type=int, default=3)
@@ -173,6 +186,7 @@ def main() -> None:
     baseline = subprocess.check_output(["git", "show", f"{BASE}:src/store.rs"], cwd=ROOT)
     assert hashlib.sha256(baseline).hexdigest() == sha(HERE.parent.parent / "42-baseline-round7/baseline_store.rs"), "baseline is not exact pinned source"
     assert subprocess.check_output(["git", "show", "ac8f72426d1563c524b933df5c50b9980f461033:src/store.rs"], cwd=ROOT) == (HERE.parent / "f7_store.rs").read_bytes(), "F7 snapshot differs"
+    assert subprocess.check_output(["git", "show", "7eb44e102a1e58f635c2f2cd539dae6bbca9cd10:src/store.rs"], cwd=ROOT) == (HERE.parent / "c1_store.rs").read_bytes(), "C1 snapshot differs"
     source = source_map()
     # A stable hash alone cannot show that an ELF was built from the recorded source.
     # Build under the same shared lock, then bind source-before/source-after and actual output.
