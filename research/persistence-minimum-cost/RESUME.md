@@ -1,36 +1,42 @@
-# Persistence research recovery checkpoint
+# Persistence research delivery checkpoint
 
 Issue #49; draft PR #55; branch `research/persistence-minimum-cost-20261130`.
-Fixed baseline 306d40af3cbf2fa591ddc7735064078ce2000903. Production candidate
-7fc097ac3e8d1cdd83ab0abc679d5c4ea1b8b14c (same production as a7d808c):
-four already-queued frames per writev plus lazy persistence clocks.
+Research delivered with a conservative adoption decision: preserve main/F baseline;
+the two-file candidate is useful to evaluate by target workload, not a universal upgrade.
 
-Correctness: root debug/release/no-default and strict Clippy pass. Independent
-22 syscall fault cases pass, including cross-frame/chunk EIO. F public F8
-b5ef6e8db9dd6e26e99fada09f953e92ec076ec0 accepts the two-file patch cleanly;
-57 ordinary + 2 doc tests pass. Preserve F changes by applying hunks, not replacing
-its durable.rs. See evidence/f-handoff-check.json and f-handoff.patch.
+Baseline 306d40af3cbf2fa591ddc7735064078ce2000903.
+Full matrix source 64edb1cb2b4b1203873b284272819c745368bd77.
+Production journal/durable bytes unchanged since a7d808c; 71 additions / 22 deletions.
+See REPORT.zh_CN.md and F_HANDOFF.zh_CN.md for the final result and exact patch.
 
-Local pilots (12 C1 + 12 C2) are fully retained in evidence CSVs. They are short,
-mixed in result, below P99.9 admission and NOT a universal promotion.
-C1 ELF and C2 ELF build receipts identify their exact source.
+Correctness: root debug/release/no-default, strict Clippy, 22 syscall-fault cases;
+F b5ef6e8db9dd6e26e99fada09f953e92ec076ec0 + patch: 57 ordinary + 2 doc tests.
+F later 07b1222ac2105819efd50929e14a01e288ea2a23 has identical 8 production/build blobs;
+this is source equivalence, not a claim of another test execution.
 
-Independent CI full-matrix first attempt 46286095816 stopped after 2 successful
-tx2 rows, on Valkey startup/recovery LOADING. INFO PID was not a readiness gate;
-benchmark now awaits PONG after identity verification. No measured retries were
-added. Retained first-attempt artifact 15320034168 and compact evidence are not
-mixed into the replacement formal campaign. Production code is unchanged.
+Formal run46287709266, artifact15320674588, ZIP SHA256
+cbbeb3d53d4b910f3598951789bc35bbae71fde4a64731bd483535ecdb90e64c.
+75 main + 8 lifecycle complete; 7558 independent checks, zero errors.
+All gains and regressions retained in evidence/formal. CPU paired medians improve,
+but single-worker 64B tails regress in all three pairs and 4KiB throughput regresses
+in all three. Mixed50 has consistent improvements. Rare Kevy tx2 second-scale
+calls below the P99.9 frequency are separately retained, without causal attribution.
 
-Next: publish readiness fix and trigger the same 75-run matrix on an independent
-CI host, plus 8 separate snapshot/recovery runs, syscall counts and optional
-software on-CPU sampling. Validate full matrices/HDR/source receipts using
-analyze.py; retain minimal per-run data and both positive and adverse results.
+Full-matrix initial CPU profiling failed on runner event permissions (zero samples),
+retained under evidence/formal/profiles-initial. A separate diagnostic run46289607711
+at e8676080c37230c159f8a04925826ec27417c676 recognizes that perf error and uses the
+already enabled optional runner sudo path, without kernel-policy changes. It samples
+the exact same production/benchmark source and ELF; its small on-CPU sample counts
+are not pooled with performance rows. See evidence/profile-followup.
 
-Comparable scope is successful sync + selected atomic-write recovery, not all
-error/schema/corruption/file-lifecycle guarantees. See COMPARABILITY.md.
-No physical power-loss experiment or general cross-engine victory is claimed.
+Local C1/C2 pilots (12+12) and aborted CI first attempt46286095816 remain separate.
+Readiness fix awaits PONG after own PID validation; both Redis/Valkey regression
+runs observed two LOADING polls and then passed full recovered-state verification.
 
-Local root /workspace/scratch/26968289c7f1. Full first artifact at ci-first-attempt/;
-local pilots at pilot-writev/ and pilot-batch4/. Compilation/timing on this shared
-local host must hold /tmp/nazo-state-round5-timing.lock. Formal CI uses its own
-runner and never mixes numbers with this host.
+Scope: exact candidate/baseline durability equivalence. External controls share only
+the explicitly documented successful sync + selected atomic-write contract;
+error, corruption/repair and namespace differences remain. Real guest Linux/ext4,
+warm page cache, no verified physical device, exclusive bare metal or power-loss test.
+
+No additional tests or performance runs are pending for this delivery. Do not restart
+completed campaigns or change the production candidate while merely updating docs.

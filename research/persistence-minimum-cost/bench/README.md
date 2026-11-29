@@ -102,6 +102,11 @@ post-verification observation; it is not the open interval's endpoint.
 
 Without `--checkpoint`, recovery replays the full accumulated WAL. Disk bytes are logical
 file lengths, not physical device writes, allocated blocks or write amplification.
+The harness does not drop the operating system's page cache; recovery timings
+therefore describe a warm-cache reopen, not a cold-device restart. Checkpoint is
+called after the worker phase has ended, so its measured wall time does not
+include contention from concurrent application writers. Endpoint process RSS/PSS
+also does not measure the kernel's file-cache footprint.
 
 The run deletes only its own PID-named child directory, on both success and
 failure. Use a real disk-backed directory for durable measurements. Record the

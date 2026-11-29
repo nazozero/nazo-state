@@ -1,0 +1,21 @@
+{
+  "engine": "kevy",
+  "elf_sha256": "e65e1ac7360da122f5df0dd6cf90ec7e626e407728db7c7f861ded52d157f523",
+  "privilege": "user",
+  "status": "record_or_workload_failed",
+  "event": "cpu-clock:u",
+  "frequency_hz": 999,
+  "samples": 0,
+  "record_exit": 255,
+  "decode_exit": 255,
+  "report_exit": 255,
+  "workload": "write",
+  "workers": 4,
+  "payload_bytes": 4096,
+  "operations": 20000,
+  "warmup_operations": 256,
+  "shards": 256,
+  "verification": null,
+  "recovered_keys": null,
+  "percentages": "Exclusive user-mode on-CPU sample-period overhead; not wall-time, syscall-wait attribution or throughput. Flat samples only; low counts constrain conclusions."
+}

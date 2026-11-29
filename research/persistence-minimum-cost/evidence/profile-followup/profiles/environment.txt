@@ -1,0 +1,4 @@
+Linux runnervm3lb7s 7.0.0-1020-azure #21-Ubuntu SMP PREEMPT Tue Oct 27 22:34:38 UTC 2026 x86_64 GNU/Linux
+perf version 7.0.14
+e65e1ac7360da122f5df0dd6cf90ec7e626e407728db7c7f861ded52d157f523  /home/runner/work/_temp/durable-profile-build/release/nazo-persistence-bench
+c6c3c8573dfafe0592431078a87e88639029c3ec15e3300aae00f52e37547831  /usr/bin/perf

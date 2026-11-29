@@ -1,0 +1,85 @@
+# ========
+# captured on    : Sun Nov 29 17:27:28 2026
+# header version : 1
+# data offset    : 296
+# data size      : 6384
+# feat offset    : 6680
+# hostname : runnervm3lb7s
+# os release : 7.0.0-1020-azure
+# perf version : 7.0.14
+# arch : x86_64
+# nrcpus online : 4
+# nrcpus avail : 4
+# cpudesc : AMD EPYC 9V45 96-Core Processor
+# cpuid : AuthenticAMD,26,2,1
+# total memory : 16366632 kB
+# cmdline : /usr/bin/perf 
+# event desc: not available or unable to read
+# CPU_TOPOLOGY info available, use -I to display
+# NUMA_TOPOLOGY info available, use -I to display
+# pmu mappings: cpu = 4, breakpoint = 5, hwmon_nvme = 4294901760, kprobe = 8, msr = 10, software = 1, tool = 4294967294, tracepoint = 2, uprobe = 9
+# CACHE info available, use -I to display
+# time of first sample : 0.000000
+# time of last sample : 0.000000
+# sample duration :      0.000 ms
+# MEM_TOPOLOGY info available, use -I to display
+# bpf_prog_info empty
+# btf info empty
+# cpu pmu capabilities: not available
+# CPU_DOMAIN_INFO info available, use -I to display
+# e_machine : 62
+#   e_flags : 0
+# missing features: TRACING_DATA BUILD_ID BRANCH_STACK GROUP_DESC AUXTRACE STAT CLOCKID DIR_FORMAT COMPRESSED CLOCK_DATA HYBRID_TOPOLOGY 
+# ========
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 88  of event 'cpu-clock:u'
+# Event count (approx.): 88088088
+#
+# Overhead       Samples  Shared Object           Symbol                                                                                                                                                                                               IPC   [IPC Coverage]
+# ........  ............  ......................  ...................................................................................................................................................................................................  ....................
+#
+    18.18%            16  nazo-persistence-bench  [.] kevy_sys::checksum::crc32c_x86                                                                                                                                                                   -      -            
+    10.23%             9  nazo-persistence-bench  [.] <kevy_store::Store>::set_value                                                                                                                                                                   -      -            
+     6.82%             6  libc.so.6               [.] 0x00000000000b4712                                                                                                                                                                               -      -            
+     6.82%             6  nazo-persistence-bench  [.] <kevy_embedded::store::Store>::set                                                                                                                                                               -      -            
+     5.68%             5  nazo-persistence-bench  [.] <hdrhistogram::Histogram<u64>>::record_n_inner                                                                                                                                                   -      -            
+     5.68%             5  nazo-persistence-bench  [.] kevy_embedded::store_glue::commit_write                                                                                                                                                          -      -            
+     3.41%             3  libc.so.6               [.] cfree                                                                                                                                                                                            -      -            
+     3.41%             3  libc.so.6               [.] 0x00000000001bc3af                                                                                                                                                                               -      -            
+     2.27%             2  [vdso]                  [.] 0x0000000000000a09                                                                                                                                                                               -      -            
+     2.27%             2  libc.so.6               [.] 0x00000000000ba595                                                                                                                                                                               -      -            
+     2.27%             2  libc.so.6               [.] 0x00000000001bc237                                                                                                                                                                               -      -            
+     2.27%             2  libc.so.6               [.] 0x00000000001bc386                                                                                                                                                                               -      -            
+     2.27%             2  nazo-persistence-bench  [.] <std::sys::sync::rwlock::futex::RwLock>::write_contended                                                                                                                                         -      -            
+     2.27%             2  nazo-persistence-bench  [.] kevy_persist::record_pieces::write_frame::<alloc::io::buffered::bufwriter::BufWriter<std::fs::File>, kevy_embedded::store_glue::Parts>                                                           -      -            
+     1.14%             1  [vdso]                  [.] 0x0000000000000a0b                                                                                                                                                                               -      -            
+     1.14%             1  libc.so.6               [.] __lll_lock_wait_private                                                                                                                                                                          -      -            
+     1.14%             1  libc.so.6               [.] malloc                                                                                                                                                                                           -      -            
+     1.14%             1  libc.so.6               [.] rename                                                                                                                                                                                           -      -            
+     1.14%             1  libc.so.6               [.] 0x00000000000a82cf                                                                                                                                                                               -      -            
+     1.14%             1  libc.so.6               [.] 0x00000000000a830c                                                                                                                                                                               -      -            
+     1.14%             1  libc.so.6               [.] 0x00000000000a8310                                                                                                                                                                               -      -            
+     1.14%             1  libc.so.6               [.] 0x00000000000ba529                                                                                                                                                                               -      -            
+     1.14%             1  libc.so.6               [.] 0x00000000000ba635                                                                                                                                                                               -      -            
+     1.14%             1  libc.so.6               [.] 0x00000000001bc180                                                                                                                                                                               -      -            
+     1.14%             1  libc.so.6               [.] 0x00000000001bc1f3                                                                                                                                                                               -      -            
+     1.14%             1  libc.so.6               [.] 0x00000000001bc394                                                                                                                                                                               -      -            
+     1.14%             1  libc.so.6               [.] 0x00000000001bc3d0                                                                                                                                                                               -      -            
+     1.14%             1  libc.so.6               [.] 0x00000000001bc454                                                                                                                                                                               -      -            
+     1.14%             1  nazo-persistence-bench  [.] <alloc::io::buffered::bufwriter::BufWriter<std::fs::File>>::flush_buf                                                                                                                            -      -            
+     1.14%             1  nazo-persistence-bench  [.] <kevy_store::Store>::get_shared_with::<bool, <nazo_persistence_bench::Worker>::equal::{closure#2}>                                                                                               -      -            
+     1.14%             1  nazo-persistence-bench  [.] <nazo_persistence_bench::Worker>::set                                                                                                                                                            -      -            
+     1.14%             1  nazo-persistence-bench  [.] kevy_bytes::find_crlf::find_crlf_avx2                                                                                                                                                            -      -            
+     1.14%             1  nazo-persistence-bench  [.] kevy_persist::replay_walk::apply_record                                                                                                                                                          -      -            
+     1.14%             1  nazo-persistence-bench  [.] kevy_persist::replay_walk::read_fully::<alloc::io::buffered::bufreader::BufReader<std::fs::File>>                                                                                                -      -            
+     1.14%             1  nazo-persistence-bench  [.] kevy_store::string_set::pick_value_for_set_owned                                                                                                                                                 -      -            
+     1.14%             1  nazo-persistence-bench  [.] nazo_persistence_bench::sync_tree                                                                                                                                                                -      -            
+     1.14%             1  nazo-persistence-bench  [.] std::sys::backtrace::__rust_begin_short_backtrace::<nazo_persistence_bench::phase::{closure#1}::{closure#0}, core::result::Result<nazo_persistence_bench::WorkerResult, alloc::string::String>>  -      -            
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

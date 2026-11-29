@@ -45,7 +45,8 @@ directory syncs. See the primary [Linux fsync manual](https://man7.org/linux/man
 | Successful single-key mutation | Complete framed log reaches sync before new state is published | Mutate under shard write lock, append/flush/sync before releasing lock and returning | Execute in memory, append/flush/sync before client replies are sent |
 | Observing a new value on the normal successful path | Read is ordered after durable publication | Shard lock prevents concurrent readers until successful sync returns | Both write replies and read replies are held until AOF synchronization; this is stronger than merely delaying the writer's `OK` |
 | Append/sync error | Journal/store failure state prevents successful later reads/writes until reopen | Error is returned, but already changed state becomes readable; reproduced with `EIO` | `always` append/sync error exits the process, preventing pending reads/writes from being acknowledged |
-| Multiple keys, one recovery unit | One checksummed transaction frame in one WAL | Single-shard `atomic` has BEGIN/COMMIT and one sync; multi-shard `atomic_all_shards` has independent log commits and can recover partially | `MULTI`/`EXEC` or correctly scoped Lua script propagates a transaction in one AOF stream; incomplete transactions are rejected/truncated on recovery according to configured policy |
+| Payload corruption that preserves valid command/type syntax | CRC32 covers each complete transaction payload; a checksum mismatch rejects open even when typed decoding would succeed | New V2 files have CRC32C per command record; mismatches are detected. Default `ReplayMode::Strict` stops at the damage and open quarantines/truncates the suffix; this differs from Nazo refusing open. Legacy V1 has no record CRC | The ordinary incremental AOF for these SET workloads is RESP without a per-command checksum; a changed value of the same encoded length can remain syntactically valid and be replayed. RDB-base checksums do not cover later incremental commands |
+| Multiple keys, one recovery unit | One checksummed transaction frame in one WAL | Single-shard `atomic` has BEGIN/COMMIT and one sync; multi-shard `atomic_all_shards` has independent log commits and can recover partially | This benchmark uses one `MSET` command for two blind writes, encoded/replayed as one command. `MULTI`/`EXEC` is a separate valid transaction mechanism, with incomplete-transaction recovery governed by policy |
 | Runtime transaction error rollback | Defined by Nazo transaction API; failure state must remain enforced | Closure `Err` restores touched state; persistent commit errors are a distinct path and do not gain that rollback | Redis-style transactions do not generally roll back already executed commands after a runtime command error |
 | Group synchronization | Concurrent callers can share a sync while retaining transaction frames | Embedded individual `set` calls normally sync individually; `atomic` groups its mutations; reactor batching is a different API/path | AOF output for multiple commands/client requests can share one write and one sync per event-loop batch |
 | Fresh file / replacement namespace | WAL open and checkpoint paths explicitly synchronize directories | Audited AOF create and rename paths synchronize file contents but do not explicitly synchronize parent directories | AOF manifest/file lifecycle has separate durability steps; do not infer all of these merely from the `always` knob |
@@ -53,6 +54,35 @@ directory syncs. See the primary [Linux fsync manual](https://man7.org/linux/man
 
 This matrix is source-backed except where a probe is explicitly identified.
 It is not a claim of exhaustive crash verification for any reference engine.
+
+### Shared fault model, distinct integrity contracts
+
+The common comparison scope is successful synchronous acknowledgement and
+all-or-nothing recovery of the selected valid single-key/two-key operations,
+assuming the operating system/device honors the successful sync and stable bytes
+are not later silently changed. Cross-shard Kevy transactions and its uncertain
+I/O visibility behavior remain excluded as described above. Torn/incomplete
+tails require the explicitly reported recovery policy; rejecting a damaged log
+and automatically repairing it are different availability outcomes.
+
+This is **not** full equivalence of typed-schema validation, arbitrary byte/bit
+corruption detection, corruption-repair policy, or all file-lifecycle guarantees.
+Nazo retains its frame CRC, strict complete-frame corruption rejection and typed
+decoding in both baseline and candidate. The benchmark does not remove them to
+match an external engine's ordinary AOF format. Conversely, the lack of a
+per-command checksum in a Redis/Valkey incremental SET log is a specific format
+difference, not a general ranking of those engines' durability in every aspect.
+CRC protection itself has finite collision properties and is not authentication.
+
+The fixed Redis/Valkey `catAppendOnlyGenericCommand` functions write RESP array
+and bulk-string lengths plus argument bytes. Their `loadSingleAppendOnlyFile`
+paths parse and execute those commands without validating a separate checksum
+for each one. Therefore a syntax-valid SET value change has no expected checksum
+to compare against in that stream. Their RDB-base load paths call `rdbLoadRio`,
+whose checksum validation is separate and configuration/format dependent (Valkey
+also has streaming-compression codec checksums). A checksummed base does not
+retroactively protect subsequent incremental AOF records. This finding is a
+source audit; no additional corruption experiment was performed here.
 
 ## Configurations eligible for comparison
 
@@ -65,12 +95,15 @@ For **successful single-key writes to already established data files**, use:
 * Redis/Valkey `appendonly yes`, `appendfsync always`,
   `no-appendfsync-on-rewrite no`, `save ""`, `maxmemory 0`.
 
-For **two-key all-or-nothing writes**, use Nazo transaction, Kevy
-`with_shards(1)` plus `Store::atomic`, and Redis/Valkey `MULTI`/`EXEC` with
-prevalidated operations whose runtime behavior matches the selected Nazo
-transaction. A SET/SET batch is a narrower and clearer common contract than
-an arbitrary application callback. Do not use multi-shard Kevy durable
-transactions as an equivalent recovery control.
+For **two-key all-or-nothing writes**, the actual `tx2` benchmark uses one Nazo
+transaction, Kevy `with_shards(1)` plus `Store::atomic`, and one Redis/Valkey
+`MSET` command. These are two blind replacements with one atomic recovery unit,
+not a general read-modify-write application callback. Prevalidated `MULTI`/`EXEC`
+can support other equivalent operation sets, but it is not the RESP operation
+measured by this matrix. Do not use multi-shard Kevy durable transactions as an
+equivalent recovery control. The command implementations are
+[Redis `msetGenericCommand`](https://github.com/redis/redis/blob/215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2/src/t_string.c)
+and [Valkey `msetGenericCommand`](https://github.com/valkey-io/valkey/blob/d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef/src/t_string.c).
 
 All measured calls must return success. Validate every key and all value bytes
 after the run, and again after reopening the same data. Also keep deliberate
@@ -128,6 +161,9 @@ Kevy exact-commit sources:
   source bytes feed the encoder directly; there is already no owned intermediate
   RESP frame on the normal append path. Do not propose removing a nonexistent
   copy. Framing/CRC still traverse the relevant pieces.
+* [V2 record CRC32C envelope](https://github.com/goliajp/kevy/blob/e756b61f68c90f889757914eed4ebe608e1ea0dd/crates/kevy-persist/src/record.rs),
+  [checksum verification during replay](https://github.com/goliajp/kevy/blob/e756b61f68c90f889757914eed4ebe608e1ea0dd/crates/kevy-persist/src/replay_walk.rs),
+  [default Strict quarantine/truncation policy](https://github.com/goliajp/kevy/blob/e756b61f68c90f889757914eed4ebe608e1ea0dd/crates/kevy-persist/src/modes.rs).
 * [Snapshot capture and per-shard save](https://github.com/goliajp/kevy/blob/e756b61f68c90f889757914eed4ebe608e1ea0dd/crates/kevy-embedded/src/store_persist.rs),
   [snapshot/log commit](https://github.com/goliajp/kevy/blob/e756b61f68c90f889757914eed4ebe608e1ea0dd/crates/kevy-persist/src/snapshot_commit.rs),
   [rewrite replacement](https://github.com/goliajp/kevy/blob/e756b61f68c90f889757914eed4ebe608e1ea0dd/crates/kevy-persist/src/aof_rewrite.rs).
@@ -138,6 +174,11 @@ Redis and Valkey exact-commit sources:
   [AOF Always sync and fatal I/O error behavior](https://github.com/redis/redis/blob/215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2/src/aof.c).
 * Valkey [beforeSleep reply ordering](https://github.com/valkey-io/valkey/blob/d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef/src/server.c),
   [AOF Always sync and fatal I/O error behavior](https://github.com/valkey-io/valkey/blob/d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef/src/aof.c).
+* The same AOF source files contain `catAppendOnlyGenericCommand` and
+  `loadSingleAppendOnlyFile`: plain incremental command encoding/replay.
+  [Redis RDB checksum load/write](https://github.com/redis/redis/blob/215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2/src/rdb.c)
+  and [Valkey RDB checksum/streaming-compression handling](https://github.com/valkey-io/valkey/blob/d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef/src/rdb.c)
+  show the separate base-image integrity checks.
 * [Redis persistence documentation](https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/),
   [Redis transactions documentation](https://redis.io/docs/latest/develop/using-commands/transactions/),
   [Valkey persistence documentation](https://valkey.io/docs/topics/persistence/).
