@@ -1,5 +1,59 @@
 # Recovery
 
+## R6 — round complete; recover here first
+
+The user's performance/minimum-work correction is authoritative. Read
+`REPORT.zh_CN.md`, then the two complete measurement reports and their separate
+reviews. Keep the actual Baseline as the ordinary default. Inline scoped has
+measured read-only and independent-write benefits, but mixed-reader progress
+and hot-write CPU cost prevent a general replacement. Do not add novelty,
+unification, snapshots, descriptor helping or a new adaptive layer without a
+specific required capability and a complete-path benefit hypothesis.
+
+All 444 formal processes are complete (336 original + 108 inline); do not rerun
+them merely to restore context. The 24-process early development smoke remains
+noncomparative admission evidence, not an extra accepted performance campaign.
+No benchmark/compile process remains running. Final report review is in
+`review/FINAL_REPORT_REVIEW.md`; artifact scope/hash checks are in
+`results/final-audit.json`. This repository entry is included in the final
+round-six report checkpoint; Issue #33 records that containing commit's exact
+SHA without requiring a self-referential commit hash in this file.
+
+| Immutable input | Commit |
+|---|---|
+| Actual Baseline / untouched main | `306d40af3cbf2fa591ddc7735064078ce2000903` |
+| Parent P / round-five evidence | `94f52885509d9a7ae08798ee3c8f7d790ca2bac7` |
+| Original measured source | `e6365ab504eba8e254b7bf10d09a447700c22b2b` |
+| Original complete data | `987f4b4e1b7fcd80739bcd702642e61c311b71d0` |
+| Inline measured source | `64a6e84822312dd063ddc85bf4a1267eb6d156f1` |
+| Inline complete data | `98466791c8bf957151604f7786b564a4ac48e89e` |
+
+To check recovery integrity without running any new timing:
+
+```sh
+python3 research/local-frontier/scripts/audit_artifacts.py
+```
+
+Add `--check-local-binaries` only if the original two measured executables are
+still present at the environment-specific paths in the receipts. Rebuilding
+is not a claim to reproduce a compiler artifact bit-for-bit. Existing measured
+source, data, model results, validation receipts and reviews are the recovery
+inputs. The audit does not repeat native tests or prove memory safety.
+
+The next justified experiment, only when there is an explicit workload goal,
+is the mixed-reader/CPU tradeoff of the simplest reader admission method.
+Define required read/write completion mix and CPU/tail budget first; compare
+the competent Baseline and existing methods before adding protocol machinery.
+If no such new hypothesis is supported, preserve the current simple default.
+
+Fixed participants, O(P) admission scans, O(SP) padded slots and blocking
+callbacks remain explicit. Inline omits prepared reads, dynamic registration,
+synchronous durability, full snapshots and long guards; it is not a drop-in
+Store. Projected is a stronger paused-reader capability witness, not a default
+requirement. Installer closure remains conditional theory, not native MCAS.
+F/Q inputs are read-only fixed evidence. Only `research/local-frontier/` changed;
+no parent evidence or production code changed. No main merge.
+
 ## R5 — targeted data complete, final synthesis next
 
 The only inline followup is complete: 108 processes / 324 role rows in 48.449 s,

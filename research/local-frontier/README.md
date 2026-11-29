@@ -14,7 +14,31 @@ at the expense of the shortest correct ordinary path. The actual Baseline and
 simple competent controls govern selection. Descriptor research is restricted
 to already useful proofs/counterexamples unless a concrete need justifies more.
 
-## Current evidence and the minimal followup
+## Completed result and recovery
+
+**Keep the actual Baseline as the general default.** The minimal Inline scoped
+candidate has measured read-only and disjoint-write benefits, but mixed readers
+still regress and hot-writer CPU cost rises. Originality is not a selection
+criterion. The complete decision is in [the Chinese report](REPORT.zh_CN.md).
+
+Both campaigns are complete: 336 original processes plus 108 targeted inline
+processes. All runs, negative cases, CPU costs and sample limits are retained;
+no benchmark remains running. Only this research directory changes. No main
+merge has occurred.
+
+| Evidence | Entry |
+|---|---|
+| Recovery / next smallest question | [RESUME](RESUME.md) |
+| Required ordinary semantics | [Independent contract audit](review/CONTRACT_AND_COMPATIBILITY.md) |
+| Necessary obligations versus chosen costs | [Cost map](theory/COST_BOUNDARIES.md) |
+| All 14 original conditions | [Report](sources/MEASUREMENT_REPORT.md), [data](results/campaign/receipt.json), [independent review](review/MEASUREMENT_REVIEW.md) |
+| All 6 minimal inline conditions | [Report](sources/INLINE_MEASUREMENT_REPORT.md), [data](inline-harness/results/campaign/receipt.json), [independent review](review/INLINE_MEASUREMENT_REVIEW.md) |
+| Minimal inline native implementation | [Source](inline-prototype/src/lib.rs), [validation](inline-prototype/VERIFICATION.json), [source review](review/INLINE_REVIEW.md) |
+| Exact projection / ownership result | [Conditional proof](theory/PROJECTED_PERMISSIONS.md), [source review](review/CODE_REVIEW.md) |
+| Delayed installer counterexamples | [Conditional closure](theory/INSTALLATION_CLOSURE.md) |
+| Final report and artifact checks | [Independent report review](review/FINAL_REPORT_REVIEW.md), [integrity receipt](results/final-audit.json) |
+
+## Campaign provenance
 
 The first full native campaign is complete: source
 `e6365ab504eba8e254b7bf10d09a447700c22b2b`, data checkpoint
@@ -32,9 +56,12 @@ Baseline inline table and ordinary lifetime semantics, changing only admission
 to distributed scoped reader slots and local TTAS writer gates. This is a known
 blocking technique, not a novelty requirement. Native contract validation and
 [independent source review](review/INLINE_REVIEW.md) are complete. The separate
-[inline harness](inline-harness/README.md) is ready for a source-frozen,
+[inline harness](inline-harness/README.md) completed its source-frozen,
 108-process comparison with actual Baseline and the earlier scoped layout in
-one executable. No result from that followup is claimed at this source gate.
+one executable. Its source is `64a6e84822312dd063ddc85bf4a1267eb6d156f1` and data
+checkpoint is `98466791c8bf957151604f7786b564a4ac48e89e`. Read the complete
+Inline report before drawing a workload-specific conclusion; do not use an
+old campaign's Baseline as the new experiment's denominator.
 
 The early native prototype is preserved at
 `59ad097fcabea3370b0388837f209240be795371`. Its 24-process, 30 ms development

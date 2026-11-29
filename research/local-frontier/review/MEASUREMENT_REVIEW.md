@@ -227,7 +227,7 @@ No benchmark was rerun by this reviewer.
 | Role and lifecycle rate equations | All 2,016 match six-decimal formatting |
 | Warmup and final version equations | All 336 match |
 | Three-repeat summary groups | All 336 present |
-| Recomputed summary numeric cells | All 26,544 match |
+| Numeric, empty and repeat-count summary cells | All 26,544 match |
 | Within-process percentile reconstruction | Not possible from compact raw; not claimed |
 
 Input raw SHA-256 is
@@ -295,8 +295,8 @@ Latency and schedule observations also bound the conclusions:
 The campaign report `sources/MEASUREMENT_REPORT.md`, SHA-256
 `d29774c5f33e30229357e0e8da81a2b057b72c70efd63aa06a2d12c38ede3ed7`,
 was separately checked against exact raw stdout: all 14 throughput rows,
-22 range/tail rows and ten lifecycle rows matched, including 326 displayed
-numeric entries. Its per-process aggregate-operation/CPU-second claims were
+22 range/tail rows and ten lifecycle rows matched, including 298 displayed
+numeric entries and 28 absent-role markers. Its per-process aggregate-operation/CPU-second claims were
 also independently recomputed before taking the median: Scoped/Baseline are
 4.457/7.184 million for ordinary mixed-disjoint and 0.419/0.056 million for
 hot paired transactions. The report now explicitly distinguishes projected
