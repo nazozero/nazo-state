@@ -66,3 +66,20 @@ labelled diagnostic screen. It verified the lifecycle aggregation uses one
 consistent backend and the build/row provenance gates. Review and hashes are
 saved under review/. C2 executable source is unchanged. Publish this checkpoint,
 refresh the controlled build manifest, then run the predeclared full matrix.
+
+## C4 — complete diagnostic evidence saved
+
+- Completed all 560 scheduled processes and retained all 4,480 raw timing rows
+  at frozen source `974df0170de3a79ea8e5baac74979a7ceb2394f1`.
+- The provenance-checked native binary was
+  `0f58d7eb29e3ce52d8a95e219981f64ea533234ebba56764a9766d111f0294ff`.
+- The first arithmetic/coverage pass found 896 summary cells, 256 matched
+  comparisons, no missing/duplicate rows, no errors and identical cross-backend
+  digests. All eight lifecycle phases use one consistent backend.
+- Both research correctness CI and ordinary baseline CI passed on the exact C3
+  commit. Links and observed statuses are saved under review/.
+- These remain real-hardware diagnostic observations, not exclusive-hardware
+  certification. No complete-engine performance comparison has been performed.
+- Independent raw-data review and claims review are now in progress. Publish
+  this raw evidence before interpreting or extending it. A separate sparse
+  encoding boundary is being proved and checked as the next mathematical path.

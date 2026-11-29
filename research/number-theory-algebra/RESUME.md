@@ -32,7 +32,9 @@ counterexamples and cost bounds. Exact finite checks passed; raw JSON is in
 C1, C2 and five controls are implemented and independently reviewed in `kernel/`.
 All new source forbids unsafe. Default 2+17+6 tests and diagnostics2+17+7 tests
 passed; the independent review and logs are under `review/`. Baseline runtime43
-and doc2 tests passed with Rust1.100.0. No timing has run at this checkpoint.
+and doc2 tests passed with Rust1.100.0. The full diagnostic matrix has completed
+at source `974df0170de3a79ea8e5baac74979a7ceb2394f1`; every raw row and build/runtime
+provenance is under `results/diagnostic-01/`.
 
 The pre-timing source freeze includes a controlled build/provenance checker,
 serialized diagnostic runner and complete matrix/lifecycle arithmetic validation.
@@ -54,22 +56,25 @@ track, not to the other independent research sessions.
 
 ## Next exact actions
 
-From the repository root, after this checkpoint is published and tracked files
-are clean:
+Do not overwrite or selectively rerun `diagnostic-01`. From the repository root,
+verify the saved evidence with:
 
 ```sh
-python3 research/number-theory-algebra/build_screen.py
-python3 research/number-theory-algebra/run_screen.py --cpu 4 --output research/number-theory-algebra/results/diagnostic-01
 python3 research/number-theory-algebra/summarize_screen.py research/number-theory-algebra/results/diagnostic-01
 ```
 
-The matrix has 560 cases and retains all4,480 aggregate rows. Do not launch other
-compile/benchmark work during it. Each case validates positive and negative
-answers and syncs its raw rows. If interrupted, retain the incomplete output and
-record the failure; do not silently mix partial matrices or rerun only losses.
+The completed matrix has 560 cases and retains all 4,480 aggregate rows. The
+first arithmetic audit found no errors or missing cells. Independent numeric and
+claim audits remain in progress; preserve all slow/fast cells and outliers.
 
-After collection: publish raw evidence, independently review arithmetic and
-claims, decide C1/C2 against the strongest matched controls. Do not integrate a
-losing kernel. Formal exclusive-hardware measurements and a complete-engine
+For a future complete reproduction, first inspect the exact frozen commit in a
+separate clean checkout, run `build_screen.py`, and call `run_screen.py --cpu 4
+--output <new-output-directory>`. Record the new environment and do not call it
+a formal experiment without actual exclusive-resource evidence.
+
+Next: independently review arithmetic and claims, decide C1/C2 against the
+strongest matched controls, finish the two-probe sparse-encoding boundary and
+its three-probe counterexample. Do not integrate a losing kernel. Formal
+exclusive-hardware measurements and a complete-engine
 comparison remain distinct gates. Keep Issue#18 open with precise next actions;
 no main merge.
