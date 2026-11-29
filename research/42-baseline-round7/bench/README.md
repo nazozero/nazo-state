@@ -75,12 +75,25 @@ native shard count is the existing production 256; only the four expiry paths
 also run at 16 to isolate the read-lock admission floor. Byte and lifecycle
 controls use the unchanged 256-shard setting.
 
+`Store::new` is outside the lifecycle stage timers and has only a constructed
+memory endpoint. Timed stages are value construction/insertion, growth to 2N,
+owned removal plus actual Drop, and empty Store Drop. Sum stages within each
+run before summarizing; do not call that sum a total including Store creation.
+Ordinary phases exclude setup, population, trace preparation, warmup, final
+validation and Store destruction. See the independent numeric review for the
+full charging boundaries and retained adverse observations.
+
 CPU is measured with `CLOCK_PROCESS_CPUTIME_ID` around the timed phase, including
 all worker threads. RSS/PSS are Linux process endpoints; `VmHWM` is a lifetime
 RSS high-water mark including setup. Trace and latency buffers belong to the
 harness and are identical per configuration; values are not allocator-byte
 measurements. Lifecycle Drop counts use identical relaxed atomic counters for
 all engines and are not interchangeable with plain u64 kernel timings.
+
+The completed campaign retained 42 processes with decreasing reported VmHWM
+endpoints. The cause was not investigated; preserve those readings and do not
+use that field as a validated monotonic lifetime peak. RSS/PSS remain the
+reported process endpoints, not allocator-byte or net-engine measurements.
 
 These are exploratory measurements on the available shared guest. They do not
 establish physical CPU exclusivity, topology, NUMA placement, hardware PMU

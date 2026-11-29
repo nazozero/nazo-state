@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "source_checkpoint": "2a89e185e5b1f630621e81775e3ee1d3c162e8b6",
+  "source_production_commit": "b1a529b0fc13b23823af0c8e9f7706a549172fe3",
+  "rust": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "edition": 2024,
+  "workflow_runs": [
+    {
+      "id": 46275901620,
+      "name": "CPU profiles (diagnostic)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 11,
+      "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46275901620/jobs",
+      "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46275901620/logs",
+      "workflow_id": 433770936
+    },
+    {
+      "id": 46275901513,
+      "name": "Round 7 complete baseline paths",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 4,
+      "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46275901513/jobs",
+      "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46275901513/logs",
+      "workflow_id": 434691934
+    },
+    {
+      "id": 46275901736,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 303,
+      "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46275901736/jobs",
+      "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46275901736/logs",
+      "workflow_id": 433746654
+    }
+  ],
+  "coverage": {
+    "main_ci": [
+      "cargo fmt --all -- --check",
+      "cargo clippy --all-targets --all-features --locked -- -D warnings",
+      "cargo test --no-default-features --locked",
+      "cargo test --all-features --locked",
+      "cargo test --all-features --release --locked",
+      "cargo test --manifest-path benchmarks/Cargo.toml --locked",
+      "cargo check --manifest-path experiments/Cargo.toml --locked"
+    ],
+    "round7_ci": [
+      "harness fmt",
+      "strict harness clippy",
+      "harness tests",
+      "native exact-state smoke: 3 controls x 11 workloads",
+      "byte exact-state smoke: 3 controls x 5 workloads"
+    ],
+    "scope": "CI correctness/build gates. Diagnostic profiling is not performance admission. Do not add repeated test counts across profiles/features as distinct tests."
+  }
+}

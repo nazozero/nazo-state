@@ -36,7 +36,28 @@ it to `runs.jsonl` before reproducing checks that use the original filename.
 The original uncompressed SHA-256 remains in `receipt.json`. No per-operation
 latency vector was retained; exact raw quantiles cannot be reconstructed later.
 
-The separate 108-process external plan is a bounded deployment and configured
-synchronous-ack diagnostic using the pre-existing adapter. Its weaker checksum
-oracle, transport costs, batch-vs-operation tails and storage limitations are
-explicit. It cannot override this full-path no-promotion decision.
+The separate 108-process external diagnostic is also complete (72 memory,
+12 pipeline32, 24 configured synchronous-ack observations). Four-worker Nazo
+read is 10.059 M/s versus Kevy's 12.547 M/s; mixed50 is 6.072 versus 7.100 M/s.
+Configured synchronous-ack write is 1,475.4 / 3,576.2 operations/s with one/four
+workers; every durable run has insufficient samples to admit P99.9. Its weaker
+checksum oracle, transport costs, batch-vs-operation tails and virtual-storage
+limitations are explicit. This evidence reinforces rather than overrides the
+full-path no-promotion decision. See `REPORT.zh_CN.md` and
+`audit/DEPLOYMENT_REVIEW.md` for all four products and the exact boundaries.
+
+Latest P/Q fixed evidence is tracked separately in `audit/PQ_REFRESH.md`.
+P's completed R2 rejects the guard array as a default despite one fewer
+allocation: hot-pair throughput and CPU regress. Its sole recommended patch
+moves rejected candidate Drop outside the existing lock using the callback
+result. That narrow follow-on and Q's absent-only lazy-insertion constraint
+are concrete continuation inputs. They do not authorize new coordination or
+routing modes, or retrospective performance claims for code absent from the
+measured source. P's initial experimental bundle must not be integrated.
+
+The follow-up ordinary-read ELF audit successfully locates the timed u64/u64
+action: normal hash/admission/probe/Eq/TTL/value/unlock instruction structure
+matches across the three controls; only a cold panic-source pointer differs.
+Caller stack slots/frame size and code positions do differ. This excludes a
+direct extra gate/origin load in that action, but neither explains the retained
+regression nor proves equal total cost. See `audit/ORDINARY_READ_CODEGEN.md`.

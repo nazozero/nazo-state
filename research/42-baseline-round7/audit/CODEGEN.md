@@ -64,3 +64,7 @@ candidate 的逐操作时钟调用锚点为 `0x1dd47e` / `0x1dd4c9`；throughput
 - 普通读取被内联进较大的 workload 函数，本次没有建立可独立重放的完整机器码等价证明。因此不声明 ordinary read 指令相同、成本相同或零退化。
 - 这里具体核验的是 `u64 / u64` sweep 实例。任意原生 Value 的生命周期保证应依据源码及语义测试；不能由这个标量实例替代证明。
 - 没有从指令外形推导 PMU、cycles、缓存一致性流量、CPU 时间、吞吐、RSS / PSS 或尾延迟。这些必须由独立的等价语义测量支持。
+
+## 随后的普通 read 定位
+
+同一 ELF 的后续只读调查已另行完成，见 [ORDINARY_READ_CODEGEN.md](ORDINARY_READ_CODEGEN.md)。它通过实际 call-site 和 DWARF 分离了被计时的 native u64/u64 普通 read action，收窄了上面记录的最初调查边界；没有重编译或重测。正常 action 的指令结构相同，外围布局仍有差异，整体成本与回退原因尚未证明。原 sweep 锚点、摘要与结论保持不变。
