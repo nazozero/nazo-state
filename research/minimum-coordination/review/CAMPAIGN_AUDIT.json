@@ -1,0 +1,2088 @@
+{
+  "actual_local_elf_checked": true,
+  "admission_sha256": "8d440a889b1d06f3caaaf776d850cf5e40e8bc02f134eff1938b6f8aecd622b6",
+  "admission_source_files_checked": 21,
+  "all_throughput_comparisons": [
+    {
+      "backend": "inline",
+      "baseline_ops_per_s": {
+        "max": 38554625.639404,
+        "median": 34339026.114314,
+        "min": 16009507.085688
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 88.018115,
+        "median": 87.03872,
+        "min": 84.679065
+      },
+      "condition": "churn_private4_4k",
+      "median_cpu_ratio": 1.0213122964124473,
+      "median_ops_ratio": 0.9085274599660338,
+      "ops_per_s": {
+        "max": 37588170.100753,
+        "median": 31197948.173345,
+        "min": 25883437.304944
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 95.82297,
+        "median": 88.893715,
+        "min": 88.39397
+      },
+      "phase_ns": {
+        "max": 7726949,
+        "median": 6410678,
+        "min": 5320823
+      }
+    },
+    {
+      "backend": "mutex",
+      "baseline_ops_per_s": {
+        "max": 38554625.639404,
+        "median": 34339026.114314,
+        "min": 16009507.085688
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 88.018115,
+        "median": 87.03872,
+        "min": 84.679065
+      },
+      "condition": "churn_private4_4k",
+      "median_cpu_ratio": 1.1714981562228857,
+      "median_ops_ratio": 0.978045731203025,
+      "ops_per_s": {
+        "max": 34547976.861838,
+        "median": 33585137.904774,
+        "min": 25020976.96156
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 106.20321,
+        "median": 101.9657,
+        "min": 93.321945
+      },
+      "phase_ns": {
+        "max": 7993293,
+        "median": 5955015,
+        "min": 5789051
+      }
+    },
+    {
+      "backend": "parked",
+      "baseline_ops_per_s": {
+        "max": 38554625.639404,
+        "median": 34339026.114314,
+        "min": 16009507.085688
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 88.018115,
+        "median": 87.03872,
+        "min": 84.679065
+      },
+      "condition": "churn_private4_4k",
+      "median_cpu_ratio": 1.1176223064861248,
+      "median_ops_ratio": 0.8857368625875958,
+      "ops_per_s": {
+        "max": 36876882.10387,
+        "median": 30415341.254806,
+        "min": 24086161.982089
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 100.73818,
+        "median": 97.276415,
+        "min": 91.19881
+      },
+      "phase_ns": {
+        "max": 8303523,
+        "median": 6575629,
+        "min": 5423452
+      }
+    },
+    {
+      "backend": "inline",
+      "baseline_ops_per_s": {
+        "max": 5155688.916042,
+        "median": 4451320.547672,
+        "min": 3822139.490739
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 1125.1867,
+        "median": 822.469642,
+        "min": 801.281263
+      },
+      "condition": "hot50_8",
+      "median_cpu_ratio": 2.823735571993306,
+      "median_ops_ratio": 0.6212207954123192,
+      "ops_per_s": {
+        "max": 2919630.967988,
+        "median": 2765252.89126,
+        "min": 2330141.10216
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 2398.002228,
+        "median": 2322.436785,
+        "min": 1822.928782
+      },
+      "phase_ns": {
+        "max": 171663424,
+        "median": 144652231,
+        "min": 137003616
+      }
+    },
+    {
+      "backend": "mutex",
+      "baseline_ops_per_s": {
+        "max": 5155688.916042,
+        "median": 4451320.547672,
+        "min": 3822139.490739
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 1125.1867,
+        "median": 822.469642,
+        "min": 801.281263
+      },
+      "condition": "hot50_8",
+      "median_cpu_ratio": 0.8326562465390059,
+      "median_ops_ratio": 1.2977531667880378,
+      "ops_per_s": {
+        "max": 6030128.148364,
+        "median": 5776715.33713,
+        "min": 4926266.536661
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 933.24973,
+        "median": 684.834485,
+        "min": 518.83269
+      },
+      "phase_ns": {
+        "max": 81197393,
+        "median": 69243502,
+        "min": 66333582
+      }
+    },
+    {
+      "backend": "parked",
+      "baseline_ops_per_s": {
+        "max": 5155688.916042,
+        "median": 4451320.547672,
+        "min": 3822139.490739
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 1125.1867,
+        "median": 822.469642,
+        "min": 801.281263
+      },
+      "condition": "hot50_8",
+      "median_cpu_ratio": 1.2274808314444754,
+      "median_ops_ratio": 0.8555121844331415,
+      "ops_per_s": {
+        "max": 3842475.008855,
+        "median": 3808158.965351,
+        "min": 3000688.282875
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 1568.70373,
+        "median": 1009.56572,
+        "min": 968.426258
+      },
+      "phase_ns": {
+        "max": 133302750,
+        "median": 105037632,
+        "min": 104099571
+      }
+    },
+    {
+      "backend": "inline",
+      "baseline_ops_per_s": {
+        "max": 6041251.903259,
+        "median": 5050077.164863,
+        "min": 4543533.766555
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 1161.291955,
+        "median": 907.243054,
+        "min": 584.15993
+      },
+      "condition": "hot90_8",
+      "median_cpu_ratio": 1.1590974087523849,
+      "median_ops_ratio": 1.150976154702912,
+      "ops_per_s": {
+        "max": 6904761.187571,
+        "median": 5812518.396167,
+        "min": 5624050.436203
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 1324.800954,
+        "median": 1051.583073,
+        "min": 585.438628
+      },
+      "phase_ns": {
+        "max": 142246235,
+        "median": 137633973,
+        "min": 115862081
+      }
+    },
+    {
+      "backend": "mutex",
+      "baseline_ops_per_s": {
+        "max": 6041251.903259,
+        "median": 5050077.164863,
+        "min": 4543533.766555
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 1161.291955,
+        "median": 907.243054,
+        "min": 584.15993
+      },
+      "condition": "hot90_8",
+      "median_cpu_ratio": 0.5488380459951143,
+      "median_ops_ratio": 1.6259316612517054,
+      "ops_per_s": {
+        "max": 9736610.4476,
+        "median": 8211080.354115,
+        "min": 5365857.908689
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 973.286163,
+        "median": 497.929505,
+        "min": 334.481213
+      },
+      "phase_ns": {
+        "max": 149090791,
+        "median": 97429323,
+        "min": 82164117
+      }
+    },
+    {
+      "backend": "parked",
+      "baseline_ops_per_s": {
+        "max": 6041251.903259,
+        "median": 5050077.164863,
+        "min": 4543533.766555
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 1161.291955,
+        "median": 907.243054,
+        "min": 584.15993
+      },
+      "condition": "hot90_8",
+      "median_cpu_ratio": 0.7383107283618839,
+      "median_ops_ratio": 1.4671261191655467,
+      "ops_per_s": {
+        "max": 7460484.958567,
+        "median": 7409100.112372,
+        "min": 5912896.224007
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 1021.266611,
+        "median": 669.82728,
+        "min": 640.095591
+      },
+      "phase_ns": {
+        "max": 135297487,
+        "median": 107975326,
+        "min": 107231635
+      }
+    },
+    {
+      "backend": "inline",
+      "baseline_ops_per_s": {
+        "max": 7252021.893165,
+        "median": 6732753.863723,
+        "min": 6497500.452185
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 802.89281,
+        "median": 759.488825,
+        "min": 715.475013
+      },
+      "condition": "hot99_8",
+      "median_cpu_ratio": 0.18786905916620958,
+      "median_ops_ratio": 3.558395203600848,
+      "ops_per_s": {
+        "max": 29375643.46429,
+        "median": 23957799.055697,
+        "min": 18559147.585775
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 169.599433,
+        "median": 142.684451,
+        "min": 138.468918
+      },
+      "phase_ns": {
+        "max": 43105428,
+        "median": 33392049,
+        "min": 27233446
+      }
+    },
+    {
+      "backend": "mutex",
+      "baseline_ops_per_s": {
+        "max": 7252021.893165,
+        "median": 6732753.863723,
+        "min": 6497500.452185
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 802.89281,
+        "median": 759.488825,
+        "min": 715.475013
+      },
+      "condition": "hot99_8",
+      "median_cpu_ratio": 0.7505638664268693,
+      "median_ops_ratio": 1.2504346846205117,
+      "ops_per_s": {
+        "max": 9132252.041207,
+        "median": 8418868.954212,
+        "min": 5372287.900344
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 655.920066,
+        "median": 570.044869,
+        "min": 410.500869
+      },
+      "phase_ns": {
+        "max": 148912347,
+        "median": 95024641,
+        "min": 87601612
+      }
+    },
+    {
+      "backend": "parked",
+      "baseline_ops_per_s": {
+        "max": 7252021.893165,
+        "median": 6732753.863723,
+        "min": 6497500.452185
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 802.89281,
+        "median": 759.488825,
+        "min": 715.475013
+      },
+      "condition": "hot99_8",
+      "median_cpu_ratio": 0.14713756584897741,
+      "median_ops_ratio": 4.031694727198894,
+      "ops_per_s": {
+        "max": 31996814.397159,
+        "median": 27144408.2519,
+        "min": 22348594.210569
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 216.113237,
+        "median": 111.749337,
+        "min": 45.146718
+      },
+      "phase_ns": {
+        "max": 35796435,
+        "median": 29472000,
+        "min": 25002489
+      }
+    },
+    {
+      "backend": "inline",
+      "baseline_ops_per_s": {
+        "max": 10115625.621819,
+        "median": 9400998.925233,
+        "min": 9397808.275107
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 716.208776,
+        "median": 678.431867,
+        "min": 603.222727
+      },
+      "condition": "hot_read8",
+      "median_cpu_ratio": 0.03150481874401693,
+      "median_ops_ratio": 20.23127610564088,
+      "ops_per_s": {
+        "max": 248101096.234694,
+        "median": 190194204.925222,
+        "min": 182068567.477684
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 24.885055,
+        "median": 21.373873,
+        "min": 20.053365
+      },
+      "phase_ns": {
+        "max": 43939490,
+        "median": 42062270,
+        "min": 32244920
+      }
+    },
+    {
+      "backend": "mutex",
+      "baseline_ops_per_s": {
+        "max": 10115625.621819,
+        "median": 9400998.925233,
+        "min": 9397808.275107
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 716.208776,
+        "median": 678.431867,
+        "min": 603.222727
+      },
+      "condition": "hot_read8",
+      "median_cpu_ratio": 0.7782846173409481,
+      "median_ops_ratio": 0.8463592344988804,
+      "ops_per_s": {
+        "max": 20390362.894629,
+        "median": 7956622.253885,
+        "min": 6933579.765701
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 810.358021,
+        "median": 528.013086,
+        "min": 50.117662
+      },
+      "phase_ns": {
+        "max": 1153805144,
+        "median": 1005451779,
+        "min": 392342208
+      }
+    },
+    {
+      "backend": "parked",
+      "baseline_ops_per_s": {
+        "max": 10115625.621819,
+        "median": 9400998.925233,
+        "min": 9397808.275107
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 716.208776,
+        "median": 678.431867,
+        "min": 603.222727
+      },
+      "condition": "hot_read8",
+      "median_cpu_ratio": 0.034924753910476315,
+      "median_ops_ratio": 20.194597954159498,
+      "ops_per_s": {
+        "max": 193490369.633602,
+        "median": 189849393.662566,
+        "min": 184644122.342518
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 24.1403,
+        "median": 23.694066,
+        "min": 21.126296
+      },
+      "phase_ns": {
+        "max": 43326589,
+        "median": 42138665,
+        "min": 41345727
+      }
+    },
+    {
+      "backend": "inline",
+      "baseline_ops_per_s": {
+        "max": 4946900.036841,
+        "median": 4443553.363877,
+        "min": 3634707.267219
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 1373.312657,
+        "median": 688.614415,
+        "min": 668.95056
+      },
+      "condition": "hot_write8",
+      "median_cpu_ratio": 1.6809956120363818,
+      "median_ops_ratio": 0.8751813109328616,
+      "ops_per_s": {
+        "max": 4227448.167813,
+        "median": 3888914.858198,
+        "min": 3433679.23245
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 1764.74927,
+        "median": 1157.55781,
+        "min": 1014.193278
+      },
+      "phase_ns": {
+        "max": 116493118,
+        "median": 102856456,
+        "min": 94619729
+      }
+    },
+    {
+      "backend": "mutex",
+      "baseline_ops_per_s": {
+        "max": 4946900.036841,
+        "median": 4443553.363877,
+        "min": 3634707.267219
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 1373.312657,
+        "median": 688.614415,
+        "min": 668.95056
+      },
+      "condition": "hot_write8",
+      "median_cpu_ratio": 1.3051564495640133,
+      "median_ops_ratio": 0.9900839436048641,
+      "ops_per_s": {
+        "max": 10319973.620083,
+        "median": 4399490.838126,
+        "min": 3567402.821049
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 1379.50668,
+        "median": 898.749545,
+        "min": 134.525868
+      },
+      "phase_ns": {
+        "max": 112126390,
+        "median": 90919612,
+        "min": 38759789
+      }
+    },
+    {
+      "backend": "parked",
+      "baseline_ops_per_s": {
+        "max": 4946900.036841,
+        "median": 4443553.363877,
+        "min": 3634707.267219
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 1373.312657,
+        "median": 688.614415,
+        "min": 668.95056
+      },
+      "condition": "hot_write8",
+      "median_cpu_ratio": 1.7374049060532664,
+      "median_ops_ratio": 0.8347216809080433,
+      "ops_per_s": {
+        "max": 5024054.797567,
+        "median": 3709130.3331,
+        "min": 3364077.327657
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 1526.636917,
+        "median": 1196.402063,
+        "min": 653.495105
+      },
+      "phase_ns": {
+        "max": 118903331,
+        "median": 107841991,
+        "min": 79616966
+      }
+    },
+    {
+      "backend": "fair",
+      "baseline_ops_per_s": {
+        "max": 3642725.490855,
+        "median": 797798.785393,
+        "min": 672543.995012
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 1997.855425,
+        "median": 1617.775275,
+        "min": 296.013663
+      },
+      "condition": "pair_hot4",
+      "median_cpu_ratio": 6.355839140266252,
+      "median_ops_ratio": 0.07407085218472745,
+      "ops_per_s": {
+        "max": 62586.574346,
+        "median": 59093.635906,
+        "min": 52261.772206
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 10385.8933,
+        "median": 10282.319413,
+        "min": 9665.925012
+      },
+      "phase_ns": {
+        "max": 1530755591,
+        "median": 1353783682,
+        "min": 1278229410
+      }
+    },
+    {
+      "backend": "inline",
+      "baseline_ops_per_s": {
+        "max": 3642725.490855,
+        "median": 797798.785393,
+        "min": 672543.995012
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 1997.855425,
+        "median": 1617.775275,
+        "min": 296.013663
+      },
+      "condition": "pair_hot4",
+      "median_cpu_ratio": 0.8424258122006469,
+      "median_ops_ratio": 3.4088148857475833,
+      "ops_per_s": {
+        "max": 3511006.192493,
+        "median": 2719548.375479,
+        "min": 2601882.227622
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 1422.007812,
+        "median": 1362.85565,
+        "min": 929.515925
+      },
+      "phase_ns": {
+        "max": 30746972,
+        "median": 29416649,
+        "min": 22785491
+      }
+    },
+    {
+      "backend": "mutex",
+      "baseline_ops_per_s": {
+        "max": 3642725.490855,
+        "median": 797798.785393,
+        "min": 672543.995012
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 1997.855425,
+        "median": 1617.775275,
+        "min": 296.013663
+      },
+      "condition": "pair_hot4",
+      "median_cpu_ratio": 1.873213880092215,
+      "median_ops_ratio": 0.519387614339223,
+      "ops_per_s": {
+        "max": 444379.15774,
+        "median": 414366.807868,
+        "min": 353071.289471
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 3369.991887,
+        "median": 3030.4391,
+        "min": 2995.632837
+      },
+      "phase_ns": {
+        "max": 226583136,
+        "median": 193065657,
+        "min": 180026445
+      }
+    },
+    {
+      "backend": "parked",
+      "baseline_ops_per_s": {
+        "max": 3642725.490855,
+        "median": 797798.785393,
+        "min": 672543.995012
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 1997.855425,
+        "median": 1617.775275,
+        "min": 296.013663
+      },
+      "condition": "pair_hot4",
+      "median_cpu_ratio": 2.036101082086324,
+      "median_ops_ratio": 0.491583051980717,
+      "ops_per_s": {
+        "max": 640986.267622,
+        "median": 392184.36179,
+        "min": 382151.333447
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 3417.392625,
+        "median": 3293.953988,
+        "min": 2129.737775
+      },
+      "phase_ns": {
+        "max": 209341151,
+        "median": 203985696,
+        "min": 124807666
+      }
+    },
+    {
+      "backend": "stack",
+      "baseline_ops_per_s": {
+        "max": 3642725.490855,
+        "median": 797798.785393,
+        "min": 672543.995012
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 1997.855425,
+        "median": 1617.775275,
+        "min": 296.013663
+      },
+      "condition": "pair_hot4",
+      "median_cpu_ratio": 1.6717410500664254,
+      "median_ops_ratio": 0.5926478761221595,
+      "ops_per_s": {
+        "max": 789768.228791,
+        "median": 472813.755736,
+        "min": 406788.742748
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 3199.595963,
+        "median": 2704.501337,
+        "min": 1349.480775
+      },
+      "phase_ns": {
+        "max": 196662276,
+        "median": 169199815,
+        "min": 101295541
+      }
+    },
+    {
+      "backend": "fair",
+      "baseline_ops_per_s": {
+        "max": 7619780.279064,
+        "median": 7619454.570488,
+        "min": 7431931.957096
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 134.16017,
+        "median": 130.90913,
+        "min": 130.895415
+      },
+      "condition": "pair_uniform1",
+      "median_cpu_ratio": 0.9890954129784529,
+      "median_ops_ratio": 1.0089068362181537,
+      "ops_per_s": {
+        "max": 8041656.423607,
+        "median": 7687319.804419,
+        "min": 6993173.019737
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 142.655825,
+        "median": 129.48162,
+        "min": 123.85873
+      },
+      "phase_ns": {
+        "max": 28599321,
+        "median": 26016870,
+        "min": 24870498
+      }
+    },
+    {
+      "backend": "inline",
+      "baseline_ops_per_s": {
+        "max": 7619780.279064,
+        "median": 7619454.570488,
+        "min": 7431931.957096
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 134.16017,
+        "median": 130.90913,
+        "min": 130.895415
+      },
+      "condition": "pair_uniform1",
+      "median_cpu_ratio": 0.9878443925186883,
+      "median_ops_ratio": 1.0118074405625386,
+      "ops_per_s": {
+        "max": 8062975.710528,
+        "median": 7709420.827448,
+        "min": 7641734.692115
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 130.499115,
+        "median": 129.31785,
+        "min": 123.141915
+      },
+      "phase_ns": {
+        "max": 26172068,
+        "median": 25942286,
+        "min": 24804738
+      }
+    },
+    {
+      "backend": "mutex",
+      "baseline_ops_per_s": {
+        "max": 7619780.279064,
+        "median": 7619454.570488,
+        "min": 7431931.957096
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 134.16017,
+        "median": 130.90913,
+        "min": 130.895415
+      },
+      "condition": "pair_uniform1",
+      "median_cpu_ratio": 1.0078434941856231,
+      "median_ops_ratio": 0.9918326062906082,
+      "ops_per_s": {
+        "max": 7638894.777204,
+        "median": 7557223.48516,
+        "min": 7245996.921828
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 137.6197,
+        "median": 131.935915,
+        "min": 130.263345
+      },
+      "phase_ns": {
+        "max": 27601447,
+        "median": 26464746,
+        "min": 26181798
+      }
+    },
+    {
+      "backend": "parked",
+      "baseline_ops_per_s": {
+        "max": 7619780.279064,
+        "median": 7619454.570488,
+        "min": 7431931.957096
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 134.16017,
+        "median": 130.90913,
+        "min": 130.895415
+      },
+      "condition": "pair_uniform1",
+      "median_cpu_ratio": 1.1539271554245298,
+      "median_ops_ratio": 0.8705426622683012,
+      "ops_per_s": {
+        "max": 6901291.721673,
+        "median": 6633060.266825,
+        "min": 1590775.272362
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 628.033735,
+        "median": 151.0596,
+        "min": 144.532055
+      },
+      "phase_ns": {
+        "max": 125724861,
+        "median": 30151995,
+        "min": 28980082
+      }
+    },
+    {
+      "backend": "stack",
+      "baseline_ops_per_s": {
+        "max": 7619780.279064,
+        "median": 7619454.570488,
+        "min": 7431931.957096
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 134.16017,
+        "median": 130.90913,
+        "min": 130.895415
+      },
+      "condition": "pair_uniform1",
+      "median_cpu_ratio": 0.9926195369261105,
+      "median_ops_ratio": 1.0068100046894402,
+      "ops_per_s": {
+        "max": 7753153.546748,
+        "median": 7671343.091844,
+        "min": 7219599.161357
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 138.10586,
+        "median": 129.94296,
+        "min": 128.450915
+      },
+      "phase_ns": {
+        "max": 27702369,
+        "median": 26071054,
+        "min": 25795955
+      }
+    },
+    {
+      "backend": "fair",
+      "baseline_ops_per_s": {
+        "max": 2250196.641872,
+        "median": 2044344.426938,
+        "min": 1612853.903694
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 1027.05972,
+        "median": 808.61622,
+        "min": 797.280215
+      },
+      "condition": "pair_uniform4",
+      "median_cpu_ratio": 1.8819071240000602,
+      "median_ops_ratio": 0.287274900518909,
+      "ops_per_s": {
+        "max": 4002119.762754,
+        "median": 587288.841875,
+        "min": 573118.893907
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 1571.89297,
+        "median": 1521.740625,
+        "min": 276.943475
+      },
+      "phase_ns": {
+        "max": 348967731,
+        "median": 340547931,
+        "min": 49973517
+      }
+    },
+    {
+      "backend": "inline",
+      "baseline_ops_per_s": {
+        "max": 2250196.641872,
+        "median": 2044344.426938,
+        "min": 1612853.903694
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 1027.05972,
+        "median": 808.61622,
+        "min": 797.280215
+      },
+      "condition": "pair_uniform4",
+      "median_cpu_ratio": 0.6148514990213776,
+      "median_ops_ratio": 3.403908499663517,
+      "ops_per_s": {
+        "max": 7714197.915693,
+        "median": 6958761.371094,
+        "min": 4561022.66338
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 511.79768,
+        "median": 497.178895,
+        "min": 490.09824
+      },
+      "phase_ns": {
+        "max": 43849815,
+        "median": 28740747,
+        "min": 25926221
+      }
+    },
+    {
+      "backend": "mutex",
+      "baseline_ops_per_s": {
+        "max": 2250196.641872,
+        "median": 2044344.426938,
+        "min": 1612853.903694
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 1027.05972,
+        "median": 808.61622,
+        "min": 797.280215
+      },
+      "condition": "pair_uniform4",
+      "median_cpu_ratio": 1.0493129299335597,
+      "median_ops_ratio": 1.0295070417421543,
+      "ops_per_s": {
+        "max": 2345915.545797,
+        "median": 2104666.983279,
+        "min": 1845287.310588
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 910.73585,
+        "median": 848.491455,
+        "min": 520.329955
+      },
+      "phase_ns": {
+        "max": 108384206,
+        "median": 95026910,
+        "min": 85254561
+      }
+    },
+    {
+      "backend": "parked",
+      "baseline_ops_per_s": {
+        "max": 2250196.641872,
+        "median": 2044344.426938,
+        "min": 1612853.903694
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 1027.05972,
+        "median": 808.61622,
+        "min": 797.280215
+      },
+      "condition": "pair_uniform4",
+      "median_cpu_ratio": 1.0634464517666984,
+      "median_ops_ratio": 1.1030457795428956,
+      "ops_per_s": {
+        "max": 2351622.441937,
+        "median": 2255005.492066,
+        "min": 1720413.458364
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 910.02293,
+        "median": 859.92005,
+        "min": 780.847525
+      },
+      "phase_ns": {
+        "max": 116251125,
+        "median": 88691580,
+        "min": 85047666
+      }
+    },
+    {
+      "backend": "stack",
+      "baseline_ops_per_s": {
+        "max": 2250196.641872,
+        "median": 2044344.426938,
+        "min": 1612853.903694
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 1027.05972,
+        "median": 808.61622,
+        "min": 797.280215
+      },
+      "condition": "pair_uniform4",
+      "median_cpu_ratio": 1.0805373963435954,
+      "median_ops_ratio": 0.9682553348580297,
+      "ops_per_s": {
+        "max": 2115376.438641,
+        "median": 1979447.39767,
+        "min": 1709175.586932
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 960.41737,
+        "median": 873.740065,
+        "min": 796.29374
+      },
+      "phase_ns": {
+        "max": 117015479,
+        "median": 101038300,
+        "min": 94545820
+      }
+    },
+    {
+      "backend": "inline",
+      "baseline_ops_per_s": {
+        "max": 7757031.768691,
+        "median": 7107913.055688,
+        "min": 6327999.665439
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 530.603843,
+        "median": 514.52934,
+        "min": 402.319127
+      },
+      "condition": "uniform50_8",
+      "median_cpu_ratio": 0.9067316491611537,
+      "median_ops_ratio": 1.5177917595457644,
+      "ops_per_s": {
+        "max": 11848480.564182,
+        "median": 10788331.863491,
+        "min": 8461874.674601
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 480.327521,
+        "median": 466.540037,
+        "min": 355.308149
+      },
+      "phase_ns": {
+        "max": 94541698,
+        "median": 74154189,
+        "min": 67519206
+      }
+    },
+    {
+      "backend": "mutex",
+      "baseline_ops_per_s": {
+        "max": 7757031.768691,
+        "median": 7107913.055688,
+        "min": 6327999.665439
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 530.603843,
+        "median": 514.52934,
+        "min": 402.319127
+      },
+      "condition": "uniform50_8",
+      "median_cpu_ratio": 0.7556298519341967,
+      "median_ops_ratio": 1.4057828455739068,
+      "ops_per_s": {
+        "max": 12111827.106817,
+        "median": 9992182.241517,
+        "min": 8375665.517295
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 522.276685,
+        "median": 388.793729,
+        "min": 356.611092
+      },
+      "phase_ns": {
+        "max": 95514798,
+        "median": 80062591,
+        "min": 66051141
+      }
+    },
+    {
+      "backend": "parked",
+      "baseline_ops_per_s": {
+        "max": 7757031.768691,
+        "median": 7107913.055688,
+        "min": 6327999.665439
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 530.603843,
+        "median": 514.52934,
+        "min": 402.319127
+      },
+      "condition": "uniform50_8",
+      "median_cpu_ratio": 1.0371077109033275,
+      "median_ops_ratio": 1.0490484162409686,
+      "ops_per_s": {
+        "max": 9900557.439749,
+        "median": 7456544.933848,
+        "min": 7149309.266804
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 614.868721,
+        "median": 533.622346,
+        "min": 480.613268
+      },
+      "phase_ns": {
+        "max": 111898922,
+        "median": 107288296,
+        "min": 80803531
+      }
+    },
+    {
+      "backend": "inline",
+      "baseline_ops_per_s": {
+        "max": 42162618.521229,
+        "median": 42004337.787963,
+        "min": 41521404.034651
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 23.92646,
+        "median": 23.737825,
+        "min": 23.647388
+      },
+      "condition": "uniform90_1",
+      "median_cpu_ratio": 0.8142355080973088,
+      "median_ops_ratio": 1.2123677262654589,
+      "ops_per_s": {
+        "max": 54031287.897883,
+        "median": 50924703.497279,
+        "min": 49536202.44376
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 20.110578,
+        "median": 19.32818,
+        "min": 18.434607
+      },
+      "phase_ns": {
+        "max": 20187256,
+        "median": 19636835,
+        "min": 18507795
+      }
+    },
+    {
+      "backend": "mutex",
+      "baseline_ops_per_s": {
+        "max": 42162618.521229,
+        "median": 42004337.787963,
+        "min": 41521404.034651
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 23.92646,
+        "median": 23.737825,
+        "min": 23.647388
+      },
+      "condition": "uniform90_1",
+      "median_cpu_ratio": 1.0345261623590198,
+      "median_ops_ratio": 0.9648853144507689,
+      "ops_per_s": {
+        "max": 42028286.802206,
+        "median": 40529368.674835,
+        "min": 40249782.097742
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 24.706383,
+        "median": 24.557401,
+        "min": 23.718218
+      },
+      "phase_ns": {
+        "max": 24844855,
+        "median": 24673466,
+        "min": 23793499
+      }
+    },
+    {
+      "backend": "parked",
+      "baseline_ops_per_s": {
+        "max": 42162618.521229,
+        "median": 42004337.787963,
+        "min": 41521404.034651
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 23.92646,
+        "median": 23.737825,
+        "min": 23.647388
+      },
+      "condition": "uniform90_1",
+      "median_cpu_ratio": 0.8478530362406834,
+      "median_ops_ratio": 1.1790325917157538,
+      "ops_per_s": {
+        "max": 50954552.004522,
+        "median": 49524483.245446,
+        "min": 46935684.172785
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 21.137925,
+        "median": 20.126187,
+        "min": 19.545365
+      },
+      "phase_ns": {
+        "max": 21305751,
+        "median": 20192033,
+        "min": 19625332
+      }
+    },
+    {
+      "backend": "stack",
+      "baseline_ops_per_s": {
+        "max": 42162618.521229,
+        "median": 42004337.787963,
+        "min": 41521404.034651
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 23.92646,
+        "median": 23.737825,
+        "min": 23.647388
+      },
+      "condition": "uniform90_1",
+      "median_cpu_ratio": 0.9049510643877441,
+      "median_ops_ratio": 1.104521799782453,
+      "ops_per_s": {
+        "max": 46790589.046258,
+        "median": 46394706.772231,
+        "min": 45573400.884051
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 21.86152,
+        "median": 21.48157,
+        "min": 21.223112
+      },
+      "phase_ns": {
+        "max": 21942624,
+        "median": 21554183,
+        "min": 21371819
+      }
+    },
+    {
+      "backend": "inline",
+      "baseline_ops_per_s": {
+        "max": 21911922.616731,
+        "median": 19106254.322492,
+        "min": 17995203.018731
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 162.093919,
+        "median": 149.396977,
+        "min": 146.20622
+      },
+      "condition": "uniform90_4",
+      "median_cpu_ratio": 0.9091787647082044,
+      "median_ops_ratio": 1.2537735656117655,
+      "ops_per_s": {
+        "max": 28664484.749975,
+        "median": 23954916.607396,
+        "min": 16407712.289288
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 211.979758,
+        "median": 135.828559,
+        "min": 120.891458
+      },
+      "phase_ns": {
+        "max": 48757559,
+        "median": 33396067,
+        "min": 27909101
+      }
+    },
+    {
+      "backend": "mutex",
+      "baseline_ops_per_s": {
+        "max": 21911922.616731,
+        "median": 19106254.322492,
+        "min": 17995203.018731
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 162.093919,
+        "median": 149.396977,
+        "min": 146.20622
+      },
+      "condition": "uniform90_4",
+      "median_cpu_ratio": 1.21089829013073,
+      "median_ops_ratio": 0.8349824182713079,
+      "ops_per_s": {
+        "max": 15963687.71882,
+        "median": 15953386.438301,
+        "min": 12965403.279955
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 188.207026,
+        "median": 180.904544,
+        "min": 141.343083
+      },
+      "phase_ns": {
+        "max": 61702670,
+        "median": 50146093,
+        "min": 50113734
+      }
+    },
+    {
+      "backend": "parked",
+      "baseline_ops_per_s": {
+        "max": 21911922.616731,
+        "median": 19106254.322492,
+        "min": 17995203.018731
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 162.093919,
+        "median": 149.396977,
+        "min": 146.20622
+      },
+      "condition": "uniform90_4",
+      "median_cpu_ratio": 0.8448014781450364,
+      "median_ops_ratio": 1.2071969526275343,
+      "ops_per_s": {
+        "max": 28132250.977798,
+        "median": 23065011.994239,
+        "min": 21310562.287177
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 135.989418,
+        "median": 126.210787,
+        "min": 123.104788
+      },
+      "phase_ns": {
+        "max": 37540070,
+        "median": 34684569,
+        "min": 28437113
+      }
+    },
+    {
+      "backend": "stack",
+      "baseline_ops_per_s": {
+        "max": 21911922.616731,
+        "median": 19106254.322492,
+        "min": 17995203.018731
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 162.093919,
+        "median": 149.396977,
+        "min": 146.20622
+      },
+      "condition": "uniform90_4",
+      "median_cpu_ratio": 0.9720745152694757,
+      "median_ops_ratio": 1.069465805596159,
+      "ops_per_s": {
+        "max": 23914234.706077,
+        "median": 20433485.670929,
+        "min": 19916164.895489
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 147.612282,
+        "median": 145.224994,
+        "min": 129.382126
+      },
+      "phase_ns": {
+        "max": 40168376,
+        "median": 39151421,
+        "min": 33452879
+      }
+    },
+    {
+      "backend": "inline",
+      "baseline_ops_per_s": {
+        "max": 4995441.846644,
+        "median": 4821941.376283,
+        "min": 4442600.222368
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 708.255267,
+        "median": 705.047975,
+        "min": 628.581693
+      },
+      "condition": "uniform90_8_4k",
+      "median_cpu_ratio": 1.0853886687639944,
+      "median_ops_ratio": 1.1119708105809023,
+      "ops_per_s": {
+        "max": 5889695.052351,
+        "median": 5361858.060759,
+        "min": 5346406.866401
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 929.265738,
+        "median": 765.251083,
+        "min": 720.345942
+      },
+      "phase_ns": {
+        "max": 74816603,
+        "median": 74601005,
+        "min": 67915231
+      }
+    },
+    {
+      "backend": "mutex",
+      "baseline_ops_per_s": {
+        "max": 4995441.846644,
+        "median": 4821941.376283,
+        "min": 4442600.222368
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 708.255267,
+        "median": 705.047975,
+        "min": 628.581693
+      },
+      "condition": "uniform90_8_4k",
+      "median_cpu_ratio": 1.1061178425482323,
+      "median_ops_ratio": 1.0210945136382823,
+      "ops_per_s": {
+        "max": 5128444.389861,
+        "median": 4923657.884408,
+        "min": 3579564.441999
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 824.273345,
+        "median": 779.866145,
+        "min": 688.871605
+      },
+      "phase_ns": {
+        "max": 111745439,
+        "median": 81240413,
+        "min": 77996361
+      }
+    },
+    {
+      "backend": "parked",
+      "baseline_ops_per_s": {
+        "max": 4995441.846644,
+        "median": 4821941.376283,
+        "min": 4442600.222368
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 708.255267,
+        "median": 705.047975,
+        "min": 628.581693
+      },
+      "condition": "uniform90_8_4k",
+      "median_cpu_ratio": 0.9235400966863284,
+      "median_ops_ratio": 1.3413835832319725,
+      "ops_per_s": {
+        "max": 6628695.949572,
+        "median": 6468073.001453,
+        "min": 5864908.288963
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 875.546615,
+        "median": 651.140075,
+        "min": 596.616622
+      },
+      "phase_ns": {
+        "max": 68202260,
+        "median": 61842221,
+        "min": 60343694
+      }
+    },
+    {
+      "backend": "inline",
+      "baseline_ops_per_s": {
+        "max": 7964269.103096,
+        "median": 6454967.221737,
+        "min": 5760565.708291
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 713.134198,
+        "median": 488.019613,
+        "min": 315.232909
+      },
+      "condition": "uniform90_8_large",
+      "median_cpu_ratio": 0.8837334904406803,
+      "median_ops_ratio": 1.778247835599107,
+      "ops_per_s": {
+        "max": 14418423.255662,
+        "median": 11478531.490917,
+        "min": 10563872.998953
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 507.376812,
+        "median": 431.279276,
+        "min": 393.798259
+      },
+      "phase_ns": {
+        "max": 151459602,
+        "median": 139390653,
+        "min": 110969138
+      }
+    },
+    {
+      "backend": "mutex",
+      "baseline_ops_per_s": {
+        "max": 7964269.103096,
+        "median": 6454967.221737,
+        "min": 5760565.708291
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 713.134198,
+        "median": 488.019613,
+        "min": 315.232909
+      },
+      "condition": "uniform90_8_large",
+      "median_cpu_ratio": 1.0027052580774043,
+      "median_ops_ratio": 1.5187630226199518,
+      "ops_per_s": {
+        "max": 10610980.101614,
+        "median": 9803565.528598,
+        "min": 8510770.848601
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 564.971108,
+        "median": 489.339832,
+        "min": 431.331308
+      },
+      "phase_ns": {
+        "max": 187997072,
+        "median": 163205927,
+        "min": 150787202
+      }
+    },
+    {
+      "backend": "parked",
+      "baseline_ops_per_s": {
+        "max": 7964269.103096,
+        "median": 6454967.221737,
+        "min": 5760565.708291
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 713.134198,
+        "median": 488.019613,
+        "min": 315.232909
+      },
+      "condition": "uniform90_8_large",
+      "median_cpu_ratio": 0.9493593098685565,
+      "median_ops_ratio": 1.8218061152447684,
+      "ops_per_s": {
+        "max": 14425715.858117,
+        "median": 11759698.758265,
+        "min": 10342034.612773
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 467.08861,
+        "median": 463.305963,
+        "min": 462.306948
+      },
+      "phase_ns": {
+        "max": 154708436,
+        "median": 136057907,
+        "min": 110913040
+      }
+    },
+    {
+      "backend": "stack",
+      "baseline_ops_per_s": {
+        "max": 7964269.103096,
+        "median": 6454967.221737,
+        "min": 5760565.708291
+      },
+      "baseline_phase_cpu_ns_per_op": {
+        "max": 713.134198,
+        "median": 488.019613,
+        "min": 315.232909
+      },
+      "condition": "uniform90_8_large",
+      "median_cpu_ratio": 1.0575261265165585,
+      "median_ops_ratio": 1.2051921905709664,
+      "ops_per_s": {
+        "max": 9322985.534153,
+        "median": 7779476.086029,
+        "min": 7402483.111142
+      },
+      "phase_cpu_ns_per_op": {
+        "max": 561.826817,
+        "median": 516.093491,
+        "min": 264.906072
+      },
+      "phase_ns": {
+        "max": 216143688,
+        "median": 205669377,
+        "min": 171618844
+      }
+    }
+  ],
+  "audit_utc": "2026-11-29T14:51:11.881361+00:00",
+  "auditor_sha256": "e536b0ea2f45927368b6100cfa8e19228c6892e3c49626ccfe07656069c32242",
+  "binary_sha256": "8b0152f01a27795ffac54ecb020f949044ddfef04835faf5809b6f5e1c120676",
+  "canonical_stdout_manifest_sha256": "c759144b67c0e51f487338d4e5d8ec87b28ed69d959681a387fae0c7f9de8ace",
+  "checks_by_category": {
+    "admission": 45,
+    "archive": 4,
+    "campaign_clock": 1,
+    "command": 390,
+    "completed_counts": 780,
+    "coverage": 1,
+    "cpu_clock_nesting": 390,
+    "deterministic_checksum": 114,
+    "elf_binding": 5,
+    "gzip_stdout": 390,
+    "histogram_bin": 3579300,
+    "histogram_count": 780,
+    "histogram_rank": 3900,
+    "histogram_schema": 1560,
+    "hot_write_checksum_sum": 24,
+    "latency_time_bound": 390,
+    "memory_bounds": 1170,
+    "memory_schema": 1170,
+    "plan": 2,
+    "printed_formula": 1170,
+    "process_scope": 780,
+    "raw_identity": 390,
+    "raw_schema": 390,
+    "receipt": 5,
+    "reported_oracle_and_pinning": 390,
+    "run_identity": 780,
+    "run_status": 390,
+    "sample_count": 780,
+    "schedule": 1,
+    "source_binding": 46,
+    "stdout_sha256": 390,
+    "summary_aggregate_exact": 15870,
+    "summary_aggregate_schema": 5290,
+    "summary_coverage": 131,
+    "summary_null": 690,
+    "summary_numeric": 5290,
+    "summary_repeats": 130,
+    "summary_schema": 130,
+    "time_values": 390,
+    "wall_clock_nesting": 390,
+    "worker_bounds": 2154,
+    "workers": 7242
+  },
+  "duration_and_sample_boundaries": {
+    "full_setup_unattributed_gap_ns": {
+      "max": 409673,
+      "median": 1952.5,
+      "min": 673
+    },
+    "lifecycle_unattributed_gap_ns": {
+      "max": 78873,
+      "median": 1946.0,
+      "min": 865
+    },
+    "max_start_lag_fraction": 0.30680449454452313,
+    "p999_observations_strictly_above_selected_rank": {
+      "max": 800,
+      "median": 60.0,
+      "min": 8
+    },
+    "phase_ns": {
+      "max": 1530755591,
+      "median": 72922883.0,
+      "min": 5187445
+    },
+    "phases_under_10ms": 32,
+    "positive_role_sample_count": {
+      "max": 800000,
+      "median": 60000.0,
+      "min": 8000
+    },
+    "short_phases": [
+      {
+        "backend": "parked",
+        "condition": "churn_private4_4k",
+        "full_setup_gap_ns": 2287,
+        "lifecycle_gap_ns": 1371,
+        "number": 14,
+        "pass": "throughput",
+        "phase_ns": 8303523,
+        "read_samples": 0,
+        "start_lag_fraction": 0.009470076737307766,
+        "write_samples": 0
+      },
+      {
+        "backend": "inline",
+        "condition": "churn_private4_4k",
+        "full_setup_gap_ns": 2323,
+        "lifecycle_gap_ns": 2389,
+        "number": 15,
+        "pass": "throughput",
+        "phase_ns": 7726949,
+        "read_samples": 0,
+        "start_lag_fraction": 0.011029191470009702,
+        "write_samples": 0
+      },
+      {
+        "backend": "mutex",
+        "condition": "churn_private4_4k",
+        "full_setup_gap_ns": 1932,
+        "lifecycle_gap_ns": 1853,
+        "number": 16,
+        "pass": "throughput",
+        "phase_ns": 7993293,
+        "read_samples": 0,
+        "start_lag_fraction": 0.006499073660880441,
+        "write_samples": 0
+      },
+      {
+        "backend": "inline",
+        "condition": "pair_uniform1",
+        "full_setup_gap_ns": 959,
+        "lifecycle_gap_ns": 1461,
+        "number": 25,
+        "pass": "latency",
+        "phase_ns": 9016866,
+        "read_samples": 25000,
+        "start_lag_fraction": 0.0025231604861378665,
+        "write_samples": 25000
+      },
+      {
+        "backend": "fair",
+        "condition": "pair_uniform1",
+        "full_setup_gap_ns": 1089,
+        "lifecycle_gap_ns": 1233,
+        "number": 27,
+        "pass": "latency",
+        "phase_ns": 9509789,
+        "read_samples": 25000,
+        "start_lag_fraction": 0.0024366471222442474,
+        "write_samples": 25000
+      },
+      {
+        "backend": "stack",
+        "condition": "pair_uniform1",
+        "full_setup_gap_ns": 1022,
+        "lifecycle_gap_ns": 57142,
+        "number": 28,
+        "pass": "latency",
+        "phase_ns": 9201109,
+        "read_samples": 25000,
+        "start_lag_fraction": 0.002429815797204446,
+        "write_samples": 25000
+      },
+      {
+        "backend": "baseline",
+        "condition": "pair_uniform1",
+        "full_setup_gap_ns": 914,
+        "lifecycle_gap_ns": 1573,
+        "number": 29,
+        "pass": "latency",
+        "phase_ns": 9698460,
+        "read_samples": 25000,
+        "start_lag_fraction": 0.0035921166865667334,
+        "write_samples": 25000
+      },
+      {
+        "backend": "baseline",
+        "condition": "uniform90_1",
+        "full_setup_gap_ns": 1425,
+        "lifecycle_gap_ns": 3376,
+        "number": 100,
+        "pass": "latency",
+        "phase_ns": 9750270,
+        "read_samples": 90000,
+        "start_lag_fraction": 0.0027325397142848352,
+        "write_samples": 10000
+      },
+      {
+        "backend": "inline",
+        "condition": "uniform90_1",
+        "full_setup_gap_ns": 940,
+        "lifecycle_gap_ns": 1254,
+        "number": 103,
+        "pass": "latency",
+        "phase_ns": 8925628,
+        "read_samples": 90000,
+        "start_lag_fraction": 0.0024857634667274954,
+        "write_samples": 10000
+      },
+      {
+        "backend": "mutex",
+        "condition": "pair_uniform1",
+        "full_setup_gap_ns": 928,
+        "lifecycle_gap_ns": 999,
+        "number": 131,
+        "pass": "latency",
+        "phase_ns": 9204958,
+        "read_samples": 25000,
+        "start_lag_fraction": 0.0023397173566680044,
+        "write_samples": 25000
+      },
+      {
+        "backend": "inline",
+        "condition": "pair_uniform1",
+        "full_setup_gap_ns": 1278,
+        "lifecycle_gap_ns": 1845,
+        "number": 132,
+        "pass": "latency",
+        "phase_ns": 9160274,
+        "read_samples": 25000,
+        "start_lag_fraction": 0.0023750381265887897,
+        "write_samples": 25000
+      },
+      {
+        "backend": "inline",
+        "condition": "churn_private4_4k",
+        "full_setup_gap_ns": 1523,
+        "lifecycle_gap_ns": 1590,
+        "number": 151,
+        "pass": "latency",
+        "phase_ns": 9069661,
+        "read_samples": 100000,
+        "start_lag_fraction": 0.006552394846951832,
+        "write_samples": 100000
+      },
+      {
+        "backend": "baseline",
+        "condition": "churn_private4_4k",
+        "full_setup_gap_ns": 1777,
+        "lifecycle_gap_ns": 1653,
+        "number": 153,
+        "pass": "latency",
+        "phase_ns": 9909864,
+        "read_samples": 100000,
+        "start_lag_fraction": 0.007593141540590265,
+        "write_samples": 100000
+      },
+      {
+        "backend": "baseline",
+        "condition": "churn_private4_4k",
+        "full_setup_gap_ns": 1899,
+        "lifecycle_gap_ns": 1626,
+        "number": 154,
+        "pass": "throughput",
+        "phase_ns": 5824277,
+        "read_samples": 0,
+        "start_lag_fraction": 0.015672159823442465,
+        "write_samples": 0
+      },
+      {
+        "backend": "parked",
+        "condition": "churn_private4_4k",
+        "full_setup_gap_ns": 1721,
+        "lifecycle_gap_ns": 1397,
+        "number": 155,
+        "pass": "throughput",
+        "phase_ns": 6575629,
+        "read_samples": 0,
+        "start_lag_fraction": 0.04753111831582956,
+        "write_samples": 0
+      },
+      {
+        "backend": "inline",
+        "condition": "churn_private4_4k",
+        "full_setup_gap_ns": 2063,
+        "lifecycle_gap_ns": 1436,
+        "number": 156,
+        "pass": "throughput",
+        "phase_ns": 6410678,
+        "read_samples": 0,
+        "start_lag_fraction": 0.01623322837303636,
+        "write_samples": 0
+      },
+      {
+        "backend": "mutex",
+        "condition": "churn_private4_4k",
+        "full_setup_gap_ns": 1890,
+        "lifecycle_gap_ns": 1231,
+        "number": 157,
+        "pass": "throughput",
+        "phase_ns": 5955015,
+        "read_samples": 0,
+        "start_lag_fraction": 0.008804175976047079,
+        "write_samples": 0
+      },
+      {
+        "backend": "inline",
+        "condition": "uniform90_1",
+        "full_setup_gap_ns": 785,
+        "lifecycle_gap_ns": 1755,
+        "number": 188,
+        "pass": "latency",
+        "phase_ns": 9186578,
+        "read_samples": 90000,
+        "start_lag_fraction": 0.0024122148639025326,
+        "write_samples": 10000
+      },
+      {
+        "backend": "inline",
+        "condition": "pair_uniform1",
+        "full_setup_gap_ns": 821,
+        "lifecycle_gap_ns": 1053,
+        "number": 290,
+        "pass": "latency",
+        "phase_ns": 9570601,
+        "read_samples": 25000,
+        "start_lag_fraction": 0.002619271245348124,
+        "write_samples": 25000
+      },
+      {
+        "backend": "fair",
+        "condition": "pair_uniform1",
+        "full_setup_gap_ns": 853,
+        "lifecycle_gap_ns": 1945,
+        "number": 294,
+        "pass": "latency",
+        "phase_ns": 9186687,
+        "read_samples": 25000,
+        "start_lag_fraction": 0.002364726260946955,
+        "write_samples": 25000
+      },
+      {
+        "backend": "mutex",
+        "condition": "pair_uniform1",
+        "full_setup_gap_ns": 1101,
+        "lifecycle_gap_ns": 1010,
+        "number": 295,
+        "pass": "latency",
+        "phase_ns": 9315938,
+        "read_samples": 25000,
+        "start_lag_fraction": 0.002992398618367791,
+        "write_samples": 25000
+      },
+      {
+        "backend": "inline",
+        "condition": "churn_private4_4k",
+        "full_setup_gap_ns": 1526,
+        "lifecycle_gap_ns": 1051,
+        "number": 344,
+        "pass": "latency",
+        "phase_ns": 8550665,
+        "read_samples": 100000,
+        "start_lag_fraction": 0.008901763780945692,
+        "write_samples": 100000
+      },
+      {
+        "backend": "baseline",
+        "condition": "churn_private4_4k",
+        "full_setup_gap_ns": 1601,
+        "lifecycle_gap_ns": 1248,
+        "number": 346,
+        "pass": "latency",
+        "phase_ns": 8535515,
+        "read_samples": 100000,
+        "start_lag_fraction": 0.006760927723751877,
+        "write_samples": 100000
+      },
+      {
+        "backend": "mutex",
+        "condition": "churn_private4_4k",
+        "full_setup_gap_ns": 1507,
+        "lifecycle_gap_ns": 1381,
+        "number": 347,
+        "pass": "latency",
+        "phase_ns": 8298208,
+        "read_samples": 100000,
+        "start_lag_fraction": 0.008817084363274576,
+        "write_samples": 100000
+      },
+      {
+        "backend": "mutex",
+        "condition": "churn_private4_4k",
+        "full_setup_gap_ns": 2119,
+        "lifecycle_gap_ns": 1334,
+        "number": 348,
+        "pass": "throughput",
+        "phase_ns": 5789051,
+        "read_samples": 0,
+        "start_lag_fraction": 0.03469290562477339,
+        "write_samples": 0
+      },
+      {
+        "backend": "baseline",
+        "condition": "churn_private4_4k",
+        "full_setup_gap_ns": 1572,
+        "lifecycle_gap_ns": 1057,
+        "number": 349,
+        "pass": "throughput",
+        "phase_ns": 5187445,
+        "read_samples": 0,
+        "start_lag_fraction": 0.011279926823320536,
+        "write_samples": 0
+      },
+      {
+        "backend": "parked",
+        "condition": "churn_private4_4k",
+        "full_setup_gap_ns": 1542,
+        "lifecycle_gap_ns": 949,
+        "number": 350,
+        "pass": "throughput",
+        "phase_ns": 5423452,
+        "read_samples": 0,
+        "start_lag_fraction": 0.014465141389653675,
+        "write_samples": 0
+      },
+      {
+        "backend": "inline",
+        "condition": "churn_private4_4k",
+        "full_setup_gap_ns": 1667,
+        "lifecycle_gap_ns": 1103,
+        "number": 351,
+        "pass": "throughput",
+        "phase_ns": 5320823,
+        "read_samples": 0,
+        "start_lag_fraction": 0.02348433691554859,
+        "write_samples": 0
+      },
+      {
+        "backend": "mutex",
+        "condition": "uniform90_1",
+        "full_setup_gap_ns": 1277,
+        "lifecycle_gap_ns": 1075,
+        "number": 377,
+        "pass": "latency",
+        "phase_ns": 9961922,
+        "read_samples": 90000,
+        "start_lag_fraction": 0.0021734761625316883,
+        "write_samples": 10000
+      },
+      {
+        "backend": "stack",
+        "condition": "uniform90_1",
+        "full_setup_gap_ns": 1122,
+        "lifecycle_gap_ns": 1638,
+        "number": 378,
+        "pass": "latency",
+        "phase_ns": 9707670,
+        "read_samples": 90000,
+        "start_lag_fraction": 0.002532842587356183,
+        "write_samples": 10000
+      },
+      {
+        "backend": "parked",
+        "condition": "uniform90_1",
+        "full_setup_gap_ns": 1120,
+        "lifecycle_gap_ns": 1083,
+        "number": 380,
+        "pass": "latency",
+        "phase_ns": 8982905,
+        "read_samples": 90000,
+        "start_lag_fraction": 0.0046933592195397816,
+        "write_samples": 10000
+      },
+      {
+        "backend": "inline",
+        "condition": "uniform90_1",
+        "full_setup_gap_ns": 1055,
+        "lifecycle_gap_ns": 1263,
+        "number": 381,
+        "pass": "latency",
+        "phase_ns": 9659477,
+        "read_samples": 90000,
+        "start_lag_fraction": 0.002400026419649842,
+        "write_samples": 10000
+      }
+    ],
+    "throughput_phases_under_10ms": 11
+  },
+  "groups_checked": 130,
+  "gzip_copies_checked": 390,
+  "histogram_bins_checked": 1789650,
+  "histograms_checked": 780,
+  "input_sha256": {
+    "PACKING.json": "e4ff4c1d25a577b575e99b968775e5af729eef57cd45ed5c139000ca2acb8bb1",
+    "raw-stdout.jsonl.xz": "f91132302d121b60a031cc410d81bf36a0eb4c2ceff3ca005378fc7c49ba43a5",
+    "receipt.json": "92f5fc59f3a2306c8a4db03270b28b960ed2ec6afc47192a6448288a91670a7c",
+    "runs.jsonl": "7cb659da0015173df48204a5e0126262064bbdd1d761a1177a66837805562e23",
+    "schedule.json": "1ad4397143ef00ce4687ca4c5e3674564c7a1453e729d3c3647746241c5f6d64",
+    "summary.json": "5f34cbf401900c8213262bdfd33b53c015b66572e4fe50c0949456359f118c80"
+  },
+  "latency_samples_checked": 56760000,
+  "limits": [
+    "Independent implementation: no import/call of campaign metrics or summarize; no benchmark execution.",
+    "The stdout SHA is canonical; gzip recompression need not preserve compressed bytes. The retained XZ archive SHA was checked.",
+    "All histogram counts and floor((n-1)*q) ranks were reconstructed from exact bins; no loss of histogram precision.",
+    "Latency pass times every operation. Throughput pass records no per-operation latency. Each summary is three per-run statistics, not a pooled percentile or confidence interval.",
+    "Raw correct/pinning flags and deterministic reconstructable checksums were checked. Concurrent mixed checksums and actual final table contents cannot be independently reconstructed without interleaving/state traces.",
+    "Timer nesting was checked. Lifecycle is phase+validation+Store drop plus clock/transition gaps; full lifecycle additionally includes setup, worker preparation, and read warmup. Oracle construction and final histogram/report generation are outside these engine clocks.",
+    "Process CPU includes startup/oracle/reporting work. RSS/PSS describe the measured process and include native payloads, allocator effects, threads and latency buffers; they are not coordination-only byte counts.",
+    "Source/tree/admission hashes bind the recorded inputs and executable; this audit is not a reproducible-build proof.",
+    "Three short closed-loop fixed-work repetitions on a virtualized host do not establish steady-state server tails, physical-core exclusivity, PMU cache traffic, or general statistical superiority."
+  ],
+  "max_six_decimal_rounding_error": {
+    "lifecycle_ops_per_s": 4.9639493227005e-07,
+    "ops_per_s": 4.991888999938965e-07,
+    "phase_cpu_ns_per_op": 5.000001692678779e-07
+  },
+  "nonempty_histograms": 366,
+  "processes_checked": 390,
+  "repeats_per_group": 3,
+  "source_commit": "5caadf003f938fecbd262fdb0e618f2c823fde15",
+  "source_files_checked": 22,
+  "source_tree": "3bcefe63f40728f16f441614216c738e4e256148",
+  "status": "passed"
+}

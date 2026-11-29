@@ -1,0 +1,2342 @@
+[
+  {
+    "backend": "baseline",
+    "condition": "uniform90_8_large",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "stack",
+    "condition": "uniform90_8_large",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform90_8_large",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform90_8_large",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform90_8_large",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform90_8_large",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform90_8_large",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform90_8_large",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "stack",
+    "condition": "uniform90_8_large",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform90_8_large",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "churn_private4_4k",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "churn_private4_4k",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "churn_private4_4k",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "churn_private4_4k",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "churn_private4_4k",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "churn_private4_4k",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "churn_private4_4k",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "churn_private4_4k",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "pair_uniform1",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "stack",
+    "condition": "pair_uniform1",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "fair",
+    "condition": "pair_uniform1",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "pair_uniform1",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "pair_uniform1",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "pair_uniform1",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "pair_uniform1",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "pair_uniform1",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "pair_uniform1",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "fair",
+    "condition": "pair_uniform1",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "stack",
+    "condition": "pair_uniform1",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "pair_uniform1",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot50_8",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot50_8",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "hot50_8",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "hot50_8",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "hot50_8",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "hot50_8",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot50_8",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot50_8",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot99_8",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot99_8",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "hot99_8",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "hot99_8",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "hot99_8",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "hot99_8",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot99_8",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot99_8",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot90_8",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot90_8",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "hot90_8",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "hot90_8",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "hot90_8",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "hot90_8",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot90_8",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot90_8",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform90_4",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "stack",
+    "condition": "uniform90_4",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform90_4",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform90_4",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform90_4",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform90_4",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform90_4",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform90_4",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "stack",
+    "condition": "uniform90_4",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform90_4",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "pair_uniform4",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "stack",
+    "condition": "pair_uniform4",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "fair",
+    "condition": "pair_uniform4",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "pair_uniform4",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "pair_uniform4",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "pair_uniform4",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "pair_uniform4",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "pair_uniform4",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "pair_uniform4",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "fair",
+    "condition": "pair_uniform4",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "stack",
+    "condition": "pair_uniform4",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "pair_uniform4",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot_write8",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot_write8",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "hot_write8",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "hot_write8",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "hot_write8",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "hot_write8",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot_write8",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot_write8",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot_read8",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot_read8",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "hot_read8",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "hot_read8",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "hot_read8",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "hot_read8",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot_read8",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot_read8",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform90_8_4k",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform90_8_4k",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform90_8_4k",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform90_8_4k",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform90_8_4k",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform90_8_4k",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform90_8_4k",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform90_8_4k",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform90_1",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "stack",
+    "condition": "uniform90_1",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform90_1",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform90_1",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform90_1",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform90_1",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform90_1",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform90_1",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "stack",
+    "condition": "uniform90_1",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform90_1",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "pair_hot4",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "stack",
+    "condition": "pair_hot4",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "fair",
+    "condition": "pair_hot4",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "pair_hot4",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "pair_hot4",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "pair_hot4",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "pair_hot4",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "pair_hot4",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "pair_hot4",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "fair",
+    "condition": "pair_hot4",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "stack",
+    "condition": "pair_hot4",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "pair_hot4",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform50_8",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform50_8",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform50_8",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform50_8",
+    "pass": "latency",
+    "repeat": 0
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform50_8",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform50_8",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform50_8",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform50_8",
+    "pass": "throughput",
+    "repeat": 0
+  },
+  {
+    "backend": "fair",
+    "condition": "pair_uniform1",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "pair_uniform1",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "pair_uniform1",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "pair_uniform1",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "pair_uniform1",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "stack",
+    "condition": "pair_uniform1",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "stack",
+    "condition": "pair_uniform1",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "pair_uniform1",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "pair_uniform1",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "pair_uniform1",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "pair_uniform1",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "fair",
+    "condition": "pair_uniform1",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot50_8",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "hot50_8",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "hot50_8",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot50_8",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot50_8",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "hot50_8",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "hot50_8",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot50_8",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "churn_private4_4k",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "churn_private4_4k",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "churn_private4_4k",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "churn_private4_4k",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "churn_private4_4k",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "churn_private4_4k",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "churn_private4_4k",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "churn_private4_4k",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "stack",
+    "condition": "uniform90_4",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform90_4",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform90_4",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform90_4",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform90_4",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform90_4",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform90_4",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform90_4",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform90_4",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "stack",
+    "condition": "uniform90_4",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "stack",
+    "condition": "uniform90_8_large",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform90_8_large",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform90_8_large",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform90_8_large",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform90_8_large",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform90_8_large",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform90_8_large",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform90_8_large",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform90_8_large",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "stack",
+    "condition": "uniform90_8_large",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform90_8_4k",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform90_8_4k",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform90_8_4k",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform90_8_4k",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform90_8_4k",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform90_8_4k",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform90_8_4k",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform90_8_4k",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "stack",
+    "condition": "uniform90_1",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform90_1",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform90_1",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform90_1",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform90_1",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform90_1",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform90_1",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform90_1",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform90_1",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "stack",
+    "condition": "uniform90_1",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot_write8",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "hot_write8",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "hot_write8",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot_write8",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot_write8",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "hot_write8",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "hot_write8",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot_write8",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot_read8",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "hot_read8",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "hot_read8",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot_read8",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot_read8",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "hot_read8",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "hot_read8",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot_read8",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "fair",
+    "condition": "pair_uniform4",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "pair_uniform4",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "pair_uniform4",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "pair_uniform4",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "pair_uniform4",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "stack",
+    "condition": "pair_uniform4",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "stack",
+    "condition": "pair_uniform4",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "pair_uniform4",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "pair_uniform4",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "pair_uniform4",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "pair_uniform4",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "fair",
+    "condition": "pair_uniform4",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform50_8",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform50_8",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform50_8",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform50_8",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform50_8",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform50_8",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform50_8",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform50_8",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot90_8",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "hot90_8",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "hot90_8",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot90_8",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot90_8",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "hot90_8",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "hot90_8",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot90_8",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot99_8",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "hot99_8",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "hot99_8",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot99_8",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot99_8",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "hot99_8",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "hot99_8",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot99_8",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "fair",
+    "condition": "pair_hot4",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "pair_hot4",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "pair_hot4",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "pair_hot4",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "pair_hot4",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "stack",
+    "condition": "pair_hot4",
+    "pass": "throughput",
+    "repeat": 1
+  },
+  {
+    "backend": "stack",
+    "condition": "pair_hot4",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "baseline",
+    "condition": "pair_hot4",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "parked",
+    "condition": "pair_hot4",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "pair_hot4",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "mutex",
+    "condition": "pair_hot4",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "fair",
+    "condition": "pair_hot4",
+    "pass": "latency",
+    "repeat": 1
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform90_8_4k",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform90_8_4k",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform90_8_4k",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform90_8_4k",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform90_8_4k",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform90_8_4k",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform90_8_4k",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform90_8_4k",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform90_4",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform90_4",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform90_4",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "stack",
+    "condition": "uniform90_4",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform90_4",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform90_4",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "stack",
+    "condition": "uniform90_4",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform90_4",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform90_4",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform90_4",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "pair_uniform4",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "pair_uniform4",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "pair_uniform4",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "stack",
+    "condition": "pair_uniform4",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "fair",
+    "condition": "pair_uniform4",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "pair_uniform4",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "pair_uniform4",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "fair",
+    "condition": "pair_uniform4",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "stack",
+    "condition": "pair_uniform4",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "pair_uniform4",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "pair_uniform4",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "pair_uniform4",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "pair_uniform1",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "pair_uniform1",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "pair_uniform1",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "stack",
+    "condition": "pair_uniform1",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "fair",
+    "condition": "pair_uniform1",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "pair_uniform1",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "pair_uniform1",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "fair",
+    "condition": "pair_uniform1",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "stack",
+    "condition": "pair_uniform1",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "pair_uniform1",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "pair_uniform1",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "pair_uniform1",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform50_8",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform50_8",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform50_8",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform50_8",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform50_8",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform50_8",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform50_8",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform50_8",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform90_8_large",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform90_8_large",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform90_8_large",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "stack",
+    "condition": "uniform90_8_large",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform90_8_large",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform90_8_large",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "stack",
+    "condition": "uniform90_8_large",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform90_8_large",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform90_8_large",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform90_8_large",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "hot_write8",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "hot_write8",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot_write8",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot_write8",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot_write8",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot_write8",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "hot_write8",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "hot_write8",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "hot_read8",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "hot_read8",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot_read8",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot_read8",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot_read8",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot_read8",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "hot_read8",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "hot_read8",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "hot99_8",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "hot99_8",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot99_8",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot99_8",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot99_8",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot99_8",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "hot99_8",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "hot99_8",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "churn_private4_4k",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "churn_private4_4k",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "churn_private4_4k",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "churn_private4_4k",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "churn_private4_4k",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "churn_private4_4k",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "churn_private4_4k",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "churn_private4_4k",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "hot90_8",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "hot90_8",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot90_8",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot90_8",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot90_8",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot90_8",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "hot90_8",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "hot90_8",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "pair_hot4",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "pair_hot4",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "pair_hot4",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "stack",
+    "condition": "pair_hot4",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "fair",
+    "condition": "pair_hot4",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "pair_hot4",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "pair_hot4",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "fair",
+    "condition": "pair_hot4",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "stack",
+    "condition": "pair_hot4",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "pair_hot4",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "pair_hot4",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "pair_hot4",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform90_1",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform90_1",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform90_1",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "stack",
+    "condition": "uniform90_1",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform90_1",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "uniform90_1",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "stack",
+    "condition": "uniform90_1",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "uniform90_1",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "uniform90_1",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "uniform90_1",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "hot50_8",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "hot50_8",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot50_8",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot50_8",
+    "pass": "latency",
+    "repeat": 2
+  },
+  {
+    "backend": "mutex",
+    "condition": "hot50_8",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "baseline",
+    "condition": "hot50_8",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "parked",
+    "condition": "hot50_8",
+    "pass": "throughput",
+    "repeat": 2
+  },
+  {
+    "backend": "inline",
+    "condition": "hot50_8",
+    "pass": "throughput",
+    "repeat": 2
+  }
+]

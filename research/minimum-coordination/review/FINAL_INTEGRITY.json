@@ -1,0 +1,286 @@
+{
+  "passed": true,
+  "scope": "Packaging/source integrity only; existing numerical and semantic audits are bound by hashes, not rerun or upgraded.",
+  "restored_parent": "2f89aa2b9ab9fb4de1cfcd6972629aac03c8a4b9",
+  "measured_source": "5caadf003f938fecbd262fdb0e618f2c823fde15",
+  "measured_source_tree": "3bcefe63f40728f16f441614216c738e4e256148",
+  "campaign_sources_checked": 22,
+  "admission_sources_checked": 21,
+  "all_changes_confined_to": "research/minimum-coordination",
+  "relative_markdown_links_checked": 28,
+  "artifact_count_excluding_this_receipt": 67,
+  "artifact_bytes_excluding_this_receipt": 3709623,
+  "artifacts": {
+    "research/minimum-coordination/.gitignore": {
+      "sha256": "796bc3677f7ddab44f83d9d5ea0258530bd141b791957bf5a0465175a8fc8dbf",
+      "bytes": 49
+    },
+    "research/minimum-coordination/EXPERIMENTS.md": {
+      "sha256": "93acb15ded0b100949d8655f2b20d7aa9d5bdae138ddbcd6d888af8801e04948",
+      "bytes": 2877
+    },
+    "research/minimum-coordination/F_HANDOFF.md": {
+      "sha256": "47988ecd743fa700366eaad61830ed783acb2fcb784a30ae1b01deff4f9c40ad",
+      "bytes": 5528
+    },
+    "research/minimum-coordination/MEASUREMENTS.md": {
+      "sha256": "4363d9e906b0bcf03ff68df3f7729cddbe96ef4aa16b40625cf9dd31d958d398",
+      "bytes": 22711
+    },
+    "research/minimum-coordination/PLAN.json": {
+      "sha256": "ae945be5a768f8e73f0e68ec62430da61e5164ae7ccc57c6133ba745587410ce",
+      "bytes": 5244
+    },
+    "research/minimum-coordination/README.md": {
+      "sha256": "d96e69ace5a3b9fbd3b466d668bf40a6b8e89eb293539e6ace72b2a519a45d49",
+      "bytes": 4434
+    },
+    "research/minimum-coordination/REPORT.zh_CN.md": {
+      "sha256": "7e051f302ed1853ccebb61bde07e14273a0d193dc63026a8fa8f5c342d85782e",
+      "bytes": 17257
+    },
+    "research/minimum-coordination/RESUME.md": {
+      "sha256": "200eb991ceb03ca7186d4b6008bb65ca472280b99107f793d6422fc853b8a434",
+      "bytes": 5463
+    },
+    "research/minimum-coordination/WHY_HOT_READS.md": {
+      "sha256": "1e0f59df0962d5f7ea0179e346b9f553ba24ff034cb6bcbdab6ed7b9cdf69305",
+      "bytes": 4696
+    },
+    "research/minimum-coordination/adoption/REVIEW.md": {
+      "sha256": "4265006a3458c1da3ad13e5ef1545af4d81162a4df9be740a26393752f733e9a",
+      "bytes": 6802
+    },
+    "research/minimum-coordination/adoption/VALIDATION.json": {
+      "sha256": "6db8ae54169a749f9fb8e18c5c9797d85042a2810b8bcff0ffa3d663fbb2027b",
+      "bytes": 6112
+    },
+    "research/minimum-coordination/adoption/rejected-candidate-drop.patch": {
+      "sha256": "ba6d2eaa5b5feb7759dd0030bb2d522154a5686ab7d78480d017f6c7b94aa810",
+      "bytes": 1635
+    },
+    "research/minimum-coordination/adoption/tests/durable_rejected_drop.rs": {
+      "sha256": "3f18637931695337fed11efb2d2138c2f428c16fa7787234f100ca052487fc8e",
+      "bytes": 6132
+    },
+    "research/minimum-coordination/adoption/tests/rejected_candidate_drop.rs": {
+      "sha256": "20aeb2778688c71c03f3afdc897e2a5d0a9b380e5333fa016582e2565ca836c8",
+      "bytes": 8602
+    },
+    "research/minimum-coordination/candidate-durable.rs": {
+      "sha256": "6c5a151e517a587ba2242871750fbf478d76c03d42046afb40743d54427e4095",
+      "bytes": 11948
+    },
+    "research/minimum-coordination/candidate-store.rs": {
+      "sha256": "3bd97f052392cd763a6769f788faf7058d5f87cf9d15c704e3e1c15983f7ee5b",
+      "bytes": 18816
+    },
+    "research/minimum-coordination/census/Cargo.lock": {
+      "sha256": "8db5c28bcb12f29f3cf4d5448cb7adf654ba7df22c5fb02b60065ba818c0c951",
+      "bytes": 2614
+    },
+    "research/minimum-coordination/census/Cargo.toml": {
+      "sha256": "923518173fedeb557c8911e6d1b25262eec1f6207dc81e10ef9a32c787939882",
+      "bytes": 304
+    },
+    "research/minimum-coordination/census/README.md": {
+      "sha256": "b88186742c15db398386aa692b17f2648237c082956031bfc01904b2484ed079",
+      "bytes": 3821
+    },
+    "research/minimum-coordination/census/audit.py": {
+      "sha256": "87e88f84848870be5908602b49204f73110d3a8cf2ae3166d7ab4ffbd39d39e1",
+      "bytes": 3151
+    },
+    "research/minimum-coordination/census/results/audit.json": {
+      "sha256": "ef1bb94b94d551c37db809741f179f05e345377db16f38f407ffad585586f195",
+      "bytes": 9327
+    },
+    "research/minimum-coordination/census/results/raw.jsonl": {
+      "sha256": "3b07bffef5704bdf4f32abfccbe0e1da0faa72454365ae53ce7e53baa1e53282",
+      "bytes": 6037
+    },
+    "research/minimum-coordination/census/results/receipt.json": {
+      "sha256": "6947d9d86ecbaf3b13503490876a0e9db2676df602f11b07a4c9122324939d1f",
+      "bytes": 2514
+    },
+    "research/minimum-coordination/census/src/main.rs": {
+      "sha256": "8fdc8d4d1f1186663ec630805298a5dd1703bd71725ca8bc2c1123884c0a2a64",
+      "bytes": 12787
+    },
+    "research/minimum-coordination/controls/Cargo.lock": {
+      "sha256": "8d16947667e560cc5cab7e6436a6d3f88e3ae721da2cee1e04521c5f2d21d01a",
+      "bytes": 2478
+    },
+    "research/minimum-coordination/controls/Cargo.toml": {
+      "sha256": "05817abf6f2b98d61ef8ce0e20b6e4cde0f57c9a8a5c63480cc5dc49f9403a7d",
+      "bytes": 361
+    },
+    "research/minimum-coordination/controls/src/fair.rs": {
+      "sha256": "58f70871fd5a92d2a43edf281ff0cc63e2a35dd97a9b939386b9ba1e6b955f50",
+      "bytes": 18121
+    },
+    "research/minimum-coordination/controls/src/lib.rs": {
+      "sha256": "e86fc59dc901ad5054f3501ddec08fb9bee7b6ec572960006fa9ddae0824d594",
+      "bytes": 136
+    },
+    "research/minimum-coordination/controls/src/mutex.rs": {
+      "sha256": "1eb89e52613d075f269dec4155d2c119f3b347980a6435aba7b33e31be86fcd7",
+      "bytes": 16677
+    },
+    "research/minimum-coordination/controls/src/parked.rs": {
+      "sha256": "9be8a771470379f00f4dd82823d99e07342d453bbc66277ad707567d9fc2ba61",
+      "bytes": 17628
+    },
+    "research/minimum-coordination/controls/src/stack.rs": {
+      "sha256": "3a9491b98c9fcce7e5f8408479c053914ed136373ed251097d300fe95afe72ac",
+      "bytes": 17458
+    },
+    "research/minimum-coordination/controls/tests/contracts.rs": {
+      "sha256": "6fd2a98050baa16db10520eb548894a43c9feec1c4813ea4db75822afbb37265",
+      "bytes": 20425
+    },
+    "research/minimum-coordination/controls/tests/parked_contracts.rs": {
+      "sha256": "40f1fb7eb6c07284ec312f2beccdcfa48a3053c3582e4b3f0b26ded57c4aa121",
+      "bytes": 405
+    },
+    "research/minimum-coordination/harness/ADMISSION.json": {
+      "sha256": "8d440a889b1d06f3caaaf776d850cf5e40e8bc02f134eff1938b6f8aecd622b6",
+      "bytes": 14610
+    },
+    "research/minimum-coordination/harness/Cargo.lock": {
+      "sha256": "58f4454ce9a2f101df20310d0d91909534c5069cbe1095be9f9f154e34e1f620",
+      "bytes": 2760
+    },
+    "research/minimum-coordination/harness/Cargo.toml": {
+      "sha256": "996532d789a05864a84d1ac799135bf89ea3f36556e52f34f23a955becf3694b",
+      "bytes": 554
+    },
+    "research/minimum-coordination/harness/README.md": {
+      "sha256": "5c4b069431ed4647977250b87e0ac25215e278b68db04c99f93954b6d407e889",
+      "bytes": 8632
+    },
+    "research/minimum-coordination/harness/admit.py": {
+      "sha256": "e5fc437840b70f2ea8e764755166feb84929e091ce0bfaddfea139073207e48f",
+      "bytes": 4906
+    },
+    "research/minimum-coordination/harness/src/main.rs": {
+      "sha256": "25abcc66addb5b37924624d6558d30eae5e6fd8add4e6a66e95daec8858d44a5",
+      "bytes": 21878
+    },
+    "research/minimum-coordination/minimal-baseline.patch": {
+      "sha256": "182ea5e67cc8e692a52e545ae868917d7a43060d7bd0621af3667e721110d0df",
+      "bytes": 4039
+    },
+    "research/minimum-coordination/results/campaign/PACKING.json": {
+      "sha256": "e4ff4c1d25a577b575e99b968775e5af729eef57cd45ed5c139000ca2acb8bb1",
+      "bytes": 498
+    },
+    "research/minimum-coordination/results/campaign/raw-stdout.jsonl.xz": {
+      "sha256": "f91132302d121b60a031cc410d81bf36a0eb4c2ceff3ca005378fc7c49ba43a5",
+      "bytes": 2257320
+    },
+    "research/minimum-coordination/results/campaign/receipt.json": {
+      "sha256": "92f5fc59f3a2306c8a4db03270b28b960ed2ec6afc47192a6448288a91670a7c",
+      "bytes": 10842
+    },
+    "research/minimum-coordination/results/campaign/runs.jsonl": {
+      "sha256": "7cb659da0015173df48204a5e0126262064bbdd1d761a1177a66837805562e23",
+      "bytes": 162845
+    },
+    "research/minimum-coordination/results/campaign/schedule.json": {
+      "sha256": "1ad4397143ef00ce4687ca4c5e3674564c7a1453e729d3c3647746241c5f6d64",
+      "bytes": 41658
+    },
+    "research/minimum-coordination/results/campaign/summary.json": {
+      "sha256": "5f34cbf401900c8213262bdfd33b53c015b66572e4fe50c0949456359f118c80",
+      "bytes": 569260
+    },
+    "research/minimum-coordination/review/BASELINE_PATCH_VALIDATION.json": {
+      "sha256": "9f0831c9eb23d8257718dccf9c74cbc5d7cf048babdb593042440dbbf45eb884",
+      "bytes": 1063
+    },
+    "research/minimum-coordination/review/CAMPAIGN_AUDIT.json": {
+      "sha256": "96c509f714864aaf78017a12de0b11efcc89271630f30e2a94e518af69711a67",
+      "bytes": 56276
+    },
+    "research/minimum-coordination/review/CAMPAIGN_AUDIT.md": {
+      "sha256": "fe7593763e336566501d126c987aa8eb7b66f0198b1570fe25d6be3c6b0578d4",
+      "bytes": 7766
+    },
+    "research/minimum-coordination/review/CONTRACT_REVIEW.md": {
+      "sha256": "e3ca1756f27fa48239ef621ffd1353ffada8f020080fd6e9fb8d8aeaa450d24f",
+      "bytes": 19987
+    },
+    "research/minimum-coordination/review/CONTRACT_VALIDATION.json": {
+      "sha256": "aa9e000c668bba4292c92dea0ed17f43540f3cb0e75f3c51481972c411330072",
+      "bytes": 5654
+    },
+    "research/minimum-coordination/review/ELF_REVIEW.md": {
+      "sha256": "4ccc78496a32532bcc1d51baa60d7903ad8511770589cc1febf5dc4df5aa35f7",
+      "bytes": 9999
+    },
+    "research/minimum-coordination/review/FINAL_CLAIMS_REVIEW.md": {
+      "sha256": "1c2002f35544280955987bf52054148e3dc083008824f852eddffb9ff15b2fb7",
+      "bytes": 5641
+    },
+    "research/minimum-coordination/review/FINAL_SEMANTIC_REVIEW.md": {
+      "sha256": "bc8811a2752782852d9d2d8dbc881ebd5ca612717b3b41cc1148cf18f8b0d1c2",
+      "bytes": 3660
+    },
+    "research/minimum-coordination/review/PARKED_PROTOCOL.md": {
+      "sha256": "e2b9a0c8d62452d724fa8a7662678fe044adf6fb2692630cef11c0e8ecb29192",
+      "bytes": 4504
+    },
+    "research/minimum-coordination/review/PRIOR_ART.md": {
+      "sha256": "863cf35bdb81c8bb0203fa66f064a303dc883945c82449f602bc14bd08c01ac5",
+      "bytes": 11706
+    },
+    "research/minimum-coordination/review/RUNNER_REVIEW.md": {
+      "sha256": "926fd6351d5f2658dd7deb94e4b05833b011f5b90baf7886694708320749d129",
+      "bytes": 6643
+    },
+    "research/minimum-coordination/review/TRACE_AND_RESULTS_REVIEW.json": {
+      "sha256": "45cc27305c9ae2cf7526eb785d6372a8bbb69f43bba7f475156cae7bf9d178c3",
+      "bytes": 131005
+    },
+    "research/minimum-coordination/review/TRACE_AND_RESULTS_REVIEW.md": {
+      "sha256": "d21137b29035aed0dc8e42b8ed11a5fde9aab97503806e39235630418a28657b",
+      "bytes": 10792
+    },
+    "research/minimum-coordination/review/audit_campaign.py": {
+      "sha256": "e536b0ea2f45927368b6100cfa8e19228c6892e3c49626ccfe07656069c32242",
+      "bytes": 25999
+    },
+    "research/minimum-coordination/review/verify_trace_results.py": {
+      "sha256": "855e05e2600cfda65178941219ae24e8f6435d0d3c0da0f20eeab5dfc010d20b",
+      "bytes": 12579
+    },
+    "research/minimum-coordination/scripts/derive_controls.py": {
+      "sha256": "bb11847a1b363aacd4bb5529785a1fe9c4e67f36c1345601ccda0e665470a5bc",
+      "bytes": 7122
+    },
+    "research/minimum-coordination/scripts/final_integrity.py": {
+      "sha256": "66e9cfa75f2d361f7aa721ccc462f1a84e83b02562cdef6da56f03016e06f483",
+      "bytes": 4673
+    },
+    "research/minimum-coordination/scripts/render_measurements.py": {
+      "sha256": "e9ea0ddaf9c0fa84ac09f51e63fbb188e882319b02cd53a66d54afe72a5929ca",
+      "bytes": 3542
+    },
+    "research/minimum-coordination/scripts/restore_raw.py": {
+      "sha256": "cfed3d683b44ce863cbe4b0aac3960724ea18659fb556f609d47ee95e200def8",
+      "bytes": 1115
+    },
+    "research/minimum-coordination/scripts/run_campaign.py": {
+      "sha256": "8b2f2bc08d2158e311f04eb4a5df114f1d47627e79a2d64913b007fca666960c",
+      "bytes": 11878
+    },
+    "research/minimum-coordination/validation-tests/durable_rejected_drop.rs": {
+      "sha256": "309ec4125f8b171f43b223b6fc2363fc77676211c1586c9e262653f81eedbe94",
+      "bytes": 5667
+    }
+  },
+  "final_patch_has_timed_performance_claim": false,
+  "main_merge_performed": false,
+  "receipt_excludes_itself": true
+}

@@ -1,0 +1,138 @@
+{
+  "base_commit": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "reviewer": "contract_review agent; implementation/task assigned by root; second source/Drop-scope review by prior_art_cost agent",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "validations": [
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 0.129,
+      "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result_lines": []
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--all-features",
+        "--test",
+        "round7_rejected_candidate_drop",
+        "--test",
+        "round7_durable_rejected_drop"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 7.515,
+      "output_sha256": "3b23fa16f41b55c33d95959bb2a3ca1722a7a0af572432cc2b795de885221480",
+      "result_lines": [
+        "    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.49s",
+        "test rejected_durable_candidate_drops_after_shard_release_and_never_enters_wal ... ok",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test accepted_and_expired_candidates_keep_native_ownership_without_cloning ... ok",
+        "test rejected_candidate_drop_does_not_keep_its_shard_locked ... ok",
+        "test owned_remove_follows_last_borrow_and_another_shard_progresses ... ok",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--release",
+        "--all-features",
+        "--test",
+        "round7_rejected_candidate_drop",
+        "--test",
+        "round7_durable_rejected_drop"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 13.769,
+      "output_sha256": "dbb78c8e7e549a7f5ac731fd408f198bbf5dd805a892a1e4f5250ff0968dd04a",
+      "result_lines": [
+        "    Finished `release` profile [optimized + debuginfo] target(s) in 13.75s",
+        "test rejected_durable_candidate_drops_after_shard_release_and_never_enters_wal ... ok",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test accepted_and_expired_candidates_keep_native_ownership_without_cloning ... ok",
+        "test rejected_candidate_drop_does_not_keep_its_shard_locked ... ok",
+        "test owned_remove_follows_last_borrow_and_another_shard_progresses ... ok",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--offline",
+        "--all-features",
+        "--test",
+        "round7_rejected_candidate_drop",
+        "--test",
+        "round7_durable_rejected_drop",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 2.934,
+      "output_sha256": "9ceeb9731a51bf8d3cadf1d9ec9b663c7a4eac35d519d71aa6f8c970292673a9",
+      "result_lines": [
+        "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.90s"
+      ]
+    }
+  ],
+  "passed": true,
+  "source_sha256": {
+    "research/minimum-coordination/adoption/rejected-candidate-drop.patch": "ba6d2eaa5b5feb7759dd0030bb2d522154a5686ab7d78480d017f6c7b94aa810",
+    "research/minimum-coordination/adoption/tests/durable_rejected_drop.rs": "3f18637931695337fed11efb2d2138c2f428c16fa7787234f100ca052487fc8e",
+    "research/minimum-coordination/adoption/tests/rejected_candidate_drop.rs": "20aeb2778688c71c03f3afdc897e2a5d0a9b380e5333fa016582e2565ca836c8"
+  },
+  "tested_checkout_source_sha256": {
+    "src/store.rs": "a5920e98b08578dd5b44fb18d28d54d0ffd736678f585bdff604e61486ac8a72",
+    "src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83"
+  },
+  "scope": "Targeted correctness validation only; no timed-performance or CPU regression claim for this final expression-based patch.",
+  "patch_integrity": {
+    "rendered_from": "git diff of tested detached Baseline checkout",
+    "reverse_apply_check_passed": true,
+    "changed_paths": [
+      "src/durable.rs",
+      "src/store.rs"
+    ],
+    "changed_methods": [
+      "DurableStore::insert_if_absent",
+      "Store::insert_if_absent"
+    ],
+    "guard_array_included": false,
+    "insertions": 8,
+    "deletions": 4
+  },
+  "unchanged_earlier_reviewed_files": [
+    "research/minimum-coordination/candidate-store.rs",
+    "research/minimum-coordination/scripts/derive_controls.py",
+    "research/minimum-coordination/controls/Cargo.toml",
+    "research/minimum-coordination/controls/Cargo.lock",
+    "research/minimum-coordination/controls/src/fair.rs",
+    "research/minimum-coordination/controls/src/lib.rs",
+    "research/minimum-coordination/controls/src/mutex.rs",
+    "research/minimum-coordination/controls/src/parked.rs",
+    "research/minimum-coordination/controls/src/stack.rs",
+    "research/minimum-coordination/controls/tests/contracts.rs",
+    "research/minimum-coordination/controls/tests/parked_contracts.rs",
+    "research/local-frontier/inline-prototype/tests/contracts.rs",
+    "research/minimum-coordination/candidate-durable.rs",
+    "research/minimum-coordination/validation-tests/durable_rejected_drop.rs"
+  ],
+  "archive_tests_match_tested_checkout": true,
+  "review_sha256": "4265006a3458c1da3ad13e5ef1545af4d81162a4df9be740a26393752f733e9a",
+  "independent_drop_scope_review": {
+    "reviewer": "prior_art_cost agent",
+    "result": "No contract blocker found; normal false/Ok(false) follows completed candidate Drop outside shard guards. Durable final health check precedes rejected Drop; concurrent failure response-time freshness is not promised by the existing contract.",
+    "kind": "Independent source and Rust ownership/Drop scope review; no separate dynamic execution."
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "baseline_commit": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "method": "isolated detached checkout plus minimal-baseline.patch",
+  "command": "cargo test --offline --all-features",
+  "passed": true,
+  "unit_tests_passed": 21,
+  "integration_crash_passed": 2,
+  "linearizability_passed": 2,
+  "persistence_passed": 4,
+  "state_passed": 14,
+  "doctests_passed": 2,
+  "ignored_subprocess_entrypoints": 3,
+  "total_passed": 45,
+  "note": "Observed test result; process-kill/reopen evidence is not physical power-loss certification. The later new durable rejection test is bound in CONTRACT_VALIDATION.json.",
+  "files": {
+    "research/minimum-coordination/candidate-store.rs": "3bd97f052392cd763a6769f788faf7058d5f87cf9d15c704e3e1c15983f7ee5b",
+    "research/minimum-coordination/candidate-durable.rs": "6c5a151e517a587ba2242871750fbf478d76c03d42046afb40743d54427e4095",
+    "research/minimum-coordination/minimal-baseline.patch": "182ea5e67cc8e692a52e545ae868917d7a43060d7bd0621af3667e721110d0df"
+  }
+}

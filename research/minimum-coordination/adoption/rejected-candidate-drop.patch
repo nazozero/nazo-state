@@ -1,0 +1,44 @@
+diff --git a/src/durable.rs b/src/durable.rs
+index 49b0961..21ae6f3 100644
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -170,13 +170,15 @@ where
+         value: V,
+         expires_at: Option<Instant>,
+     ) -> io::Result<bool> {
++        // Return an unaccepted value through R so it is dropped after unlock.
+         self.update(key, |entry| {
+             if entry.is_some() {
+-                (Change::Keep, false)
++                (Change::Keep, Some(value))
+             } else {
+-                (Change::Put { value, expires_at }, true)
++                (Change::Put { value, expires_at }, None)
+             }
+         })
++        .map(|unused| unused.is_none())
+     }
+ 
+     /// Take a value with a durable deletion. The key is owned for serialization.
+diff --git a/src/store.rs b/src/store.rs
+index bf105a1..ab52ada 100644
+--- a/src/store.rs
++++ b/src/store.rs
+@@ -273,13 +273,15 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
+     /// Atomically insert if the key is absent or expired.
+     #[inline]
+     pub fn insert_if_absent(&self, key: K, value: V, expires_at: Option<Instant>) -> bool {
++        // Return an unaccepted value through R so it is dropped after unlock.
+         self.update(key, |entry| {
+             if entry.is_some() {
+-                (Change::Keep, false)
++                (Change::Keep, Some(value))
+             } else {
+-                (Change::Put { value, expires_at }, true)
++                (Change::Put { value, expires_at }, None)
+             }
+         })
++        .is_none()
+     }
+ 
+     /// Atomically take the live value. Exactly one competing remover can obtain it.

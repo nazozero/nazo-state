@@ -1,0 +1,81 @@
+{
+  "reviewer": "contract_review agent; separate from implementation and benchmark authors",
+  "base_commit": "2f89aa2b9ab9fb4de1cfcd6972629aac03c8a4b9",
+  "scope": "Source review plus independent dynamic correctness admission. No benchmark or exhaustive memory-model certification.",
+  "source_sha256": {
+    "research/minimum-coordination/candidate-store.rs": "3bd97f052392cd763a6769f788faf7058d5f87cf9d15c704e3e1c15983f7ee5b",
+    "research/minimum-coordination/scripts/derive_controls.py": "bb11847a1b363aacd4bb5529785a1fe9c4e67f36c1345601ccda0e665470a5bc",
+    "research/minimum-coordination/controls/Cargo.toml": "05817abf6f2b98d61ef8ce0e20b6e4cde0f57c9a8a5c63480cc5dc49f9403a7d",
+    "research/minimum-coordination/controls/Cargo.lock": "8d16947667e560cc5cab7e6436a6d3f88e3ae721da2cee1e04521c5f2d21d01a",
+    "research/minimum-coordination/controls/src/fair.rs": "58f70871fd5a92d2a43edf281ff0cc63e2a35dd97a9b939386b9ba1e6b955f50",
+    "research/minimum-coordination/controls/src/lib.rs": "e86fc59dc901ad5054f3501ddec08fb9bee7b6ec572960006fa9ddae0824d594",
+    "research/minimum-coordination/controls/src/mutex.rs": "1eb89e52613d075f269dec4155d2c119f3b347980a6435aba7b33e31be86fcd7",
+    "research/minimum-coordination/controls/src/parked.rs": "9be8a771470379f00f4dd82823d99e07342d453bbc66277ad707567d9fc2ba61",
+    "research/minimum-coordination/controls/src/stack.rs": "3a9491b98c9fcce7e5f8408479c053914ed136373ed251097d300fe95afe72ac",
+    "research/minimum-coordination/controls/tests/contracts.rs": "6fd2a98050baa16db10520eb548894a43c9feec1c4813ea4db75822afbb37265",
+    "research/minimum-coordination/controls/tests/parked_contracts.rs": "40f1fb7eb6c07284ec312f2beccdcfa48a3053c3582e4b3f0b26ded57c4aa121",
+    "research/local-frontier/inline-prototype/tests/contracts.rs": "eeac924e375ddf3d79938301d905fd66d439fb5214ea15329024fcca464e5de8",
+    "research/minimum-coordination/candidate-durable.rs": "6c5a151e517a587ba2242871750fbf478d76c03d42046afb40743d54427e4095",
+    "research/minimum-coordination/validation-tests/durable_rejected_drop.rs": "309ec4125f8b171f43b223b6fc2363fc77676211c1586c9e262653f81eedbe94"
+  },
+  "executed_checks": [
+    {
+      "command": "cargo test --offline --manifest-path research/minimum-coordination/controls/Cargo.toml --test contracts --test parked_contracts",
+      "exit_code": 0,
+      "new_stack_fair_tests_passed": 14,
+      "inherited_tests_for_changed_parked_control_passed": 10
+    },
+    {
+      "command": "cargo test --offline --release --manifest-path research/minimum-coordination/controls/Cargo.toml --test contracts --test parked_contracts",
+      "exit_code": 0,
+      "new_stack_fair_tests_passed": 14,
+      "inherited_tests_for_changed_parked_control_passed": 10
+    },
+    {
+      "command": "cargo clippy --offline --manifest-path research/minimum-coordination/controls/Cargo.toml --all-targets -- -D warnings",
+      "exit_code": 0
+    },
+    {
+      "command": "cargo test --offline --manifest-path research/minimum-coordination/controls/Cargo.toml --doc",
+      "exit_code": 0,
+      "compile_fail_tests_passed": 4
+    },
+    {
+      "command": "cargo test --offline --manifest-path CANDIDATE_CHECKOUT/Cargo.toml --all-features --test round7_durable_rejected_drop",
+      "exit_code": 0,
+      "tests_passed": 1
+    },
+    {
+      "command": "cargo test --offline --release --manifest-path CANDIDATE_CHECKOUT/Cargo.toml --all-features --test round7_durable_rejected_drop",
+      "exit_code": 0,
+      "tests_passed": 1
+    },
+    {
+      "command": "cargo clippy --offline --manifest-path CANDIDATE_CHECKOUT/Cargo.toml --all-features --test round7_durable_rejected_drop -- -D warnings",
+      "exit_code": 0
+    }
+  ],
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "test_design_notes": [
+    "Seven independently authored tests expanded for Stack and Fair.",
+    "Parked reuses ten fixed round-six Inline contract tests via include, with only Store import redirected.",
+    "New timeouts bound positive progress checks; no new negative timeout is treated as proof of reaching an internal lock.",
+    "Inherited parked paused-reader test retains its disclosed timeout limitation.",
+    "Durable targeted test runs on an isolated candidate checkout with exact reviewed store/durable sources. It covers occupied rejection, same-shard progress, WAL non-append, accepted insertion and reopen; not failure-after-staging Drop or power loss."
+  ],
+  "verdict": "No blocker found for in-memory exploratory measurements within the declared contracts.",
+  "reviewed_followup_source_changes": [
+    {
+      "path": "research/minimum-coordination/scripts/derive_controls.py",
+      "previous_sha256": "ea98cdbada861b85a9e66fe769386742f7f6faf6d8e9d6bcad30527f5f090c15",
+      "reviewed_sha256": "bb11847a1b363aacd4bb5529785a1fe9c4e67f36c1345601ccda0e665470a5bc",
+      "reviewed_change": "Append candidate-durable generation from fixed Baseline, using the same occupied-candidate outer Option substitution. No control Rust source changed."
+    }
+  ],
+  "candidate_checkout_matches_reviewed_files": true,
+  "harness_static_review_sha256": {
+    "research/minimum-coordination/harness/src/main.rs": "25abcc66addb5b37924624d6558d30eae5e6fd8add4e6a66e95daec8858d44a5",
+    "research/minimum-coordination/harness/README.md": "5c4b069431ed4647977250b87e0ac25215e278b68db04c99f93954b6d407e889",
+    "research/minimum-coordination/harness/ADMISSION.json": "8d440a889b1d06f3caaaf776d850cf5e40e8bc02f134eff1938b6f8aecd622b6"
+  }
+}
