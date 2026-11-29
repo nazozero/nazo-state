@@ -3,6 +3,8 @@
 父任务：[Issue #21](https://github.com/nazozero/nazo-state/issues/21)。
 独立分支：`research/cross-track-audit-20261129`。
 
+审查交付：[Draft PR #30](https://github.com/nazozero/nazo-state/pull/30)，保持 draft、未合并。
+
 ## 当前阶段
 
 八路线固定证据审查、原始数值复算、新数学构造与独立反方复核已完成。
@@ -14,7 +16,10 @@
 [`522fbed8cec6ab703bab7207d5e85e222182eb42`](https://github.com/nazozero/nazo-state/commit/522fbed8cec6ab703bab7207d5e85e222182eb42)（C8）；
 完整综合评估与恢复文稿检查点是
 [`e4743a0748e783bebbd7746edddb78c878ee7ef4`](https://github.com/nazozero/nazo-state/commit/e4743a0748e783bebbd7746edddb78c878ee7ef4)（C9）。
-一个文件不嵌入它自身所在提交的 SHA；后续登记／最终精确分支头以 #21 正文为准。
+最终修正和五个后续 Issue 的固定检查点是
+[`96c9c978516afa69615369c1ce6ced93b29bea36`](https://github.com/nazozero/nazo-state/commit/96c9c978516afa69615369c1ce6ced93b29bea36)（C10）。
+本页的最终登记作为 C11 保存。一个文件不嵌入它自身所在提交的 SHA；最终精确
+分支头以 #21 正文及 PR #30 head 为准。
 
 ## 独立后续任务
 
@@ -34,6 +39,17 @@ GitHub 返回的编号、URL、创建时间和父检查点在 [issues.json](foll
 这五项从新独立分支开始，不修改原研究者的分支、Issue 或工作现场，不接管
 #19 的 H=5 活动研究。原有 #6/#7/#8/#11/#12/#13/#14 继续作为关联问题，
 没有被关闭或覆盖。
+
+## 已完成与仍未完成
+
+本轮固定证据审查及限定模型中的新推导阶段完成。后续五项科学任务仅创建并定义，
+没有冒称已经执行。#19 H=5、unrestricted `(4,4,1)`、残差的并发发布、精确身份
+Graver 归约、完整原生事务／持久化，以及全球原创性优先权均保持未决。
+
+[artifact-checks.json](evidence/artifact-checks.json) 保存交付链接／JSON／Python
+语法和 retained hash 检查；[review-pr.json](evidence/review-pr.json) 保存创建 PR
+时的返回状态。CI 是否运行与本次独立有限验证是两种证据，本轮没有声称 PR CI
+已经完成。所有新增内容都在本独立 research 目录，生产和 main 未改。
 
 ## 下一位研究员的入口
 

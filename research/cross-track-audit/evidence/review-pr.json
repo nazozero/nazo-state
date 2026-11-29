@@ -1,0 +1,17 @@
+{
+  "url": "https://github.com/nazozero/nazo-state/pull/30",
+  "number": 30,
+  "state": "open",
+  "draft": true,
+  "merged": false,
+  "base": "main",
+  "base_sha": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "head": "research/cross-track-audit-20261129",
+  "head_sha_at_creation": "96c9c978516afa69615369c1ce6ced93b29bea36",
+  "created_at": "2026-11-29T04:53:10Z",
+  "changed_files_at_creation": 100,
+  "commits_at_creation": 11,
+  "body_file": "PR_DESCRIPTION.md",
+  "classification": "draft research review artifact; no merge; CI completion not asserted"
+}
+

@@ -1,0 +1,60 @@
+{
+  "note": "Published C0-C10; final C11 SHA is in Issue #21 and PR #30 to avoid a self-referential file hash.",
+  "checkpoints": [
+    {
+      "checkpoint": "C0",
+      "sha": "80a3e8ae17506d4f47fdb3187f8bca901eda2400",
+      "subject": "research: freeze cross-track audit evidence and recovery contract"
+    },
+    {
+      "checkpoint": "C1",
+      "sha": "6767a364b0598baf5bb198bf590d7a4869ad518c",
+      "subject": "research: derive minimum-rank two-probe permutation rigidity"
+    },
+    {
+      "checkpoint": "C2",
+      "sha": "4126d89566fdc0a71c814e9d9270260bfce1547d",
+      "subject": "research: derive tree repair escape and dependency frontier bounds"
+    },
+    {
+      "checkpoint": "C3",
+      "sha": "7c5d19a64f21e487f941ba38aadb8df48f245c15",
+      "subject": "research: verify tree locator and online frontier counterexample"
+    },
+    {
+      "checkpoint": "C4",
+      "sha": "f91e6c3444f85b18041320b1673774890db42714",
+      "subject": "research: freeze independent numeric audit and migration barrier proof"
+    },
+    {
+      "checkpoint": "C5",
+      "sha": "4653a01c028ee50f77aaf7c5d9a0bcb97b6f7b17",
+      "subject": "research: audit frozen numerical evidence and derive sparse recovery cuts"
+    },
+    {
+      "checkpoint": "C6",
+      "sha": "d906ff58616870e14c1cbf5579099872a7f51bed",
+      "subject": "research: freeze exact sparse decoder implementation and cross-review gates"
+    },
+    {
+      "checkpoint": "C7",
+      "sha": "043fe90a189ac4ec98475098ee2c586b26ee0b09",
+      "subject": "research: validate optimal sparse decoders and marked request recourse"
+    },
+    {
+      "checkpoint": "C8",
+      "sha": "522fbed8cec6ab703bab7207d5e85e222182eb42",
+      "subject": "research: complete independent cross-track evidence and adversarial reviews (C8)"
+    },
+    {
+      "checkpoint": "C9",
+      "sha": "e4743a0748e783bebbd7746edddb78c878ee7ef4",
+      "subject": "research: integrate cross-track proofs, scientific assessment and staged handoff (C9)"
+    },
+    {
+      "checkpoint": "C10",
+      "sha": "96c9c978516afa69615369c1ce6ced93b29bea36",
+      "subject": "research: issue staged follow-ups and retain final adversarial refinements (C10)"
+    }
+  ]
+}
