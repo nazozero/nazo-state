@@ -35,7 +35,8 @@
       0,
       0
     ],
-    "raw_vector_inclusion_is_not_semantic_ideal_inclusion": true
+    "raw_vector_inclusion_is_not_semantic_ideal_inclusion": true,
+    "arbitrary_raw_empty_vectors_can_have_nonempty_maximum": true
   },
   "limitations": [
     "Finite independent consistency check, not proof of unbounded theorem.",

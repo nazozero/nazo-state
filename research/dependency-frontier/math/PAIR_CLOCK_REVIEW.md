@@ -197,8 +197,10 @@ is separately a normal array/index access. Union and meet use two maxima or
 minima. A Vec append may still relocate its allocation, so these bounds are
 logical word operations, with allocation separately amortized or reserved.
 
-The operational frontier can be reconstructed from a **valid generated**
-append-only stamp log without storing historical colours. Replay IDs in order:
+The operational frontier can be reconstructed from a **complete accepted
+generation prefix** of a valid append-only stamp log without storing historical
+colours. Every ID `1,...,n` must be present in the control history, or an
+equivalent validated generator checkpoint must be supplied. Replay IDs in order:
 
 - If `s(e)=(e,e)`, leave `L` unchanged.
 - Otherwise exactly one coordinate equals `e`; call it `j`. Set `n=e-1`
@@ -207,9 +209,89 @@ append-only stamp log without storing historical colours. Replay IDs in order:
 
 Every nonuniversal rule finalizes the old tail in the opposite colour and
 the new event in its unique fresh-coordinate colour, which proves this
-replay rule by induction. This is reconstruction from a trusted valid log,
+replay rule by induction. This is reconstruction from a trusted complete prefix,
 not verification that serialized pairs came from the declared parent edges.
 Auditing those edges requires their separate evidence; crash publication
 requires complete durable event effects and certificate records. A checkpoint
 can retain `n,L` to avoid replaying the entire history, with normal checkpoint
 publication and retention obligations.
+
+**A recoverable ideal need not be a complete generation prefix.** For example,
+`a=(1,1)` and independent `b=(0,2)` may have only `b`'s effect durable. The set
+`{b}` is a valid ideal, but its one record cannot be treated as the complete
+two-event control prefix. If a restart keeps high-water ID `n=2` but defaults
+`L=(0,0)`, a new event `c` with no parents receives `(0,3)`, falsely making
+`b=(0,2)` an ancestor. If instead the old `L=(1,2)` is preserved, the original
+full generator history is correctly restored, but an event independent of
+both historical events is rejected as width three. Continuing the survivor-only
+history with `a` removed requires a new sparse-ideal continuation theorem;
+simply retaining stamps for surviving effects does not prove it.
+
+Complete generation metadata and dependency-closed durable effects are
+different obligations. A checkpoint/log may preserve the former while the
+latter is a non-prefix ideal, but this review does not supply the crash protocol,
+publication order, missing-event treatment, or a proof that the two can be
+retired independently. The two-word causal stamp does not include payload
+effects, WAL framing, checksums, allocator high-water state or crash evidence.
+
+## 8. Exact implicit predecessor heads from a complete prefix
+
+There is a useful mathematical reconstruction result, still under the complete
+valid-prefix premise. Each nonzero coordinate `s(e)_i=k` of a principal event
+stamp names an actual ancestor event `k`, and `s(k)_i=k`. The proof is induction:
+a fresh coordinate is the new event itself; an inherited maximum comes from
+some parent, whose corresponding coordinate has the property already. This
+lemma applies to principal stamps and parent unions, not arbitrary meets.
+
+For a nonuniversal new event `x`, let `j` be its fresh-coordinate colour and
+`i=1-j`. Let `A` be the old `L_j` and `B=s(x)_i`, omitting zero IDs. Both heads
+belong to the true predecessor ideal: the old maximum in colour `j` was
+included, and `B` is an inherited-coordinate ancestor. Their principal ideals
+cover the entire predecessor ideal:
+
+- Every old finalized colour-`j` predecessor is below its chain maximum `A`.
+- Every old finalized colour-`i` predecessor has ID at most `B`. Since the
+  principal stamp of event `B` has coordinate `i` exactly `B`, Property 4
+  puts that predecessor below `B`.
+- If any live-tail predecessor exists, the predecessor ideal is the diagonal
+  prefix ending at `B`, and that universal tail event covers them all.
+
+For a universal new event, the old tail's last event `n`, if present, covers
+all old events. Without a tail, the two old finalized maxima cover the two
+chains. Omit zeros at the empty beginning.
+
+Thus at most two heads can be reconstructed from each valid new stamp and
+the immediately preceding generator controls, with exactly the same transitive
+predecessor ideal as the original declared parents. The heads need not be a
+minimal antichain. This is a representation/replay theorem, not permission
+to discard the controls needed to reconstruct them, nor a proof of sparse
+crash continuation or real effect durability.
+
+## 9. Independent Rust source review
+
+Reviewed `../pair_clock.rs` at SHA-256
+`b3b5538df1f530165cd294bf6365b39a72d5fca3868f89c351f8527f6432f633`.
+No source edits or extra exhaustive test matrix were made by this reviewer.
+
+The implemented `Clock::insert` accepts zero-based handles into its own
+retained `events` vector, while stored stamp coordinates are one-based IDs.
+This enforces the same-history principal-stamp input domain; the raw-pair
+negative example above cannot enter through this method. Unknown handles and
+the width-three case return before any clock mutation. The three accepted
+transition branches, the touched-side selection, and the delayed-tail binding
+match the proved rules. Event stamps are appended once and existing stamps
+are never assigned to again. Generated union/intersection and event membership
+use exactly the two coordinate operations described above.
+
+The finite CLI checks old principal ideals and their pairwise union/meet.
+The Rust test for noncanonical empty ideals correctly warns that invoking the
+event-membership comparison on a general certificate is not an exact semantic
+subset test. Its deliberately direct `Stamp` constructions are test controls,
+not an authorized input path for production dependency updates.
+
+The `control_words=2` counter counts only the two additional `latest` words.
+The event count comes from the ordinary Vec length field; its pointer, length
+and capacity form additional fixed container metadata. Logical stamp counts
+exclude allocator relocation, as required by the separate allocation caveat.
+No proof of allocation-panic staging, weak-memory publication, atomic payload
+effects, or physical crash recovery follows from this sequential source.

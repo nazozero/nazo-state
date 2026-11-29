@@ -55,3 +55,9 @@ Recovery: this saved plan plus sources/untagged_thresholds.py, its JSON receipt,
 and FROZEN_CUTS_REVIEW.md. A run must use a 55-second process timeout. Enumerate
 all width-two ideal extensions through six events and complete all-ideal
 max/min checks at each state; retain limits if exceeded. No speed benchmark.
+
+Completed: tagged review saved as FROZEN_CUTS_REVIEW.md; generic adapter proof
+and precise known/re-derived boundary saved as ADAPTIVE_CLOCKS.md. The finite
+checker passed all 632 prefixes through six events, including generated-domain
+saturation and raw-input/alias negative controls. Source audit is frozen for
+the root checkpoint; no additional broad search or optional solver is planned.

@@ -95,7 +95,10 @@ raw(S(x)) is exactly the principal ideal downward_closure(x) for every event x.
 Every old stamp's raw interpretation is unchanged.
 
 *Proof by induction.* T1 makes D the union of true parent principal ideals.
-Its Shape follows from parent Shape and algebra closure. Finalizing old tail
+Its Shape follows from parent Shape and algebra closure. If both maxima are
+covered, the finalized prefix is contained in D; any threshold reaching into
+the tail must be diagonal. Thus max(D)=n is exactly the universal case.
+Finalizing old tail
 events cannot change any existing Shape interpretation. In a nonuniversal
 transition, x's selected color j previously consists entirely of true
 predecessors (its old finalized maximum is in D); all newly finalized old tail
@@ -193,6 +196,11 @@ First two independent arrivals produce a=(1,1) and b=(0,2), with implicit colors
 0 and 1. The externally supplied raw pair (1,0) contains a in raw-color
 semantics, but S(a) is not <=(1,0). This pair cannot be substituted for a
 legitimate generated certificate merely because its raw set is an ideal.
+There is also a direct insertion failure if a caller supplies it as D: current
+latest levels (1,2) yield below=(true,false), so a naive raw-pair API accepts a
+new stamp (3,0). Under stamp-dominance queries this new event is independent of
+both a and b, giving a width-three antichain despite acceptance. The actual
+parent-ID API cannot produce D=(1,0) and excludes this attack.
 
 The legitimate generated meet min(a,b)=(0,1) and generator (0,0) both denote
 the empty ideal. Yet (0,1) is not <=(0,0). Therefore semantic equality is not
@@ -225,3 +233,40 @@ This is independent finite evidence for the model and implementation sketch.
 The arbitrary-size justification is T1–T6, not extrapolation from enumeration.
 Worldwide originality, an industrial performance improvement, and a native
 concurrent transactional state engine are not established by this file.
+
+
+## 9. Complete-prefix control replay, and the sparse recovery gap
+
+**Lemma T7 (complete accepted-prefix replay).** Suppose all accepted principal
+stamps S(0),...,S(n-1) are available in original arrival order and known to have
+been issued by the algorithm. Start with L=(0,0). For event e:
+
+- if S(e) is diagonal, leave L unchanged;
+- otherwise, exactly one coordinate equals e+1; call it i. Let f=max(L).
+  If e>f, set L[1-i]=e. Then set L[i]=e+1.
+
+The resulting L is exactly the construction's control state after every prefix.
+
+*Proof.* Every universal event has a diagonal fresh stamp and leaves L unchanged.
+Every nonuniversal event sets exactly its own coordinate to the fresh level;
+the other coordinate is at most e. It finalizes any previously unresolved tail
+into the opposite color and then advances its own latest level, exactly as the
+replay rule states. Induct on the complete accepted sequence. QED.
+
+This lemma does not authenticate corrupted or adversarial input stamps, recover
+native effects, or reconstruct an arbitrary sparse committed ideal. For the
+first independent pair a=(1,1), b=(0,2), b can be durable while a was never
+published or persisted: b has no dependency on a. A crash can therefore leave
+b's record with the earlier arrival absent. The lemma's complete-prefix premise
+is not satisfied, and dense vector position cannot silently replace original
+stable identity. An invented tombstone, forced prefix durability, or replay that
+keeps nonexistent events as dependencies changes the model unless separately
+justified.
+
+The next recovery gate is explicit: preserve stable identities and all accepted
+old certificates while restarting from a dependency-closed but non-prefix set
+of persisted events. Specify the necessary allocation high-water marks,
+control/checkpoint state, hole interpretation, effect records and old-query
+contract; then prove future extensions and sync-before-publication without
+imposing dependencies between originally independent events. No current code
+or proof claims that this gate is complete.

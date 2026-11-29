@@ -96,3 +96,24 @@ relation to online dimension are prior work. The repository records the exact
 costed derivation and limitations without claiming their underlying existence
 as a new theorem. Complete-prefix clock replay and sparse durable-ideal recovery
 are distinct obligations; the latter has not been supplied by these stamps.
+
+## CP4 — all three rootless Rust backends accepted
+
+CP3 was pushed at `4fe453d2c264db897307f13c7646553e29054c1e` before execution.
+The independent external checker passed 17,344 traces for each dense, runs and
+pair backend, 3,155,145 principal membership answers, 6,310,290 cross-version
+union/intersection cases, and 1,213,574 pair-clock historical ideal decodes.
+The pair stamp is 16 bytes on this x86_64 host. This excludes container metadata,
+native effects, ID mapping and durable record framing.
+
+Two independent source reviews accepted the pair implementation within its
+generated-domain contract. The first proof-checker also exhausted nested
+max/min closure, preserving noncanonical empty and fabricated-raw-input
+counterexamples. Complete-prefix replay has a proof; sparse recoverable ideals
+still need a separate continuation algorithm and evidence protocol.
+
+The next bounded operation-count run is frozen in `run_operation_counts.py`:
+two families, N=1,024 and 65,536, three backends, at most 30 seconds per child.
+It measures record counts and index probes, not elapsed hardware performance.
+This discriminates the dense tail-binding burst, immutable run alternative,
+and pair method's complete removal of color-index maintenance.

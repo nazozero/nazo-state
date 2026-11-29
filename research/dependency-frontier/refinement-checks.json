@@ -1,0 +1,45 @@
+{
+  "status": "all assertions passed",
+  "max_n": 8,
+  "posets_by_size": [
+    0,
+    1,
+    2,
+    6,
+    23,
+    102,
+    497,
+    2586,
+    14127
+  ],
+  "traces_per_backend": 17344,
+  "backends": [
+    "dense",
+    "runs",
+    "pair"
+  ],
+  "principal_membership_answers_across_backends": 3155145,
+  "cross_version_union_intersection_cases_across_backends": 6310290,
+  "pair_all_historical_ideal_decodes": 1213574,
+  "maximum_dense_records_per_insert": 8,
+  "maximum_run_records_per_insert": 2,
+  "maximum_dense_index_reads_per_insert": 3,
+  "maximum_run_index_reads_per_insert": 9,
+  "layout": {
+    "dense_row_bytes": 24,
+    "run_bytes": 40,
+    "tagged_certificate_bytes": 32,
+    "pair_stamp_bytes": 16
+  },
+  "source_sha256": {
+    "frozen_cuts.rs": "4dc81df9151f1ed8f69146db9b842b3600e97b1543341188640790fc54df276d",
+    "pair_clock.rs": "b3b5538df1f530165cd294bf6365b39a72d5fca3868f89c351f8527f6432f633",
+    "check_refinements.py": "42266e521c1cf5490d4cefaca67c6d76c0b92640f827346fb92f589b2e1e4f2c",
+    "check_prototype.py": "f305caa5805cf8a015df2d01b4e503ee19746437b027cbb6fe58484c04e216b6"
+  },
+  "binary_sha256": {
+    "frozen": "70265144e66f83a7934e5714658e7ff3e429fb4e45dcddd850bfeebec78d148c",
+    "pair": "2d192c88ddcc472084a6c61ea584338bc253a4af99b95181dd410c0a32a7c612"
+  },
+  "evidence": "finite exact comparison, not timing or a proof-kernel formalization"
+}

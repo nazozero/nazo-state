@@ -213,11 +213,19 @@ the papers:
    Ordinary causality compression and approximate recovery anchors are the
    controls. General event deletion and exact arbitrary old queries are not
    automatically compatible.
+5. The later exact frozen-cut interface and immutable clock refinement are
+   reviewed in `FROZEN_CUTS_REVIEW.md` and `ADAPTIVE_CLOCKS.md`. The latter
+   re-derives an adaptive-cover adapter with a generated-ideal proof and
+   precise cost. It does not claim adaptive width-two covering or its known
+   online-realizer connection as a new theorem.
 
 No global novelty, engine speedup, concurrency protocol or memory-reclamation
 algorithm is established by this literature pass.
 
 ## 6. Hostile acceptance cases for the two-root expression proposal
+
+These remain controls for the earlier expression prototype. The later
+frozen-cut and untagged-clock refinements avoid the expression history.
 
 - Retain the **old expression roots and old cuts** together. Reusing old
   numeric cuts against a new chain layout can silently change membership.
@@ -227,8 +235,6 @@ algorithm is established by this literature pass.
 - Joining certificates from different layouts cannot assume componentwise
   maximum of their cut lengths. Charge conversion or prove a valid cross-root
   operation using stable event identity.
-   The later frozen-cut refinement avoids those expressions altogether; its
-   exact certificate API and cost are assessed in `FROZEN_CUTS_REVIEW.md`.
 - A `Run(start,end)` may denote a contiguous arrival-ID chain only when that
   invariant is proved. A general chain side of a rigid component is not a
   contiguous numeric interval.

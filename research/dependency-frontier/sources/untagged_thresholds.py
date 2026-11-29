@@ -150,6 +150,14 @@ def check_state(down, vectors, colors, frozen, tops, retained):
 
 check_state((), (), (), 0, (None, None), {})
 assert counts == [1, 1, 2, 6, 23, 102, 497]
+a, b = (1, 1), (0, 2)
+def two_event_decode(cert):
+    return int(le(a, cert)) + 2 * int(le(b, cert))
+assert meet(a, b) == (0, 1)
+assert two_event_decode((0, 1)) == two_event_decode((0, 0)) == 0
+assert not le((0, 1), (0, 0))
+assert two_event_decode((1, 0)) == 0
+assert two_event_decode(join((1, 0), (0, 1))) == 1
 receipt = {
     "status": "pass", "max_events": MAX_N,
     "naturally_labelled_width_two_prefixes": counts,
@@ -158,6 +166,7 @@ receipt = {
         "a": [1, 1], "independent_b": [0, 2],
         "meet_empty_alias": [0, 1], "canonical_empty": [0, 0],
         "raw_vector_inclusion_is_not_semantic_ideal_inclusion": True,
+        "arbitrary_raw_empty_vectors_can_have_nonempty_maximum": True,
     },
     "limitations": [
         "Finite independent consistency check, not proof of unbounded theorem.",
