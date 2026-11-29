@@ -54,4 +54,13 @@ If a run was interrupted, inspect recorded output and process state before rerun
 
 ## Current result
 
-Initial intake only. No new theorem, original algorithm, or performance result.
+CP1 is source/failure audit and verified toolchain, not a breakthrough claim.
+Read FIRST_ROUND.md, sources/millennium.md, sources/other-mathematics.md and
+results/environment.json. Rust 1.100.0 is installed at the standard user path.
+This guest cannot establish exclusive physical CPU resources, so formal timing
+comparisons are blocked. Do not convert CPU affinity into a claim of isolation.
+
+Next executable work: derive the low-order moment certificate and adversarial
+equal-summary histories; check finite correctness and count update/repair work.
+No concurrent/durable/full-engine candidate yet exists. All original scope and
+independent review requirements remain in force.
