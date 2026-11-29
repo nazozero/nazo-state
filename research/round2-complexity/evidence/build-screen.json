@@ -1,0 +1,40 @@
+{
+  "source_commit": "3f6ebc0462f7226d4aa4c60ae2fca5e7c7d98e3b",
+  "source_sha256": {
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "Cargo.toml": "6dce571e7f406e3ad5849ea703b86a967045af688f28852fd11557c364b98f39",
+    "research/round2-complexity/prototype/.gitignore": "306fd52e74fca6746e12acc750f232de15e71da917756a1270d74c91f5eb7368",
+    "research/round2-complexity/prototype/Cargo.lock": "5df0122cbaf2a66eaa1a17ddedc78d72983de7f5fb96f191cf956a7643848765",
+    "research/round2-complexity/prototype/Cargo.toml": "d14926fbd663c667bdbcc1df64a313c50169b4fb4ec423f8e5885cb808dc9d54",
+    "research/round2-complexity/prototype/src/bin/screen.rs": "934a8567e6e5b4a676b08389f008ebed57471242f22f0a01dc133a1400576889",
+    "research/round2-complexity/prototype/src/lib.rs": "2617ba921bd372772cb0993c4bd028f57e35dff53e9ed949f3970755e4148b6c",
+    "research/round2-complexity/scripts/build_screen.py": "de15f7022c673e0bf312b930c03ae768aba83cc0fa398a75bdc7b40a30fb3fd4",
+    "research/round2-complexity/scripts/run_screen.py": "771739b006cb71c5650af7bf71df4c4cba8ff7b006122a204c2ae862c1712a50",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4"
+  },
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "command": [
+    "/home/agent/.cargo/bin/cargo",
+    "+1.100.0",
+    "build",
+    "--manifest-path",
+    "/workspace/scratch/1530a936e8a2/nazo-state/research/round2-complexity/prototype/Cargo.toml",
+    "--release",
+    "--features",
+    "engine-control",
+    "--locked",
+    "--bin",
+    "screen"
+  ],
+  "RUSTFLAGS": "-C target-cpu=native",
+  "build_environment": {},
+  "status": "built",
+  "exit_code": 0,
+  "stdout": "",
+  "stderr": "   Compiling nazo-state-complexity-r2 v0.0.0 (/workspace/scratch/1530a936e8a2/nazo-state/research/round2-complexity/prototype)\n    Finished `release` profile [optimized + debuginfo] target(s) in 4.93s\n",
+  "binary_sha256": "2d47079ad6d2d51b31da7f7aed17a71f7220f9d1f90b56f96301bc601a62cf7e"
+}
