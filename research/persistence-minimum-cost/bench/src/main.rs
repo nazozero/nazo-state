@@ -506,6 +506,37 @@ impl Snapshot {
     }
 }
 
+fn resource_interval(before: Snapshot, after: Snapshot) -> Value {
+    let client_cpu = before
+        .client
+        .cpu_seconds
+        .zip(after.client.cpu_seconds)
+        .map(|(before, after)| after - before);
+    let server_cpu = match (before.server, after.server) {
+        (Some(before), Some(after)) => before
+            .cpu_seconds
+            .zip(after.cpu_seconds)
+            .map(|(before, after)| after - before),
+        (None, Some(after)) => after.cpu_seconds,
+        (_, None) => None,
+    };
+    let total_cpu = match after.server {
+        Some(_) => client_cpu
+            .zip(server_cpu)
+            .map(|(client, server)| client + server),
+        None => client_cpu,
+    };
+    json!({
+        "client_cpu_seconds":client_cpu,"server_cpu_seconds":server_cpu,
+        "cpu_seconds_total":total_cpu,
+        "total_rss_kib_before":before.rss(),"total_rss_kib_after":after.rss(),
+        "total_pss_kib_before":before.pss(),"total_pss_kib_after":after.pss(),
+        "resources_before":before,"resources_after":after,
+        "memory_scope":"RSS/PSS are immediate interval endpoints, not transient interval peaks. Each lifetime_rss_peak_kib is the OS-reported VmHWM from /proc/PID/status for that process's entire lifetime, including earlier phases; it is not a checkpoint/recovery peak or a simultaneous summed peak",
+        "cpu_scope":"/proc/PID/stat user+system ticks. Same-PID CPU is after minus before; a newly started RESP server contributes its cumulative CPU since startup. CPU includes resource-observation overhead; no extra --version subprocess CPU is counted"
+    })
+}
+
 struct WorkerResult {
     state: Vec<u64>,
     completed: u64,
@@ -805,18 +836,25 @@ fn run(config: Config) -> Result<Value> {
     let verified_keys = verify(&backend, &config, &states)?;
     let verify_seconds = verify_start.elapsed().as_secs_f64();
     let checkpoint = if config.checkpoint {
+        let before = Snapshot::read(backend.server_pid(), ticks);
         let start = Instant::now();
         backend.checkpoint()?;
+        let seconds = start.elapsed().as_secs_f64();
+        let after = Snapshot::read(backend.server_pid(), ticks);
+        let resources = resource_interval(before, after);
         Some(
-            json!({"seconds":start.elapsed().as_secs_f64(),"bytes_before":disk_after,"bytes_after":bytes_on_disk(&directory.0).map_err(err)?,"verified_keys":verify(&backend,&config,&states)?}),
+            json!({"seconds":seconds,"resources":resources,"bytes_before":disk_after,"bytes_after":bytes_on_disk(&directory.0).map_err(err)?,"verified_keys":verify(&backend,&config,&states)?,"resource_interval_scope":"checkpoint call only; subsequent file-length traversal and state verification excluded"}),
         )
     } else {
         None
     };
     drop(backend);
+    let reopen_before = Snapshot::read(None, ticks);
     let reopen_start = Instant::now();
     let recovered = Backend::open(&config, &directory.0)?;
     let reopen_seconds = reopen_start.elapsed().as_secs_f64();
+    let reopen_after = Snapshot::read(recovered.server_pid(), ticks);
+    let reopen_resources = resource_interval(reopen_before, reopen_after);
     let verify_start = Instant::now();
     let recovered_keys = verify(&recovered, &config, &states)?;
     let recovered_verify_seconds = verify_start.elapsed().as_secs_f64();
@@ -835,7 +873,7 @@ fn run(config: Config) -> Result<Value> {
         }
     };
     Ok(
-        json!({"schema":1,"config":config,"version":version,"equivalence":equivalence,"clock_ticks_per_second":ticks,"setup":{"open_seconds":initial_open_seconds,"initialize_seconds":initialize_seconds,"initial_namespace_synced":true},"warmup":warmup,"measurement":measurement,"disk":{"bytes_before":disk_before,"bytes_after":disk_after,"growth_bytes":disk_after.saturating_sub(disk_before),"scope":"logical regular-file lengths including logs; not allocated blocks or device write amplification"},"verification":{"keys":verified_keys,"all_payload_bytes":true,"cardinality_checked":true,"seconds":verify_seconds},"checkpoint":checkpoint,"recovery":{"open_seconds":reopen_seconds,"verified_keys":recovered_keys,"all_payload_bytes":true,"cardinality_checked":true,"verify_seconds":recovered_verify_seconds,"resources":recovery_resources,"scope":"embedded clean close/reopen or RESP post-ack SIGKILL/restart; no power-loss claim"},"directory_removed_on_return":true}),
+        json!({"schema":1,"config":config,"version":version,"equivalence":equivalence,"clock_ticks_per_second":ticks,"setup":{"open_seconds":initial_open_seconds,"initialize_seconds":initialize_seconds,"initial_namespace_synced":true},"warmup":warmup,"measurement":measurement,"disk":{"bytes_before":disk_before,"bytes_after":disk_after,"growth_bytes":disk_after.saturating_sub(disk_before),"scope":"logical regular-file lengths including logs; not allocated blocks or device write amplification"},"verification":{"keys":verified_keys,"all_payload_bytes":true,"cardinality_checked":true,"seconds":verify_seconds},"checkpoint":checkpoint,"recovery":{"open_seconds":reopen_seconds,"open_resources":reopen_resources,"open_resource_scope":"old backend already dropped; open/startup only, before verification. Embedded: parent CPU delta. RESP: parent CPU delta plus new server cumulative CPU. Wall time includes startup polling and --version probe; probe subprocess CPU is excluded","verified_keys":recovered_keys,"all_payload_bytes":true,"cardinality_checked":true,"verify_seconds":recovered_verify_seconds,"resources":recovery_resources,"scope":"embedded clean close/reopen or RESP post-ack SIGKILL/restart; no power-loss claim"},"directory_removed_on_return":true}),
     )
 }
 

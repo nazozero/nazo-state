@@ -7,5 +7,6 @@ publish = false
 
 [dependencies]
 nazo-state = { path = "../../..", features = ["persistence"] }
+crc32fast = "1.5"
 
 [workspace]

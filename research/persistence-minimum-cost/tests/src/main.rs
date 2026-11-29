@@ -7,6 +7,12 @@ use std::io;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+// Exercise the actual private journal source without production test hooks or a
+// copied implementation. Public API cases below still use the normal library.
+#[allow(dead_code)]
+#[path = "../../../../src/journal.rs"]
+mod journal_source;
+
 type Store = DurableStore<u64, Vec<u8>>;
 
 fn stable_value() -> Vec<u8> {
@@ -78,11 +84,90 @@ fn verify(store: &Store, expected_committed: Option<bool>) -> bool {
     committed
 }
 
+fn batch(directory: &Path, mode: &str) {
+    let confirmed = b"previously acknowledged".as_slice();
+    // Six independent transactions: one full four-frame chunk plus two frames.
+    // The second frame is empty, so partial writes must cross an empty iovec.
+    let frames = [
+        b"first".as_slice(),
+        b"",
+        b"third-body",
+        b"fourth",
+        b"fifth",
+        b"",
+    ];
+    let mut journal = journal_source::Journal::open(directory, |_| Ok(())).unwrap();
+    journal.append_batch([confirmed]).unwrap();
+    fs::write(directory.join("fault-armed"), b"armed").unwrap();
+    let result = journal.append_batch(frames);
+    let marker = fs::read_to_string(directory.join("fault-fired"))
+        .expect("the requested multi-frame syscall fault did not fire");
+    fs::remove_file(directory.join("fault-armed")).unwrap();
+    let (successful, expected_frames) = match mode {
+        "writev_short_frame" | "writev_short_cross" => (true, frames.len()),
+        "writev_cross_error" => (false, 2),
+        "writev_second_chunk_eio" => (false, 4),
+        _ => panic!("unknown multi-frame fault {mode}"),
+    };
+    if successful {
+        result.unwrap();
+    } else {
+        let error = result.expect_err(&format!("fault was ignored: {mode}: {marker}"));
+        assert_eq!(error.raw_os_error(), Some(5));
+        assert!(
+            journal
+                .append_batch([b"must not append".as_slice()])
+                .is_err()
+        );
+        assert!(journal.checkpoint(b"must not checkpoint").is_err());
+        assert_eq!(
+            journal_source::Journal::open(directory, |_| Ok(()))
+                .err()
+                .unwrap()
+                .kind(),
+            io::ErrorKind::WouldBlock
+        );
+    }
+    drop(journal);
+
+    let mut recovered = Vec::new();
+    let mut journal = journal_source::Journal::open(directory, |payload| {
+        recovered.push(payload.to_vec());
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(recovered.first().map(Vec::as_slice), Some(confirmed));
+    let prefix: Vec<_> = recovered[1..].iter().map(Vec::as_slice).collect();
+    assert_eq!(prefix.len(), expected_frames);
+    assert_eq!(prefix, frames[..expected_frames]);
+    // Tail repair must retain a usable file offset and support the next sync.
+    journal
+        .append_batch([b"after recovery".as_slice()])
+        .unwrap();
+    drop(journal);
+    let mut replayed = Vec::new();
+    let _journal = journal_source::Journal::open(directory, |payload| {
+        replayed.push(payload.to_vec());
+        Ok(())
+    })
+    .unwrap();
+    recovered.push(b"after recovery".to_vec());
+    assert_eq!(replayed, recovered);
+    println!(
+        "{{\"action\":\"batch\",\"fault\":\"{mode}\",\"acknowledged\":{successful},\"batch_frames\":{},\"recovered_batch_frames\":{expected_frames},\"passed\":true}}",
+        frames.len()
+    );
+}
+
 fn main() {
     let action = std::env::var("NAZO_FAULT_ACTION").unwrap();
     let mode = std::env::var("NAZO_FAULT_MODE").unwrap();
     let directory = std::env::var("NAZO_FAULT_ROOT").unwrap();
     let directory = Path::new(&directory);
+    if action == "batch" {
+        batch(directory, &mode);
+        return;
+    }
     let store = Store::open_with_shards(directory, 4).unwrap();
     store.insert(0, stable_value()).unwrap();
     store.insert(1, vec![7, 8, 9]).unwrap();

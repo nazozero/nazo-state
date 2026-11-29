@@ -1,0 +1,64 @@
+name: Durable complete-path experiment
+
+on:
+  push:
+    branches: [research/persistence-minimum-cost-20261130]
+    paths:
+      - .github/workflows/durable-performance.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  durable-matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      CARGO_BUILD_JOBS: "2"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.100.0
+      - name: Build fixed reference releases with their default allocator
+        run: |
+          git clone --depth 1 --branch 8.12.0 https://github.com/redis/redis.git "$RUNNER_TEMP/redis"
+          test "$(git -C "$RUNNER_TEMP/redis" rev-parse HEAD)" = 215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2
+          make -C "$RUNNER_TEMP/redis" -j2
+          git clone --depth 1 --branch 9.2.1 https://github.com/valkey-io/valkey.git "$RUNNER_TEMP/valkey"
+          test "$(git -C "$RUNNER_TEMP/valkey" rev-parse HEAD)" = d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef
+          make -C "$RUNNER_TEMP/valkey" -j2
+      - name: Build and freeze the same-binary comparison
+        run: |
+          cargo build --manifest-path research/persistence-minimum-cost/bench/Cargo.toml --release --locked --target-dir "$RUNNER_TEMP/durable-build"
+          python3 research/persistence-minimum-cost/prepare_evidence.py --binary "$RUNNER_TEMP/durable-build/release/nazo-persistence-bench" --output target/durable-evidence --data "$RUNNER_TEMP/durable-data" --redis "$RUNNER_TEMP/redis/src/redis-server" --valkey "$RUNNER_TEMP/valkey/src/valkey-server"
+      - name: Validate syscall failure and recovery before timing
+        run: |
+          cargo build --manifest-path research/persistence-minimum-cost/tests/Cargo.toml --release --locked --target-dir "$RUNNER_TEMP/fault-build"
+          python3 research/persistence-minimum-cost/tests/run.py --target-dir "$RUNNER_TEMP/fault-build" --work-dir "$RUNNER_TEMP/fault-data" --output target/durable-evidence/faults.json
+      - name: Seventy-five full-path runs, 100000 samples each
+        run: |
+          python3 research/persistence-minimum-cost/run.py --plan main --tag batch4-lazy-clocks --binary "$RUNNER_TEMP/durable-build/release/nazo-persistence-bench" --receipt target/durable-evidence/build-receipt.json --output target/durable-evidence/main --data "$RUNNER_TEMP/durable-data" --redis "$RUNNER_TEMP/redis/src/redis-server" --valkey "$RUNNER_TEMP/valkey/src/valkey-server"
+      - name: Snapshot and recovery lifecycle, separately measured
+        run: |
+          python3 research/persistence-minimum-cost/run.py --plan lifecycle --tag batch4-lazy-clocks --binary "$RUNNER_TEMP/durable-build/release/nazo-persistence-bench" --receipt target/durable-evidence/build-receipt.json --output target/durable-evidence/lifecycle --data "$RUNNER_TEMP/durable-data"
+      - name: Count submission syscalls outside performance measurements
+        run: |
+          for engine in baseline candidate; do
+            for workers in 1 4; do
+              strace -f -c -e trace=write,writev,fdatasync,fsync,futex -o "target/durable-evidence/strace-$engine-$workers.txt" "$RUNNER_TEMP/durable-build/release/nazo-persistence-bench" --engine "$engine" --workload write --workers "$workers" --keys 64 --payload 64 --ops 1024 --warmup-ops 0 --shards 256 --directory "$RUNNER_TEMP/durable-data" > "target/durable-evidence/strace-$engine-$workers.json"
+            done
+          done
+      - name: Software CPU profiles outside performance measurements
+        env:
+          PROFILE_ALLOW_SUDO: "1"
+        run: bash research/persistence-minimum-cost/profile.sh "$RUNNER_TEMP/durable-build/release/nazo-persistence-bench" "$RUNNER_TEMP/durable-data" target/durable-evidence/profiles
+      - name: Retain source identities and per-run aggregates
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: durable-evidence-${{ github.run_id }}
+          path: target/durable-evidence/
+          retention-days: 7
+          if-no-files-found: error

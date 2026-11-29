@@ -122,6 +122,7 @@ dependencies = [
 name = "nazo-persistence-faults"
 version = "0.1.0"
 dependencies = [
+ "crc32fast",
  "nazo-state",
 ]
 

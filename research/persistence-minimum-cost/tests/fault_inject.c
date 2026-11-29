@@ -88,6 +88,10 @@ ssize_t writev(int fd, const struct iovec *iov, int count) {
             return limited_writev(fd, iov, count, 20);
         if (claim("writev_short23", "writev short inside payload"))
             return limited_writev(fd, iov, count, 23);
+        if (claim("writev_short_frame", "writev short at first frame boundary (25 bytes)"))
+            return limited_writev(fd, iov, count, 25);
+        if (claim("writev_short_cross", "writev short after two complete frames, inside third payload (68 bytes)"))
+            return limited_writev(fd, iov, count, 68);
         if (claim("writev_eintr", "writev EINTR")) { errno = EINTR; return -1; }
         if (claim("writev_zero", "writev zero")) return 0;
         if (claim("writev_eio", "writev EIO")) { errno = EIO; return -1; }
@@ -100,6 +104,39 @@ ssize_t writev(int fd, const struct iovec *iov, int count) {
             expected = 1;
             if (atomic_compare_exchange_strong(&stage, &expected, 2)) {
                 mark("writev EIO after partial");
+                errno = EIO;
+                return -1;
+            }
+        }
+        if (!strcmp(mode(), "writev_cross_error") && armed()) {
+            int expected = 0;
+            if (atomic_compare_exchange_strong(&stage, &expected, 1)) {
+                mark("writev first 68 bytes, crossing two complete frames");
+                ssize_t written = limited_writev(fd, iov, count, 68);
+                if (written != 68) abort(); /* This scenario requires that exact cut. */
+                return written;
+            }
+            expected = 1;
+            if (atomic_compare_exchange_strong(&stage, &expected, 2)) {
+                mark("writev EIO in third frame after two complete frames");
+                errno = EIO;
+                return -1;
+            }
+        }
+        if (!strcmp(mode(), "writev_second_chunk_eio") && armed()) {
+            int expected = 0;
+            if (atomic_compare_exchange_strong(&stage, &expected, 1)) {
+                size_t bytes = 0;
+                if (count != 8) abort(); /* Four complete frames, including an empty one. */
+                for (int i = 0; i < count; i++) bytes += iov[i].iov_len;
+                ssize_t written = syscall(SYS_writev, fd, iov, count);
+                if (written < 0 || (size_t)written != bytes) abort();
+                mark("writev first four-frame chunk fully written");
+                return written;
+            }
+            expected = 1;
+            if (atomic_compare_exchange_strong(&stage, &expected, 2)) {
+                mark("writev EIO at second chunk");
                 errno = EIO;
                 return -1;
             }

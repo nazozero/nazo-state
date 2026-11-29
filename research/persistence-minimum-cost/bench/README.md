@@ -78,7 +78,25 @@ transport and execution path. Their speed is not a local-table algorithm result.
 
 `--checkpoint` is a separate Nazo-only experiment after measurement. It reports
 pause time, file sizes and full state verification, then reopens that checkpoint.
-Without it, recovery replays the full accumulated WAL. Disk bytes are logical
+`checkpoint.resources` records immediate pre/post-call CPU and memory snapshots;
+file-size traversal and state verification follow these observations and are
+excluded. CPU is the process user+system tick delta. RSS/PSS are interval
+endpoints. The per-PID `lifetime_rss_peak_kib` fields come from Linux `VmHWM` and
+cover the process's entire lifetime, including setup and the main measurement;
+they are **not checkpoint peaks** and must not be summed as simultaneous peaks.
+
+`recovery.open_resources` records snapshots after the old backend is dropped,
+immediately before opening and immediately after opening, before verification.
+Embedded CPU is the parent process delta. RESP CPU is that parent delta plus
+the newly spawned server's cumulative CPU since startup. Startup wall time also
+includes polling and the `--version` probe, but the short version-probe
+subprocess's CPU is not included. RSS/PSS remain endpoints and `VmHWM` remains a
+process-lifetime reading, not a transient recovery peak. These CPU intervals
+include resource-observation overhead and retain the reported `CLK_TCK`
+granularity. The existing `recovery.resources` snapshot remains the later,
+post-verification observation; it is not the open interval's endpoint.
+
+Without `--checkpoint`, recovery replays the full accumulated WAL. Disk bytes are logical
 file lengths, not physical device writes, allocated blocks or write amplification.
 
 The run deletes only its own PID-named child directory, on both success and

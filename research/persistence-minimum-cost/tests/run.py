@@ -14,7 +14,9 @@ def main():
     parser.add_argument("--cargo", default="cargo")
     parser.add_argument("--cc", default="cc")
     parser.add_argument("--work-dir", type=Path, required=True,
-                        help="scratch directory for build output and temporary WAL files")
+                        help="scratch directory for temporary WAL files and the shim")
+    parser.add_argument("--target-dir", type=Path,
+                        help="Cargo target directory (may be on /tmp; WAL stays in --work-dir)")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     source = Path(__file__).resolve().parent
@@ -28,9 +30,11 @@ def main():
     hashes = source_hashes()
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repository,
                                        text=True).strip()
+    dirty = subprocess.run(["git", "diff", "--quiet", "HEAD", "--", "src"],
+                           cwd=repository).returncode != 0
     work = args.work_dir.resolve()
     work.mkdir(parents=True, exist_ok=True)
-    target = work / "target"
+    target = args.target_dir.resolve() if args.target_dir else work / "target"
     shim = work / "fault_inject.so"
     subprocess.run([args.cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
                     "-fPIC", "-shared", str(source / "fault_inject.c"), "-o", str(shim)], check=True)
@@ -47,6 +51,8 @@ def main():
                   ("checkpoint", "checkpoint_fsync_eio"),
                   ("checkpoint", "rename_eio"),
                   ("checkpoint", "directory_fsync_eio")])
+    cases.extend(("batch", mode) for mode in ["writev_short_frame", "writev_short_cross",
+                                             "writev_cross_error", "writev_second_chunk_eio"])
     results = []
     for action, mode in cases:
         with tempfile.TemporaryDirectory(prefix=f"{action}-{mode}-", dir=work) as path:
@@ -64,6 +70,7 @@ def main():
     report = {"kind": "linux_syscall_faults", "cases": results,
               "passed": all(row["passed"] for row in results),
               "source_revision": revision, "source_sha256": hashes,
+              "production_differs_from_git_head": dirty,
               "physical_power_loss": False}
     if source_hashes() != hashes:
         raise RuntimeError("source changed while fault checks were running; do not attribute results")

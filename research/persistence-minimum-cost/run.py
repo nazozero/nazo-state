@@ -30,6 +30,7 @@ def main():
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--rounds", type=int)
     parser.add_argument("--ops", type=int)
+    parser.add_argument("--keys", type=int)
     parser.add_argument("--redis", type=Path)
     parser.add_argument("--valkey", type=Path)
     parser.add_argument("--lock", type=Path, default=Path("/tmp/nazo-state-round5-timing.lock"))
@@ -42,6 +43,9 @@ def main():
     args.data.mkdir(parents=True, exist_ok=True)
     rounds = args.rounds or (3 if args.plan == "main" else 2)
     operations = args.ops or (100_000 if args.plan == "main" else 4_000)
+    keys = args.keys or (16384 if args.plan == "lifecycle" else 256)
+    if args.plan == "lifecycle" and args.ops is None:
+        operations = 32768
     scenarios = [("write", 1, 64), ("write", 4, 64),
                  ("write", 4, 4096), ("tx2", 4, 64), ("mixed50", 4, 64)]
     if args.plan == "pilot":
@@ -66,7 +70,7 @@ def main():
                                   "shards": 1 if engine == "kevy" and workload == "tx2" else 256,
                                   "checkpoint": args.plan == "lifecycle"})
     metadata = {"tag": args.tag, "plan": args.plan, "receipt": receipt,
-                "runs": plans, "affinity": list(range(min(8, len(os.sched_getaffinity(0))))),
+                "runs": plans, "keys": keys, "affinity": sorted(os.sched_getaffinity(0))[:8],
                 "lock": str(args.lock), "started_unix": time.time(),
                 "p999_admission": "at least 100000 observations per run; finite-sample uncertainty remains",
                 "selection": "all planned runs retained; pilot screens code changes, main is acceptance"}
@@ -88,10 +92,10 @@ def main():
         with args.lock.open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             assert digest(binary) == binary_hash, "binary changed during the experiment"
-            estimated_log = item["ops"] * (item["payload"] + 256) * (2 if item["workload"] == "tx2" else 1)
+            estimated_log = (item["ops"] + keys + 1000) * (item["payload"] + 256) * (2 if item["workload"] == "tx2" else 1)
             assert shutil.disk_usage(args.data).free >= estimated_log + 128 * 1024**2, "insufficient space for the planned durable log"
             argv = [str(binary), "--engine", item["engine"], "--workload", item["workload"],
-                    "--workers", str(item["workers"]), "--keys", "256", "--payload", str(item["payload"]),
+                    "--workers", str(item["workers"]), "--keys", str(keys), "--payload", str(item["payload"]),
                     "--ops", str(item["ops"]), "--warmup-ops", "1000", "--shards", str(item["shards"]),
                     "--directory", str(args.data.resolve())]
             if item["checkpoint"]:
