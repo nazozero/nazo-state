@@ -1,0 +1,45 @@
+{
+  "status": "pass",
+  "max_events": 6,
+  "naturally_labelled_width_two_prefixes": [
+    1,
+    1,
+    2,
+    6,
+    23,
+    102,
+    497
+  ],
+  "checks": {
+    "principal_comparisons": 20873,
+    "ideal_encodings": 7291,
+    "generated_pair_operations": 320652,
+    "retained_memberships": 52783,
+    "parent_aggregations": 1207,
+    "width_three_rejections": 576
+  },
+  "negative_control": {
+    "a": [
+      1,
+      1
+    ],
+    "independent_b": [
+      0,
+      2
+    ],
+    "meet_empty_alias": [
+      0,
+      1
+    ],
+    "canonical_empty": [
+      0,
+      0
+    ],
+    "raw_vector_inclusion_is_not_semantic_ideal_inclusion": true
+  },
+  "limitations": [
+    "Finite independent consistency check, not proof of unbounded theorem.",
+    "No arbitrary edges between old events, deletion, concurrency, or crash model.",
+    "No performance benchmark and no global novelty conclusion."
+  ]
+}

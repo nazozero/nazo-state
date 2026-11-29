@@ -58,6 +58,20 @@ a budget for #29.
 
 ### Adaptive chain covers already defer assignments
 
+B. Bosek and P. Micek, *Variants of Online Chain Partition Problem of
+Posets*, ENTCS 140 (2005), 3–13, DOI 10.1016/j.entcs.2005.06.028.
+[Publisher](https://www.sciencedirect.com/science/article/pii/S1571066105051224),
+[original article body on ResearchGate](https://www.researchgate.net/publication/220370201_Variants_of_Online_Chain_Partition_Problem_of_Posets).
+Inspected: Section 4, printed pp.11–12, including the definition and explicit
+statement `ACP_U(2)=2`, contrasted with ordinary `CPU(2)=3`.
+
+The width-two existence result for two adaptive chains is therefore already
+known. Assigning both colors to the current ordinal singleton tail and
+permanently retaining one when it joins a rigid component fits that model.
+The examined passage does not provide a stored exact historical-ideal API,
+its metadata accounting, or a crash protocol. Those are separate obligations,
+not grounds to claim the underlying two-color cover as new.
+
 B. Bosek and P. Micek, *On-line Adaptive Chain Covering of Upgrowing
 Posets*, DMTCS proc. AF (CLA '05), 2006, 37–48.
 [Original publisher PDF](https://dmtcs.episciences.org/articles/3473/download).
@@ -213,6 +227,8 @@ algorithm is established by this literature pass.
 - Joining certificates from different layouts cannot assume componentwise
   maximum of their cut lengths. Charge conversion or prove a valid cross-root
   operation using stable event identity.
+   The later frozen-cut refinement avoids those expressions altogether; its
+   exact certificate API and cost are assessed in `FROZEN_CUTS_REVIEW.md`.
 - A `Run(start,end)` may denote a contiguous arrival-ID chain only when that
   invariant is proved. A general chain side of a rigid component is not a
   contiguous numeric interval.
@@ -233,18 +249,20 @@ tree/interval-tree clocks, immutable concatenation, and dependency logging.
 Primary original PDFs above were opened and the named sections inspected.
 No copyrighted paper was copied into the repository.
 
-Bosek–Micek, *Variants of Online Chain Partition Problem of Posets* (2005),
-is a relevant adaptive-cover lead. Its publisher abstract and institutional
-search extraction were visible, but the institutional download returned a
-wrapper and a guessed direct-content endpoint was inaccessible. This pass
-does not import a theorem from its unseen adaptive-model definition. The
-lead remains documented rather than silently equated with bounded recourse:
-<https://www.sciencedirect.com/science/article/pii/S1571066105051224>.
+The first attempt to obtain the 2005 Bosek–Micek paper was blocked: its
+institutional download returned a wrapper and a guessed direct-content
+endpoint was inaccessible. A later targeted search recovered the distinct
+2006 DMTCS paper and then the original 2005 article body on ResearchGate.
+The 2005 Section 4 definition and explicit width-two result were subsequently
+read. This resolves the earlier access gap; it does not establish that the
+2005 passage proves every operational cost claimed by the current prototype.
 
-A later targeted search recovered the distinct 2006 DMTCS paper above. Its
-full model definition was inspected and resolves the meaning of adaptive
-chain covering for this comparison. It does not turn the unseen 2005 proof
-into an audited result.
+Felsner Section 4 also sketches a conversion from adaptive covers to online
+realizers. Any new immutable two-coordinate clock variant must be compared
+against that known connection; merely obtaining two causal coordinates from
+an adaptive width-two cover is not sufficient evidence of originality.
+This review does not rely on the unrestricted converse equivalence asserted
+there, or assume that its model equals a durable certificate interface.
 
 This was a bounded review of closest methods, not an exhaustive survey of
 all 2026 mathematics and not a formal Lean verification.

@@ -34,3 +34,24 @@ N<=8 if within the same budget. Retain limits as limits, never as verdicts.
 Recovery: sources/independent_recourse.py plus saved JSON receipt. No timing
 benchmark. First reason about mode switches, suffix-only transitions and
 identity/stream semantics before numerical enumeration.
+
+## Frozen cuts and untagged-threshold follow-up
+
+The exact recourse checks completed; their receipt is retained. The next
+bounded task audits the team's frozen-prefix/uncolored-tail representation,
+especially old-prefix rebasing, mixed joins/meets, raw endpoint validation,
+and honest comparison with the known adaptive two-chain cover. The existing
+Rust implementation may be read but only sources/ files are written here.
+
+New candidate to attack before adoption: represent a chronological Prefix(k)
+by equal numeric thresholds (k,k), permit noncanonical thresholds, and retain
+only immutable principal two-word vectors. Obtain parents by vector maximum;
+set the fresh coordinate(s) of the new event to its global arrival ID. Test
+membership and max/min ideal algebra independently. Raw vector equality or
+inclusion is already known to fail for arbitrary generated ideal encodings:
+a=(1,1), independent b=(0,2), meet=(0,1) denotes empty, like (0,0).
+
+Recovery: this saved plan plus sources/untagged_thresholds.py, its JSON receipt,
+and FROZEN_CUTS_REVIEW.md. A run must use a 55-second process timeout. Enumerate
+all width-two ideal extensions through six events and complete all-ideal
+max/min checks at each state; retain limits if exceeded. No speed benchmark.

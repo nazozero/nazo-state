@@ -1,0 +1,29 @@
+{
+  "status": "all assertions passed",
+  "counts": {
+    "poset_extensions": 3217,
+    "ideals": 45848,
+    "old_birth_interpretations": 21709,
+    "prefix_rebasings": 24109,
+    "union_meet_pairs": 87192
+  },
+  "posets_by_size": {
+    "1": 1,
+    "2": 2,
+    "3": 6,
+    "4": 23,
+    "5": 102,
+    "6": 497,
+    "7": 2586
+  },
+  "all_ideal_max_n": 7,
+  "pairwise_max_n": 6,
+  "principal_vs_prefix_negative_control": {
+    "parent_b_actual_ideal": 2,
+    "incorrect_prefix_row": 3
+  },
+  "source_sha256": "f460959b2a2a9ec3323fdcfd149de467689383c28f6e1076316da38080e9c2d6",
+  "helper_sha256": "6c49a757c12b3edd52d4d7385a1dcb62fa2370cde35b8ad898a2d24d67222496",
+  "arbitrary_size_proof": "FROZEN_CUTS_REVIEW.md",
+  "rust_or_hardware_claim": false
+}

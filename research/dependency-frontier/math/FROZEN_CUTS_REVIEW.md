@@ -150,3 +150,81 @@ lifetime or physical persistence. Durable publication must persist each
 required principal certificate and any permanent interpretation records
 before making that certificate externally observable. A claimed small cut
 does not authorize forgetting the colour records needed to interpret it.
+
+## 7. Independent review of the implemented Rust construction
+
+Reviewed `../frozen_cuts.rs` at SHA-256
+`4dc81df9151f1ed8f69146db9b842b3600e97b1543341188640790fc54df276d`.
+No source edits were made by this reviewer. This section is a static proof
+review, not a replacement for the separately recorded exact-Rust and Python
+oracle executions.
+
+**Index convention:** the Rust variant `Prefix(k)` uses an **inclusive event
+endpoint**, denoting `[0,k+1)`. Sections 1–6 above use a prefix **length**.
+Consequently Rust's `k < index.end` normalization guard and `Prefix(n)` for
+the new universal event are correct. Empty ideals use two `None` cuts, not
+an empty prefix endpoint.
+
+The following implementation obligations were checked:
+
+- Dense `append` may repeat the same `Row { color, other }` over a whole run:
+  the opposite-colour predecessor is constant there; `prefix_cuts(event)`
+  supplies the exact own-colour endpoint separately.
+- The run intervals are appended with no gaps and never mutated; binary
+  search returns the unique row covering any finalized event. Adjacent runs
+  of the same colour need not be merged for correctness or the stated bound.
+- `contains(Frozen)` first rejects IDs above both cuts. Thus a live-tail or
+  future ID cannot reach `row()` while still unfinalized.
+- `combine` normalizes only historical prefixes whose endpoint is finalized.
+  An unnormalized live prefix dominates every frozen ideal; `None` sorts
+  below every event endpoint, exactly matching an empty chain prefix.
+- The parent loop uses `events[parent]`, the retained principal ideal, not a
+  chronological prefix row. It may read a dominated old prefix even after
+  discovering a live-tail parent, but these reads are counted; the stated
+  `O(d)` dense / `O(d log(R+1))` run bound still holds.
+- The two latest finalized maxima give complete width validation as proved
+  above. Unknown handles and width-three extensions return before `append`.
+- In the partial-tail branch, the old tail is finalized before normalizing
+  its predecessor prefix, then the new event's opposite-colour cut advances.
+  In the active-join branch, `usize::from(below[0])` selects exactly the missing
+  side, and the new event takes the already included side.
+- Historical snapshots record their own finalized boundary. A vertex that
+  was in a snapshot's live tail is interpreted as provisional colour zero
+  even if its later permanent colour is one. Vertices below that old boundary
+  use immutable rows. This restores historical assignments without keeping
+  an entire per-generation colour map.
+- The run backend appends at most two records per accepted arrival; dense
+  filled-event counts include the new event as well as any old tail. Neither
+  logical count includes Vec allocator relocation.
+
+## 8. Explicit boundary counterexamples
+
+**Late old edge, even without increasing width.** Start with incomparable
+`a=0,b=1`; the old certificate of `a` is `Prefix(0)` in Rust's convention.
+Add the old-to-old edge `b<a`. The new poset has width one, but that unchanged
+certificate contains `a` without its new prerequisite `b`. The up-growing
+no-late-edge contract is therefore essential independently of the width bound.
+Changing old dependencies requires a separately versioned/repairable meaning.
+
+**Width three breaks the sealed-prefix argument.** Take two incomparable
+pairs `C={a,b}` and `D={c,d}`, with every element of `C` below every element
+of `D`. Append a maximal `x` incomparable with all four. The resulting poset
+has width three. Its new vertex merges both old nontrivial incomparability
+components, including the supposedly sealed one. With arbitrarily many such
+serial pairs, one width-three arrival can touch arbitrarily many old blocks.
+The two-tag, two-colour theorem does not generalize by merely increasing an
+array length; the active-structure invariant needs a new argument.
+
+**Reused identity is not a valid deletion implementation.** A retained prefix
+certificate containing handle `0` denotes the original event with that stable
+handle. Deleting its record and reusing `0` for a new unrelated event makes the
+certificate answer about the wrong identity. Payload expiration or deletion
+may be represented by a new milestone while preserving the causal history;
+removing/reusing history handles needs a separate retirement/generation rule.
+Deletion of payload data alone does not contradict this event representation.
+
+**Space is interface-dependent.** The internal principal-event certificates
+and dense/run interpretation records occupy `O(n)` space. If callers retain
+`q` additional independently requested ideal certificates, their own storage
+adds `O(q)` constant-sized values. No unbounded external certificate history
+is included for free in the internal `O(n)` statement.

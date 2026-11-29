@@ -30,6 +30,11 @@ Fixed parent: `e4743a0748e783bebbd7746edddb78c878ee7ef4`; Issue #29.
    slot one while it enters a rigid component. Thus each event changes at
    most once and cumulative explicit recourse is at most `max(0,n-3)`, sharp
    for this construction. Add a separately simulated per-event ledger.
+6. **Stable-cut acceptance, before execution.** Enumerate every reachable ideal
+   through seven events, test Prefix/FrozenCuts classification and every old
+   birth certificate after extension, then every ideal-pair union/intersection
+   through six events. Use explicit masks as the oracle, separate from the
+   new Rust program. Budget 60 seconds; no performance inference.
 
 ## Acceptance and budget
 

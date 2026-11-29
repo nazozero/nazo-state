@@ -1,0 +1,33 @@
+{
+  "all_old_rows_immutable": true,
+  "counts": {
+    "accepted_insertions": 631,
+    "all_ideals": 7291,
+    "finalized_rows": 703,
+    "max_rows_in_one_insertion": 6,
+    "max_runs_in_one_insertion": 2,
+    "pairwise_combinations": 174386,
+    "parent_aggregation_cases": 70998,
+    "posets_by_size": {
+      "0": 1,
+      "1": 1,
+      "2": 2,
+      "3": 6,
+      "4": 23,
+      "5": 102,
+      "6": 497
+    },
+    "rejected_width_three": 576,
+    "retained_certificates": 8644,
+    "run_row_reconstructions": 3422,
+    "staged_dense_old_queries": 82204,
+    "staged_run_old_queries": 79394
+  },
+  "every_event_finalized_at_most_once": true,
+  "model": "sequential up-growing width2; permanent colored prefix and unresolved ordinal tail",
+  "no_free_relation_oracle_in_modeled_algorithm": true,
+  "proof_kernel_or_concurrent_durability_validation": false,
+  "source_sha256": "fc1d941872277481fef17d0311551f8966274a78cc13b8d9cec73b684f41d92f",
+  "status": "all assertions passed",
+  "unresolved_event_interpretation": "Prefix certificates; no permanent color yet"
+}

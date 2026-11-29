@@ -25,3 +25,15 @@ and compare its emitted certificates / dependency records to this set-based
 oracle. Any claim about recovery of native payloads needs actual effect bytes
 and framing, not only expression nodes. Keep exact historical query semantics
 separate from Taurus's conservative dependency recovery compression.
+
+
+## Later refinement: permanent cuts
+
+FROZEN_CUTS.md proves a representation refinement that removes expression-root
+depth from exact certificate operations. Dense rows give constant query/merge
+work and O(N+D) total construction; immutable uniform runs give logarithmic
+queries/merges and at most two logical records per nonuniversal arrival.
+check_frozen_cuts.py and frozen-cuts-checks.json contain independent finite
+acceptance, including partially staged old-certificate membership.
+FROZEN_RUST_REVIEW.md records the separately reviewed Rust source identity.
+Do not conflate these new artifacts with the preserved expression-DAG checks.

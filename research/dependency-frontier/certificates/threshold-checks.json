@@ -1,0 +1,52 @@
+{
+  "color_oracle_used_only_for_independent_validation": true,
+  "construction_state": "event principal stamps + finalized boundary + two latest levels",
+  "counts": {
+    "accepted_insertions": 17344,
+    "exact_ideal_representations": 296494,
+    "generated_certificates": 366145,
+    "generated_empty_noncanonical_pairs": 20719,
+    "generated_join_meet_pairs": 16016062,
+    "maximum_generated_family_size": 44,
+    "posets_by_size": {
+      "0": 1,
+      "1": 1,
+      "2": 2,
+      "3": 6,
+      "4": 23,
+      "5": 102,
+      "6": 497,
+      "7": 2586,
+      "8": 14127
+    },
+    "principal_reachability_questions": 1051715,
+    "rejected_width_three": 28505,
+    "retained_certificate_interpretations": 311073
+  },
+  "negative_controls": {
+    "raw_pair_membership_is_not_general_stamp_dominance": {
+      "event_a_stamp": [
+        1,
+        1
+      ],
+      "supplied_raw_color_pair": [
+        1,
+        0
+      ]
+    },
+    "semantic_inclusion_is_not_coordinate_order_for_general_generated_certs": {
+      "empty_1": [
+        0,
+        1
+      ],
+      "empty_2": [
+        0,
+        0
+      ]
+    }
+  },
+  "per_event_color_index_in_constructing_algorithm": false,
+  "source_sha256": "1b921d615d87cc96da9d1aba072516a7d1cc0d93f801455bc51be632a4416770",
+  "status": "all assertions passed",
+  "worldwide_originality_or_concurrent_protocol_claim": false
+}

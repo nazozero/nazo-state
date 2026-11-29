@@ -7,6 +7,24 @@ Parent is `e4743a0748e783bebbd7746edddb78c878ee7ef4`.
 Branch is `research/dependency-frontier-20261129`.
 Only `research/dependency-frontier/` is writable for this task.
 
+## Current CP3 recovery — second and third Rust acceptance pending
+
+Read `certificates/THRESHOLDS.md`, `PAIR_CLOCK_PLAN.md`,
+`certificates/FROZEN_CUTS.md`, and the source-audit limitations. Both new Rust
+sources compiled with -D warnings and passed targeted unit tests. Run the frozen
+external comparison after compiling `frozen_cuts.rs` and `pair_clock.rs`:
+
+```bash
+timeout 60 python3 check_refinements.py --frozen PATH_TO_FROZEN_BINARY \
+  --pair PATH_TO_PAIR_BINARY --max-n 8 --out refinement-checks.json
+```
+
+If successful, record structural counts for long-tail and alternating families,
+then finish the exact compiler/source manifest, recovery runbook and report.
+Do not turn the pair stamp into a physical durability or general raw-certificate
+validation claim. Unknown old dependencies and sparse recovery continuation
+remain explicit next research problems.
+
 ## CP1 — mathematical construction and prototype acceptance pending
 
 **Superseded by CP2 acceptance:** `prototype-checks.json` records the successful

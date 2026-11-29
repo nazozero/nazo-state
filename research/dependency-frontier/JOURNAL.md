@@ -66,3 +66,33 @@ cuts. It may remove tree roots and linear-depth traversal entirely. The frozen
 plan `FROZEN_PROTOTYPE_PLAN.md` specifies a dense row backend and a uniform-run
 backend, complete parent-certificate accounting, independent acceptance and
 failure scope. New Rust implementation/acceptance remains pending here.
+
+## CP3 — two rootless refinements and frozen cross-implementation acceptance
+
+CP2 is `592e804db9ef5f26b5107a37fbf61fd13d425bcd`. Independent mathematical
+checks accepted Prefix/FrozenCuts, including every old ideal, mixed versions,
+run/dense equivalence, partial record staging and the distinction between a
+causal principal ideal and a chronological prefix. The separate Rust source
+`frozen_cuts.rs` compiled with -D warnings and passed three targeted tests.
+
+Further derivation removed normalization and the color index: event stamps
+are two immutable exclusive thresholds; generated certificate membership uses
+principal-stamp comparison, and max/min give exact union/intersection. The
+complete proof is in `certificates/THRESHOLDS.md`; independent checks include
+the full finite generated algebra through eight events (16,016,062 join/meet
+cases), plus a separate source-review checker. The argument explicitly relies
+on generated provenance. Raw numbers can violate it; generated empty ideals
+also have unequal encodings, so semantic equality/inclusion is not claimed.
+
+`pair_clock.rs` compiled on exact Rust 1.100.0 and passed four targeted tests.
+It stores one two-word stamp per event plus two control levels; no color runs,
+rows, expression roots or tail scans. `check_refinements.py` is frozen before
+running the independent Rust comparison for dense, runs and pair backends.
+Initial budget is 60 seconds. Full Rust acceptance and structural family
+counts remain pending at this checkpoint.
+
+Source review confirmed that adaptive width-two two-chain covering and its
+relation to online dimension are prior work. The repository records the exact
+costed derivation and limitations without claiming their underlying existence
+as a new theorem. Complete-prefix clock replay and sparse durable-ideal recovery
+are distinct obligations; the latter has not been supplied by these stamps.
