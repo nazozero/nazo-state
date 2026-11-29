@@ -1,0 +1,96 @@
+{
+  "checks": {
+    "fmt": 0,
+    "clippy": 0
+  },
+  "initial_release_attempt": {
+    "outcome": "build failed, no test outcome",
+    "reason": "workspace volume full during LLVM output",
+    "resolution": "removed only owned derived debug build cache; retried same source"
+  },
+  "negative_controls": {
+    "parent_commit": "ac8f72426d1563c524b933df5c50b9980f461033",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+    "test_source_sha256": "71f02c9ba8cff122fc49fe3d2df1414d31a0920ebca477ba70e1d1288ac4653f",
+    "scope": "Two negative controls only; independent checkout, offline release build, one cargo job. No benchmark or production checkout modification.",
+    "results": [
+      {
+        "variant": "exclusive_parent",
+        "test": "paused_checkpoint_permits_reads_but_excludes_mutations",
+        "started_at": "2026-11-30T00:24:06.613503+08:00",
+        "command": [
+          "/workspace/scratch/2e9d55551e95/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+          "test",
+          "--offline",
+          "--release",
+          "-j",
+          "1",
+          "--features",
+          "persistence",
+          "--test",
+          "checkpoint_read_progress",
+          "paused_checkpoint_permits_reads_but_excludes_mutations",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 101,
+        "elapsed_seconds_including_build": 46.96185605599749,
+        "timed_out": false,
+        "durable_source_sha256": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+        "full_output_sha256": "f48cad09809e59066ca26b787264b14e2cfebfb26e5088a4a8d385130e8ac1e7",
+        "output": "   Compiling proc-macro2 v1.0.107\n   Compiling unicode-ident v1.0.27\n   Compiling quote v1.0.47\n   Compiling syn v3.0.10\n   Compiling scopeguard v1.2.0\n   Compiling serde_core v1.0.229\n   Compiling semver v1.0.28\n   Compiling rustc_version v0.4.1\n   Compiling serde v1.0.229\n   Compiling thiserror v2.0.21\n   Compiling libc v0.2.191\n   Compiling heapless v0.7.17\n   Compiling lock_api v0.4.14\n   Compiling serde_derive v1.0.229\n   Compiling thiserror-impl v2.0.21\n   Compiling byteorder v1.5.0\n   Compiling hash32 v0.2.1\n   Compiling spin v0.9.9\n   Compiling stable_deref_trait v1.2.1\n   Compiling smallvec v1.16.6\n   Compiling crc32fast v1.5.6\n   Compiling parking_lot_core v0.10.0\n   Compiling cobs v0.3.0\n   Compiling lock_api v0.5.0\n   Compiling cfg-if v1.0.5\n   Compiling parking_lot v0.13.0\n   Compiling postcard v1.2.0\n   Compiling hashbrown v0.17.2\n   Compiling nazo-state v0.1.0 (/workspace/scratch/965aacf9dd1f/tail-negative)\n    Finished `release` profile [optimized + debuginfo] target(s) in 41.89s\n     Running tests/checkpoint_read_progress.rs (/workspace/scratch/965aacf9dd1f/tail-negative-target/release/build/nazo-state/ca9ffebdf220a1c9/out/checkpoint_read_progress-ca9ffebdf220a1c9)\n\nrunning 1 test\n\nthread 'paused_checkpoint_permits_reads_but_excludes_mutations' (551) panicked at tests/checkpoint_read_progress.rs:158:13:\ncheckpoint blocked ordinary or prepared reads\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nthread '<unnamed>' (553) panicked at tests/checkpoint_read_progress.rs:145:36:\ncalled `Result::unwrap()` on an `Err` value: SendError { .. }\ntest paused_checkpoint_permits_reads_but_excludes_mutations ... FAILED\n\nfailures:\n\nfailures:\n    paused_checkpoint_permits_reads_but_excludes_mutations\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 5.00s\n\nerror: test failed, to rerun pass `--test checkpoint_read_progress`\n",
+        "expected_assertion": "checkpoint blocked ordinary or prepared reads",
+        "negative_control_detected": true
+      },
+      {
+        "variant": "plain_shared_only",
+        "test": "concurrent_checkpoints_remain_serialized",
+        "started_at": "2026-11-30T00:24:53.580582+08:00",
+        "command": [
+          "/workspace/scratch/2e9d55551e95/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+          "test",
+          "--offline",
+          "--release",
+          "-j",
+          "1",
+          "--features",
+          "persistence",
+          "--test",
+          "checkpoint_read_progress",
+          "concurrent_checkpoints_remain_serialized",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 101,
+        "elapsed_seconds_including_build": 16.100434045001748,
+        "timed_out": false,
+        "durable_source_sha256": "d7d02d35ad33305e310dd964fcf056ca2ae8ae09c06f9abf999b39286da40f3f",
+        "full_output_sha256": "2890fe235077d30e5d4218162f357712476bbeb1adb0936be877ee78feaf209b",
+        "output": "   Compiling nazo-state v0.1.0 (/workspace/scratch/965aacf9dd1f/tail-negative)\n    Finished `release` profile [optimized + debuginfo] target(s) in 16.07s\n     Running tests/checkpoint_read_progress.rs (/workspace/scratch/965aacf9dd1f/tail-negative-target/release/build/nazo-state/ca9ffebdf220a1c9/out/checkpoint_read_progress-ca9ffebdf220a1c9)\n\nrunning 1 test\n\nthread 'concurrent_checkpoints_remain_serialized' (631) panicked at tests/checkpoint_read_progress.rs:209:9:\nsecond checkpoint overtook the paused first one\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\ntest concurrent_checkpoints_remain_serialized ... FAILED\n\nfailures:\n\nfailures:\n    concurrent_checkpoints_remain_serialized\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--test checkpoint_read_progress`\n",
+        "expected_assertion": "second checkpoint overtook the paused first one",
+        "negative_control_detected": true
+      }
+    ]
+  },
+  "debug": {
+    "passed": 59,
+    "test_groups": 10,
+    "failed": 0,
+    "log_sha256": "2604e43f8b92555274b0bdd592386663e7a1a074dd0f05ad5a937922edd7d7c9"
+  },
+  "release": {
+    "passed": 59,
+    "test_groups": 10,
+    "failed": 0,
+    "log_sha256": "9eb0f62a179277615c70f5e58784667d85125eb06d9a532b8a214a47ff2e47c2"
+  },
+  "harness": {
+    "passed": 2,
+    "ignored_external_resp": 1,
+    "fmt": "pass",
+    "strict_clippy": "pass",
+    "main_sha256": "6dafd1ffc20375debdb91ff0e458a77678b338bb615d0173314af5a8636da2d1"
+  }
+}

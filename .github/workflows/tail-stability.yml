@@ -1,0 +1,49 @@
+name: Tail stability research controls
+
+on:
+  push:
+    paths:
+      - 'src/**'
+      - 'tests/checkpoint_read_progress.rs'
+      - 'research/tail-stability/**'
+      - '.github/workflows/tail-stability.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/checkpoint_read_progress.rs'
+      - 'research/tail-stability/**'
+      - '.github/workflows/tail-stability.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  controls:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: research/tail-stability/bench
+      - run: cargo test --locked --all-features --test checkpoint_read_progress
+      - run: cargo fmt --manifest-path research/tail-stability/bench/Cargo.toml -- --check
+      - run: cargo clippy --manifest-path research/tail-stability/bench/Cargo.toml --all-targets --locked -- -D warnings
+      - run: cargo test --manifest-path research/tail-stability/bench/Cargo.toml --locked
+      - name: Check full-payload and fixed-arrival accounting
+        shell: bash
+        run: |
+          cargo build --release --locked --manifest-path research/tail-stability/bench/Cargo.toml
+          python3 - <<'PY'
+          import json, subprocess
+          binary = 'research/tail-stability/bench/target/release/nazo-tail-bench'
+          for engine in ['noop', 'baseline', 'nazo', 'kevy']:
+              command = [binary, '--engine', engine, '--work', 'mixed20', '--keys', '64',
+                         '--shards', '16', '--workers', '2', '--rate', '1000',
+                         '--duration-ms', '200', '--warmup-ms', '100']
+              result = json.loads(subprocess.check_output(command, text=True))
+              assert result['semantic_checks_pass'], result
+              assert result['metrics']['offered'] == result['expected_offered'] == 200
+          PY

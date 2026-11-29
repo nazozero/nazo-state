@@ -1,0 +1,47 @@
+{
+  "candidate_revision": "b773d5b43de18db186f505821bb8c94f9f41eca2",
+  "parent_revision": "ac8f72426d1563c524b933df5c50b9980f461033",
+  "inputs": {
+    "candidate": {
+      "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+      "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+      "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+      "src/store.rs": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+      "src/durable.rs": "3e132338136a091435d8ae48c800d2856aceb2c835e992d9ed4273acfb38f289",
+      "src/commit.rs": "6be278befb8ee1cf3eb7b6bb0d16acda03159d7988251f49656777a70e5caf44",
+      "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+      "benchmarks/src/resp.rs": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8",
+      "research/42-baseline-round7/baseline_store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+      "research/tail-stability/bench/Cargo.toml": "869618f656ef7608719d52f3c4b04fa07185a8f0214e6ea7512b3745bef4010f",
+      "research/tail-stability/bench/Cargo.lock": "51e485c4ea6064074f3e6b0bf01e1a20ba3e649703b02d75b46ef07daace96c0",
+      "research/tail-stability/bench/src/main.rs": "6dafd1ffc20375debdb91ff0e458a77678b338bb615d0173314af5a8636da2d1"
+    },
+    "parent": {
+      "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+      "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+      "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+      "src/store.rs": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+      "src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+      "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+      "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+      "benchmarks/src/resp.rs": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8",
+      "research/42-baseline-round7/baseline_store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+      "research/tail-stability/bench/Cargo.toml": "869618f656ef7608719d52f3c4b04fa07185a8f0214e6ea7512b3745bef4010f",
+      "research/tail-stability/bench/Cargo.lock": "51e485c4ea6064074f3e6b0bf01e1a20ba3e649703b02d75b46ef07daace96c0",
+      "research/tail-stability/bench/src/main.rs": "6dafd1ffc20375debdb91ff0e458a77678b338bb615d0173314af5a8636da2d1"
+    }
+  },
+  "candidate_binary_sha256": "c80cd0844186bca2f4e1d1c46156f3d646264fcfb1bbcde74f4cc4ff37c20fc9",
+  "build_flags": {
+    "profile": "release",
+    "lto": "thin",
+    "codegen_units": 1,
+    "debug": 1,
+    "jobs": 1
+  },
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "parent_binary_sha256": "ed4f58b75b525e30187af8fcb193534ca745994d50384060ec19144d89a6258b",
+  "publication_note": "Local measurement source/tree is frozen; authenticated GitHub connector publication preserves the same tree but may give a different commit SHA.",
+  "candidate_published_revision": "51b780acc063c5a5d9b55d2b107d75860e7ce448",
+  "candidate_published_tree": "3a81434fcec854d93888b3e82d350b58b0baac56"
+}
