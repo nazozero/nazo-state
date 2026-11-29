@@ -1,0 +1,21 @@
+{
+  "kind": "fixed witness for necessary S4 and three-record-face relaxation",
+  "full_states": 16,
+  "three_record_states": 32,
+  "distinct_visible_arrays": 48,
+  "directed_home_flip_checks": 64,
+  "undirected_full_face_edges": 64,
+  "supported_directed_delete_or_reinsert_transitions": 128,
+  "decoder_conflicts": 0,
+  "maximum_survivor_relocations": 1,
+  "duplicate_residue_states_checked": false,
+  "size_two_and_lower_closure_checked": false,
+  "full_model_decided": false,
+  "witness": {
+    "h_encoding": "h = home0 + 2*home1 + 4*home2 + 8*home3",
+    "full_residue_to_position_by_h": [[0, 1, 2, 3], [2, 0, 1, 3], [0, 2, 3, 1], [3, 2, 1, 0], [2, 1, 0, 3], [1, 0, 2, 3], [3, 2, 0, 1], [1, 2, 3, 0], [0, 3, 2, 1], [2, 3, 1, 0], [0, 1, 3, 2], [3, 0, 1, 2], [2, 3, 0, 1], [1, 3, 2, 0], [3, 1, 0, 2], [1, 0, 3, 2]],
+    "face_ordering": "outer index is missing q; inner index packs the other three home bits in increasing residue order",
+    "face_placeholder_to_position": [[[1, 0, 2, 3], [1, 2, 3, 0], [0, 1, 2, 3], [0, 2, 3, 1], [1, 3, 2, 0], [1, 0, 3, 2], [0, 3, 2, 1], [0, 1, 3, 2]], [[0, 3, 2, 1], [2, 3, 1, 0], [2, 3, 0, 1], [1, 3, 2, 0], [0, 2, 3, 1], [3, 2, 1, 0], [3, 2, 0, 1], [1, 2, 3, 0]], [[0, 1, 2, 3], [2, 0, 1, 3], [0, 2, 3, 1], [3, 2, 1, 0], [0, 3, 2, 1], [2, 3, 1, 0], [0, 1, 3, 2], [3, 0, 1, 2]], [[0, 1, 2, 3], [2, 0, 1, 3], [0, 2, 3, 1], [3, 2, 1, 0], [2, 1, 0, 3], [1, 0, 2, 3], [3, 2, 0, 1], [1, 2, 3, 0]]]
+  },
+  "all_assertions_passed": true
+}

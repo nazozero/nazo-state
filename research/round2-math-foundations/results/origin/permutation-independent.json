@@ -1,0 +1,333 @@
+{
+  "kind": "independent exact-key/slot replay, no group formula or SAT solver",
+  "source_sha256": "02f20a6c917f395bf261f3c030041fcc75829d1d191683410a7c233c4b7b0f23",
+  "visible_arrays": 48,
+  "full_states": 16,
+  "face_states": 32,
+  "checked_incidences": 64,
+  "directed_delete_and_reverse_insert_transitions": 128,
+  "max_survivor_moves": 1,
+  "full_model_decided": false,
+  "incidences": [
+    {
+      "home_bits": 0,
+      "missing_residue": 0,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 0,
+      "missing_residue": 1,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 0,
+      "missing_residue": 2,
+      "survivor_moves": 0
+    },
+    {
+      "home_bits": 0,
+      "missing_residue": 3,
+      "survivor_moves": 0
+    },
+    {
+      "home_bits": 1,
+      "missing_residue": 0,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 1,
+      "missing_residue": 1,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 1,
+      "missing_residue": 2,
+      "survivor_moves": 0
+    },
+    {
+      "home_bits": 1,
+      "missing_residue": 3,
+      "survivor_moves": 0
+    },
+    {
+      "home_bits": 2,
+      "missing_residue": 0,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 2,
+      "missing_residue": 1,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 2,
+      "missing_residue": 2,
+      "survivor_moves": 0
+    },
+    {
+      "home_bits": 2,
+      "missing_residue": 3,
+      "survivor_moves": 0
+    },
+    {
+      "home_bits": 3,
+      "missing_residue": 0,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 3,
+      "missing_residue": 1,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 3,
+      "missing_residue": 2,
+      "survivor_moves": 0
+    },
+    {
+      "home_bits": 3,
+      "missing_residue": 3,
+      "survivor_moves": 0
+    },
+    {
+      "home_bits": 4,
+      "missing_residue": 0,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 4,
+      "missing_residue": 1,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 4,
+      "missing_residue": 2,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 4,
+      "missing_residue": 3,
+      "survivor_moves": 0
+    },
+    {
+      "home_bits": 5,
+      "missing_residue": 0,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 5,
+      "missing_residue": 1,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 5,
+      "missing_residue": 2,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 5,
+      "missing_residue": 3,
+      "survivor_moves": 0
+    },
+    {
+      "home_bits": 6,
+      "missing_residue": 0,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 6,
+      "missing_residue": 1,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 6,
+      "missing_residue": 2,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 6,
+      "missing_residue": 3,
+      "survivor_moves": 0
+    },
+    {
+      "home_bits": 7,
+      "missing_residue": 0,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 7,
+      "missing_residue": 1,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 7,
+      "missing_residue": 2,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 7,
+      "missing_residue": 3,
+      "survivor_moves": 0
+    },
+    {
+      "home_bits": 8,
+      "missing_residue": 0,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 8,
+      "missing_residue": 1,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 8,
+      "missing_residue": 2,
+      "survivor_moves": 0
+    },
+    {
+      "home_bits": 8,
+      "missing_residue": 3,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 9,
+      "missing_residue": 0,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 9,
+      "missing_residue": 1,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 9,
+      "missing_residue": 2,
+      "survivor_moves": 0
+    },
+    {
+      "home_bits": 9,
+      "missing_residue": 3,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 10,
+      "missing_residue": 0,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 10,
+      "missing_residue": 1,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 10,
+      "missing_residue": 2,
+      "survivor_moves": 0
+    },
+    {
+      "home_bits": 10,
+      "missing_residue": 3,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 11,
+      "missing_residue": 0,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 11,
+      "missing_residue": 1,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 11,
+      "missing_residue": 2,
+      "survivor_moves": 0
+    },
+    {
+      "home_bits": 11,
+      "missing_residue": 3,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 12,
+      "missing_residue": 0,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 12,
+      "missing_residue": 1,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 12,
+      "missing_residue": 2,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 12,
+      "missing_residue": 3,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 13,
+      "missing_residue": 0,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 13,
+      "missing_residue": 1,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 13,
+      "missing_residue": 2,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 13,
+      "missing_residue": 3,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 14,
+      "missing_residue": 0,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 14,
+      "missing_residue": 1,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 14,
+      "missing_residue": 2,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 14,
+      "missing_residue": 3,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 15,
+      "missing_residue": 0,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 15,
+      "missing_residue": 1,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 15,
+      "missing_residue": 2,
+      "survivor_moves": 1
+    },
+    {
+      "home_bits": 15,
+      "missing_residue": 3,
+      "survivor_moves": 1
+    }
+  ]
+}

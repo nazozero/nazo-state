@@ -132,3 +132,22 @@
 - Independent review and tiny positive/negative controls are stored separately.
   No open-case witness-only search has started at this checkpoint. Next command:
   `python3 research/round2-math-foundations/run_origin.py witness-open`.
+
+## CP7 — constructive S4 / three-record-face subsystem
+
+- Derived a16-state group-theoretic layout using four cosets of the Klein four
+  subgroup of S4, and32 compatible three-record faces. Explicit formula/tables
+  and a rejected restricted coset construction are in PERMUTATION_RELAXATION.md.
+- The48 visible arrays decode uniquely. All64 full/face incidences support both
+  deletion and reverse insertion,128 primitive transitions total, with at most
+  one surviving exact record moved per primitive operation.
+- Root rebuilt the standard-library-only Rust audit on1.100.0/Edition2024 with
+  unsafe forbidden and reproduced the JSON byte-for-byte. A separate Python
+  exact-key/slot checker validates all128 transitions and hole destinations.
+- This rules out a contradiction using only this necessary subsystem. It does
+  not handle duplicate residues, deletion below3records, or all insertion
+  choices, and is not a full-model construction or a mathematical priority claim.
+- CP6's single300s witness-only search is concurrently running with unchanged
+  origin.rs/runner/binary. Inspect its manifest/process before any new search.
+  The next analytical step is a precisely scoped rank-equivariant finite-to-
+  arbitrary-universe bridge, with an independent review and explicit coupling.

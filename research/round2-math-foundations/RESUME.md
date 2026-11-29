@@ -73,7 +73,9 @@ results/origin/witness-mode-build-record.json. The encoder/helpers are byte-for-
 byte identical to CP3. The mode writes no negative proof stream. Only a complete
 checked positive witness is accepted; unsupported UNSAT gives no verdict.
 
-After CP6 is pushed, run this exact command once from the repo root:
+CP6 was pushed and the following single invocation was started at
+2026-11-29T02:01:11.595418Z with a300s budget. Inspect its manifest and process
+state before doing anything; do not launch a duplicate:
 
 ```sh
 python3 research/round2-math-foundations/run_origin.py witness-open
@@ -86,11 +88,15 @@ After it stops, independently replay any complete positive witness with both
 the Rust checker and frozen first-round Python checker; every other outcome
 remains undecided. Save/checkpoint the result before a distinct next experiment.
 
-The smaller permutation/three-record-face construction and the precise
-finite-to-unbounded rank-equivariant bridge are separate analytical work. Their
-partial feasibility must not be reported as complete-model feasibility.
+CP7 saves the verified48-state permutation/three-record-face construction in
+PERMUTATION_RELAXATION.md, prototype/src/permutation_audit.rs and
+results/origin/permutation-*.json. It covers128 primitive transitions and is
+only a necessary subsystem, not complete-model feasibility. The rank-equivariant
+finite-to-unbounded bridge is the next separately reviewed analytical work.
 
-No long process is running at the CP6 source freeze. No concurrent/durable/full-engine candidate
+At CP7, the CP6 witness-only invocation may still be running. Its external exec
+session was52766; do not assume that session exists in a new environment. The
+manifest in results/origin/witness-open/ is the recovery record. No concurrent/durable/full-engine candidate
 exists. This guest cannot establish exclusive physical CPU resources: formal
 Baseline/Valkey/Kevy performance comparisons are blocked. Affinity is not
 isolation. Keep the programme open, checkpoint each effective step, and never
