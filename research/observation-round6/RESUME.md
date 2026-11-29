@@ -1,44 +1,74 @@
-# Recovery checkpoint R2: C1 accepted, direct structures prioritized
+# Recovery checkpoint R3: all planned measurements complete; minimum-cost decision
 
-Branch `research/34-observation-round6`; no main merge.
-Parent Q5 `b2d44bb17dd83dab6396c24504306b1cb71eec11`.
-R0 `aa5a15cff50721c072dae3f727d5c1be58e82062`.
-R1 `81c3335db42287880aedf10ca2daa792a4142ed7`.
-C1 measured source R1a `fb36243217146078742078e290151b63f491d231`.
+Branch: `research/34-observation-round6`. Tracking issue: #34.
+Main is not merged. No benchmark, build or test is left running.
+Read `REPORT.zh_CN.md`, then `BASELINE_AUDIT.md` and
+`theory/SEMANTICS_AND_COST.md` before considering another construction.
 
-Read `DECISION.md`, then `theory/SEMANTICS_AND_COST.md`. The user's minimum
-necessary-cost objective supersedes any novelty requirement. C1 is finished,
-accepted, independently recomputed, and archived: 300 processes / 5,580 rows.
-The separate census has 32 snapshots. No C1 benchmark remains running.
+## Exact chain
 
-The address route eliminates a real bounded native-hash dependency but loses
-ordinary large-table read/churn to direct inline HashMap; it also has a 16x
-adversarial slot-allocation example and a finite window. Stop developing it.
-Full Rust implementation remains R1, 14 tests/strict Clippy passed. Review fixes
-before R1 include panic cleanup, shift decode and a true single free list.
+| Checkpoint | Commit | Meaning |
+|---|---|---|
+| Parent Q5 R4 | b2d44bb17dd83dab6396c24504306b1cb71eec11 | Inherited complete evidence |
+| R0 | aa5a15cff50721c072dae3f727d5c1be58e82062 | Recovery and initial hypothesis |
+| R1 | 81c3335db42287880aedf10ca2daa792a4142ed7 | Full native prototype and direct controls |
+| R1a / C1 source | fb36243217146078742078e290151b63f491d231 | Host metadata fix; C1 frozen source |
+| R2 / C2 source | 2343feb8c162c3caa46c47810893d5f25686095a | C1 evidence, decision, focused key-cost plan |
+| R3 | The commit containing this file | Complete C2 evidence, report, final audit |
 
-## Only remaining measurement decision
+The C1/C2 Rust source and actual benchmark ELF are identical. Full ELF SHA:
+`fb03adf898ef150eb24eaf95da351d6ba9ce0728183f7f1e92e30d58aadbc879`.
+Later reports do not substitute a new source for the measured one.
 
-Cached full hash can trade 8 bytes per record for avoided hashing on relocation.
-C1 short u64 keys do not settle the generic long-key choice. Run the focused
-3-control/3-balanced-round plan (18 processes, 306 rows):
+## Governing objective and completed decisions
 
-```
-python3 research/observation-round6/measurement/runner.py --source EXACT_R2_COMMIT --plan research/observation-round6/measurement/plan-key-cost.json --name c2-key-cost --cpu 0 --target native
-```
+The user explicitly prioritized lowest necessary computation and best actual
+performance over novelty. Ordinary non-Clone native values need no permanent
+address promise. Keep mature inline storage as the default starting point.
 
-The source is the commit containing this checkpoint. Rust code is unchanged
-from C1; only the new plan and reports/results were added. Cases: bytes64
-n=16,384 and complete collisions n=128. Do not repeat all ten C1 controls.
-After C2, freeze its evidence, finish the Chinese report and draft review PR,
-update #34, and stop optional testing. Preserve semantic/performance limits.
+Stop developing the colored route or old pointer permutation for the ordinary
+contract. The real pre-reserved split saving is shared by explicit bits and is
+not a complete-path win. Natural grow uses only 180 projected routes out of
+393,204; forced collision shows 16x raw slab retention. Preserve the scoped
+result/counterexamples, but do not turn them into production requirements.
 
-## Reproduction / storage
+Do not globally remove cached hash. C2 bytes64 demonstrates growth/rebuild
+tradeoffs that reverse the u64 preference. Keep actual Baseline lock, TTL,
+transaction, ownership and persistence contracts. Existing inline records,
+conditional clock checks and PreparedRead already implement useful minimal
+paths. See the source audit for narrowly scoped future questions, not a mandate
+for another data structure or a global rewrite.
 
-`measurement/runner.py` binds exact source and ELF, executes serially and
-checks all aggregate results. It filters Cargo metadata to the actual host;
-this resolved an R1 pre-run offline metadata error, not a failed timing trial.
-Raw C1 streams are losslessly packed in `raw-runs.tar.gz`; original manifest
-hashes remain valid. `review/audit_measurement.py` supports archived streams.
-Use `measurement/pack_results.py` only on an accepted finished campaign.
-No PMU/physical-core exclusivity/single-request tail claims are established.
+## Completed evidence
+
+- C1: 300 processes / 5,580 rows / 558 summary cells; 10 balanced rounds.
+- C2: 18 processes / 306 rows / 102 summary cells; 3 balanced rounds.
+- Separate census: 32 snapshots; routing-delta and 240 timing-footprint checks.
+- 14 tests, strict all-target Clippy/fmt; native ownership, full collisions,
+  arbitrary keys, churn/capacity, over-alignment and panic cleanup checked.
+- Scoped mathematical/F-P transport proofs and finite models have independent
+  cross-review and receipts. No concurrent native implementation is claimed.
+- Actual C1 binary checked: address/explicit native-load bypass; true uniform
+  free-list; old-owner in-place drain; new-tile initialization copying remains.
+
+All declared measurements are done and accepted. Do not rerun them as pending
+research or continue optional testing simply to preserve an old direction.
+An additional experiment needs a concrete unresolved implementation decision.
+
+## Evidence storage and verification
+
+Raw aggregate streams are losslessly packed as `raw-runs.tar.gz` in each
+campaign: 636 original stdout/stderr members, 95,129 compressed bytes total.
+Original per-stream hashes are unchanged. `ARCHIVE.json`, original manifests,
+all-round summaries and independent review receipts remain readable.
+No compiled executables or per-operation trace files are committed.
+
+For reproduction, use the exact source for that campaign in a detached checkout,
+its plan, Rust 1.100.0/Edition2024 and a fresh campaign name. `runner.py` refuses
+existing names and changed source. `audit_measurement.py` reads archived bytes;
+`audit_census.py` verifies the separate counters/geometry. `R3_ARTIFACTS.json`
+binds this final report/evidence set (except itself) by SHA-256.
+
+Shared virtual guest timings are exploratory. CPU affinity is not physical
+exclusivity; no PMU, RSS/PSS or single-request service-tail result is inferred.
+Internal cross-review discloses authorship and does not authorize merging main.

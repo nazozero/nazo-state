@@ -95,14 +95,13 @@ These are requested-object/storage bytes, not RSS/PSS or allocator usable size;
 Box allocator overhead is not inferred. The Baseline does not expose its
 internal table allocation, so its complete storage footprint remains unknown.
 
-## What remains uncertain, and the smallest useful follow-up
+## Follow-up scope and remaining uncertainty
 
 The no-cache HashMap must hash resident keys during rehash. A 64-byte owned key
-can therefore reverse part of the short-key result. A single follow-up with
-`swiss_hashmap`, `swiss_inline` and `baseline_inline`, three balanced rounds,
-64-byte keys at n=16,384 and a small exact-collision fixture is enough to resolve
-that concrete question. Repeating the colored candidates or seeking an
-unqualified universal winner is not necessary for the revised decision.
+can therefore reverse part of the short-key result. The single C2 follow-up
+below resolves that concrete question with three controls and three balanced
+rounds. Repeating the colored candidates or seeking an unqualified universal
+winner is not necessary for the revised decision.
 
 C1's process/run ranges are wide. For example n=262,144 ordinary HashMap hit
 averages span 19.644–43.474 ns, and churn averages span 40.846–404.082 ns per pair.
@@ -149,3 +148,59 @@ a measured requested-storage consequence of the selected color allocator,
 not a lower bound for every allocator or state representation. It provides a
 concrete reason to avoid adopting this representation under the revised
 minimum-cost objective.
+
+
+## C2: long-key and complete-collision question resolved
+
+C2 `c2-key-cost` completed with `accepted=true` at source
+`2343feb8c162c3caa46c47810893d5f25686095a`. A direct Git diff confirms no change
+anywhere in the prototype from C1; the actual benchmark executable SHA-256 is
+also identical. The independent audit passed all 18 process records, 306 raw
+rows, 102 summary cells, 20 source bindings, and 36 original streams retained
+in the compact archive. `C2_MEASUREMENT_AUDIT.json` records this final packed
+validation. Archive SHA-256:
+`cb72858db3bc627e0f73b67c7ffa52fb7ac123d89b9f531d73413d0ef0e66817`.
+
+At n=16,384 with 64-byte owned keys, complete-run median averages are:
+
+| Phase | Inline HashMap, no cached hash | Inline HashTable, cached hash | Baseline inline |
+|---|---:|---:|---:|
+| Reserved build, ns/entry | 71.839 | 84.145 | 103.508 |
+| Growth from empty, ns/entry | 193.255 | 133.816 | 155.677 |
+| Independent hit, ns/lookup | 78.583 | 77.592 | 108.915 |
+| Independent miss, ns/lookup | 44.620 | 44.577 | 55.739 |
+| Dependent hit, ns/lookup | 150.814 | 144.465 | 169.141 |
+| Churn, ns/delete-insert pair | 144.397 | 137.020 | 170.537 |
+| Whole reserve2, ms/call | 1.696 | 1.215 | Not applicable |
+
+The long-key result prevents a blanket recommendation to remove cached full
+hashes. The cached-hash control has lower complete growth and first-reserve
+medians, while initial reserved build is slower and ordinary hit/miss medians
+are close. Source inspection establishes that cached hashes avoid re-hashing
+resident long keys during these table rebuilds. The exact total time difference
+also includes record layout and HashTable/HashMap implementation differences;
+it is not an isolated measurement of the hash instructions alone. Three
+shared-guest rounds do not justify overstating the roughly 1 ns hit difference.
+
+The collision128 fixture remained exact through all operations. Its independent
+hit medians are 80.459 ns for no-cache HashMap and 97.746 ns for cached HashTable,
+whereas dependent medians reverse to 149.390 and 88.877 ns respectively. The
+HashMap dependent run range is 89.264–217.833 ns, so this is especially unsuitable
+for a universal ranking. All complete hashes in that fixture are equal:
+cached hashes cannot exclude any candidate. Differences involve layout,
+execution path, dependency scheduling and shared-guest variation; no collision
+resistance improvement follows from the cached-hash result.
+
+### Stop decision
+
+The stated choice is now sufficiently resolved to stop optional measurements.
+Ordinary native storage does not require a Box, slab, permanent address, or a
+new representation. Short-key inline Swiss HashMap is the simplest leading
+control in the tested primary query/churn paths. Cached full hashes remain a
+justified cost when resident-key hashing during growth/rehash matters; the
+existing generic baseline should not lose that field based only on u64 data.
+There is no evidence-backed reason to resume colored-address development for
+this goal. Retain the exact results and scoped mathematical observations,
+then evaluate any future production change under its complete required
+concurrency, TTL and transaction semantics. No additional optional test is
+needed to establish this checkpoint's conclusion.

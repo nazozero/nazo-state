@@ -84,7 +84,11 @@ Define robust eligibility
 
 `E_rob(u) = intersection_(s in F_x) E_s(u)`.
 
-**Theorem R2.** A common endpoint assignment exists if and only if the
+Assume eligibility and region capacity are the only constraints on endpoint
+assignments; additional coupled constraints between owners are outside this
+matching model.
+
+**Theorem R2.** Under those assumptions, a common endpoint assignment exists if and only if the
 capacity-expanded bipartite graph with eligibility `E_rob` has a matching
 covering all identities. Equivalently, for every `T subseteq U`,
 
@@ -110,7 +114,8 @@ every world's graph has many edges while their intersection has none.
 
 ## 4. A sharp abstract extra-observation budget
 
-For a finite fiber `F`, put `V_p={s in F:p in W(s)}` for every possible witness
+For a finite nonempty fiber `F` in which every state has at least one legal
+witness, put `V_p={s in F:p in W(s)}` for every possible witness
 `p`. Suppose an ideal state-aware observer may transmit one extra symbol, after
 which the controller selects its witness. Let `tau` be the minimum number of
 sets `V_p` whose union covers `F`.
@@ -152,7 +157,8 @@ candidate support copy may be stored in at most `B` leaves. Full native values
 need not be cloned, but references must remain safe and exact ownership must
 be preserved separately. A witness's `B` copies serve at most `B` route worlds.
 
-**Theorem R4 (route ambiguity/support budget).** In that single-leaf model,
+**Theorem R4 (route ambiguity/support budget).** In that single-leaf model with
+integer `B>=1`,
 `tau=ceil(N/B)` ideal extra symbols are necessary and sufficient. With `t`
 additional observation bits, necessarily `2^t B >= N`.
 

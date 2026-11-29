@@ -1,0 +1,1634 @@
+[
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "baseline_inline",
+    "max_ns_per_op": 190.71273803710938,
+    "median_ns_per_op": 170.53741455078125,
+    "min_ns_per_op": 169.57122802734375,
+    "n": 16384,
+    "round_ns_per_op": [
+      169.57122802734375,
+      170.53741455078125,
+      190.71273803710938
+    ],
+    "scenario": "churn",
+    "unit": "delete_insert_pair"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "baseline_inline",
+    "max_ns_per_op": 186.7778778076172,
+    "median_ns_per_op": 169.14053344726562,
+    "min_ns_per_op": 161.3166046142578,
+    "n": 16384,
+    "round_ns_per_op": [
+      186.7778778076172,
+      169.14053344726562,
+      161.3166046142578
+    ],
+    "scenario": "dependent",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "baseline_inline",
+    "max_ns_per_op": 195.50244140625,
+    "median_ns_per_op": 155.676513671875,
+    "min_ns_per_op": 150.43115234375,
+    "n": 16384,
+    "round_ns_per_op": [
+      155.676513671875,
+      150.43115234375,
+      195.50244140625
+    ],
+    "scenario": "grow",
+    "unit": "insert"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "baseline_inline",
+    "max_ns_per_op": 165.8468017578125,
+    "median_ns_per_op": 151.80465698242188,
+    "min_ns_per_op": 150.5107879638672,
+    "n": 16384,
+    "round_ns_per_op": [
+      150.5107879638672,
+      151.80465698242188,
+      165.8468017578125
+    ],
+    "scenario": "grown_dependent",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "baseline_inline",
+    "max_ns_per_op": 149.06124877929688,
+    "median_ns_per_op": 101.80928039550781,
+    "min_ns_per_op": 98.36280822753906,
+    "n": 16384,
+    "round_ns_per_op": [
+      101.80928039550781,
+      98.36280822753906,
+      149.06124877929688
+    ],
+    "scenario": "grown_hit",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "baseline_inline",
+    "max_ns_per_op": 74.03697204589844,
+    "median_ns_per_op": 64.11776733398438,
+    "min_ns_per_op": 55.3729248046875,
+    "n": 16384,
+    "round_ns_per_op": [
+      55.3729248046875,
+      64.11776733398438,
+      74.03697204589844
+    ],
+    "scenario": "grown_miss",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "baseline_inline",
+    "max_ns_per_op": 120.61135864257812,
+    "median_ns_per_op": 108.91519165039062,
+    "min_ns_per_op": 108.54159545898438,
+    "n": 16384,
+    "round_ns_per_op": [
+      108.54159545898438,
+      108.91519165039062,
+      120.61135864257812
+    ],
+    "scenario": "hit",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "baseline_inline",
+    "max_ns_per_op": 67.2362060546875,
+    "median_ns_per_op": 55.73939514160156,
+    "min_ns_per_op": 55.642791748046875,
+    "n": 16384,
+    "round_ns_per_op": [
+      55.642791748046875,
+      55.73939514160156,
+      67.2362060546875
+    ],
+    "scenario": "miss",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "baseline_inline",
+    "max_ns_per_op": 125.51171875,
+    "median_ns_per_op": 103.50787353515625,
+    "min_ns_per_op": 98.39471435546875,
+    "n": 16384,
+    "round_ns_per_op": [
+      103.50787353515625,
+      98.39471435546875,
+      125.51171875
+    ],
+    "scenario": "reserved_build",
+    "unit": "insert_including_reservation"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 178.4109649658203,
+    "median_ns_per_op": 144.39710998535156,
+    "min_ns_per_op": 133.98756408691406,
+    "n": 16384,
+    "round_ns_per_op": [
+      178.4109649658203,
+      133.98756408691406,
+      144.39710998535156
+    ],
+    "scenario": "churn",
+    "unit": "delete_insert_pair"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 157.9139862060547,
+    "median_ns_per_op": 150.8140106201172,
+    "min_ns_per_op": 141.576171875,
+    "n": 16384,
+    "round_ns_per_op": [
+      157.9139862060547,
+      150.8140106201172,
+      141.576171875
+    ],
+    "scenario": "dependent",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 220.51104736328125,
+    "median_ns_per_op": 193.254638671875,
+    "min_ns_per_op": 164.5601806640625,
+    "n": 16384,
+    "round_ns_per_op": [
+      193.254638671875,
+      164.5601806640625,
+      220.51104736328125
+    ],
+    "scenario": "grow",
+    "unit": "insert"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 166.61903381347656,
+    "median_ns_per_op": 149.90036010742188,
+    "min_ns_per_op": 139.55369567871094,
+    "n": 16384,
+    "round_ns_per_op": [
+      166.61903381347656,
+      139.55369567871094,
+      149.90036010742188
+    ],
+    "scenario": "grown_dependent",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 94.44902038574219,
+    "median_ns_per_op": 93.52500915527344,
+    "min_ns_per_op": 72.90176391601562,
+    "n": 16384,
+    "round_ns_per_op": [
+      93.52500915527344,
+      72.90176391601562,
+      94.44902038574219
+    ],
+    "scenario": "grown_hit",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 49.884429931640625,
+    "median_ns_per_op": 49.081787109375,
+    "min_ns_per_op": 41.99298095703125,
+    "n": 16384,
+    "round_ns_per_op": [
+      49.884429931640625,
+      41.99298095703125,
+      49.081787109375
+    ],
+    "scenario": "grown_miss",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 104.71652221679688,
+    "median_ns_per_op": 78.58341979980469,
+    "min_ns_per_op": 75.33111572265625,
+    "n": 16384,
+    "round_ns_per_op": [
+      78.58341979980469,
+      104.71652221679688,
+      75.33111572265625
+    ],
+    "scenario": "hit",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 49.17015075683594,
+    "median_ns_per_op": 44.61982727050781,
+    "min_ns_per_op": 41.58815002441406,
+    "n": 16384,
+    "round_ns_per_op": [
+      44.61982727050781,
+      49.17015075683594,
+      41.58815002441406
+    ],
+    "scenario": "miss",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 100.88818359375,
+    "median_ns_per_op": 79.4639892578125,
+    "min_ns_per_op": 76.442138671875,
+    "n": 16384,
+    "round_ns_per_op": [
+      76.442138671875,
+      100.88818359375,
+      79.4639892578125
+    ],
+    "scenario": "remove_half",
+    "unit": "remove"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 1806175.0,
+    "median_ns_per_op": 1695588.0,
+    "min_ns_per_op": 1657092.0,
+    "n": 16384,
+    "round_ns_per_op": [
+      1806175.0,
+      1695588.0,
+      1657092.0
+    ],
+    "scenario": "reserve2",
+    "unit": "reserve_call"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 157.1902618408203,
+    "median_ns_per_op": 148.9376220703125,
+    "min_ns_per_op": 139.1959228515625,
+    "n": 16384,
+    "round_ns_per_op": [
+      148.9376220703125,
+      157.1902618408203,
+      139.1959228515625
+    ],
+    "scenario": "reserve2_dependent",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 84.66929626464844,
+    "median_ns_per_op": 81.80241394042969,
+    "min_ns_per_op": 78.79283142089844,
+    "n": 16384,
+    "round_ns_per_op": [
+      84.66929626464844,
+      78.79283142089844,
+      81.80241394042969
+    ],
+    "scenario": "reserve2_hit",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 51.75892639160156,
+    "median_ns_per_op": 41.33189392089844,
+    "min_ns_per_op": 39.866424560546875,
+    "n": 16384,
+    "round_ns_per_op": [
+      39.866424560546875,
+      51.75892639160156,
+      41.33189392089844
+    ],
+    "scenario": "reserve2_miss",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 2973405.0,
+    "median_ns_per_op": 2903878.0,
+    "min_ns_per_op": 2898735.0,
+    "n": 16384,
+    "round_ns_per_op": [
+      2903878.0,
+      2898735.0,
+      2973405.0
+    ],
+    "scenario": "reserve4",
+    "unit": "reserve_call"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 218.66885375976562,
+    "median_ns_per_op": 178.62181091308594,
+    "min_ns_per_op": 165.5250244140625,
+    "n": 16384,
+    "round_ns_per_op": [
+      178.62181091308594,
+      218.66885375976562,
+      165.5250244140625
+    ],
+    "scenario": "reserve4_dependent",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 127.52922058105469,
+    "median_ns_per_op": 109.080322265625,
+    "min_ns_per_op": 84.88935852050781,
+    "n": 16384,
+    "round_ns_per_op": [
+      109.080322265625,
+      127.52922058105469,
+      84.88935852050781
+    ],
+    "scenario": "reserve4_hit",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 47.060089111328125,
+    "median_ns_per_op": 46.730072021484375,
+    "min_ns_per_op": 42.794219970703125,
+    "n": 16384,
+    "round_ns_per_op": [
+      42.794219970703125,
+      47.060089111328125,
+      46.730072021484375
+    ],
+    "scenario": "reserve4_miss",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 121.4930419921875,
+    "median_ns_per_op": 71.83941650390625,
+    "min_ns_per_op": 69.427490234375,
+    "n": 16384,
+    "round_ns_per_op": [
+      71.83941650390625,
+      121.4930419921875,
+      69.427490234375
+    ],
+    "scenario": "reserved_build",
+    "unit": "insert_including_reservation"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 863867.0,
+    "median_ns_per_op": 856099.0,
+    "min_ns_per_op": 803182.0,
+    "n": 16384,
+    "round_ns_per_op": [
+      803182.0,
+      856099.0,
+      863867.0
+    ],
+    "scenario": "shrink",
+    "unit": "shrink_call"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 111.44194030761719,
+    "median_ns_per_op": 79.5052490234375,
+    "min_ns_per_op": 75.61666870117188,
+    "n": 16384,
+    "round_ns_per_op": [
+      79.5052490234375,
+      75.61666870117188,
+      111.44194030761719
+    ],
+    "scenario": "shrink_hit",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 46.03086853027344,
+    "median_ns_per_op": 36.14765930175781,
+    "min_ns_per_op": 31.592391967773438,
+    "n": 16384,
+    "round_ns_per_op": [
+      36.14765930175781,
+      31.592391967773438,
+      46.03086853027344
+    ],
+    "scenario": "shrink_miss",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_inline",
+    "max_ns_per_op": 138.13255310058594,
+    "median_ns_per_op": 137.0202178955078,
+    "min_ns_per_op": 136.76541137695312,
+    "n": 16384,
+    "round_ns_per_op": [
+      138.13255310058594,
+      137.0202178955078,
+      136.76541137695312
+    ],
+    "scenario": "churn",
+    "unit": "delete_insert_pair"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_inline",
+    "max_ns_per_op": 175.06283569335938,
+    "median_ns_per_op": 144.46485900878906,
+    "min_ns_per_op": 142.24752807617188,
+    "n": 16384,
+    "round_ns_per_op": [
+      144.46485900878906,
+      175.06283569335938,
+      142.24752807617188
+    ],
+    "scenario": "dependent",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_inline",
+    "max_ns_per_op": 201.8128662109375,
+    "median_ns_per_op": 133.81597900390625,
+    "min_ns_per_op": 123.61328125,
+    "n": 16384,
+    "round_ns_per_op": [
+      123.61328125,
+      201.8128662109375,
+      133.81597900390625
+    ],
+    "scenario": "grow",
+    "unit": "insert"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_inline",
+    "max_ns_per_op": 176.22129821777344,
+    "median_ns_per_op": 151.9232635498047,
+    "min_ns_per_op": 144.1808624267578,
+    "n": 16384,
+    "round_ns_per_op": [
+      151.9232635498047,
+      144.1808624267578,
+      176.22129821777344
+    ],
+    "scenario": "grown_dependent",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_inline",
+    "max_ns_per_op": 91.42948913574219,
+    "median_ns_per_op": 78.64950561523438,
+    "min_ns_per_op": 74.28372192382812,
+    "n": 16384,
+    "round_ns_per_op": [
+      78.64950561523438,
+      91.42948913574219,
+      74.28372192382812
+    ],
+    "scenario": "grown_hit",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_inline",
+    "max_ns_per_op": 50.02217102050781,
+    "median_ns_per_op": 45.62284851074219,
+    "min_ns_per_op": 44.73773193359375,
+    "n": 16384,
+    "round_ns_per_op": [
+      45.62284851074219,
+      50.02217102050781,
+      44.73773193359375
+    ],
+    "scenario": "grown_miss",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_inline",
+    "max_ns_per_op": 88.46803283691406,
+    "median_ns_per_op": 77.59175109863281,
+    "min_ns_per_op": 77.10589599609375,
+    "n": 16384,
+    "round_ns_per_op": [
+      77.59175109863281,
+      88.46803283691406,
+      77.10589599609375
+    ],
+    "scenario": "hit",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_inline",
+    "max_ns_per_op": 45.862274169921875,
+    "median_ns_per_op": 44.5765380859375,
+    "min_ns_per_op": 38.2567138671875,
+    "n": 16384,
+    "round_ns_per_op": [
+      45.862274169921875,
+      44.5765380859375,
+      38.2567138671875
+    ],
+    "scenario": "miss",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_inline",
+    "max_ns_per_op": 82.80322265625,
+    "median_ns_per_op": 72.745849609375,
+    "min_ns_per_op": 71.9281005859375,
+    "n": 16384,
+    "round_ns_per_op": [
+      72.745849609375,
+      71.9281005859375,
+      82.80322265625
+    ],
+    "scenario": "remove_half",
+    "unit": "remove"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_inline",
+    "max_ns_per_op": 1409153.0,
+    "median_ns_per_op": 1214876.0,
+    "min_ns_per_op": 1124768.0,
+    "n": 16384,
+    "round_ns_per_op": [
+      1124768.0,
+      1214876.0,
+      1409153.0
+    ],
+    "scenario": "reserve2",
+    "unit": "reserve_call"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_inline",
+    "max_ns_per_op": 189.18405151367188,
+    "median_ns_per_op": 174.93716430664062,
+    "min_ns_per_op": 165.72105407714844,
+    "n": 16384,
+    "round_ns_per_op": [
+      189.18405151367188,
+      174.93716430664062,
+      165.72105407714844
+    ],
+    "scenario": "reserve2_dependent",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_inline",
+    "max_ns_per_op": 96.93515014648438,
+    "median_ns_per_op": 96.47743225097656,
+    "min_ns_per_op": 83.01229858398438,
+    "n": 16384,
+    "round_ns_per_op": [
+      96.93515014648438,
+      83.01229858398438,
+      96.47743225097656
+    ],
+    "scenario": "reserve2_hit",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_inline",
+    "max_ns_per_op": 57.07011413574219,
+    "median_ns_per_op": 52.66432189941406,
+    "min_ns_per_op": 42.811279296875,
+    "n": 16384,
+    "round_ns_per_op": [
+      52.66432189941406,
+      42.811279296875,
+      57.07011413574219
+    ],
+    "scenario": "reserve2_miss",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_inline",
+    "max_ns_per_op": 5596196.0,
+    "median_ns_per_op": 2841674.0,
+    "min_ns_per_op": 2783883.0,
+    "n": 16384,
+    "round_ns_per_op": [
+      5596196.0,
+      2841674.0,
+      2783883.0
+    ],
+    "scenario": "reserve4",
+    "unit": "reserve_call"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_inline",
+    "max_ns_per_op": 179.5948944091797,
+    "median_ns_per_op": 168.837646484375,
+    "min_ns_per_op": 168.5275421142578,
+    "n": 16384,
+    "round_ns_per_op": [
+      168.837646484375,
+      179.5948944091797,
+      168.5275421142578
+    ],
+    "scenario": "reserve4_dependent",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_inline",
+    "max_ns_per_op": 98.16546630859375,
+    "median_ns_per_op": 98.12142944335938,
+    "min_ns_per_op": 95.54910278320312,
+    "n": 16384,
+    "round_ns_per_op": [
+      95.54910278320312,
+      98.12142944335938,
+      98.16546630859375
+    ],
+    "scenario": "reserve4_hit",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_inline",
+    "max_ns_per_op": 46.49639892578125,
+    "median_ns_per_op": 44.12477111816406,
+    "min_ns_per_op": 43.787994384765625,
+    "n": 16384,
+    "round_ns_per_op": [
+      46.49639892578125,
+      43.787994384765625,
+      44.12477111816406
+    ],
+    "scenario": "reserve4_miss",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_inline",
+    "max_ns_per_op": 90.660400390625,
+    "median_ns_per_op": 84.14495849609375,
+    "min_ns_per_op": 70.554931640625,
+    "n": 16384,
+    "round_ns_per_op": [
+      84.14495849609375,
+      90.660400390625,
+      70.554931640625
+    ],
+    "scenario": "reserved_build",
+    "unit": "insert_including_reservation"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_inline",
+    "max_ns_per_op": 465421.0,
+    "median_ns_per_op": 425201.0,
+    "min_ns_per_op": 401538.0,
+    "n": 16384,
+    "round_ns_per_op": [
+      401538.0,
+      465421.0,
+      425201.0
+    ],
+    "scenario": "shrink",
+    "unit": "shrink_call"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_inline",
+    "max_ns_per_op": 62.95539855957031,
+    "median_ns_per_op": 61.182464599609375,
+    "min_ns_per_op": 57.20539855957031,
+    "n": 16384,
+    "round_ns_per_op": [
+      57.20539855957031,
+      61.182464599609375,
+      62.95539855957031
+    ],
+    "scenario": "shrink_hit",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 0,
+    "key": "bytes64",
+    "map": "swiss_inline",
+    "max_ns_per_op": 36.84043884277344,
+    "median_ns_per_op": 34.12959289550781,
+    "min_ns_per_op": 32.12559509277344,
+    "n": 16384,
+    "round_ns_per_op": [
+      34.12959289550781,
+      32.12559509277344,
+      36.84043884277344
+    ],
+    "scenario": "shrink_miss",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "baseline_inline",
+    "max_ns_per_op": 321.595703125,
+    "median_ns_per_op": 291.139404296875,
+    "min_ns_per_op": 222.287353515625,
+    "n": 128,
+    "round_ns_per_op": [
+      291.139404296875,
+      222.287353515625,
+      321.595703125
+    ],
+    "scenario": "churn",
+    "unit": "delete_insert_pair"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "baseline_inline",
+    "max_ns_per_op": 95.456298828125,
+    "median_ns_per_op": 80.693359375,
+    "min_ns_per_op": 73.5595703125,
+    "n": 128,
+    "round_ns_per_op": [
+      95.456298828125,
+      73.5595703125,
+      80.693359375
+    ],
+    "scenario": "dependent",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "baseline_inline",
+    "max_ns_per_op": 159.1953125,
+    "median_ns_per_op": 137.953125,
+    "min_ns_per_op": 135.0859375,
+    "n": 128,
+    "round_ns_per_op": [
+      159.1953125,
+      135.0859375,
+      137.953125
+    ],
+    "scenario": "grow",
+    "unit": "insert"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "baseline_inline",
+    "max_ns_per_op": 97.756103515625,
+    "median_ns_per_op": 89.74462890625,
+    "min_ns_per_op": 71.96240234375,
+    "n": 128,
+    "round_ns_per_op": [
+      89.74462890625,
+      71.96240234375,
+      97.756103515625
+    ],
+    "scenario": "grown_dependent",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "baseline_inline",
+    "max_ns_per_op": 114.269287109375,
+    "median_ns_per_op": 83.35791015625,
+    "min_ns_per_op": 76.82958984375,
+    "n": 128,
+    "round_ns_per_op": [
+      114.269287109375,
+      76.82958984375,
+      83.35791015625
+    ],
+    "scenario": "grown_hit",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "baseline_inline",
+    "max_ns_per_op": 145.413818359375,
+    "median_ns_per_op": 130.564697265625,
+    "min_ns_per_op": 126.94873046875,
+    "n": 128,
+    "round_ns_per_op": [
+      145.413818359375,
+      126.94873046875,
+      130.564697265625
+    ],
+    "scenario": "grown_miss",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "baseline_inline",
+    "max_ns_per_op": 154.931884765625,
+    "median_ns_per_op": 89.99462890625,
+    "min_ns_per_op": 74.5654296875,
+    "n": 128,
+    "round_ns_per_op": [
+      89.99462890625,
+      74.5654296875,
+      154.931884765625
+    ],
+    "scenario": "hit",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "baseline_inline",
+    "max_ns_per_op": 150.18896484375,
+    "median_ns_per_op": 141.258056640625,
+    "min_ns_per_op": 141.2294921875,
+    "n": 128,
+    "round_ns_per_op": [
+      150.18896484375,
+      141.2294921875,
+      141.258056640625
+    ],
+    "scenario": "miss",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "baseline_inline",
+    "max_ns_per_op": 176.25,
+    "median_ns_per_op": 172.390625,
+    "min_ns_per_op": 152.7890625,
+    "n": 128,
+    "round_ns_per_op": [
+      176.25,
+      172.390625,
+      152.7890625
+    ],
+    "scenario": "reserved_build",
+    "unit": "insert_including_reservation"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 268.704833984375,
+    "median_ns_per_op": 252.670166015625,
+    "min_ns_per_op": 231.734619140625,
+    "n": 128,
+    "round_ns_per_op": [
+      231.734619140625,
+      268.704833984375,
+      252.670166015625
+    ],
+    "scenario": "churn",
+    "unit": "delete_insert_pair"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 217.83349609375,
+    "median_ns_per_op": 149.3896484375,
+    "min_ns_per_op": 89.263671875,
+    "n": 128,
+    "round_ns_per_op": [
+      217.83349609375,
+      89.263671875,
+      149.3896484375
+    ],
+    "scenario": "dependent",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 151.203125,
+    "median_ns_per_op": 150.53125,
+    "min_ns_per_op": 114.3359375,
+    "n": 128,
+    "round_ns_per_op": [
+      114.3359375,
+      150.53125,
+      151.203125
+    ],
+    "scenario": "grow",
+    "unit": "insert"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 101.796630859375,
+    "median_ns_per_op": 74.184326171875,
+    "min_ns_per_op": 67.80126953125,
+    "n": 128,
+    "round_ns_per_op": [
+      67.80126953125,
+      74.184326171875,
+      101.796630859375
+    ],
+    "scenario": "grown_dependent",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 78.563720703125,
+    "median_ns_per_op": 74.906982421875,
+    "min_ns_per_op": 68.7509765625,
+    "n": 128,
+    "round_ns_per_op": [
+      68.7509765625,
+      74.906982421875,
+      78.563720703125
+    ],
+    "scenario": "grown_hit",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 168.806884765625,
+    "median_ns_per_op": 145.3896484375,
+    "min_ns_per_op": 141.484130859375,
+    "n": 128,
+    "round_ns_per_op": [
+      168.806884765625,
+      145.3896484375,
+      141.484130859375
+    ],
+    "scenario": "grown_miss",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 91.26416015625,
+    "median_ns_per_op": 80.458984375,
+    "min_ns_per_op": 74.80810546875,
+    "n": 128,
+    "round_ns_per_op": [
+      91.26416015625,
+      74.80810546875,
+      80.458984375
+    ],
+    "scenario": "hit",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 197.362060546875,
+    "median_ns_per_op": 150.4541015625,
+    "min_ns_per_op": 144.052490234375,
+    "n": 128,
+    "round_ns_per_op": [
+      150.4541015625,
+      197.362060546875,
+      144.052490234375
+    ],
+    "scenario": "miss",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 49.171875,
+    "median_ns_per_op": 40.546875,
+    "min_ns_per_op": 39.1875,
+    "n": 128,
+    "round_ns_per_op": [
+      49.171875,
+      39.1875,
+      40.546875
+    ],
+    "scenario": "remove_half",
+    "unit": "remove"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 2051.0,
+    "median_ns_per_op": 2004.0,
+    "min_ns_per_op": 1996.0,
+    "n": 128,
+    "round_ns_per_op": [
+      2051.0,
+      1996.0,
+      2004.0
+    ],
+    "scenario": "reserve2",
+    "unit": "reserve_call"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 90.518798828125,
+    "median_ns_per_op": 73.885498046875,
+    "min_ns_per_op": 69.179931640625,
+    "n": 128,
+    "round_ns_per_op": [
+      73.885498046875,
+      90.518798828125,
+      69.179931640625
+    ],
+    "scenario": "reserve2_dependent",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 94.99462890625,
+    "median_ns_per_op": 88.469482421875,
+    "min_ns_per_op": 75.68212890625,
+    "n": 128,
+    "round_ns_per_op": [
+      88.469482421875,
+      94.99462890625,
+      75.68212890625
+    ],
+    "scenario": "reserve2_hit",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 208.95849609375,
+    "median_ns_per_op": 153.73193359375,
+    "min_ns_per_op": 145.171875,
+    "n": 128,
+    "round_ns_per_op": [
+      145.171875,
+      153.73193359375,
+      208.95849609375
+    ],
+    "scenario": "reserve2_miss",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 9307.0,
+    "median_ns_per_op": 8139.0,
+    "min_ns_per_op": 7639.0,
+    "n": 128,
+    "round_ns_per_op": [
+      7639.0,
+      9307.0,
+      8139.0
+    ],
+    "scenario": "reserve4",
+    "unit": "reserve_call"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 75.439453125,
+    "median_ns_per_op": 70.591552734375,
+    "min_ns_per_op": 67.883056640625,
+    "n": 128,
+    "round_ns_per_op": [
+      75.439453125,
+      70.591552734375,
+      67.883056640625
+    ],
+    "scenario": "reserve4_dependent",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 77.257568359375,
+    "median_ns_per_op": 76.095703125,
+    "min_ns_per_op": 69.709228515625,
+    "n": 128,
+    "round_ns_per_op": [
+      69.709228515625,
+      77.257568359375,
+      76.095703125
+    ],
+    "scenario": "reserve4_hit",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 141.888671875,
+    "median_ns_per_op": 134.943603515625,
+    "min_ns_per_op": 128.303955078125,
+    "n": 128,
+    "round_ns_per_op": [
+      134.943603515625,
+      141.888671875,
+      128.303955078125
+    ],
+    "scenario": "reserve4_miss",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 160.5078125,
+    "median_ns_per_op": 136.6640625,
+    "min_ns_per_op": 127.140625,
+    "n": 128,
+    "round_ns_per_op": [
+      127.140625,
+      136.6640625,
+      160.5078125
+    ],
+    "scenario": "reserved_build",
+    "unit": "insert_including_reservation"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 1640.0,
+    "median_ns_per_op": 1445.0,
+    "min_ns_per_op": 1223.0,
+    "n": 128,
+    "round_ns_per_op": [
+      1445.0,
+      1223.0,
+      1640.0
+    ],
+    "scenario": "shrink",
+    "unit": "shrink_call"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 43.695556640625,
+    "median_ns_per_op": 36.73974609375,
+    "min_ns_per_op": 32.361572265625,
+    "n": 128,
+    "round_ns_per_op": [
+      36.73974609375,
+      32.361572265625,
+      43.695556640625
+    ],
+    "scenario": "shrink_hit",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_hashmap",
+    "max_ns_per_op": 79.004638671875,
+    "median_ns_per_op": 71.14453125,
+    "min_ns_per_op": 71.11279296875,
+    "n": 128,
+    "round_ns_per_op": [
+      79.004638671875,
+      71.11279296875,
+      71.14453125
+    ],
+    "scenario": "shrink_miss",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_inline",
+    "max_ns_per_op": 315.64892578125,
+    "median_ns_per_op": 282.184814453125,
+    "min_ns_per_op": 274.401611328125,
+    "n": 128,
+    "round_ns_per_op": [
+      315.64892578125,
+      282.184814453125,
+      274.401611328125
+    ],
+    "scenario": "churn",
+    "unit": "delete_insert_pair"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_inline",
+    "max_ns_per_op": 96.3984375,
+    "median_ns_per_op": 88.87744140625,
+    "min_ns_per_op": 82.938720703125,
+    "n": 128,
+    "round_ns_per_op": [
+      96.3984375,
+      82.938720703125,
+      88.87744140625
+    ],
+    "scenario": "dependent",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_inline",
+    "max_ns_per_op": 205.203125,
+    "median_ns_per_op": 166.859375,
+    "min_ns_per_op": 124.8828125,
+    "n": 128,
+    "round_ns_per_op": [
+      166.859375,
+      205.203125,
+      124.8828125
+    ],
+    "scenario": "grow",
+    "unit": "insert"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_inline",
+    "max_ns_per_op": 99.03076171875,
+    "median_ns_per_op": 96.97509765625,
+    "min_ns_per_op": 86.616455078125,
+    "n": 128,
+    "round_ns_per_op": [
+      96.97509765625,
+      99.03076171875,
+      86.616455078125
+    ],
+    "scenario": "grown_dependent",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_inline",
+    "max_ns_per_op": 136.477783203125,
+    "median_ns_per_op": 99.17919921875,
+    "min_ns_per_op": 93.91650390625,
+    "n": 128,
+    "round_ns_per_op": [
+      99.17919921875,
+      136.477783203125,
+      93.91650390625
+    ],
+    "scenario": "grown_hit",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_inline",
+    "max_ns_per_op": 216.53369140625,
+    "median_ns_per_op": 177.003173828125,
+    "min_ns_per_op": 171.598388671875,
+    "n": 128,
+    "round_ns_per_op": [
+      177.003173828125,
+      216.53369140625,
+      171.598388671875
+    ],
+    "scenario": "grown_miss",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_inline",
+    "max_ns_per_op": 131.35205078125,
+    "median_ns_per_op": 97.745849609375,
+    "min_ns_per_op": 84.89697265625,
+    "n": 128,
+    "round_ns_per_op": [
+      97.745849609375,
+      131.35205078125,
+      84.89697265625
+    ],
+    "scenario": "hit",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_inline",
+    "max_ns_per_op": 221.447021484375,
+    "median_ns_per_op": 180.4248046875,
+    "min_ns_per_op": 165.86376953125,
+    "n": 128,
+    "round_ns_per_op": [
+      180.4248046875,
+      221.447021484375,
+      165.86376953125
+    ],
+    "scenario": "miss",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_inline",
+    "max_ns_per_op": 46.90625,
+    "median_ns_per_op": 43.8125,
+    "min_ns_per_op": 43.203125,
+    "n": 128,
+    "round_ns_per_op": [
+      43.203125,
+      46.90625,
+      43.8125
+    ],
+    "scenario": "remove_half",
+    "unit": "remove"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_inline",
+    "max_ns_per_op": 24431.0,
+    "median_ns_per_op": 5913.0,
+    "min_ns_per_op": 3697.0,
+    "n": 128,
+    "round_ns_per_op": [
+      5913.0,
+      24431.0,
+      3697.0
+    ],
+    "scenario": "reserve2",
+    "unit": "reserve_call"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_inline",
+    "max_ns_per_op": 96.327392578125,
+    "median_ns_per_op": 93.20556640625,
+    "min_ns_per_op": 83.61328125,
+    "n": 128,
+    "round_ns_per_op": [
+      93.20556640625,
+      96.327392578125,
+      83.61328125
+    ],
+    "scenario": "reserve2_dependent",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_inline",
+    "max_ns_per_op": 94.810791015625,
+    "median_ns_per_op": 94.18115234375,
+    "min_ns_per_op": 86.628662109375,
+    "n": 128,
+    "round_ns_per_op": [
+      94.810791015625,
+      94.18115234375,
+      86.628662109375
+    ],
+    "scenario": "reserve2_hit",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_inline",
+    "max_ns_per_op": 196.020751953125,
+    "median_ns_per_op": 181.900146484375,
+    "min_ns_per_op": 166.323486328125,
+    "n": 128,
+    "round_ns_per_op": [
+      181.900146484375,
+      196.020751953125,
+      166.323486328125
+    ],
+    "scenario": "reserve2_miss",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_inline",
+    "max_ns_per_op": 9671.0,
+    "median_ns_per_op": 8169.0,
+    "min_ns_per_op": 6369.0,
+    "n": 128,
+    "round_ns_per_op": [
+      8169.0,
+      9671.0,
+      6369.0
+    ],
+    "scenario": "reserve4",
+    "unit": "reserve_call"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_inline",
+    "max_ns_per_op": 125.23291015625,
+    "median_ns_per_op": 103.263427734375,
+    "min_ns_per_op": 87.623046875,
+    "n": 128,
+    "round_ns_per_op": [
+      87.623046875,
+      125.23291015625,
+      103.263427734375
+    ],
+    "scenario": "reserve4_dependent",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_inline",
+    "max_ns_per_op": 171.85107421875,
+    "median_ns_per_op": 149.93310546875,
+    "min_ns_per_op": 89.942626953125,
+    "n": 128,
+    "round_ns_per_op": [
+      171.85107421875,
+      149.93310546875,
+      89.942626953125
+    ],
+    "scenario": "reserve4_hit",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_inline",
+    "max_ns_per_op": 255.984130859375,
+    "median_ns_per_op": 213.32177734375,
+    "min_ns_per_op": 164.35546875,
+    "n": 128,
+    "round_ns_per_op": [
+      255.984130859375,
+      213.32177734375,
+      164.35546875
+    ],
+    "scenario": "reserve4_miss",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_inline",
+    "max_ns_per_op": 301.3515625,
+    "median_ns_per_op": 162.59375,
+    "min_ns_per_op": 147.25,
+    "n": 128,
+    "round_ns_per_op": [
+      162.59375,
+      301.3515625,
+      147.25
+    ],
+    "scenario": "reserved_build",
+    "unit": "insert_including_reservation"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_inline",
+    "max_ns_per_op": 2730.0,
+    "median_ns_per_op": 1459.0,
+    "min_ns_per_op": 1377.0,
+    "n": 128,
+    "round_ns_per_op": [
+      1377.0,
+      2730.0,
+      1459.0
+    ],
+    "scenario": "shrink",
+    "unit": "shrink_call"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_inline",
+    "max_ns_per_op": 65.056396484375,
+    "median_ns_per_op": 41.653076171875,
+    "min_ns_per_op": 41.485107421875,
+    "n": 128,
+    "round_ns_per_op": [
+      41.485107421875,
+      65.056396484375,
+      41.653076171875
+    ],
+    "scenario": "shrink_hit",
+    "unit": "lookup"
+  },
+  {
+    "job_index": 1,
+    "key": "collision",
+    "map": "swiss_inline",
+    "max_ns_per_op": 89.18212890625,
+    "median_ns_per_op": 85.89501953125,
+    "min_ns_per_op": 81.26611328125,
+    "n": 128,
+    "round_ns_per_op": [
+      85.89501953125,
+      81.26611328125,
+      89.18212890625
+    ],
+    "scenario": "shrink_miss",
+    "unit": "lookup"
+  }
+]

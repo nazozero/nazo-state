@@ -7,5 +7,7 @@
   "f_round5": "1913b57fa0e561acf9b83e95c1f75e26e9434886",
   "rust": "1.100.0",
   "edition": "2024",
-  "status": "R1 complete sequential prototypes; user priority is minimum necessary cost; timing not yet run"
+  "status": "R3: all experiments complete; colored-route development stopped; minimum necessary cost governs",
+  "c1_source": "fb36243217146078742078e290151b63f491d231",
+  "c2_source": "2343feb8c162c3caa46c47810893d5f25686095a"
 }
