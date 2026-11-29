@@ -1,0 +1,24 @@
+{
+  "date_asia_shanghai": "2026-11-29",
+  "toolchain": "Rust 1.100.0 / Edition 2024",
+  "main_harness": {
+    "cargo_test_passed": 21,
+    "cargo_test_failed": 0,
+    "fmt_check": "passed",
+    "clippy_all_targets_deny_warnings": "passed",
+    "compiled_controller_same_address_comparisons": 109056,
+    "comparison_domain": "1704 requests times 8 phases times 4 native layouts times 2 ordinary/extreme order-preserving lifts",
+    "ownership": "supported and fallback geometries cover full rejection, replacement, miss, remove/reinsert and exact drops",
+    "benchmark_geometry": "safe 64-byte aligned containers, phase zero, all padding charged"
+  },
+  "supplemental": {
+    "focused_tests_passed": 3,
+    "predecessor_tests_filtered_not_rerun": 11,
+    "cyclic_oracle_comparisons": 8192,
+    "gain_oracle_comparisons": 6144,
+    "frontier_oracle_comparisons": 12489,
+    "binary_sha256": "c747b2d810241c241b722db5da51d3e39809622804d4fb7f125cf6a731a6d44f",
+    "timed_measurements_at_this_gate": false
+  },
+  "scope": "Correctness and source gate for restricted prototypes; no physical-hardware, whole-engine or global-priority acceptance."
+}

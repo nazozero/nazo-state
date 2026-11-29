@@ -1,0 +1,14 @@
+{
+  "toolchain": "Rust 1.100.0 / Edition 2024",
+  "cargo_test": {
+    "passed": 17,
+    "failed": 0
+  },
+  "clippy_all_targets_deny_warnings": "passed",
+  "fmt": "passed",
+  "smoke_all_cases": {
+    "passed": 37,
+    "timings_retained": false
+  },
+  "scope": "Only this standalone research harness. No full-engine or formal-hardware result."
+}

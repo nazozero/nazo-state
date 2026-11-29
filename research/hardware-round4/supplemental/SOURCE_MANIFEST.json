@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "policy": "Each predecessor source is exported byte-identically. Only module-private-access wrappers are appended; no predecessor branch is changed.",
+  "rust": "1.100.0",
+  "edition": "2024",
+  "inputs": [
+    {
+      "issue": 24,
+      "sha": "6a6953abc6a8b16599e3af9fb6bd069d6e64a429",
+      "path": "research/round2-complexity/issue24/prototype/src/cyclic.rs",
+      "module": "cyclic",
+      "wrapper": null,
+      "source_sha256": "0c226c03da2cb74c0e754a9289e389494b172384fcfc55b5fa57194b4de46f28",
+      "source_bytes": 11310,
+      "url": "https://github.com/nazozero/nazo-state/blob/6a6953abc6a8b16599e3af9fb6bd069d6e64a429/research/round2-complexity/issue24/prototype/src/cyclic.rs"
+    },
+    {
+      "issue": 27,
+      "sha": "ca70bb978bfed51b37d5b40d297453f15a1aa377",
+      "path": "research/sparse-retrieval/algebra/gain_family.rs",
+      "module": "gain",
+      "wrapper": "gain_wrapper.rs",
+      "source_sha256": "8757ce7e45980df9a5786970f044eb9d35990b5e89410c952675d5de20833f1f",
+      "source_bytes": 9953,
+      "url": "https://github.com/nazozero/nazo-state/blob/ca70bb978bfed51b37d5b40d297453f15a1aa377/research/sparse-retrieval/algebra/gain_family.rs"
+    },
+    {
+      "issue": 29,
+      "sha": "286d1a54f1ae5d2bee0e42585e72e1dbc4adb9a0",
+      "path": "research/dependency-frontier/pair_clock.rs",
+      "module": "pair",
+      "wrapper": "pair_wrapper.rs",
+      "source_sha256": "b3b5538df1f530165cd294bf6365b39a72d5fca3868f89c351f8527f6432f633",
+      "source_bytes": 6910,
+      "url": "https://github.com/nazozero/nazo-state/blob/286d1a54f1ae5d2bee0e42585e72e1dbc4adb9a0/research/dependency-frontier/pair_clock.rs"
+    },
+    {
+      "issue": 29,
+      "sha": "286d1a54f1ae5d2bee0e42585e72e1dbc4adb9a0",
+      "path": "research/dependency-frontier/frozen_cuts.rs",
+      "module": "frozen",
+      "wrapper": "frozen_wrapper.rs",
+      "source_sha256": "4dc81df9151f1ed8f69146db9b842b3600e97b1543341188640790fc54df276d",
+      "source_bytes": 13340,
+      "url": "https://github.com/nazozero/nazo-state/blob/286d1a54f1ae5d2bee0e42585e72e1dbc4adb9a0/research/dependency-frontier/frozen_cuts.rs"
+    }
+  ]
+}

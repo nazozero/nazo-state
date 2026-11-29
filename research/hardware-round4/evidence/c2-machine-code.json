@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "evidence_kind": "static_disassembly_of_measured_binary",
+  "hardware_event_measurement": false,
+  "new_benchmark_execution": false,
+  "source_commit": "e748e7301283b7c5d0ca4c039e3c926e1117aa6b",
+  "binary_sha256": "5b05252d55415c020e9ab408557562a99c1df9a42434a594e1f7f7042ea78518",
+  "tool": "GNU objdump (GNU Binutils for Debian) 2.44",
+  "reproduction_commands": [
+    "objdump -Cdl --start-address=0x4c300 --stop-address=0x4cf10 bench-frozen",
+    "objdump -Cdl --start-address=0x730e0 --stop-address=0x7a8f0 bench-frozen"
+  ],
+  "group": {
+    "operation_symbol": "nazo_round4_hardware::seals::run_group::{closure#3}",
+    "entry": "0x4c300",
+    "modes": [
+      "group-gauge-word",
+      "group-gauge-line",
+      "group-gauge-fused"
+    ],
+    "selection_dispatch": [
+      "4c39b:\t49 8b 46 08          \tmov    0x8(%r14),%rax",
+      "4c39f:\t80 38 00             \tcmpb   $0x0,(%rax)",
+      "4c3a2:\t0f 84 97 00 00 00    \tje     4c43f <nazo_round4_hardware::seals::run_group::{closure#3}+0x13f>",
+      "4c3b9:\t0f 85 55 06 00 00    \tjne    4ca14 <nazo_round4_hardware::seals::run_group::{closure#3}+0x714>",
+      "4c44d:\t49 8b 46 10          \tmov    0x10(%r14),%rax",
+      "4c455:\t80 38 00             \tcmpb   $0x0,(%rax)",
+      "4c458:\t0f 84 ff 03 00 00    \tje     4c85d <nazo_round4_hardware::seals::run_group::{closure#3}+0x55d>",
+      "4c86d:\tff 15 5d a2 07 00    \tcall   *0x7a25d(%rip)        # c6ad0 <_DYNAMIC+0x7e8>",
+      "4c884:\te9 8b 01 00 00       \tjmp    4ca14 <nazo_round4_hardware::seals::run_group::{closure#3}+0x714>",
+      "4ca14:\t49 8b 56 20          \tmov    0x20(%r14),%rdx"
+    ],
+    "common_apply_entry": "0x4ca14",
+    "group_address_formation": [
+      "4ca4b:\t48 89 f9             \tmov    %rdi,%rcx",
+      "4ca4e:\t48 c1 e1 08          \tshl    $0x8,%rcx",
+      "4ca52:\t49 03 4e 30          \tadd    0x30(%r14),%rcx"
+    ],
+    "word_offsets_bytes": [
+      0,
+      8,
+      16,
+      24,
+      32,
+      40,
+      48,
+      64,
+      128,
+      192
+    ],
+    "old_atomic_word_loads": [
+      "4ca87:\t48 8b 31             \tmov    (%rcx),%rsi",
+      "4caaf:\t48 8b 79 08          \tmov    0x8(%rcx),%rdi",
+      "4cb9b:\t48 8b 79 10          \tmov    0x10(%rcx),%rdi",
+      "4cbcd:\t4c 8b 41 18          \tmov    0x18(%rcx),%r8",
+      "4cbfc:\t48 8b 79 20          \tmov    0x20(%rcx),%rdi",
+      "4cc2c:\t48 8b 79 28          \tmov    0x28(%rcx),%rdi",
+      "4cc5c:\t48 8b 79 30          \tmov    0x30(%rcx),%rdi",
+      "4cc8a:\t48 8b 79 40          \tmov    0x40(%rcx),%rdi",
+      "4cb1b:\t48 8b b9 80 00 00 00 \tmov    0x80(%rcx),%rdi",
+      "4cb44:\t48 8b b9 c0 00 00 00 \tmov    0xc0(%rcx),%rdi"
+    ],
+    "memory_xchg_stores": [
+      "4caa1:\t48 87 39             \txchg   %rdi,(%rcx)",
+      "4cad0:\t4c 87 41 08          \txchg   %r8,0x8(%rcx)",
+      "4cbb7:\t4c 87 49 10          \txchg   %r9,0x10(%rcx)",
+      "4cbe8:\t48 87 79 18          \txchg   %rdi,0x18(%rcx)",
+      "4cc18:\t4c 87 61 20          \txchg   %r12,0x20(%rcx)",
+      "4cc48:\t4c 87 59 28          \txchg   %r11,0x28(%rcx)",
+      "4cc78:\t4c 87 51 30          \txchg   %r10,0x30(%rcx)",
+      "4cca4:\t48 87 59 40          \txchg   %rbx,0x40(%rcx)",
+      "4cb3a:\t4c 87 b9 80 00 00 00 \txchg   %r15,0x80(%rcx)",
+      "4cb6e:\t48 87 91 c0 00 00 00 \txchg   %rdx,0xc0(%rcx)"
+    ],
+    "unconditional_final_seal_xchg": "0x4cb6e",
+    "static_memory_xchg_sites": 10,
+    "timer_start": [
+      "73ad6:\te8 65 0d 03 00       \tcall   a4840 <<std::sys::pal::unix::time::Timespec>::now>"
+    ],
+    "throughput_loop": [
+      "73cbd:\t45 31 ed             \txor    %r13d,%r13d",
+      "73cdb:\t4c 89 a4 24 40 03 00 \tmov    %r12,0x340(%rsp)",
+      "73cee:\te8 0d 86 fd ff       \tcall   4c300 <nazo_round4_hardware::seals::run_group::{closure#3}>",
+      "73cf3:\t49 ff c4             \tinc    %r12",
+      "73cfe:\t4c 03 ac 24 20 02 00 \tadd    0x220(%rsp),%r13",
+      "73d06:\t4c 39 64 24 20       \tcmp    %r12,0x20(%rsp)",
+      "73d0b:\t75 ce                \tjne    73cdb <nazo_round4_hardware::seals::run+0xbfb>",
+      "73d15:\tff 15 ed 2c 05 00    \tcall   *0x52ced(%rip)        # c6a08 <_DYNAMIC+0x720>"
+    ],
+    "sampled_call_site": [
+      "73c0c:\te8 ef 86 fd ff       \tcall   4c300 <nazo_round4_hardware::seals::run_group::{closure#3}>"
+    ],
+    "fused_comparison_vector_instructions": [
+      "4c411:\t66 0f 75 d8          \tpcmpeqw %xmm0,%xmm3",
+      "4c415:\t66 0f 63 db          \tpacksswb %xmm3,%xmm3",
+      "4c425:\tf3 0f 10 dc          \tmovss  %xmm4,%xmm3",
+      "4c429:\t66 0f f6 da          \tpsadbw %xmm2,%xmm3"
+    ]
+  },
+  "scalar_direct": {
+    "modes": [
+      "direct-atomic-read",
+      "direct-atomic-replace"
+    ],
+    "timer_start": [
+      "787e4:\te8 57 c0 02 00       \tcall   a4840 <<std::sys::pal::unix::time::Timespec>::now>"
+    ],
+    "unsampled_load": [
+      "7884d:\t48 8b 04 d0          \tmov    (%rax,%rdx,8),%rax"
+    ],
+    "unsampled_store": [
+      "78954:\t48 87 0c d6          \txchg   %rcx,(%rsi,%rdx,8)"
+    ],
+    "sampled_load": [
+      "789d9:\t48 8b 04 d0          \tmov    (%rax,%rdx,8),%rax"
+    ],
+    "sampled_store": [
+      "78a1d:\t48 87 0c d6          \txchg   %rcx,(%rsi,%rdx,8)"
+    ],
+    "unsampled_loop_control": [
+      "7886c:\t49 ff c5             \tinc    %r13",
+      "7886f:\t4c 39 6c 24 20       \tcmp    %r13,0x20(%rsp)",
+      "78874:\t0f 84 7d 02 00 00    \tje     78af7 <nazo_round4_hardware::seals::run+0x5a17>",
+      "7887a:\t48 83 7c 24 18 00    \tcmpq   $0x0,0x18(%rsp)",
+      "78880:\t74 3c                \tje     788be <nazo_round4_hardware::seals::run+0x57de>",
+      "7890b:\t80 7c 24 78 00       \tcmpb   $0x0,0x78(%rsp)",
+      "78910:\t0f 85 2a ff ff ff    \tjne    78840 <nazo_round4_hardware::seals::run+0x5760>",
+      "78958:\te9 f4 fe ff ff       \tjmp    78851 <nazo_round4_hardware::seals::run+0x5771>"
+    ],
+    "end_loop_and_timer": [
+      "78af1:\t0f 85 83 fd ff ff    \tjne    7887a <nazo_round4_hardware::seals::run+0x579a>",
+      "78af7:\t4c 89 c3             \tmov    %r8,%rbx",
+      "78aff:\te8 3c bd 02 00       \tcall   a4840 <<std::sys::pal::unix::time::Timespec>::now>"
+    ]
+  },
+  "conclusion": "The requested C2 group and direct scalar paths retain dynamic memory loads and memory-operand xchg in their timed loops. No elision like the reported unrelated stack-only case was found in these paths.",
+  "limits": [
+    "Static machine-code inspection is not a measurement of retired instructions, CPU cycles, cache misses or coherence traffic.",
+    "Ten static group xchg sites are conditional except the final seal; this is not ten executed stores per request.",
+    "The observation binds only this exact C2 binary, not the lost C1 binary or a later compiler output.",
+    "The fused branch contains vector comparisons, but their execution frequency or contribution to elapsed time is not measured."
+  ]
+}

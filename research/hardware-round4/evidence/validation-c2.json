@@ -1,0 +1,12 @@
+{
+  "toolchain": "Rust 1.100.0 / Edition 2024",
+  "cargo_test": {"passed": 19, "failed": 0},
+  "clippy_all_targets_deny_warnings": "passed",
+  "fmt_check": "passed",
+  "date_asia_shanghai": "2026-11-29",
+  "new_checks": [
+    "canonical fused and generic seal selection agree on all 4096 six-leaf two-bit requests, plus high-u16 and equal-cost tie cases",
+    "marked churn forces exactly two survivor moves in every cycle for sizes 2, 3, 16 and 256 over 257 cycles each"
+  ],
+  "scope": "Standalone research harness; correctness and source checks do not establish full-engine semantics, physical exclusivity or PMU availability."
+}

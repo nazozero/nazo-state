@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "evidence_kind": "deterministic_selection_audit",
+  "hardware_measurement": false,
+  "rust_execution": false,
+  "sampling_rate": 64,
+  "sampling_domain_salt_hex": "0xd6e8feb86659fd93",
+  "workload_domain": "mix64(index XOR workload_seed)",
+  "new_sampling_domain": "mix64(index XOR workload_seed XOR sampling_domain_salt)",
+  "source_sha256": "571729e5645c0a95fcee55ba2db154880f422ced532bd1aa7607a8d998862d7f",
+  "checked_sources": {
+    "harness/src/lib.rs": "6e65a055ab8b751e7d5775cba581f7584a929f8ee696b1b6dfe923f2cab0a07a",
+    "harness/src/seals/parallel.rs": "40a217a1dc08ec30a87a1b6ab869387447636f27331714bdc86201044a9660f6"
+  },
+  "rows": [
+    {
+      "workload_seed": 1312905807,
+      "operations": 262144,
+      "workload_misses": 32734,
+      "workload_miss_fraction": 0.12487030029296875,
+      "selectors": {
+        "old_reused_domain": {
+          "samples": 4032,
+          "misses": 4032,
+          "miss_fraction": 1.0,
+          "distinct_key_low_six_bits": 1
+        },
+        "new_separate_domain": {
+          "samples": 4081,
+          "misses": 511,
+          "miss_fraction": 0.12521440823327615,
+          "distinct_key_low_six_bits": 64
+        }
+      }
+    },
+    {
+      "workload_seed": 1312905808,
+      "operations": 262144,
+      "workload_misses": 32734,
+      "workload_miss_fraction": 0.12487030029296875,
+      "selectors": {
+        "old_reused_domain": {
+          "samples": 4032,
+          "misses": 4032,
+          "miss_fraction": 1.0,
+          "distinct_key_low_six_bits": 1
+        },
+        "new_separate_domain": {
+          "samples": 4081,
+          "misses": 511,
+          "miss_fraction": 0.12521440823327615,
+          "distinct_key_low_six_bits": 64
+        }
+      }
+    },
+    {
+      "workload_seed": 1312905809,
+      "operations": 262144,
+      "workload_misses": 32734,
+      "workload_miss_fraction": 0.12487030029296875,
+      "selectors": {
+        "old_reused_domain": {
+          "samples": 4032,
+          "misses": 4032,
+          "miss_fraction": 1.0,
+          "distinct_key_low_six_bits": 1
+        },
+        "new_separate_domain": {
+          "samples": 4081,
+          "misses": 511,
+          "miss_fraction": 0.12521440823327615,
+          "distinct_key_low_six_bits": 64
+        }
+      }
+    }
+  ],
+  "limits": [
+    "Models the declared selector formula; does not execute Rust or time operations.",
+    "No universal independence guarantee for arbitrary workload transformations.",
+    "The three adjacent seeds permute the same aligned 2^18 input set; equal histograms are expected, not three independent statistical samples.",
+    "sample_every=0 and sample_every=1 never had the conditional selection defect.",
+    "No previous latency receipt was produced before the fix in this checkpoint."
+  ]
+}
