@@ -17,12 +17,27 @@ q enumeration, adaptive decision trees and frozen Rust cuts. Negative controls
 include zero target, unavailable parallel target, charged parallel read,
 constrained-input boundary and corrupted support rejection.
 
+## C1 — first accepted mathematical families
+
+Read graph/COMPONENT_COSTS.md, algebra/THEORY.md and BATCH_THEOREM.md,
+together with their receipts and verification/BATCH_REVIEW.md. The graph
+cost/compression theorem, sharp sparse gain-code capacity with a greedy
+finite-field construction, and exact shared-support representation are proved
+within their models and independently checked. See JOURNAL.md for counts.
+
 ## Next executable action
 
-Continue the three frozen hypotheses in HYPOTHESES.md. Prove the graph locality
-formula and batch vector-potential equivalence, establish the algebraic
-comparison's exact alphabet, and run only small bounded candidate checks.
-Subtask outputs are not accepted until independent root review.
+1. Freeze the uniform-gain hypothesis separately: choose {2,8} on every
+   ordered pair over GF(256); its pairwise products {4,16,64} are disjoint.
+   Prove arbitrary-H triple independence, implicit coefficient storage and
+   the cost of stable typed coordinate routing.
+2. Attempt exact optimality of the smallest successful forbidden-component
+   decoder; preserve any H=4 dense-potential exception.
+3. Investigate a Whitney switch across a fixed two-vertex separator. Only two
+   hint values may need rewriting, but computing the correction and updating
+   the orientation metadata must be charged. Preserve all-query correctness.
+4. Implement and independently check the next accepted construction using
+   Rust 1.100.0 / Edition 2024. No engine benchmarks or protected searches.
 
 The authoritative latest SHA is the one linked by Issue #27. This file does
 not embed its own commit hash. Use `git log -1` after selecting that SHA.

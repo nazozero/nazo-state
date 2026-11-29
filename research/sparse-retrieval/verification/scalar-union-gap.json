@@ -1,0 +1,138 @@
+{
+  "status": "strict_gap_found",
+  "case": {
+    "hints": 3,
+    "columns": [
+      3,
+      5,
+      2,
+      4
+    ],
+    "targets": [
+      0,
+      1
+    ],
+    "forbidden": []
+  },
+  "all_scalar_decoders": [
+    [
+      {
+        "q": 2,
+        "hints": [
+          1
+        ],
+        "raw": [
+          2
+        ],
+        "support_mask": 34,
+        "cost": 2
+      },
+      {
+        "q": 5,
+        "hints": [
+          0,
+          2
+        ],
+        "raw": [
+          3
+        ],
+        "support_mask": 69,
+        "cost": 3
+      }
+    ],
+    [
+      {
+        "q": 3,
+        "hints": [
+          0,
+          1
+        ],
+        "raw": [
+          2
+        ],
+        "support_mask": 35,
+        "cost": 3
+      },
+      {
+        "q": 4,
+        "hints": [
+          2
+        ],
+        "raw": [
+          3
+        ],
+        "support_mask": 68,
+        "cost": 2
+      }
+    ]
+  ],
+  "all_individually_optimal": [
+    [
+      {
+        "q": 2,
+        "hints": [
+          1
+        ],
+        "raw": [
+          2
+        ],
+        "support_mask": 34,
+        "cost": 2
+      }
+    ],
+    [
+      {
+        "q": 4,
+        "hints": [
+          2
+        ],
+        "raw": [
+          3
+        ],
+        "support_mask": 68,
+        "cost": 2
+      }
+    ]
+  ],
+  "minimum_union_of_individually_optimal": 4,
+  "joint_optimal": {
+    "labels": [
+      1,
+      0,
+      3
+    ],
+    "hints": [
+      0,
+      2
+    ],
+    "raw": [
+      3
+    ],
+    "cost": 3
+  },
+  "exact_adaptive_optimum": 3,
+  "generated_before_stop": {
+    "H2_L2": 6,
+    "H2_L3": 48,
+    "H2_L4": 384,
+    "H3_L2": 30,
+    "H3_L3": 420,
+    "H3_L4": 2621
+  },
+  "feasible_checked": {
+    "H2_L2": 6,
+    "H2_L3": 30,
+    "H2_L4": 150,
+    "H3_L2": 30,
+    "H3_L3": 336,
+    "H3_L4": 1602
+  },
+  "stream_sha256": "4082b742a3b0872ac294b58c56fd5201ed137fccb43d5d4d923ecf85c4924a03",
+  "budget": "deterministic H=2,3; L=2..4; at most 5880 H3,L4 cases; stop at first strict gap",
+  "minimality": "first in increasing H,L scan; H3,L<=3 exhausted; no global novelty claim",
+  "source_sha256": {
+    "scalar_union_gap.py": "6000c13b1b0ee1d9cc6fcab6e8f53c132cff266ce7af911fe53e371f6cd18a23",
+    "acceptance.py": "3e1c6bb5fb620874a7710c41a4c098a897360601d822bbeef1d3b9ea8c48a6a1",
+    "batch_acceptance.py": "d876f8aa575f222e34394185ef8e33c42bfc5d91fc985a9afe3988aae37dd81d"
+  }
+}

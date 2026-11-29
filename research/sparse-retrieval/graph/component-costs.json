@@ -1,0 +1,2965 @@
+{
+  "status": "passed",
+  "scope": "all-target finite graph families, arbitrary forbidden subsets within stated budget",
+  "q_enumeration_cases": 17075,
+  "basis_coefficients": 145703,
+  "input_sha256": "e24883428ef67d3d0d2d37485878965c30868c6712d09dfd95fb4213c7e8599e",
+  "source_sha256": "7026b44cb3d4710efb258d1b6203fde42e1fade8e36558fb99d7448849757323",
+  "rust_evaluator": {
+    "cases": 17075,
+    "output_sha256": "e6c663a6812bb3dd33a7b03433a787229349c6aa1d42e4179c219aaa5ddee8a1"
+  },
+  "families": [
+    {
+      "graph": "C3",
+      "n": 3,
+      "m": 3,
+      "degree": 2,
+      "girth": 3,
+      "fmax": 1,
+      "all_target_results": [
+        {
+          "omitted": null,
+          "forbidden_count": 0,
+          "cases": 3,
+          "worst": 2,
+          "histogram": {
+            "2": 3
+          }
+        },
+        {
+          "omitted": null,
+          "forbidden_count": 1,
+          "cases": 6,
+          "worst": 2,
+          "histogram": {
+            "2": 6
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 0,
+          "cases": 3,
+          "worst": 2,
+          "histogram": {
+            "2": 3
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 1,
+          "cases": 6,
+          "worst": 3,
+          "histogram": {
+            "2": 4,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 0,
+          "cases": 3,
+          "worst": 2,
+          "histogram": {
+            "2": 3
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 1,
+          "cases": 6,
+          "worst": 3,
+          "histogram": {
+            "2": 4,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 0,
+          "cases": 3,
+          "worst": 2,
+          "histogram": {
+            "2": 3
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 1,
+          "cases": 6,
+          "worst": 3,
+          "histogram": {
+            "2": 4,
+            "3": 2
+          }
+        }
+      ]
+    },
+    {
+      "graph": "C4",
+      "n": 4,
+      "m": 4,
+      "degree": 2,
+      "girth": 4,
+      "fmax": 2,
+      "all_target_results": [
+        {
+          "omitted": null,
+          "forbidden_count": 0,
+          "cases": 4,
+          "worst": 2,
+          "histogram": {
+            "2": 4
+          }
+        },
+        {
+          "omitted": null,
+          "forbidden_count": 1,
+          "cases": 12,
+          "worst": 2,
+          "histogram": {
+            "2": 12
+          }
+        },
+        {
+          "omitted": null,
+          "forbidden_count": 2,
+          "cases": 12,
+          "worst": 3,
+          "histogram": {
+            "2": 8,
+            "3": 4
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 0,
+          "cases": 4,
+          "worst": 2,
+          "histogram": {
+            "2": 4
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 1,
+          "cases": 12,
+          "worst": 3,
+          "histogram": {
+            "2": 10,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 2,
+          "cases": 12,
+          "worst": 4,
+          "histogram": {
+            "2": 6,
+            "3": 4,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 0,
+          "cases": 4,
+          "worst": 2,
+          "histogram": {
+            "2": 4
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 1,
+          "cases": 12,
+          "worst": 3,
+          "histogram": {
+            "2": 10,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 2,
+          "cases": 12,
+          "worst": 4,
+          "histogram": {
+            "2": 6,
+            "3": 4,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 0,
+          "cases": 4,
+          "worst": 2,
+          "histogram": {
+            "2": 4
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 1,
+          "cases": 12,
+          "worst": 3,
+          "histogram": {
+            "2": 10,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 2,
+          "cases": 12,
+          "worst": 4,
+          "histogram": {
+            "2": 6,
+            "3": 4,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 0,
+          "cases": 4,
+          "worst": 2,
+          "histogram": {
+            "2": 4
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 1,
+          "cases": 12,
+          "worst": 3,
+          "histogram": {
+            "2": 10,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 2,
+          "cases": 12,
+          "worst": 4,
+          "histogram": {
+            "2": 6,
+            "3": 4,
+            "4": 2
+          }
+        }
+      ]
+    },
+    {
+      "graph": "C5",
+      "n": 5,
+      "m": 5,
+      "degree": 2,
+      "girth": 5,
+      "fmax": 3,
+      "all_target_results": [
+        {
+          "omitted": null,
+          "forbidden_count": 0,
+          "cases": 5,
+          "worst": 2,
+          "histogram": {
+            "2": 5
+          }
+        },
+        {
+          "omitted": null,
+          "forbidden_count": 1,
+          "cases": 20,
+          "worst": 2,
+          "histogram": {
+            "2": 20
+          }
+        },
+        {
+          "omitted": null,
+          "forbidden_count": 2,
+          "cases": 30,
+          "worst": 3,
+          "histogram": {
+            "2": 25,
+            "3": 5
+          }
+        },
+        {
+          "omitted": null,
+          "forbidden_count": 3,
+          "cases": 20,
+          "worst": 3,
+          "histogram": {
+            "2": 10,
+            "3": 10
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 0,
+          "cases": 5,
+          "worst": 2,
+          "histogram": {
+            "2": 5
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 1,
+          "cases": 20,
+          "worst": 3,
+          "histogram": {
+            "2": 18,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 2,
+          "cases": 30,
+          "worst": 4,
+          "histogram": {
+            "2": 21,
+            "3": 7,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 3,
+          "cases": 20,
+          "worst": 5,
+          "histogram": {
+            "2": 8,
+            "3": 6,
+            "4": 4,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 0,
+          "cases": 5,
+          "worst": 2,
+          "histogram": {
+            "2": 5
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 1,
+          "cases": 20,
+          "worst": 3,
+          "histogram": {
+            "2": 18,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 2,
+          "cases": 30,
+          "worst": 4,
+          "histogram": {
+            "2": 21,
+            "3": 7,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 3,
+          "cases": 20,
+          "worst": 5,
+          "histogram": {
+            "2": 8,
+            "3": 6,
+            "4": 4,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 0,
+          "cases": 5,
+          "worst": 2,
+          "histogram": {
+            "2": 5
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 1,
+          "cases": 20,
+          "worst": 3,
+          "histogram": {
+            "2": 18,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 2,
+          "cases": 30,
+          "worst": 4,
+          "histogram": {
+            "2": 21,
+            "3": 7,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 3,
+          "cases": 20,
+          "worst": 5,
+          "histogram": {
+            "2": 8,
+            "3": 6,
+            "4": 4,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 0,
+          "cases": 5,
+          "worst": 2,
+          "histogram": {
+            "2": 5
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 1,
+          "cases": 20,
+          "worst": 3,
+          "histogram": {
+            "2": 18,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 2,
+          "cases": 30,
+          "worst": 4,
+          "histogram": {
+            "2": 21,
+            "3": 7,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 3,
+          "cases": 20,
+          "worst": 5,
+          "histogram": {
+            "2": 8,
+            "3": 6,
+            "4": 4,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 4,
+          "forbidden_count": 0,
+          "cases": 5,
+          "worst": 2,
+          "histogram": {
+            "2": 5
+          }
+        },
+        {
+          "omitted": 4,
+          "forbidden_count": 1,
+          "cases": 20,
+          "worst": 3,
+          "histogram": {
+            "2": 18,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 4,
+          "forbidden_count": 2,
+          "cases": 30,
+          "worst": 4,
+          "histogram": {
+            "2": 21,
+            "3": 7,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 4,
+          "forbidden_count": 3,
+          "cases": 20,
+          "worst": 5,
+          "histogram": {
+            "2": 8,
+            "3": 6,
+            "4": 4,
+            "5": 2
+          }
+        }
+      ]
+    },
+    {
+      "graph": "C6",
+      "n": 6,
+      "m": 6,
+      "degree": 2,
+      "girth": 6,
+      "fmax": 4,
+      "all_target_results": [
+        {
+          "omitted": null,
+          "forbidden_count": 0,
+          "cases": 6,
+          "worst": 2,
+          "histogram": {
+            "2": 6
+          }
+        },
+        {
+          "omitted": null,
+          "forbidden_count": 1,
+          "cases": 30,
+          "worst": 2,
+          "histogram": {
+            "2": 30
+          }
+        },
+        {
+          "omitted": null,
+          "forbidden_count": 2,
+          "cases": 60,
+          "worst": 3,
+          "histogram": {
+            "2": 54,
+            "3": 6
+          }
+        },
+        {
+          "omitted": null,
+          "forbidden_count": 3,
+          "cases": 60,
+          "worst": 3,
+          "histogram": {
+            "2": 42,
+            "3": 18
+          }
+        },
+        {
+          "omitted": null,
+          "forbidden_count": 4,
+          "cases": 30,
+          "worst": 4,
+          "histogram": {
+            "2": 12,
+            "3": 12,
+            "4": 6
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 0,
+          "cases": 6,
+          "worst": 2,
+          "histogram": {
+            "2": 6
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 1,
+          "cases": 30,
+          "worst": 3,
+          "histogram": {
+            "2": 28,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 2,
+          "cases": 60,
+          "worst": 4,
+          "histogram": {
+            "2": 48,
+            "3": 10,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 3,
+          "cases": 60,
+          "worst": 5,
+          "histogram": {
+            "2": 36,
+            "3": 16,
+            "4": 6,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 4,
+          "cases": 30,
+          "worst": 6,
+          "histogram": {
+            "2": 10,
+            "3": 8,
+            "4": 6,
+            "5": 4,
+            "6": 2
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 0,
+          "cases": 6,
+          "worst": 2,
+          "histogram": {
+            "2": 6
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 1,
+          "cases": 30,
+          "worst": 3,
+          "histogram": {
+            "2": 28,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 2,
+          "cases": 60,
+          "worst": 4,
+          "histogram": {
+            "2": 48,
+            "3": 10,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 3,
+          "cases": 60,
+          "worst": 5,
+          "histogram": {
+            "2": 36,
+            "3": 16,
+            "4": 6,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 4,
+          "cases": 30,
+          "worst": 6,
+          "histogram": {
+            "2": 10,
+            "3": 8,
+            "4": 6,
+            "5": 4,
+            "6": 2
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 0,
+          "cases": 6,
+          "worst": 2,
+          "histogram": {
+            "2": 6
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 1,
+          "cases": 30,
+          "worst": 3,
+          "histogram": {
+            "2": 28,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 2,
+          "cases": 60,
+          "worst": 4,
+          "histogram": {
+            "2": 48,
+            "3": 10,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 3,
+          "cases": 60,
+          "worst": 5,
+          "histogram": {
+            "2": 36,
+            "3": 16,
+            "4": 6,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 4,
+          "cases": 30,
+          "worst": 6,
+          "histogram": {
+            "2": 10,
+            "3": 8,
+            "4": 6,
+            "5": 4,
+            "6": 2
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 0,
+          "cases": 6,
+          "worst": 2,
+          "histogram": {
+            "2": 6
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 1,
+          "cases": 30,
+          "worst": 3,
+          "histogram": {
+            "2": 28,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 2,
+          "cases": 60,
+          "worst": 4,
+          "histogram": {
+            "2": 48,
+            "3": 10,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 3,
+          "cases": 60,
+          "worst": 5,
+          "histogram": {
+            "2": 36,
+            "3": 16,
+            "4": 6,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 4,
+          "cases": 30,
+          "worst": 6,
+          "histogram": {
+            "2": 10,
+            "3": 8,
+            "4": 6,
+            "5": 4,
+            "6": 2
+          }
+        },
+        {
+          "omitted": 4,
+          "forbidden_count": 0,
+          "cases": 6,
+          "worst": 2,
+          "histogram": {
+            "2": 6
+          }
+        },
+        {
+          "omitted": 4,
+          "forbidden_count": 1,
+          "cases": 30,
+          "worst": 3,
+          "histogram": {
+            "2": 28,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 4,
+          "forbidden_count": 2,
+          "cases": 60,
+          "worst": 4,
+          "histogram": {
+            "2": 48,
+            "3": 10,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 4,
+          "forbidden_count": 3,
+          "cases": 60,
+          "worst": 5,
+          "histogram": {
+            "2": 36,
+            "3": 16,
+            "4": 6,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 4,
+          "forbidden_count": 4,
+          "cases": 30,
+          "worst": 6,
+          "histogram": {
+            "2": 10,
+            "3": 8,
+            "4": 6,
+            "5": 4,
+            "6": 2
+          }
+        },
+        {
+          "omitted": 5,
+          "forbidden_count": 0,
+          "cases": 6,
+          "worst": 2,
+          "histogram": {
+            "2": 6
+          }
+        },
+        {
+          "omitted": 5,
+          "forbidden_count": 1,
+          "cases": 30,
+          "worst": 3,
+          "histogram": {
+            "2": 28,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 5,
+          "forbidden_count": 2,
+          "cases": 60,
+          "worst": 4,
+          "histogram": {
+            "2": 48,
+            "3": 10,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 5,
+          "forbidden_count": 3,
+          "cases": 60,
+          "worst": 5,
+          "histogram": {
+            "2": 36,
+            "3": 16,
+            "4": 6,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 5,
+          "forbidden_count": 4,
+          "cases": 30,
+          "worst": 6,
+          "histogram": {
+            "2": 10,
+            "3": 8,
+            "4": 6,
+            "5": 4,
+            "6": 2
+          }
+        }
+      ]
+    },
+    {
+      "graph": "C7",
+      "n": 7,
+      "m": 7,
+      "degree": 2,
+      "girth": 7,
+      "fmax": 5,
+      "all_target_results": [
+        {
+          "omitted": null,
+          "forbidden_count": 0,
+          "cases": 7,
+          "worst": 2,
+          "histogram": {
+            "2": 7
+          }
+        },
+        {
+          "omitted": null,
+          "forbidden_count": 1,
+          "cases": 42,
+          "worst": 2,
+          "histogram": {
+            "2": 42
+          }
+        },
+        {
+          "omitted": null,
+          "forbidden_count": 2,
+          "cases": 105,
+          "worst": 3,
+          "histogram": {
+            "2": 98,
+            "3": 7
+          }
+        },
+        {
+          "omitted": null,
+          "forbidden_count": 3,
+          "cases": 140,
+          "worst": 3,
+          "histogram": {
+            "2": 112,
+            "3": 28
+          }
+        },
+        {
+          "omitted": null,
+          "forbidden_count": 4,
+          "cases": 105,
+          "worst": 4,
+          "histogram": {
+            "2": 63,
+            "3": 35,
+            "4": 7
+          }
+        },
+        {
+          "omitted": null,
+          "forbidden_count": 5,
+          "cases": 42,
+          "worst": 4,
+          "histogram": {
+            "2": 14,
+            "3": 14,
+            "4": 14
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 0,
+          "cases": 7,
+          "worst": 2,
+          "histogram": {
+            "2": 7
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 1,
+          "cases": 42,
+          "worst": 3,
+          "histogram": {
+            "2": 40,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 2,
+          "cases": 105,
+          "worst": 4,
+          "histogram": {
+            "2": 90,
+            "3": 13,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 3,
+          "cases": 140,
+          "worst": 5,
+          "histogram": {
+            "2": 100,
+            "3": 30,
+            "4": 8,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 4,
+          "cases": 105,
+          "worst": 6,
+          "histogram": {
+            "2": 55,
+            "3": 29,
+            "4": 13,
+            "5": 6,
+            "6": 2
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 5,
+          "cases": 42,
+          "worst": 7,
+          "histogram": {
+            "2": 12,
+            "3": 10,
+            "4": 8,
+            "5": 6,
+            "6": 4,
+            "7": 2
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 0,
+          "cases": 7,
+          "worst": 2,
+          "histogram": {
+            "2": 7
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 1,
+          "cases": 42,
+          "worst": 3,
+          "histogram": {
+            "2": 40,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 2,
+          "cases": 105,
+          "worst": 4,
+          "histogram": {
+            "2": 90,
+            "3": 13,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 3,
+          "cases": 140,
+          "worst": 5,
+          "histogram": {
+            "2": 100,
+            "3": 30,
+            "4": 8,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 4,
+          "cases": 105,
+          "worst": 6,
+          "histogram": {
+            "2": 55,
+            "3": 29,
+            "4": 13,
+            "5": 6,
+            "6": 2
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 5,
+          "cases": 42,
+          "worst": 7,
+          "histogram": {
+            "2": 12,
+            "3": 10,
+            "4": 8,
+            "5": 6,
+            "6": 4,
+            "7": 2
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 0,
+          "cases": 7,
+          "worst": 2,
+          "histogram": {
+            "2": 7
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 1,
+          "cases": 42,
+          "worst": 3,
+          "histogram": {
+            "2": 40,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 2,
+          "cases": 105,
+          "worst": 4,
+          "histogram": {
+            "2": 90,
+            "3": 13,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 3,
+          "cases": 140,
+          "worst": 5,
+          "histogram": {
+            "2": 100,
+            "3": 30,
+            "4": 8,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 4,
+          "cases": 105,
+          "worst": 6,
+          "histogram": {
+            "2": 55,
+            "3": 29,
+            "4": 13,
+            "5": 6,
+            "6": 2
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 5,
+          "cases": 42,
+          "worst": 7,
+          "histogram": {
+            "2": 12,
+            "3": 10,
+            "4": 8,
+            "5": 6,
+            "6": 4,
+            "7": 2
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 0,
+          "cases": 7,
+          "worst": 2,
+          "histogram": {
+            "2": 7
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 1,
+          "cases": 42,
+          "worst": 3,
+          "histogram": {
+            "2": 40,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 2,
+          "cases": 105,
+          "worst": 4,
+          "histogram": {
+            "2": 90,
+            "3": 13,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 3,
+          "cases": 140,
+          "worst": 5,
+          "histogram": {
+            "2": 100,
+            "3": 30,
+            "4": 8,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 4,
+          "cases": 105,
+          "worst": 6,
+          "histogram": {
+            "2": 55,
+            "3": 29,
+            "4": 13,
+            "5": 6,
+            "6": 2
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 5,
+          "cases": 42,
+          "worst": 7,
+          "histogram": {
+            "2": 12,
+            "3": 10,
+            "4": 8,
+            "5": 6,
+            "6": 4,
+            "7": 2
+          }
+        },
+        {
+          "omitted": 4,
+          "forbidden_count": 0,
+          "cases": 7,
+          "worst": 2,
+          "histogram": {
+            "2": 7
+          }
+        },
+        {
+          "omitted": 4,
+          "forbidden_count": 1,
+          "cases": 42,
+          "worst": 3,
+          "histogram": {
+            "2": 40,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 4,
+          "forbidden_count": 2,
+          "cases": 105,
+          "worst": 4,
+          "histogram": {
+            "2": 90,
+            "3": 13,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 4,
+          "forbidden_count": 3,
+          "cases": 140,
+          "worst": 5,
+          "histogram": {
+            "2": 100,
+            "3": 30,
+            "4": 8,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 4,
+          "forbidden_count": 4,
+          "cases": 105,
+          "worst": 6,
+          "histogram": {
+            "2": 55,
+            "3": 29,
+            "4": 13,
+            "5": 6,
+            "6": 2
+          }
+        },
+        {
+          "omitted": 4,
+          "forbidden_count": 5,
+          "cases": 42,
+          "worst": 7,
+          "histogram": {
+            "2": 12,
+            "3": 10,
+            "4": 8,
+            "5": 6,
+            "6": 4,
+            "7": 2
+          }
+        },
+        {
+          "omitted": 5,
+          "forbidden_count": 0,
+          "cases": 7,
+          "worst": 2,
+          "histogram": {
+            "2": 7
+          }
+        },
+        {
+          "omitted": 5,
+          "forbidden_count": 1,
+          "cases": 42,
+          "worst": 3,
+          "histogram": {
+            "2": 40,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 5,
+          "forbidden_count": 2,
+          "cases": 105,
+          "worst": 4,
+          "histogram": {
+            "2": 90,
+            "3": 13,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 5,
+          "forbidden_count": 3,
+          "cases": 140,
+          "worst": 5,
+          "histogram": {
+            "2": 100,
+            "3": 30,
+            "4": 8,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 5,
+          "forbidden_count": 4,
+          "cases": 105,
+          "worst": 6,
+          "histogram": {
+            "2": 55,
+            "3": 29,
+            "4": 13,
+            "5": 6,
+            "6": 2
+          }
+        },
+        {
+          "omitted": 5,
+          "forbidden_count": 5,
+          "cases": 42,
+          "worst": 7,
+          "histogram": {
+            "2": 12,
+            "3": 10,
+            "4": 8,
+            "5": 6,
+            "6": 4,
+            "7": 2
+          }
+        },
+        {
+          "omitted": 6,
+          "forbidden_count": 0,
+          "cases": 7,
+          "worst": 2,
+          "histogram": {
+            "2": 7
+          }
+        },
+        {
+          "omitted": 6,
+          "forbidden_count": 1,
+          "cases": 42,
+          "worst": 3,
+          "histogram": {
+            "2": 40,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 6,
+          "forbidden_count": 2,
+          "cases": 105,
+          "worst": 4,
+          "histogram": {
+            "2": 90,
+            "3": 13,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 6,
+          "forbidden_count": 3,
+          "cases": 140,
+          "worst": 5,
+          "histogram": {
+            "2": 100,
+            "3": 30,
+            "4": 8,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 6,
+          "forbidden_count": 4,
+          "cases": 105,
+          "worst": 6,
+          "histogram": {
+            "2": 55,
+            "3": 29,
+            "4": 13,
+            "5": 6,
+            "6": 2
+          }
+        },
+        {
+          "omitted": 6,
+          "forbidden_count": 5,
+          "cases": 42,
+          "worst": 7,
+          "histogram": {
+            "2": 12,
+            "3": 10,
+            "4": 8,
+            "5": 6,
+            "6": 4,
+            "7": 2
+          }
+        }
+      ]
+    },
+    {
+      "graph": "C8",
+      "n": 8,
+      "m": 8,
+      "degree": 2,
+      "girth": 8,
+      "fmax": 6,
+      "all_target_results": [
+        {
+          "omitted": null,
+          "forbidden_count": 0,
+          "cases": 8,
+          "worst": 2,
+          "histogram": {
+            "2": 8
+          }
+        },
+        {
+          "omitted": null,
+          "forbidden_count": 1,
+          "cases": 56,
+          "worst": 2,
+          "histogram": {
+            "2": 56
+          }
+        },
+        {
+          "omitted": null,
+          "forbidden_count": 2,
+          "cases": 168,
+          "worst": 3,
+          "histogram": {
+            "2": 160,
+            "3": 8
+          }
+        },
+        {
+          "omitted": null,
+          "forbidden_count": 3,
+          "cases": 280,
+          "worst": 3,
+          "histogram": {
+            "2": 240,
+            "3": 40
+          }
+        },
+        {
+          "omitted": null,
+          "forbidden_count": 4,
+          "cases": 280,
+          "worst": 4,
+          "histogram": {
+            "2": 200,
+            "3": 72,
+            "4": 8
+          }
+        },
+        {
+          "omitted": null,
+          "forbidden_count": 5,
+          "cases": 168,
+          "worst": 4,
+          "histogram": {
+            "2": 88,
+            "3": 56,
+            "4": 24
+          }
+        },
+        {
+          "omitted": null,
+          "forbidden_count": 6,
+          "cases": 56,
+          "worst": 5,
+          "histogram": {
+            "2": 16,
+            "3": 16,
+            "4": 16,
+            "5": 8
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 0,
+          "cases": 8,
+          "worst": 2,
+          "histogram": {
+            "2": 8
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 1,
+          "cases": 56,
+          "worst": 3,
+          "histogram": {
+            "2": 54,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 2,
+          "cases": 168,
+          "worst": 4,
+          "histogram": {
+            "2": 150,
+            "3": 16,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 3,
+          "cases": 280,
+          "worst": 5,
+          "histogram": {
+            "2": 220,
+            "3": 48,
+            "4": 10,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 4,
+          "cases": 280,
+          "worst": 6,
+          "histogram": {
+            "2": 180,
+            "3": 68,
+            "4": 22,
+            "5": 8,
+            "6": 2
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 5,
+          "cases": 168,
+          "worst": 7,
+          "histogram": {
+            "2": 78,
+            "3": 46,
+            "4": 24,
+            "5": 12,
+            "6": 6,
+            "7": 2
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 6,
+          "cases": 56,
+          "worst": 8,
+          "histogram": {
+            "2": 14,
+            "3": 12,
+            "4": 10,
+            "5": 8,
+            "6": 6,
+            "7": 4,
+            "8": 2
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 0,
+          "cases": 8,
+          "worst": 2,
+          "histogram": {
+            "2": 8
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 1,
+          "cases": 56,
+          "worst": 3,
+          "histogram": {
+            "2": 54,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 2,
+          "cases": 168,
+          "worst": 4,
+          "histogram": {
+            "2": 150,
+            "3": 16,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 3,
+          "cases": 280,
+          "worst": 5,
+          "histogram": {
+            "2": 220,
+            "3": 48,
+            "4": 10,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 4,
+          "cases": 280,
+          "worst": 6,
+          "histogram": {
+            "2": 180,
+            "3": 68,
+            "4": 22,
+            "5": 8,
+            "6": 2
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 5,
+          "cases": 168,
+          "worst": 7,
+          "histogram": {
+            "2": 78,
+            "3": 46,
+            "4": 24,
+            "5": 12,
+            "6": 6,
+            "7": 2
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 6,
+          "cases": 56,
+          "worst": 8,
+          "histogram": {
+            "2": 14,
+            "3": 12,
+            "4": 10,
+            "5": 8,
+            "6": 6,
+            "7": 4,
+            "8": 2
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 0,
+          "cases": 8,
+          "worst": 2,
+          "histogram": {
+            "2": 8
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 1,
+          "cases": 56,
+          "worst": 3,
+          "histogram": {
+            "2": 54,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 2,
+          "cases": 168,
+          "worst": 4,
+          "histogram": {
+            "2": 150,
+            "3": 16,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 3,
+          "cases": 280,
+          "worst": 5,
+          "histogram": {
+            "2": 220,
+            "3": 48,
+            "4": 10,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 4,
+          "cases": 280,
+          "worst": 6,
+          "histogram": {
+            "2": 180,
+            "3": 68,
+            "4": 22,
+            "5": 8,
+            "6": 2
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 5,
+          "cases": 168,
+          "worst": 7,
+          "histogram": {
+            "2": 78,
+            "3": 46,
+            "4": 24,
+            "5": 12,
+            "6": 6,
+            "7": 2
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 6,
+          "cases": 56,
+          "worst": 8,
+          "histogram": {
+            "2": 14,
+            "3": 12,
+            "4": 10,
+            "5": 8,
+            "6": 6,
+            "7": 4,
+            "8": 2
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 0,
+          "cases": 8,
+          "worst": 2,
+          "histogram": {
+            "2": 8
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 1,
+          "cases": 56,
+          "worst": 3,
+          "histogram": {
+            "2": 54,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 2,
+          "cases": 168,
+          "worst": 4,
+          "histogram": {
+            "2": 150,
+            "3": 16,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 3,
+          "cases": 280,
+          "worst": 5,
+          "histogram": {
+            "2": 220,
+            "3": 48,
+            "4": 10,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 4,
+          "cases": 280,
+          "worst": 6,
+          "histogram": {
+            "2": 180,
+            "3": 68,
+            "4": 22,
+            "5": 8,
+            "6": 2
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 5,
+          "cases": 168,
+          "worst": 7,
+          "histogram": {
+            "2": 78,
+            "3": 46,
+            "4": 24,
+            "5": 12,
+            "6": 6,
+            "7": 2
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 6,
+          "cases": 56,
+          "worst": 8,
+          "histogram": {
+            "2": 14,
+            "3": 12,
+            "4": 10,
+            "5": 8,
+            "6": 6,
+            "7": 4,
+            "8": 2
+          }
+        },
+        {
+          "omitted": 4,
+          "forbidden_count": 0,
+          "cases": 8,
+          "worst": 2,
+          "histogram": {
+            "2": 8
+          }
+        },
+        {
+          "omitted": 4,
+          "forbidden_count": 1,
+          "cases": 56,
+          "worst": 3,
+          "histogram": {
+            "2": 54,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 4,
+          "forbidden_count": 2,
+          "cases": 168,
+          "worst": 4,
+          "histogram": {
+            "2": 150,
+            "3": 16,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 4,
+          "forbidden_count": 3,
+          "cases": 280,
+          "worst": 5,
+          "histogram": {
+            "2": 220,
+            "3": 48,
+            "4": 10,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 4,
+          "forbidden_count": 4,
+          "cases": 280,
+          "worst": 6,
+          "histogram": {
+            "2": 180,
+            "3": 68,
+            "4": 22,
+            "5": 8,
+            "6": 2
+          }
+        },
+        {
+          "omitted": 4,
+          "forbidden_count": 5,
+          "cases": 168,
+          "worst": 7,
+          "histogram": {
+            "2": 78,
+            "3": 46,
+            "4": 24,
+            "5": 12,
+            "6": 6,
+            "7": 2
+          }
+        },
+        {
+          "omitted": 4,
+          "forbidden_count": 6,
+          "cases": 56,
+          "worst": 8,
+          "histogram": {
+            "2": 14,
+            "3": 12,
+            "4": 10,
+            "5": 8,
+            "6": 6,
+            "7": 4,
+            "8": 2
+          }
+        },
+        {
+          "omitted": 5,
+          "forbidden_count": 0,
+          "cases": 8,
+          "worst": 2,
+          "histogram": {
+            "2": 8
+          }
+        },
+        {
+          "omitted": 5,
+          "forbidden_count": 1,
+          "cases": 56,
+          "worst": 3,
+          "histogram": {
+            "2": 54,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 5,
+          "forbidden_count": 2,
+          "cases": 168,
+          "worst": 4,
+          "histogram": {
+            "2": 150,
+            "3": 16,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 5,
+          "forbidden_count": 3,
+          "cases": 280,
+          "worst": 5,
+          "histogram": {
+            "2": 220,
+            "3": 48,
+            "4": 10,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 5,
+          "forbidden_count": 4,
+          "cases": 280,
+          "worst": 6,
+          "histogram": {
+            "2": 180,
+            "3": 68,
+            "4": 22,
+            "5": 8,
+            "6": 2
+          }
+        },
+        {
+          "omitted": 5,
+          "forbidden_count": 5,
+          "cases": 168,
+          "worst": 7,
+          "histogram": {
+            "2": 78,
+            "3": 46,
+            "4": 24,
+            "5": 12,
+            "6": 6,
+            "7": 2
+          }
+        },
+        {
+          "omitted": 5,
+          "forbidden_count": 6,
+          "cases": 56,
+          "worst": 8,
+          "histogram": {
+            "2": 14,
+            "3": 12,
+            "4": 10,
+            "5": 8,
+            "6": 6,
+            "7": 4,
+            "8": 2
+          }
+        },
+        {
+          "omitted": 6,
+          "forbidden_count": 0,
+          "cases": 8,
+          "worst": 2,
+          "histogram": {
+            "2": 8
+          }
+        },
+        {
+          "omitted": 6,
+          "forbidden_count": 1,
+          "cases": 56,
+          "worst": 3,
+          "histogram": {
+            "2": 54,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 6,
+          "forbidden_count": 2,
+          "cases": 168,
+          "worst": 4,
+          "histogram": {
+            "2": 150,
+            "3": 16,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 6,
+          "forbidden_count": 3,
+          "cases": 280,
+          "worst": 5,
+          "histogram": {
+            "2": 220,
+            "3": 48,
+            "4": 10,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 6,
+          "forbidden_count": 4,
+          "cases": 280,
+          "worst": 6,
+          "histogram": {
+            "2": 180,
+            "3": 68,
+            "4": 22,
+            "5": 8,
+            "6": 2
+          }
+        },
+        {
+          "omitted": 6,
+          "forbidden_count": 5,
+          "cases": 168,
+          "worst": 7,
+          "histogram": {
+            "2": 78,
+            "3": 46,
+            "4": 24,
+            "5": 12,
+            "6": 6,
+            "7": 2
+          }
+        },
+        {
+          "omitted": 6,
+          "forbidden_count": 6,
+          "cases": 56,
+          "worst": 8,
+          "histogram": {
+            "2": 14,
+            "3": 12,
+            "4": 10,
+            "5": 8,
+            "6": 6,
+            "7": 4,
+            "8": 2
+          }
+        },
+        {
+          "omitted": 7,
+          "forbidden_count": 0,
+          "cases": 8,
+          "worst": 2,
+          "histogram": {
+            "2": 8
+          }
+        },
+        {
+          "omitted": 7,
+          "forbidden_count": 1,
+          "cases": 56,
+          "worst": 3,
+          "histogram": {
+            "2": 54,
+            "3": 2
+          }
+        },
+        {
+          "omitted": 7,
+          "forbidden_count": 2,
+          "cases": 168,
+          "worst": 4,
+          "histogram": {
+            "2": 150,
+            "3": 16,
+            "4": 2
+          }
+        },
+        {
+          "omitted": 7,
+          "forbidden_count": 3,
+          "cases": 280,
+          "worst": 5,
+          "histogram": {
+            "2": 220,
+            "3": 48,
+            "4": 10,
+            "5": 2
+          }
+        },
+        {
+          "omitted": 7,
+          "forbidden_count": 4,
+          "cases": 280,
+          "worst": 6,
+          "histogram": {
+            "2": 180,
+            "3": 68,
+            "4": 22,
+            "5": 8,
+            "6": 2
+          }
+        },
+        {
+          "omitted": 7,
+          "forbidden_count": 5,
+          "cases": 168,
+          "worst": 7,
+          "histogram": {
+            "2": 78,
+            "3": 46,
+            "4": 24,
+            "5": 12,
+            "6": 6,
+            "7": 2
+          }
+        },
+        {
+          "omitted": 7,
+          "forbidden_count": 6,
+          "cases": 56,
+          "worst": 8,
+          "histogram": {
+            "2": 14,
+            "3": 12,
+            "4": 10,
+            "5": 8,
+            "6": 6,
+            "7": 4,
+            "8": 2
+          }
+        }
+      ]
+    },
+    {
+      "graph": "Petersen",
+      "n": 10,
+      "m": 15,
+      "degree": 3,
+      "girth": 5,
+      "fmax": 1,
+      "all_target_results": [
+        {
+          "omitted": null,
+          "forbidden_count": 0,
+          "cases": 15,
+          "worst": 3,
+          "histogram": {
+            "3": 15
+          }
+        },
+        {
+          "omitted": null,
+          "forbidden_count": 1,
+          "cases": 210,
+          "worst": 3,
+          "histogram": {
+            "3": 210
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 0,
+          "cases": 15,
+          "worst": 3,
+          "histogram": {
+            "3": 15
+          }
+        },
+        {
+          "omitted": 0,
+          "forbidden_count": 1,
+          "cases": 210,
+          "worst": 5,
+          "histogram": {
+            "3": 204,
+            "5": 6
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 0,
+          "cases": 15,
+          "worst": 3,
+          "histogram": {
+            "3": 15
+          }
+        },
+        {
+          "omitted": 1,
+          "forbidden_count": 1,
+          "cases": 210,
+          "worst": 5,
+          "histogram": {
+            "3": 204,
+            "5": 6
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 0,
+          "cases": 15,
+          "worst": 3,
+          "histogram": {
+            "3": 15
+          }
+        },
+        {
+          "omitted": 2,
+          "forbidden_count": 1,
+          "cases": 210,
+          "worst": 5,
+          "histogram": {
+            "3": 204,
+            "5": 6
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 0,
+          "cases": 15,
+          "worst": 3,
+          "histogram": {
+            "3": 15
+          }
+        },
+        {
+          "omitted": 3,
+          "forbidden_count": 1,
+          "cases": 210,
+          "worst": 5,
+          "histogram": {
+            "3": 204,
+            "5": 6
+          }
+        },
+        {
+          "omitted": 4,
+          "forbidden_count": 0,
+          "cases": 15,
+          "worst": 3,
+          "histogram": {
+            "3": 15
+          }
+        },
+        {
+          "omitted": 4,
+          "forbidden_count": 1,
+          "cases": 210,
+          "worst": 5,
+          "histogram": {
+            "3": 204,
+            "5": 6
+          }
+        },
+        {
+          "omitted": 5,
+          "forbidden_count": 0,
+          "cases": 15,
+          "worst": 3,
+          "histogram": {
+            "3": 15
+          }
+        },
+        {
+          "omitted": 5,
+          "forbidden_count": 1,
+          "cases": 210,
+          "worst": 5,
+          "histogram": {
+            "3": 204,
+            "5": 6
+          }
+        },
+        {
+          "omitted": 6,
+          "forbidden_count": 0,
+          "cases": 15,
+          "worst": 3,
+          "histogram": {
+            "3": 15
+          }
+        },
+        {
+          "omitted": 6,
+          "forbidden_count": 1,
+          "cases": 210,
+          "worst": 5,
+          "histogram": {
+            "3": 204,
+            "5": 6
+          }
+        },
+        {
+          "omitted": 7,
+          "forbidden_count": 0,
+          "cases": 15,
+          "worst": 3,
+          "histogram": {
+            "3": 15
+          }
+        },
+        {
+          "omitted": 7,
+          "forbidden_count": 1,
+          "cases": 210,
+          "worst": 5,
+          "histogram": {
+            "3": 204,
+            "5": 6
+          }
+        },
+        {
+          "omitted": 8,
+          "forbidden_count": 0,
+          "cases": 15,
+          "worst": 3,
+          "histogram": {
+            "3": 15
+          }
+        },
+        {
+          "omitted": 8,
+          "forbidden_count": 1,
+          "cases": 210,
+          "worst": 5,
+          "histogram": {
+            "3": 204,
+            "5": 6
+          }
+        },
+        {
+          "omitted": 9,
+          "forbidden_count": 0,
+          "cases": 15,
+          "worst": 3,
+          "histogram": {
+            "3": 15
+          }
+        },
+        {
+          "omitted": 9,
+          "forbidden_count": 1,
+          "cases": 210,
+          "worst": 5,
+          "histogram": {
+            "3": 204,
+            "5": 6
+          }
+        }
+      ]
+    }
+  ],
+  "sparse_basis_rigidity": [
+    {
+      "graph": "K4",
+      "h": 3,
+      "invertible_bases": 168,
+      "sparse_bases": 24,
+      "all_sparse_bases_are_vertex_row_deletions": true
+    },
+    {
+      "graph": "W5",
+      "h": 4,
+      "invertible_bases": 20160,
+      "sparse_bases": 120,
+      "all_sparse_bases_are_vertex_row_deletions": true
+    }
+  ],
+  "representative_witnesses": [
+    {
+      "n": 10,
+      "h": 10,
+      "omitted": null,
+      "physical_edges": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          3,
+          8
+        ],
+        [
+          4,
+          9
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          6,
+          8
+        ],
+        [
+          7,
+          9
+        ],
+        [
+          8,
+          5
+        ],
+        [
+          9,
+          6
+        ]
+      ],
+      "columns": [
+        3,
+        6,
+        12,
+        24,
+        17,
+        33,
+        66,
+        132,
+        264,
+        528,
+        160,
+        320,
+        640,
+        288,
+        576
+      ],
+      "target": 0,
+      "forbidden": [
+        1
+      ],
+      "hint_costs": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "raw_costs": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "contracted_components": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          7
+        ],
+        [
+          8
+        ],
+        [
+          9
+        ],
+        [
+          10
+        ]
+      ],
+      "q": 1,
+      "cut_one_vertices": [
+        1
+      ],
+      "raw_support": [
+        4,
+        5
+      ],
+      "cost": 3,
+      "graph": "Petersen"
+    },
+    {
+      "n": 10,
+      "h": 9,
+      "omitted": 0,
+      "physical_edges": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          3,
+          8
+        ],
+        [
+          4,
+          9
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          6,
+          8
+        ],
+        [
+          7,
+          9
+        ],
+        [
+          8,
+          5
+        ],
+        [
+          9,
+          6
+        ]
+      ],
+      "columns": [
+        1,
+        3,
+        6,
+        12,
+        8,
+        16,
+        33,
+        66,
+        132,
+        264,
+        80,
+        160,
+        320,
+        144,
+        288
+      ],
+      "target": 0,
+      "forbidden": [
+        1
+      ],
+      "hint_costs": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "raw_costs": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "contracted_components": [
+        [
+          0
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          7
+        ],
+        [
+          8
+        ],
+        [
+          9
+        ]
+      ],
+      "q": 3,
+      "cut_one_vertices": [
+        1,
+        2
+      ],
+      "raw_support": [
+        2,
+        6,
+        7
+      ],
+      "cost": 5,
+      "graph": "Petersen"
+    },
+    {
+      "n": 10,
+      "h": 9,
+      "omitted": 0,
+      "physical_edges": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          0,
+          5
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          3,
+          8
+        ],
+        [
+          4,
+          9
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          6,
+          8
+        ],
+        [
+          7,
+          9
+        ],
+        [
+          8,
+          5
+        ],
+        [
+          9,
+          6
+        ]
+      ],
+      "columns": [
+        1,
+        3,
+        6,
+        12,
+        8,
+        16,
+        33,
+        66,
+        132,
+        264,
+        80,
+        160,
+        320,
+        144,
+        288
+      ],
+      "target": 0,
+      "forbidden": [
+        6
+      ],
+      "hint_costs": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "raw_costs": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "contracted_components": [
+        [
+          0
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ],
+        [
+          7
+        ],
+        [
+          8
+        ],
+        [
+          9
+        ]
+      ],
+      "q": 33,
+      "cut_one_vertices": [
+        1,
+        6
+      ],
+      "raw_support": [
+        1,
+        11,
+        14
+      ],
+      "cost": 5,
+      "graph": "Petersen"
+    }
+  ],
+  "negative_control": {
+    "graph": "K4",
+    "omitted": 0,
+    "edges": [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        3
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        1,
+        3
+      ],
+      [
+        2,
+        3
+      ]
+    ],
+    "target": 0,
+    "forbidden": [
+      3,
+      5
+    ],
+    "actual_cost": 5,
+    "false_without_girth_bound": 7,
+    "q": 7,
+    "reason": "selected three vertices induce an allowed triangle"
+  },
+  "global_originality_claim": false,
+  "engine_performance_claim": false,
+  "protected_search_executed": false
+}

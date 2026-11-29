@@ -1,0 +1,672 @@
+{
+  "status": "passed",
+  "hypothesis": "root batch vector-potential characterization",
+  "scope": "independent GF(2) raws, fixed encoding, fixed nonnegative cell costs, all outputs required",
+  "small": {
+    "counts": {
+      "H1_L2": 2,
+      "infeasible": 448,
+      "H1_L3": 8,
+      "H2_L2": 18,
+      "feasible": 804,
+      "H2_L3": 144,
+      "H3_L2": 72,
+      "H3_L3": 1008
+    },
+    "cases": 1252,
+    "case_witness_stream_sha256": "c1558d8a54b182865000026229db6b23e594c673505036da750677cbb6c4b563"
+  },
+  "cycles": {
+    "cases": [
+      {
+        "n": 3,
+        "k": 1,
+        "batch": {
+          "labels": [
+            0,
+            1,
+            0
+          ],
+          "hints": [
+            1
+          ],
+          "raw": [
+            1
+          ],
+          "cost": 2
+        },
+        "adaptive": 2,
+        "single_costs": [
+          2
+        ],
+        "sum_separate_charges": 2,
+        "union_of_chosen_singleton_supports": 2
+      },
+      {
+        "n": 3,
+        "k": 2,
+        "batch": {
+          "labels": [
+            0,
+            1,
+            3
+          ],
+          "hints": [
+            1,
+            2
+          ],
+          "raw": [
+            2
+          ],
+          "cost": 3
+        },
+        "adaptive": 3,
+        "single_costs": [
+          2,
+          2
+        ],
+        "sum_separate_charges": 4,
+        "union_of_chosen_singleton_supports": 3
+      },
+      {
+        "n": 4,
+        "k": 1,
+        "batch": {
+          "labels": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "hints": [
+            1
+          ],
+          "raw": [
+            1
+          ],
+          "cost": 2
+        },
+        "adaptive": 2,
+        "single_costs": [
+          2
+        ],
+        "sum_separate_charges": 2,
+        "union_of_chosen_singleton_supports": 2
+      },
+      {
+        "n": 4,
+        "k": 2,
+        "batch": {
+          "labels": [
+            0,
+            1,
+            3,
+            0
+          ],
+          "hints": [
+            1,
+            2
+          ],
+          "raw": [
+            2
+          ],
+          "cost": 3
+        },
+        "adaptive": 3,
+        "single_costs": [
+          2,
+          2
+        ],
+        "sum_separate_charges": 4,
+        "union_of_chosen_singleton_supports": 4
+      },
+      {
+        "n": 4,
+        "k": 3,
+        "batch": {
+          "labels": [
+            0,
+            1,
+            3,
+            7
+          ],
+          "hints": [
+            1,
+            2,
+            3
+          ],
+          "raw": [
+            3
+          ],
+          "cost": 4
+        },
+        "adaptive": 4,
+        "single_costs": [
+          2,
+          3,
+          2
+        ],
+        "sum_separate_charges": 7,
+        "union_of_chosen_singleton_supports": 4
+      },
+      {
+        "n": 5,
+        "k": 1,
+        "batch": {
+          "labels": [
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          "hints": [
+            1
+          ],
+          "raw": [
+            1
+          ],
+          "cost": 2
+        },
+        "adaptive": 2,
+        "single_costs": [
+          2
+        ],
+        "sum_separate_charges": 2,
+        "union_of_chosen_singleton_supports": 2
+      },
+      {
+        "n": 5,
+        "k": 2,
+        "batch": {
+          "labels": [
+            0,
+            1,
+            3,
+            0,
+            0
+          ],
+          "hints": [
+            1,
+            2
+          ],
+          "raw": [
+            2
+          ],
+          "cost": 3
+        },
+        "adaptive": 3,
+        "single_costs": [
+          2,
+          2
+        ],
+        "sum_separate_charges": 4,
+        "union_of_chosen_singleton_supports": 4
+      },
+      {
+        "n": 5,
+        "k": 3,
+        "batch": {
+          "labels": [
+            0,
+            1,
+            3,
+            7,
+            0
+          ],
+          "hints": [
+            1,
+            2,
+            3
+          ],
+          "raw": [
+            3
+          ],
+          "cost": 4
+        },
+        "adaptive": 4,
+        "single_costs": [
+          2,
+          3,
+          2
+        ],
+        "sum_separate_charges": 7,
+        "union_of_chosen_singleton_supports": 5
+      },
+      {
+        "n": 6,
+        "k": 1,
+        "batch": {
+          "labels": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "hints": [
+            1
+          ],
+          "raw": [
+            1
+          ],
+          "cost": 2
+        },
+        "adaptive": 2,
+        "single_costs": [
+          2
+        ],
+        "sum_separate_charges": 2,
+        "union_of_chosen_singleton_supports": 2
+      },
+      {
+        "n": 6,
+        "k": 2,
+        "batch": {
+          "labels": [
+            0,
+            1,
+            3,
+            0,
+            0,
+            0
+          ],
+          "hints": [
+            1,
+            2
+          ],
+          "raw": [
+            2
+          ],
+          "cost": 3
+        },
+        "adaptive": 3,
+        "single_costs": [
+          2,
+          2
+        ],
+        "sum_separate_charges": 4,
+        "union_of_chosen_singleton_supports": 4
+      },
+      {
+        "n": 6,
+        "k": 3,
+        "batch": {
+          "labels": [
+            0,
+            1,
+            3,
+            7,
+            0,
+            0
+          ],
+          "hints": [
+            1,
+            2,
+            3
+          ],
+          "raw": [
+            3
+          ],
+          "cost": 4
+        },
+        "adaptive": 4,
+        "single_costs": [
+          2,
+          3,
+          2
+        ],
+        "sum_separate_charges": 7,
+        "union_of_chosen_singleton_supports": 5
+      }
+    ],
+    "boundary_n_k_plus_one_checked": [
+      [
+        3,
+        2
+      ],
+      [
+        4,
+        3
+      ]
+    ],
+    "all_cycle_edges_requested": "infeasible for independently enumerated n=3,4",
+    "comparison_limit": "quadratic expression is separate charged executions; it is not an optimal shared-union lower bound"
+  },
+  "one_redundant_hint_removed": {
+    "cases": 51,
+    "counts": {
+      "no_read_penalty": 44,
+      "extra_one_read": 7
+    },
+    "formula": "k+1 + [ground is strictly inside target path and n>k+1]",
+    "witness_stream_sha256": "fe78f4c22c48b7ba6faa7dd6ad2b66abd79322eb6284c7c79281c1a1dfd3e6dd",
+    "examples": [
+      {
+        "n": 4,
+        "k": 2,
+        "ground": 0,
+        "optimum": 3,
+        "witness": {
+          "labels": [
+            1,
+            3,
+            0
+          ],
+          "hints": [
+            0,
+            1
+          ],
+          "raw": [
+            2
+          ],
+          "cost": 3
+        }
+      },
+      {
+        "n": 4,
+        "k": 2,
+        "ground": 1,
+        "optimum": 4,
+        "witness": {
+          "labels": [
+            1,
+            2,
+            0
+          ],
+          "hints": [
+            0,
+            1
+          ],
+          "raw": [
+            2,
+            3
+          ],
+          "cost": 4
+        }
+      },
+      {
+        "n": 4,
+        "k": 2,
+        "ground": 2,
+        "optimum": 3,
+        "witness": {
+          "labels": [
+            3,
+            2,
+            0
+          ],
+          "hints": [
+            0,
+            1
+          ],
+          "raw": [
+            3
+          ],
+          "cost": 3
+        }
+      },
+      {
+        "n": 4,
+        "k": 2,
+        "ground": 3,
+        "optimum": 3,
+        "witness": {
+          "labels": [
+            0,
+            1,
+            3
+          ],
+          "hints": [
+            1,
+            2
+          ],
+          "raw": [
+            2
+          ],
+          "cost": 3
+        }
+      }
+    ]
+  },
+  "multiway_cut": {
+    "K4_edge_cost_assignments": 729,
+    "adaptive_examples": [
+      {
+        "edge_costs": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "optimum": 0,
+        "witness": {
+          "labels": [
+            1,
+            2,
+            0
+          ],
+          "hints": [
+            0,
+            1
+          ],
+          "raw": [
+            2,
+            3,
+            5,
+            6,
+            7
+          ],
+          "cost": 0
+        }
+      },
+      {
+        "edge_costs": [
+          0,
+          2,
+          1,
+          2,
+          0,
+          1
+        ],
+        "optimum": 5,
+        "witness": {
+          "labels": [
+            1,
+            2,
+            0
+          ],
+          "hints": [
+            0,
+            1
+          ],
+          "raw": [
+            2,
+            3,
+            5,
+            6,
+            7
+          ],
+          "cost": 5
+        }
+      },
+      {
+        "edge_costs": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "optimum": 5,
+        "witness": {
+          "labels": [
+            1,
+            2,
+            0
+          ],
+          "hints": [
+            0,
+            1
+          ],
+          "raw": [
+            2,
+            3,
+            5,
+            6,
+            7
+          ],
+          "cost": 5
+        }
+      }
+    ],
+    "NP_hardness_status": "finite checks validate reduction examples; hardness requires the cited general three-terminal theorem"
+  },
+  "unit_parallel_reduction": {
+    "graphs": 64,
+    "H": 3,
+    "M": 4,
+    "all_cell_costs": 1,
+    "actual_independent_parallel_raw_columns": true,
+    "verification": "complete label enumeration and full coordinate coefficients; no large truth table",
+    "case_stream_sha256": "21d2170b526df03191f2adca8e7ecc4cf814b12c74f393fcdffafd5799daedea",
+    "examples": [
+      {
+        "edges": [],
+        "minimum_cut": 0,
+        "decoder_cost": 2,
+        "raw_columns": 2,
+        "witness": {
+          "labels": [
+            1,
+            2,
+            0
+          ],
+          "hints": [
+            0,
+            1
+          ],
+          "raw": [],
+          "cost": 2
+        }
+      },
+      {
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "minimum_cut": 2,
+        "decoder_cost": 10,
+        "raw_columns": 14,
+        "witness": {
+          "labels": [
+            1,
+            2,
+            0
+          ],
+          "hints": [
+            0,
+            1
+          ],
+          "raw": [
+            2,
+            3,
+            4,
+            5,
+            10,
+            11,
+            12,
+            13
+          ],
+          "cost": 10
+        }
+      },
+      {
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "minimum_cut": 5,
+        "decoder_cost": 22,
+        "raw_columns": 26,
+        "witness": {
+          "labels": [
+            1,
+            2,
+            0
+          ],
+          "hints": [
+            0,
+            1
+          ],
+          "raw": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25
+          ],
+          "cost": 22
+        }
+      }
+    ]
+  },
+  "source_sha256": {
+    "batch_acceptance.py": "d876f8aa575f222e34394185ef8e33c42bfc5d91fc985a9afe3988aae37dd81d",
+    "acceptance.py": "3e1c6bb5fb620874a7710c41a4c098a897360601d822bbeef1d3b9ea8c48a6a1"
+  },
+  "graph_cut_imported": false,
+  "H5_search_executed": false,
+  "timings": false
+}
