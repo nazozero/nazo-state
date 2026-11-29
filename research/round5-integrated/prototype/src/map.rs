@@ -1,6 +1,61 @@
-use crate::joint_cell::{HORIZON_INFINITY as GATE_INFINITY, JointCell, Record};
+use crate::joint_cell::{CELL_CAPACITY, HORIZON_INFINITY as GATE_INFINITY, JointCell, Record};
 use std::borrow::Borrow;
+use std::num::NonZeroUsize;
 use std::time::{Duration, Instant};
+
+/// Encode an actual located coordinate, never an unchecked client-supplied ID.
+/// Each cell occupies at least CELL_CAPACITY bytes, and Vec allocations occupy
+/// at most isize::MAX bytes. Hence cell*CELL_CAPACITY+slot+1 is in
+/// 1..=isize::MAX for every resident slot; neither multiply nor add can wrap.
+#[inline]
+pub(crate) fn encode_coordinate(at: (usize, usize)) -> NonZeroUsize {
+    NonZeroUsize::new(at.0 * CELL_CAPACITY + at.1 + 1).unwrap()
+}
+
+#[inline]
+pub(crate) fn decode_coordinate(encoded: NonZeroUsize) -> (usize, usize) {
+    let flat = encoded.get() - 1;
+    (flat / CELL_CAPACITY, flat % CELL_CAPACITY)
+}
+
+#[cfg(test)]
+mod coordinate_tests {
+    use super::*;
+
+    #[test]
+    fn packed_coordinates_cover_all_cell_slots_at_allocation_boundary() {
+        type Cell = JointCell<(), (), false, false, false, 4>;
+        assert!(size_of::<Cell>() >= CELL_CAPACITY);
+        assert_eq!(size_of::<Option<NonZeroUsize>>(), size_of::<usize>());
+        let maximum_cells = isize::MAX as usize / size_of::<Cell>();
+        for cell in [0, 1, 2, maximum_cells - 1] {
+            for slot in 0..CELL_CAPACITY {
+                let encoded = encode_coordinate((cell, slot));
+                assert_eq!(decode_coordinate(encoded), (cell, slot));
+                assert!(encoded.get() <= isize::MAX as usize);
+            }
+        }
+        assert_eq!(encode_coordinate((0, 0)).get(), 1);
+        assert_eq!(encode_coordinate((0, 3)).get(), 4);
+        assert_eq!(encode_coordinate((1, 0)).get(), 5);
+    }
+
+    #[test]
+    fn packed_coordinate_falls_back_after_home_changes_on_growth() {
+        let mut map = RegionMap::<u64, u64, false, false, false, false, 4>::new(0);
+        map.insert_absent(7, 7, 70, None);
+        let before = map.find(7, &7).unwrap();
+        let hint = encode_coordinate(before);
+        map.reserve(128);
+        let after = map.find(7, &7).unwrap();
+        assert_ne!(before, after);
+        assert!(!map.matches(decode_coordinate(hint), 7, &7));
+        assert_eq!(
+            map.resolve(Some(decode_coordinate(hint)), 7, &7),
+            Some(after)
+        );
+    }
+}
 
 /// FUSED=false,CACHED=true is the route-only matched control. FUSED=true,
 /// CACHED=true is a same-layout read-source ablation (both costs are paid).

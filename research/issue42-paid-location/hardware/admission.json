@@ -1,0 +1,327 @@
+{
+  "schema_version": 1,
+  "captured_at_utc": "2026-11-29T12:19:07.511384+00:00",
+  "user_timezone": "Asia/Shanghai",
+  "kernel": "6.18.57",
+  "machine": "x86_64",
+  "cpu_advertised": {
+    "vendor_id": "GenuineIntel",
+    "cpu family": "6",
+    "model": "207",
+    "model name": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "stepping": "2",
+    "microcode": "0x1",
+    "cpu MHz": "2300.000",
+    "cache size": "266240 KB",
+    "clflush size": "64",
+    "cache_alignment": "64"
+  },
+  "hypervisor_flag": true,
+  "logical_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "affinity_probe": {
+    "requested": [
+      0
+    ],
+    "observed": [
+      0
+    ],
+    "restored": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "error": null
+  },
+  "files": {
+    "/proc/self/cgroup": {
+      "value": "0::/",
+      "error": null
+    },
+    "/proc/sys/kernel/perf_event_paranoid": {
+      "value": "2",
+      "error": null
+    },
+    "/sys/fs/cgroup/cpu.max": {
+      "value": null,
+      "error": {
+        "errno": 2,
+        "message": "[Errno 2] No such file or directory: '/sys/fs/cgroup/cpu.max'"
+      }
+    },
+    "/sys/fs/cgroup/cpu.stat": {
+      "value": null,
+      "error": {
+        "errno": 2,
+        "message": "[Errno 2] No such file or directory: '/sys/fs/cgroup/cpu.stat'"
+      }
+    },
+    "/sys/fs/cgroup/cpuset.cpus.effective": {
+      "value": null,
+      "error": {
+        "errno": 2,
+        "message": "[Errno 2] No such file or directory: '/sys/fs/cgroup/cpuset.cpus.effective'"
+      }
+    },
+    "/sys/fs/cgroup/cpuset.cpus.partition": {
+      "value": null,
+      "error": {
+        "errno": 2,
+        "message": "[Errno 2] No such file or directory: '/sys/fs/cgroup/cpuset.cpus.partition'"
+      }
+    },
+    "/sys/fs/cgroup/memory.max": {
+      "value": null,
+      "error": {
+        "errno": 2,
+        "message": "[Errno 2] No such file or directory: '/sys/fs/cgroup/memory.max'"
+      }
+    },
+    "/sys/devices/system/cpu/possible": {
+      "value": null,
+      "error": {
+        "errno": 2,
+        "message": "[Errno 2] No such file or directory: '/sys/devices/system/cpu/possible'"
+      }
+    },
+    "/sys/devices/system/cpu/isolated": {
+      "value": null,
+      "error": {
+        "errno": 2,
+        "message": "[Errno 2] No such file or directory: '/sys/devices/system/cpu/isolated'"
+      }
+    },
+    "/sys/devices/system/cpu/nohz_full": {
+      "value": null,
+      "error": {
+        "errno": 2,
+        "message": "[Errno 2] No such file or directory: '/sys/devices/system/cpu/nohz_full'"
+      }
+    },
+    "/sys/devices/system/cpu/cpu0/topology/thread_siblings_list": {
+      "value": null,
+      "error": {
+        "errno": 2,
+        "message": "[Errno 2] No such file or directory: '/sys/devices/system/cpu/cpu0/topology/thread_siblings_list'"
+      }
+    },
+    "/sys/devices/system/cpu/cpu0/topology/core_id": {
+      "value": null,
+      "error": {
+        "errno": 2,
+        "message": "[Errno 2] No such file or directory: '/sys/devices/system/cpu/cpu0/topology/core_id'"
+      }
+    },
+    "/sys/devices/system/cpu/cpu0/cache/index0/shared_cpu_list": {
+      "value": null,
+      "error": {
+        "errno": 2,
+        "message": "[Errno 2] No such file or directory: '/sys/devices/system/cpu/cpu0/cache/index0/shared_cpu_list'"
+      }
+    },
+    "/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size": {
+      "value": null,
+      "error": {
+        "errno": 2,
+        "message": "[Errno 2] No such file or directory: '/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size'"
+      }
+    },
+    "/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor": {
+      "value": null,
+      "error": {
+        "errno": 2,
+        "message": "[Errno 2] No such file or directory: '/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor'"
+      }
+    },
+    "/sys/kernel/mm/transparent_hugepage/enabled": {
+      "value": null,
+      "error": {
+        "errno": 2,
+        "message": "[Errno 2] No such file or directory: '/sys/kernel/mm/transparent_hugepage/enabled'"
+      }
+    }
+  },
+  "lscpu": {
+    "argv": [
+      "lscpu"
+    ],
+    "exit_code": 1,
+    "stdout": "",
+    "stderr": "lscpu: failed to determine number of CPUs: /sys/devices/system/cpu/possible: No such file or directory"
+  },
+  "tools": {
+    "perf": null,
+    "taskset": "/usr/bin/taskset",
+    "gh": "/usr/bin/gh",
+    "valkey-server": null
+  },
+  "rustc": {
+    "argv": [
+      "/home/agent/.cargo/bin/rustc",
+      "+1.100.0",
+      "-Vv"
+    ],
+    "exit_code": 0,
+    "stdout": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "stderr": ""
+  },
+  "exact_toolchain": true,
+  "pmu_access_probes": [
+    {
+      "event": "cycles",
+      "type": 0,
+      "config": 0,
+      "raw_count": null,
+      "time_enabled_ns": null,
+      "time_running_ns": null,
+      "user_only": true,
+      "error": {
+        "stage": "perf_event_open",
+        "errno": 2,
+        "name": "ENOENT",
+        "message": "No such file or directory"
+      }
+    },
+    {
+      "event": "instructions",
+      "type": 0,
+      "config": 1,
+      "raw_count": null,
+      "time_enabled_ns": null,
+      "time_running_ns": null,
+      "user_only": true,
+      "error": {
+        "stage": "perf_event_open",
+        "errno": 2,
+        "name": "ENOENT",
+        "message": "No such file or directory"
+      }
+    },
+    {
+      "event": "cache_references",
+      "type": 0,
+      "config": 2,
+      "raw_count": null,
+      "time_enabled_ns": null,
+      "time_running_ns": null,
+      "user_only": true,
+      "error": {
+        "stage": "perf_event_open",
+        "errno": 2,
+        "name": "ENOENT",
+        "message": "No such file or directory"
+      }
+    },
+    {
+      "event": "cache_misses",
+      "type": 0,
+      "config": 3,
+      "raw_count": null,
+      "time_enabled_ns": null,
+      "time_running_ns": null,
+      "user_only": true,
+      "error": {
+        "stage": "perf_event_open",
+        "errno": 2,
+        "name": "ENOENT",
+        "message": "No such file or directory"
+      }
+    },
+    {
+      "event": "branches",
+      "type": 0,
+      "config": 4,
+      "raw_count": null,
+      "time_enabled_ns": null,
+      "time_running_ns": null,
+      "user_only": true,
+      "error": {
+        "stage": "perf_event_open",
+        "errno": 2,
+        "name": "ENOENT",
+        "message": "No such file or directory"
+      }
+    },
+    {
+      "event": "branch_misses",
+      "type": 0,
+      "config": 5,
+      "raw_count": null,
+      "time_enabled_ns": null,
+      "time_running_ns": null,
+      "user_only": true,
+      "error": {
+        "stage": "perf_event_open",
+        "errno": 2,
+        "name": "ENOENT",
+        "message": "No such file or directory"
+      }
+    },
+    {
+      "event": "software_cpu_clock",
+      "type": 1,
+      "config": 0,
+      "raw_count": 1865,
+      "time_enabled_ns": 3291,
+      "time_running_ns": 3291,
+      "user_only": true,
+      "error": null
+    },
+    {
+      "event": "software_task_clock",
+      "type": 1,
+      "config": 1,
+      "raw_count": 1360,
+      "time_enabled_ns": 1360,
+      "time_running_ns": 1360,
+      "user_only": true,
+      "error": null
+    }
+  ],
+  "unavailable_named_events": {
+    "tlb_misses": null,
+    "rfo": null,
+    "hitm": null,
+    "coherence_bytes": null
+  },
+  "resource_observation": {
+    "scope": "this admission process only, not a benchmark",
+    "user_cpu_seconds": 0.041368999999999996,
+    "system_cpu_seconds": 0.018681,
+    "minor_faults": 3935,
+    "major_faults": 0,
+    "voluntary_context_switches": 4,
+    "involuntary_context_switches": 8,
+    "smaps_rollup": {
+      "value": "003ff000-7ffe04faa000 ---p 00000000 00:00 0                              [rollup]\nRss:               12196 kB\nPss:               11278 kB\nPss_Dirty:          7496 kB\nPss_Anon:           7496 kB\nPss_File:           3782 kB\nPss_Shmem:             0 kB\nShared_Clean:        992 kB\nShared_Dirty:          0 kB\nPrivate_Clean:      3708 kB\nPrivate_Dirty:      7496 kB\nReferenced:        12196 kB\nAnonymous:          7496 kB\nKSM:                   0 kB\nLazyFree:              0 kB\nAnonHugePages:         0 kB\nShmemPmdMapped:        0 kB\nFilePmdMapped:         0 kB\nShared_Hugetlb:        0 kB\nPrivate_Hugetlb:       0 kB\nSwap:                  0 kB\nSwapPss:               0 kB\nLocked:                0 kB",
+      "error": null
+    }
+  },
+  "physical_reservation_receipt": null,
+  "physical_topology_verified": false,
+  "physical_numa_placement_verified": false,
+  "formal_admission": "blocked",
+  "classification": "guest capability observation; future timings exploratory only",
+  "admission_script_sha256": "ff3a7360fce87a2d90a04ab83143a5f9198c0668cc9d673cee387b0bc110c6b7",
+  "blockers": [
+    "No independently reviewed physical reservation receipt supplied",
+    "Guest affinity does not identify physical backing, siblings or competing tenants",
+    "Physical topology, IRQ, frequency and memory placement policy not verified",
+    "One or more generic hardware PMU access probes failed"
+  ]
+}
