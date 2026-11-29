@@ -1,4 +1,27 @@
-# R6: native matrix complete; adaptive completion reviewed
+# R7: fixed-tree source and multi-period proof frozen
+
+R6 is published at `8c8e82602343a02e9b6d5ceab9ade109456461af`.
+The new `boundary/` crate represents actual current incidence through one
+fixed heap-tree derivative and subtree sums. It contains three new tests
+and depends on the unchanged `dynamic/` library for the common native
+interface and two controls. Rust 1.100.0 / Edition 2024 source, literal
+oracle and costed theorem have separate independent reviews. No compilation,
+test or measurement of this new candidate is claimed at this source freeze.
+
+After publication, execute `scripts/run_boundary_checks.py` once according
+to `BOUNDARY-EXECUTION.md`. Preserve its receipt and any error. Only then
+admit the actual new executable for code-generation review and a separately
+published finite matrix. Earlier scalar/native source, binaries and all
+completed evidence must remain unchanged; none of their campaigns is rerun.
+
+`theory/MULTIPERIOD-FEEDBACK.md` and its independent review are also complete:
+integer intersection counts yield shared gcd feedback images, and the exact
+correction dimension is the degree of the polynomial lcm, with repeated
+roots retained. The N60 example is symbolic only. The tree's general
+invertible-coordinate rules and discovery/conversion obstructions are also
+proofs, not measured arbitrary-matrix or dynamic-basis algorithms.
+
+## Historical R6: native matrix complete; adaptive completion reviewed
 
 The one new dynamic matrix at source checkpoint
 `363dd73e38848be8373c98908c185c9d29ca15b2` completed all 104 rows:

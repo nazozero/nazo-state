@@ -77,6 +77,12 @@ reproducible sources, not large generated traces or binaries.
 - `theory/CROSSING-PARTITIONS.md`: closed interacting dense family.
 - `theory/DYNAMIC-MEMBERSHIP.md`: exact current-key insertion, deletion,
   reclassification and fixed-reference feedback, with representation costs.
+- `theory/MULTIPERIOD-FEEDBACK.md`: shared gcd images and exact correction
+  dimension in every field characteristic; independently reviewed, proof-only.
+- `theory/INCIDENCE-COORDINATES.md`: current-incidence derivatives, fixed-tree
+  locality, general invertible-coordinate support and charged migration.
+- `boundary/`: separate minimal fixed-tree native source; consult the latest
+  recovery/evidence to determine which gates and measurements have executed.
 - `review/`: separate proof, source, native-witness, code-generation and
   numerical review, including collaborative-authorship boundaries.
 - `evidence/checks.json`: ten new Rust tests, compiler gates, and 6,432
