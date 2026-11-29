@@ -1,0 +1,45 @@
+   Compiling memchr v2.8.3
+    Checking varisat-formula v0.2.2
+    Checking anyhow v1.0.105
+    Checking serde_core v1.0.229
+    Checking itoa v0.4.8
+    Checking thiserror v1.0.69
+    Checking partial_ref v0.3.4
+    Checking num-traits v0.2.19
+    Checking rustc-hash v1.1.0
+    Checking log v0.4.35
+    Checking smallvec v1.16.6
+    Checking varisat-internal-proof v0.2.2
+    Checking varisat-dimacs v0.2.2
+    Checking zmij v1.0.23
+    Checking vec_mut_scan v0.3.0
+    Checking leb128 v0.2.7
+    Checking itoa v1.0.19
+    Checking varisat-checker v0.2.2
+   Compiling aho-corasick v1.1.5
+   Compiling varisat v0.2.2
+    Checking ordered-float v2.10.1
+    Checking serde v1.0.229
+   Compiling regex-automata v0.4.19
+    Checking serde_json v1.0.154
+   Compiling regex v1.13.2
+   Compiling varisat-internal-macros v0.2.2
+    Checking nazo-state-round2-math v0.0.0 (/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/prototype)
+error: redundant guard
+   --> src/origin.rs:252:72
+    |
+252 |             CheckedProofStep::FailedAssumptions { failed_core, .. } if failed_core.is_empty() => {
+    |                                                                        ^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#redundant_guards
+    = note: `-D clippy::redundant-guards` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::redundant_guards)]`
+help: try
+    |
+252 -             CheckedProofStep::FailedAssumptions { failed_core, .. } if failed_core.is_empty() => {
+252 +             CheckedProofStep::FailedAssumptions { failed_core: [], .. } => {
+    |
+
+error: could not compile `nazo-state-round2-math` (bin "origin") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `nazo-state-round2-math` (bin "origin" test) due to 1 previous error

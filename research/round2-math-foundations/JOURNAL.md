@@ -35,3 +35,32 @@
   equal-summary adversaries before constructing a prototype.
 - Next: finish data-structure source audit; prove/check moment boundaries; run
   baseline tests on exactly Rust 1.100.0. No production source changes.
+
+## CP2 — exact theorem screen and finite proof-producing synthesis
+
+- Added the source audit of 16 recent data-structure/allocator/complexity papers
+  plus foundational and moment-filter prior art. The sunflower allocator's
+  movement bound does not bound CPU construction; the paper leaves that gap open.
+- Independent mathematical review accepted the classical real moment certificate
+  and exact integer-balancing threshold. Parity proves no integer improvement
+  for n<=8; n=9 has an explicit separating witness. This is a scoped deduction,
+  not a mathematical-priority claim.
+- Rust 1.100.0 / Edition2024 arithmetic audit: 24,300 sorted vectors, 107,590
+  guarded cases, 11,088 accepts by each certificate, no false accepts or small-n
+  disagreements. Root separately rebuilt/reran and byte-compared the JSON.
+- A second independent review accepted the floor(n/3) moment-only resident-probe
+  lower bound and its precise fixed-slot/endpoint-summary limitations. A strict
+  extension version and the classical higher-moment extension are recorded.
+- Baseline unchanged on exactly Rust1.100.0: 43 ordinary tests and 2 doctests
+  passed; three ignored functions are child-process entrypoints.
+- Selected the genuinely undecided finite (m=4,u=4,d=1) contextual origin model
+  from frozen first-round evidence. Safe Rust SAT encoding, independent
+  key-position witness checker, complete lockfile and sequential runner prepared.
+- Presearch independent code review found an UNSAT trace/input binding bug before
+  any search. Fixed by freezing input axioms and rejecting extra assumptions;
+  specific foreign-axiom, SAT-transcript and truncation regression checks pass.
+  Five meaningful encoding/checker tests and denied-warning Clippy passed after
+  this fix. A routine missing-CnfFormula-clone compile attempt is retained too.
+- No finite SAT experiment has run at this checkpoint. Next: finish independent
+  presearch/model review, freeze final binary, then run the five declared anchors
+  and the one open case sequentially. A timeout remains no decision.

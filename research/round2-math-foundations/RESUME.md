@@ -54,13 +54,31 @@ If a run was interrupted, inspect recorded output and process state before rerun
 
 ## Current result
 
-CP1 is source/failure audit and verified toolchain, not a breakthrough claim.
+CP2 adds independently reviewed moment boundaries and a finite SAT experiment.
 Read FIRST_ROUND.md, sources/millennium.md, sources/other-mathematics.md and
 results/environment.json. Rust 1.100.0 is installed at the standard user path.
 This guest cannot establish exclusive physical CPU resources, so formal timing
 comparisons are blocked. Do not convert CPU affinity into a claim of isolation.
 
-Next executable work: derive the low-order moment certificate and adversarial
-equal-summary histories; check finite correctness and count update/repair work.
+Read TRANSFER_MAP.md, MOMENT_THEOREM_REVIEW.md and MOMENT_PROBE_REVIEW.md.
+Moment arithmetic has been checked independently and reproduced on Rust1.100.0.
+It does not establish novelty or an engine benefit. Low-order moments cannot
+provide the proposed universal shortcut in the stated information model.
+
+Next executable work: finish the presearch review of FINITE_MODEL.md and the
+input-bound proof checker, rebuild the exact committed release binary, then run:
+
+```sh
+python3 research/round2-math-foundations/run_origin.py anchors
+python3 research/round2-math-foundations/run_origin.py open-case
+```
+
+Do not start open-case until anchors and independent review pass. The runner
+refuses to overwrite a manifest, saves started state before solving and records
+interruptions without a verdict. Inspect existing result directories first.
+No SAT search has run as of CP2. Proof files accompany accepted negative results;
+positive results retain complete selected-state witnesses. Parent metadata fixes
+the exact source, compiler, binary, case and resource limits.
+
 No concurrent/durable/full-engine candidate yet exists. All original scope and
 independent review requirements remain in force.

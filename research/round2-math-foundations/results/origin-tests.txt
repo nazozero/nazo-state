@@ -1,0 +1,85 @@
+    Updating crates.io index
+     Locking 39 packages to highest Rust 1.100.0 compatible versions
+ Downloading crates ...
+  Downloaded unicode-xid v0.2.6
+  Downloaded varisat-checker v0.2.2
+  Downloaded varisat-dimacs v0.2.2
+  Downloaded itoa v1.0.19
+  Downloaded partial_ref v0.3.4
+  Downloaded rustc-hash v1.1.0
+  Downloaded varisat-internal-macros v0.2.2
+  Downloaded varisat-internal-proof v0.2.2
+  Downloaded partial_ref_derive v0.3.3
+  Downloaded varisat-formula v0.2.2
+  Downloaded vec_mut_scan v0.3.0
+  Downloaded aho-corasick v1.1.5
+  Downloaded leb128 v0.2.7
+  Downloaded itoa v0.4.8
+  Downloaded thiserror-impl v1.0.69
+  Downloaded autocfg v1.5.1
+  Downloaded ordered-float v2.10.1
+  Downloaded zmij v1.0.23
+  Downloaded synstructure v0.12.6
+  Downloaded thiserror v1.0.69
+  Downloaded varisat v0.2.2
+  Downloaded log v0.4.35
+  Downloaded anyhow v1.0.105
+  Downloaded num-traits v0.2.19
+  Downloaded memchr v2.8.3
+  Downloaded serde_json v1.0.154
+  Downloaded regex v1.13.2
+  Downloaded syn v1.0.109
+  Downloaded regex-syntax v0.8.12
+  Downloaded syn v2.0.119
+  Downloaded regex-automata v0.4.19
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling anyhow v1.0.105
+   Compiling syn v1.0.109
+   Compiling memchr v2.8.3
+   Compiling serde_core v1.0.229
+   Compiling autocfg v1.5.1
+   Compiling thiserror v1.0.69
+   Compiling regex-syntax v0.8.12
+   Compiling varisat-formula v0.2.2
+   Compiling itoa v0.4.8
+   Compiling serde v1.0.229
+   Compiling num-traits v0.2.19
+   Compiling zmij v1.0.23
+   Compiling unicode-xid v0.2.6
+   Compiling aho-corasick v1.1.5
+   Compiling varisat v0.2.2
+   Compiling syn v2.0.119
+   Compiling syn v3.0.10
+   Compiling varisat-internal-proof v0.2.2
+   Compiling smallvec v1.16.6
+   Compiling rustc-hash v1.1.0
+   Compiling log v0.4.35
+   Compiling serde_json v1.0.154
+   Compiling ordered-float v2.10.1
+   Compiling regex-automata v0.4.19
+   Compiling itoa v1.0.19
+   Compiling leb128 v0.2.7
+   Compiling vec_mut_scan v0.3.0
+   Compiling thiserror-impl v1.0.69
+   Compiling serde_derive v1.0.229
+   Compiling synstructure v0.12.6
+   Compiling partial_ref_derive v0.3.3
+   Compiling varisat-dimacs v0.2.2
+   Compiling partial_ref v0.3.4
+   Compiling varisat-checker v0.2.2
+   Compiling regex v1.13.2
+   Compiling varisat-internal-macros v0.2.2
+   Compiling nazo-state-round2-math v0.0.0 (/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/prototype)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 26.92s
+     Running unittests src/origin.rs (research/round2-math-foundations/prototype/target/debug/build/nazo-state-round2-math/556b98ccf9b64ea1/out/origin-556b98ccf9b64ea1)
+
+running 4 tests
+test tests::rejected_ambiguous_and_nonclosed_witnesses ... ok
+test tests::dedicated_key_slots_are_valid ... ok
+test tests::action_generator_matches_independent_position_definition ... ok
+test tests::counts_match_independent_combinatorics ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+

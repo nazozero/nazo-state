@@ -1,0 +1,15 @@
+{
+  "kind": "finite mathematical arithmetic audit; not a hardware experiment",
+  "domain": {"n_min": 2, "n_max": 8, "coordinate_min": -2, "coordinate_max": 6, "threshold_min": -2, "threshold_max": 5, "sorted_vectors": true},
+  "vectors": 24300,
+  "cases_with_S_gt_nh": 107590,
+  "real_acceptances": 11088,
+  "integer_acceptances": 11088,
+  "attaining_minimizers_checked": 107590,
+  "false_acceptances": 0,
+  "n_le_8_disagreements": 0,
+  "n_9_gain_witness": {"values": [1,1,1,1,1,1,2,2,2], "h": 0, "S": 12, "Q": 18, "real_discriminant": 0, "integer_threshold": 20},
+  "collision": {"live": [3,3,6], "expired": [2,5,5], "h": 2, "n": 3, "S": 12, "Q": 54},
+  "incomplete_classifier_witness": {"values": [1,1,5], "h": 0, "S": 7, "Q": 27, "integer_threshold": 25, "integral_realizations_all_live": 3},
+  "all_assertions_passed": true
+}

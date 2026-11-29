@@ -1,0 +1,74 @@
+[
+  {
+    "id": "2608.28462v1",
+    "url": "https://arxiv.org/html/2608.28462v1",
+    "sha256": "167e68f7ea7caf43acd7f95c696feaefa45b6dd45368d387ee5336f45b9f001a",
+    "text_bytes": 102827
+  },
+  {
+    "id": "2610.33229v1",
+    "url": "https://arxiv.org/html/2610.33229v1",
+    "sha256": "12c79077b9ec8a91fea5153d3da96b9642f2537da2bc9d47d174546932fc3a9b",
+    "text_bytes": 179421
+  },
+  {
+    "id": "2602.15417v1",
+    "url": "https://arxiv.org/html/2602.15417v1",
+    "sha256": "fe06f986793a01a648988c85b35c10d28f36f81d1f70e9255cc77b4432742081",
+    "text_bytes": 139096
+  },
+  {
+    "id": "2611.04186v1",
+    "url": "https://arxiv.org/html/2611.04186v1",
+    "sha256": "68a5b742c06b88c1994d0ebb512a4b239dbb732574245e1c48e1f54b02341d5d",
+    "text_bytes": 156869
+  },
+  {
+    "id": "2608.28512v2",
+    "url": "https://arxiv.org/html/2608.28512v2",
+    "sha256": "8bc8781860e6e9193634b3e9ceb9b5854a7486f8cf31c8dd136f482b04d86f69",
+    "text_bytes": 61373
+  },
+  {
+    "id": "2608.06066v1",
+    "url": "https://arxiv.org/html/2608.06066v1",
+    "sha256": "50d7e200a34f50412e93c4c77352e26dfecdea7c204a2f3baa55b28536529781",
+    "text_bytes": 152191
+  },
+  {
+    "id": "2608.06077v1",
+    "url": "https://arxiv.org/html/2608.06077v1",
+    "sha256": "87a1cbb87d1bcff283098ddcaa54f1bbaa8c850bcbf8c210020649a2b3fad2ef",
+    "text_bytes": 179243
+  },
+  {
+    "id": "2604.14530v1",
+    "url": "https://arxiv.org/html/2604.14530v1",
+    "sha256": "de39ce1530f6bd382d403373cdbec6c5d96c26938ab861778ed199b0122dcaac",
+    "text_bytes": 213107
+  },
+  {
+    "id": "2510.19175v1",
+    "url": "https://arxiv.org/html/2510.19175v1",
+    "sha256": "b154ca82bd058665af67ce91f30e4f03424d594b347beca6a6e53b07c055ab99",
+    "text_bytes": 180253
+  },
+  {
+    "id": "2610.01853v2",
+    "url": "https://arxiv.org/html/2610.01853v2",
+    "sha256": "eb0c24bb72545eb58b6d12083bea69cd2ba8eefea8e5c2e599ba3d3f0de3abae",
+    "text_bytes": 127610
+  },
+  {
+    "id": "2503.13628v1",
+    "url": "https://arxiv.org/html/2503.13628v1",
+    "sha256": "1567dfc43712a1e9bbd89a3dd9a6eca960005c0a5eaf8908a7d5e4c39530379a",
+    "text_bytes": 108113
+  },
+  {
+    "id": "2606.15944v1",
+    "url": "https://arxiv.org/html/2606.15944v1",
+    "sha256": "35810646ca1f962a324c369628adadfb32c9b9b22cfc09905884cc006939a943",
+    "text_bytes": 109360
+  }
+]
