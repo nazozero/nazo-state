@@ -1,0 +1,41 @@
+{
+  "classification": "search_started_no_verdict",
+  "counts": {
+    "base_clauses": 31579,
+    "canonical_singletons": true,
+    "clauses": 31724,
+    "concrete_counts": {
+      "canonical_singletons": true,
+      "clauses": 31579,
+      "closure_clauses": 20424,
+      "decoder_pair_clauses": 11152,
+      "states": 3393,
+      "visible_patterns": 557
+    },
+    "concrete_states": 3393,
+    "coverage_cut_clauses": 49,
+    "encoding": "rank substitution plus derived coverage and full/partial homogeneous multiplicity clauses",
+    "encoding_variant": "rank_coverage_full_partial_multiplicity_v1",
+    "finite_alphabet_bound": 4,
+    "full_homogeneous_multiplicity_cut_clauses": 48,
+    "homogeneous_multiplicity_condition": true,
+    "homogeneous_multiplicity_cut_clauses": 96,
+    "partial_homogeneous_multiplicity_cut_clauses": 48,
+    "rank_equivariant": true,
+    "states": 1053,
+    "visible_patterns": 137
+  },
+  "mode": "rank-cuts-solve",
+  "model": {
+    "encoding_variant": "rank_coverage_full_partial_multiplicity_v1",
+    "explicit_origin_bits": 0,
+    "key_encoding": "2*residue+home; empty=-1",
+    "moves": 1,
+    "opaque_payload_identity_preserved": true,
+    "representation": "uniform_rank_equivariant",
+    "residues": 4,
+    "slots": 4
+  },
+  "negative_proof_enabled": true,
+  "solver": "varisat 0.2.2"
+}

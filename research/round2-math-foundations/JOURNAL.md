@@ -238,3 +238,27 @@
 - No open four-slot cut solve has run at this checkpoint. No engine implementation
   or formal performance claim is made. Existing unrestricted/rank cap results
   stay immutable and undecided.
+
+
+## CP12 — cut-run cap, independent result review and close prior art
+
+- The one CP11 rank-cuts run terminated withSIGXFSZ at exactly32MiB proof output,
+ 4.1363s, before any completed certificate report. It did not reach the300s wall
+  budget. Independent audit matched all source/build/formula identities toCP11,
+  checked all raw hashes and termination evidence. Accepted result is NO VERDICT.
+- Root verified raw manifest hashes, exact lossless CNF/proof archive roundtrips,
+  and rejection of the incomplete JSON. The complete unchecked proof prefix is
+  preserved with SHA01710c7b... and11,819,096-byte xz archive. It is not a proof.
+- Prior-art audit covers implicit dictionaries, rank-rewrite codes, cosets,
+  deletion metrics, Cayley graphs and twoAugust2026 dictionary/array preprints.
+  Read extent/access gaps, primary source versions and hashes are preserved.
+  Full third-party papers are referenced rather than redistributed in the repo.
+- General permutation metadata coding, inactive states, multiple representations
+  and group constructions are established. No matching exact operation/movement
+  theorem was found in the inspected sources; this is not a priority claim.
+- Production gate: the four-slot question removes at mostfour modelhomebits,
+  not the existing64-bit hash. A packed-bitplane, generic-key collision handling,
+  decoder reads/tables, payload byte movement and publication costs are required.
+- Next scientific work is structural analysis of homogeneous layers and verified
+  direct-context/duplicate-clause representations. No further solve is declared;
+  no blind repeat or expanded budget follows from this cap. Both models stay open.

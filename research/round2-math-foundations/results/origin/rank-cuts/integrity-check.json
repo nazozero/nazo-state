@@ -1,0 +1,7 @@
+{
+  "utc": "2026-11-29T02:44:25.823403+00:00",
+  "manifest_file_hashes_verified": true,
+  "lossless_archives_verified": true,
+  "incomplete_result_check_exit_code": 1,
+  "scope": "artifact integrity and rejection of unfinished result, not partial proof verification"
+}

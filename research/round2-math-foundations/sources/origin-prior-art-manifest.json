@@ -1,0 +1,65 @@
+[
+  {
+    "file": "rank-rewrite-2015-source.pdf",
+    "url": "https://www.paradise.caltech.edu/papers/etr117.pdf",
+    "bytes": 221982,
+    "sha256": "ff87b59357ea2d06691ad778f9e186086253b66aef5bcf10145dfee0dd793066",
+    "access_date": "2026-11-29"
+  },
+  {
+    "file": "transposition-networks-1995-source.pdf",
+    "url": "https://www.cs.colostate.edu/TechReports/Reports/1995/tr95-104.pdf",
+    "bytes": 165949,
+    "sha256": "bb3f1514d99780ee5927e1c2b7ac3d2f70542aca4010d4a367f2fce7cac4a66b",
+    "access_date": "2026-11-29"
+  },
+  {
+    "file": "deletion-permutations-2406.16656v2.html",
+    "url": "https://arxiv.org/html/2406.16656v2",
+    "bytes": 618671,
+    "sha256": "29926f7d6e46ebc28e877304bdbef106f41e5338c3716e884ac7fd4e3b7f10d2",
+    "access_date": "2026-11-29"
+  },
+  {
+    "file": "tail-deletions-2605.19148v1.html",
+    "url": "https://arxiv.org/html/2605.19148v1",
+    "bytes": 372050,
+    "sha256": "cbe7e5d730d7dd434ce3bf6885ae413e5fe55720c327790c1d48fc66e298bcd6",
+    "access_date": "2026-11-29"
+  },
+  {
+    "file": "difference-dictionaries-2608.06077v1.html",
+    "url": "https://arxiv.org/html/2608.06077v1",
+    "bytes": 1471284,
+    "sha256": "87a1cbb87d1bcff283098ddcaa54f1bbaa8c850bcbf8c210020649a2b3fad2ef",
+    "access_date": "2026-11-29"
+  },
+  {
+    "file": "entropy-arrays-2608.06066v1.html",
+    "url": "https://arxiv.org/html/2608.06066v1",
+    "bytes": 1118532,
+    "sha256": "50d7e200a34f50412e93c4c77352e26dfecdea7c204a2f3baa55b28536529781",
+    "access_date": "2026-11-29"
+  },
+  {
+    "file": "rank-modulation-2009.pdf",
+    "url": "https://www.paradise.caltech.edu/~mateescu/papers/rank_modulation_journal09.pdf",
+    "bytes": 408339,
+    "sha256": "f1f2d17aa09bd89d193699236c1a59d98e291fc16bce1cd153ee02510cbcf9de",
+    "access_date": "2026-11-29"
+  },
+  {
+    "file": "rank-compressed-2011.pdf",
+    "url": "https://people.engr.tamu.edu/ajiang/ISIT2011_Compressed.pdf",
+    "bytes": 362626,
+    "sha256": "f3a3936ea3dc26c87fb61c9f47cb56202c19da1f527503630a49d6ab95c4e149",
+    "access_date": "2026-11-29"
+  },
+  {
+    "file": "implicit-flat-2005.pdf",
+    "url": "https://pages.di.unipi.it/grossi/PAPERS/jfit.pdf",
+    "bytes": 285448,
+    "sha256": "6b493eca3ebe05dbfeba8eca4cd1da07c2f29b9f965a18d9e2567c2d74aaea66",
+    "access_date": "2026-11-29"
+  }
+]

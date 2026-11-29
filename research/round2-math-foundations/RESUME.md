@@ -90,14 +90,27 @@ The final source is d10e7b42... and root binary f057db68...; the exact target CN
 is 657,130 bytes, 1,053 variables / 31,724 clauses, SHA-256
 569f3586bb9d06a57863c3b9aba9e6e058f3419dd0206be9bd19c073357eee68.
 
-Next, after CP11 is pushed and issue updated, run exactly once:
-`python3 research/round2-math-foundations/run_origin.py rank-cuts`.
-The declared run has 300s wall budget and 32MiB per-file limit. The runner refuses
-an unexpected formula hash or an existing manifest. Negative conclusions require
-both exact native proof replay and the saved cut implication certificates;
-positive conclusions require full rank embedding closure and independent replay.
-Archive/review the actual result; all incomplete outcomes mean no verdict.
+CP12 records the single rank-cuts run as **UNDECIDED after proof-output cap**:
+SIGXFSZ at32MiB,4.1363s, not300s. Read RANK_CUTS_RESULT_REVIEW.md and
+results/origin/rank-cuts/{manifest,archive,independent-result-audit}.json.
+All artifacts and the exact CP11 source/formula/binary chain were independently
+checked; the incomplete JSON is rejected by the certificate checker. No solver
+is running. The entire unchecked stream is losslessly preserved; do not rerun
+this exact search or infer a negative result from its size.
+
+Next: pursue human structural deductions in the homogeneous permutation layers,
+and review exact direct-context enumeration / duplicate-clause elimination as
+an equivalent representation before considering any further finite search.
+No new solver run is yet declared. Keep possible lower bounds separate from full
+model feasibility, and save every accepted theorem/counterexample with review.
 The unrestricted finite model remains open regardless of a restricted negative.
+
+Read ORIGIN_PRIOR_ART.md and sources/origin-prior-art-manifest.json. Implicit
+permutation encoding, multiple rewrite representations and small coset codes
+are established ideas. The current local model may erase onlyfour home bits per
+four-slot bucket; it does not prove removal of the baseline cached64-bit hash.
+A packed-bitplane control and generic-key/collision/decoder/movement/publication
+costs are required before any engineering transfer. No priority or gain is claimed.
 
 Read COMPARATOR_SEMANTICS.md before any futurebenchmark. It pins Valkey9.2.1 and
 Kevy Embedded7.0.0 and separates native support, required adapters and unsupported
@@ -116,7 +129,7 @@ results/origin/permutation-*.json. It covers128 primitive transitions and is
 only a necessary subsystem, not complete-model feasibility. It is not rank-
 equivariant; the explicit normalization collision is saved with the rank audit.
 
-No long process is running at CP11; the new declared run has not begun. No concurrent/durable/full-engine candidate
+No long process is running at CP12; no next solver run is yet declared. No concurrent/durable/full-engine candidate
 exists. This guest cannot establish exclusive physical CPU resources: formal
 Baseline/Valkey/Kevy performance comparisons are blocked. Affinity is not
 isolation. Keep the programme open, checkpoint each effective step, and never
