@@ -1,0 +1,18 @@
+[package]
+name = "nazo-state-issue24-actions"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100.0"
+publish = false
+
+[workspace]
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+opt-level = 3
+debug = 1
+lto = false
+codegen-units = 1
+panic = "abort"

@@ -1,4 +1,24 @@
-# Recovery checkpoint R0
+# R1: reviewed source before new execution
+
+R0 recovery was published at `14c70ddad1e86a4a489cb9c11f951d8c60c39be8`.
+The next checkpoint freezes the three theorem files, independent reviews,
+two Rust crates, and `scripts/run_checks.py`. Its actual SHA is recorded
+in #24 after publication. No new compile/test/benchmark result is claimed
+by this source checkpoint. `EXECUTION.md` is the finite next-run contract.
+
+The proofs have independent human-readable review, with collaborative
+authorship disclosed. The native TTL and rank-two chart witnesses received
+a separate source review from their nonauthor. No Lean or proof-kernel
+certification is asserted. No old experiment is queued.
+
+After publishing this source, run `scripts/run_checks.py` once. It writes
+`evidence/checks.json` and refuses to overwrite prior evidence. Inspect the
+complete output; on failure retain the receipt and freeze any source fix
+before a targeted new execution. Do not proceed to timings before correctness
+and compiler gates succeed. The measurement matrix still needs its own frozen
+runner and finite contract.
+
+## Historical recovery checkpoint R0
 
 Status: ACTIVE. R0 records recovered state and a provisional construction;
 it does not claim new executed evidence or a completed theorem.
