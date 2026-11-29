@@ -11,9 +11,11 @@ a noisy timing result establishes an engine speedup.
 
 ## Current checkpoint
 
-C2 source checkpoint, following the C1 matrix at
-`a599a63b8284f3f243430e9f719d9fae6f72dfaf`. That matrix retained 405 throughput,
-56 latency and 58 allocation-census rows, all exploratory and source-bound.
+C3 source checkpoint, following C1 at
+`a599a63b8284f3f243430e9f719d9fae6f72dfaf` and C2 at
+`e748e7301283b7c5d0ca4c039e3c926e1117aa6b`. C1 retained 405 throughput,
+56 latency and 58 allocation-census rows; C2 added 180 throughput, eight latency
+and eight census rows, all exploratory and source-bound.
 `results/c1-exploratory-provenance.json` records the binary, compiler, full source
 hashes and unavailable PMU status. `SOURCE_SNAPSHOT.json` pins the predecessor
 inventory; `audit/` covers the earlier rounds and independent cross-review.
@@ -21,8 +23,12 @@ inventory; `audit/` covers the earlier rounds and independent cross-review.
 The first measurement-to-theory feedback produced an exact sufficient-statistic
 seal optimizer with the same canonical choices as the generic physical-support
 optimizer, and a changing-target #28 workload that forces repair on every cycle.
-The implicit-layout search cost also led to a finite controller compilation
-theorem and checked certificate. These are scoped research results, not a complete
+The implicit-layout search cost also led to a binary-fiber controller theorem,
+checked certificate and a Rust prototype. C3 uses the same safe aligned container
+for its layout comparisons and charges padding; C1 inline address phases differed
+and are not a same-geometry ablation. The supplemental screen makes #24/#27/#29
+fixed predecessor prototypes directly executable under exact scoped controls.
+These are scoped research results, not a complete
 engine or a verified physical-hardware speedup. All work stays in this directory.
 
 Rust is exactly **1.100.0**, Edition **2024**. The standalone harness has no crate
@@ -57,8 +63,11 @@ reproduction commands.
 ## Reading order
 
 - `EXPERIMENTS.md`: shared semantics, measurements, resource admission and calibration.
+- `HARDWARE_MODEL.md`, `CAPABILITIES.md`: physical-cost hypotheses and actual semantic coverage.
 - `audit/`: predecessor scope, hidden costs, compatibility and independent review.
-- `theory-seals.md`, `theory-layouts.md`, `theory-block-observability.md`: exact new statements and their limits.
+- `theory-seals.md`, `theory-layouts.md`, `theory-controller.md`, `theory-block-observability.md`: exact new statements and their limits.
+- `MEASUREMENTS.md`, `COORDINATION.md`: completed evidence and fixed fourth-round handoffs.
+- `supplemental/README.md`: pinned #24/#27/#29 component screen and reproduction.
 - `results/` and `evidence/`: compact measurements and source-hashed finite certificates.
 - `RESUME.md`: fixed checkpoints, executable commands and outstanding gates.
 

@@ -1,19 +1,31 @@
 // Derived from Issue #26 fixed SHA 9ab062fb5cf074a67ec35a49772ce7c636f48e9d.
-// Original control logic retained; const-generic decoder switch and visibility only.
+// Original scanner retained as a control; decoder, line policy and compiled policy are explicit variants.
 //! Sequential fixed-capacity prototype of a certified rank family.
 //! Rust 1.100.0, Edition 2024, standard library only. No unsafe or Clone(V).
 #![forbid(unsafe_code)]
 
-use std::collections::BTreeMap;
+use std::{
+    collections::BTreeMap,
+    ops::{Deref, DerefMut},
+};
 
 include!("family.rs");
+
+#[path = "compiled_tables.rs"]
+mod compiled_tables;
 
 pub(super) struct Entry<V> {
     pub(super) residue: u64,
     pub(super) value: V,
 }
 
-pub(super) struct Block<V, const DIRECT: bool, const LINE: bool = false> {
+#[repr(C)]
+pub(super) struct Block<
+    V,
+    const DIRECT: bool,
+    const LINE: bool = false,
+    const COMPILED: bool = false,
+> {
     pub(super) cells: [Option<Entry<V>>; 4],
 }
 
@@ -22,16 +34,21 @@ pub(super) struct Work {
     pub(super) survivors: usize,
     pub(super) transfers: usize,
     pub(super) line_envelopes: usize,
+    pub(super) controller_fallbacks: usize,
 }
 
+#[derive(Debug, PartialEq, Eq)]
 pub(super) struct Plan {
     // -1 = empty; 0..3 = old source; 4 = the inserted record.
     source_at: [i8; 4],
     survivors: usize,
     line_envelope: usize,
+    controller_fallback: bool,
 }
 
-impl<V, const DIRECT: bool, const LINE: bool> Block<V, DIRECT, LINE> {
+impl<V, const DIRECT: bool, const LINE: bool, const COMPILED: bool>
+    Block<V, DIRECT, LINE, COMPILED>
+{
     pub(super) fn empty() -> Self {
         Self {
             cells: std::array::from_fn(|_| None),
@@ -123,7 +140,99 @@ impl<V, const DIRECT: bool, const LINE: bool> Block<V, DIRECT, LINE> {
         total
     }
 
+    pub(super) fn compiled_geometry() -> Option<&'static [u8; 536]> {
+        if align_of::<Option<Entry<V>>>() != 8 {
+            return None;
+        }
+        match size_of::<Option<Entry<V>>>() {
+            32 => Some(&compiled_tables::PHASE_32),
+            40 => Some(&compiled_tables::PHASE_40),
+            88 => Some(&compiled_tables::PHASE_88),
+            280 => Some(&compiled_tables::PHASE_280),
+            _ => None,
+        }
+    }
+
+    fn plan_compiled(
+        &self,
+        insert: Option<(u64, u8)>,
+        delete: Option<usize>,
+        phases: &[u8; 536],
+    ) -> Plan {
+        assert!(LINE && DIRECT);
+        let residues: [Option<(u64, u8)>; 4] =
+            std::array::from_fn(|i| self.cells[i].as_ref().map(|record| (record.residue, 0)));
+        let mut visible = 0_usize;
+        let mut factor = 1;
+        for cell in &residues {
+            visible += factor * cell.map_or(0, |(q, _)| Self::rank(&residues, q) as usize + 1);
+            factor *= 5;
+        }
+        let state = compiled_tables::STATE_ID[visible] as usize;
+        assert!(state < 79, "visible state outside the certified family");
+        let letter = if let Some((q, h)) = insert {
+            assert!(delete.is_none() && h < 2);
+            let below = Self::rank(&residues, q) as usize;
+            let equal = residues.iter().flatten().any(|(old, _)| *old == q);
+            2 * (2 * below + usize::from(equal)) + h as usize
+        } else {
+            18 + delete.expect("changing request required")
+        };
+        let request = compiled_tables::ROUTE[state * 22 + letter] as usize;
+        assert!(
+            request < 536,
+            "outer exact-key API must handle nonchanging requests"
+        );
+        let phase = (self.cells.as_ptr() as usize & 63) / 8;
+        let choice = (phases[request] >> phase) & 1;
+        let pair = compiled_tables::ACTION_PAIRS[request];
+        let command = (pair >> (16 * choice)) as u16;
+        let kind = command & 7;
+        let count = ((command >> 3) & 3) as usize;
+        let slot = ((command >> 5) & 3) as usize;
+        assert_eq!(kind, if insert.is_some() { 1 } else { 2 });
+        assert!(count <= 2);
+        let mut source_at =
+            std::array::from_fn(|i| if residues[i].is_some() { i as i8 } else { -1 });
+        if let Some(deleted) = delete {
+            assert_eq!(slot, deleted);
+            source_at[deleted] = -1;
+        }
+        for step in 0..count {
+            let src = ((command >> (9 + 4 * step)) & 3) as usize;
+            let dst = ((command >> (7 + 4 * step)) & 3) as usize;
+            assert!(source_at[src] >= 0 && source_at[dst] < 0);
+            source_at[dst] = source_at[src];
+            source_at[src] = -1;
+        }
+        if insert.is_some() {
+            assert!(source_at[slot] < 0);
+            source_at[slot] = 4;
+        }
+        Plan {
+            source_at,
+            survivors: count,
+            line_envelope: self.line_envelope(&source_at, delete),
+            controller_fallback: false,
+        }
+    }
+
     pub(super) fn plan(&self, insert: Option<(u64, u8)>, delete: Option<usize>) -> Plan {
+        if COMPILED {
+            assert!(LINE && DIRECT);
+            if let Some(phases) = Self::compiled_geometry() {
+                self.plan_compiled(insert, delete, phases)
+            } else {
+                let mut plan = self.plan_enumerated(insert, delete);
+                plan.controller_fallback = true;
+                plan
+            }
+        } else {
+            self.plan_enumerated(insert, delete)
+        }
+    }
+
+    fn plan_enumerated(&self, insert: Option<(u64, u8)>, delete: Option<usize>) -> Plan {
         let old = self.keys();
         let mut target = old;
         if let Some(i) = delete {
@@ -185,6 +294,7 @@ impl<V, const DIRECT: bool, const LINE: bool> Block<V, DIRECT, LINE> {
                 } else {
                     0
                 },
+                controller_fallback: false,
             };
             if best.as_ref().is_none_or(|(old_exact, old_plan)| {
                 (plan.line_envelope, plan.survivors, exact)
@@ -213,6 +323,7 @@ impl<V, const DIRECT: bool, const LINE: bool> Block<V, DIRECT, LINE> {
         let mut work = Work {
             survivors: plan.survivors,
             line_envelopes: plan.line_envelope,
+            controller_fallbacks: usize::from(plan.controller_fallback),
             ..Work::default()
         };
         while work.transfers < count {
@@ -240,14 +351,40 @@ impl<V, const DIRECT: bool, const LINE: bool> Block<V, DIRECT, LINE> {
     }
 }
 
-pub(super) struct Table<V, const DIRECT: bool, const LINE: bool = false> {
-    pub(super) blocks: Vec<Block<V, DIRECT, LINE>>,
+// Benchmark container only: every block has the same actual cells phase zero.
+// The generic Block above retains its original alignment and all eight phases.
+// Padding is included in table footprint metrics, never hidden as metadata-free.
+#[repr(C, align(64))]
+pub(super) struct Aligned<T>(pub(super) T);
+
+impl<T> Deref for Aligned<T> {
+    type Target = T;
+    fn deref(&self) -> &T {
+        &self.0
+    }
 }
 
-impl<V, const DIRECT: bool, const LINE: bool> Table<V, DIRECT, LINE> {
+impl<T> DerefMut for Aligned<T> {
+    fn deref_mut(&mut self) -> &mut T {
+        &mut self.0
+    }
+}
+
+pub(super) struct Table<
+    V,
+    const DIRECT: bool,
+    const LINE: bool = false,
+    const COMPILED: bool = false,
+> {
+    pub(super) blocks: Vec<Aligned<Block<V, DIRECT, LINE, COMPILED>>>,
+}
+
+impl<V, const DIRECT: bool, const LINE: bool, const COMPILED: bool>
+    Table<V, DIRECT, LINE, COMPILED>
+{
     pub(super) fn new(blocks: usize) -> Self {
         Self {
-            blocks: (0..blocks).map(|_| Block::empty()).collect(),
+            blocks: (0..blocks).map(|_| Aligned(Block::empty())).collect(),
         }
     }
 
@@ -439,4 +576,129 @@ pub(super) fn verify_all_line_transitions() -> usize {
     }
     assert_eq!(states, 273);
     checked
+}
+
+pub(super) fn compiled_array_bytes() -> (usize, usize, usize) {
+    (
+        compiled_tables::COMMON_ARRAY_BYTES,
+        compiled_tables::GEOMETRY_ARRAY_BYTES,
+        compiled_tables::ALL_ARRAY_BYTES,
+    )
+}
+
+#[cfg(test)]
+fn verify_compiled_phase<V: super::Payload, const PAD: usize>() -> usize {
+    // The complete fixture, not the record, is aligned. Padding fixes the actual
+    // cells address modulo 64 without unsafe or assumptions about stack phase.
+    #[repr(C, align(64))]
+    struct Fixture<V, const PAD: usize> {
+        pad: [u64; PAD],
+        block: Block<V, true, true, true>,
+    }
+    assert!(Block::<V, true, true, true>::compiled_geometry().is_some());
+    let payload = V::INLINE_BYTES.unwrap_or(17);
+    let lifts = [[0, 1, 2, 3], [0, 1, u64::MAX - 1, u64::MAX]];
+    let mut checked = 0;
+    let mut states = 0;
+    for code in 0..9_usize.pow(4) {
+        let mut rem = code;
+        let before: [i8; 4] = std::array::from_fn(|_| {
+            let value = (rem % 9) as i8 - 1;
+            rem /= 9;
+            value
+        });
+        if (0..4).any(|i| before[i] >= 0 && before[..i].contains(&before[i])) {
+            continue;
+        }
+        let residues: [Option<(u64, u8)>; 4] =
+            std::array::from_fn(|i| (before[i] >= 0).then(|| ((before[i] / 2) as u64, 0)));
+        let normalized = std::array::from_fn(|i| {
+            if before[i] < 0 {
+                -1
+            } else {
+                2 * Block::<V, true, true, true>::rank(&residues, (before[i] / 2) as u64)
+                    + (before[i] & 1)
+            }
+        });
+        if !FAMILY.contains(&normalized) {
+            continue;
+        }
+        states += 1;
+        for key in 0..8_i8 {
+            let deleting = before.contains(&key);
+            if !deleting && !before.contains(&-1) {
+                continue;
+            }
+            for lift in lifts {
+                let mut fixture = Fixture::<V, PAD> {
+                    pad: [0; PAD],
+                    block: Block {
+                        cells: std::array::from_fn(|i| {
+                            (before[i] >= 0).then(|| Entry {
+                                residue: lift[(before[i] / 2) as usize],
+                                value: V::create(before[i] as u64, payload),
+                            })
+                        }),
+                    },
+                };
+                let block = &mut fixture.block;
+                assert_eq!(block.cells.as_ptr() as usize % 64, PAD * 8);
+                let request_key = (lift[(key / 2) as usize], (key & 1) as u8);
+                let delete = deleting.then(|| before.iter().position(|x| *x == key).unwrap());
+                let insert = (!deleting).then_some(request_key);
+                // Both optimizers inspect the very same address and state.
+                let enumerated = block.plan_enumerated(insert, delete);
+                let compiled = block.plan(insert, delete);
+                assert_eq!(compiled, enumerated);
+                let incoming = if let Some(slot) = delete {
+                    assert_eq!(
+                        block.cells[slot].take().unwrap().value.identity(),
+                        key as u64
+                    );
+                    None
+                } else {
+                    Some(Entry {
+                        residue: request_key.0,
+                        value: V::create(key as u64, payload),
+                    })
+                };
+                let work = block.apply(compiled, incoming);
+                assert!(work.transfers <= 2);
+                assert_eq!(work.controller_fallbacks, 0);
+                let decoded = block.keys();
+                for (slot, exact) in decoded.iter().enumerate() {
+                    if let Some((q, h)) = exact {
+                        let rank = lift.iter().position(|value| value == q).unwrap();
+                        let identity = (2 * rank + *h as usize) as i8;
+                        let value = &block.cells[slot].as_ref().unwrap().value;
+                        assert_eq!(value.identity(), identity as u64);
+                        value.verify_payload();
+                        assert!(before.contains(&identity) || identity == key);
+                        assert!(!deleting || identity != key);
+                    }
+                }
+                assert_eq!(
+                    decoded.iter().flatten().count(),
+                    before.iter().filter(|x| **x >= 0).count() + usize::from(!deleting)
+                        - usize::from(deleting)
+                );
+                checked += 1;
+            }
+        }
+    }
+    assert_eq!(states, 273);
+    assert_eq!(checked, 2 * 1704);
+    checked
+}
+
+#[cfg(test)]
+pub(super) fn verify_compiled_geometry<V: super::Payload>() -> usize {
+    verify_compiled_phase::<V, 0>()
+        + verify_compiled_phase::<V, 1>()
+        + verify_compiled_phase::<V, 2>()
+        + verify_compiled_phase::<V, 3>()
+        + verify_compiled_phase::<V, 4>()
+        + verify_compiled_phase::<V, 5>()
+        + verify_compiled_phase::<V, 6>()
+        + verify_compiled_phase::<V, 7>()
 }

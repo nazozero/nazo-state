@@ -5,7 +5,7 @@ frontier subtask, independently reviewing the layout and local-seal subtasks.
 This is internal independent review, not external peer review. The block
 observability/direct-sum theory is the reviewer's own derivation and is not
 covered by the author's independent-review claims. A separate static review by
-the local-seal researcher is recorded in the final section below.
+the local-seal researcher is recorded in §7 below.
 
 ## 1. #26 safe-successor enumeration and the 40-byte counterexample
 
@@ -291,7 +291,79 @@ are preserved. It is not by itself a general scalable optimizer, a proof of
 measured hardware speedup, or a claim of original priority for partial
 evaluation or weighted mode computation.
 
-## 6. Independent review of the block theory itself
+## 6. Post-C2 finite local controller: complete input quotient and paid geometry
+
+Independently read `theory-controller.md`, `scripts/check_controller_compilation.py` and its
+`results/controller-compilation.json` receipt. This review did not rerun that
+checker or execute a compiled Rust controller. The earlier independent forward
+vacancy search in §1 remains a separate check of the underlying safe-endpoint
+relation.
+
+The normalized request alphabet is sufficient for arbitrary u64 residues in
+the retained `(residue, home-bit)` model. With r distinct old residues, an insert
+either equals one of r old residue ranks or lies in one of r+1 order gaps; its
+home bit supplies the remaining exact identity. A changing insertion has at
+most three old records, so the union with the incoming residue has at most four
+distinct ranks. A deletion specifies an occupied physical slot. Existing exact
+keys route to replacement, full absent inserts route to rejection, and empty
+deletion slots route to a miss. Thus the finite controller does not silently
+assume that incoming residues already belong to the state.
+
+Gap handling increments symbolic ranks only. No actual u64 key is incremented;
+comparison-based classification still works at zero and u64::MAX. Order gaps
+unrealizable for a particular numeric state are harmless table entries that
+its classifier cannot reach. A strictly increasing lift of the union ranks
+commutes with the slot-move commands, preserves complete `(residue,home)`
+identity and preserves lexicographic endpoint comparisons. This is the needed
+bridge from a finite check to the full declared residue domain.
+
+The fiber argument supplies a further completeness check. Normalized logical
+sets have counts 1,2,5,12,29 at occupancies zero through four: their lowest
+residue contributes one record in two home choices or two records in one choice.
+The 79-state family covers all 49 sets with 19 single and 30 double representation
+fibers. A fixed requested logical successor therefore has at most two physical
+representatives even before vacancy filtering.
+
+The 536 changing request classes contain 267 inserts and 269 deletes. The
+receipt retains all 712 safe endpoints, with exactly 360 one-candidate and
+176 two-candidate classes. Its endpoint permutation check is cross-checked
+against a source-to-hole search, and command execution carries opaque object
+identities. The compiled policy chooses the same endpoint and ordered move
+command as direct evaluation under its declared geometry. This certifies a
+finite compilation of the local relation, not an already benchmarked runtime
+kernel or a proof of every Rust ownership/API path.
+
+For stride s, alignment A and 64-byte lines, all possible address phases are
+multiples of gcd(64,A), giving G=64/gcd(64,A). Rust's power-of-two alignment,
+at least eight for this entry, makes G at most eight. The flat request/phase
+table, 625-byte state-index decoder, 158-byte packed state descriptions and
+3,476-byte routes total 12,835 bytes when G=8. The paired construction instead
+stores 2,144 bytes of action pairs and 536 bytes of phase-choice masks, giving
+**6,939 bytes** for one geometry. Its 6,403 common bytes can be shared across
+geometries; four A=8 strides total 8,547 bytes. Every paired-selected command
+is checked against the flat policy. These are table-data budgets, excluding
+machine-code text and native state. The receipt checks eight phases for each of four
+declared stride fixtures, with 1,704 concrete request mappings and 4,288
+extreme-u64 lift executions per geometry.
+
+The cost proof uses the union of **equal-weight full-slot address lines**.
+Physical cache ownership, cache contents, NUMA distances or arbitrary
+line-specific weights are not determined by an alignment phase and cannot be
+silently incorporated into this table's optimality claim. Actual stride and
+alignment must match the compiled geometry. Survivor commands preserve the
+local family, but global dictionary location, key comparison, value lifetime,
+concurrent publication and a future Rust interpreter still have their own
+costs and obligations.
+
+The useful mathematical conclusion is that this full legal local input domain
+has a small finite policy quotient; scanning the entire 79-state family is not
+required by the retained representation. Table compilation itself is an
+established method. The paired tables have an executable offline constructor
+and checking receipt, but neither C1 nor C2 timed a Rust interpreter for them.
+Native return ownership, command decoding and table/type/geometry binding are
+separate gates for the later Rust implementation.
+
+## 7. Independent review of the block theory itself
 
 The local-seal subtask researcher independently read §§1–3 of
 `theory-block-observability.md` after completing the C2 seal implementation.
@@ -318,3 +390,244 @@ claim independent empirical reproduction of the existing finite-count receipts
 or a literature-wide priority search. The verdict applies to the stated models;
 it does not remove their fixed-matrix/full-domain, canonical linear encoding or
 admissible-representation restrictions.
+
+## 8. Independent C2 receipt and statistics review
+
+Read `results/c2-targeted.csv` and `results/c2-targeted-provenance.json` without
+running a benchmark again. CSV SHA-256 matches its provenance:
+`1a0dde9b26173c051cc956ace41ebf5bcd4351467b1ce970910a4b7ba1e43a5b`.
+There are 196 rows: 180 throughput, eight latency and eight allocator census.
+The source commit is `e748e7301283b7c5d0ca4c039e3c926e1117aa6b`, and the binary is
+`5b05252d55415c020e9ab408557562a99c1df9a42434a594e1f7f7042ea78518`.
+Source/binary integrity passes. Every row remains `exploratory_unisolated`; its
+PMU status resolves to unavailable counters with the observed error, not zeros.
+
+Matched line/fused rows by pass, n, worker count, key/payload settings, seed and
+operation count. All 17 pairs—15 throughput, one latency and one census—have
+identical checksum, operation count, source SeqCst-store count, source-store
+bytes and replayed written-line support. Checksum alone would not prove
+correctness: here the exact-epsilon argument, post-run state validation and
+matching work receipts support the comparison.
+
+For n=256, each entry summarizes five C2 throughput invocations:
+
+| Kernel | Median ns per six-leaf group update | Minimum | Maximum |
+|---|---:|---:|---:|
+| Generic word objective | 100.55544 | 91.86698 | 112.57064 |
+| Generic line objective | 127.24932 | 119.06408 | 158.00714 |
+| Specialized line objective | 67.32338 | 62.60112 | 87.59250 |
+| RwLock control | 24.53952 | 23.70794 | 35.68558 |
+
+Generic-line/specialized-line median ratio is 1.89012, or 47.0933% less time in
+this descriptive median. Generic-word/specialized-line ratio is 1.49362. These
+are ratios of medians, not medians of paired ratios or confidence intervals.
+The specialization still takes 2.74347 times the lock control's median time.
+Use the retained C2 controls for comparison; do not combine C1 and C2 times
+into a cross-checkpoint speedup.
+
+The line-to-specialized-line comparison preserves epsilon and publication
+trace, supporting the scoped conclusion that generic selection cost was
+removable. The generic-word comparison does not independently establish that
+a line objective is intrinsically faster: the word selector still uses general
+sorting. A specialized six-leaf word selector would be a stronger future policy
+control. No extra experiment is required to report the present limited result.
+
+All 32 `marked-churn` rows pass aggregate consistency: survivor transfers equal
+twice the cycle count; minimum and maximum per cycle are both two; every cycle
+records movement; logical operations equal three times the cycle count; heap
+payload bytes moved are zero. These are semantic owning-handle transfers and
+logical payload movement, not measured compiler memory traffic. They show
+sustained repair in this fixture; two transfers do not imply constant-time
+exact-key lookup or atomic transactions.
+
+Physical core/cache topology and exclusive reservation are unverified, and PMU
+events are unavailable. These are exploratory wall times for one worker, fixed
+u16 groups, a declared input mixture and uncalibrated alpha/beta. They do not
+establish a cache-level, coherence, NUMA or production-engine advantage. Eight
+separate empirical latency rows do not supply repeated tail confidence. The
+actual-binary check below addresses the distinct compiler-elimination risk;
+source work counters alone cannot settle it.
+
+## 9. Actual C2 machine code and the C1 limits
+
+An optimizer-elimination failure reported by another fourth-round branch
+motivated a focused check of our measured C2 binary. No benchmark was rerun and
+no main-harness source was changed. Its SHA-256 equals the C2 hash above. GNU
+objdump 2.44 and existing symbols/DWARF were used to inspect operation bodies
+and enclosing timed loops. `evidence/c2-machine-code.json` retains addresses,
+instruction bytes, reproduction commands and the static/dynamic distinction.
+
+The group policies share closure `0x4c300`. Fused, weighted and word branches
+converge on apply region `0x4ca14`; the group address comes from a dynamic index
+times 256 plus the owning allocation base. Ten data/seal sites retain old-word
+memory loads and memory-operand `xchg` stores at offsets 0,8,16,24,32,40,48,64,
+128,192. The final seal load is `0x4cb44`, its unconditional store `0x4cb6e`.
+Ten static sites do not mean ten executed stores per request.
+
+The throughput loop calls that closure at `0x73cee`, advances its index and
+returns through back-edge `0x73d0b`, after timer start `0x73ad6` and before
+elapsed-time call `0x73d15`. The sampled loop calls the same closure. These
+instructions remain in timed paths, not only in post-run validation.
+
+Scalar direct branches retain array loads at `0x7884d` and `0x789d9`, and
+memory-operand `xchg` stores at `0x78954` and `0x78a1d`, for unsampled/sampled
+paths respectively. Their loop lies between clock reads `0x787e4` and
+`0x78aff`. Register-only `xchg` padding is excluded. The requested C2 paths do
+not exhibit an eliminated atomic workload. The fused comparison branch also
+contains `pcmpeqw`, `packsswb` and `psadbw`; this is a code-generation observation,
+not a measured contribution of SIMD to the elapsed-time difference.
+
+Static instructions are not PMU counts or physical isolation evidence. The
+check binds only this C2 binary. C1's binary had been overwritten. One authorized
+isolated rebuild exported all 19 C1 harness files, verified their hashes against
+the C1 manifest, and used Rust 1.100.0 release with the original empty RUSTFLAGS.
+The rebuilt hash was
+`32af11eee223671ca5ee1145f1f6139454209d46cc2473340ffff2aa4a6b337f`,
+different from the original
+`ffa4bea0ff68c962e208644f042d620120d00b966fb1bb53a48721ac9f109ed6`.
+The source path changed and debug information is retained, but the cause of the
+entire difference was not established. Per the one-attempt plan, there was no
+repeated build or hash chasing. `evidence/c1-binary-rebuild.json` records this
+attempt. The rebuilt artifact does not replace the measured C1 binary;
+retrospective actual-binary certification of C1 remains unavailable.
+
+There is also a separate C1 geometry limitation. The retained inline direct
+and line-policy runs expose different first-cell phases (48 and 16 modulo 64
+respectively, in all three repetitions), whereas the boxed n=64 pair both use
+phase 16. Inline C1 timing and line-envelope differences therefore are not a
+controlled same-geometry policy ablation. Preserve those original rows with
+their observed geometry; do not reinterpret them as a same-layout causal result.
+This does not invalidate the exact 40-byte/offset-zero counterexample, whose
+two endpoints are compared under one explicitly fixed geometry. A later
+generic-line/compiled comparison must bind both variants to the same actual
+phase and charge any shared alignment/padding change to both.
+
+## 10. C3 compiled controller: independent native static review
+
+The final pre-freeze sources were read independently after the layout subtask
+reported its correctness gate. This review did not compile, run the fixture or
+perform timing. The reviewed SHA-256 digests are:
+
+| Source | SHA-256 |
+|---|---|
+| `harness/src/layouts/orbit.rs` | `73c40ef80419bff9070e57c6a66096fec408887e1fd4a7e63b9ff7d2db75da7e` |
+| `harness/src/layouts.rs` | `29c31519addc3f39aec92c636c77bfba3aca8623ad5d852267bc18c62d786937` |
+| `harness/src/layouts/compiled_tables.rs` | `74f0f2aee39a67f1d2d4d4dcbdcb28ada9226ea93e0a281a7fe7487db1235684` |
+| `scripts/check_controller_compilation.py` | `f756fc45e01caaed9f0dde2b08ee1dcebdcc026dd775f78dd339d783b587d9e4` |
+| `theory-controller.md` | `b22b262f767bf71141c0e8fac869a71b559c5952ef5ec9ff699f0a539eb858ae` |
+
+No blocking semantic or command-decoding defect was found in the reviewed paths.
+`plan_compiled` derives the state index from visible ordered residues, forms the
+gap/equality-and-home insertion letter or occupied-slot deletion letter, and
+selects one of the request's two actions using the actual address phase. The
+decoded two-bit source and destination fields match the generator. Replaying
+them into an original-source array preserves the existing `apply` interface;
+the physical application still uses ownership-preserving `Option::take` moves
+through vacancies. No persistent state ID, key-home bit or history is added.
+The unchanged outer API handles exact-key replacement, full rejection and
+missing deletion before consulting the changing-request table. In particular,
+full rejection returns the incoming value, rather than dropping it.
+
+The geometry binding checks both actual slot stride and alignment. Unsupported
+valid native values use the original line planner, with the fallback count
+reported as paid work. The supported table is not silently applied to a new
+ABI, a new slot width or arbitrary line weights. Current code supports strides
+32, 40, 88 and 280 with alignment eight. All eight possible phases remain in the
+native correctness fixture, even though benchmark containers force phase zero.
+
+Every orbit benchmark variant and the explicit-home control now uses the same
+safe `repr(C, align(64))` container rule. `Block` itself retains its original
+alignment, and `repr(C)` puts its sole cells array at offset zero. The complete
+container stride and padding are exposed in footprint metrics. This corrects
+the same-geometry comparison without concealing a representation change. The
+extra 64 bytes of the padded explicit-home block are a benchmark-layout effect,
+not a lower bound on explicit ownership metadata. For all layout results,
+interpret `cfg.n` through reported `records` and `blocks`: n=64 requests 64
+records in 16 blocks, while n=16,384 requests 4,096 blocks.
+
+The emitted runtime image omits the theoretical packed-state decoder and keeps
+the existing query decoder. Its controller data budget is 6,245 common bytes
+plus 536 bytes per geometry: 6,781 for one geometry or 8,389 for all four.
+The 625-byte old query decoder and 316-byte family certificate are separate.
+Do not combine a total that already includes common arrays with the common
+arrays a second time. These are array data budgets, not instruction-cache or
+data-cache measurements.
+
+The producer's native fixture has 4 layouts × 8 phases × 1,704 requests × 2
+order-preserving residue lifts = 109,056 same-address comparisons. Its source
+compares complete plans, applies the compiled result and checks identities and
+payloads. Separate non-Clone drop tests cover return ownership and the unknown
+geometry fallback. These are identified as producer-run checks; the independent
+review here establishes that their tested predicates match the declared gates,
+not a second execution receipt. Final compilation and test output belong to the
+C3 coordinator. No C3 timing claim follows from this static review.
+
+The controller text acknowledges the other fourth-round branch's earlier
+compiled decoder/plan table. The retained narrow contribution is the exact
+two-candidate factorization and physical-phase policy, not invention of finite
+table compilation. Global lookup remains the original scan, and publication,
+transactions, dynamic keys and a complete state engine are still separate work.
+
+## 11. Supplemental #24/#27/#29 operation-contract review
+
+The supplemental README, manifest, driver, three appended wrappers and the
+pinned module bodies used by those wrappers were read before the supplemental
+measurement window. This was a static review only: no benchmark, compilation or
+correctness suite was rerun. Reviewed wrapper/runner SHA-256 digests are:
+
+| Source | SHA-256 |
+|---|---|
+| `supplemental/gain_wrapper.rs` | `ddeec9a87e318fdcf534d1d019f58fb96b52cadef5c104cbc75a19977f7cd6b7` |
+| `supplemental/pair_wrapper.rs` | `de5681b01c288ee209f39dfa51fb9476a161a3f2c98487b188402effad3f2dec` |
+| `supplemental/frozen_wrapper.rs` | `8011fd0ba7010b62a9b26b9f7d667abfe7fda1e34c1de241a3fd38e484441b39` |
+| `supplemental/driver.rs` | `656032ccd1e08db494bcdd366b93b9c0ba52b800f547c3366e1f6469bbb50065` |
+| `supplemental/run.py` | `6725ea5d9af4e930309f0ca7217a0fddf010f4106eee206a58b825138cdc59a2` |
+
+No blocking access-restriction or operation-denominator defect was found.
+For #27, the generated target and two unavailable raw indices are distinct.
+Both representations update the identical raw/hint encoding first. The
+candidate's original `Plan::read` excludes the target and both unavailable raw
+indices, with explicit assertions; selection reads only public structural
+parameters. The control forms three unknown columns in the same gain matrix,
+subtracts contributions only from raw indices outside that three-element set,
+and performs GF(256) row elimination. Its first solved coordinate is the target.
+Three-column independence supplies the three pivots. Raw-oracle accesses and
+final encoding validation are outside the measured decoder. A writer updating
+an unavailable raw coordinate is explicitly permitted by this decoder-access
+contract; this is not an erasure-storage system that has lost those bytes.
+
+The all-hint elimination control is deliberately simple. Its allocations and
+scan are measured, as are the candidate's fresh plan construction, sorting,
+field arithmetic and temporary vectors. An observed comparison cannot establish
+optimality against all decoders or turn scalar witness size into cache traffic.
+The retained construction is the uniform two-parallel-edge GF(256) family with
+three unavailable raws, not the distinct four-erasure construction in #27.
+
+For #29, all three implementations receive the same precomputed alternating
+two-chain trace: events zero and one have no parents; each later event has
+parent e−2. Both principal ideals and the membership target refer to retained
+events after the current insertion. Each measured operation performs one
+insertion, a union and an intersection, and one membership query in each
+result. The parity-and-order oracle is independent of the representations.
+All event records remain retained. Frozen controls keep their original dense or
+run index and snapshot bookkeeping; the pair clock omits both. This fairly
+measures the specifically preserved original implementations, but cannot
+attribute every difference solely to the stamp encoding or exclude a more
+specialized width-two control. Generated ideal stamps are used only for event
+membership, respecting the distinction from arbitrary-coordinate subset tests.
+
+For #24, the control computes the full length-2q cyclic XOR/AND coefficient
+after the same equal low/high pair update. The initial high halves are nonzero,
+and the declared sparse or dense low-XOR-high support is retained. This is a
+favorable support-preserving update family, disclosed as such; support churn,
+generic point-update costs and a transition controller are not measured.
+
+The final supplemental driver has no periodic latency sampler. Timing and
+allocation census are separate; census rows have null timing and every latency
+field is null. Trace generation, initial construction and independent oracles
+are outside the operation region, with no prewarming pass. The runner checks
+wrapper/checkpoint/generated-source/binary correspondence before and after the
+matrix, pins the parent to one logical CPU and verifies that affinity, which
+children inherit without changing. The physical-exclusivity gate remains
+blocked and PMU fields remain null. None of these static checks certifies
+retired instructions or a hardware-isolated advantage.

@@ -54,7 +54,9 @@ code forbids unsafe. Derived source provenance is recorded in each module.
 | `orbit-read-scan`, `orbit-read-direct`, `orbit-read-explicit` | Exact `(u64 residue, home bit)` full-table lookup, 7/8 uniform hits and 1/8 exact misses; same initial physical records; returned `&Native` reads identity and two payload bytes |
 | `orbit-update-scan`, `orbit-update-direct`, `orbit-update-explicit` | Full-capacity remove+reinsert pair, preserving exact old native value; all global lookup, planner and mutation work included; explicit control pays one byte of home bitplane per block |
 | `orbit-update-line` | Same pair/closed family/direct decoder; selects safe successor by full-cell line envelope before movement count; candidate-evaluation cost is inside timing |
+| `orbit-update-compiled` | Same direct decoder, exact lookup and native apply as line control; immutable binary candidate table selects the identical line/move/lex optimum at the actual bound geometry |
 | `orbit-inline-update-direct`, `orbit-inline-update-line` | Same exact pair trace with native inline `[u8; 16/64/256]` payloads and no Clone/Copy; paired minimum-transfer versus line-envelope controllers; no owning pointer substituted for inline data |
+| `orbit-inline-update-compiled` | Same inline widths, pair trace and original query/apply as inline-line; only safe-successor selection is compiled; all static arrays and padded containers charged |
 | `marked-finder`, `marked-plan` | Same frozen admissible request; first includes only class finder, second additionally exact full-key uniqueness scan; no mutation/publication in either |
 | `marked-cycle` | Grow+insert, named removal, capacity shrink at a fixed target/class; retained as a settled-workload negative control because the observed trace stops forcing repairs |
 | `marked-churn` | Seeded varying target, charged current singleton-kind read, same-kind grow+insert/named remove/shrink; exactly two old-record transfers on every cycle; complete lookup/planning/index relinks included |
@@ -174,3 +176,49 @@ This fixes an experiment-admission error, not an algorithm speedup. The old cycl
 and new churn have different traces and must not be described as a paired
 performance win. Finder/whole-plan controls retain their own identical immutable
 request and are not silently retargeted to this adaptive workload.
+
+## C3 feedback: compile the safe relation and control physical phase
+
+`theory-controller.md` proves and finitely checks that the accepted family has
+only one or two representations of each normalized logical set. Its 536
+normalized changing requests have 712 safe successor edges. The compiled line
+controller stores pairs of safe native actions plus an eight-phase selection
+mask. It eliminates the 79-row planner traversal while preserving the original
+exact lookup, direct query decoder and native apply path. This is not a global
+lookup improvement. The paired C3 cases compare `orbit-update-line` against
+`orbit-update-compiled`, and their inline equivalents.
+
+Actual cell stride/alignment must match a generated phase table. Unknown valid
+V geometries use the original generic planner and increment
+`compiled_controller_fallbacks`; this restriction does not reject a legal
+dictionary request. The timing cases' supported native widths bind without
+fallback. Array costs are 6,245 common + 536 per geometry; 8,389 for all four
+generated geometries, with the retained 625-byte query decoder and original
+316-byte family reported separately. No new per-block mutable metadata is added.
+
+C1 inline variants happened to have different malloc-selected phases (direct
+48, line 16), preventing a clean policy-only attribution. C3 fixes every table
+block's first-cell phase to zero through a safe 64-byte-aligned wrapper. Its
+actual block stride and padding are charged using
+`table_block_stride_bytes`, `table_alignment_padding_bytes`, and
+`inline_table_bytes`; `benchmark_block_alignment_bytes` and
+`first_cell_address_mod_64` state the contract. All orbit controls share this
+rule. The explicit-home control's 192-byte padded container versus a 128-byte
+boxed implicit container is a benchmark layout choice, not a lower bound for
+explicit home storage. C3 timing must be compared within the same rebuilt
+binary, without attributing changes from C1/C2 to the controller alone.
+
+`n` denotes requested records, not blocks: the actual capacity is
+`4*ceil(n/4)`, with at least one block. `records` and `blocks` report the two
+quantities directly. The correctness fixture keeps the original Block separate
+from the benchmark wrapper and checks all eight actual address phases. Four
+native layouts × eight phases × 1,704 changing requests × two residue liftings
+give 109,056 identical enumerated/compiled native plans and validated transitions.
+Additional Drop tests cover supported and fallback layouts, full rejection,
+replacement, missing deletion and repeated exact owner transfers.
+
+Independent Issue #34 C5 at `374bf7acaf5e5fa81a69294442eda2a94e32c712`
+already compiled minimum-survivor plans. Compilation is acknowledged overlap,
+not claimed invention. Our additional result is the exact binary-fiber bound and
+physical-phase line objective, with unchanged lookup controls. Neither result
+establishes a storage-engine speedup or worldwide novelty.

@@ -7,7 +7,7 @@ mod marked;
 mod orbit;
 
 use crate::{Config, RunResult, measure, mix64};
-use orbit::{Block, Entry, Table};
+use orbit::{Aligned, Block, Entry, Table};
 use std::hint::black_box;
 
 /// Deliberately neither Clone nor Copy. Only the owning representation moves;
@@ -84,22 +84,24 @@ impl<const BYTES: usize> Payload for Inline<BYTES> {
     }
 }
 
-fn make_table<const DIRECT: bool, const LINE: bool, V: Payload>(
+fn make_table<const DIRECT: bool, const LINE: bool, const COMPILED: bool, V: Payload>(
     blocks: usize,
     payload: usize,
-) -> Table<V, DIRECT, LINE> {
+) -> Table<V, DIRECT, LINE, COMPILED> {
     // [0,3,2,1] is an accepted full state. Different blocks have disjoint residues.
     let order = [0_u64, 3, 2, 1];
     Table {
         blocks: (0..blocks)
-            .map(|b| Block {
-                cells: std::array::from_fn(|i| {
-                    let key = 4 * b as u64 + order[i];
-                    Some(Entry {
-                        residue: key / 2,
-                        value: V::create(key, payload),
-                    })
-                }),
+            .map(|b| {
+                Aligned(Block {
+                    cells: std::array::from_fn(|i| {
+                        let key = 4 * b as u64 + order[i];
+                        Some(Entry {
+                            residue: key / 2,
+                            value: V::create(key, payload),
+                        })
+                    }),
+                })
             })
             .collect(),
     }
@@ -117,6 +119,7 @@ fn query(i: usize, cfg: &Config, blocks: usize) -> (u64, u8) {
     }
 }
 
+#[repr(C)]
 struct ExplicitBlock {
     cells: [Option<Entry<Native>>; 4],
     /// Paid packed home information, one bit per cell. Vacancies remain Option.
@@ -124,18 +127,20 @@ struct ExplicitBlock {
 }
 
 struct Explicit {
-    blocks: Vec<ExplicitBlock>,
+    blocks: Vec<Aligned<ExplicitBlock>>,
 }
 
 impl Explicit {
     fn new(blocks: usize, payload: usize) -> Self {
         Self {
-            blocks: make_table::<false, false, Native>(blocks, payload)
+            blocks: make_table::<false, false, false, Native>(blocks, payload)
                 .blocks
                 .into_iter()
-                .map(|b| ExplicitBlock {
-                    cells: b.cells,
-                    homes: 0b1010,
+                .map(|b| {
+                    Aligned(ExplicitBlock {
+                        cells: b.0.cells,
+                        homes: 0b1010,
+                    })
                 })
                 .collect(),
         }
@@ -183,9 +188,11 @@ pub fn cases() -> &'static [&'static str] {
         "orbit-update-scan",
         "orbit-update-direct",
         "orbit-update-line",
+        "orbit-update-compiled",
         "orbit-update-explicit",
         "orbit-inline-update-direct",
         "orbit-inline-update-line",
+        "orbit-inline-update-compiled",
         "marked-finder",
         "marked-plan",
         "marked-cycle",
@@ -193,15 +200,24 @@ pub fn cases() -> &'static [&'static str] {
     ]
 }
 
-fn orbit_run<const DIRECT: bool, const LINE: bool, V: Payload>(
+fn orbit_run<const DIRECT: bool, const LINE: bool, const COMPILED: bool, V: Payload>(
     cfg: &Config,
     update: bool,
 ) -> RunResult {
     let blocks = cfg.n.div_ceil(4).max(1);
-    let mut table = make_table::<DIRECT, LINE, V>(blocks, cfg.payload_bytes);
+    let mut table = make_table::<DIRECT, LINE, COMPILED, V>(blocks, cfg.payload_bytes);
+    assert!(
+        table
+            .blocks
+            .iter()
+            .all(|block| (block.cells.as_ptr() as usize).is_multiple_of(64))
+    );
+    let geometry_bound =
+        COMPILED && Block::<V, DIRECT, LINE, COMPILED>::compiled_geometry().is_some();
     black_box(&mut table);
     let mut transfers = 0_u64;
     let mut line_envelopes = 0_u64;
+    let mut controller_fallbacks = 0_u64;
     let mut result = measure(cfg, |i| {
         if update {
             let key = (2 * (mix64(i as u64 ^ cfg.seed) as usize % blocks) as u64, 0);
@@ -210,10 +226,12 @@ fn orbit_run<const DIRECT: bool, const LINE: bool, V: Payload>(
             let witness = old.sample();
             transfers += work.transfers as u64;
             line_envelopes += work.line_envelopes as u64;
+            controller_fallbacks += work.controller_fallbacks as u64;
             let (replaced, work) = table.put(key, old).ok().expect("unique vacancy");
             assert!(replaced.is_none());
             transfers += work.transfers as u64;
             line_envelopes += work.line_envelopes as u64;
+            controller_fallbacks += work.controller_fallbacks as u64;
             witness
         } else {
             table.get(query(i, cfg, blocks)).map_or(0, V::sample)
@@ -233,7 +251,11 @@ fn orbit_run<const DIRECT: bool, const LINE: bool, V: Payload>(
         }
     }
     assert!(seen.iter().all(|x| *x));
-    result.semantics = if V::INLINE_BYTES.is_some() && LINE {
+    result.semantics = if COMPILED && V::INLINE_BYTES.is_some() {
+        "sequential exact remove+reinsert; non-Clone inline V; same direct query decoder/global lookup/apply as enumerated line controller; compiled binary safe-action pair selects identical line/move/lex optimum at actual bound stride/alignment; all static-array bytes charged"
+    } else if COMPILED {
+        "sequential exact remove+reinsert; non-Clone boxed V; same direct query decoder/global lookup/apply as enumerated line controller; compiled binary safe-action pair selects identical line/move/lex optimum at actual bound stride/alignment; all static-array bytes charged"
+    } else if V::INLINE_BYTES.is_some() && LINE {
         "sequential exact remove+reinsert pair; non-Clone inline payload; direct decoder and safe line-envelope successor selection; complete lookup/selection/movement included; source-level bytes and full-cell address envelopes are not PMU/store-traffic measurements"
     } else if V::INLINE_BYTES.is_some() {
         "sequential exact remove+reinsert pair; non-Clone inline payload; direct decoder and original minimum-transfer controller; complete lookup/planning/movement included; no pointer substitution for inline value"
@@ -246,6 +268,7 @@ fn orbit_run<const DIRECT: bool, const LINE: bool, V: Payload>(
     };
     result.metrics.extend([
         ("records", (blocks * 4) as u64),
+        ("blocks", blocks as u64),
         (
             "rust_cell_stride_bytes",
             size_of::<Option<Entry<V>>>() as u64,
@@ -269,13 +292,50 @@ fn orbit_run<const DIRECT: bool, const LINE: bool, V: Payload>(
         ),
         (
             "inline_table_bytes",
-            (blocks * size_of::<Block<V, DIRECT, LINE>>()) as u64,
+            (blocks * size_of::<Aligned<Block<V, DIRECT, LINE, COMPILED>>>()) as u64,
+        ),
+        ("benchmark_block_alignment_bytes", 64),
+        (
+            "table_block_stride_bytes",
+            size_of::<Aligned<Block<V, DIRECT, LINE, COMPILED>>>() as u64,
+        ),
+        (
+            "table_alignment_padding_bytes",
+            (blocks
+                * (size_of::<Aligned<Block<V, DIRECT, LINE, COMPILED>>>()
+                    - size_of::<Block<V, DIRECT, LINE, COMPILED>>())) as u64,
         ),
         (
             "payload_requested_bytes",
             (blocks * 4 * cfg.payload_bytes) as u64,
         ),
         ("shared_family_bytes", 316),
+        ("compiled_geometry_bound", u64::from(geometry_bound)),
+        ("compiled_controller_fallbacks", controller_fallbacks),
+        (
+            "compiled_controller_common_array_bytes",
+            if COMPILED {
+                orbit::compiled_array_bytes().0 as u64
+            } else {
+                0
+            },
+        ),
+        (
+            "compiled_controller_active_geometry_array_bytes",
+            if COMPILED {
+                orbit::compiled_array_bytes().1 as u64
+            } else {
+                0
+            },
+        ),
+        (
+            "compiled_controller_all_array_bytes",
+            if COMPILED {
+                orbit::compiled_array_bytes().2 as u64
+            } else {
+                0
+            },
+        ),
         ("additional_decoder_bytes", if DIRECT { 625 } else { 0 }),
         ("semantic_survivor_transfers", transfers),
         ("software_full_cell_write_line_envelopes", line_envelopes),
@@ -300,6 +360,13 @@ fn orbit_run<const DIRECT: bool, const LINE: bool, V: Payload>(
 fn explicit_run(cfg: &Config, update: bool) -> RunResult {
     let blocks = cfg.n.div_ceil(4).max(1);
     let mut table = Explicit::new(blocks, cfg.payload_bytes);
+    assert!(
+        table
+            .blocks
+            .iter()
+            .all(|block| (block.cells.as_ptr() as usize).is_multiple_of(64))
+    );
+    black_box(&mut table);
     let mut result = measure(cfg, |i| {
         if update {
             let key = (2 * (mix64(i as u64 ^ cfg.seed) as usize % blocks) as u64, 0);
@@ -311,12 +378,14 @@ fn explicit_run(cfg: &Config, update: bool) -> RunResult {
             table.get(query(i, cfg, blocks)).map_or(0, Native::touch)
         }
     });
+    black_box(&table);
     let mut seen = vec![false; blocks * 4];
     for block in &table.blocks {
         for (i, cell) in block.cells.iter().enumerate() {
             let cell = cell.as_ref().unwrap();
             let id = 2 * cell.residue + ((block.homes >> i) & 1) as u64;
             assert_eq!(cell.value.id, id);
+            cell.value.verify_payload();
             assert!(!seen[id as usize]);
             seen[id as usize] = true;
         }
@@ -329,9 +398,27 @@ fn explicit_run(cfg: &Config, update: bool) -> RunResult {
     };
     result.metrics.extend([
         ("records", (4 * blocks) as u64),
+        ("blocks", blocks as u64),
         (
             "inline_table_bytes",
-            (blocks * size_of::<ExplicitBlock>()) as u64,
+            (blocks * size_of::<Aligned<ExplicitBlock>>()) as u64,
+        ),
+        (
+            "rust_cell_stride_bytes",
+            size_of::<Option<Entry<Native>>>() as u64,
+        ),
+        (
+            "first_cell_address_mod_64",
+            (table.blocks[0].cells.as_ptr() as usize % 64) as u64,
+        ),
+        ("benchmark_block_alignment_bytes", 64),
+        (
+            "table_block_stride_bytes",
+            size_of::<Aligned<ExplicitBlock>>() as u64,
+        ),
+        (
+            "table_alignment_padding_bytes",
+            (blocks * (size_of::<Aligned<ExplicitBlock>>() - size_of::<ExplicitBlock>())) as u64,
         ),
         (
             "payload_requested_bytes",
@@ -510,11 +597,11 @@ fn marked_run(case: &str, cfg: &Config) -> RunResult {
     result
 }
 
-fn inline_run<const LINE: bool>(cfg: &Config) -> RunResult {
+fn inline_run<const LINE: bool, const COMPILED: bool>(cfg: &Config) -> RunResult {
     match cfg.payload_bytes {
-        16 => orbit_run::<true, LINE, Inline<16>>(cfg, true),
-        64 => orbit_run::<true, LINE, Inline<64>>(cfg, true),
-        256 => orbit_run::<true, LINE, Inline<256>>(cfg, true),
+        16 => orbit_run::<true, LINE, COMPILED, Inline<16>>(cfg, true),
+        64 => orbit_run::<true, LINE, COMPILED, Inline<64>>(cfg, true),
+        256 => orbit_run::<true, LINE, COMPILED, Inline<256>>(cfg, true),
         _ => panic!("inline layout cases require --payload-bytes 16, 64, or 256"),
     }
 }
@@ -525,13 +612,15 @@ pub fn run(case: &str, cfg: &Config) -> RunResult {
         "these inherited layout prototypes are sequential; use distinct concurrency kernels"
     );
     match case {
-        "orbit-read-scan" => orbit_run::<false, false, Native>(cfg, false),
-        "orbit-read-direct" => orbit_run::<true, false, Native>(cfg, false),
-        "orbit-update-scan" => orbit_run::<false, false, Native>(cfg, true),
-        "orbit-update-direct" => orbit_run::<true, false, Native>(cfg, true),
-        "orbit-update-line" => orbit_run::<true, true, Native>(cfg, true),
-        "orbit-inline-update-direct" => inline_run::<false>(cfg),
-        "orbit-inline-update-line" => inline_run::<true>(cfg),
+        "orbit-read-scan" => orbit_run::<false, false, false, Native>(cfg, false),
+        "orbit-read-direct" => orbit_run::<true, false, false, Native>(cfg, false),
+        "orbit-update-scan" => orbit_run::<false, false, false, Native>(cfg, true),
+        "orbit-update-direct" => orbit_run::<true, false, false, Native>(cfg, true),
+        "orbit-update-line" => orbit_run::<true, true, false, Native>(cfg, true),
+        "orbit-update-compiled" => orbit_run::<true, true, true, Native>(cfg, true),
+        "orbit-inline-update-direct" => inline_run::<false, false>(cfg),
+        "orbit-inline-update-line" => inline_run::<true, false>(cfg),
+        "orbit-inline-update-compiled" => inline_run::<true, true>(cfg),
         "orbit-read-explicit" => explicit_run(cfg, false),
         "orbit-update-explicit" => explicit_run(cfg, true),
         "marked-finder" | "marked-plan" | "marked-cycle" | "marked-churn" => marked_run(case, cfg),
@@ -552,6 +641,129 @@ mod tests {
     #[test]
     fn line_controller_preserves_every_finite_exact_request() {
         assert_eq!(orbit::verify_all_line_transitions(), 1704);
+    }
+
+    #[test]
+    fn compiled_controller_matches_all_actual_geometries_and_extreme_keys() {
+        assert_eq!(
+            [
+                size_of::<Option<Entry<Native>>>(),
+                size_of::<Option<Entry<Inline<16>>>>(),
+                size_of::<Option<Entry<Inline<64>>>>(),
+                size_of::<Option<Entry<Inline<256>>>>()
+            ],
+            [32, 40, 88, 280]
+        );
+        assert_eq!(
+            [
+                size_of::<Aligned<Block<Native, true>>>(),
+                size_of::<Aligned<Block<Inline<16>, true>>>(),
+                size_of::<Aligned<Block<Inline<64>, true>>>(),
+                size_of::<Aligned<Block<Inline<256>, true>>>()
+            ],
+            [128, 192, 384, 1152]
+        );
+        assert_eq!(size_of::<Aligned<ExplicitBlock>>(), 192);
+        let per_geometry = 2 * 8 * 1704;
+        assert_eq!(orbit::verify_compiled_geometry::<Native>(), per_geometry);
+        assert_eq!(
+            orbit::verify_compiled_geometry::<Inline<16>>(),
+            per_geometry
+        );
+        assert_eq!(
+            orbit::verify_compiled_geometry::<Inline<64>>(),
+            per_geometry
+        );
+        assert_eq!(
+            orbit::verify_compiled_geometry::<Inline<256>>(),
+            per_geometry
+        );
+        assert_eq!(orbit::compiled_array_bytes(), (6245, 536, 8389));
+    }
+
+    #[test]
+    fn compiled_and_fallback_preserve_full_replace_miss_and_drop_ownership() {
+        struct DropValue<const BYTES: usize> {
+            id: u64,
+            inline: [u8; BYTES],
+            drops: Rc<Cell<usize>>,
+        }
+        impl<const BYTES: usize> Drop for DropValue<BYTES> {
+            fn drop(&mut self) {
+                self.drops.set(self.drops.get() + 1);
+            }
+        }
+        fn check<const BYTES: usize>(expect_compiled: bool) {
+            let drops = Rc::new(Cell::new(0));
+            let make = |id| DropValue {
+                id,
+                inline: [id as u8; BYTES],
+                drops: Rc::clone(&drops),
+            };
+            let mut table = Table::<DropValue<BYTES>, true, true, true>::new(1);
+            assert_eq!(
+                Block::<DropValue<BYTES>, true, true, true>::compiled_geometry().is_some(),
+                expect_compiled
+            );
+            let keys = [(0, 0), (u64::MAX, 1), (u64::MAX, 0), (0, 1)];
+            let mut controller_calls = 0;
+            let mut fallbacks = 0;
+            for (id, key) in keys.into_iter().enumerate() {
+                let (old, work) = table.put(key, make(id as u64)).ok().unwrap();
+                assert!(old.is_none());
+                fallbacks += work.controller_fallbacks;
+                controller_calls += 1;
+            }
+            let rejected = table.put((1, 0), make(10)).err().unwrap();
+            assert_eq!(rejected.id, 10);
+            assert!(rejected.inline.iter().all(|x| *x == 10));
+            assert_eq!(drops.get(), 0);
+            drop(rejected);
+            assert_eq!(drops.get(), 1);
+            let (replaced, work) = table.put(keys[0], make(11)).ok().unwrap();
+            assert_eq!(work.controller_fallbacks, 0);
+            assert_eq!(work.transfers, 0);
+            let replaced = replaced.unwrap();
+            assert_eq!(replaced.id, 0);
+            assert!(replaced.inline.iter().all(|x| *x == 0));
+            assert_eq!(table.get(keys[0]).unwrap().id, 11);
+            drop(replaced);
+            let (missing, work) = table.remove((1, 1));
+            assert!(missing.is_none());
+            assert_eq!(work.controller_fallbacks, 0);
+            assert_eq!(work.transfers, 0);
+            for round in 0..100 {
+                let key = keys[round % 4];
+                let (old, work) = table.remove(key);
+                let old = old.unwrap();
+                assert_eq!(
+                    old.id,
+                    if round % 4 == 0 {
+                        11
+                    } else {
+                        (round % 4) as u64
+                    }
+                );
+                assert!(old.inline.iter().all(|x| *x == old.id as u8));
+                fallbacks += work.controller_fallbacks;
+                controller_calls += 1;
+                let (replaced, work) = table.put(key, old).ok().unwrap();
+                assert!(replaced.is_none());
+                fallbacks += work.controller_fallbacks;
+                controller_calls += 1;
+            }
+            assert_eq!(
+                fallbacks,
+                if expect_compiled { 0 } else { controller_calls }
+            );
+            assert_eq!(drops.get(), 2);
+            drop(table);
+            assert_eq!(drops.get(), 6);
+        }
+        // Rc supplies a native owner and Option niche; width 16 produces a
+        // covered stride, while width 33 deliberately requires generic fallback.
+        check::<16>(true);
+        check::<33>(false);
     }
 
     #[test]
@@ -617,6 +829,7 @@ mod tests {
             "orbit-update-scan",
             "orbit-update-direct",
             "orbit-update-line",
+            "orbit-update-compiled",
             "orbit-update-explicit",
         ];
         let checks: Vec<_> = updates
@@ -642,9 +855,37 @@ mod tests {
             };
             let direct = run("orbit-inline-update-direct", &cfg);
             let line = run("orbit-inline-update-line", &cfg);
+            let compiled = run("orbit-inline-update-compiled", &cfg);
             let boxed = run("orbit-update-direct", &cfg);
             assert_eq!(direct.checksum, line.checksum);
+            assert_eq!(direct.checksum, compiled.checksum);
+            assert!(compiled.metrics.contains(&("compiled_geometry_bound", 1)));
+            assert!(
+                compiled
+                    .metrics
+                    .contains(&("compiled_controller_fallbacks", 0))
+            );
             assert_eq!(direct.checksum, boxed.checksum);
+            for result in [&direct, &line, &compiled, &boxed] {
+                assert!(result.metrics.contains(&("first_cell_address_mod_64", 0)));
+                assert!(
+                    result
+                        .metrics
+                        .contains(&("benchmark_block_alignment_bytes", 64))
+                );
+            }
+            for name in [
+                "semantic_survivor_transfers",
+                "software_full_cell_write_line_envelopes",
+                "inline_table_bytes",
+                "table_block_stride_bytes",
+                "table_alignment_padding_bytes",
+            ] {
+                assert_eq!(
+                    line.metrics.iter().find(|x| x.0 == name),
+                    compiled.metrics.iter().find(|x| x.0 == name)
+                );
+            }
             let stride = direct
                 .metrics
                 .iter()

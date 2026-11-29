@@ -113,3 +113,18 @@ one-block repair; can lookup avoid discovering unrelated blocks; can publication
 and identity/lifetime be composed without hidden information? Parameter tuning
 alone does not close those questions.
 
+## Supplemental fixed-predecessor screen
+
+The C3 `supplemental/` driver exports #24/#27/#29 exact pinned modules and appends
+thin private-API wrappers. It follows the same semantic-unit, source-hash,
+unavailable-counter and independent-oracle rules, with a smaller explicit timing
+profile: sequential whole-trace throughput, no per-operation latency sampling,
+no warmup, and a separate allocator census with null timings. Each process
+inherits a verified single-logical-CPU mask; physical isolation remains unverified.
+Its independent rustc build uses opt-level=3, codegen-units=1 and LTO off, recorded
+in provenance. The main harness instead uses its frozen Cargo release profile.
+Compare variants within one driver/build; do not pool their absolute times across
+those profiles. Constructors and final disposal are separate; ongoing history
+growth, decoder planning and temporary allocation are inside measured operations.
+The supplemental runner rechecks source and binary bindings after its matrix.
+

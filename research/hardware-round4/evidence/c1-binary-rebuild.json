@@ -1,0 +1,26 @@
+{
+  "source_commit": "a599a63b8284f3f243430e9f719d9fae6f72dfaf",
+  "files": 19,
+  "all_source_hashes_match_original_manifest": true,
+  "original_binary_sha256": "ffa4bea0ff68c962e208644f042d620120d00b966fb1bb53a48721ac9f109ed6",
+  "original_rustflags": "",
+  "build_once_only": true,
+  "source_path_changed": true,
+  "current_rustflags": "",
+  "current_cargo_target_dir": null,
+  "current_rustc_override": null,
+  "rebuilt_binary_sha256": "32af11eee223671ca5ee1145f1f6139454209d46cc2473340ffff2aa4a6b337f",
+  "build_exit_code": 0,
+  "build_command": [
+    "/home/agent/.cargo/bin/cargo",
+    "+1.100.0",
+    "build",
+    "--release",
+    "--offline",
+    "--manifest-path",
+    "research/hardware-round4/work/c1-rebuild/harness/Cargo.toml"
+  ],
+  "timed_measurements": false,
+  "binary_hash_matches_original": false,
+  "conclusion": "One build did not reproduce the original binary hash. This rebuilt artifact does not substitute for the measured C1 binary; no hash-chasing or additional rebuilds were performed."
+}
