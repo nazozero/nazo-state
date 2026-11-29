@@ -21,21 +21,25 @@ def digest(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("suite", choices=["anchors", "open-case"])
+    parser.add_argument("suite", choices=["anchors", "open-case", "witness-open"])
     args = parser.parse_args()
     # No adaptive retries or parameter changes within these declared suites.
     cases = [(2, 3, 0), (2, 3, 1), (4, 2, 0), (4, 3, 0), (4, 3, 1)] if args.suite == "anchors" else [(4, 4, 1)]
+    mode = "witness" if args.suite == "witness-open" else "solve"
     out = ROOT / "results/origin" / args.suite
     out.mkdir(parents=True, exist_ok=True)
     if (out / "manifest.json").exists():
         raise SystemExit("Existing manifest preserved; inspect it and preregister a distinct follow-up instead of overwriting evidence.")
     manifest = {
         "suite": args.suite,
-        "kind": "finite proof-producing SAT search; not engine timing",
+        "kind": "finite certificate search; not engine timing",
+        "mode": mode,
+        "negative_proof_enabled": mode == "solve",
         "git_source": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO, text=True).strip(),
         "rustc": subprocess.check_output([str(pathlib.Path.home() / ".cargo/bin/rustc"), "+1.100.0", "-Vv"], text=True),
         "source_sha256": {str(p.relative_to(ROOT)): digest(p) for p in sorted((ROOT / "prototype/src").glob("*.rs"))},
         "lockfile_sha256": digest(ROOT / "prototype/Cargo.lock"),
+        "model_document_sha256": digest(ROOT / "FINITE_MODEL.md"),
         "runner_sha256": digest(pathlib.Path(__file__)),
         "binary_sha256": digest(BINARY),
         "proof_file_limit_bytes": LIMIT,
@@ -61,11 +65,18 @@ def main():
         result = out / f"{name}.json"
         if result.exists():
             raise SystemExit(f"Refusing to overwrite completed/partial raw evidence: {result}")
-        cmd = [str(BINARY), "solve", str(m), str(u), str(d), str(result), "canonical"]
+        cmd = [str(BINARY), mode, str(m), str(u), str(d), str(result), "canonical"]
         row = {"case": name, "command": cmd, "start_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
                "wall_budget_seconds": 60 if args.suite == "anchors" else 300, "status": "started"}
         manifest["trials"].append(row)
         save()
+        if mode == "witness":
+            cnf = out / f"{name}.cnf"
+            export = [str(BINARY), "cnf", str(m), str(u), str(d), str(cnf), "canonical"]
+            exported = subprocess.run(export, capture_output=True, text=True, check=True)
+            row["formula"] = {"command": export, "counts": json.loads(exported.stdout),
+                              "bytes": cnf.stat().st_size, "sha256": digest(cnf)}
+            save()
         start = time.monotonic()
         with (out / f"{name}.stdout").open("w") as stdout, (out / f"{name}.stderr").open("w") as stderr:
             try:

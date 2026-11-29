@@ -116,3 +116,19 @@
   relaxation and preregister a distinct SAT-witness-only search if justified.
   In witness-only mode a solver UNSAT status would remain an unverified signal,
   never a theorem. No new search starts before its exact source/build checkpoint.
+
+## CP6 — separate positive-certificate mode, prelaunch freeze
+
+- Added `origin witness` with negative-proof output disabled. A complete SAT
+  witness must still pass the unchanged independent closure checker; unsupported
+  solver UNSAT has an explicit no-verdict classification rejected by `check`.
+- Added ordered DIMACS export. The new `witness-open` runner records its hash
+  before the search, source/model/lockfile/binary identities, and a single300s
+  invocation budget in a fresh directory. Prior evidence remains immutable.
+- All7649bytes of the model/enumerator/encoder source prefix match CP3 exactly.
+  Five meaningful existing tests, denied-warning Clippy, and an explicit locked
+  offline Rust1.100.0 release build passed. Build command, flags, compiler and
+  binary hashes are recorded; this is not a hermetic/reproducible-build claim.
+- Independent review and tiny positive/negative controls are stored separately.
+  No open-case witness-only search has started at this checkpoint. Next command:
+  `python3 research/round2-math-foundations/run_origin.py witness-open`.

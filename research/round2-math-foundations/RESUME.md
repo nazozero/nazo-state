@@ -67,13 +67,30 @@ them. CP5 preserves the first `(4,4,1)` attempt: **UNDECIDED**, terminated by th
 Its full unchecked prefix is losslessly compressed; results/origin/open-case/
 archive.json gives restoration and raw/archive hashes. Do not overwrite this run.
 
-The next scientific step is to inspect the smaller permutation/three-record
-relaxation. A distinct witness-only search may be justified to avoid large
-negative-proof streams while seeking a positive construction; if introduced,
-freeze its source/build and update this recovery file before launching it.
-A solver's unsupported UNSAT status in that mode must give no accepted verdict.
+CP6 introduces a separately reviewed `witness` mode. Read the last section of
+FINITE_MODEL.md, ORIGIN_WITNESS_MODE_REVIEW.md, and
+results/origin/witness-mode-build-record.json. The encoder/helpers are byte-for-
+byte identical to CP3. The mode writes no negative proof stream. Only a complete
+checked positive witness is accepted; unsupported UNSAT gives no verdict.
 
-No long process is running at CP5. No concurrent/durable/full-engine candidate
+After CP6 is pushed, run this exact command once from the repo root:
+
+```sh
+python3 research/round2-math-foundations/run_origin.py witness-open
+```
+
+It exports and hashes the exact ordered DIMACS formula, then allows a single300s
+invocation of `(4,4,1,canonical=true)` in a new results directory. Do not overwrite
+an existing manifest. Inspect process state and saved files before any rerun.
+After it stops, independently replay any complete positive witness with both
+the Rust checker and frozen first-round Python checker; every other outcome
+remains undecided. Save/checkpoint the result before a distinct next experiment.
+
+The smaller permutation/three-record-face construction and the precise
+finite-to-unbounded rank-equivariant bridge are separate analytical work. Their
+partial feasibility must not be reported as complete-model feasibility.
+
+No long process is running at the CP6 source freeze. No concurrent/durable/full-engine candidate
 exists. This guest cannot establish exclusive physical CPU resources: formal
 Baseline/Valkey/Kevy performance comparisons are blocked. Affinity is not
 isolation. Keep the programme open, checkpoint each effective step, and never

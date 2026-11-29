@@ -104,3 +104,28 @@ This computational certificate is not a Lean-kernel formalization. Formula/witne
 format and lockfile are committed before long searches. Raw proofs are stored
 only when needed for an accepted negative result; large derived enumerations
 are reconstructible from fixed sources. No hardware benchmark runs overlap.
+
+## CP6 distinct positive-certificate search protocol
+
+The first `(4,4,1)` invocation exhausted its32MiB native-proof output limit
+without a verdict (CP5). This motivates a separate `witness` mode, not a
+continuation of that proof stream. The mathematical encoder and its state/action
+helpers remain byte-identical to CP3; the build record includes the prefix hash.
+
+`origin witness` disables the negative proof stream. A positive answer is accepted
+only after the unchanged independent keyset/position closure checker succeeds,
+with every selected state retained. Root must then run the frozen first-round
+Python checker on that complete witness. A solver UNSAT reply is explicitly
+`solver_reported_unsat_without_certificate_no_verdict` and is rejected by the
+completed-certificate checker. Timeout, crash, or unsupported solver status also
+gives no accepted verdict. Disabling proof output may change solver behavior;
+no timing or bitwise-search-equivalence claim is made.
+
+Before launch, review and freeze the mode change, source/build identity and
+controls. The `witness-open` suite uses a new output directory, exports the exact
+ordered DIMACS formula and records its SHA256 before the search, then permits a
+single300s `(4,4,1,canonical=true)` invocation. It retains the previous32MiB
+per-file child resource cap, but writes no proof file. Prior files are not read
+and no manifest is overwritten. The300s budget covers the invocation after CNF
+export, not an engine benchmark. No search is launched until this protocol is
+pushed with the source and independent preflight review.

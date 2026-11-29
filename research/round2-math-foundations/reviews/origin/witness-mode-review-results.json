@@ -1,0 +1,310 @@
+{
+  "utc": "2026-11-29T01:59:29.982575+00:00",
+  "scope": "tiny CLI controls plus CNF exports only; no open-instance solving",
+  "sources": {
+    "prototype/src/origin.rs": {
+      "bytes": 19787,
+      "sha256": "24c306025b96933aeb312e89b8b3248d5b7c720b98433cb386207e0e33a44c8c"
+    },
+    "run_origin.py": {
+      "bytes": 4546,
+      "sha256": "2142973bad7db3c36eace90ac5b855e28e6d0dd13a09da31a056aa251dae6102"
+    },
+    "prototype/Cargo.lock": {
+      "bytes": 9488,
+      "sha256": "bdd3dc58292e24604f3425442b89483787eaee5b45bdc58b6f51b9d2fddc14be"
+    },
+    "prototype/Cargo.toml": {
+      "bytes": 364,
+      "sha256": "5c2e5e7b9450bc52159fcd485528afa2fdfe2082a8d24483ade825a0ba6cd45c"
+    },
+    "prototype/target/release/origin": {
+      "bytes": 9208016,
+      "sha256": "25de10b367e15a1d8a76a0392341094d213f8c7d0f6bc8b0d5022fde04cb716f"
+    }
+  },
+  "runs": [
+    {
+      "name": "positive-witness",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/prototype/target/release/origin",
+        "witness",
+        "2",
+        "1",
+        "0",
+        "/workspace/scratch/cc4c10fe9090/origin-witness-review-work/tiny-positive.json",
+        "canonical"
+      ],
+      "exit_code": 0,
+      "expected_zero": true
+    },
+    {
+      "name": "positive-check",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/prototype/target/release/origin",
+        "check",
+        "/workspace/scratch/cc4c10fe9090/origin-witness-review-work/tiny-positive.json"
+      ],
+      "exit_code": 0,
+      "expected_zero": true
+    },
+    {
+      "name": "negative-witness",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/prototype/target/release/origin",
+        "witness",
+        "2",
+        "3",
+        "0",
+        "/workspace/scratch/cc4c10fe9090/origin-witness-review-work/tiny-negative.json",
+        "canonical"
+      ],
+      "exit_code": 0,
+      "expected_zero": true
+    },
+    {
+      "name": "negative-check",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/prototype/target/release/origin",
+        "check",
+        "/workspace/scratch/cc4c10fe9090/origin-witness-review-work/tiny-negative.json"
+      ],
+      "exit_code": 1,
+      "expected_zero": false
+    },
+    {
+      "name": "target-export-1",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/prototype/target/release/origin",
+        "cnf",
+        "4",
+        "4",
+        "1",
+        "/workspace/scratch/cc4c10fe9090/origin-witness-review-work/target-export-1.cnf",
+        "canonical"
+      ],
+      "exit_code": 0,
+      "expected_zero": true
+    },
+    {
+      "name": "target-export-2",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/prototype/target/release/origin",
+        "cnf",
+        "4",
+        "4",
+        "1",
+        "/workspace/scratch/cc4c10fe9090/origin-witness-review-work/target-export-2.cnf",
+        "canonical"
+      ],
+      "exit_code": 0,
+      "expected_zero": true
+    },
+    {
+      "name": "invalid-option",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/prototype/target/release/origin",
+        "witness",
+        "2",
+        "1",
+        "0",
+        "/workspace/scratch/cc4c10fe9090/origin-witness-review-work/invalid.json",
+        "not-canonical"
+      ],
+      "exit_code": 1,
+      "expected_zero": false
+    }
+  ],
+  "controls": {
+    "positive": {
+      "classification": "finite_feasible_witness_verified",
+      "counts": {
+        "canonical_singletons": true,
+        "clauses": 20,
+        "closure_clauses": 14,
+        "decoder_pair_clauses": 3,
+        "states": 7,
+        "visible_patterns": 4
+      },
+      "mode": "witness",
+      "model": {
+        "explicit_origin_bits": 0,
+        "key_encoding": "2*residue+home; empty=-1",
+        "moves": 0,
+        "opaque_payload_identity_preserved": true,
+        "residues": 1,
+        "slots": 2
+      },
+      "negative_proof_enabled": false,
+      "scope": "finite existence only; no general dictionary, efficiency or novelty claim",
+      "selected_states": [
+        [
+          -1,
+          -1
+        ],
+        [
+          -1,
+          1
+        ],
+        [
+          0,
+          -1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "solver": "varisat 0.2.2",
+      "verification": {
+        "max_survivor_moves_needed": 0,
+        "method": "independent keyset/position closure checker",
+        "operations_verified": 8,
+        "selected_states": 4,
+        "verified": true
+      }
+    },
+    "negative": {
+      "accepted_mathematical_verdict": false,
+      "classification": "solver_reported_unsat_without_certificate_no_verdict",
+      "counts": {
+        "canonical_singletons": true,
+        "clauses": 186,
+        "closure_clauses": 138,
+        "decoder_pair_clauses": 45,
+        "states": 43,
+        "visible_patterns": 16
+      },
+      "mode": "witness",
+      "model": {
+        "explicit_origin_bits": 0,
+        "key_encoding": "2*residue+home; empty=-1",
+        "moves": 0,
+        "opaque_payload_identity_preserved": true,
+        "residues": 3,
+        "slots": 2
+      },
+      "negative_proof_enabled": false,
+      "scope": "finite existence only; no general dictionary, efficiency or novelty claim",
+      "solver": "varisat 0.2.2"
+    },
+    "witness_modes_created_no_proof": true
+  },
+  "exports": [
+    {
+      "file": "target-export-1.cnf",
+      "bytes": 758102,
+      "sha256": "0c51dc6c378f26187076d9ebddf2ff2a6d60f80d41d991b1461909df11e22cce",
+      "counts": {
+        "canonical_singletons": true,
+        "clauses": 31579,
+        "closure_clauses": 20424,
+        "decoder_pair_clauses": 11152,
+        "states": 3393,
+        "visible_patterns": 557
+      }
+    },
+    {
+      "file": "target-export-2.cnf",
+      "bytes": 758102,
+      "sha256": "0c51dc6c378f26187076d9ebddf2ff2a6d60f80d41d991b1461909df11e22cce",
+      "counts": {
+        "canonical_singletons": true,
+        "clauses": 31579,
+        "closure_clauses": 20424,
+        "decoder_pair_clauses": 11152,
+        "states": 3393,
+        "visible_patterns": 557
+      }
+    }
+  ],
+  "cnf_syntax_verified": {
+    "variables": 3393,
+    "clauses": 31579,
+    "all_literals_in_range": true,
+    "identical_repeated_bytes": true
+  },
+  "artifacts": {
+    "invalid-option.stderr": {
+      "bytes": 22,
+      "sha256": "e462c59c91874f70bd4a5cd1369958df77cbdf1b613e31067324e12e7bd67d50"
+    },
+    "invalid-option.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "negative-check.stderr": {
+      "bytes": 62,
+      "sha256": "e8019968b59a783df955d491b33a881a867db3ef2b3681059b2a9b7439966f6a"
+    },
+    "negative-check.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "negative-witness.stderr": {
+      "bytes": 134,
+      "sha256": "69ef2eba391e876449ab55e99993ff75b30a14b3c0d7728a9e69e5091a837162"
+    },
+    "negative-witness.stdout": {
+      "bytes": 555,
+      "sha256": "3f5a2d549dbdb5a635191a8f38eb089a5a49a85fefaf65225f11aeb97dd47015"
+    },
+    "positive-check.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "positive-check.stdout": {
+      "bytes": 147,
+      "sha256": "b47f268d94cda26d87bfe70539ebd32d41f94471b044ac16323b44954f61ed54"
+    },
+    "positive-witness.stderr": {
+      "bytes": 129,
+      "sha256": "39a05855c1d359602324c07dbafba5e9ef7cbca18c73000c86f56de61fbffe76"
+    },
+    "positive-witness.stdout": {
+      "bytes": 654,
+      "sha256": "29a4ba2852cd8c73711b08b438a091a8e5170d0f568cde3e57304c15f2ff4364"
+    },
+    "review_controls.py": {
+      "bytes": 3439,
+      "sha256": "eb0ba7f9783580ec2ae56562da3556715a3e5143c39bcc84c25cce04877d9360"
+    },
+    "target-export-1.cnf": {
+      "bytes": 758102,
+      "sha256": "0c51dc6c378f26187076d9ebddf2ff2a6d60f80d41d991b1461909df11e22cce"
+    },
+    "target-export-1.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "target-export-1.stdout": {
+      "bytes": 136,
+      "sha256": "e352bf7f71a8fe3ffaab35b52128ce43d29e2200dd08f0db28591cc90f9a3e7f"
+    },
+    "target-export-2.cnf": {
+      "bytes": 758102,
+      "sha256": "0c51dc6c378f26187076d9ebddf2ff2a6d60f80d41d991b1461909df11e22cce"
+    },
+    "target-export-2.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "target-export-2.stdout": {
+      "bytes": 136,
+      "sha256": "e352bf7f71a8fe3ffaab35b52128ce43d29e2200dd08f0db28591cc90f9a3e7f"
+    },
+    "tiny-negative.json": {
+      "bytes": 666,
+      "sha256": "fe7feff4e0b54baeef24a8e1dd2957a913cbe76166b800b84e61f4cbaa5b8094"
+    },
+    "tiny-positive.json": {
+      "bytes": 949,
+      "sha256": "de0992d3509e9ed61ffe6285a775a4eea5f939554289be65950d93e18c8cfd4c"
+    }
+  },
+  "binding_checks": {
+    "cp5_commit": "a9af458547d2a40d952d3622ba9d69b958dad2d7",
+    "all_encoder_and_verifier_code_before_write_json_unchanged_from_cp5": true,
+    "reviewed_source_and_binary_hashes_unchanged_after_controls": true
+  }
+}

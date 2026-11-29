@@ -292,6 +292,25 @@ fn write_json(path: &Path, value: &Value) -> Result<()> {
     Ok(())
 }
 
+fn write_cnf(path: &Path, formula: &CnfFormula) -> Result<()> {
+    let mut f = BufWriter::new(File::create(path)?);
+    writeln!(
+        f,
+        "p cnf {} {}",
+        formula.var_count(),
+        formula.iter().count()
+    )?;
+    for clause in formula.iter() {
+        for lit in clause {
+            write!(f, "{} ", lit.to_dimacs())?;
+        }
+        writeln!(f, "0")?;
+    }
+    f.flush()?;
+    f.get_ref().sync_all()?;
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().collect();
     if args.get(1).is_some_and(|s| s == "check") {
@@ -318,9 +337,14 @@ fn main() -> Result<()> {
     }
     ensure!(
         args.len() == 6 || args.len() == 7,
-        "usage: origin solve m u moves output.json [canonical] | origin check result.json"
+        "usage: origin solve|witness|cnf m u moves output [canonical] | origin check result.json"
     );
-    ensure!(args[1] == "solve", "expected solve");
+    ensure!(
+        matches!(args[1].as_str(), "solve" | "witness" | "cnf"),
+        "expected solve, witness or cnf"
+    );
+    ensure!(args.len() == 6 || args[6] == "canonical", "unknown option");
+    let proof_enabled = args[1] == "solve";
     let m: usize = args[2].parse()?;
     let u: usize = args[3].parse()?;
     let d: usize = args[4].parse()?;
@@ -332,23 +356,34 @@ fn main() -> Result<()> {
     let output = Path::new(&args[5]);
     let proof_path = output.with_extension("proof");
     let instance = encode(m, u, d, canonical);
+    if args[1] == "cnf" {
+        write_cnf(output, &instance.formula)?;
+        println!("{}", instance.stats);
+        return Ok(());
+    }
     let model = json!({"slots":m,"residues":u,"moves":d,"explicit_origin_bits":0,
         "key_encoding":"2*residue+home; empty=-1","opaque_payload_identity_preserved":true});
     write_json(
         output,
         &json!({"model":model,"counts":instance.stats,
-        "classification":"search_started_no_verdict","solver":"varisat 0.2.2"}),
+        "classification":"search_started_no_verdict","solver":"varisat 0.2.2",
+        "mode":args[1],"negative_proof_enabled":proof_enabled}),
     )?;
     eprintln!("encoded {}", instance.stats);
     let mut solver = Solver::new();
-    solver.write_proof(
-        BufWriter::new(File::create(&proof_path)?),
-        ProofFormat::Varisat,
-    );
+    if proof_enabled {
+        solver.write_proof(
+            BufWriter::new(File::create(&proof_path)?),
+            ProofFormat::Varisat,
+        );
+    }
     solver.add_formula(&instance.formula);
     let sat = solver.solve()?;
-    solver.close_proof()?;
+    if proof_enabled {
+        solver.close_proof()?;
+    }
     let mut report = json!({"model":model,"counts":instance.stats,"solver":"varisat 0.2.2",
+        "mode":args[1],"negative_proof_enabled":proof_enabled,
         "scope":"finite existence only; no general dictionary, efficiency or novelty claim"});
     if sat {
         let chosen: BTreeSet<_> = solver
@@ -369,11 +404,16 @@ fn main() -> Result<()> {
         report["selected_states"] = json!(selected);
         report["classification"] = json!("finite_feasible_witness_verified");
         // The compact satisfying assignment is the complete necessary certificate.
-        fs::remove_file(&proof_path)?;
-    } else {
+        if proof_enabled {
+            fs::remove_file(&proof_path)?;
+        }
+    } else if proof_enabled {
         report["verification"] = check_proof(&instance.formula, &proof_path)?;
         report["classification"] = json!("finite_unsat_with_checked_proof");
         report["proof_file"] = json!(proof_path.file_name().unwrap().to_str().unwrap());
+    } else {
+        report["classification"] = json!("solver_reported_unsat_without_certificate_no_verdict");
+        report["accepted_mathematical_verdict"] = json!(false);
     }
     write_json(output, &report)?;
     report.as_object_mut().unwrap().remove("selected_states");

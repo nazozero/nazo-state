@@ -1,0 +1,40 @@
+{
+  "build_base_commit": "a9af458547d2a40d952d3622ba9d69b958dad2d7",
+  "source_state": "pending CP6; exact content hashes below bind build",
+  "command": [
+    "/home/agent/.cargo/bin/cargo",
+    "+1.100.0",
+    "build",
+    "--manifest-path",
+    "research/round2-math-foundations/prototype/Cargo.toml",
+    "--locked",
+    "--offline",
+    "--release",
+    "--bin",
+    "origin"
+  ],
+  "target": "x86_64-unknown-linux-gnu (rustc host default)",
+  "source_files": {
+    "prototype/src/origin.rs": "24c306025b96933aeb312e89b8b3248d5b7c720b98433cb386207e0e33a44c8c",
+    "prototype/Cargo.toml": "5c2e5e7b9450bc52159fcd485528afa2fdfe2082a8d24483ade825a0ba6cd45c",
+    "prototype/Cargo.lock": "bdd3dc58292e24604f3425442b89483787eaee5b45bdc58b6f51b9d2fddc14be",
+    "rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d"
+  },
+  "binary_sha256": "25de10b367e15a1d8a76a0392341094d213f8c7d0f6bc8b0d5022fde04cb716f",
+  "build_log_sha256": "7c56dc94a7ac43baee244a952e51f45d59c03988eb9ff95953121b086db344b2",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)\n",
+  "compile_environment": {
+    "RUSTFLAGS": null,
+    "CARGO_ENCODED_RUSTFLAGS": null,
+    "CARGO_BUILD_TARGET": null,
+    "CARGO_PROFILE_RELEASE_OPT_LEVEL": null
+  },
+  "formula_source_identity": {
+    "frozen_commit": "085fc1bddefaeff66df2eba5e312f9cbb05fe3a5",
+    "source_prefix_including_all_model_enumerators_and_encoder_bytes": 7649,
+    "prefix_sha256": "48f5fe97d7621b151a5548e0ba9e8520c410cc6cc80ef1de1bc617cfc70a7d98",
+    "byte_identical": true
+  },
+  "attestation_limit": "successful local build and exact artifact identities; not an independently reproduced binary or a hermetic build"
+}
