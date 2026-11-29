@@ -29,6 +29,24 @@ def decode(words: list[tuple[int, int, int, int]]) -> int:
     return result ^ (0 if sealed else residual)
 
 
+def allowed_sources(stores: list[dict], versions: list[list[tuple]], choices: tuple, mode: str) -> bool:
+    cells = len(versions)
+    frontier = 0
+    last_per_cell = [0] * cells
+    for read_index, (rank, _) in enumerate(choices):
+        cell = read_index % cells
+        if read_index == cells and mode == "release_fence":
+            frontier = max(r for r, _ in choices[:cells])
+        floor = max(r for r, _ in versions[cell] if r <= frontier)
+        if rank < floor or rank < last_per_cell[cell]:
+            return False
+        last_per_cell[cell] = rank
+        if read_index < cells and mode in ("release_acquire", "seal_only"):
+            if rank and (mode == "release_acquire" or stores[rank - 1]["seal"]):
+                frontier = max(frontier, rank)
+    return True
+
+
 def check_trace(stores: list[dict], cells: int, mode: str) -> dict:
     """Enumerate RF choices and apply stated coherence necessary conditions."""
     versions = [[(0, (0, 0, 0, 0))] for _ in range(cells)]
@@ -41,22 +59,7 @@ def check_trace(stores: list[dict], cells: int, mode: str) -> dict:
     witness = None
     for choices in itertools.product(*(versions + versions)):
         total += 1
-        frontier = 0
-        last_per_cell = [0] * cells
-        valid = True
-        for read_index, (rank, _) in enumerate(choices):
-            cell = read_index % cells
-            if read_index == cells and mode == "release_fence":
-                frontier = max(r for r, _ in choices[:cells])
-            floor = max(r for r, _ in versions[cell] if r <= frontier)
-            if rank < floor or rank < last_per_cell[cell]:
-                valid = False
-                break
-            last_per_cell[cell] = rank
-            if read_index < cells and mode in ("release_acquire", "seal_only"):
-                if rank and (mode == "release_acquire" or stores[rank - 1]["seal"]):
-                    frontier = max(frontier, rank)
-        if not valid:
+        if not allowed_sources(stores, versions, choices, mode):
             continue
         allowed += 1
         if choices[:cells] != choices[cells:]:
@@ -85,11 +88,19 @@ def seal_only_counterexample() -> dict:
     ]
     words = [(1, 1, 2, 0), (0, 0, 0, 0), (0, 0, 0, 0)]
     assert decode(words) == 1
+    versions = [[(0, (0, 0, 0, 0))] for _ in range(3)]
+    for rank, store in enumerate(stores, 1):
+        versions[store["cell"]].append((rank, tuple(store["word"])))
+    first = ((3, words[0]), (0, words[1]), (0, words[2]))
+    choices = first + first
+    weak_allowed = allowed_sources(stores, versions, choices, "seal_only")
+    strong_rejected = not allowed_sources(stores, versions, choices, "release_acquire")
+    assert weak_allowed and strong_rejected
     # Reading e0 at rank 3 synchronizes only in all-release variants.
     # That imports the rank-2 e3 write before validation, excluding rank 0.
     return {"stores": stores, "reads_from": [3, 0, 0, 3, 0, 0],
             "decoded": 1, "logical_v1_at_every_prefix": 0,
-            "allowed_seal_only": True, "rejected_all_release": True}
+            "allowed_seal_only": weak_allowed, "rejected_all_release": strong_rejected}
 
 
 def line_objective_control() -> dict:
