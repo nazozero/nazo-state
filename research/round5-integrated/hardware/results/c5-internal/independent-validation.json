@@ -1,0 +1,21 @@
+{
+  "classification": "independent all-row derivation; no timing rerun or physical admission",
+  "source_checkpoint": "a1d8df5bbb353763d6b5a298525d4c63bb06053f",
+  "binary_sha256": "ce093a8c3f83e980f49af271f032733d98e7d97bdc113c5b43a22887fb21a0aa",
+  "raw_rows_sha256": "46f0f7098f535e17ff68aadef5e8d6f81ba0c665bed10c56eb38f5c795df0d99",
+  "rows": 240,
+  "configurations": 80,
+  "matching_operation_checksum_unit_groups": 48,
+  "all_checksum_groups_include_every_mode": true,
+  "all_invocations_exit_zero": true,
+  "all_row_binary_bindings_match_manifest": true,
+  "all_actual_fields_counts_units_masks_match_plan": true,
+  "source_files_currently_match_manifest": true,
+  "source_verification_sha256": "9d658279836a47ea6883399b10f2ee6151bf8b7d00273960371851cba4f74300",
+  "latency_p999_withheld_rows": 0,
+  "ordinary_actions": 1000000,
+  "cycle_actions": 20000,
+  "warmup_actions_per_row": 10000,
+  "resources_limit": "Whole-process wait4 CPU includes initialization/warmup/teardown; wrapper memory may be only pre-exec and is not engine footprint or a continuous peak.",
+  "claim_limit": "Within-build comparisons only; checksum identity is weaker than full-state semantics; hardware admission remains blocked."
+}

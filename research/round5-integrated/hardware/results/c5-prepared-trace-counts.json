@@ -1,0 +1,34 @@
+[
+  {
+    "keys": 4096,
+    "warmup_operations": 10000,
+    "measured_operations": 100000,
+    "handles_resolved_in_warmup": 3726,
+    "first_resolution_operations_during_measurement": 370,
+    "scope": "deterministic source trace replay, not a hardware event counter"
+  },
+  {
+    "keys": 4096,
+    "warmup_operations": 10000,
+    "measured_operations": 1000000,
+    "handles_resolved_in_warmup": 3726,
+    "first_resolution_operations_during_measurement": 370,
+    "scope": "deterministic source trace replay, not a hardware event counter"
+  },
+  {
+    "keys": 65536,
+    "warmup_operations": 10000,
+    "measured_operations": 100000,
+    "handles_resolved_in_warmup": 9299,
+    "first_resolution_operations_during_measurement": 44054,
+    "scope": "deterministic source trace replay, not a hardware event counter"
+  },
+  {
+    "keys": 65536,
+    "warmup_operations": 10000,
+    "measured_operations": 1000000,
+    "handles_resolved_in_warmup": 9299,
+    "first_resolution_operations_during_measurement": 56237,
+    "scope": "deterministic source trace replay, not a hardware event counter"
+  }
+]

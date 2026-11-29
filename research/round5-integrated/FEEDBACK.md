@@ -155,3 +155,47 @@ slot footprint, enum representation and current-key revalidation. Read borrowing
 remains zero-copy; a movable arena is not a zero-byte-growth or permanent-pinning
 claim. The u32 full-hash cell, a grouped tile and a paged stable-address arena
 remain unimplemented alternatives. No C5 performance result exists here.
+
+## C5 measured outcome and the next falsifiable construction
+
+The final C5 sourcea1d8df5 completed all420 retained aggregate rows:
+240native throughput,60native tails and120external rows. No measured-source
+edit or favorable replacement run followed the freeze. C1–C5 now retain1,347rows.
+
+At65,536 keys, prepared side medians are boxed43.696ns / arena28.066ns, while
+Baseline is28.966ns. Ordinary side reads are boxed61.949ns / arena61.395ns versus
+Baseline34.956ns. Remove/insert arena141.584ns is not faster than boxed136.875ns;
+the boxed sparse cycle2.121us and arena2.155us overlap. Removing per-owner
+allocation does not by itself establish ordinary-path or churn superiority.
+
+All four C5 external arena medians are worse than boxed-side, with overlapping
+ranges retained: read1/4workers55.779/33.711ns versus54.974/31.496; mixed70.833/
+70.382ns versus69.608/68.913. Baseline leads mixed and Kevy leads read. Existing
+boxed overwrite already reuses its allocation, so that stream cannot identify
+allocation-elimination benefit. All tails are retained, including arena native
+sparse P99=47.427us and external single-worker read P99.9=14.089us slow runs.
+
+Actual optimized code and handle census explain what still needs isolation.
+Arena prepared lookup can bypass the directory, but its handle is40B versus
+boxed48B. Warmup resolves9299/65536 handles, and the independently
+counted100k measured prefix has exactly44054 first resolutions (full receipt
+in hardware/results/c5-prepared-trace-counts.json). Ordinary arena read also
+retains an out-of-line prepare-builder and hint-presence branch. Neither a
+hardware-independent lower bound nor a pure pointer-removal speedup follows.
+
+The next #42 source should first remove that ordinary-path wrapper symmetrically
+and compare equally narrow positive coordinates. The subsequent structural
+question is whether the locating table can itself own native records while
+transporting conservative expiry evidence during already-paid placement.
+For known incoming membership, min(old_bound,min incoming encoded deadlines)
+is sound; departed members require no immediate upward repair. A target group's
+fixed anchor must be used, and hidden relocation without incoming evidence is a
+correctness counterexample. The direct-native table is unimplemented; the min
+law is an elementary semilattice consequence, not a standalone novelty claim.
+
+Latest P94f5288 adds an unimplemented descriptor interpretation/lifetime frontier
+after its C4 OwnerMap elimination. Native deaths do not retire a shared descriptor
+still reachable from another partition or a delayed installer. Whole expected-
+View conflict semantics do not prove a global physicalCAS lower bound. These
+results constrain future concurrency changes without adding a second collector
+to the current guarded path. I/Q final checkpoints remainf069b7c3/b2d44bb.

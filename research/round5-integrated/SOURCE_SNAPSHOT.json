@@ -179,6 +179,37 @@
         35
       ],
       "notes": "Latest comments rechecked; #32 newercomment reports I R9 inheritance, not a replacement of the #32 fixed source. No hardware gate change."
+    },
+    {
+      "stage": "C5 final evidence review; last published P/Q/I check",
+      "checked_utc_start": "2026-11-29T11:46:04Z",
+      "checked_utc_end": "2026-11-29T11:46:34Z",
+      "inputs": [
+        {
+          "issue": 24,
+          "commit": "f069b7c3d36924916228ff1df2b6bf03745fe44e",
+          "comment": 7254720972,
+          "scope": "unchanged R9; follow-up #40 is not a new executed result"
+        },
+        {
+          "issue": 33,
+          "commit": "94f52885509d9a7ae08798ee3c8f7d790ca2bac7",
+          "source": "d48efac4d9cd8680fefe8e925ee2285ef158db4e",
+          "results": "2551d66e1635c1d422e3e094dbc27f86b23fd82d",
+          "independent_audit": "49869dabe17e96b02232cbd8f3b3feb538220005",
+          "result_explanation": "c5311d1e2155723891f223b3983b44a75586ca7a",
+          "comment": 7255212831,
+          "path": "research/native-lifetime",
+          "scope": "C4 unique destruction partition eliminates redundant OwnerMap; latest disjoint commit frontier theory/proof and independent review read in full; expected-View exclusion is not a physical global-CAS lower bound; descriptor interpretation/lifetime remains separately unimplemented; no local timing imported"
+        },
+        {
+          "issue": 34,
+          "commit": "b2d44bb17dd83dab6396c24504306b1cb71eec11",
+          "comment": 7254454336,
+          "scope": "unchanged R4 body includes finite-width correction; latest comment is older than body checkpoint"
+        }
+      ],
+      "notes": "Final refresh is read-only and does not change the frozen a1d8df5 C5 source or results. Source and evidence roles remain separate."
     }
   ]
 }

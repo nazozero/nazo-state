@@ -153,6 +153,18 @@ client/server endpoints supply external CPU/RSS/PSS; wrapper descendant memory
 remains excluded. These additional experiments do not change the admission
 decision or provide unavailable PMU/topology information.
 
+C5 source `a1d8df5bbb353763d6b5a298525d4c63bb06053f` adds 240 native throughput,
+60 native latency, 60 external throughput and 60 external latency rows. Its
+prepared arena coordinates improve the matched boxed prepared path, but the
+comparison also changes handle footprint; ordinary native and byte paths do
+not establish a general engine win. `hardware/C5_RESULTS.md` records the
+unimplemented equal-handle/direct-read controls and unmeasured growth costs.
+`hardware/C5_EXTERNAL_RESULTS.md` retains all 621 million measured byte
+operations with zero operation errors, every tail reversal and explicit
+client/server resource endpoints. Its checksum receipt distinguishes 24 actual
+multi-engine comparisons from 12 Valkey-only shorter-prefix groups. These
+additional 420 rows leave the physical-admission decision unchanged.
+
 Continue scoped experiments on this guest, including negative outcomes. Before
 any formal hardware comparison obtain the missing reservation/topology/event
 receipt, review it independently, freeze actual source and binary, inspect

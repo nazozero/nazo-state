@@ -144,3 +144,25 @@ totals, masks and sample counts. Kevy has the best ordinary read-throughput
 medians, Baseline the best mixed medians. No general external advantage is
 established. Actual optimized native/external execution paths are retained in
 `codegen-c4-internal.json` and `codegen-c4-external.json`.
+
+## Retained C5 results
+
+`C5_RESULTS.md` covers 240 native throughput and 60 native latency rows at
+`a1d8df5bbb353763d6b5a298525d4c63bb06053f`, with matched boxed/arena inline and
+side gates. The arena coordinate helps the prepared workload; ordinary scalar
+access remains slower than Baseline. The current prepared comparison also
+changes handle-array stride from 48 to 40 bytes, so it does not isolate directory
+bypass alone. A future 32-byte matched-handle control and direct ordinary-read
+control are explicitly unimplemented. The deterministic prepared trace's cold
+resolution counts are retained separately from hardware event claims.
+
+`C5_EXTERNAL_RESULTS.md` covers the fixed 60 throughput and 60 separate latency
+rows from `C5_EXTERNAL_PLAN.md`: 621 million measured operations and six million
+warmup operations, zero operation errors. Both passes share all 49 source-file
+bindings and the same actual executable. Their 36 checksum accounting groups
+contain 24 multi-engine comparisons and 12 Valkey-only shorter-prefix singleton
+groups. Complete raw rows, all 40 configuration summaries and independent
+validation remain under `results/c5-external-*`. Arena ordinary-byte throughput
+does not beat its boxed control or provide a general advantage over Baseline
+and Kevy. Actual optimized paths are retained in `codegen-c5-internal.json` and
+`codegen-c5-external.json`; physical admission remains blocked.

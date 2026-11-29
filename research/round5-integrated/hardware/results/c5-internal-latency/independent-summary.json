@@ -1,0 +1,945 @@
+{
+  "provenance": {
+    "classification": "independent all-row derivation; no timing rerun or physical admission",
+    "source_checkpoint": "a1d8df5bbb353763d6b5a298525d4c63bb06053f",
+    "binary_sha256": "ce093a8c3f83e980f49af271f032733d98e7d97bdc113c5b43a22887fb21a0aa",
+    "raw_rows_sha256": "13632bb05775288678c0faf673ed30d4a94e76e1a23bb5d9dcddd598595248f5",
+    "rows": 60,
+    "configurations": 20,
+    "matching_operation_checksum_unit_groups": 12,
+    "all_checksum_groups_include_every_mode": true,
+    "all_invocations_exit_zero": true,
+    "all_row_binary_bindings_match_manifest": true,
+    "all_actual_fields_counts_units_masks_match_plan": true,
+    "source_files_currently_match_manifest": true,
+    "source_verification_sha256": "4c4c6fea7feb831f41421ecd115c2041eb1d59294638a4e19ee3f99441aa99b5",
+    "latency_p999_withheld_rows": 15,
+    "ordinary_actions": 100000,
+    "cycle_actions": 5000,
+    "warmup_actions_per_row": 10000,
+    "resources_limit": "Whole-process wait4 CPU includes initialization/warmup/teardown; wrapper memory may be only pre-exec and is not engine footprint or a continuous peak.",
+    "claim_limit": "Within-build comparisons only; checksum identity is weaker than full-state semantics; hardware admission remains blocked."
+  },
+  "summary": [
+    {
+      "keys": 65536,
+      "workload": "prepared",
+      "kind": "arena-inline",
+      "repetitions": 3,
+      "operations_per_run": 100000,
+      "operation_unit": "one API operation",
+      "metrics": {
+        "phase_ns_per_operation": {
+          "median": 186.5922,
+          "min": 185.22309,
+          "max": 268.95151,
+          "observations": 3
+        },
+        "run_latency_p50_ns": {
+          "median": 125,
+          "min": 123,
+          "max": 136,
+          "observations": 3
+        },
+        "run_latency_p95_ns": {
+          "median": 244,
+          "min": 223,
+          "max": 317,
+          "observations": 3
+        },
+        "run_latency_p99_ns": {
+          "median": 322,
+          "min": 309,
+          "max": 427,
+          "observations": 3
+        },
+        "run_latency_p999_ns": {
+          "median": 462,
+          "min": 451,
+          "max": 728,
+          "observations": 3
+        },
+        "run_latency_max_ns": {
+          "median": 277430,
+          "min": 252072,
+          "max": 1718228,
+          "observations": 3
+        }
+      }
+    },
+    {
+      "keys": 65536,
+      "workload": "prepared",
+      "kind": "arena-side",
+      "repetitions": 3,
+      "operations_per_run": 100000,
+      "operation_unit": "one API operation",
+      "metrics": {
+        "phase_ns_per_operation": {
+          "median": 212.9911,
+          "min": 162.23063,
+          "max": 215.24729,
+          "observations": 3
+        },
+        "run_latency_p50_ns": {
+          "median": 130,
+          "min": 117,
+          "max": 137,
+          "observations": 3
+        },
+        "run_latency_p95_ns": {
+          "median": 269,
+          "min": 196,
+          "max": 324,
+          "observations": 3
+        },
+        "run_latency_p99_ns": {
+          "median": 370,
+          "min": 248,
+          "max": 424,
+          "observations": 3
+        },
+        "run_latency_p999_ns": {
+          "median": 578,
+          "min": 376,
+          "max": 585,
+          "observations": 3
+        },
+        "run_latency_max_ns": {
+          "median": 206263,
+          "min": 125894,
+          "max": 209547,
+          "observations": 3
+        }
+      }
+    },
+    {
+      "keys": 65536,
+      "workload": "prepared",
+      "kind": "baseline",
+      "repetitions": 3,
+      "operations_per_run": 100000,
+      "operation_unit": "one API operation",
+      "metrics": {
+        "phase_ns_per_operation": {
+          "median": 192.2677,
+          "min": 164.64184,
+          "max": 199.95462,
+          "observations": 3
+        },
+        "run_latency_p50_ns": {
+          "median": 119,
+          "min": 113,
+          "max": 124,
+          "observations": 3
+        },
+        "run_latency_p95_ns": {
+          "median": 211,
+          "min": 181,
+          "max": 267,
+          "observations": 3
+        },
+        "run_latency_p99_ns": {
+          "median": 303,
+          "min": 251,
+          "max": 350,
+          "observations": 3
+        },
+        "run_latency_p999_ns": {
+          "median": 461,
+          "min": 385,
+          "max": 517,
+          "observations": 3
+        },
+        "run_latency_max_ns": {
+          "median": 187211,
+          "min": 168796,
+          "max": 258885,
+          "observations": 3
+        }
+      }
+    },
+    {
+      "keys": 65536,
+      "workload": "prepared",
+      "kind": "boxed-inline",
+      "repetitions": 3,
+      "operations_per_run": 100000,
+      "operation_unit": "one API operation",
+      "metrics": {
+        "phase_ns_per_operation": {
+          "median": 249.74026,
+          "min": 226.9892,
+          "max": 278.47077,
+          "observations": 3
+        },
+        "run_latency_p50_ns": {
+          "median": 163,
+          "min": 157,
+          "max": 169,
+          "observations": 3
+        },
+        "run_latency_p95_ns": {
+          "median": 301,
+          "min": 295,
+          "max": 342,
+          "observations": 3
+        },
+        "run_latency_p99_ns": {
+          "median": 399,
+          "min": 393,
+          "max": 452,
+          "observations": 3
+        },
+        "run_latency_p999_ns": {
+          "median": 621,
+          "min": 570,
+          "max": 652,
+          "observations": 3
+        },
+        "run_latency_max_ns": {
+          "median": 279727,
+          "min": 234134,
+          "max": 322922,
+          "observations": 3
+        }
+      }
+    },
+    {
+      "keys": 65536,
+      "workload": "prepared",
+      "kind": "boxed-side",
+      "repetitions": 3,
+      "operations_per_run": 100000,
+      "operation_unit": "one API operation",
+      "metrics": {
+        "phase_ns_per_operation": {
+          "median": 243.11178,
+          "min": 198.87355,
+          "max": 254.52956,
+          "observations": 3
+        },
+        "run_latency_p50_ns": {
+          "median": 160,
+          "min": 152,
+          "max": 165,
+          "observations": 3
+        },
+        "run_latency_p95_ns": {
+          "median": 294,
+          "min": 271,
+          "max": 311,
+          "observations": 3
+        },
+        "run_latency_p99_ns": {
+          "median": 392,
+          "min": 367,
+          "max": 394,
+          "observations": 3
+        },
+        "run_latency_p999_ns": {
+          "median": 552,
+          "min": 511,
+          "max": 555,
+          "observations": 3
+        },
+        "run_latency_max_ns": {
+          "median": 201153,
+          "min": 127010,
+          "max": 769436,
+          "observations": 3
+        }
+      }
+    },
+    {
+      "keys": 65536,
+      "workload": "read",
+      "kind": "arena-inline",
+      "repetitions": 3,
+      "operations_per_run": 100000,
+      "operation_unit": "one API operation",
+      "metrics": {
+        "phase_ns_per_operation": {
+          "median": 158.63121,
+          "min": 150.56436,
+          "max": 167.30214,
+          "observations": 3
+        },
+        "run_latency_p50_ns": {
+          "median": 111,
+          "min": 110,
+          "max": 113,
+          "observations": 3
+        },
+        "run_latency_p95_ns": {
+          "median": 172,
+          "min": 166,
+          "max": 197,
+          "observations": 3
+        },
+        "run_latency_p99_ns": {
+          "median": 248,
+          "min": 244,
+          "max": 297,
+          "observations": 3
+        },
+        "run_latency_p999_ns": {
+          "median": 375,
+          "min": 363,
+          "max": 453,
+          "observations": 3
+        },
+        "run_latency_max_ns": {
+          "median": 189462,
+          "min": 164959,
+          "max": 193954,
+          "observations": 3
+        }
+      }
+    },
+    {
+      "keys": 65536,
+      "workload": "read",
+      "kind": "arena-side",
+      "repetitions": 3,
+      "operations_per_run": 100000,
+      "operation_unit": "one API operation",
+      "metrics": {
+        "phase_ns_per_operation": {
+          "median": 165.57465,
+          "min": 153.26706,
+          "max": 236.37042,
+          "observations": 3
+        },
+        "run_latency_p50_ns": {
+          "median": 115,
+          "min": 111,
+          "max": 118,
+          "observations": 3
+        },
+        "run_latency_p95_ns": {
+          "median": 195,
+          "min": 174,
+          "max": 201,
+          "observations": 3
+        },
+        "run_latency_p99_ns": {
+          "median": 276,
+          "min": 276,
+          "max": 289,
+          "observations": 3
+        },
+        "run_latency_p999_ns": {
+          "median": 403,
+          "min": 398,
+          "max": 472,
+          "observations": 3
+        },
+        "run_latency_max_ns": {
+          "median": 221386,
+          "min": 135565,
+          "max": 2590197,
+          "observations": 3
+        }
+      }
+    },
+    {
+      "keys": 65536,
+      "workload": "read",
+      "kind": "baseline",
+      "repetitions": 3,
+      "operations_per_run": 100000,
+      "operation_unit": "one API operation",
+      "metrics": {
+        "phase_ns_per_operation": {
+          "median": 124.89874,
+          "min": 115.86525,
+          "max": 128.76034,
+          "observations": 3
+        },
+        "run_latency_p50_ns": {
+          "median": 83,
+          "min": 82,
+          "max": 83,
+          "observations": 3
+        },
+        "run_latency_p95_ns": {
+          "median": 113,
+          "min": 112,
+          "max": 115,
+          "observations": 3
+        },
+        "run_latency_p99_ns": {
+          "median": 162,
+          "min": 144,
+          "max": 162,
+          "observations": 3
+        },
+        "run_latency_p999_ns": {
+          "median": 292,
+          "min": 281,
+          "max": 326,
+          "observations": 3
+        },
+        "run_latency_max_ns": {
+          "median": 152267,
+          "min": 78707,
+          "max": 240190,
+          "observations": 3
+        }
+      }
+    },
+    {
+      "keys": 65536,
+      "workload": "read",
+      "kind": "boxed-inline",
+      "repetitions": 3,
+      "operations_per_run": 100000,
+      "operation_unit": "one API operation",
+      "metrics": {
+        "phase_ns_per_operation": {
+          "median": 158.94829,
+          "min": 141.93742,
+          "max": 162.25112,
+          "observations": 3
+        },
+        "run_latency_p50_ns": {
+          "median": 113,
+          "min": 105,
+          "max": 114,
+          "observations": 3
+        },
+        "run_latency_p95_ns": {
+          "median": 169,
+          "min": 168,
+          "max": 183,
+          "observations": 3
+        },
+        "run_latency_p99_ns": {
+          "median": 274,
+          "min": 252,
+          "max": 279,
+          "observations": 3
+        },
+        "run_latency_p999_ns": {
+          "median": 398,
+          "min": 370,
+          "max": 401,
+          "observations": 3
+        },
+        "run_latency_max_ns": {
+          "median": 128641,
+          "min": 85351,
+          "max": 163424,
+          "observations": 3
+        }
+      }
+    },
+    {
+      "keys": 65536,
+      "workload": "read",
+      "kind": "boxed-side",
+      "repetitions": 3,
+      "operations_per_run": 100000,
+      "operation_unit": "one API operation",
+      "metrics": {
+        "phase_ns_per_operation": {
+          "median": 179.99206,
+          "min": 168.12403,
+          "max": 226.17511,
+          "observations": 3
+        },
+        "run_latency_p50_ns": {
+          "median": 120,
+          "min": 112,
+          "max": 122,
+          "observations": 3
+        },
+        "run_latency_p95_ns": {
+          "median": 194,
+          "min": 179,
+          "max": 225,
+          "observations": 3
+        },
+        "run_latency_p99_ns": {
+          "median": 297,
+          "min": 279,
+          "max": 310,
+          "observations": 3
+        },
+        "run_latency_p999_ns": {
+          "median": 450,
+          "min": 427,
+          "max": 456,
+          "observations": 3
+        },
+        "run_latency_max_ns": {
+          "median": 197005,
+          "min": 137677,
+          "max": 360377,
+          "observations": 3
+        }
+      }
+    },
+    {
+      "keys": 65536,
+      "workload": "renew-extend",
+      "kind": "arena-inline",
+      "repetitions": 3,
+      "operations_per_run": 100000,
+      "operation_unit": "one API operation",
+      "metrics": {
+        "phase_ns_per_operation": {
+          "median": 194.49778,
+          "min": 184.08525,
+          "max": 212.26467,
+          "observations": 3
+        },
+        "run_latency_p50_ns": {
+          "median": 146,
+          "min": 138,
+          "max": 150,
+          "observations": 3
+        },
+        "run_latency_p95_ns": {
+          "median": 214,
+          "min": 188,
+          "max": 248,
+          "observations": 3
+        },
+        "run_latency_p99_ns": {
+          "median": 323,
+          "min": 250,
+          "max": 333,
+          "observations": 3
+        },
+        "run_latency_p999_ns": {
+          "median": 470,
+          "min": 381,
+          "max": 473,
+          "observations": 3
+        },
+        "run_latency_max_ns": {
+          "median": 199418,
+          "min": 175555,
+          "max": 247189,
+          "observations": 3
+        }
+      }
+    },
+    {
+      "keys": 65536,
+      "workload": "renew-extend",
+      "kind": "arena-side",
+      "repetitions": 3,
+      "operations_per_run": 100000,
+      "operation_unit": "one API operation",
+      "metrics": {
+        "phase_ns_per_operation": {
+          "median": 217.26653,
+          "min": 203.97423,
+          "max": 243.9832,
+          "observations": 3
+        },
+        "run_latency_p50_ns": {
+          "median": 153,
+          "min": 149,
+          "max": 156,
+          "observations": 3
+        },
+        "run_latency_p95_ns": {
+          "median": 234,
+          "min": 217,
+          "max": 234,
+          "observations": 3
+        },
+        "run_latency_p99_ns": {
+          "median": 316,
+          "min": 293,
+          "max": 322,
+          "observations": 3
+        },
+        "run_latency_p999_ns": {
+          "median": 493,
+          "min": 447,
+          "max": 493,
+          "observations": 3
+        },
+        "run_latency_max_ns": {
+          "median": 401326,
+          "min": 190268,
+          "max": 675482,
+          "observations": 3
+        }
+      }
+    },
+    {
+      "keys": 65536,
+      "workload": "renew-extend",
+      "kind": "baseline",
+      "repetitions": 3,
+      "operations_per_run": 100000,
+      "operation_unit": "one API operation",
+      "metrics": {
+        "phase_ns_per_operation": {
+          "median": 161.30852,
+          "min": 147.93595,
+          "max": 178.26565,
+          "observations": 3
+        },
+        "run_latency_p50_ns": {
+          "median": 114,
+          "min": 107,
+          "max": 116,
+          "observations": 3
+        },
+        "run_latency_p95_ns": {
+          "median": 148,
+          "min": 136,
+          "max": 156,
+          "observations": 3
+        },
+        "run_latency_p99_ns": {
+          "median": 214,
+          "min": 171,
+          "max": 233,
+          "observations": 3
+        },
+        "run_latency_p999_ns": {
+          "median": 342,
+          "min": 339,
+          "max": 390,
+          "observations": 3
+        },
+        "run_latency_max_ns": {
+          "median": 129563,
+          "min": 107000,
+          "max": 177791,
+          "observations": 3
+        }
+      }
+    },
+    {
+      "keys": 65536,
+      "workload": "renew-extend",
+      "kind": "boxed-inline",
+      "repetitions": 3,
+      "operations_per_run": 100000,
+      "operation_unit": "one API operation",
+      "metrics": {
+        "phase_ns_per_operation": {
+          "median": 204.06741,
+          "min": 195.84109,
+          "max": 225.0525,
+          "observations": 3
+        },
+        "run_latency_p50_ns": {
+          "median": 148,
+          "min": 147,
+          "max": 154,
+          "observations": 3
+        },
+        "run_latency_p95_ns": {
+          "median": 210,
+          "min": 201,
+          "max": 239,
+          "observations": 3
+        },
+        "run_latency_p99_ns": {
+          "median": 287,
+          "min": 251,
+          "max": 338,
+          "observations": 3
+        },
+        "run_latency_p999_ns": {
+          "median": 485,
+          "min": 382,
+          "max": 521,
+          "observations": 3
+        },
+        "run_latency_max_ns": {
+          "median": 179609,
+          "min": 160230,
+          "max": 206965,
+          "observations": 3
+        }
+      }
+    },
+    {
+      "keys": 65536,
+      "workload": "renew-extend",
+      "kind": "boxed-side",
+      "repetitions": 3,
+      "operations_per_run": 100000,
+      "operation_unit": "one API operation",
+      "metrics": {
+        "phase_ns_per_operation": {
+          "median": 223.07689,
+          "min": 219.62975,
+          "max": 234.7872,
+          "observations": 3
+        },
+        "run_latency_p50_ns": {
+          "median": 157,
+          "min": 154,
+          "max": 161,
+          "observations": 3
+        },
+        "run_latency_p95_ns": {
+          "median": 230,
+          "min": 220,
+          "max": 263,
+          "observations": 3
+        },
+        "run_latency_p99_ns": {
+          "median": 311,
+          "min": 300,
+          "max": 344,
+          "observations": 3
+        },
+        "run_latency_p999_ns": {
+          "median": 499,
+          "min": 487,
+          "max": 524,
+          "observations": 3
+        },
+        "run_latency_max_ns": {
+          "median": 213458,
+          "min": 180924,
+          "max": 278709,
+          "observations": 3
+        }
+      }
+    },
+    {
+      "keys": 65536,
+      "workload": "sparse-expire",
+      "kind": "arena-inline",
+      "repetitions": 3,
+      "operations_per_run": 5000,
+      "operation_unit": "expire+sweep+reinsert cycle",
+      "metrics": {
+        "phase_ns_per_operation": {
+          "median": 3830.955,
+          "min": 3665.9086,
+          "max": 4417.6178,
+          "observations": 3
+        },
+        "run_latency_p50_ns": {
+          "median": 3113,
+          "min": 3022,
+          "max": 3123,
+          "observations": 3
+        },
+        "run_latency_p95_ns": {
+          "median": 5153,
+          "min": 4596,
+          "max": 5531,
+          "observations": 3
+        },
+        "run_latency_p99_ns": {
+          "median": 7135,
+          "min": 6403,
+          "max": 30276,
+          "observations": 3
+        },
+        "run_latency_p999_ns": {
+          "median": null,
+          "min": null,
+          "max": null,
+          "observations": 0
+        },
+        "run_latency_max_ns": {
+          "median": 275059,
+          "min": 152382,
+          "max": 624556,
+          "observations": 3
+        }
+      }
+    },
+    {
+      "keys": 65536,
+      "workload": "sparse-expire",
+      "kind": "arena-side",
+      "repetitions": 3,
+      "operations_per_run": 5000,
+      "operation_unit": "expire+sweep+reinsert cycle",
+      "metrics": {
+        "phase_ns_per_operation": {
+          "median": 2085.1562,
+          "min": 1965.2036,
+          "max": 5495.5028,
+          "observations": 3
+        },
+        "run_latency_p50_ns": {
+          "median": 1831,
+          "min": 1761,
+          "max": 1928,
+          "observations": 3
+        },
+        "run_latency_p95_ns": {
+          "median": 1971,
+          "min": 1967,
+          "max": 2527,
+          "observations": 3
+        },
+        "run_latency_p99_ns": {
+          "median": 2226,
+          "min": 2100,
+          "max": 47427,
+          "observations": 3
+        },
+        "run_latency_p999_ns": {
+          "median": null,
+          "min": null,
+          "max": null,
+          "observations": 0
+        },
+        "run_latency_max_ns": {
+          "median": 352400,
+          "min": 303615,
+          "max": 9955234,
+          "observations": 3
+        }
+      }
+    },
+    {
+      "keys": 65536,
+      "workload": "sparse-expire",
+      "kind": "baseline",
+      "repetitions": 3,
+      "operations_per_run": 5000,
+      "operation_unit": "expire+sweep+reinsert cycle",
+      "metrics": {
+        "phase_ns_per_operation": {
+          "median": 25045.4616,
+          "min": 23663.8898,
+          "max": 26263.4344,
+          "observations": 3
+        },
+        "run_latency_p50_ns": {
+          "median": 19701,
+          "min": 19450,
+          "max": 19797,
+          "observations": 3
+        },
+        "run_latency_p95_ns": {
+          "median": 45015,
+          "min": 44740,
+          "max": 50347,
+          "observations": 3
+        },
+        "run_latency_p99_ns": {
+          "median": 126285,
+          "min": 124198,
+          "max": 129106,
+          "observations": 3
+        },
+        "run_latency_p999_ns": {
+          "median": null,
+          "min": null,
+          "max": null,
+          "observations": 0
+        },
+        "run_latency_max_ns": {
+          "median": 1581847,
+          "min": 635762,
+          "max": 7465686,
+          "observations": 3
+        }
+      }
+    },
+    {
+      "keys": 65536,
+      "workload": "sparse-expire",
+      "kind": "boxed-inline",
+      "repetitions": 3,
+      "operations_per_run": 5000,
+      "operation_unit": "expire+sweep+reinsert cycle",
+      "metrics": {
+        "phase_ns_per_operation": {
+          "median": 4719.066,
+          "min": 4684.2884,
+          "max": 4959.1802,
+          "observations": 3
+        },
+        "run_latency_p50_ns": {
+          "median": 3304,
+          "min": 3185,
+          "max": 3309,
+          "observations": 3
+        },
+        "run_latency_p95_ns": {
+          "median": 5851,
+          "min": 5747,
+          "max": 6075,
+          "observations": 3
+        },
+        "run_latency_p99_ns": {
+          "median": 51033,
+          "min": 36243,
+          "max": 63499,
+          "observations": 3
+        },
+        "run_latency_p999_ns": {
+          "median": null,
+          "min": null,
+          "max": null,
+          "observations": 0
+        },
+        "run_latency_max_ns": {
+          "median": 323595,
+          "min": 253799,
+          "max": 680511,
+          "observations": 3
+        }
+      }
+    },
+    {
+      "keys": 65536,
+      "workload": "sparse-expire",
+      "kind": "boxed-side",
+      "repetitions": 3,
+      "operations_per_run": 5000,
+      "operation_unit": "expire+sweep+reinsert cycle",
+      "metrics": {
+        "phase_ns_per_operation": {
+          "median": 2031.1134,
+          "min": 2008.9806,
+          "max": 2177.5364,
+          "observations": 3
+        },
+        "run_latency_p50_ns": {
+          "median": 1847,
+          "min": 1728,
+          "max": 1874,
+          "observations": 3
+        },
+        "run_latency_p95_ns": {
+          "median": 2087,
+          "min": 1901,
+          "max": 2324,
+          "observations": 3
+        },
+        "run_latency_p99_ns": {
+          "median": 2580,
+          "min": 2355,
+          "max": 3001,
+          "observations": 3
+        },
+        "run_latency_p999_ns": {
+          "median": null,
+          "min": null,
+          "max": null,
+          "observations": 0
+        },
+        "run_latency_max_ns": {
+          "median": 115554,
+          "min": 84971,
+          "max": 212403,
+          "observations": 3
+        }
+      }
+    }
+  ]
+}

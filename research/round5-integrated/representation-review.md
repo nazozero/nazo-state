@@ -950,3 +950,34 @@ not these prototypes' ordinary KV operations. No I timing is pooled with or
 used as a speedup denominator for this branch. The adaptive minimax planner,
 path/Fenwick alternative and arbitrary chart selection remain outside I's
 executed tree result.
+
+### C5 refresh: P's exact death also becomes its unique owner
+
+The read-only refresh at the C5 timing freeze found a substantive new P
+checkpoint: audit/documentation `49869dabe17e96b02232cbd8f3b3feb538220005`,
+implementation `d48efac4d9cd8680fefe8e925ee2285ef158db4e`, both datasets
+`2551d66e1635c1d422e3e094dbc27f86b23fd82d`. Its
+[`OWNERSHIP_PARTITION.md`](https://github.com/nazozero/nazo-state/blob/49869dabe17e96b02232cbd8f3b3feb538220005/research/native-lifetime/theory/OWNERSHIP_PARTITION.md)
+and implemented-source review prove that exact one-shot deaths can carry
+the unique native destruction responsibility as well as future-absence
+evidence. Current support, unconsumed owning-edge deaths and pending deaths
+partition native ownership, with private and collector-local terms during
+transitions. The previous C3 Owner-address index and birth-owner arrivals are
+removed. The earlier C3 cost statement remains historically accurate; it
+must not be promoted to an unavoidable P cost after this result.
+
+This does not remove C5's sparse arena: its occupied slots are the actual
+native payload storage, not a redundant birth-owner index. Nor does a death
+certificate make C5's moving slots suitable for P's retained old Root/Entry
+references. Guarded movement, immutable old-value permission and current-key
+index hints have different contracts. A generation counter cannot preserve
+an already issued reference across Vec movement or in-place replacement.
+The new P post-success local-only cleanup and unwind-safe destruction batches
+also remain essential. The detailed inspected-source scope, counterexample,
+P/Q/I pins and C5 report boundaries are recorded in
+[`audit/pqi-c5-refresh.md`](audit/pqi-c5-refresh.md). Q R4 and I R9 were still
+the latest published result checkpoints observed; I's #40 is a new question,
+not another execution result. The subsequently inspected P final explanation
+`c5311d1e2155723891f223b3983b44a75586ca7a` adds only report/navigation/audit
+files; its source, proof and data pins remain the ones above. No cross-track
+performance is borrowed.

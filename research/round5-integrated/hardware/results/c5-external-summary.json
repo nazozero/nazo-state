@@ -1,0 +1,4298 @@
+{
+  "schema": 1,
+  "classification": "exploratory; physical admission blocked",
+  "derived_by_sha256": "96451c943c589811bd350632704e0b745c25c278c7da27a5f61294392c2e2059",
+  "input_receipts": [
+    {
+      "directory": "research/round5-integrated/hardware/results/c5-external-throughput",
+      "git_head": "a1d8df5bbb353763d6b5a298525d4c63bb06053f",
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "manifest_sha256": "5a6cac261bbcc7b5e10346e3b59d7344cdac39ee1c46dbc792428598b8e2328e",
+      "runs_sha256": "506c7354e7e9820de25b2df9fdf93355f2f9ca72878690fba1c82ef6bc44fbf3",
+      "completion_sha256": "ddff72c0f24a616fab7a853c756bdb7b65c783e3d60ab3bb69a64cc17eb4e451",
+      "rows": 60
+    },
+    {
+      "directory": "research/round5-integrated/hardware/results/c5-external-latency",
+      "git_head": "a1d8df5bbb353763d6b5a298525d4c63bb06053f",
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "manifest_sha256": "541453bb73f3241221da8e31fea6d5e94d5dea8291e23b5fb6e7e4d1e9a0d04f",
+      "runs_sha256": "298f20366e2a0ef1aca19eabf9d0290ee07d1391e5bd6c0abc8f6109701b0a95",
+      "completion_sha256": "ddff72c0f24a616fab7a853c756bdb7b65c783e3d60ab3bb69a64cc17eb4e451",
+      "rows": 60
+    }
+  ],
+  "rows": 120,
+  "equal_prefix_checksum_groups": 36,
+  "limits": [
+    "No hardware PMU or physical-reservation inference.",
+    "Latency fields summarize individual run quantiles; repetitions are never pooled.",
+    "Throughput and all-operation-timer modes are never pooled.",
+    "CPU remains quantized by the recorded process tick resolution; mean cores is not physical-core occupancy.",
+    "Memory is the per-run maximum of two explicitly known client/server endpoints, not a peak or allocation census.",
+    "Wrapper process-tree memory is excluded because descendant discovery is incomplete.",
+    "Equal-prefix checksum agreement is weaker than complete semantic correctness."
+  ],
+  "summary": [
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "every-operation closed-loop service latency",
+      "engine": "arena-side",
+      "threads": 1,
+      "workload": "mixed50",
+      "repetitions": 3,
+      "operations_per_worker": [
+        100000
+      ],
+      "logical_masks": [
+        [
+          0
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 142.07216,
+          "min": 137.23757,
+          "max": 149.05932
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 7038676.683735927,
+          "min": 6708738.507595499,
+          "max": 7286634.410679233
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.014207216,
+          "min": 0.013723757,
+          "max": 0.014905932
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 100.0,
+          "min": 100.0,
+          "max": 100.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 0.7038676683735927,
+          "min": 0.67087385075955,
+          "max": 0.7286634410679234
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 3780,
+          "min": 3576,
+          "max": 3796
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 3079,
+          "min": 2875,
+          "max": 3095
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 14196236,
+          "min": 13712421,
+          "max": 14832805
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 14196236,
+          "min": 13712421,
+          "max": 14832805
+        },
+        "run_latency_p50_ns": {
+          "observations": 3,
+          "median": 94,
+          "min": 86,
+          "max": 94
+        },
+        "run_latency_p95_ns": {
+          "observations": 3,
+          "median": 128,
+          "min": 120,
+          "max": 132
+        },
+        "run_latency_p99_ns": {
+          "observations": 3,
+          "median": 170,
+          "min": 164,
+          "max": 174
+        },
+        "run_latency_p999_ns": {
+          "observations": 3,
+          "median": 322,
+          "min": 315,
+          "max": 330
+        },
+        "run_latency_max_ns": {
+          "observations": 3,
+          "median": 141243,
+          "min": 140989,
+          "max": 161818
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "every-operation closed-loop service latency",
+      "engine": "arena-side",
+      "threads": 1,
+      "workload": "read",
+      "repetitions": 3,
+      "operations_per_worker": [
+        100000
+      ],
+      "logical_masks": [
+        [
+          0
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 121.45271,
+          "min": 112.37887,
+          "max": 202.0606
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 8233657.363429767,
+          "min": 4949010.34640103,
+          "max": 8898469.970377883
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.012145271,
+          "min": 0.011237887,
+          "max": 0.02020606
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 100.0,
+          "min": 100.0,
+          "max": 200.00000000000003
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 0.8898469970377884,
+          "min": 0.8233657363429767,
+          "max": 0.9898020692802062
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 3688,
+          "min": 3648,
+          "max": 3696
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 2987,
+          "min": 2947,
+          "max": 2995
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 12129189,
+          "min": 11231548,
+          "max": 20174567
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 12129189,
+          "min": 11231548,
+          "max": 20174567
+        },
+        "run_latency_p50_ns": {
+          "observations": 3,
+          "median": 75,
+          "min": 74,
+          "max": 81
+        },
+        "run_latency_p95_ns": {
+          "observations": 3,
+          "median": 103,
+          "min": 97,
+          "max": 138
+        },
+        "run_latency_p99_ns": {
+          "observations": 3,
+          "median": 159,
+          "min": 148,
+          "max": 209
+        },
+        "run_latency_p999_ns": {
+          "observations": 3,
+          "median": 332,
+          "min": 282,
+          "max": 14089
+        },
+        "run_latency_max_ns": {
+          "observations": 3,
+          "median": 281418,
+          "min": 24086,
+          "max": 330524
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "every-operation closed-loop service latency",
+      "engine": "arena-side",
+      "threads": 4,
+      "workload": "mixed50",
+      "repetitions": 3,
+      "operations_per_worker": [
+        100000
+      ],
+      "logical_masks": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 112.24755,
+          "min": 97.9438575,
+          "max": 119.1210125
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 8908880.416543614,
+          "min": 8394824.54869161,
+          "max": 10209930.724854287
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.04489902,
+          "min": 0.039177543,
+          "max": 0.047648405
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 275.0,
+          "min": 225.0,
+          "max": 300.00000000000006
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 2.518447364607483,
+          "min": 2.004498093722313,
+          "max": 2.8077309493349287
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 6132,
+          "min": 6080,
+          "max": 6140
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 5431,
+          "min": 5379,
+          "max": 5439
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 44779949,
+          "min": 39129928,
+          "max": 47500337
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 31901285,
+          "min": 28104936,
+          "max": 42841423
+        },
+        "run_latency_p50_ns": {
+          "observations": 3,
+          "median": 189,
+          "min": 184,
+          "max": 226
+        },
+        "run_latency_p95_ns": {
+          "observations": 3,
+          "median": 368,
+          "min": 354,
+          "max": 384
+        },
+        "run_latency_p99_ns": {
+          "observations": 3,
+          "median": 568,
+          "min": 519,
+          "max": 594
+        },
+        "run_latency_p999_ns": {
+          "observations": 3,
+          "median": 32886,
+          "min": 24337,
+          "max": 46134
+        },
+        "run_latency_max_ns": {
+          "observations": 3,
+          "median": 1259088,
+          "min": 659474,
+          "max": 4091478
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "every-operation closed-loop service latency",
+      "engine": "arena-side",
+      "threads": 4,
+      "workload": "read",
+      "repetitions": 3,
+      "operations_per_worker": [
+        100000
+      ],
+      "logical_masks": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 76.44039,
+          "min": 70.974005,
+          "max": 89.55412
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 13082089.193945765,
+          "min": 11166432.097149746,
+          "max": 14089665.645893874
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.030576156,
+          "min": 0.028389602,
+          "max": 0.035821648
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 150.00000000000003,
+          "min": 150.0,
+          "max": 175.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 1.9623133790918648,
+          "min": 1.674964814572462,
+          "max": 2.4656914880314282
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 6076,
+          "min": 6008,
+          "max": 6104
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 5375,
+          "min": 5307,
+          "max": 5403
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 30547431,
+          "min": 28258200,
+          "max": 35786245
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 17978534,
+          "min": 16304749,
+          "max": 27077546
+        },
+        "run_latency_p50_ns": {
+          "observations": 3,
+          "median": 94,
+          "min": 91,
+          "max": 97
+        },
+        "run_latency_p95_ns": {
+          "observations": 3,
+          "median": 171,
+          "min": 119,
+          "max": 200
+        },
+        "run_latency_p99_ns": {
+          "observations": 3,
+          "median": 272,
+          "min": 176,
+          "max": 281
+        },
+        "run_latency_p999_ns": {
+          "observations": 3,
+          "median": 389,
+          "min": 349,
+          "max": 441
+        },
+        "run_latency_max_ns": {
+          "observations": 3,
+          "median": 4059111,
+          "min": 4043831,
+          "max": 8059382
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "every-operation closed-loop service latency",
+      "engine": "baseline",
+      "threads": 1,
+      "workload": "mixed50",
+      "repetitions": 3,
+      "operations_per_worker": [
+        100000
+      ],
+      "logical_masks": [
+        [
+          0
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 120.4912,
+          "min": 114.4547,
+          "max": 126.0861
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 8299361.281155802,
+          "min": 7931088.359462304,
+          "max": 8737081.133409113
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.01204912,
+          "min": 0.01144547,
+          "max": 0.01260861
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 100.0,
+          "min": 100.0,
+          "max": 100.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 0.8299361281155803,
+          "min": 0.7931088359462305,
+          "max": 0.8737081133409114
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 3680,
+          "min": 3632,
+          "max": 3708
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 2983,
+          "min": 2935,
+          "max": 3011
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 12039083,
+          "min": 11435593,
+          "max": 12599369
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 12039083,
+          "min": 11435593,
+          "max": 12599369
+        },
+        "run_latency_p50_ns": {
+          "observations": 3,
+          "median": 75,
+          "min": 74,
+          "max": 75
+        },
+        "run_latency_p95_ns": {
+          "observations": 3,
+          "median": 105,
+          "min": 97,
+          "max": 107
+        },
+        "run_latency_p99_ns": {
+          "observations": 3,
+          "median": 147,
+          "min": 139,
+          "max": 149
+        },
+        "run_latency_p999_ns": {
+          "observations": 3,
+          "median": 295,
+          "min": 275,
+          "max": 302
+        },
+        "run_latency_max_ns": {
+          "observations": 3,
+          "median": 142389,
+          "min": 24068,
+          "max": 291373
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "every-operation closed-loop service latency",
+      "engine": "baseline",
+      "threads": 1,
+      "workload": "read",
+      "repetitions": 3,
+      "operations_per_worker": [
+        100000
+      ],
+      "logical_masks": [
+        [
+          0
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 117.5956,
+          "min": 110.06725,
+          "max": 129.45081
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 8503719.526921075,
+          "min": 7724942.006929118,
+          "max": 9085354.635461502
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.01175956,
+          "min": 0.011006725,
+          "max": 0.012945081
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 100.0,
+          "min": 100.0,
+          "max": 100.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 0.8503719526921075,
+          "min": 0.7724942006929119,
+          "max": 0.9085354635461502
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 3680,
+          "min": 3660,
+          "max": 3712
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 2983,
+          "min": 2963,
+          "max": 3015
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 11749330,
+          "min": 10995814,
+          "max": 12932913
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 11749330,
+          "min": 10995814,
+          "max": 12932913
+        },
+        "run_latency_p50_ns": {
+          "observations": 3,
+          "median": 70,
+          "min": 68,
+          "max": 74
+        },
+        "run_latency_p95_ns": {
+          "observations": 3,
+          "median": 102,
+          "min": 94,
+          "max": 112
+        },
+        "run_latency_p99_ns": {
+          "observations": 3,
+          "median": 154,
+          "min": 139,
+          "max": 163
+        },
+        "run_latency_p999_ns": {
+          "observations": 3,
+          "median": 285,
+          "min": 265,
+          "max": 326
+        },
+        "run_latency_max_ns": {
+          "observations": 3,
+          "median": 122238,
+          "min": 100409,
+          "max": 212016
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "every-operation closed-loop service latency",
+      "engine": "baseline",
+      "threads": 4,
+      "workload": "mixed50",
+      "repetitions": 3,
+      "operations_per_worker": [
+        100000
+      ],
+      "logical_masks": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 99.0366225,
+          "min": 82.76713,
+          "max": 109.48638
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 10097274.874251693,
+          "min": 9133556.155569304,
+          "max": 12082091.042663917
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.039614649,
+          "min": 0.033106852,
+          "max": 0.043794552
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 225.00000000000003,
+          "min": 175.0,
+          "max": 275.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 2.2718868467066313,
+          "min": 2.114365932466186,
+          "max": 2.5117279427815586
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 6148,
+          "min": 6056,
+          "max": 6148
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 5447,
+          "min": 5355,
+          "max": 5447
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 39576490,
+          "min": 33047488,
+          "max": 43689627
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 24709378,
+          "min": 20846531,
+          "max": 26343680
+        },
+        "run_latency_p50_ns": {
+          "observations": 3,
+          "median": 157,
+          "min": 98,
+          "max": 172
+        },
+        "run_latency_p95_ns": {
+          "observations": 3,
+          "median": 315,
+          "min": 283,
+          "max": 324
+        },
+        "run_latency_p99_ns": {
+          "observations": 3,
+          "median": 444,
+          "min": 375,
+          "max": 465
+        },
+        "run_latency_p999_ns": {
+          "observations": 3,
+          "median": 32622,
+          "min": 2080,
+          "max": 37764
+        },
+        "run_latency_max_ns": {
+          "observations": 3,
+          "median": 3317052,
+          "min": 2513291,
+          "max": 4646357
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "every-operation closed-loop service latency",
+      "engine": "baseline",
+      "threads": 4,
+      "workload": "read",
+      "repetitions": 3,
+      "operations_per_worker": [
+        100000
+      ],
+      "logical_masks": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 70.3689225,
+          "min": 67.503405,
+          "max": 73.8674475
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 14210818.703384295,
+          "min": 13537763.031543765,
+          "max": 14814067.527408432
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.028147569,
+          "min": 0.027001362,
+          "max": 0.029546979
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 150.00000000000003,
+          "min": 150.0,
+          "max": 175.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 2.2221101291112646,
+          "min": 2.1316228055076443,
+          "max": 2.369108530520159
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 6056,
+          "min": 6052,
+          "max": 6072
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 5355,
+          "min": 5351,
+          "max": 5371
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 28072445,
+          "min": 26897264,
+          "max": 29505392
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 16569792,
+          "min": 16315076,
+          "max": 20729790
+        },
+        "run_latency_p50_ns": {
+          "observations": 3,
+          "median": 85,
+          "min": 83,
+          "max": 88
+        },
+        "run_latency_p95_ns": {
+          "observations": 3,
+          "median": 179,
+          "min": 176,
+          "max": 184
+        },
+        "run_latency_p99_ns": {
+          "observations": 3,
+          "median": 251,
+          "min": 246,
+          "max": 252
+        },
+        "run_latency_p999_ns": {
+          "observations": 3,
+          "median": 335,
+          "min": 317,
+          "max": 349
+        },
+        "run_latency_max_ns": {
+          "observations": 3,
+          "median": 4130195,
+          "min": 315871,
+          "max": 4200271
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "every-operation closed-loop service latency",
+      "engine": "kevy",
+      "threads": 1,
+      "workload": "mixed50",
+      "repetitions": 3,
+      "operations_per_worker": [
+        100000
+      ],
+      "logical_masks": [
+        [
+          0
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 139.86781,
+          "min": 135.68012,
+          "max": 148.84432
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 7149607.90477809,
+          "min": 6718429.027053232,
+          "max": 7370276.5003450755
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.013986781,
+          "min": 0.013568012,
+          "max": 0.014884432
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 100.0,
+          "min": 100.0,
+          "max": 200.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 0.7370276500345077,
+          "min": 0.714960790477809,
+          "max": 1.3436858054106466
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 4464,
+          "min": 4464,
+          "max": 4532
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 3767,
+          "min": 3767,
+          "max": 3835
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 13969499,
+          "min": 13557446,
+          "max": 14873257
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 13969499,
+          "min": 13557446,
+          "max": 14873257
+        },
+        "run_latency_p50_ns": {
+          "observations": 3,
+          "median": 99,
+          "min": 98,
+          "max": 99
+        },
+        "run_latency_p95_ns": {
+          "observations": 3,
+          "median": 131,
+          "min": 131,
+          "max": 137
+        },
+        "run_latency_p99_ns": {
+          "observations": 3,
+          "median": 175,
+          "min": 173,
+          "max": 178
+        },
+        "run_latency_p999_ns": {
+          "observations": 3,
+          "median": 353,
+          "min": 311,
+          "max": 362
+        },
+        "run_latency_max_ns": {
+          "observations": 3,
+          "median": 117170,
+          "min": 114604,
+          "max": 320038
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "every-operation closed-loop service latency",
+      "engine": "kevy",
+      "threads": 1,
+      "workload": "read",
+      "repetitions": 3,
+      "operations_per_worker": [
+        100000
+      ],
+      "logical_masks": [
+        [
+          0
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 105.22702,
+          "min": 103.65522,
+          "max": 127.73555
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 9503262.565071214,
+          "min": 7828674.163144089,
+          "max": 9647367.49388984
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.010522702,
+          "min": 0.010365522,
+          "max": 0.012773555
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 100.0,
+          "min": 100.0,
+          "max": 100.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 0.9503262565071214,
+          "min": 0.7828674163144089,
+          "max": 0.964736749388984
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 4296,
+          "min": 4296,
+          "max": 4404
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 3599,
+          "min": 3599,
+          "max": 3707
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 10513187,
+          "min": 10357040,
+          "max": 12761256
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 10513187,
+          "min": 10357040,
+          "max": 12761256
+        },
+        "run_latency_p50_ns": {
+          "observations": 3,
+          "median": 63,
+          "min": 63,
+          "max": 70
+        },
+        "run_latency_p95_ns": {
+          "observations": 3,
+          "median": 88,
+          "min": 85,
+          "max": 103
+        },
+        "run_latency_p99_ns": {
+          "observations": 3,
+          "median": 129,
+          "min": 128,
+          "max": 142
+        },
+        "run_latency_p999_ns": {
+          "observations": 3,
+          "median": 266,
+          "min": 245,
+          "max": 275
+        },
+        "run_latency_max_ns": {
+          "observations": 3,
+          "median": 59626,
+          "min": 57085,
+          "max": 387539
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "every-operation closed-loop service latency",
+      "engine": "kevy",
+      "threads": 4,
+      "workload": "mixed50",
+      "repetitions": 3,
+      "operations_per_worker": [
+        100000
+      ],
+      "logical_masks": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 113.0423375,
+          "min": 93.53406,
+          "max": 113.1874575
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 8846243.116655298,
+          "min": 8834901.163850244,
+          "max": 10691292.562302973
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.045216935,
+          "min": 0.037413624,
+          "max": 0.045274983
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 300.00000000000006,
+          "min": 250.0,
+          "max": 300.00000000000006
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 2.6538729349965893,
+          "min": 2.208725290962561,
+          "max": 3.207387768690892
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 6828,
+          "min": 6800,
+          "max": 6840
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 6131,
+          "min": 6103,
+          "max": 6143
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 45184970,
+          "min": 37381785,
+          "max": 45240047
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 31022996,
+          "min": 30941968,
+          "max": 31290526
+        },
+        "run_latency_p50_ns": {
+          "observations": 3,
+          "median": 205,
+          "min": 170,
+          "max": 210
+        },
+        "run_latency_p95_ns": {
+          "observations": 3,
+          "median": 433,
+          "min": 416,
+          "max": 465
+        },
+        "run_latency_p99_ns": {
+          "observations": 3,
+          "median": 628,
+          "min": 610,
+          "max": 745
+        },
+        "run_latency_p999_ns": {
+          "observations": 3,
+          "median": 15798,
+          "min": 12259,
+          "max": 16305
+        },
+        "run_latency_max_ns": {
+          "observations": 3,
+          "median": 2838144,
+          "min": 1056295,
+          "max": 4030486
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "every-operation closed-loop service latency",
+      "engine": "kevy",
+      "threads": 4,
+      "workload": "read",
+      "repetitions": 3,
+      "operations_per_worker": [
+        100000
+      ],
+      "logical_masks": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 55.8682575,
+          "min": 44.28105,
+          "max": 66.0260425
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 17899251.645713132,
+          "min": 15145538.974261558,
+          "max": 22583023.663621347
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.022347303,
+          "min": 0.01771242,
+          "max": 0.026410417
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 124.99999999999999,
+          "min": 124.99999999999999,
+          "max": 175.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 2.2374064557141415,
+          "min": 1.8931923717826946,
+          "max": 3.952029141133736
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 6684,
+          "min": 6620,
+          "max": 6792
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 5987,
+          "min": 5923,
+          "max": 6095
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 22262612,
+          "min": 17631910,
+          "max": 26357987
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 15397497,
+          "min": 14092956,
+          "max": 15992868
+        },
+        "run_latency_p50_ns": {
+          "observations": 3,
+          "median": 83,
+          "min": 79,
+          "max": 103
+        },
+        "run_latency_p95_ns": {
+          "observations": 3,
+          "median": 155,
+          "min": 145,
+          "max": 159
+        },
+        "run_latency_p99_ns": {
+          "observations": 3,
+          "median": 207,
+          "min": 190,
+          "max": 228
+        },
+        "run_latency_p999_ns": {
+          "observations": 3,
+          "median": 283,
+          "min": 275,
+          "max": 338
+        },
+        "run_latency_max_ns": {
+          "observations": 3,
+          "median": 4030816,
+          "min": 347303,
+          "max": 4060981
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "every-operation closed-loop service latency",
+      "engine": "side-lazy",
+      "threads": 1,
+      "workload": "mixed50",
+      "repetitions": 3,
+      "operations_per_worker": [
+        100000
+      ],
+      "logical_masks": [
+        [
+          0
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 140.80747,
+          "min": 130.91527,
+          "max": 152.30414
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 7101895.943446751,
+          "min": 6565809.701561625,
+          "max": 7638528.339742186
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.014080747,
+          "min": 0.013091527,
+          "max": 0.015230414
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 100.0,
+          "min": 100.0,
+          "max": 100.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 0.7101895943446751,
+          "min": 0.6565809701561626,
+          "max": 0.7638528339742185
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 3708,
+          "min": 3708,
+          "max": 3736
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 3007,
+          "min": 3007,
+          "max": 3035
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 14069155,
+          "min": 13081497,
+          "max": 15219448
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 14069155,
+          "min": 13081497,
+          "max": 15219448
+        },
+        "run_latency_p50_ns": {
+          "observations": 3,
+          "median": 93,
+          "min": 87,
+          "max": 93
+        },
+        "run_latency_p95_ns": {
+          "observations": 3,
+          "median": 123,
+          "min": 119,
+          "max": 132
+        },
+        "run_latency_p99_ns": {
+          "observations": 3,
+          "median": 170,
+          "min": 168,
+          "max": 200
+        },
+        "run_latency_p999_ns": {
+          "observations": 3,
+          "median": 340,
+          "min": 311,
+          "max": 414
+        },
+        "run_latency_max_ns": {
+          "observations": 3,
+          "median": 116264,
+          "min": 75761,
+          "max": 125263
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "every-operation closed-loop service latency",
+      "engine": "side-lazy",
+      "threads": 1,
+      "workload": "read",
+      "repetitions": 3,
+      "operations_per_worker": [
+        100000
+      ],
+      "logical_masks": [
+        [
+          0
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 124.32271,
+          "min": 117.18206,
+          "max": 163.32418
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 8043582.7050423855,
+          "min": 6122792.105859647,
+          "max": 8533729.480434122
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.012432271,
+          "min": 0.011718206,
+          "max": 0.016332418
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 100.0,
+          "min": 100.0,
+          "max": 200.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 0.8533729480434121,
+          "min": 0.8043582705042386,
+          "max": 1.2245584211719294
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 3684,
+          "min": 3652,
+          "max": 3740
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 2983,
+          "min": 2951,
+          "max": 3039
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 12420114,
+          "min": 11709515,
+          "max": 16320149
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 12420114,
+          "min": 11709515,
+          "max": 16320149
+        },
+        "run_latency_p50_ns": {
+          "observations": 3,
+          "median": 74,
+          "min": 71,
+          "max": 74
+        },
+        "run_latency_p95_ns": {
+          "observations": 3,
+          "median": 124,
+          "min": 113,
+          "max": 139
+        },
+        "run_latency_p99_ns": {
+          "observations": 3,
+          "median": 197,
+          "min": 176,
+          "max": 224
+        },
+        "run_latency_p999_ns": {
+          "observations": 3,
+          "median": 368,
+          "min": 303,
+          "max": 1677
+        },
+        "run_latency_max_ns": {
+          "observations": 3,
+          "median": 290200,
+          "min": 152458,
+          "max": 319413
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "every-operation closed-loop service latency",
+      "engine": "side-lazy",
+      "threads": 4,
+      "workload": "mixed50",
+      "repetitions": 3,
+      "operations_per_worker": [
+        100000
+      ],
+      "logical_masks": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 131.3869075,
+          "min": 98.057225,
+          "max": 134.99368
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 7611108.4355950765,
+          "min": 7407754.200048476,
+          "max": 10198126.655124087
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.052554763,
+          "min": 0.03922289,
+          "max": 0.053997472
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 250.0,
+          "min": 250.0,
+          "max": 275.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 2.0930548197886463,
+          "min": 1.8519385500121193,
+          "max": 2.5495316637810217
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 6172,
+          "min": 6084,
+          "max": 6180
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 5471,
+          "min": 5383,
+          "max": 5479
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 52346518,
+          "min": 39188845,
+          "max": 53935630
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 28072113,
+          "min": 26658245,
+          "max": 50928786
+        },
+        "run_latency_p50_ns": {
+          "observations": 3,
+          "median": 179,
+          "min": 178,
+          "max": 195
+        },
+        "run_latency_p95_ns": {
+          "observations": 3,
+          "median": 339,
+          "min": 327,
+          "max": 342
+        },
+        "run_latency_p99_ns": {
+          "observations": 3,
+          "median": 501,
+          "min": 450,
+          "max": 506
+        },
+        "run_latency_p999_ns": {
+          "observations": 3,
+          "median": 35626,
+          "min": 26489,
+          "max": 94237
+        },
+        "run_latency_max_ns": {
+          "observations": 3,
+          "median": 2963280,
+          "min": 1826918,
+          "max": 4784014
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "every-operation closed-loop service latency",
+      "engine": "side-lazy",
+      "threads": 4,
+      "workload": "read",
+      "repetitions": 3,
+      "operations_per_worker": [
+        100000
+      ],
+      "logical_masks": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 65.442625,
+          "min": 52.40971,
+          "max": 71.8400025
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 15280560.64377002,
+          "min": 13919821.341877041,
+          "max": 19080433.75931674
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.02617705,
+          "min": 0.020963884,
+          "max": 0.028736001
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 150.00000000000003,
+          "min": 150.00000000000003,
+          "max": 200.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 2.292084096565503,
+          "min": 2.087973201281556,
+          "max": 3.816086751863348
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 6104,
+          "min": 6048,
+          "max": 6188
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 5403,
+          "min": 5347,
+          "max": 5487
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 25967209,
+          "min": 20858886,
+          "max": 28684372
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 17280634,
+          "min": 16871364,
+          "max": 19744961
+        },
+        "run_latency_p50_ns": {
+          "observations": 3,
+          "median": 95,
+          "min": 94,
+          "max": 118
+        },
+        "run_latency_p95_ns": {
+          "observations": 3,
+          "median": 200,
+          "min": 192,
+          "max": 233
+        },
+        "run_latency_p99_ns": {
+          "observations": 3,
+          "median": 273,
+          "min": 270,
+          "max": 302
+        },
+        "run_latency_p999_ns": {
+          "observations": 3,
+          "median": 382,
+          "min": 371,
+          "max": 430
+        },
+        "run_latency_max_ns": {
+          "observations": 3,
+          "median": 4045012,
+          "min": 407351,
+          "max": 8029795
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "every-operation closed-loop service latency",
+      "engine": "valkey",
+      "threads": 1,
+      "workload": "mixed50",
+      "repetitions": 3,
+      "operations_per_worker": [
+        100000
+      ],
+      "logical_masks": [
+        [
+          0
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 7374.40697,
+          "min": 7079.20325,
+          "max": 7667.58214
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 135604.1243815433,
+          "min": 130419.20930761624,
+          "max": 141258.83445993726
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.737440697,
+          "min": 0.707920325,
+          "max": 0.766758214
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 7400.000000000001,
+          "min": 7300.0,
+          "max": 7500.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 1.0170309328615748,
+          "min": 0.9651021488763603,
+          "max": 1.0311894915575421
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 10456,
+          "min": 10444,
+          "max": 10468
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 8808,
+          "min": 8796,
+          "max": 8820
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 737035099,
+          "min": 707792770,
+          "max": 766377154
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 737035099,
+          "min": 707792770,
+          "max": 766377154
+        },
+        "run_latency_p50_ns": {
+          "observations": 3,
+          "median": 6410,
+          "min": 6368,
+          "max": 6465
+        },
+        "run_latency_p95_ns": {
+          "observations": 3,
+          "median": 7645,
+          "min": 7532,
+          "max": 7930
+        },
+        "run_latency_p99_ns": {
+          "observations": 3,
+          "median": 26115,
+          "min": 23066,
+          "max": 31383
+        },
+        "run_latency_p999_ns": {
+          "observations": 3,
+          "median": 101449,
+          "min": 90168,
+          "max": 119776
+        },
+        "run_latency_max_ns": {
+          "observations": 3,
+          "median": 3046975,
+          "min": 404964,
+          "max": 6802547
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "every-operation closed-loop service latency",
+      "engine": "valkey",
+      "threads": 1,
+      "workload": "read",
+      "repetitions": 3,
+      "operations_per_worker": [
+        100000
+      ],
+      "logical_masks": [
+        [
+          0
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 7042.91718,
+          "min": 6970.18063,
+          "max": 7274.65162
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 141986.6192434766,
+          "min": 137463.62743347426,
+          "max": 143468.30492397153
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.704291718,
+          "min": 0.697018063,
+          "max": 0.727465162
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 7200.0,
+          "min": 7000.0,
+          "max": 7300.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 1.0042781344678007,
+          "min": 1.003484480264362,
+          "max": 1.0223036585530316
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 10508,
+          "min": 10380,
+          "max": 10532
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 8860,
+          "min": 8732,
+          "max": 8884
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 704191954,
+          "min": 696462460,
+          "max": 727448941
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 704191954,
+          "min": 696462460,
+          "max": 727448941
+        },
+        "run_latency_p50_ns": {
+          "observations": 3,
+          "median": 6289,
+          "min": 6071,
+          "max": 6562
+        },
+        "run_latency_p95_ns": {
+          "observations": 3,
+          "median": 7363,
+          "min": 7345,
+          "max": 7375
+        },
+        "run_latency_p99_ns": {
+          "observations": 3,
+          "median": 23562,
+          "min": 23561,
+          "max": 24994
+        },
+        "run_latency_p999_ns": {
+          "observations": 3,
+          "median": 93932,
+          "min": 89079,
+          "max": 96282
+        },
+        "run_latency_max_ns": {
+          "observations": 3,
+          "median": 2805685,
+          "min": 1734136,
+          "max": 2924324
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "every-operation closed-loop service latency",
+      "engine": "valkey",
+      "threads": 4,
+      "workload": "mixed50",
+      "repetitions": 3,
+      "operations_per_worker": [
+        100000
+      ],
+      "logical_masks": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 12063.502425,
+          "min": 11236.5929925,
+          "max": 13763.98334
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 82894.66564267714,
+          "min": 72653.38639969612,
+          "max": 88994.94719328733
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 4.8254009700000005,
+          "min": 4.494637197,
+          "max": 5.5055933360000004
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 17950.0,
+          "min": 16700.0,
+          "max": 19700.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 1.4862156181278983,
+          "min": 1.4312717120740135,
+          "max": 1.4879592482860546
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 12916,
+          "min": 12856,
+          "max": 13016
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 11268,
+          "min": 11208,
+          "max": 11368
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 4825291214,
+          "min": 4494230690,
+          "max": 5505546532
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 4095531572,
+          "min": 3853339444,
+          "max": 5035463335
+        },
+        "run_latency_p50_ns": {
+          "observations": 3,
+          "median": 43094,
+          "min": 37833,
+          "max": 49064
+        },
+        "run_latency_p95_ns": {
+          "observations": 3,
+          "median": 75761,
+          "min": 72487,
+          "max": 81346
+        },
+        "run_latency_p99_ns": {
+          "observations": 3,
+          "median": 141673,
+          "min": 140948,
+          "max": 150260
+        },
+        "run_latency_p999_ns": {
+          "observations": 3,
+          "median": 456565,
+          "min": 398969,
+          "max": 502793
+        },
+        "run_latency_max_ns": {
+          "observations": 3,
+          "median": 24199063,
+          "min": 6051610,
+          "max": 68401943
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "every-operation closed-loop service latency",
+      "engine": "valkey",
+      "threads": 4,
+      "workload": "read",
+      "repetitions": 3,
+      "operations_per_worker": [
+        100000
+      ],
+      "logical_masks": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 12300.89095,
+          "min": 11605.9878675,
+          "max": 13830.911685
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 81294.92441358486,
+          "min": 72301.81370361341,
+          "max": 86162.4199005307
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 4.92035638,
+          "min": 4.642395147,
+          "max": 5.532364674
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 17625.000000000004,
+          "min": 16700.0,
+          "max": 19274.999999999996
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 1.432823042789433,
+          "min": 1.3936174591371484,
+          "max": 1.4389124123388628
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 12972,
+          "min": 12872,
+          "max": 13028
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 11324,
+          "min": 11224,
+          "max": 11380
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 4920133043,
+          "min": 4642345591,
+          "max": 5532251977
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 4600092827,
+          "min": 4114767671,
+          "max": 4790777177
+        },
+        "run_latency_p50_ns": {
+          "observations": 3,
+          "median": 40650,
+          "min": 38858,
+          "max": 42434
+        },
+        "run_latency_p95_ns": {
+          "observations": 3,
+          "median": 80146,
+          "min": 74245,
+          "max": 80797
+        },
+        "run_latency_p99_ns": {
+          "observations": 3,
+          "median": 162919,
+          "min": 140421,
+          "max": 235336
+        },
+        "run_latency_p999_ns": {
+          "observations": 3,
+          "median": 1457949,
+          "min": 399273,
+          "max": 2155926
+        },
+        "run_latency_max_ns": {
+          "observations": 3,
+          "median": 9672151,
+          "min": 4586964,
+          "max": 73398267
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "throughput without operation timers",
+      "engine": "arena-side",
+      "threads": 1,
+      "workload": "mixed50",
+      "repetitions": 3,
+      "operations_per_worker": [
+        5000000
+      ],
+      "logical_masks": [
+        [
+          0
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 70.8333882,
+          "min": 69.789411,
+          "max": 73.788463
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 14117636.123468677,
+          "min": 13552254.096958218,
+          "max": 14328821.316460172
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.354166941,
+          "min": 0.348947055,
+          "max": 0.368942315
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 70.0,
+          "min": 70.0,
+          "max": 72.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 0.9882345286428074,
+          "min": 0.9757622949809918,
+          "max": 1.003017492152212
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 2924,
+          "min": 2856,
+          "max": 2944
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 2223,
+          "min": 2155,
+          "max": 2243
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 354151956,
+          "min": 348931372,
+          "max": 368901218
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 354151956,
+          "min": 348931372,
+          "max": 368901218
+        },
+        "run_latency_p50_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p95_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p99_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p999_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_max_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "throughput without operation timers",
+      "engine": "arena-side",
+      "threads": 1,
+      "workload": "read",
+      "repetitions": 3,
+      "operations_per_worker": [
+        5000000
+      ],
+      "logical_masks": [
+        [
+          0
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 55.7793378,
+          "min": 54.9501732,
+          "max": 60.0944364
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 17927785.43885833,
+          "min": 16640475.55656916,
+          "max": 18198304.787144877
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.278896689,
+          "min": 0.274750866,
+          "max": 0.300472182
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 56.0,
+          "min": 54.0,
+          "max": 60.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 0.9984285333941496,
+          "min": 0.9827084585058233,
+          "max": 1.0039559845760666
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 2924,
+          "min": 2908,
+          "max": 3028
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 2223,
+          "min": 2207,
+          "max": 2327
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 278877020,
+          "min": 274733383,
+          "max": 300454294
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 278877020,
+          "min": 274733383,
+          "max": 300454294
+        },
+        "run_latency_p50_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p95_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p99_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p999_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_max_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "throughput without operation timers",
+      "engine": "arena-side",
+      "threads": 4,
+      "workload": "mixed50",
+      "repetitions": 3,
+      "operations_per_worker": [
+        5000000
+      ],
+      "logical_masks": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 70.381694,
+          "min": 69.39925255,
+          "max": 75.2658341
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 14208240.000588788,
+          "min": 13286240.854932608,
+          "max": 14409377.093500122
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 1.4076338800000001,
+          "min": 1.387985051,
+          "max": 1.5053166820000001
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 249.0,
+          "min": 247.0,
+          "max": 255.5
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 3.509435280145431,
+          "min": 3.3946345384352816,
+          "max": 3.587934896281531
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 3024,
+          "min": 3016,
+          "max": 3036
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 2323,
+          "min": 2310,
+          "max": 2335
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 1407318139,
+          "min": 1387930065,
+          "max": 1505144970
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 1374682627,
+          "min": 1365365478,
+          "max": 1480543927
+        },
+        "run_latency_p50_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p95_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p99_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p999_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_max_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "throughput without operation timers",
+      "engine": "arena-side",
+      "threads": 4,
+      "workload": "read",
+      "repetitions": 3,
+      "operations_per_worker": [
+        5000000
+      ],
+      "logical_masks": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 33.711027,
+          "min": 33.3062292,
+          "max": 33.85302735
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 29663884.16466814,
+          "min": 29539455.64930399,
+          "max": 30024413.57126072
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.67422054,
+          "min": 0.666124584,
+          "max": 0.677060547
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 126.0,
+          "min": 124.5,
+          "max": 128.50000000000003
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 3.783076109978851,
+          "min": 3.6776622283383475,
+          "max": 3.811809115159856
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 2936,
+          "min": 2916,
+          "max": 2940
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 2234,
+          "min": 2215,
+          "max": 2235
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 674161739,
+          "min": 666039440,
+          "max": 676978175
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 614544253,
+          "min": 602923606,
+          "max": 633584760
+        },
+        "run_latency_p50_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p95_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p99_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p999_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_max_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "throughput without operation timers",
+      "engine": "baseline",
+      "threads": 1,
+      "workload": "mixed50",
+      "repetitions": 3,
+      "operations_per_worker": [
+        5000000
+      ],
+      "logical_masks": [
+        [
+          0
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 51.686170600000004,
+          "min": 50.435444399999994,
+          "max": 52.372606
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 19347535.102552168,
+          "min": 19093951.521144472,
+          "max": 19827326.03819389
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.258430853,
+          "min": 0.252177222,
+          "max": 0.26186303
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 50.0,
+          "min": 50.0,
+          "max": 52.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 0.9913663019096943,
+          "min": 0.9546975760572235,
+          "max": 1.0060718253327128
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 2888,
+          "min": 2876,
+          "max": 2900
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 2186,
+          "min": 2179,
+          "max": 2203
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 258412784,
+          "min": 252162259,
+          "max": 261844140
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 258412784,
+          "min": 252162259,
+          "max": 261844140
+        },
+        "run_latency_p50_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p95_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p99_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p999_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_max_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "throughput without operation timers",
+      "engine": "baseline",
+      "threads": 1,
+      "workload": "read",
+      "repetitions": 3,
+      "operations_per_worker": [
+        5000000
+      ],
+      "logical_masks": [
+        [
+          0
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 39.2493776,
+          "min": 38.9167032,
+          "max": 41.1261072
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 25478111.021052215,
+          "min": 24315454.78245507,
+          "max": 25695907.355276693
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.196246888,
+          "min": 0.194583516,
+          "max": 0.205630536
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 38.0,
+          "min": 38.0,
+          "max": 40.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 0.9726181912982029,
+          "min": 0.9681682187999842,
+          "max": 0.9764444795005143
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 2916,
+          "min": 2900,
+          "max": 2920
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 2219,
+          "min": 2203,
+          "max": 2223
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 196234842,
+          "min": 194570486,
+          "max": 205614278
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 196234842,
+          "min": 194570486,
+          "max": 205614278
+        },
+        "run_latency_p50_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p95_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p99_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p999_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_max_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "throughput without operation timers",
+      "engine": "baseline",
+      "threads": 4,
+      "workload": "mixed50",
+      "repetitions": 3,
+      "operations_per_worker": [
+        5000000
+      ],
+      "logical_masks": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 62.38940515,
+          "min": 61.27970695,
+          "max": 64.4946274
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 16028362.469488941,
+          "min": 15505167.489346562,
+          "max": 16318615.897036368
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 1.247788103,
+          "min": 1.225594139,
+          "max": 1.289892548
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 217.50000000000006,
+          "min": 213.50000000000003,
+          "max": 222.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 3.442147182634937,
+          "min": 3.422055387235889,
+          "max": 3.5492989576054104
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 3012,
+          "min": 2920,
+          "max": 3020
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 2315,
+          "min": 2219,
+          "max": 2319
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 1247744906,
+          "min": 1225542051,
+          "max": 1289852833
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 1202493550,
+          "min": 1181413652,
+          "max": 1269357007
+        },
+        "run_latency_p50_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p95_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p99_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p999_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_max_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "throughput without operation timers",
+      "engine": "baseline",
+      "threads": 4,
+      "workload": "read",
+      "repetitions": 3,
+      "operations_per_worker": [
+        5000000
+      ],
+      "logical_masks": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 30.00853275,
+          "min": 29.2181643,
+          "max": 30.84639985
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 33323855.195819262,
+          "min": 32418694.073305283,
+          "max": 34225284.988215365
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.600170655,
+          "min": 0.584363286,
+          "max": 0.616927997
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 111.0,
+          "min": 107.5,
+          "max": 115.00000000000003
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 3.6989479267359386,
+          "min": 3.6792181362331515,
+          "max": 3.728149818430108
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 2960,
+          "min": 2932,
+          "max": 2972
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 2259,
+          "min": 2235,
+          "max": 2271
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 600040091,
+          "min": 584287589,
+          "max": 616760735
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 538683662,
+          "min": 524033698,
+          "max": 555446735
+        },
+        "run_latency_p50_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p95_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p99_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p999_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_max_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "throughput without operation timers",
+      "engine": "kevy",
+      "threads": 1,
+      "workload": "mixed50",
+      "repetitions": 3,
+      "operations_per_worker": [
+        5000000
+      ],
+      "logical_masks": [
+        [
+          0
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 61.2140982,
+          "min": 60.829513,
+          "max": 61.5816402
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 16336106.050811674,
+          "min": 16238606.129233953,
+          "max": 16439388.557985002
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.306070491,
+          "min": 0.304147565,
+          "max": 0.307908201
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 62.0,
+          "min": 60.0,
+          "max": 62.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 1.0067935800125052,
+          "min": 0.9863633134791001,
+          "max": 1.0128385751503237
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 3612,
+          "min": 3576,
+          "max": 3652
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 2915,
+          "min": 2879,
+          "max": 2955
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 306056212,
+          "min": 304132464,
+          "max": 307892594
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 306056212,
+          "min": 304132464,
+          "max": 307892594
+        },
+        "run_latency_p50_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p95_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p99_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p999_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_max_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "throughput without operation timers",
+      "engine": "kevy",
+      "threads": 1,
+      "workload": "read",
+      "repetitions": 3,
+      "operations_per_worker": [
+        5000000
+      ],
+      "logical_masks": [
+        [
+          0
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 32.111279,
+          "min": 30.9679622,
+          "max": 32.3401372
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 31141705.691635642,
+          "min": 30921328.311495226,
+          "max": 32291436.987093713
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.160556395,
+          "min": 0.154839811,
+          "max": 0.161700686
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 32.0,
+          "min": 30.0,
+          "max": 32.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 0.9894825059678473,
+          "min": 0.9687431096128114,
+          "max": 0.9965345821323406
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 3568,
+          "min": 3568,
+          "max": 3600
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 2871,
+          "min": 2871,
+          "max": 2903
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 160544412,
+          "min": 154827968,
+          "max": 161682336
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 160544412,
+          "min": 154827968,
+          "max": 161682336
+        },
+        "run_latency_p50_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p95_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p99_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p999_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_max_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "throughput without operation timers",
+      "engine": "kevy",
+      "threads": 4,
+      "workload": "mixed50",
+      "repetitions": 3,
+      "operations_per_worker": [
+        5000000
+      ],
+      "logical_masks": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 86.9139534,
+          "min": 86.1615222,
+          "max": 91.4960807
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 11505632.420121854,
+          "min": 10929429.898520233,
+          "max": 11606108.78808267
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 1.738279068,
+          "min": 1.723230444,
+          "max": 1.8299216139999999
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 260.5,
+          "min": 244.50000000000006,
+          "max": 271.50000000000006
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 2.997217245441743,
+          "min": 2.6722456101881975,
+          "max": 3.151058535964445
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 3692,
+          "min": 3564,
+          "max": 3696
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 2995,
+          "min": 2867,
+          "max": 2999
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 1738241591,
+          "min": 1723186559,
+          "max": 1829830506
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 1707275739,
+          "min": 1574427715,
+          "max": 1768768645
+        },
+        "run_latency_p50_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p95_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p99_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p999_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_max_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "throughput without operation timers",
+      "engine": "kevy",
+      "threads": 4,
+      "workload": "read",
+      "repetitions": 3,
+      "operations_per_worker": [
+        5000000
+      ],
+      "logical_masks": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 23.7774031,
+          "min": 23.59336595,
+          "max": 25.073712999999998
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 42056737.47441326,
+          "min": 39882405.92847179,
+          "max": 42384795.88369204
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.475548062,
+          "min": 0.471867319,
+          "max": 0.50147426
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 89.0,
+          "min": 85.0,
+          "max": 90.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 3.7430496352227802,
+          "min": 3.390004503920102,
+          "max": 3.814631629532284
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 3640,
+          "min": 3628,
+          "max": 3720
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 2943,
+          "min": 2931,
+          "max": 3023
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 475409488,
+          "min": 471707829,
+          "max": 501406911
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 417637186,
+          "min": 388580719,
+          "max": 433143931
+        },
+        "run_latency_p50_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p95_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p99_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p999_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_max_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "throughput without operation timers",
+      "engine": "side-lazy",
+      "threads": 1,
+      "workload": "mixed50",
+      "repetitions": 3,
+      "operations_per_worker": [
+        5000000
+      ],
+      "logical_masks": [
+        [
+          0
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 69.6078144,
+          "min": 69.07214,
+          "max": 72.601006
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 14366203.114114728,
+          "min": 13773913.821524732,
+          "max": 14477617.169527395
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.348039072,
+          "min": 0.3453607,
+          "max": 0.36300503
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 70.0,
+          "min": 68.0,
+          "max": 72.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 0.9917217951497806,
+          "min": 0.9844779675278629,
+          "max": 1.0056342179880309
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 2920,
+          "min": 2852,
+          "max": 2928
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 2219,
+          "min": 2151,
+          "max": 2227
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 348023463,
+          "min": 345322958,
+          "max": 362984009
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 348023463,
+          "min": 345322958,
+          "max": 362984009
+        },
+        "run_latency_p50_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p95_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p99_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p999_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_max_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "throughput without operation timers",
+      "engine": "side-lazy",
+      "threads": 1,
+      "workload": "read",
+      "repetitions": 3,
+      "operations_per_worker": [
+        5000000
+      ],
+      "logical_masks": [
+        [
+          0
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 54.9739086,
+          "min": 53.34425040000001,
+          "max": 56.7876812
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 18190447.531685967,
+          "min": 17609452.945932224,
+          "max": 18746162.754215024
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.274869543,
+          "min": 0.266721252,
+          "max": 0.283938406
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 54.0,
+          "min": 52.0,
+          "max": 56.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 0.9822841667110424,
+          "min": 0.9748004632191813,
+          "max": 0.9861293649722047
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 2940,
+          "min": 2920,
+          "max": 2956
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 2239,
+          "min": 2219,
+          "max": 2255
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 274853461,
+          "min": 266705232,
+          "max": 283924470
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 274853461,
+          "min": 266705232,
+          "max": 283924470
+        },
+        "run_latency_p50_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p95_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p99_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p999_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_max_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "throughput without operation timers",
+      "engine": "side-lazy",
+      "threads": 4,
+      "workload": "mixed50",
+      "repetitions": 3,
+      "operations_per_worker": [
+        5000000
+      ],
+      "logical_masks": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 68.91286735,
+          "min": 68.124628,
+          "max": 73.0260982
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 14511078.09694121,
+          "min": 13693734.495594343,
+          "max": 14678979.237875618
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 1.378257347,
+          "min": 1.36249256,
+          "max": 1.460521964
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 236.5,
+          "min": 215.50000000000006,
+          "max": 238.5
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 3.460892126120479,
+          "min": 2.9509997838005813,
+          "max": 3.471578589757584
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 3036,
+          "min": 2956,
+          "max": 3040
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 2335,
+          "min": 2255,
+          "max": 2339
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 1378219223,
+          "min": 1362299632,
+          "max": 1460462494
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 1314800510,
+          "min": 1155522046,
+          "max": 1354321257
+        },
+        "run_latency_p50_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p95_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p99_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p999_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_max_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "throughput without operation timers",
+      "engine": "side-lazy",
+      "threads": 4,
+      "workload": "read",
+      "repetitions": 3,
+      "operations_per_worker": [
+        5000000
+      ],
+      "logical_masks": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 31.4957405,
+          "min": 30.8391473,
+          "max": 54.22878605
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 31750325.09554744,
+          "min": 18440390.66406503,
+          "max": 32426318.090837743
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 0.62991481,
+          "min": 0.616782946,
+          "max": 1.084575721
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 121.00000000000003,
+          "min": 117.0,
+          "max": 153.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 3.7938792166280155,
+          "min": 2.8213797716019497,
+          "max": 3.841789336561241
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 2968,
+          "min": 2960,
+          "max": 3048
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 2267,
+          "min": 2259,
+          "max": 2347
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 629866436,
+          "min": 616625117,
+          "max": 1084519208
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 556309173,
+          "min": 456602879,
+          "max": 577978196
+        },
+        "run_latency_p50_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p95_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p99_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p999_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_max_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "throughput without operation timers",
+      "engine": "valkey",
+      "threads": 1,
+      "workload": "mixed50",
+      "repetitions": 3,
+      "operations_per_worker": [
+        200000
+      ],
+      "logical_masks": [
+        [
+          0
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 7866.996135,
+          "min": 7833.42939,
+          "max": 8842.894370000002
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 127113.320362652,
+          "min": 113085.1458988987,
+          "max": 127658.00905495876
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 1.573399227,
+          "min": 1.566685878,
+          "max": 1.7685788740000001
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 7900.0,
+          "min": 7850.0,
+          "max": 8699.999999999998
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 1.0021153710814263,
+          "min": 0.9838407693204185,
+          "max": 1.0041952308649509
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 9784,
+          "min": 9748,
+          "max": 9788
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 8136,
+          "min": 8100,
+          "max": 8140
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 1573384134,
+          "min": 1566485666,
+          "max": 1767536745
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 1573384134,
+          "min": 1566485666,
+          "max": 1767536745
+        },
+        "run_latency_p50_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p95_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p99_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p999_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_max_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "throughput without operation timers",
+      "engine": "valkey",
+      "threads": 1,
+      "workload": "read",
+      "repetitions": 3,
+      "operations_per_worker": [
+        200000
+      ],
+      "logical_masks": [
+        [
+          0
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 7961.690225,
+          "min": 7598.354549999999,
+          "max": 8352.247964999999
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 125601.47050936034,
+          "min": 119728.2461189477,
+          "max": 131607.4412452891
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 1.592338045,
+          "min": 1.5196709099999999,
+          "max": 1.6704495929999998
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 7900.0,
+          "min": 7550.0,
+          "max": 8200.000000000002
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 0.9922516170239467,
+          "min": 0.9817716181753713,
+          "max": 0.9936361814019327
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 9684,
+          "min": 9600,
+          "max": 9736
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 8036,
+          "min": 7952,
+          "max": 8088
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 1591314793,
+          "min": 1519211556,
+          "max": 1670025154
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 1591314793,
+          "min": 1519211556,
+          "max": 1670025154
+        },
+        "run_latency_p50_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p95_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p99_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p999_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_max_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "throughput without operation timers",
+      "engine": "valkey",
+      "threads": 4,
+      "workload": "mixed50",
+      "repetitions": 3,
+      "operations_per_worker": [
+        200000
+      ],
+      "logical_masks": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 12750.345155,
+          "min": 11981.088045,
+          "max": 13450.00222875
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 78429.24939234713,
+          "min": 74349.43005901173,
+          "max": 83464.87366123016
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 10.200276124,
+          "min": 9.584870436,
+          "max": 10.760001783
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 17387.5,
+          "min": 16700.0,
+          "max": 19775.0
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 1.3938633901425437,
+          "min": 1.3636885738094358,
+          "max": 1.470259979416957
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 9908,
+          "min": 9900,
+          "max": 9908
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 8260,
+          "min": 8252,
+          "max": 8264
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 10200182182,
+          "min": 9584334132,
+          "max": 10759930173
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 9806972534,
+          "min": 7904840130,
+          "max": 9957875681
+        },
+        "run_latency_p50_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p95_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p99_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p999_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_max_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+      "mode": "throughput without operation timers",
+      "engine": "valkey",
+      "threads": 4,
+      "workload": "read",
+      "repetitions": 3,
+      "operations_per_worker": [
+        200000
+      ],
+      "logical_masks": [
+        [
+          0,
+          1,
+          2,
+          3
+        ]
+      ],
+      "cpu_tick_resolution_seconds": [
+        0.01
+      ],
+      "metrics": {
+        "phase_ns_per_operation": {
+          "observations": 3,
+          "median": 12089.40633125,
+          "min": 11865.15425375,
+          "max": 12658.05396875
+        },
+        "operations_per_second": {
+          "observations": 3,
+          "median": 82717.04768621203,
+          "min": 79001.08519593801,
+          "max": 84280.40450329152
+        },
+        "phase_seconds": {
+          "observations": 3,
+          "median": 9.671525065,
+          "min": 9.492123403,
+          "max": 10.126443175
+        },
+        "total_cpu_ns_per_operation": {
+          "observations": 3,
+          "median": 17462.499999999996,
+          "min": 17100.0,
+          "max": 17662.5
+        },
+        "total_mean_cpu_cores": {
+          "observations": 3,
+          "median": 1.4411949170062848,
+          "min": 1.3953566672732551,
+          "max": 1.4444464452204775
+        },
+        "endpoint_rss_kib": {
+          "observations": 3,
+          "median": 9900,
+          "min": 9840,
+          "max": 9916
+        },
+        "endpoint_pss_kib": {
+          "observations": 3,
+          "median": 8252,
+          "min": 8192,
+          "max": 8260
+        },
+        "last_worker_finish_ns": {
+          "observations": 3,
+          "median": 9671456735,
+          "min": 9492087299,
+          "max": 10126387411
+        },
+        "first_worker_finish_ns": {
+          "observations": 3,
+          "median": 9037383811,
+          "min": 8275984860,
+          "max": 9062765076
+        },
+        "run_latency_p50_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p95_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p99_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_p999_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        },
+        "run_latency_max_ns": {
+          "observations": 0,
+          "median": null,
+          "min": null,
+          "max": null
+        }
+      }
+    }
+  ]
+}
