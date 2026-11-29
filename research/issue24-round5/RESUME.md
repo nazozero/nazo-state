@@ -1,4 +1,26 @@
-# R1a: runner path correction before new execution
+# R2: executed correctness and frozen hardware matrix
+
+R1a `afa5eb5c6d33b8d6382176f68533e502c94b818b` completed the declared checks.
+All six action tests and four native/chart tests passed, with fmt and strict
+Clippy for both crates. The independent finite oracle checked 6,432 cases:
+3,106 feasible, 32 cache-only obstructions, 253 blind-overwrite escapes from
+the incorrect delta-only observation condition. These scoped counts are
+not general-dimension proofs. Exact stdout and hashes are in
+`evidence/checks.json`. Do not rerun these successful checks on recovery.
+
+The compiled action binary SHA-256 is
+`dabc2b3e578821021893bc1a81efa1a23d7a20df25dc52eb8d88c415caa3d55e`.
+Independent inspection of its actual timed loops is recorded in
+`review/CODEGEN-REVIEW.md`; eager SIMD writes and factored scalar updates
+are present. No new timing has run at R2 source freeze.
+
+After publication, run `python3 research/issue24-round5/scripts/run_matrix.py`
+once, then `scripts/summarize.py`. The exact 236-row budget and cost boundaries
+are in `MEASUREMENT-CONTRACT.md`. Neither runner nor binary may be changed
+during the matrix. Do not run another benchmark concurrently. Preserve all
+results/errors and do not replay a completed matrix for better numbers.
+
+## Historical R1a: runner path correction before new execution
 
 R1 source is `45b88f4b081f73df96016937981da141b57486a7`. Its first driver
 invocation stopped before any compiler/test/checker command: the repository

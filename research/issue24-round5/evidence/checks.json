@@ -1,0 +1,169 @@
+{
+  "source_commit": "afa5eb5c6d33b8d6382176f68533e502c94b818b",
+  "source_sha256": {
+    "research/issue24-round5/prototype/Cargo.lock": "90b079b774c3898287c19b060c8559c775605077d45ada73ccbd0b43dc0634de",
+    "research/issue24-round5/prototype/Cargo.toml": "632ab41027124321415b8316316ed48d049e0d9f5ae479454e27e2a4b39015b8",
+    "research/issue24-round5/prototype/rust-toolchain.toml": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+    "research/issue24-round5/prototype/src/coimage.rs": "b0de7c225b0b4718891f35100494418cf3fb6308e7785d352ac705a55acd600f",
+    "research/issue24-round5/prototype/src/lib.rs": "2d0f42ad352157c1da3b09fc61c27053f2128d8b01ded67e4f1433a594457d9b",
+    "research/issue24-round5/prototype/src/main.rs": "bc55471cb63802dddb328e08cef2d4c24af954406e7451f73e3266ceaa760692",
+    "research/issue24-round5/scripts/run_checks.py": "4795049995fd865408fcb623fc6aa86048750dff88e3f3f589d13ba2d3762138",
+    "research/issue24-round5/verification/Cargo.lock": "1027f209a0369d90b774ab8228731d7008c9fdf9af57bb4bc437305fbf64ebc0",
+    "research/issue24-round5/verification/Cargo.toml": "ba25ac1f49c330c57883abed53626399d05ab3dc7c30442000c8ffa8c5192e4e",
+    "research/issue24-round5/verification/rust-toolchain.toml": "c2fc27f24988f62d5483262746c3d4465e1026da01ffcb8456de49368769e9a0",
+    "research/issue24-round5/verification/src/lib.rs": "45c8497e7ac2179b6a81cacb02ce8b01a0c4f683b70b16c468151dd718ece936",
+    "research/issue24-round5/verification/src/main.rs": "f1732d2a18d28aeb9d618d25aa95e02e0b7387dd99c5a9d733e2f8e8c5ac7533"
+  },
+  "scope": "new round-five code only",
+  "commands": [
+    {
+      "command": [
+        "rustc",
+        "+1.100.0",
+        "--version",
+        "--verbose"
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 19447480,
+      "stdout": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "fmt",
+        "--manifest-path",
+        "research/issue24-round5/prototype/Cargo.toml",
+        "--check"
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 61743936,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--manifest-path",
+        "research/issue24-round5/prototype/Cargo.toml",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 654264282,
+      "stdout": "\nrunning 6 tests\ntest coimage::tests::singular_unbiased_action_needs_no_inverse ... ok\ntest tests::noninvertible_feedback_and_snapshot_are_not_sequential_composition ... ok\ntest tests::replicas_change_feedback_rank_without_changing_raw_density ... ok\ntest tests::exhaustive_tiny_binary_states_actions_and_sets ... ok\ntest coimage::tests::full_coimage_dense_mixed_traces_match_independent_raw_oracle ... ok\ntest tests::dense_arbitrary_mutations_and_snapshot_batches_match_raw_oracle ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+      "stderr": "   Compiling nazo-state-issue24-actions v0.0.0 (/workspace/scratch/872c430a4643/nazo-state/research/issue24-round5/prototype)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s\n     Running unittests src/lib.rs (research/issue24-round5/prototype/target/debug/build/nazo-state-issue24-actions/fc401773b1f6aa43/out/nazo_state_issue24_actions-fc401773b1f6aa43)\n     Running unittests src/main.rs (research/issue24-round5/prototype/target/debug/build/nazo-state-issue24-actions/20c65e2e9d8a2747/out/nazo_state_issue24_actions-20c65e2e9d8a2747)\n   Doc-tests nazo_state_issue24_actions\n"
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "clippy",
+        "--manifest-path",
+        "research/issue24-round5/prototype/Cargo.toml",
+        "--offline",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 264824962,
+      "stdout": "",
+      "stderr": "    Checking nazo-state-issue24-actions v0.0.0 (/workspace/scratch/872c430a4643/nazo-state/research/issue24-round5/prototype)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.22s\n"
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "build",
+        "--manifest-path",
+        "research/issue24-round5/prototype/Cargo.toml",
+        "--offline",
+        "--release"
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 1161992343,
+      "stdout": "",
+      "stderr": "   Compiling nazo-state-issue24-actions v0.0.0 (/workspace/scratch/872c430a4643/nazo-state/research/issue24-round5/prototype)\n    Finished `release` profile [optimized + debuginfo] target(s) in 1.14s\n"
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "fmt",
+        "--manifest-path",
+        "research/issue24-round5/verification/Cargo.toml",
+        "--check"
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 78087890,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--manifest-path",
+        "research/issue24-round5/verification/Cargo.toml",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 746759839,
+      "stdout": "\nrunning 4 tests\ntest tests::blind_offset_extension_would_revive_expired_records ... ok\ntest tests::native_identity_expiry_boundary_and_no_resurrection ... ok\ntest tests::all_two_dimensional_basis_charts_preserve_dense_raw_state ... ok\ntest tests::arbitrary_point_renewals_match_direct_deadlines ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+      "stderr": "   Compiling issue24-action-certificates v0.0.0 (/workspace/scratch/872c430a4643/nazo-state/research/issue24-round5/verification)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.60s\n     Running unittests src/lib.rs (research/issue24-round5/verification/target/debug/build/issue24-action-certificates/e3ab2277ede9b6cb/out/issue24_action_certificates-e3ab2277ede9b6cb)\n     Running unittests src/main.rs (research/issue24-round5/verification/target/debug/build/issue24-action-certificates/0f42b8918533a186/out/check_action-0f42b8918533a186)\n   Doc-tests issue24_action_certificates\n"
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "clippy",
+        "--manifest-path",
+        "research/issue24-round5/verification/Cargo.toml",
+        "--offline",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 174986568,
+      "stdout": "",
+      "stderr": "    Checking issue24-action-certificates v0.0.0 (/workspace/scratch/872c430a4643/nazo-state/research/issue24-round5/verification)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.13s\n"
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "build",
+        "--manifest-path",
+        "research/issue24-round5/verification/Cargo.toml",
+        "--offline",
+        "--release"
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 732199693,
+      "stdout": "",
+      "stderr": "   Compiling issue24-action-certificates v0.0.0 (/workspace/scratch/872c430a4643/nazo-state/research/issue24-round5/verification)\n    Finished `release` profile [optimized] target(s) in 0.72s\n"
+    },
+    {
+      "command": [
+        "research/issue24-round5/verification/target/release/check-action"
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 5788049,
+      "stdout": "{\"field\":\"GF(2)\",\"max_dimension\":2,\"cases\":6432,\"accepted\":3106,\"cache_only_obstructions\":32,\"blind_overwrite_escapes\":253}\n",
+      "stderr": ""
+    }
+  ],
+  "source_unchanged": true,
+  "binary_sha256": {
+    "research/issue24-round5/prototype/target/release/nazo-state-issue24-actions": "dabc2b3e578821021893bc1a81efa1a23d7a20df25dc52eb8d88c415caa3d55e",
+    "research/issue24-round5/verification/target/release/check-action": "acc5b18001bd29f3a193b2327e79b0fd02ad61ba7462d50475bb054a16bf6864"
+  },
+  "passed": true
+}
