@@ -1,0 +1,24 @@
+{
+  "status": "passed",
+  "method": "separate arithmetic implementation; same audit agent, not a second-person review",
+  "raw_histogram_records_read": false,
+  "benchmarks_executed": false,
+  "observations": 281,
+  "aggregate_groups": 188,
+  "numeric_cells_checked": 40608,
+  "metadata_checks": 1692,
+  "paired_value_checks": 3885,
+  "available_pair_rows": 185,
+  "unavailable_pair_rows": 1,
+  "missing_attempt": "164",
+  "cross_segment_aggregation": false,
+  "locked_throughput_repetitions": 1,
+  "checked_file_sha256": {
+    "C1_RECEIPT.json": "64f600c59767a3c271759a9c67e3d2033796d83f960a76042a18823ad29a682a",
+    "C1_OBSERVATIONS.csv": "f093aad8c3bb8cc3e9b9a5dff62e2fe643f8598871c3126683a897b05fda9996",
+    "C1_SUMMARY.csv": "3d2b5f121af0b297d546d534c55b385bd5ff9d33430dd1c98978de409396883b",
+    "C1_PAIRS.csv": "7a53eb88038972c0081f2231a020b08f7e728c501d0d9b14d620a47fa80decdd"
+  },
+  "markdown_sha256": "707b5f54dbd84991b57d1b941435f0914d165992987aa255f9a15f31ef188e2d",
+  "checker_sha256": "414ad6ad35f36931701c912231ec436d5be76f2a42d6ca29a607826f64f1522c"
+}

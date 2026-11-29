@@ -1,0 +1,65 @@
+{
+  "scope": "Author implementation review and semantic admission, no timing benchmark",
+  "parent": "ac8f72426d1563c524b933df5c50b9980f461033",
+  "toolchain": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "sha256": {
+    "src/store.rs": "df582df8ad5d5e9d7067ce7f709736d3406cef93131e7239bc74002b01f9613b",
+    "tests/round8_retirement.rs": "cde12b3dcd937774b51782820f018deef49a21ee048fbe44d062573747105924",
+    "research/33-full-engine-round8/audit/retirement-clippy.log": "cb6b073260e328656c0cabffa2c6779bf96eab8f57d0ce72ae6cc2632f9812ae",
+    "research/33-full-engine-round8/audit/retirement-debug.log": "f6abb1059b5cc64ec3cfa53b275e27ded6c12dccb2bf19f742d6942ec1f21f94",
+    "research/33-full-engine-round8/audit/retirement-release-error.log": "d1baf97d136b0dd18b4ca7ef7dde0807dbc8edc967ea0c8d2c288066e2d84265",
+    "research/33-full-engine-round8/audit/retirement-release.log": "1d771a351694e15ab058f4fc6893935d6c06fea2c55eeed82a94a21937483c09",
+    "research/33-full-engine-round8/audit/retirement-production.patch": "fef97c9a6c8b2174892e08ca9adf2c8bc71f131e420a04beb2075b43408fbdfd"
+  },
+  "admission": [
+    {
+      "command": "cargo check --offline --all-features",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --all-features",
+      "exit": 0,
+      "passed_ordinary": 59,
+      "passed_doctests": 2,
+      "ignored_subprocess_entrypoints": 3
+    },
+    {
+      "command": "cargo test --offline --release --all-features --test round8_retirement",
+      "exit": 0,
+      "passed": 4
+    },
+    {
+      "command": "cargo test --offline --release --all-features --lib store::tests::failed_transaction_drops_staged_native_owners_without_publication",
+      "exit": 0,
+      "passed": 1
+    },
+    {
+      "command": "cargo clippy --offline --all-targets --all-features -- -D warnings",
+      "exit": 0
+    },
+    {
+      "command": "rustfmt --check --edition 2024 src/store.rs tests/round8_retirement.rs",
+      "exit": 0
+    },
+    {
+      "command": "git diff --check -- src/store.rs tests/round8_retirement.rs",
+      "exit": 0
+    }
+  ],
+  "failed_attempts": [
+    {
+      "stage": "initial test dependency build",
+      "error": "No space left on device",
+      "exit": 101,
+      "tests_executed": false
+    },
+    {
+      "stage": "immediate test rebuild before moving target",
+      "error": "No space left on device",
+      "exit": 101,
+      "tests_executed": false
+    }
+  ],
+  "compiler_target": "/tmp/nazo-state-p8-retirement-9a14c82de1a3",
+  "benchmark_claims": null
+}

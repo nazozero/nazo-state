@@ -1,0 +1,167 @@
+{
+  "schema": "nazo-state-round8-isolated-control-build-v1",
+  "frozen_utc": "2026-11-29T17:37:10.404985+00:00",
+  "purpose": "Author correctness and actual-ELF admission; not a performance campaign",
+  "binary": {
+    "repo_relative_path": "research/33-full-engine-round8/unlock-order/bin/bench-unlock-order-normal",
+    "absolute_build_output": "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/bin/bench-unlock-order-normal",
+    "sha256": "be5755e312870405415326c950c9d607d2e842163403372cbb7bddfcd89dfb81",
+    "features": [],
+    "census": false,
+    "phases": false
+  },
+  "source_construction": {
+    "worktree_source_base_commit": "68c0777e523d7790cf0be2b379184b6be9d8baa6",
+    "isolated_control_paths_present_at_base": [],
+    "new_control_files_existed_at_base": false,
+    "git_head_at_build_recorded": false,
+    "compiled_source_identity": "Exact repo-relative SHA-256 inputs below; the new control was prepared as working-tree files before its later source checkpoint, not as source contained in the base commit."
+  },
+  "normal_compiled_rust_inputs_sha256": {
+    "research/33-full-engine-round8/unlock-order/engine/src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "research/33-full-engine-round8/unlock-order/engine/src/store.rs": "6780fea4f099b91fabbf5dbc486741b60f6d93d0ff43d22ef4549493feb56468",
+    "research/33-full-engine-round8/unlock-order/harness/src/baseline.rs": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+    "research/33-full-engine-round8/unlock-order/harness/src/main.rs": "f8262250cde5da0e6a238edba1ec68ea4e9be2740bf3ce69a507fc0d215f50dc",
+    "research/33-full-engine-round8/unlock-order/harness/src/retirement.rs": "df582df8ad5d5e9d7067ce7f709736d3406cef93131e7239bc74002b01f9613b"
+  },
+  "normal_configuration_inputs_sha256": {
+    "research/33-full-engine-round8/unlock-order/engine/Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "research/33-full-engine-round8/unlock-order/harness/Cargo.toml": "ff2b26e76a30666df9d161797be5ab8a3efabfd971ed3d310800b286ed4e262f",
+    "research/33-full-engine-round8/unlock-order/harness/Cargo.lock": "9d732082de712c40b8b28775d9ce083a8f40ef38fb50296411844f027b715f30"
+  },
+  "all_features_engine_test_inputs_sha256": {
+    "research/33-full-engine-round8/unlock-order/engine/Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "research/33-full-engine-round8/unlock-order/engine/Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "research/33-full-engine-round8/unlock-order/engine/src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "research/33-full-engine-round8/unlock-order/engine/src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+    "research/33-full-engine-round8/unlock-order/engine/src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "research/33-full-engine-round8/unlock-order/engine/src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "research/33-full-engine-round8/unlock-order/engine/src/store.rs": "6780fea4f099b91fabbf5dbc486741b60f6d93d0ff43d22ef4549493feb56468",
+    "research/33-full-engine-round8/unlock-order/engine/tests/crash.rs": "b0da47ff209a0e8bf94887f9ce1ef5b6bedc237da708e6c14d791d14e4d65b68",
+    "research/33-full-engine-round8/unlock-order/engine/tests/linearizability.rs": "3e00451eb91e5d75b13f7714e4fd773e2048640837efb1c9714ea8237e465e20",
+    "research/33-full-engine-round8/unlock-order/engine/tests/persistence.rs": "b9be22fe75e94c700017a62461929494206912c34512a0e7337baa59aede5be9",
+    "research/33-full-engine-round8/unlock-order/engine/tests/round7_durable_rejected_drop.rs": "3f18637931695337fed11efb2d2138c2f428c16fa7787234f100ca052487fc8e",
+    "research/33-full-engine-round8/unlock-order/engine/tests/round7_rejected_candidate_drop.rs": "20aeb2778688c71c03f3afdc897e2a5d0a9b380e5333fa016582e2565ca836c8",
+    "research/33-full-engine-round8/unlock-order/engine/tests/round8_retirement.rs": "cde12b3dcd937774b51782820f018deef49a21ee048fbe44d062573747105924",
+    "research/33-full-engine-round8/unlock-order/engine/tests/state.rs": "c208ba504bd96c2576f65dd87431391903c2781f952b33eed6f4bad46dcec32b"
+  },
+  "prepared_additional_inputs_sha256": {
+    "research/33-full-engine-round8/unlock-order/harness/rust-toolchain.toml": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+    "research/33-full-engine-round8/unlock-order/harness/src/phases.rs": "86e5853c4a2795bbcfc93d617423a85a470bb52f182a5e07ffeefbef0374e377"
+  },
+  "additional_input_scope": "phases.rs not compiled into the normal ELF (confirmed by depfile and features []); direct compiler binaries and RUSTC/RUSTDOC override the toolchain selection.",
+  "saved_normal_depfile": "research/33-full-engine-round8/unlock-order/validation/normal-build-dependencies.d",
+  "saved_normal_depfile_sha256": "270c233c2a7659f215843fd680d78d974186549088753088f1ffb026a22b4df7",
+  "command": [
+    "/workspace/scratch/2e9d55551e95/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+    "build",
+    "--release",
+    "--offline",
+    "--locked",
+    "--manifest-path",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/harness/Cargo.toml"
+  ],
+  "command_cwd": "/workspace/scratch/9a14c82de1a3/nazo-state",
+  "build_start_utc": "2026-11-29T17:29:59.986277+00:00",
+  "build_end_utc": "2026-11-29T17:30:49.780606+00:00",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "build_env": {
+    "CARGO_HOME": "/workspace/scratch/f24e11454917/toolchain/cargo",
+    "CARGO_TARGET_DIR": "/tmp/nazo-state-p8-retirement-9a14c82de1a3",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_BUILD_JOBS": "2",
+    "RUSTC": "/workspace/scratch/2e9d55551e95/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "RUSTDOC": "/workspace/scratch/2e9d55551e95/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustdoc",
+    "RUSTFLAGS": ""
+  },
+  "plan": {
+    "repo_relative_path": "research/33-full-engine-round8/unlock-order/PLAN.json",
+    "sha256": "027f15c32ef1857638931bbe53ad5e52e1af8f5338c2edb5fcb2044370b8be91",
+    "executed_by_validation": false
+  },
+  "lock": {
+    "lock_path": "/tmp/nazo-state-round5-timing.lock",
+    "lock_scope": "whole build/test/smoke setup-to-drop/ELF-extraction window",
+    "lock_inode": 4954,
+    "lock_device": 39,
+    "lock_acquired_utc": "2026-11-29T17:29:22.354277+00:00",
+    "lock_release_begin_utc": "2026-11-29T17:30:50.139002+00:00",
+    "lock_released_utc": "2026-11-29T17:30:50.139058+00:00"
+  },
+  "process": {
+    "pid": 2,
+    "ppid": 1,
+    "host": "d22354f82ffc",
+    "process_status": [
+      "Name:\tpython3",
+      "Pid:\t2",
+      "PPid:\t1",
+      "NSpid:\t2",
+      "Threads:\t1",
+      "Cpus_allowed_list:\t0-8",
+      "Mems_allowed_list:\t0"
+    ],
+    "process_visibility": "executor PID namespace, not an inventory of all host namespaces",
+    "controller_initial_affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ]
+  },
+  "validation": {
+    "all_features_debug_ordinary_passed": 59,
+    "all_features_doc_passed": 2,
+    "existing_subprocess_entrypoints_ignored": 3,
+    "parent_crash_tests_passed": true,
+    "targeted_release_lifecycle_passed": 4,
+    "engine_fmt_passed": true,
+    "harness_fmt_passed": true,
+    "strict_all_features_all_targets_clippy_passed": true,
+    "smoke_processes": 15,
+    "smoke_timed_operations": 2700,
+    "smoke_existing_readonly_warmup_operations": 27000,
+    "all_final_oracles_passed": true,
+    "all_affinity_checks_passed": true,
+    "normal_outputs_census_phases_null": true,
+    "formal_plan_started_by_author": false,
+    "reviewer_role": "implementation author; not independent replication"
+  },
+  "protected_original_inputs_unchanged": true,
+  "original_formal_binaries_sha256": {
+    "/workspace/scratch/9a14c82de1a3/bin/bench-full-engine-normal": "8c8cb5c1cc8a70685340c944b5b7c488a0cc4c192c8f7d0d7fc493ebecac1775",
+    "/workspace/scratch/9a14c82de1a3/bin/bench-full-engine-phases": "98f9460077298fed33fa328c640675da7457cd235be3b1a9840e971af215c6c1"
+  },
+  "historical_raw_receipt": "research/33-full-engine-round8/unlock-order/validation/BUILD_TEST_RECEIPT.json",
+  "historical_raw_receipt_sha256": "10104b58ab9df77794542d08a02a7d3bc81d03984028c551278d15712659b071",
+  "preserved_first_format_failure": {
+    "receipt": "research/33-full-engine-round8/unlock-order/validation/attempt-01-format-failure/BUILD_TEST_RECEIPT.json",
+    "sha256": "06e81172cb080ab84ada331ef3843eb688207710afd15725f05c4f0a6c21bf06"
+  },
+  "elf_review": {
+    "repo_relative_path": "research/33-full-engine-round8/unlock-order/validation/ELF_REVIEW.md",
+    "sha256": "c00416de8f1e3ac647988e56b63747dc549189f79e92c012eb1ff06696d22d86"
+  },
+  "evidence_sha256": {
+    "research/33-full-engine-round8/unlock-order/validation/elf-00-e80f0.asm": "47d96ba23f8c84b787800b19ea790af3bd6fd80ddaa484ba7be3fadda5ef59fe",
+    "research/33-full-engine-round8/unlock-order/validation/elf-01-11e860.asm": "181d746a4165e295f91d3506b9a7c7d0ef32a654e5c7489ac4876d1b106d340a",
+    "research/33-full-engine-round8/unlock-order/validation/elf-02-121b00.asm": "5fed95542d17d335647d8048d35bb047a231b3cfac518df713b7342a7b8c111d",
+    "research/33-full-engine-round8/unlock-order/validation/elf-03-123700.asm": "fcca49cbd7987fd3230c4215b1bef5ddcdaf135fc6e2f123f2f764cabede59bd",
+    "research/33-full-engine-round8/unlock-order/validation/elf-04-124ef0.asm": "93a947fa81d5db957b262d0daa28d1eb582ce05afaca1a88c7db90a0599e3ddc",
+    "research/33-full-engine-round8/unlock-order/validation/elf-05-127040.asm": "304b84c7e282cc4b6ba802b1aa725e7eb6830b7e0be09c8bca680534ab0b64f5",
+    "research/33-full-engine-round8/unlock-order/validation/elf-06-128c50.asm": "be6ecf7d4b5aac91b05e8f7fb2dfbf429b5da96a8347a2b81663f8ab4fa21047",
+    "research/33-full-engine-round8/unlock-order/validation/elf-07-12a330.asm": "502aa7ce95fa2e88138559ec5b79b487cf98888bdfdf753c93831e3081df9651",
+    "research/33-full-engine-round8/unlock-order/validation/elf-08-12c1c0.asm": "ad71598184a5d9e72d864ea75f60bfd366e79cc68211a1d9ff30e990520eb613",
+    "research/33-full-engine-round8/unlock-order/validation/elf-09-12df00.asm": "e0ceb0eee90fd988694b58509b8585a53b715ca3a76dc5a5bae68d3ef47e8f5e",
+    "research/33-full-engine-round8/unlock-order/validation/elf-10-12f700.asm": "e0a70624d8122d00ec661b4fded55ae7790daefc3923f7aa87c7e3b235cfc7f9",
+    "research/33-full-engine-round8/unlock-order/validation/elf-cleanup-and-inline-source-lines.txt": "45db8c687d7a6de9da0a4f15d6822feaa96ac5b1d348b578d2a94775070fd027",
+    "research/33-full-engine-round8/unlock-order/validation/elf-extra-e8ca0.asm": "7da39a27ce0da5975937b887f12fd15fd96b84ff2a022047cd8766716fda9934",
+    "research/33-full-engine-round8/unlock-order/validation/elf-release-source-lines.txt": "5997be956be5ffdc8e3c161adb16c902d2ce7a99fdd701c73c72553d4ba6d99c",
+    "research/33-full-engine-round8/unlock-order/validation/elf-symbols.txt": "4b17865b4b9c3a09a0bb12cfaf895ec2322039440e19935d10437155c159620c"
+  }
+}

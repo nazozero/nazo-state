@@ -1,0 +1,48 @@
+{
+  "status": "passed",
+  "reviewer": "/root/full_harness",
+  "not_report_author": true,
+  "utc": "2026-11-29T19:17:03.711811+00:00",
+  "report_sha256_at_review": "1e259a89b5ec122aa36511ce9455672f8f1f0412322117608de5ea277f79cb98",
+  "section_4_sha256": "13648db0afa92c55a0b4b7f14df1b47abf7f9c1aca228d7e9fc45cb7d0b5b84c",
+  "section_boundary": "Text after first ## 4. and before first ## 5.; delimiters excluded. Other report sections not covered by this receipt.",
+  "source_bindings": {
+    "results/processed-c2/summary.json": "f5e6d46963704354c4a31711cb71d732f8ffe77a29894471638e3095e89f8a0e",
+    "results/processed-c2/INDEPENDENT_AUDIT.json": "95905c291fae5172cfdeb5fadb0debd3d070023c913debde8f14321fda162ba4",
+    "results/c2-archive/ROUNDTRIP_CHECK.json": "18dd4459e4b01495418739cbc69d159f8b59162a2625ad9ab8cd954a90f5a020",
+    "MEASUREMENTS_C1.md": "707b5f54dbd84991b57d1b941435f0914d165992987aa255f9a15f31ef188e2d",
+    "results/io-suffix-archive/ROUNDTRIP_CHECK.json": "1045e17f84c30bc313167355bb0ee697c1889667afebe88e5a9045ff94f6d10b"
+  },
+  "checked": {
+    "c2_c1_table_conditions": 8,
+    "rounded_numeric_table_entries": 47,
+    "direct_c2_f7_throughput_medians": 8,
+    "hot_conditions_with_all_available_primary_metrics_improving_three_of_three_against_both_controls": 4,
+    "absolute_vec64_hot_medians": [
+      "throughput",
+      "process CPU/op",
+      "write P99",
+      "write P99.9"
+    ],
+    "adverse_repetition_counts": "All claims for uniform, disjoint, churn, inline-disjoint verified against the direct paired observations.",
+    "same_repeat_inline_disjoint_adverse_pair": {
+      "repeat": 2,
+      "candidate_job": "104",
+      "retirement_job": "103",
+      "throughput_ratio": 0.7146877184116067,
+      "process_cpu_per_op_ratio": 1.0995358081511561
+    },
+    "disjoint_completion_context": "Throughput finish-spread medians 71.95337925022074% and 34.874796109703066%; process CPU/wall medians 3.5595655233040877 and 7.057001330689226.",
+    "c1_within_c2_panel": "scalar-hot CPU/op worse 3/3; Vec64 uniform throughput worse 3/3.",
+    "archive_reconstruction_counts": "C2 149 original campaign + 34 evidence files; C1 suffix 706 original files.",
+    "csv_cell_wording_corrected": true
+  },
+  "limits": [
+    "This review does not rerun any measurement or the completed full campaign auditor.",
+    "Direct ratios are paired by condition, pass and repeat; independently aggregated medians are not divided or multiplied.",
+    "Three observed repeats and the reported completion imbalance do not establish stable general throughput or an offered-load SLO.",
+    "Physical host exclusivity, PMU traffic and F8 performance were not measured.",
+    "C1 original 164-record prefix remains observational and adoption-ineligible; its later lossless recovery does not improve the measurement protocol.",
+    "The broader C1 result table is covered by its separate independent audit; this review checks report accounting and its separation from the locked C2 panel."
+  ]
+}

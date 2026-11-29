@@ -1,0 +1,615 @@
+{
+  "schema": "timing_elf_static_review_v1",
+  "reviewed_at_utc": "2026-11-29T16:41:09.663353+00:00",
+  "reviewer_role": "full_harness agent; harness author; not production patch author; static review only",
+  "executed_benchmark_or_rebuilt": false,
+  "binding": {
+    "binary": "/workspace/scratch/9a14c82de1a3/bin/bench-full-engine-normal",
+    "binary_sha256": "8c8cb5c1cc8a70685340c944b5b7c488a0cc4c192c8f7d0d7fc493ebecac1775",
+    "elf_class": "ELF64",
+    "machine": "x86_64",
+    "type": "DYN (PIE); addresses below are link-time VMAs",
+    "build_receipt": "BUILD_normal.json",
+    "build_receipt_sha256": "d21c37e84c6c32ab6a9556b1f330535da920bfb522cdb778b8bf33a315831905",
+    "build_log_sha256": "9a224e9e38476562ffa00ef3d78f19a83fcd89cce3225d5bb4aac0c3fdfdd372",
+    "source_commit": "68c0777e523d7790cf0be2b379184b6be9d8baa6",
+    "source_store_sha256": "df582df8ad5d5e9d7067ce7f709736d3406cef93131e7239bc74002b01f9613b",
+    "baseline_store_sha256": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+    "harness_main_sha256": "1a4e3b57fafed56da4cde1348e95e6f5f7880c9fb28e1ec850510414f6e9e962",
+    "features": [],
+    "source_files_checked": 15,
+    "all_receipt_source_hashes_match": true
+  },
+  "feature_gate_evidence": {
+    "nm_matches": [],
+    "source_cfg": "main.rs:4 phases module; main.rs:17 census module; birth/Drop and worker sampling cfg-gated; Cargo features default=[]",
+    "symbol_absence_alone_is_not_the_proof": true,
+    "parent_release_smoke": {
+      "file": "RELEASE_SMOKE.json",
+      "sha256": "5ee3a9a6e7c9c02b33399e113fc84d64d610162851ba30d22877c2ae9095f3f1",
+      "completed": 7,
+      "all_correct_and_instrumentation_fields_null": true,
+      "execution_by_this_reviewer": false
+    }
+  },
+  "point_control_comparison": {
+    "method": "objdump instruction rows; relocate intra-function direct branches; preserve external targets and resolved RIP targets; then substitute only the listed matching jump tables, panic Location records, and independently compared bytes_put pair",
+    "static_instruction_rows_are_not_dynamic_counts_or_cache_traffic": true,
+    "controls": [
+      {
+        "function": "native_inline_point",
+        "baseline_address": "0xcd3b0",
+        "candidate_address": "0xcf070",
+        "baseline_size_bytes": 1467,
+        "candidate_size_bytes": 1467,
+        "instruction_rows_each": 366,
+        "whole_function_merged": false,
+        "jump_table": {
+          "baseline": "0x147f4",
+          "candidate": "0x14884",
+          "both_function_relative_destinations": [
+            "0xb9",
+            "0xf6",
+            "0xd1",
+            "0xe0"
+          ]
+        },
+        "differences_after_address_relocation": [
+          {
+            "baseline_address": "0xcd41d",
+            "candidate_address": "0xcf0dd",
+            "baseline": "lea RIP,%r14 TARGET@147f4",
+            "candidate": "lea RIP,%r14 TARGET@14884"
+          },
+          {
+            "baseline_address": "0xcd459",
+            "candidate_address": "0xcf119",
+            "baseline": "lea RIP,%r14 TARGET@147f4",
+            "candidate": "lea RIP,%r14 TARGET@14884"
+          },
+          {
+            "baseline_address": "0xcd68b",
+            "candidate_address": "0xcf34b",
+            "baseline": "lea RIP,%rdi TARGET@217720",
+            "candidate": "lea RIP,%rdi TARGET@217738"
+          },
+          {
+            "baseline_address": "0xcd751",
+            "candidate_address": "0xcf411",
+            "baseline": "lea RIP,%rdi TARGET@217720",
+            "candidate": "lea RIP,%rdi TARGET@217738"
+          },
+          {
+            "baseline_address": "0xcd85c",
+            "candidate_address": "0xcf51c",
+            "baseline": "lea RIP,%rdi TARGET@2174e0",
+            "candidate": "lea RIP,%rdi TARGET@217480"
+          },
+          {
+            "baseline_address": "0xcd86b",
+            "candidate_address": "0xcf52b",
+            "baseline": "lea RIP,%rdi TARGET@216e78",
+            "candidate": "lea RIP,%rdi TARGET@216d08"
+          },
+          {
+            "baseline_address": "0xcd8f5",
+            "candidate_address": "0xcf5b5",
+            "baseline": "lea RIP,%rdx TARGET@216e30",
+            "candidate": "lea RIP,%rdx TARGET@216cc0"
+          },
+          {
+            "baseline_address": "0xcd904",
+            "candidate_address": "0xcf5c4",
+            "baseline": "lea RIP,%rdx TARGET@216e48",
+            "candidate": "lea RIP,%rdx TARGET@216cd8"
+          }
+        ],
+        "equal_after_explicit_location_and_equivalent_jump_table_substitution": true
+      },
+      {
+        "function": "native_scalar_point",
+        "baseline_address": "0xcdd70",
+        "candidate_address": "0xcfa30",
+        "baseline_size_bytes": 1267,
+        "candidate_size_bytes": 1267,
+        "instruction_rows_each": 333,
+        "whole_function_merged": false,
+        "jump_table": {
+          "baseline": "0x14824",
+          "candidate": "0x148b4",
+          "both_function_relative_destinations": [
+            "0xb9",
+            "0xf6",
+            "0xd1",
+            "0xe0"
+          ]
+        },
+        "differences_after_address_relocation": [
+          {
+            "baseline_address": "0xcdddd",
+            "candidate_address": "0xcfa9d",
+            "baseline": "lea RIP,%r14 TARGET@14824",
+            "candidate": "lea RIP,%r14 TARGET@148b4"
+          },
+          {
+            "baseline_address": "0xcde19",
+            "candidate_address": "0xcfad9",
+            "baseline": "lea RIP,%r14 TARGET@14824",
+            "candidate": "lea RIP,%r14 TARGET@148b4"
+          },
+          {
+            "baseline_address": "0xce02d",
+            "candidate_address": "0xcfced",
+            "baseline": "lea RIP,%rdi TARGET@217720",
+            "candidate": "lea RIP,%rdi TARGET@217738"
+          },
+          {
+            "baseline_address": "0xce0ed",
+            "candidate_address": "0xcfdad",
+            "baseline": "lea RIP,%rdi TARGET@217720",
+            "candidate": "lea RIP,%rdi TARGET@217738"
+          },
+          {
+            "baseline_address": "0xce195",
+            "candidate_address": "0xcfe55",
+            "baseline": "lea RIP,%rdi TARGET@2174e0",
+            "candidate": "lea RIP,%rdi TARGET@217480"
+          },
+          {
+            "baseline_address": "0xce1a4",
+            "candidate_address": "0xcfe64",
+            "baseline": "lea RIP,%rdi TARGET@216e78",
+            "candidate": "lea RIP,%rdi TARGET@216d08"
+          },
+          {
+            "baseline_address": "0xce1ed",
+            "candidate_address": "0xcfead",
+            "baseline": "lea RIP,%rdx TARGET@216e30",
+            "candidate": "lea RIP,%rdx TARGET@216cc0"
+          },
+          {
+            "baseline_address": "0xce1fc",
+            "candidate_address": "0xcfebc",
+            "baseline": "lea RIP,%rdx TARGET@216e48",
+            "candidate": "lea RIP,%rdx TARGET@216cd8"
+          }
+        ],
+        "equal_after_explicit_location_and_equivalent_jump_table_substitution": true
+      },
+      {
+        "function": "native_vec_point",
+        "baseline_address": "0xce650",
+        "candidate_address": "0xd0310",
+        "baseline_size_bytes": 1553,
+        "candidate_size_bytes": 1553,
+        "instruction_rows_each": 401,
+        "whole_function_merged": false,
+        "jump_table": {
+          "baseline": "0x14854",
+          "candidate": "0x148e4",
+          "both_function_relative_destinations": [
+            "0xb9",
+            "0xf6",
+            "0xd1",
+            "0xe0"
+          ]
+        },
+        "differences_after_address_relocation": [
+          {
+            "baseline_address": "0xce6bd",
+            "candidate_address": "0xd037d",
+            "baseline": "lea RIP,%r14 TARGET@14854",
+            "candidate": "lea RIP,%r14 TARGET@148e4"
+          },
+          {
+            "baseline_address": "0xce6f9",
+            "candidate_address": "0xd03b9",
+            "baseline": "lea RIP,%r14 TARGET@14854",
+            "candidate": "lea RIP,%r14 TARGET@148e4"
+          },
+          {
+            "baseline_address": "0xce8fc",
+            "candidate_address": "0xd05bc",
+            "baseline": "lea RIP,%rdi TARGET@217720",
+            "candidate": "lea RIP,%rdi TARGET@217738"
+          },
+          {
+            "baseline_address": "0xce9ba",
+            "candidate_address": "0xd067a",
+            "baseline": "lea RIP,%rdi TARGET@217720",
+            "candidate": "lea RIP,%rdi TARGET@217738"
+          },
+          {
+            "baseline_address": "0xceb2f",
+            "candidate_address": "0xd07ef",
+            "baseline": "lea RIP,%rdi TARGET@2174e0",
+            "candidate": "lea RIP,%rdi TARGET@217480"
+          },
+          {
+            "baseline_address": "0xceb73",
+            "candidate_address": "0xd0833",
+            "baseline": "lea RIP,%rdi TARGET@216e78",
+            "candidate": "lea RIP,%rdi TARGET@216d08"
+          },
+          {
+            "baseline_address": "0xceba9",
+            "candidate_address": "0xd0869",
+            "baseline": "lea RIP,%rdx TARGET@216e30",
+            "candidate": "lea RIP,%rdx TARGET@216cc0"
+          },
+          {
+            "baseline_address": "0xcebb8",
+            "candidate_address": "0xd0878",
+            "baseline": "lea RIP,%rdx TARGET@216e48",
+            "candidate": "lea RIP,%rdx TARGET@216cd8"
+          }
+        ],
+        "equal_after_explicit_location_and_equivalent_jump_table_substitution": true
+      },
+      {
+        "function": "bytes_point",
+        "baseline_address": "0xd0d30",
+        "candidate_address": "0xd1230",
+        "baseline_size_bytes": 1273,
+        "candidate_size_bytes": 1273,
+        "instruction_rows_each": 314,
+        "whole_function_merged": false,
+        "jump_table": {
+          "baseline": "0x14914",
+          "candidate": "0x14924",
+          "both_function_relative_destinations": [
+            "0xbe",
+            "0xd4",
+            "0x15e",
+            "0x179"
+          ]
+        },
+        "differences_after_address_relocation": [
+          {
+            "baseline_address": "0xd0da4",
+            "candidate_address": "0xd12a4",
+            "baseline": "lea RIP,%r9 TARGET@14914",
+            "candidate": "lea RIP,%r9 TARGET@14924"
+          },
+          {
+            "baseline_address": "0xd0dde",
+            "candidate_address": "0xd12de",
+            "baseline": "lea RIP,%r9 TARGET@14914",
+            "candidate": "lea RIP,%r9 TARGET@14924"
+          },
+          {
+            "baseline_address": "0xd0f13",
+            "candidate_address": "0xd1413",
+            "baseline": "call EXTERNAL@0xed5f0",
+            "candidate": "call EXTERNAL@0xedaa0"
+          },
+          {
+            "baseline_address": "0xd11af",
+            "candidate_address": "0xd16af",
+            "baseline": "lea RIP,%rdx TARGET@216e30",
+            "candidate": "lea RIP,%rdx TARGET@216cc0"
+          }
+        ],
+        "equal_after_explicit_location_and_equivalent_jump_table_substitution": true
+      },
+      {
+        "function": "bytes_put",
+        "baseline_address": "0xed5f0",
+        "candidate_address": "0xedaa0",
+        "baseline_size_bytes": 1189,
+        "candidate_size_bytes": 1189,
+        "instruction_rows_each": 314,
+        "whole_function_merged": false,
+        "jump_table": null,
+        "differences_after_address_relocation": [
+          {
+            "baseline_address": "0xed8f5",
+            "candidate_address": "0xedda5",
+            "baseline": "lea RIP,%rdi TARGET@2174e0",
+            "candidate": "lea RIP,%rdi TARGET@217480"
+          },
+          {
+            "baseline_address": "0xed90c",
+            "candidate_address": "0xeddbc",
+            "baseline": "lea RIP,%rdi TARGET@216e78",
+            "candidate": "lea RIP,%rdi TARGET@216d08"
+          },
+          {
+            "baseline_address": "0xed9af",
+            "candidate_address": "0xede5f",
+            "baseline": "lea RIP,%rdx TARGET@216e48",
+            "candidate": "lea RIP,%rdx TARGET@216cd8"
+          }
+        ],
+        "equal_after_explicit_location_and_equivalent_jump_table_substitution": true
+      }
+    ],
+    "location_pairs": [
+      {
+        "baseline": {
+          "address": "0x217720",
+          "file": "src/main.rs",
+          "line": 240,
+          "column": 1
+        },
+        "candidate": {
+          "address": "0x217738",
+          "file": "src/main.rs",
+          "line": 241,
+          "column": 1
+        }
+      },
+      {
+        "baseline": {
+          "address": "0x2174e0",
+          "file": "src/baseline.rs",
+          "line": 339,
+          "column": 65
+        },
+        "candidate": {
+          "address": "0x217480",
+          "file": "/workspace/scratch/9a14c82de1a3/nazo-state/src/store.rs",
+          "line": 339,
+          "column": 65
+        }
+      },
+      {
+        "baseline": {
+          "address": "0x216e78",
+          "file": "src/baseline.rs",
+          "line": 355,
+          "column": 69
+        },
+        "candidate": {
+          "address": "0x216d08",
+          "file": "/workspace/scratch/9a14c82de1a3/nazo-state/src/store.rs",
+          "line": 355,
+          "column": 69
+        }
+      },
+      {
+        "baseline": {
+          "address": "0x216e30",
+          "file": "src/baseline.rs",
+          "line": 251,
+          "column": 21
+        },
+        "candidate": {
+          "address": "0x216cc0",
+          "file": "/workspace/scratch/9a14c82de1a3/nazo-state/src/store.rs",
+          "line": 251,
+          "column": 21
+        }
+      },
+      {
+        "baseline": {
+          "address": "0x216e48",
+          "file": "src/baseline.rs",
+          "line": 336,
+          "column": 22
+        },
+        "candidate": {
+          "address": "0x216cd8",
+          "file": "/workspace/scratch/9a14c82de1a3/nazo-state/src/store.rs",
+          "line": 336,
+          "column": 22
+        }
+      }
+    ]
+  },
+  "transaction_symbols": [
+    {
+      "role": "baseline",
+      "payload": "inline4096",
+      "address": "0xe3200",
+      "size_bytes": 4771
+    },
+    {
+      "role": "candidate",
+      "payload": "inline4096",
+      "address": "0xe8740",
+      "size_bytes": 4800
+    },
+    {
+      "role": "baseline",
+      "payload": "vec",
+      "address": "0xe65f0",
+      "size_bytes": 5597
+    },
+    {
+      "role": "candidate",
+      "payload": "vec",
+      "address": "0xeba30",
+      "size_bytes": 4892
+    }
+  ],
+  "inline4096": {
+    "candidate_construction": [
+      "0xe8ec4: mov    0x135785(%rip),%rbx        # 21e650",
+      "0xe8ecb: mov    $0x1000,%edx",
+      "0xe8ed2: call   *%rbx",
+      "0xe8edc: mov    $0x1000,%edx",
+      "0xe8ee3: call   *%rbx"
+    ],
+    "candidate_staging_copy": [
+      "0xe8f18: mov    0x135721(%rip),%r14        # 21e640",
+      "0xe8f1f: mov    $0x1000,%edx",
+      "0xe8f24: call   *%r14",
+      "0xe8f4b: mov    $0x1004,%edx",
+      "0xe8f50: call   *%r14"
+    ],
+    "candidate_existing_value_swap": [
+      "0xe9440: movups -0x30(%rcx,%rdx,8),%xmm0",
+      "0xe9445: movups -0x20(%rcx,%rdx,8),%xmm1",
+      "0xe944a: movups -0x30(%rbx,%rdx,8),%xmm2",
+      "0xe944f: movups -0x20(%rbx,%rdx,8),%xmm3",
+      "0xe9454: movups %xmm2,-0x30(%rcx,%rdx,8)",
+      "0xe9459: movups %xmm3,-0x20(%rcx,%rdx,8)",
+      "0xe945e: movups %xmm0,-0x30(%rbx,%rdx,8)",
+      "0xe9463: movups %xmm1,-0x20(%rbx,%rdx,8)",
+      "0xe9468: movdqu -0x10(%rcx,%rdx,8),%xmm0",
+      "0xe946e: movdqu (%rcx,%rdx,8),%xmm1",
+      "0xe9473: movdqu -0x10(%rbx,%rdx,8),%xmm2",
+      "0xe9479: movdqu (%rbx,%rdx,8),%xmm3",
+      "0xe947e: movdqu %xmm2,-0x10(%rcx,%rdx,8)",
+      "0xe9484: movdqu %xmm3,(%rcx,%rdx,8)",
+      "0xe9489: movdqu %xmm0,-0x10(%rbx,%rdx,8)",
+      "0xe948f: movdqu %xmm1,(%rbx,%rdx,8)",
+      "0xe9494: add    $0x8,%rdx",
+      "0xe9498: cmp    $0x200,%rdx",
+      "0xe949f: jne    e9440",
+      "0xe94a1: mov    -0x18(%rax),%rcx",
+      "0xe94a5: mov    0x1000(%rsi),%rdx",
+      "0xe94ac: mov    %rdx,-0x18(%rax)",
+      "0xe94b0: mov    %rcx,0x1000(%rsi)"
+    ],
+    "swap_meaning": "64 iterations exchange 64 bytes per side (4096 bytes), then exchange 8-byte version; store.rs:491. This is logical value movement, not measured cache/coherence traffic.",
+    "candidate_missing_key_publication": [
+      "0xe96a8: mov    $0x1008,%edx",
+      "0xe96ad: lea    0x4178(%rsp),%rsi",
+      "0xe96b5: call   *0x134f85(%rip)        # 21e640"
+    ],
+    "normal_inline_destructor": "No user Drop when census is disabled; per-element old-inline Drop is trivial and omitted. No census-only final 8240-byte array move inferred for this ELF.",
+    "point_real_payload_read": [
+      "0xcf43e: and    $0xfff,%r12d",
+      "0xcf445: movzbl (%rax,%r12,1),%r15d",
+      "0xcf44f: mov    0x1000(%rax),%r14",
+      "0xcf45f: cmp    %al,%r15b"
+    ],
+    "point_construction_and_publication": [
+      "0xcf4e6: mov    $0x1000,%edx",
+      "0xcf4eb: call   *0x14f15f(%rip)        # 21e650",
+      "0xcf4f1: mov    %r14,-0x18(%r12,%r15,1)",
+      "0xcf4fd: lock xadd %rax,(%rbx)"
+    ]
+  },
+  "retirement_allocation": {
+    "baseline_inline_guard_and_eager_retire_allocs": [
+      "0xe32f7: mov    $0x20,%edi",
+      "0xe32fc: call   *0x13b31e(%rip)        # 21e620",
+      "0xe39d3: mov    $0x2010,%edi",
+      "0xe39d8: call   *0x13ac42(%rip)        # 21e620",
+      "0xe3a12: mov    $0x2050,%edi",
+      "0xe3a17: call   *0x13ac03(%rip)        # 21e620"
+    ],
+    "baseline_vec_eager_retire_allocs": [
+      "0xe6e89: mov    $0x40,%edi",
+      "0xe6e8e: call   *0x13778c(%rip)        # 21e620",
+      "0xe6ebc: mov    $0x80,%edi",
+      "0xe6ec1: call   *0x137759(%rip)        # 21e620"
+    ],
+    "candidate_inline_guard_alloc": [
+      "0xe883a: mov    $0x20,%edi",
+      "0xe883f: call   *0x135ddb(%rip)        # 21e620"
+    ],
+    "candidate_inline_retired_record_initial_empty": [
+      "0xe8f9f: movq   $0x0,0x78(%rsp)",
+      "0xe8fa8: movq   $0x8,0x80(%rsp)",
+      "0xe8fb4: movq   $0x0,0x88(%rsp)"
+    ],
+    "candidate_inline_delete_only_reserve": [
+      "0xe9250: cmpq   $0x0,0x90(%rsp)",
+      "0xe9259: jne    e94bc",
+      "0xe925f: cmpq   $0x2,0x78(%rsp)",
+      "0xe9265: mov    %rsi,%rax",
+      "0xe9268: jae    e94bf",
+      "0xe926e: mov    %rsi,%r13",
+      "0xe9271: mov    $0x1028,%esi",
+      "0xe9276: lea    0x78(%rsp),%rdi",
+      "0xe927b: call   df050"
+    ],
+    "reserve_call_target": "0xdf050 RawVecInner::grow_exact; DWARF store.rs:480 reserve_exact(N)",
+    "scope": "Existing-key overwrite eliminates two eager retirement-container allocations. Actual Delete retains one lazy record container; guard and payload allocations remain. Dynamic counts belong to separate census."
+  },
+  "vec_lifecycle": {
+    "candidate_pair_payload_alloc_and_fill": [
+      "0xec128: mov    %r13,%rdi",
+      "0xec12b: call   *0x1324ef(%rip)        # 21e620",
+      "0xec14b: mov    %r13,%rdx",
+      "0xec14e: call   *0x1324fc(%rip)        # 21e650",
+      "0xec154: mov    %r13,%rdi",
+      "0xec157: call   *0x1324c3(%rip)        # 21e620",
+      "0xec21d: mov    %r13,%rdx",
+      "0xec220: call   *0x13242a(%rip)        # 21e650"
+    ],
+    "candidate_pair_unlock_then_old_payload_free": [
+      "0xec9b7: call   b8120",
+      "0xec9ec: call   *0x131c3e(%rip)        # 21e630",
+      "0xec9fa: call   *0x131c30(%rip)        # 21e630",
+      "0xeca33: call   *%r15",
+      "0xeca40: call   *0x131bea(%rip)        # 21e630"
+    ],
+    "point_alloc_fill_unlock_free": [
+      "0xd073e: call   *0x14dedc(%rip)        # 21e620",
+      "0xd0770: call   *0x14deda(%rip)        # 21e650",
+      "0xd07cb: lock xadd %rax,(%rbx)",
+      "0xd07e4: call   *0x14de46(%rip)        # 21e630"
+    ],
+    "store_final_payload_table_shard_free": [
+      "0xb8523: call   *0x166107(%rip)        # 21e630",
+      "0xb85d1: call   *0x166059(%rip)        # 21e630",
+      "0xb85e7: jmp    *0x166043(%rip)        # 21e630"
+    ],
+    "guard_drop_shared_by_baseline_and_candidate": {
+      "address": "0xb8120",
+      "callers": [
+        "0xe41b8: call   b8120",
+        "0xe975e: call   b8120",
+        "0xe76fa: call   b8120",
+        "0xec9b7: call   b8120"
+      ],
+      "unlock_then_guard_vector_free": [
+        "0xb815c: lock xadd %rax,(%rdi)",
+        "0xb8174: call   dff60",
+        "0xb818d: jmp    *0x16649d(%rip)        # 21e630"
+      ],
+      "note": "Shared helper code is observable; ELF alone does not identify the optimizer pass responsible."
+    }
+  },
+  "locks": {
+    "native_scalar_point_fast_read_and_slow_calls": [
+      "0xcfba6: call   df0b0",
+      "0xcfd03: lock cmpxchg %rcx,(%rbx)",
+      "0xcfddd: lock xadd %rcx,(%rbx)",
+      "0xcfdf2: call   df540"
+    ],
+    "native_scalar_point_write_and_slow_calls": [
+      "0xcfbfa: lock cmpxchg %rdx,(%rcx,%rdi,1)",
+      "0xcfe3c: lock xadd %rcx,(%rbx)",
+      "0xcfe76: call   df7b0",
+      "0xcfe86: call   dff60"
+    ],
+    "exclusive_slow": {
+      "address": "0xdf7b0",
+      "size_bytes": 1965,
+      "spin_and_yield": [
+        "0xdf840: pause",
+        "0xdf86c: call   *0x13f1be(%rip)        # 21ea30",
+        "0xdfb80: pause",
+        "0xdfd50: call   *0x13ecda(%rip)        # 21ea30"
+      ],
+      "futex_wait_setup": [
+        "0xdfa97: mov    $0xca,%edi",
+        "0xdfa9c: mov    %r13,%rsi",
+        "0xdfa9f: mov    $0x80,%edx",
+        "0xdfaa4: mov    $0x1,%ecx",
+        "0xdfaa9: xor    %r8d,%r8d",
+        "0xdfaac: xor    %eax,%eax",
+        "0xdfaae: call   *0x13ed7c(%rip)        # 21e830"
+      ],
+      "got_resolution": {
+        "0x21ea30": "sched_yield@GLIBC_2.2.5",
+        "0x21e830": "syscall@GLIBC_2.2.5"
+      },
+      "dwarf": "parking_lot_core-0.10.0/src/thread_parker/linux.rs:27,108,196,143; parking_lot-0.13.0/src/raw_rwlock.rs:1033,526"
+    },
+    "interpretation": "Shared reads update the shard lock state via locked RMW. The writer slow path contains spinning, queue coordination, yield and Linux futex parking. Static presence is not a rate, causal latency attribution, or coherence-counter measurement."
+  },
+  "limitations": [
+    "No runtime latency, CPU share, spin/futex frequency, cacheline transfers, HITM or memory bandwidth measured by this review.",
+    "Actual memcpy/memset implementation is dynamically resolved by libc; its runtime path and traffic cannot be totaled from these call sites.",
+    "Point functions are computationally equivalent under explicit relocation/diagnostic-data normalization, but have distinct code addresses; instruction-cache/layout/branch-prediction effects are not excluded.",
+    "NativeInline has trivial Drop in this normal build. Exact per-object lifetime accounting is from the separate instrumented census/tests, not hidden counters in the timing binary.",
+    "No performance-winner conclusion from static code size or instruction count."
+  ]
+}

@@ -445,21 +445,20 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
                     .at(now)
             })
         });
-        let (changes, result) = update(entries);
+        let (mut changes, result) = update(entries);
         if changes.iter().all(|c| matches!(c, Change::Keep)) {
             return Ok(result);
         }
         before_publish(&keys, &changes).map_err(TxError::Commit)?;
-        // Drop replaced values/keys only after every change has published and all
-        // locks have been released, including when a value has an expensive Drop.
-        let mut retired_values = Vec::with_capacity(N);
-        let mut retired_records = Vec::with_capacity(N);
+        // Reuse staged Put slots for replaced values. Removed records need
+        // storage only if a Delete actually finds one. Both retire after unlock.
+        let mut retired_records = Vec::new();
         let mut keys = keys.map(Some);
         // Bucket indices remain valid while only values/deadlines change. Any
         // insertion or removal invalidates this shard's saved indices, even if
         // the current HashTable implementation happens not to relocate entries.
         let mut stable = [true; N];
-        for (i, change) in changes.into_iter().enumerate() {
+        for (i, change) in changes.iter_mut().enumerate() {
             if matches!(change, Change::Keep) {
                 continue;
             }
@@ -477,17 +476,25 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
                 Change::Delete => {
                     if let Some(index) = index {
                         let entry = table.entries.get_bucket_entry(index).ok().unwrap();
+                        if retired_records.is_empty() {
+                            retired_records.reserve_exact(N);
+                        }
                         retired_records.push(entry.remove().0);
                         stable[position] = false;
                     }
                 }
                 Change::Put { value, expires_at } => {
-                    self.shards[shard_ids[i]].note_expiry(self.expiry_origin, expires_at);
+                    self.shards[shard_ids[i]].note_expiry(self.expiry_origin, *expires_at);
                     if let Some(index) = index {
                         let entry = table.entries.get_bucket_mut(index).unwrap();
-                        entry.expires_at = expires_at;
-                        retired_values.push(std::mem::replace(&mut entry.value, value));
+                        entry.expires_at = *expires_at;
+                        std::mem::swap(&mut entry.value, value);
                     } else {
+                        let Change::Put { value, expires_at } =
+                            std::mem::replace(change, Change::Keep)
+                        else {
+                            unreachable!()
+                        };
                         table.entries.insert_unique(
                             hashes[i],
                             Record {
@@ -504,7 +511,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
             }
         }
         drop(locked);
-        drop(retired_values);
+        drop(changes);
         drop(retired_records);
         Ok(result)
     }
@@ -653,5 +660,47 @@ mod tests {
         assert_eq!(store.read(&2, |v| v.copied()), Some(20));
         assert_eq!(store.read(&3, |v| v.copied()), None);
         assert_eq!(store.resident_len(), 2);
+    }
+
+    #[test]
+    fn failed_transaction_drops_staged_native_owners_without_publication() {
+        use std::sync::Arc;
+        use std::sync::atomic::AtomicUsize;
+
+        struct Owned {
+            id: usize,
+            payload: Vec<u8>,
+            drops: Arc<[AtomicUsize; 4]>,
+        }
+        impl Drop for Owned {
+            fn drop(&mut self) {
+                assert!(self.payload.iter().all(|&byte| byte == self.id as u8));
+                assert_eq!(self.drops[self.id].fetch_add(1, Ordering::Relaxed), 0);
+            }
+        }
+
+        let drops = Arc::new(std::array::from_fn(|_| AtomicUsize::new(0)));
+        let make = |id| Owned {
+            id,
+            payload: vec![id as u8; 257],
+            drops: drops.clone(),
+        };
+        let store = Store::with_shards(0, 2);
+        store.insert(0, make(0));
+        store.insert(1, make(1));
+        let result = store.transact(
+            [0, 1],
+            |_| ([Change::set(make(2)), Change::Delete], make(3)),
+            |_, _| Err(()),
+        );
+        assert!(matches!(result, Err(TxError::Commit(()))));
+        assert_eq!(store.read(&0, |entry| entry.unwrap().id), 0);
+        assert_eq!(store.read(&1, |entry| entry.unwrap().id), 1);
+        assert_eq!(
+            drops.each_ref().map(|n| n.load(Ordering::Relaxed)),
+            [0, 0, 1, 1]
+        );
+        drop(store);
+        assert_eq!(drops.each_ref().map(|n| n.load(Ordering::Relaxed)), [1; 4]);
     }
 }

@@ -1,0 +1,24 @@
+{
+  "author_self_tests_reexecuted": false,
+  "blockers": [],
+  "formal_measurement_data_read": false,
+  "independent": true,
+  "resolved_issue": "Both complete audit preflights now precede opening either raw gzip; initial1715f003 version could read original34 before second audit PASS.",
+  "review_report_sha256": "f2f12f338053b70f12e4a06ff84e6500d49b4bcf398921ede3b7110a77b018c2",
+  "reviewed_areas": [
+    "candidate meanings remain C1 versus C2",
+    "archive and audit hash/order/count connection",
+    "null callback versus empty-role sums",
+    "available zero versus unavailable scheduler data",
+    "actual joint top64 weighting rather than marginal percentile addition",
+    "128 worker identity/availability and null incomplete cohorts",
+    "worker-time normalization rather than elapsed time",
+    "no exact blocked-time or individual-tail scheduler attribution"
+  ],
+  "reviewed_utc": "2026-11-29T18:53:20.202859+00:00",
+  "reviewer": "full_harness",
+  "reviewer_authored_or_modified_summarizer": false,
+  "source_sha256": "40e97b998590b4bc1861946f842a37248769c4f556f5a5b867c09601717bbc54",
+  "status": "passed_static_review",
+  "workload_executed": false
+}

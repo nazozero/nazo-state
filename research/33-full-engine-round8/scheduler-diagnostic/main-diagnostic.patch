@@ -1,0 +1,69 @@
+--- a/unlock-order/harness/src/main.rs
++++ b/scheduler-diagnostic/harness/src/main.rs
+@@ -1,10 +1,20 @@
+-//! Whole public Store paths. Native and byte contracts are deliberately separate.
++//! Diagnostic-only phase-boundary schedstat snapshots on complete public Store paths.
++#![recursion_limit = "256"]
+ #[allow(dead_code)]
++#[path = "../../../unlock-order/harness/src/baseline.rs"]
+ mod baseline;
+ #[cfg(feature = "phases")]
++#[path = "../../../unlock-order/harness/src/phases.rs"]
+ mod phases;
+ #[allow(dead_code)]
++#[path = "../../../unlock-order/harness/src/retirement.rs"]
+ mod retirement;
++mod scheduler;
++
++#[cfg(not(feature = "phases"))]
++compile_error!("scheduler diagnostic requires --features phases");
++#[cfg(feature = "census")]
++compile_error!("scheduler diagnostic uses phases only; census is not admitted");
+ 
+ use serde_json::{Value, json};
+ use std::collections::hash_map::DefaultHasher;
+@@ -613,8 +623,12 @@
+     start.go.wait();
+     let epoch = *start.epoch.get().unwrap();
+     let start_lag = epoch.elapsed().as_nanos() as u64;
++    let before_schedstat = scheduler::Snapshot::read(epoch);
+     let before_switches = switches();
++    let before_cpu_read_start_ns = epoch.elapsed().as_nanos() as u64;
+     let before_cpu = cpu_ns(libc::CLOCK_THREAD_CPUTIME_ID);
++    let before_cpu_read_end_ns = epoch.elapsed().as_nanos() as u64;
++    let loop_start_ns = epoch.elapsed().as_nanos() as u64;
+     let mut checksum = 0u64;
+     for op in 0..args.ops {
+         let read = args.reading(t, op);
+@@ -637,14 +651,20 @@
+             phase_samples.push(read, sample);
+         }
+     }
+-    let cpu_ns = cpu_ns(libc::CLOCK_THREAD_CPUTIME_ID) - before_cpu;
++    let loop_end_ns = epoch.elapsed().as_nanos() as u64;
++    let after_cpu_read_start_ns = epoch.elapsed().as_nanos() as u64;
++    let after_cpu = cpu_ns(libc::CLOCK_THREAD_CPUTIME_ID);
++    let after_cpu_read_end_ns = epoch.elapsed().as_nanos() as u64;
++    let cpu_ns = after_cpu - before_cpu;
+     let after_switches = switches();
++    let after_schedstat = scheduler::Snapshot::read(epoch);
+     let finish_ns = epoch.elapsed().as_nanos() as u64;
++    let scheduler = scheduler::interval_json(&before_schedstat, &after_schedstat);
+     black_box(checksum);
+     Worker {
+         #[cfg(feature = "phases")]
+         phases: phase_samples,
+-        json: json!({"thread":t,"cpu":cpu,"pin_ok":pinned,"start_lag_ns":start_lag,"finish_ns":finish_ns,"cpu_ns":cpu_ns,"voluntary_switches":after_switches.0-before_switches.0,"involuntary_switches":after_switches.1-before_switches.1,"reads":read_count,"writes":args.ops-read_count,"checksum":checksum}),
++        json: json!({"thread":t,"cpu":cpu,"pin_ok":pinned,"start_lag_ns":start_lag,"finish_ns":finish_ns,"cpu_ns":cpu_ns,"voluntary_switches":after_switches.0-before_switches.0,"involuntary_switches":after_switches.1-before_switches.1,"reads":read_count,"writes":args.ops-read_count,"checksum":checksum,"scheduler":scheduler,"scheduler_phase_window":{"loop_start_epoch_ns":loop_start_ns,"loop_end_epoch_ns":loop_end_ns,"before_thread_cpu_ns":before_cpu,"after_thread_cpu_ns":after_cpu,"before_cpu_read_start_epoch_ns":before_cpu_read_start_ns,"before_cpu_read_end_epoch_ns":before_cpu_read_end_ns,"after_cpu_read_start_epoch_ns":after_cpu_read_start_ns,"after_cpu_read_end_epoch_ns":after_cpu_read_end_ns,"scope":"All timestamps are relative to the shared worker epoch; schedstat reads bracket this completed operation loop but have different accounting/update boundaries."}}),
+         reads,
+         writes,
+     }
+@@ -736,7 +756,7 @@
+     };
+     #[cfg(not(feature = "census"))]
+     let census = Value::Null;
+-    json!({"mode":args.mode,"backend":args.backend,"operation":args.operation,"pattern":args.pattern_name,"threads":args.threads,"operations_per_thread":args.ops,"read_percent":args.read_percent,"payload_bytes":args.bytes,"payload_kind":args.payload,"pass":args.pass,"keys":args.n,"shards":args.shards,"operations":count,"completed_reads":count/100*args.read_percent,"completed_writes":count-count/100*args.read_percent,"phase_ns":phase_ns,"phase_cpu_ns":phase_cpu_ns,"ops_per_s":count as f64*1e9/phase_ns as f64,"phase_cpu_ns_per_op":phase_cpu_ns as f64/count as f64,"setup_ns":setup_ns,"prepare_ns":prepare_ns,"validation_ns":validation_ns,"drain_ns":drain_ns,"drop_ns":drop_ns,"full_lifecycle_ns":full_lifecycle_ns,"full_lifecycle_cpu_ns":full_lifecycle_cpu_ns,"memory_before":before,"memory_ready":ready_memory,"memory_before_drop":before_drop,"memory_after_drop":after_drop,"coordinator_pin_ok":coordinator_pin_ok,"allowed_cpus":allowed,"workers":workers.into_iter().map(|w|w.json).collect::<Vec<_>>(),"read_latency":distribution(&mut reads),"write_latency":distribution(&mut writes),"census":census,"phases":phase_diagnostics,"cleanup_scope":if args.backend=="kevy" { "synchronous payload del drain; empty table capacities and background shutdown may outlive Store drop" } else { "synchronous Store destruction including native resident payloads" },"correct":true})
++    json!({"diagnostic_kind":"phase-boundary-schedstat-with-callback-samples","timing_admissible":false,"features":["phases"],"mode":args.mode,"backend":args.backend,"operation":args.operation,"pattern":args.pattern_name,"threads":args.threads,"operations_per_thread":args.ops,"read_percent":args.read_percent,"payload_bytes":args.bytes,"payload_kind":args.payload,"pass":args.pass,"keys":args.n,"shards":args.shards,"operations":count,"completed_reads":count/100*args.read_percent,"completed_writes":count-count/100*args.read_percent,"phase_ns":phase_ns,"phase_cpu_ns":phase_cpu_ns,"ops_per_s":count as f64*1e9/phase_ns as f64,"phase_cpu_ns_per_op":phase_cpu_ns as f64/count as f64,"setup_ns":setup_ns,"prepare_ns":prepare_ns,"validation_ns":validation_ns,"drain_ns":drain_ns,"drop_ns":drop_ns,"full_lifecycle_ns":full_lifecycle_ns,"full_lifecycle_cpu_ns":full_lifecycle_cpu_ns,"memory_before":before,"memory_ready":ready_memory,"memory_before_drop":before_drop,"memory_after_drop":after_drop,"coordinator_pin_ok":coordinator_pin_ok,"allowed_cpus":allowed,"workers":workers.into_iter().map(|w|w.json).collect::<Vec<_>>(),"read_latency":distribution(&mut reads),"write_latency":distribution(&mut writes),"census":census,"phases":phase_diagnostics,"cleanup_scope":if args.backend=="kevy" { "synchronous payload del drain; empty table capacities and background shutdown may outlive Store drop" } else { "synchronous Store destruction including native resident payloads" },"correct":true})
+ }
+ fn run_native<E: Native<V>, V: Payload, const W: u8>(args: &Args) -> Value {
+     let keys = native_keys(args.n, args.shards);

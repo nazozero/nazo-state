@@ -1,0 +1,16 @@
+[
+  {
+    "path": "kevy-embedded-7.0.0/src/store_glue.rs",
+    "sha256": "50788115cb4896666bda76a09cebd14d54ea0274ac3c95633ea717843af958b4",
+    "blob_sha1": "b461c6e952da8d6ec143b498c6c3453608e31ef1",
+    "independent_primary_text_matches": true,
+    "url": "https://api.github.com/repos/goliajp/kevy/contents/crates/kevy-embedded/src/store_glue.rs?ref=e756b61f68c90f889757914eed4ebe608e1ea0dd"
+  },
+  {
+    "path": "kevy-verbs-7.0.0/src/aof.rs",
+    "sha256": "a69c1072f5a08d94f9fa4b9d6c8550fd9c09cac5623d828dd9e9492346f896a2",
+    "blob_sha1": "418fcd97fbb7bc2dcf8c218b5f60964cc1991839",
+    "independent_primary_text_matches": true,
+    "url": "https://api.github.com/repos/goliajp/kevy/contents/crates/kevy-verbs/src/aof.rs?ref=e756b61f68c90f889757914eed4ebe608e1ea0dd"
+  }
+]

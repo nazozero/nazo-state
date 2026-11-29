@@ -1,0 +1,92 @@
+{
+  "scope": "Read-only inspection of the allocation-census ELF; not the uninstrumented campaign binary, not a timing result",
+  "elf_sha256": "2c5c0b40669dfdaaa904992ffa684d65342c99a1aa7dedd80b670f7bffb31e8b",
+  "src_store_sha256": "df582df8ad5d5e9d7067ce7f709736d3406cef93131e7239bc74002b01f9613b",
+  "census_main_sha256": "51d28d26018a8e197998fe7cb5301d359c36f9392ff6fe86e8a2bc7835a58dbc",
+  "baseline_source_sha256": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+  "tool": "GNU objdump -d; source-line mapping additionally inspected with -l --demangle",
+  "sections": [
+    {
+      "name": "baseline_inline_replacement",
+      "start_address": "0x22d0d",
+      "stop_address": "0x22d8d",
+      "instructions": [
+        "   22d0d:\tba 08 10 00 00       \tmov    $0x1008,%edx",
+        "   22d12:\t48 8d bc 24 18 22 00 \tlea    0x2218(%rsp),%rdi",
+        "   22d19:\t00 ",
+        "   22d1a:\t48 89 de             \tmov    %rbx,%rsi",
+        "   22d1d:\t4c 8b 25 8c 36 05 00 \tmov    0x5368c(%rip),%r12        # 763b0 <memcpy@GLIBC_2.14>",
+        "   22d24:\t41 ff d4             \tcall   *%r12",
+        "   22d27:\tba 08 10 00 00       \tmov    $0x1008,%edx",
+        "   22d2c:\t48 89 df             \tmov    %rbx,%rdi",
+        "   22d2f:\t4c 89 fe             \tmov    %r15,%rsi",
+        "   22d32:\t41 ff d4             \tcall   *%r12",
+        "   22d35:\t48 8b 9c 24 98 00 00 \tmov    0x98(%rsp),%rbx",
+        "   22d3c:\t00 ",
+        "   22d3d:\t48 3b 9c 24 e0 00 00 \tcmp    0xe0(%rsp),%rbx",
+        "   22d44:\t00 ",
+        "   22d45:\t48 8b 8c 24 a0 00 00 \tmov    0xa0(%rsp),%rcx",
+        "   22d4c:\t00 ",
+        "   22d4d:\t75 15                \tjne    22d64 <_RINvCs7xOd2ZctwDn_29nazo_round8_allocation_census3runINtNtB2_8baseline5StoreyNtB2_10Inline4096INtNtCs8uuN1nrGffB_4core4hash18BuildHasherDefaultNtNtNtCsh0g7Hz38UNf_3std4hash6random13DefaultHasherEEB1d_EB2_+0x28f4>",
+        "   22d4f:\t48 8d bc 24 e0 00 00 \tlea    0xe0(%rsp),%rdi",
+        "   22d56:\t00 ",
+        "   22d57:\te8 54 a6 01 00       \tcall   3d3b0 <_RNvMs7_NtCs3BN1jqgSbDf_5alloc7raw_vecINtB5_6RawVecNtCs7xOd2ZctwDn_29nazo_round8_allocation_census10Inline4096E8grow_oneBO_>",
+        "   22d5c:\t48 8b 8c 24 e8 00 00 \tmov    0xe8(%rsp),%rcx",
+        "   22d63:\t00 ",
+        "   22d64:\t48 89 d8             \tmov    %rbx,%rax",
+        "   22d67:\t48 c1 e0 0c          \tshl    $0xc,%rax",
+        "   22d6b:\t48 8d 3c d8          \tlea    (%rax,%rbx,8),%rdi",
+        "   22d6f:\t48 89 8c 24 a0 00 00 \tmov    %rcx,0xa0(%rsp)",
+        "   22d76:\t00 ",
+        "   22d77:\t48 01 cf             \tadd    %rcx,%rdi",
+        "   22d7a:\tba 08 10 00 00       \tmov    $0x1008,%edx",
+        "   22d7f:\t48 8d b4 24 18 22 00 \tlea    0x2218(%rsp),%rsi",
+        "   22d86:\t00 ",
+        "   22d87:\tff 15 23 36 05 00    \tcall   *0x53623(%rip)        # 763b0 <memcpy@GLIBC_2.14>"
+      ]
+    },
+    {
+      "name": "candidate_inline_swap",
+      "start_address": "0x2db20",
+      "stop_address": "0x2db9f",
+      "instructions": [
+        "   2db20:\t0f 10 44 d1 d0       \tmovups -0x30(%rcx,%rdx,8),%xmm0",
+        "   2db25:\t0f 10 4c d1 e0       \tmovups -0x20(%rcx,%rdx,8),%xmm1",
+        "   2db2a:\t41 0f 10 54 d7 d0    \tmovups -0x30(%r15,%rdx,8),%xmm2",
+        "   2db30:\t41 0f 10 5c d7 e0    \tmovups -0x20(%r15,%rdx,8),%xmm3",
+        "   2db36:\t0f 11 54 d1 d0       \tmovups %xmm2,-0x30(%rcx,%rdx,8)",
+        "   2db3b:\t0f 11 5c d1 e0       \tmovups %xmm3,-0x20(%rcx,%rdx,8)",
+        "   2db40:\t41 0f 11 44 d7 d0    \tmovups %xmm0,-0x30(%r15,%rdx,8)",
+        "   2db46:\t41 0f 11 4c d7 e0    \tmovups %xmm1,-0x20(%r15,%rdx,8)",
+        "   2db4c:\tf3 0f 6f 44 d1 f0    \tmovdqu -0x10(%rcx,%rdx,8),%xmm0",
+        "   2db52:\tf3 0f 6f 0c d1       \tmovdqu (%rcx,%rdx,8),%xmm1",
+        "   2db57:\tf3 41 0f 6f 54 d7 f0 \tmovdqu -0x10(%r15,%rdx,8),%xmm2",
+        "   2db5e:\tf3 41 0f 6f 1c d7    \tmovdqu (%r15,%rdx,8),%xmm3",
+        "   2db64:\tf3 0f 7f 54 d1 f0    \tmovdqu %xmm2,-0x10(%rcx,%rdx,8)",
+        "   2db6a:\tf3 0f 7f 1c d1       \tmovdqu %xmm3,(%rcx,%rdx,8)",
+        "   2db6f:\tf3 41 0f 7f 44 d7 f0 \tmovdqu %xmm0,-0x10(%r15,%rdx,8)",
+        "   2db76:\tf3 41 0f 7f 0c d7    \tmovdqu %xmm1,(%r15,%rdx,8)",
+        "   2db7c:\t48 83 c2 08          \tadd    $0x8,%rdx",
+        "   2db80:\t48 81 fa 00 02 00 00 \tcmp    $0x200,%rdx",
+        "   2db87:\t75 97                \tjne    2db20 <_RINvCs7xOd2ZctwDn_29nazo_round8_allocation_census3runINtNtCsaRr3akAn3dY_10nazo_state5store5StoreyNtB2_10Inline4096INtNtCs8uuN1nrGffB_4core4hash18BuildHasherDefaultNtNtNtCsh0g7Hz38UNf_3std4hash6random13DefaultHasherEEB1x_EB2_+0x2740>",
+        "   2db89:\t48 8b 48 e8          \tmov    -0x18(%rax),%rcx",
+        "   2db8d:\t48 8b 96 00 10 00 00 \tmov    0x1000(%rsi),%rdx",
+        "   2db94:\t48 89 50 e8          \tmov    %rdx,-0x18(%rax)",
+        "   2db98:\t48 89 8e 00 10 00 00 \tmov    %rcx,0x1000(%rsi)"
+      ]
+    },
+    {
+      "name": "candidate_array_drop_move",
+      "start_address": "0x2de69",
+      "stop_address": "0x2de84",
+      "instructions": [
+        "   2de69:\t48 8d bc 24 48 01 00 \tlea    0x148(%rsp),%rdi",
+        "   2de70:\t00 ",
+        "   2de71:\t48 8d b4 24 80 31 00 \tlea    0x3180(%rsp),%rsi",
+        "   2de78:\t00 ",
+        "   2de79:\tba 30 20 00 00       \tmov    $0x2030,%edx",
+        "   2de7e:\tff 15 2c 85 04 00    \tcall   *0x4852c(%rip)        # 763b0 <memcpy@GLIBC_2.14>"
+      ]
+    }
+  ]
+}

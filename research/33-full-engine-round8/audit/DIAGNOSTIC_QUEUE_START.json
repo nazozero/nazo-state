@@ -1,0 +1,42 @@
+{
+  "kind": "finite_diagnostic_queue",
+  "created_utc": "2026-11-29T18:25:57.695250+00:00",
+  "controller_sha256": "4310d40281dcdb1c6d032047348470bada519e07b30eb3de3795e42cc587dbec",
+  "runner_sha256": "a197177e30dd2880bc4617400a93df91f2b94d50f9290aef14c6e942d8bbf7aa",
+  "normal_gates": [
+    "/tmp/nazo-p8-io-suffix-9a14c82de1a3/receipt.json",
+    "/tmp/nazo-p8-c2-9a14c82de1a3/receipt.json"
+  ],
+  "normal_jobs_never_started_here": true,
+  "source_review_sha256": "4837d43bac818a91b1718b88f3b5fdbdaa51cc39a73298696fe2e286a6afab92",
+  "parent_execution_decision": "admitted after independent review",
+  "child_initial_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "panels": [
+    {
+      "name": "callback",
+      "plan": "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/DIAGNOSTIC_PLAN.json",
+      "plan_sha256": "c0d76aead5ecc0a45300093e204bc58deac616d2069932a104c4060c35755e7d",
+      "build_receipt": "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/audit/BUILD_phases.json",
+      "build_receipt_sha256": "ff82404c2ab6e8f3834533a4676346965961b4cf8ec60bb147473190fb967feb",
+      "output": "/tmp/nazo-p8-phases-9a14c82de1a3"
+    },
+    {
+      "name": "scheduler",
+      "plan": "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/scheduler-diagnostic/PLAN.json",
+      "plan_sha256": "e8cf13c0583db81e702bf7d7065e23dff81cad59125a0984806ffdc6987b18b9",
+      "build_receipt": "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/scheduler-diagnostic/validation/BUILD_TEST_RECEIPT.json",
+      "build_receipt_sha256": "33845f4b1aa7183147dd88fd2dcff303bb6e3f780840eb29ccc105bae6aeb662",
+      "output": "/tmp/nazo-p8-scheduler-9a14c82de1a3"
+    }
+  ]
+}

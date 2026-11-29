@@ -1,0 +1,169 @@
+{
+  "binary": "/workspace/scratch/9a14c82de1a3/bin/bench-full-engine-normal",
+  "binary_sha256": "8c8cb5c1cc8a70685340c944b5b7c488a0cc4c192c8f7d0d7fc493ebecac1775",
+  "admission_only": true,
+  "completed": 7,
+  "runs": [
+    {
+      "args": [
+        "native",
+        "baseline",
+        "pair",
+        "hot",
+        "2",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "256",
+        "256",
+        "inline"
+      ],
+      "exit": 0,
+      "correct": true,
+      "census": null,
+      "phases": null,
+      "operations": 200,
+      "stdout_sha256": "3917efbc3855710b04b918a927dd72413c1800b05463e54923cf4080a1180df7",
+      "all_pinned": true
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "pair",
+        "hot",
+        "2",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "256",
+        "256",
+        "inline"
+      ],
+      "exit": 0,
+      "correct": true,
+      "census": null,
+      "phases": null,
+      "operations": 200,
+      "stdout_sha256": "22ee1799207a4d446f701f4c4000c2c847c110c43f1724414f7d79ced1a0c760",
+      "all_pinned": true
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "txchurn",
+        "shard",
+        "2",
+        "100",
+        "50",
+        "64",
+        "throughput",
+        "256",
+        "256",
+        "vec"
+      ],
+      "exit": 0,
+      "correct": true,
+      "census": null,
+      "phases": null,
+      "operations": 200,
+      "stdout_sha256": "8a2683adae84e48b284f08b1a34af06863aeec803b507c0c29db99d9acfed229",
+      "all_pinned": true
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "txchurn",
+        "shard",
+        "2",
+        "100",
+        "50",
+        "64",
+        "throughput",
+        "256",
+        "256",
+        "vec"
+      ],
+      "exit": 0,
+      "correct": true,
+      "census": null,
+      "phases": null,
+      "operations": 200,
+      "stdout_sha256": "32227ad74d18e79e52398fbccf45d5101e3ac2d274ed134a1fb346c683fdde95",
+      "all_pinned": true
+    },
+    {
+      "args": [
+        "bytes",
+        "baseline",
+        "point",
+        "hot",
+        "2",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "256",
+        "256",
+        "vec"
+      ],
+      "exit": 0,
+      "correct": true,
+      "census": null,
+      "phases": null,
+      "operations": 200,
+      "stdout_sha256": "202389cdf774646cf3d4696493fe60583f3574ca78bc3cbf44eb9870f8081ddd",
+      "all_pinned": true
+    },
+    {
+      "args": [
+        "bytes",
+        "candidate",
+        "point",
+        "hot",
+        "2",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "256",
+        "256",
+        "vec"
+      ],
+      "exit": 0,
+      "correct": true,
+      "census": null,
+      "phases": null,
+      "operations": 200,
+      "stdout_sha256": "67a567726ea0f7727180e2f6ae6968712eacbb665d195e0c21d1cfd25ff0b7fe",
+      "all_pinned": true
+    },
+    {
+      "args": [
+        "bytes",
+        "kevy",
+        "point",
+        "hot",
+        "2",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "256",
+        "256",
+        "vec"
+      ],
+      "exit": 0,
+      "correct": true,
+      "census": null,
+      "phases": null,
+      "operations": 200,
+      "stdout_sha256": "6fb70c0868de0afbff9e2516b2118686fbb4cbfee666fa180dc90eabd3ad3291",
+      "all_pinned": true
+    }
+  ]
+}

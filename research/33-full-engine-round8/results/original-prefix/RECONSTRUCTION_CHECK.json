@@ -1,0 +1,38 @@
+{
+  "format": "nazo-recovery-independent-check-v1",
+  "all_complete_records_preserved": 164,
+  "stdout_hashes_checked_during_original_decode_and_packed_restore": true,
+  "prefix_raw_sha256": "4f59b3b570e8073cce6fc273b70f58007b71e5f409fe5768bfe44ccf4721c1dc",
+  "restored_prefix_gzip_sha256": "b9b2146ef9f96ff82e08ba08773df973743f47adaf92b85eedf7353405587d35",
+  "original_damaged_archive_reconstruction_byte_comparison": true,
+  "reconstructed_bytes": 25546752,
+  "reconstructed_sha256": "c8a0f576e8ac27c9143f1e7c23b7ced048ee99a96e6b95ac53f1c7b04b535157",
+  "preserved_fragment_bytes": 5867,
+  "preserved_fragment_sha256": "ebdb08244d0eeaac442c8c3b97c2d546b9c67ed58a481a962a9266e9e761a94a",
+  "job_164_complete_stdout_recovered": false,
+  "job_164_engine_status": "unknown",
+  "compact_files": {
+    "runs.hist.jsonl.xz": {
+      "bytes": 6400020,
+      "sha256": "5cf253605e769974672ae842f9267949c76b77d8437d6fd4077f9ac5c54e1c22"
+    },
+    "damaged-provenance.json.xz": {
+      "bytes": 15192,
+      "sha256": "cd69a17c8b7732be43f3a2e3637d11a6465de02afa21eb6f84fa6d8f639f067c"
+    },
+    "prefix-receipt.json": {
+      "bytes": 4560,
+      "sha256": "20eadbdd6b3efaa3a4c7810ec4d8d7ee5d893147bb582fa743da9603b977f29d"
+    }
+  },
+  "timing_scope": {
+    "common_timing_flock_held_for_original_measurements": false,
+    "classification": "nonexclusive observational",
+    "adoption_eligible": false,
+    "note": "Archive recovery under the lock does not change original measurement provenance."
+  },
+  "archive_recovery_affinity": [
+    0
+  ],
+  "archive_recovery_command_protocol": "flock /tmp/nazo-state-round5-timing.lock; taskset -c 0"
+}

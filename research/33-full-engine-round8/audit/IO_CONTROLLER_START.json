@@ -1,0 +1,11 @@
+{
+  "controller_start_requested_utc": "2026-11-29T17:18:11.610343+00:00",
+  "controller_inputs_sha256": {
+    "research/33-full-engine-round8/audit/io_recovery_campaign.py": "6c5f945bb667710b49925ffe3c769cbd3fc8a2e90cec9acb57396f0cbe05be99",
+    "research/33-full-engine-round8/audit/audit_campaign.py": "d282a429d8bb67f817792e3013757179d7cf21fe5f1221ffd0a7a4c7c7b3053f"
+  },
+  "scientific_source_commit": "68c0777e523d7790cf0be2b379184b6be9d8baa6",
+  "common_lock": "/tmp/nazo-state-round5-timing.lock",
+  "no_repeat_ids": "000..164",
+  "first_unstarted_id": "165"
+}

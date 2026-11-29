@@ -1,0 +1,19 @@
+{
+  "command": [
+    "/usr/bin/python3",
+    "-c",
+    "sum(i*i for i in range(3000000))"
+  ],
+  "event": "software cpu-clock:user",
+  "frequency_hz": 199,
+  "scope": "spawned child and inherited threads",
+  "binary_sha256": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
+  "hardware_counters": false,
+  "maps": [],
+  "sample_count": 0,
+  "lost_samples": 0,
+  "status": "unsupported_or_failed",
+  "error": "[Errno 13] Permission denied",
+  "stdout": "",
+  "stderr": ""
+}

@@ -1,0 +1,43 @@
+--- a/research/33-full-engine-round8/harness/src/main.rs
++++ b/research/33-full-engine-round8/unlock-order/harness/src/main.rs
+@@ -3,6 +3,8 @@
+ mod baseline;
+ #[cfg(feature = "phases")]
+ mod phases;
++#[allow(dead_code)]
++mod retirement;
+ 
+ use serde_json::{Value, json};
+ use std::collections::hash_map::DefaultHasher;
+@@ -238,6 +240,7 @@
+     };
+ }
+ native!(baseline);
++native!(retirement);
+ native!(nazo_state);
+ 
+ trait Bytes: Send + Sync + Sized {
+@@ -271,6 +274,7 @@
+     };
+ }
+ bytes!(baseline);
++bytes!(retirement);
+ bytes!(nazo_state);
+ struct Kevy(kevy_embedded::Store);
+ impl Bytes for Kevy {
+@@ -863,6 +867,7 @@
+         assert!(args.bytes >= 16);
+         match args.backend.as_str() {
+             "baseline" => run_bytes::<baseline::Store<Key, Vec<u8>, Hash>>(&args),
++            "retirement" => run_bytes::<retirement::Store<Key, Vec<u8>, Hash>>(&args),
+             "candidate" => run_bytes::<nazo_state::Store<Key, Vec<u8>, Hash>>(&args),
+             "kevy" => run_bytes::<Kevy>(&args),
+             _ => panic!("backend"),
+@@ -873,6 +878,7 @@
+             ($v:ty) => {
+                 match args.backend.as_str() {
+                     "baseline" => native_operation::<baseline::Store<u64, $v, Hash>, $v>(&args),
++                    "retirement" => native_operation::<retirement::Store<u64, $v, Hash>, $v>(&args),
+                     "candidate" => native_operation::<nazo_state::Store<u64, $v, Hash>, $v>(&args),
+                     _ => panic!("native backend"),
+                 }

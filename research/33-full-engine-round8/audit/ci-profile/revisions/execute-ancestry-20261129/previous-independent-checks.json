@@ -1,0 +1,315 @@
+{
+  "artifact_zip_sha256": "bc432035ac0f4b3dc002e3e4e7082e0ce32721b743fc44b674a566b3315a196b",
+  "benchmark_executed": false,
+  "cases": {
+    "kevy-churn": {
+      "clock_owners": {
+        "<kevy_store::Store>::deadline_unix_ms": 49,
+        "<kevy_store::Store>::live_entry": 24,
+        "<kevy_store::Store>::set_value": 25,
+        "<std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}": 1,
+        "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>": 1
+      },
+      "details": {
+        "cfree_live_entry_leaf": 40,
+        "deadline_grow_leaf": 10,
+        "deadline_realloc_leaf": 20,
+        "deadline_reserve_leaf": 12,
+        "deadline_unix_ms_not_under_frame": 0,
+        "libc_lock_maintenance_leaf": 16,
+        "libc_wake_maintenance_leaf": 11,
+        "write_contended_leaf": 5
+      },
+      "exclusive_rows_checked": 38,
+      "minimum_frames": 5,
+      "raw_groups": {
+        "clock_leaf": 100,
+        "deadline_frame_anywhere": 279,
+        "deadline_unix_ms_anywhere": 97,
+        "libc_lock_leaf": 28,
+        "maintenance_anywhere": 79,
+        "named_heap_leaf": 113,
+        "note_expired_anywhere": 8
+      },
+      "sample_file_sha256": "2074b67bdc12c9fd3b612d27a2426c7c85659c7c5c4d09bb26ced99dbfda6f96",
+      "samples": 1083,
+      "ttl": {
+        "checksum": 1357864944,
+        "contribution": 304,
+        "live_return_percent": 46.42774434052008,
+        "live_returns": 4466661,
+        "not_an_expiry_reason_counter": true,
+        "operations": 9620672
+      }
+    },
+    "kevy-read": {
+      "clock_owners": {
+        "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>": 13
+      },
+      "details": {
+        "cfree_live_entry_leaf": 0,
+        "deadline_grow_leaf": 0,
+        "deadline_realloc_leaf": 0,
+        "deadline_reserve_leaf": 0,
+        "deadline_unix_ms_not_under_frame": 0,
+        "libc_lock_maintenance_leaf": 0,
+        "libc_wake_maintenance_leaf": 0,
+        "write_contended_leaf": 0
+      },
+      "exclusive_rows_checked": 5,
+      "minimum_frames": 5,
+      "raw_groups": {
+        "clock_leaf": 13,
+        "deadline_frame_anywhere": 0,
+        "deadline_unix_ms_anywhere": 0,
+        "libc_lock_leaf": 0,
+        "maintenance_anywhere": 0,
+        "named_heap_leaf": 0,
+        "note_expired_anywhere": 0
+      },
+      "sample_file_sha256": "7aa9b0403058645dd19318a892d16696ac894bca8b4d2dee5cf851920139fb70",
+      "samples": 1187
+    },
+    "kevy-write": {
+      "clock_owners": {
+        "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>": 8
+      },
+      "details": {
+        "cfree_live_entry_leaf": 0,
+        "deadline_grow_leaf": 0,
+        "deadline_realloc_leaf": 0,
+        "deadline_reserve_leaf": 0,
+        "deadline_unix_ms_not_under_frame": 0,
+        "libc_lock_maintenance_leaf": 0,
+        "libc_wake_maintenance_leaf": 0,
+        "write_contended_leaf": 12
+      },
+      "exclusive_rows_checked": 16,
+      "minimum_frames": 5,
+      "raw_groups": {
+        "clock_leaf": 8,
+        "deadline_frame_anywhere": 0,
+        "deadline_unix_ms_anywhere": 0,
+        "libc_lock_leaf": 0,
+        "maintenance_anywhere": 0,
+        "named_heap_leaf": 196,
+        "note_expired_anywhere": 0
+      },
+      "sample_file_sha256": "b226544b10f54e6c371a3e4c8cfa245612f1065a4659a8fcfb1d2e7f40cbf6bd",
+      "samples": 1179
+    },
+    "nazo-churn": {
+      "clock_owners": {
+        "<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>": 135,
+        "<nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply": 149,
+        "nazo_state_bench::execute": 1,
+        "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>": 10
+      },
+      "details": {
+        "cfree_live_entry_leaf": 0,
+        "deadline_grow_leaf": 0,
+        "deadline_realloc_leaf": 0,
+        "deadline_reserve_leaf": 0,
+        "deadline_unix_ms_not_under_frame": 0,
+        "libc_lock_maintenance_leaf": 0,
+        "libc_wake_maintenance_leaf": 0,
+        "write_contended_leaf": 0
+      },
+      "exclusive_rows_checked": 14,
+      "minimum_frames": 5,
+      "raw_groups": {
+        "clock_leaf": 295,
+        "deadline_frame_anywhere": 0,
+        "deadline_unix_ms_anywhere": 0,
+        "libc_lock_leaf": 0,
+        "maintenance_anywhere": 4,
+        "named_heap_leaf": 35,
+        "note_expired_anywhere": 0
+      },
+      "sample_file_sha256": "93c7ebdc84733007f8f261987d097b5d8817e1c00956a07ed6c1fde8a0ae402d",
+      "samples": 1188,
+      "ttl": {
+        "checksum": 12606789104,
+        "contribution": 304,
+        "live_return_percent": 93.34788538390725,
+        "live_returns": 41469701,
+        "not_an_expiry_reason_counter": true,
+        "operations": 44424896
+      }
+    },
+    "nazo-read": {
+      "clock_owners": {
+        "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>": 8
+      },
+      "details": {
+        "cfree_live_entry_leaf": 0,
+        "deadline_grow_leaf": 0,
+        "deadline_realloc_leaf": 0,
+        "deadline_reserve_leaf": 0,
+        "deadline_unix_ms_not_under_frame": 0,
+        "libc_lock_maintenance_leaf": 0,
+        "libc_wake_maintenance_leaf": 0,
+        "write_contended_leaf": 0
+      },
+      "exclusive_rows_checked": 6,
+      "minimum_frames": 5,
+      "raw_groups": {
+        "clock_leaf": 8,
+        "deadline_frame_anywhere": 0,
+        "deadline_unix_ms_anywhere": 0,
+        "libc_lock_leaf": 0,
+        "maintenance_anywhere": 0,
+        "named_heap_leaf": 0,
+        "note_expired_anywhere": 0
+      },
+      "sample_file_sha256": "a0f171eb94cfd300786c07550a18c7dcb7daaa9e9b1fad8215df1c429154fc62",
+      "samples": 1185
+    },
+    "nazo-write": {
+      "clock_owners": {
+        "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>": 9
+      },
+      "details": {
+        "cfree_live_entry_leaf": 0,
+        "deadline_grow_leaf": 0,
+        "deadline_realloc_leaf": 0,
+        "deadline_reserve_leaf": 0,
+        "deadline_unix_ms_not_under_frame": 0,
+        "libc_lock_maintenance_leaf": 0,
+        "libc_wake_maintenance_leaf": 0,
+        "write_contended_leaf": 0
+      },
+      "exclusive_rows_checked": 9,
+      "minimum_frames": 5,
+      "raw_groups": {
+        "clock_leaf": 9,
+        "deadline_frame_anywhere": 0,
+        "deadline_unix_ms_anywhere": 0,
+        "libc_lock_leaf": 0,
+        "maintenance_anywhere": 0,
+        "named_heap_leaf": 272,
+        "note_expired_anywhere": 0
+      },
+      "sample_file_sha256": "baf5e629cb9243f11151c29b52be60e1d3b2d22a6bfe0321f6b0d5cb830e939b",
+      "samples": 1184
+    }
+  },
+  "imported_original_analysis": false,
+  "independent": true,
+  "primary_source_receipt_sha256": "83b6e8e93ff9e453fca330b975962d4017c241f1a1b02b3d554362b321397e37",
+  "reviewed_report_sha256": "f3c8159930c6823d27a6215a8d305a1129e62096c1064f5d35ffc370af646954",
+  "script_sha256": "225366a0d7a493cd7f653c9351116058492b6a7b15402407552f8c94ebd05928",
+  "source_checks": [
+    {
+      "git_blob_sha1": "b394c9efcb5df59b650483baf4c83685327f1763",
+      "path": ".github/workflows/profile.yml",
+      "sha256": "7d01457abc38e151efa8478d1c44772079d1574129bbca093242ae281164547a"
+    },
+    {
+      "git_blob_sha1": "699ca52447da51e0388acac090adc21f30d8156b",
+      "path": "Cargo.lock",
+      "sha256": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980"
+    },
+    {
+      "git_blob_sha1": "b78435914d88c07a5ef641b4165fa141928717d5",
+      "path": "Cargo.toml",
+      "sha256": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35"
+    },
+    {
+      "git_blob_sha1": "bfcf619f51a05e1833ae26282e133ee5d3dd3afc",
+      "path": "benchmarks/Cargo.lock",
+      "sha256": "5893a8a11555f76f5899a3a4064bb58d83aed6b0f3f94751285353cf30b3df49"
+    },
+    {
+      "git_blob_sha1": "3adf7583b97aca9ca60f75a9252e2027eb7151fe",
+      "path": "benchmarks/Cargo.toml",
+      "sha256": "8303f104a8f7c70faee26058f56b0e4adb8457269b8440be436193783dc6eb8d"
+    },
+    {
+      "git_blob_sha1": "7e24c5a90e4a27c8bc952b7563b60f39d0900ea3",
+      "path": "benchmarks/build.rs",
+      "sha256": "08930f2d32b5511e2bc8b2ab6588da8f9f5121aae5fca6e7d63b51d8088965c2"
+    },
+    {
+      "git_blob_sha1": "fa804065228cbeb32641f138b4442745dfcc5f43",
+      "path": "benchmarks/scripts/profile.sh",
+      "sha256": "534c0f7192598c8c03c0c66c58d6dfb84d52e1eb6d01c0abdbf9f151c02e539f"
+    },
+    {
+      "git_blob_sha1": "5fbfafd94b700a15950c8661292d0f819ad32f40",
+      "path": "benchmarks/src/backend.rs",
+      "sha256": "4c6e56dec4610ebfc34c50708eca0c3c994dd231b5a9da36945f0bc7f896cc5b"
+    },
+    {
+      "git_blob_sha1": "ea8be35f3cfbf368d8ae36e2f11322e2fa6337de",
+      "path": "benchmarks/src/bin/checkpoint_soak.rs",
+      "sha256": "f437e6eafd3e543ff073b35f2e57c34d585ce72a513553a0c32e7ab0173dac8f"
+    },
+    {
+      "git_blob_sha1": "c3f78cf9753aca09e77104d28d2fa5eb4dd7337c",
+      "path": "benchmarks/src/bin/kevy_characterize.rs",
+      "sha256": "eb43f8cfd885196cec0b2f973476479eed65abd24255a277948e4b4f16a8d0f5"
+    },
+    {
+      "git_blob_sha1": "6ad4483d1ccbb9eddff7399503625babd8b38b5c",
+      "path": "benchmarks/src/bin/soak.rs",
+      "sha256": "8fb01d7e1abffb3139f16637d14a9a3d4130217dd17afc2cb09053777398dbee"
+    },
+    {
+      "git_blob_sha1": "6843cc198c37725417a2e2c93818c2c6cf46c686",
+      "path": "benchmarks/src/config.rs",
+      "sha256": "7baccc45570391899808cec76516c0ffecce18760aae76f57009d356439c4ae0"
+    },
+    {
+      "git_blob_sha1": "535c666da651cd18234931cc4eead15db1d21360",
+      "path": "benchmarks/src/kevy_reference.rs",
+      "sha256": "26e3b6f22cceead5a19ed4c80d06fa1cb2e2787e3d08746b39c6e47493eb4c2f"
+    },
+    {
+      "git_blob_sha1": "0f9a535f4944480738d21bf8c1dcebf0ee9cfbb5",
+      "path": "benchmarks/src/main.rs",
+      "sha256": "a78e117ba212858db8ffdafc15d931d75161c5d358fd9d7b78e1138d0b13680c"
+    },
+    {
+      "git_blob_sha1": "72edf68157688d5e612234b011eb23c880d97b6a",
+      "path": "benchmarks/src/resources.rs",
+      "sha256": "ae7275299d1846bbeb00bbc772f321bfa347a5eda836e0f4089b8ce8c33360ae"
+    },
+    {
+      "git_blob_sha1": "ad9b7f169bfb43e07246875111722e373ec8b2b1",
+      "path": "benchmarks/src/resp.rs",
+      "sha256": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8"
+    },
+    {
+      "git_blob_sha1": "5a54cebdd2c1fba425af71ef86176308b892b8bf",
+      "path": "benchmarks/src/runner.rs",
+      "sha256": "99c5706f4e0868f4763547dff2dd9501e02ac02ac61a9902e43bd0e45c596525"
+    },
+    {
+      "git_blob_sha1": "242109784d2474a6f8b00353d10b589bf5a75ba2",
+      "path": "src/commit.rs",
+      "sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6"
+    },
+    {
+      "git_blob_sha1": "21ae6f32c63eff1c2f94c38756ce0ab13194dc57",
+      "path": "src/durable.rs",
+      "sha256": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83"
+    },
+    {
+      "git_blob_sha1": "914e2c5134e2fa54d4c441e158555abe688b8085",
+      "path": "src/journal.rs",
+      "sha256": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45"
+    },
+    {
+      "git_blob_sha1": "14fd08c659c9e408152fa2e2f889d0990c2bdec4",
+      "path": "src/lib.rs",
+      "sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637"
+    },
+    {
+      "git_blob_sha1": "2668d131dcd3eccf423d49c794778da9079d2d8f",
+      "path": "src/store.rs",
+      "sha256": "df582df8ad5d5e9d7067ce7f709736d3406cef93131e7239bc74002b01f9613b"
+    }
+  ],
+  "status": "numeric_and_source_checks_passed"
+}

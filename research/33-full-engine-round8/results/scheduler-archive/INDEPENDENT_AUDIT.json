@@ -1,0 +1,5367 @@
+{
+  "all_planned_outcomes_preserved": true,
+  "archive_sha256": "8e24b9248ae8130e8f2ff94fa0dedf1f987117be7f6dc458b6caf7a1d0331ce0",
+  "audit_source_sha256": "ce231c051af0a0c41286f58dae09b8223cdde57eae6b53d11ddfa7cd2dc98094",
+  "audited_utc": "2026-11-29T19:04:35.827554+00:00",
+  "binary_sha256": "f8d6ceb11cdfb8e215226311e4f6b7ee285f4119b7a76f03fa4bad7529147163",
+  "build_receipt_sha256": "33845f4b1aa7183147dd88fd2dcff303bb6e3f780840eb29ccc105bae6aeb662",
+  "campaign_receipt_sha256": "8dccb6bc91c7ae9817756035335d1d3b5a04b2c84e514b58a4213c41ef7436ca",
+  "completed_operations": 23600000,
+  "failures": [],
+  "imported_runner_or_harness": false,
+  "independent": true,
+  "ledger_sha256": "7773b2f8642bf6624df84988491b0701fdbadac73b47b3a648446f82d2907f8c",
+  "limits": [
+    "Diagnostic timing is not normal timing evidence.",
+    "Scheduler counter deltas span boundary observations with possible accounting lag.",
+    "Wall minus CPU or runqueue residual is not exact blocked time.",
+    "Systematic 1/1024 samples alias deterministic role/key schedules.",
+    "Top64 joint phase samples have no worker/op identity; no per-tail scheduler attribution.",
+    "Overlapping worker-time sums cannot be substituted for process wall time.",
+    "Advisory cooperation is not physical host exclusivity or coherence/PMU evidence."
+  ],
+  "metrics": {
+    "arithmetic_formula_checks": 32,
+    "csv_cells": 848,
+    "csv_null_cells": 160,
+    "csv_numeric_cells": 608,
+    "histogram_bins": 51948,
+    "histograms": 192,
+    "joint_stage_checks": 1792,
+    "latency_observations": 115520,
+    "maximum_finish_spread_fraction": 0.7662515517889098,
+    "maximum_start_lag_fraction": 0.005753033895771815,
+    "minimum_phase_ns": 72816297,
+    "p999_roles_admitted": 0,
+    "percentile_checks": 840,
+    "process_minus_worker_cpu_ns_range": [
+      644516,
+      5931541
+    ],
+    "sampled_operations": 23104
+  },
+  "numeric_core_sha256": "d282a429d8bb67f817792e3013757179d7cf21fe5f1221ffd0a7a4c7c7b3053f",
+  "observations": [
+    {
+      "aggregation_scope": "Sums are worker-time across overlapping intervals, not process elapsed time. Counter windows are not an additive wall-time partition.",
+      "all_scheduler_deltas_available": true,
+      "backend": "baseline",
+      "case": "pair-scalar-hot8",
+      "id": "000",
+      "phase_samples": {
+        "per_worker_expected_sample_counts": [
+          {
+            "read": 0,
+            "thread": 0,
+            "write": 98
+          },
+          {
+            "read": 0,
+            "thread": 1,
+            "write": 98
+          },
+          {
+            "read": 0,
+            "thread": 2,
+            "write": 98
+          },
+          {
+            "read": 0,
+            "thread": 3,
+            "write": 98
+          },
+          {
+            "read": 0,
+            "thread": 4,
+            "write": 98
+          },
+          {
+            "read": 0,
+            "thread": 5,
+            "write": 98
+          },
+          {
+            "read": 0,
+            "thread": 6,
+            "write": 98
+          },
+          {
+            "read": 0,
+            "thread": 7,
+            "write": 98
+          }
+        ],
+        "roles": {
+          "read": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": null,
+                "p50_ns": null,
+                "p95_ns": null,
+                "p999_ns": null,
+                "p99_ns": null,
+                "samples": 0
+              },
+              "operation_cpu_ns": {
+                "max_ns": null,
+                "p50_ns": null,
+                "p95_ns": null,
+                "p999_ns": null,
+                "p99_ns": null,
+                "samples": 0
+              },
+              "operation_wall_ns": {
+                "max_ns": null,
+                "p50_ns": null,
+                "p95_ns": null,
+                "p999_ns": null,
+                "p99_ns": null,
+                "samples": 0
+              },
+              "post_callback_ns": {
+                "max_ns": null,
+                "p50_ns": null,
+                "p95_ns": null,
+                "p999_ns": null,
+                "p99_ns": null,
+                "samples": 0
+              },
+              "pre_callback_ns": {
+                "max_ns": null,
+                "p50_ns": null,
+                "p95_ns": null,
+                "p999_ns": null,
+                "p99_ns": null,
+                "samples": 0
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 0,
+            "stage_sum_ns": {
+              "callback_ns": 0,
+              "operation_cpu_ns": 0,
+              "operation_wall_ns": 0,
+              "post_callback_ns": 0,
+              "pre_callback_ns": 0
+            },
+            "verified_top_joint_samples": 0
+          },
+          "write": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 98,
+                "p50_ns": 66,
+                "p95_ns": 85,
+                "p999_ns": null,
+                "p99_ns": 93,
+                "samples": 784
+              },
+              "operation_cpu_ns": {
+                "max_ns": 199164,
+                "p50_ns": 14994,
+                "p95_ns": 34978,
+                "p999_ns": null,
+                "p99_ns": 101807,
+                "samples": 784
+              },
+              "operation_wall_ns": {
+                "max_ns": 3751303,
+                "p50_ns": 28375,
+                "p95_ns": 276538,
+                "p999_ns": null,
+                "p99_ns": 473018,
+                "samples": 784
+              },
+              "post_callback_ns": {
+                "max_ns": 170895,
+                "p50_ns": 8249,
+                "p95_ns": 19545,
+                "p999_ns": null,
+                "p99_ns": 69246,
+                "samples": 784
+              },
+              "pre_callback_ns": {
+                "max_ns": 3720561,
+                "p50_ns": 20285,
+                "p95_ns": 259932,
+                "p999_ns": null,
+                "p99_ns": 452602,
+                "samples": 784
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 784,
+            "stage_sum_ns": {
+              "callback_ns": 50333,
+              "operation_cpu_ns": 13560540,
+              "operation_wall_ns": 56068469,
+              "post_callback_ns": 8547379,
+              "pre_callback_ns": 47470757
+            },
+            "verified_top_joint_samples": 64
+          }
+        },
+        "scope": "Systematic sampled-operation ranks only; top64 has no worker/op identity. No per-tail scheduler join."
+      },
+      "status": "verified",
+      "sum_worker_loop_wall_ns": 82471073784,
+      "sum_worker_scheduler_deltas": {
+        "runqueue_wait_ns": 196937584,
+        "runtime_ns": 13419341012,
+        "timeslices": 964584
+      },
+      "sum_worker_thread_cpu_ns": 13418387214,
+      "workers": [
+        {
+          "after_read_elapsed_ns": 482352,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 29886,
+          "before_status": "ok",
+          "cpu": 1,
+          "loop_wall_ns": 8252028200,
+          "read_observation_bracket_ns": {
+            "inner": 8252035224,
+            "outer": 8252547462
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 16718654,
+            "runtime_ns": 1352458603,
+            "timeslices": 101080
+          },
+          "status": "ok",
+          "thread": 0,
+          "thread_cpu_ns": 1352422569
+        },
+        {
+          "after_read_elapsed_ns": 355916,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 33779,
+          "before_status": "ok",
+          "cpu": 2,
+          "loop_wall_ns": 10767206442,
+          "read_observation_bracket_ns": {
+            "inner": 10767221470,
+            "outer": 10767611165
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 11074031,
+            "runtime_ns": 1684819136,
+            "timeslices": 129765
+          },
+          "status": "ok",
+          "thread": 1,
+          "thread_cpu_ns": 1684768846
+        },
+        {
+          "after_read_elapsed_ns": 708920,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 125484,
+          "before_status": "ok",
+          "cpu": 3,
+          "loop_wall_ns": 10802862198,
+          "read_observation_bracket_ns": {
+            "inner": 10802867814,
+            "outer": 10803702218
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 20536948,
+            "runtime_ns": 1681493138,
+            "timeslices": 126250
+          },
+          "status": "ok",
+          "thread": 2,
+          "thread_cpu_ns": 1681363669
+        },
+        {
+          "after_read_elapsed_ns": 227656,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 146524,
+          "before_status": "ok",
+          "cpu": 4,
+          "loop_wall_ns": 10817485096,
+          "read_observation_bracket_ns": {
+            "inner": 10817488829,
+            "outer": 10817863009
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 19215303,
+            "runtime_ns": 1747000224,
+            "timeslices": 123714
+          },
+          "status": "ok",
+          "thread": 3,
+          "thread_cpu_ns": 1746939875
+        },
+        {
+          "after_read_elapsed_ns": 612803,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 164330,
+          "before_status": "ok",
+          "cpu": 5,
+          "loop_wall_ns": 10816589756,
+          "read_observation_bracket_ns": {
+            "inner": 10816595208,
+            "outer": 10817372341
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 25305990,
+            "runtime_ns": 1762226473,
+            "timeslices": 126340
+          },
+          "status": "ok",
+          "thread": 4,
+          "thread_cpu_ns": 1761808632
+        },
+        {
+          "after_read_elapsed_ns": 1042001,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 55487,
+          "before_status": "ok",
+          "cpu": 6,
+          "loop_wall_ns": 10814029144,
+          "read_observation_bracket_ns": {
+            "inner": 10814037054,
+            "outer": 10815134542
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 48533604,
+            "runtime_ns": 1830160589,
+            "timeslices": 123344
+          },
+          "status": "ok",
+          "thread": 5,
+          "thread_cpu_ns": 1830089776
+        },
+        {
+          "after_read_elapsed_ns": 474005,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 55367,
+          "before_status": "ok",
+          "cpu": 7,
+          "loop_wall_ns": 10815588186,
+          "read_observation_bracket_ns": {
+            "inner": 10815594827,
+            "outer": 10816124199
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 25903045,
+            "runtime_ns": 1769601380,
+            "timeslices": 125057
+          },
+          "status": "ok",
+          "thread": 6,
+          "thread_cpu_ns": 1769530700
+        },
+        {
+          "after_read_elapsed_ns": 142937,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 109823,
+          "before_status": "ok",
+          "cpu": 8,
+          "loop_wall_ns": 9385284762,
+          "read_observation_bracket_ns": {
+            "inner": 9385293968,
+            "outer": 9385546728
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 29650009,
+            "runtime_ns": 1591581469,
+            "timeslices": 109034
+          },
+          "status": "ok",
+          "thread": 7,
+          "thread_cpu_ns": 1591463147
+        }
+      ]
+    },
+    {
+      "aggregation_scope": "Sums are worker-time across overlapping intervals, not process elapsed time. Counter windows are not an additive wall-time partition.",
+      "all_scheduler_deltas_available": true,
+      "backend": "retirement",
+      "case": "pair-scalar-hot8",
+      "id": "001",
+      "phase_samples": {
+        "per_worker_expected_sample_counts": [
+          {
+            "read": 0,
+            "thread": 0,
+            "write": 98
+          },
+          {
+            "read": 0,
+            "thread": 1,
+            "write": 98
+          },
+          {
+            "read": 0,
+            "thread": 2,
+            "write": 98
+          },
+          {
+            "read": 0,
+            "thread": 3,
+            "write": 98
+          },
+          {
+            "read": 0,
+            "thread": 4,
+            "write": 98
+          },
+          {
+            "read": 0,
+            "thread": 5,
+            "write": 98
+          },
+          {
+            "read": 0,
+            "thread": 6,
+            "write": 98
+          },
+          {
+            "read": 0,
+            "thread": 7,
+            "write": 98
+          }
+        ],
+        "roles": {
+          "read": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": null,
+                "p50_ns": null,
+                "p95_ns": null,
+                "p999_ns": null,
+                "p99_ns": null,
+                "samples": 0
+              },
+              "operation_cpu_ns": {
+                "max_ns": null,
+                "p50_ns": null,
+                "p95_ns": null,
+                "p999_ns": null,
+                "p99_ns": null,
+                "samples": 0
+              },
+              "operation_wall_ns": {
+                "max_ns": null,
+                "p50_ns": null,
+                "p95_ns": null,
+                "p999_ns": null,
+                "p99_ns": null,
+                "samples": 0
+              },
+              "post_callback_ns": {
+                "max_ns": null,
+                "p50_ns": null,
+                "p95_ns": null,
+                "p999_ns": null,
+                "p99_ns": null,
+                "samples": 0
+              },
+              "pre_callback_ns": {
+                "max_ns": null,
+                "p50_ns": null,
+                "p95_ns": null,
+                "p999_ns": null,
+                "p99_ns": null,
+                "samples": 0
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 0,
+            "stage_sum_ns": {
+              "callback_ns": 0,
+              "operation_cpu_ns": 0,
+              "operation_wall_ns": 0,
+              "post_callback_ns": 0,
+              "pre_callback_ns": 0
+            },
+            "verified_top_joint_samples": 0
+          },
+          "write": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 110,
+                "p50_ns": 69,
+                "p95_ns": 89,
+                "p999_ns": null,
+                "p99_ns": 98,
+                "samples": 784
+              },
+              "operation_cpu_ns": {
+                "max_ns": 986621,
+                "p50_ns": 14968,
+                "p95_ns": 32054,
+                "p999_ns": null,
+                "p99_ns": 60684,
+                "samples": 784
+              },
+              "operation_wall_ns": {
+                "max_ns": 2779295,
+                "p50_ns": 28978,
+                "p95_ns": 308543,
+                "p999_ns": null,
+                "p99_ns": 500754,
+                "samples": 784
+              },
+              "post_callback_ns": {
+                "max_ns": 974872,
+                "p50_ns": 8030,
+                "p95_ns": 17885,
+                "p999_ns": null,
+                "p99_ns": 40612,
+                "samples": 784
+              },
+              "pre_callback_ns": {
+                "max_ns": 2771681,
+                "p50_ns": 20483,
+                "p95_ns": 297721,
+                "p999_ns": null,
+                "p99_ns": 491382,
+                "samples": 784
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 784,
+            "stage_sum_ns": {
+              "callback_ns": 52615,
+              "operation_cpu_ns": 13585852,
+              "operation_wall_ns": 61215278,
+              "post_callback_ns": 8652937,
+              "pre_callback_ns": 52509726
+            },
+            "verified_top_joint_samples": 64
+          }
+        },
+        "scope": "Systematic sampled-operation ranks only; top64 has no worker/op identity. No per-tail scheduler join."
+      },
+      "status": "verified",
+      "sum_worker_loop_wall_ns": 83086391986,
+      "sum_worker_scheduler_deltas": {
+        "runqueue_wait_ns": 437925127,
+        "runtime_ns": 13279068792,
+        "timeslices": 931046
+      },
+      "sum_worker_thread_cpu_ns": 13278110159,
+      "workers": [
+        {
+          "after_read_elapsed_ns": 853869,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 116564,
+          "before_status": "ok",
+          "cpu": 1,
+          "loop_wall_ns": 8695242278,
+          "read_observation_bracket_ns": {
+            "inner": 8695249290,
+            "outer": 8696219723
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 204678097,
+            "runtime_ns": 1370791012,
+            "timeslices": 100793
+          },
+          "status": "ok",
+          "thread": 0,
+          "thread_cpu_ns": 1370750206
+        },
+        {
+          "after_read_elapsed_ns": 139445,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 177649,
+          "before_status": "ok",
+          "cpu": 2,
+          "loop_wall_ns": 10713953232,
+          "read_observation_bracket_ns": {
+            "inner": 10713962688,
+            "outer": 10714279782
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 11191098,
+            "runtime_ns": 1764996722,
+            "timeslices": 122815
+          },
+          "status": "ok",
+          "thread": 1,
+          "thread_cpu_ns": 1764918239
+        },
+        {
+          "after_read_elapsed_ns": 30631,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 153233,
+          "before_status": "ok",
+          "cpu": 3,
+          "loop_wall_ns": 10732783125,
+          "read_observation_bracket_ns": {
+            "inner": 10732790252,
+            "outer": 10732974116
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 23058548,
+            "runtime_ns": 1663047306,
+            "timeslices": 120280
+          },
+          "status": "ok",
+          "thread": 2,
+          "thread_cpu_ns": 1662874321
+        },
+        {
+          "after_read_elapsed_ns": 62043,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 101977,
+          "before_status": "ok",
+          "cpu": 4,
+          "loop_wall_ns": 10839811253,
+          "read_observation_bracket_ns": {
+            "inner": 10839819277,
+            "outer": 10839983297
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 63735899,
+            "runtime_ns": 1708409672,
+            "timeslices": 119180
+          },
+          "status": "ok",
+          "thread": 3,
+          "thread_cpu_ns": 1708292512
+        },
+        {
+          "after_read_elapsed_ns": 84878,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 74919,
+          "before_status": "ok",
+          "cpu": 5,
+          "loop_wall_ns": 10838343233,
+          "read_observation_bracket_ns": {
+            "inner": 10838348473,
+            "outer": 10838508270
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 86263239,
+            "runtime_ns": 1723613671,
+            "timeslices": 119916
+          },
+          "status": "ok",
+          "thread": 4,
+          "thread_cpu_ns": 1723518307
+        },
+        {
+          "after_read_elapsed_ns": 70200,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 293832,
+          "before_status": "ok",
+          "cpu": 6,
+          "loop_wall_ns": 10836783076,
+          "read_observation_bracket_ns": {
+            "inner": 10836786682,
+            "outer": 10837150714
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 24405681,
+            "runtime_ns": 1787620521,
+            "timeslices": 120533
+          },
+          "status": "ok",
+          "thread": 5,
+          "thread_cpu_ns": 1787603381
+        },
+        {
+          "after_read_elapsed_ns": 333372,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 195216,
+          "before_status": "ok",
+          "cpu": 7,
+          "loop_wall_ns": 10836736414,
+          "read_observation_bracket_ns": {
+            "inner": 10836744457,
+            "outer": 10837273045
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 17486240,
+            "runtime_ns": 1755738997,
+            "timeslices": 121281
+          },
+          "status": "ok",
+          "thread": 6,
+          "thread_cpu_ns": 1755525161
+        },
+        {
+          "after_read_elapsed_ns": 176054,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 199615,
+          "before_status": "ok",
+          "cpu": 8,
+          "loop_wall_ns": 9592739375,
+          "read_observation_bracket_ns": {
+            "inner": 9592748758,
+            "outer": 9593124427
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 7106325,
+            "runtime_ns": 1504850891,
+            "timeslices": 106248
+          },
+          "status": "ok",
+          "thread": 7,
+          "thread_cpu_ns": 1504628032
+        }
+      ]
+    },
+    {
+      "aggregation_scope": "Sums are worker-time across overlapping intervals, not process elapsed time. Counter windows are not an additive wall-time partition.",
+      "all_scheduler_deltas_available": true,
+      "backend": "candidate",
+      "case": "pair-scalar-hot8",
+      "id": "002",
+      "phase_samples": {
+        "per_worker_expected_sample_counts": [
+          {
+            "read": 0,
+            "thread": 0,
+            "write": 98
+          },
+          {
+            "read": 0,
+            "thread": 1,
+            "write": 98
+          },
+          {
+            "read": 0,
+            "thread": 2,
+            "write": 98
+          },
+          {
+            "read": 0,
+            "thread": 3,
+            "write": 98
+          },
+          {
+            "read": 0,
+            "thread": 4,
+            "write": 98
+          },
+          {
+            "read": 0,
+            "thread": 5,
+            "write": 98
+          },
+          {
+            "read": 0,
+            "thread": 6,
+            "write": 98
+          },
+          {
+            "read": 0,
+            "thread": 7,
+            "write": 98
+          }
+        ],
+        "roles": {
+          "read": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": null,
+                "p50_ns": null,
+                "p95_ns": null,
+                "p999_ns": null,
+                "p99_ns": null,
+                "samples": 0
+              },
+              "operation_cpu_ns": {
+                "max_ns": null,
+                "p50_ns": null,
+                "p95_ns": null,
+                "p999_ns": null,
+                "p99_ns": null,
+                "samples": 0
+              },
+              "operation_wall_ns": {
+                "max_ns": null,
+                "p50_ns": null,
+                "p95_ns": null,
+                "p999_ns": null,
+                "p99_ns": null,
+                "samples": 0
+              },
+              "post_callback_ns": {
+                "max_ns": null,
+                "p50_ns": null,
+                "p95_ns": null,
+                "p999_ns": null,
+                "p99_ns": null,
+                "samples": 0
+              },
+              "pre_callback_ns": {
+                "max_ns": null,
+                "p50_ns": null,
+                "p95_ns": null,
+                "p999_ns": null,
+                "p99_ns": null,
+                "samples": 0
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 0,
+            "stage_sum_ns": {
+              "callback_ns": 0,
+              "operation_cpu_ns": 0,
+              "operation_wall_ns": 0,
+              "post_callback_ns": 0,
+              "pre_callback_ns": 0
+            },
+            "verified_top_joint_samples": 0
+          },
+          "write": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 132,
+                "p50_ns": 36,
+                "p95_ns": 65,
+                "p999_ns": null,
+                "p99_ns": 85,
+                "samples": 784
+              },
+              "operation_cpu_ns": {
+                "max_ns": 93990,
+                "p50_ns": 1424,
+                "p95_ns": 13872,
+                "p999_ns": null,
+                "p99_ns": 25201,
+                "samples": 784
+              },
+              "operation_wall_ns": {
+                "max_ns": 180437,
+                "p50_ns": 981,
+                "p95_ns": 25562,
+                "p999_ns": null,
+                "p99_ns": 71496,
+                "samples": 784
+              },
+              "post_callback_ns": {
+                "max_ns": 77342,
+                "p50_ns": 200,
+                "p95_ns": 8681,
+                "p999_ns": null,
+                "p99_ns": 11196,
+                "samples": 784
+              },
+              "pre_callback_ns": {
+                "max_ns": 180079,
+                "p50_ns": 696,
+                "p95_ns": 22153,
+                "p999_ns": null,
+                "p99_ns": 63652,
+                "samples": 784
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 784,
+            "stage_sum_ns": {
+              "callback_ns": 30748,
+              "operation_cpu_ns": 2990073,
+              "operation_wall_ns": 4012253,
+              "post_callback_ns": 1022060,
+              "pre_callback_ns": 2959445
+            },
+            "verified_top_joint_samples": 64
+          }
+        },
+        "scope": "Systematic sampled-operation ranks only; top64 has no worker/op identity. No per-tail scheduler join."
+      },
+      "status": "verified",
+      "sum_worker_loop_wall_ns": 3082213806,
+      "sum_worker_scheduler_deltas": {
+        "runqueue_wait_ns": 6104871,
+        "runtime_ns": 1933660818,
+        "timeslices": 61087
+      },
+      "sum_worker_thread_cpu_ns": 1933286572,
+      "workers": [
+        {
+          "after_read_elapsed_ns": 38073,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 25497,
+          "before_status": "ok",
+          "cpu": 1,
+          "loop_wall_ns": 293149968,
+          "read_observation_bracket_ns": {
+            "inner": 293155269,
+            "outer": 293218839
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 1071100,
+            "runtime_ns": 193870678,
+            "timeslices": 5996
+          },
+          "status": "ok",
+          "thread": 0,
+          "thread_cpu_ns": 193840889
+        },
+        {
+          "after_read_elapsed_ns": 38880,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 53176,
+          "before_status": "ok",
+          "cpu": 2,
+          "loop_wall_ns": 391334275,
+          "read_observation_bracket_ns": {
+            "inner": 391339500,
+            "outer": 391431556
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 505967,
+            "runtime_ns": 247520389,
+            "timeslices": 7996
+          },
+          "status": "ok",
+          "thread": 1,
+          "thread_cpu_ns": 247462533
+        },
+        {
+          "after_read_elapsed_ns": 17887,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 21992,
+          "before_status": "ok",
+          "cpu": 3,
+          "loop_wall_ns": 392383752,
+          "read_observation_bracket_ns": {
+            "inner": 392387111,
+            "outer": 392426990
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 384439,
+            "runtime_ns": 247268273,
+            "timeslices": 7888
+          },
+          "status": "ok",
+          "thread": 2,
+          "thread_cpu_ns": 247231032
+        },
+        {
+          "after_read_elapsed_ns": 18043,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 21583,
+          "before_status": "ok",
+          "cpu": 4,
+          "loop_wall_ns": 404018695,
+          "read_observation_bracket_ns": {
+            "inner": 404022367,
+            "outer": 404061993
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 683105,
+            "runtime_ns": 260371106,
+            "timeslices": 7483
+          },
+          "status": "ok",
+          "thread": 3,
+          "thread_cpu_ns": 260334192
+        },
+        {
+          "after_read_elapsed_ns": 30353,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 32802,
+          "before_status": "ok",
+          "cpu": 5,
+          "loop_wall_ns": 400712195,
+          "read_observation_bracket_ns": {
+            "inner": 400716893,
+            "outer": 400780048
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 585622,
+            "runtime_ns": 258159600,
+            "timeslices": 7839
+          },
+          "status": "ok",
+          "thread": 4,
+          "thread_cpu_ns": 258110595
+        },
+        {
+          "after_read_elapsed_ns": 38840,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 22460,
+          "before_status": "ok",
+          "cpu": 6,
+          "loop_wall_ns": 408007408,
+          "read_observation_bracket_ns": {
+            "inner": 408011148,
+            "outer": 408072448
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 676993,
+            "runtime_ns": 246886121,
+            "timeslices": 7604
+          },
+          "status": "ok",
+          "thread": 5,
+          "thread_cpu_ns": 246845905
+        },
+        {
+          "after_read_elapsed_ns": 22888,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 43953,
+          "before_status": "ok",
+          "cpu": 7,
+          "loop_wall_ns": 408046528,
+          "read_observation_bracket_ns": {
+            "inner": 408051124,
+            "outer": 408117965
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 1352419,
+            "runtime_ns": 245895882,
+            "timeslices": 7761
+          },
+          "status": "ok",
+          "thread": 6,
+          "thread_cpu_ns": 245837282
+        },
+        {
+          "after_read_elapsed_ns": 76768,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 57831,
+          "before_status": "ok",
+          "cpu": 8,
+          "loop_wall_ns": 384560985,
+          "read_observation_bracket_ns": {
+            "inner": 384568867,
+            "outer": 384703466
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 845226,
+            "runtime_ns": 233688769,
+            "timeslices": 8520
+          },
+          "status": "ok",
+          "thread": 7,
+          "thread_cpu_ns": 233624144
+        }
+      ]
+    },
+    {
+      "aggregation_scope": "Sums are worker-time across overlapping intervals, not process elapsed time. Counter windows are not an additive wall-time partition.",
+      "all_scheduler_deltas_available": true,
+      "backend": "retirement",
+      "case": "pair-vec64-hot",
+      "id": "003",
+      "phase_samples": {
+        "per_worker_expected_sample_counts": [
+          {
+            "read": 50,
+            "thread": 0,
+            "write": 48
+          },
+          {
+            "read": 50,
+            "thread": 1,
+            "write": 48
+          },
+          {
+            "read": 47,
+            "thread": 2,
+            "write": 51
+          },
+          {
+            "read": 48,
+            "thread": 3,
+            "write": 50
+          },
+          {
+            "read": 52,
+            "thread": 4,
+            "write": 46
+          },
+          {
+            "read": 51,
+            "thread": 5,
+            "write": 47
+          },
+          {
+            "read": 46,
+            "thread": 6,
+            "write": 52
+          },
+          {
+            "read": 46,
+            "thread": 7,
+            "write": 52
+          }
+        ],
+        "roles": {
+          "read": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 1072,
+                "p50_ns": 182,
+                "p95_ns": 410,
+                "p999_ns": null,
+                "p99_ns": 465,
+                "samples": 390
+              },
+              "operation_cpu_ns": {
+                "max_ns": 105451,
+                "p50_ns": 15713,
+                "p95_ns": 37376,
+                "p999_ns": null,
+                "p99_ns": 83553,
+                "samples": 390
+              },
+              "operation_wall_ns": {
+                "max_ns": 739264,
+                "p50_ns": 29594,
+                "p95_ns": 349447,
+                "p999_ns": null,
+                "p99_ns": 509817,
+                "samples": 390
+              },
+              "post_callback_ns": {
+                "max_ns": 94617,
+                "p50_ns": 8253,
+                "p95_ns": 19920,
+                "p999_ns": null,
+                "p99_ns": 65835,
+                "samples": 390
+              },
+              "pre_callback_ns": {
+                "max_ns": 729784,
+                "p50_ns": 21048,
+                "p95_ns": 325397,
+                "p999_ns": null,
+                "p99_ns": 493226,
+                "samples": 390
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 390,
+            "stage_sum_ns": {
+              "callback_ns": 79312,
+              "operation_cpu_ns": 6762768,
+              "operation_wall_ns": 30633991,
+              "post_callback_ns": 4094217,
+              "pre_callback_ns": 26460462
+            },
+            "verified_top_joint_samples": 64
+          },
+          "write": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 1408,
+                "p50_ns": 171,
+                "p95_ns": 331,
+                "p999_ns": null,
+                "p99_ns": 465,
+                "samples": 394
+              },
+              "operation_cpu_ns": {
+                "max_ns": 478310,
+                "p50_ns": 15761,
+                "p95_ns": 36950,
+                "p999_ns": null,
+                "p99_ns": 171889,
+                "samples": 394
+              },
+              "operation_wall_ns": {
+                "max_ns": 2435203,
+                "p50_ns": 30055,
+                "p95_ns": 338391,
+                "p999_ns": null,
+                "p99_ns": 671273,
+                "samples": 394
+              },
+              "post_callback_ns": {
+                "max_ns": 476806,
+                "p50_ns": 8434,
+                "p95_ns": 18881,
+                "p999_ns": null,
+                "p99_ns": 164370,
+                "samples": 394
+              },
+              "pre_callback_ns": {
+                "max_ns": 2416468,
+                "p50_ns": 20800,
+                "p95_ns": 305930,
+                "p999_ns": null,
+                "p99_ns": 661869,
+                "samples": 394
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 394,
+            "stage_sum_ns": {
+              "callback_ns": 74428,
+              "operation_cpu_ns": 8215084,
+              "operation_wall_ns": 36253112,
+              "post_callback_ns": 5617767,
+              "pre_callback_ns": 30560917
+            },
+            "verified_top_joint_samples": 64
+          }
+        },
+        "scope": "Systematic sampled-operation ranks only; top64 has no worker/op identity. No per-tail scheduler join."
+      },
+      "status": "verified",
+      "sum_worker_loop_wall_ns": 87027976644,
+      "sum_worker_scheduler_deltas": {
+        "runqueue_wait_ns": 254025269,
+        "runtime_ns": 13686491018,
+        "timeslices": 971887
+      },
+      "sum_worker_thread_cpu_ns": 13685499721,
+      "workers": [
+        {
+          "after_read_elapsed_ns": 134318,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 24671,
+          "before_status": "ok",
+          "cpu": 1,
+          "loop_wall_ns": 10385244659,
+          "read_observation_bracket_ns": {
+            "inner": 10385250944,
+            "outer": 10385409933
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 38283592,
+            "runtime_ns": 1625916074,
+            "timeslices": 114510
+          },
+          "status": "ok",
+          "thread": 0,
+          "thread_cpu_ns": 1625876925
+        },
+        {
+          "after_read_elapsed_ns": 93974,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 22948,
+          "before_status": "ok",
+          "cpu": 2,
+          "loop_wall_ns": 11004952322,
+          "read_observation_bracket_ns": {
+            "inner": 11004958789,
+            "outer": 11005075711
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 16946951,
+            "runtime_ns": 1677471668,
+            "timeslices": 127763
+          },
+          "status": "ok",
+          "thread": 1,
+          "thread_cpu_ns": 1677444235
+        },
+        {
+          "after_read_elapsed_ns": 122489,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 47575,
+          "before_status": "ok",
+          "cpu": 3,
+          "loop_wall_ns": 11123413107,
+          "read_observation_bracket_ns": {
+            "inner": 11123420156,
+            "outer": 11123590220
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 13867911,
+            "runtime_ns": 1674256096,
+            "timeslices": 126544
+          },
+          "status": "ok",
+          "thread": 2,
+          "thread_cpu_ns": 1674203367
+        },
+        {
+          "after_read_elapsed_ns": 38775,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 23703,
+          "before_status": "ok",
+          "cpu": 4,
+          "loop_wall_ns": 11174026193,
+          "read_observation_bracket_ns": {
+            "inner": 11174029691,
+            "outer": 11174092169
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 37289664,
+            "runtime_ns": 1748907129,
+            "timeslices": 123543
+          },
+          "status": "ok",
+          "thread": 3,
+          "thread_cpu_ns": 1748862879
+        },
+        {
+          "after_read_elapsed_ns": 84080,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 51893,
+          "before_status": "ok",
+          "cpu": 5,
+          "loop_wall_ns": 11160030492,
+          "read_observation_bracket_ns": {
+            "inner": 11160039074,
+            "outer": 11160175047
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 42087049,
+            "runtime_ns": 1797583017,
+            "timeslices": 126074
+          },
+          "status": "ok",
+          "thread": 4,
+          "thread_cpu_ns": 1797554463
+        },
+        {
+          "after_read_elapsed_ns": 135428,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 33281,
+          "before_status": "ok",
+          "cpu": 6,
+          "loop_wall_ns": 11177554294,
+          "read_observation_bracket_ns": {
+            "inner": 11177561465,
+            "outer": 11177730174
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 58960806,
+            "runtime_ns": 1781362548,
+            "timeslices": 121161
+          },
+          "status": "ok",
+          "thread": 5,
+          "thread_cpu_ns": 1781311494
+        },
+        {
+          "after_read_elapsed_ns": 129049,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 59672,
+          "before_status": "ok",
+          "cpu": 7,
+          "loop_wall_ns": 11177608647,
+          "read_observation_bracket_ns": {
+            "inner": 11177614456,
+            "outer": 11177803177
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 33774050,
+            "runtime_ns": 1781161627,
+            "timeslices": 122016
+          },
+          "status": "ok",
+          "thread": 6,
+          "thread_cpu_ns": 1781085322
+        },
+        {
+          "after_read_elapsed_ns": 1051173,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 42381,
+          "before_status": "ok",
+          "cpu": 8,
+          "loop_wall_ns": 9825146930,
+          "read_observation_bracket_ns": {
+            "inner": 9825154379,
+            "outer": 9826247933
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 12815246,
+            "runtime_ns": 1599832859,
+            "timeslices": 110276
+          },
+          "status": "ok",
+          "thread": 7,
+          "thread_cpu_ns": 1599161036
+        }
+      ]
+    },
+    {
+      "aggregation_scope": "Sums are worker-time across overlapping intervals, not process elapsed time. Counter windows are not an additive wall-time partition.",
+      "all_scheduler_deltas_available": true,
+      "backend": "candidate",
+      "case": "pair-vec64-hot",
+      "id": "004",
+      "phase_samples": {
+        "per_worker_expected_sample_counts": [
+          {
+            "read": 50,
+            "thread": 0,
+            "write": 48
+          },
+          {
+            "read": 50,
+            "thread": 1,
+            "write": 48
+          },
+          {
+            "read": 47,
+            "thread": 2,
+            "write": 51
+          },
+          {
+            "read": 48,
+            "thread": 3,
+            "write": 50
+          },
+          {
+            "read": 52,
+            "thread": 4,
+            "write": 46
+          },
+          {
+            "read": 51,
+            "thread": 5,
+            "write": 47
+          },
+          {
+            "read": 46,
+            "thread": 6,
+            "write": 52
+          },
+          {
+            "read": 46,
+            "thread": 7,
+            "write": 52
+          }
+        ],
+        "roles": {
+          "read": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 698,
+                "p50_ns": 178,
+                "p95_ns": 395,
+                "p999_ns": null,
+                "p99_ns": 413,
+                "samples": 390
+              },
+              "operation_cpu_ns": {
+                "max_ns": 62936,
+                "p50_ns": 1619,
+                "p95_ns": 13066,
+                "p999_ns": null,
+                "p99_ns": 25186,
+                "samples": 390
+              },
+              "operation_wall_ns": {
+                "max_ns": 248709,
+                "p50_ns": 1171,
+                "p95_ns": 25993,
+                "p999_ns": null,
+                "p99_ns": 56646,
+                "samples": 390
+              },
+              "post_callback_ns": {
+                "max_ns": 11239,
+                "p50_ns": 167,
+                "p95_ns": 8637,
+                "p999_ns": null,
+                "p99_ns": 10289,
+                "samples": 390
+              },
+              "pre_callback_ns": {
+                "max_ns": 248432,
+                "p50_ns": 713,
+                "p95_ns": 22638,
+                "p999_ns": null,
+                "p99_ns": 55983,
+                "samples": 390
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 390,
+            "stage_sum_ns": {
+              "callback_ns": 70630,
+              "operation_cpu_ns": 1530439,
+              "operation_wall_ns": 2189692,
+              "post_callback_ns": 473185,
+              "pre_callback_ns": 1645877
+            },
+            "verified_top_joint_samples": 64
+          },
+          "write": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 117957,
+                "p50_ns": 98,
+                "p95_ns": 152,
+                "p999_ns": null,
+                "p99_ns": 414,
+                "samples": 394
+              },
+              "operation_cpu_ns": {
+                "max_ns": 129845,
+                "p50_ns": 1773,
+                "p95_ns": 15876,
+                "p999_ns": null,
+                "p99_ns": 25874,
+                "samples": 394
+              },
+              "operation_wall_ns": {
+                "max_ns": 135720,
+                "p50_ns": 1324,
+                "p95_ns": 30232,
+                "p999_ns": null,
+                "p99_ns": 63693,
+                "samples": 394
+              },
+              "post_callback_ns": {
+                "max_ns": 11911,
+                "p50_ns": 366,
+                "p95_ns": 8850,
+                "p999_ns": null,
+                "p99_ns": 10669,
+                "samples": 394
+              },
+              "pre_callback_ns": {
+                "max_ns": 135210,
+                "p50_ns": 735,
+                "p95_ns": 24626,
+                "p999_ns": null,
+                "p99_ns": 59290,
+                "samples": 394
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 394,
+            "stage_sum_ns": {
+              "callback_ns": 158260,
+              "operation_cpu_ns": 1835724,
+              "operation_wall_ns": 2572472,
+              "post_callback_ns": 555459,
+              "pre_callback_ns": 1858753
+            },
+            "verified_top_joint_samples": 64
+          }
+        },
+        "scope": "Systematic sampled-operation ranks only; top64 has no worker/op identity. No per-tail scheduler join."
+      },
+      "status": "verified",
+      "sum_worker_loop_wall_ns": 3863859122,
+      "sum_worker_scheduler_deltas": {
+        "runqueue_wait_ns": 15573594,
+        "runtime_ns": 2357853639,
+        "timeslices": 79281
+      },
+      "sum_worker_thread_cpu_ns": 2357275780,
+      "workers": [
+        {
+          "after_read_elapsed_ns": 48327,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 26138,
+          "before_status": "ok",
+          "cpu": 1,
+          "loop_wall_ns": 362243464,
+          "read_observation_bracket_ns": {
+            "inner": 362249938,
+            "outer": 362324403
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 1074033,
+            "runtime_ns": 242918719,
+            "timeslices": 7082
+          },
+          "status": "ok",
+          "thread": 0,
+          "thread_cpu_ns": 242876154
+        },
+        {
+          "after_read_elapsed_ns": 22263,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 77225,
+          "before_status": "ok",
+          "cpu": 2,
+          "loop_wall_ns": 502349965,
+          "read_observation_bracket_ns": {
+            "inner": 502353726,
+            "outer": 502453214
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 821453,
+            "runtime_ns": 307918434,
+            "timeslices": 10777
+          },
+          "status": "ok",
+          "thread": 1,
+          "thread_cpu_ns": 307836994
+        },
+        {
+          "after_read_elapsed_ns": 49959,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 82593,
+          "before_status": "ok",
+          "cpu": 3,
+          "loop_wall_ns": 490242769,
+          "read_observation_bracket_ns": {
+            "inner": 490248909,
+            "outer": 490381461
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 777505,
+            "runtime_ns": 298109788,
+            "timeslices": 10405
+          },
+          "status": "ok",
+          "thread": 2,
+          "thread_cpu_ns": 298021233
+        },
+        {
+          "after_read_elapsed_ns": 36648,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 108811,
+          "before_status": "ok",
+          "cpu": 4,
+          "loop_wall_ns": 504577803,
+          "read_observation_bracket_ns": {
+            "inner": 504582002,
+            "outer": 504727461
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 2650926,
+            "runtime_ns": 306109910,
+            "timeslices": 10191
+          },
+          "status": "ok",
+          "thread": 3,
+          "thread_cpu_ns": 306028692
+        },
+        {
+          "after_read_elapsed_ns": 17925,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 31160,
+          "before_status": "ok",
+          "cpu": 5,
+          "loop_wall_ns": 506826993,
+          "read_observation_bracket_ns": {
+            "inner": 506831238,
+            "outer": 506880323
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 1232138,
+            "runtime_ns": 303600278,
+            "timeslices": 10236
+          },
+          "status": "ok",
+          "thread": 4,
+          "thread_cpu_ns": 303557355
+        },
+        {
+          "after_read_elapsed_ns": 18327,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 42122,
+          "before_status": "ok",
+          "cpu": 6,
+          "loop_wall_ns": 514573167,
+          "read_observation_bracket_ns": {
+            "inner": 514577964,
+            "outer": 514638413
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 7596998,
+            "runtime_ns": 301255383,
+            "timeslices": 10359
+          },
+          "status": "ok",
+          "thread": 5,
+          "thread_cpu_ns": 301192724
+        },
+        {
+          "after_read_elapsed_ns": 49446,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 92905,
+          "before_status": "ok",
+          "cpu": 7,
+          "loop_wall_ns": 514098621,
+          "read_observation_bracket_ns": {
+            "inner": 514132203,
+            "outer": 514274554
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 964986,
+            "runtime_ns": 303771515,
+            "timeslices": 10607
+          },
+          "status": "ok",
+          "thread": 6,
+          "thread_cpu_ns": 303634515
+        },
+        {
+          "after_read_elapsed_ns": 68727,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 81668,
+          "before_status": "ok",
+          "cpu": 8,
+          "loop_wall_ns": 468946340,
+          "read_observation_bracket_ns": {
+            "inner": 468954476,
+            "outer": 469104871
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 455555,
+            "runtime_ns": 294169612,
+            "timeslices": 9624
+          },
+          "status": "ok",
+          "thread": 7,
+          "thread_cpu_ns": 294128113
+        }
+      ]
+    },
+    {
+      "aggregation_scope": "Sums are worker-time across overlapping intervals, not process elapsed time. Counter windows are not an additive wall-time partition.",
+      "all_scheduler_deltas_available": true,
+      "backend": "baseline",
+      "case": "pair-vec64-hot",
+      "id": "005",
+      "phase_samples": {
+        "per_worker_expected_sample_counts": [
+          {
+            "read": 50,
+            "thread": 0,
+            "write": 48
+          },
+          {
+            "read": 50,
+            "thread": 1,
+            "write": 48
+          },
+          {
+            "read": 47,
+            "thread": 2,
+            "write": 51
+          },
+          {
+            "read": 48,
+            "thread": 3,
+            "write": 50
+          },
+          {
+            "read": 52,
+            "thread": 4,
+            "write": 46
+          },
+          {
+            "read": 51,
+            "thread": 5,
+            "write": 47
+          },
+          {
+            "read": 46,
+            "thread": 6,
+            "write": 52
+          },
+          {
+            "read": 46,
+            "thread": 7,
+            "write": 52
+          }
+        ],
+        "roles": {
+          "read": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 45506,
+                "p50_ns": 138,
+                "p95_ns": 441,
+                "p999_ns": null,
+                "p99_ns": 571,
+                "samples": 390
+              },
+              "operation_cpu_ns": {
+                "max_ns": 291122,
+                "p50_ns": 14852,
+                "p95_ns": 36003,
+                "p999_ns": null,
+                "p99_ns": 220901,
+                "samples": 390
+              },
+              "operation_wall_ns": {
+                "max_ns": 1738776,
+                "p50_ns": 26997,
+                "p95_ns": 333599,
+                "p999_ns": null,
+                "p99_ns": 815417,
+                "samples": 390
+              },
+              "post_callback_ns": {
+                "max_ns": 280390,
+                "p50_ns": 8126,
+                "p95_ns": 17786,
+                "p999_ns": null,
+                "p99_ns": 200445,
+                "samples": 390
+              },
+              "pre_callback_ns": {
+                "max_ns": 1729088,
+                "p50_ns": 19135,
+                "p95_ns": 300114,
+                "p999_ns": null,
+                "p99_ns": 805609,
+                "samples": 390
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 390,
+            "stage_sum_ns": {
+              "callback_ns": 123780,
+              "operation_cpu_ns": 7038025,
+              "operation_wall_ns": 32964593,
+              "post_callback_ns": 4505972,
+              "pre_callback_ns": 28334841
+            },
+            "verified_top_joint_samples": 64
+          },
+          "write": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 1292,
+                "p50_ns": 181,
+                "p95_ns": 400,
+                "p999_ns": null,
+                "p99_ns": 623,
+                "samples": 394
+              },
+              "operation_cpu_ns": {
+                "max_ns": 326818,
+                "p50_ns": 15734,
+                "p95_ns": 36443,
+                "p999_ns": null,
+                "p99_ns": 121525,
+                "samples": 394
+              },
+              "operation_wall_ns": {
+                "max_ns": 1148291,
+                "p50_ns": 29539,
+                "p95_ns": 321873,
+                "p999_ns": null,
+                "p99_ns": 609064,
+                "samples": 394
+              },
+              "post_callback_ns": {
+                "max_ns": 325454,
+                "p50_ns": 8632,
+                "p95_ns": 19661,
+                "p999_ns": null,
+                "p99_ns": 69379,
+                "samples": 394
+              },
+              "pre_callback_ns": {
+                "max_ns": 1138990,
+                "p50_ns": 20169,
+                "p95_ns": 307085,
+                "p999_ns": null,
+                "p99_ns": 598142,
+                "samples": 394
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 394,
+            "stage_sum_ns": {
+              "callback_ns": 84420,
+              "operation_cpu_ns": 7145230,
+              "operation_wall_ns": 32974514,
+              "post_callback_ns": 4388178,
+              "pre_callback_ns": 28501916
+            },
+            "verified_top_joint_samples": 64
+          }
+        },
+        "scope": "Systematic sampled-operation ranks only; top64 has no worker/op identity. No per-tail scheduler join."
+      },
+      "status": "verified",
+      "sum_worker_loop_wall_ns": 85905982905,
+      "sum_worker_scheduler_deltas": {
+        "runqueue_wait_ns": 472630515,
+        "runtime_ns": 13532167761,
+        "timeslices": 935864
+      },
+      "sum_worker_thread_cpu_ns": 13531717019,
+      "workers": [
+        {
+          "after_read_elapsed_ns": 632501,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 46430,
+          "before_status": "ok",
+          "cpu": 1,
+          "loop_wall_ns": 9122072140,
+          "read_observation_bracket_ns": {
+            "inner": 9122085761,
+            "outer": 9122764692
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 58468842,
+            "runtime_ns": 1479526189,
+            "timeslices": 103315
+          },
+          "status": "ok",
+          "thread": 0,
+          "thread_cpu_ns": 1479473475
+        },
+        {
+          "after_read_elapsed_ns": 111116,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 35230,
+          "before_status": "ok",
+          "cpu": 2,
+          "loop_wall_ns": 10952455815,
+          "read_observation_bracket_ns": {
+            "inner": 10952463628,
+            "outer": 10952609974
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 30352504,
+            "runtime_ns": 1659154661,
+            "timeslices": 122673
+          },
+          "status": "ok",
+          "thread": 1,
+          "thread_cpu_ns": 1659106996
+        },
+        {
+          "after_read_elapsed_ns": 63953,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 34927,
+          "before_status": "ok",
+          "cpu": 3,
+          "loop_wall_ns": 11080892878,
+          "read_observation_bracket_ns": {
+            "inner": 11080899654,
+            "outer": 11080998534
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 38629608,
+            "runtime_ns": 1659752244,
+            "timeslices": 122023
+          },
+          "status": "ok",
+          "thread": 2,
+          "thread_cpu_ns": 1659704594
+        },
+        {
+          "after_read_elapsed_ns": 40841,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 40163,
+          "before_status": "ok",
+          "cpu": 4,
+          "loop_wall_ns": 11162321956,
+          "read_observation_bracket_ns": {
+            "inner": 11162327312,
+            "outer": 11162408316
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 62024865,
+            "runtime_ns": 1752694497,
+            "timeslices": 120534
+          },
+          "status": "ok",
+          "thread": 3,
+          "thread_cpu_ns": 1752638857
+        },
+        {
+          "after_read_elapsed_ns": 93221,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 20942,
+          "before_status": "ok",
+          "cpu": 5,
+          "loop_wall_ns": 11160110808,
+          "read_observation_bracket_ns": {
+            "inner": 11160115040,
+            "outer": 11160229203
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 31265001,
+            "runtime_ns": 1790219305,
+            "timeslices": 121785
+          },
+          "status": "ok",
+          "thread": 4,
+          "thread_cpu_ns": 1790181434
+        },
+        {
+          "after_read_elapsed_ns": 42312,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 93473,
+          "before_status": "ok",
+          "cpu": 6,
+          "loop_wall_ns": 11166296235,
+          "read_observation_bracket_ns": {
+            "inner": 11166371488,
+            "outer": 11166507273
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 174677898,
+            "runtime_ns": 1783177763,
+            "timeslices": 116857
+          },
+          "status": "ok",
+          "thread": 5,
+          "thread_cpu_ns": 1783061170
+        },
+        {
+          "after_read_elapsed_ns": 87942,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 84249,
+          "before_status": "ok",
+          "cpu": 7,
+          "loop_wall_ns": 11166263093,
+          "read_observation_bracket_ns": {
+            "inner": 11166267879,
+            "outer": 11166440070
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 32689820,
+            "runtime_ns": 1816150197,
+            "timeslices": 118598
+          },
+          "status": "ok",
+          "thread": 6,
+          "thread_cpu_ns": 1816109256
+        },
+        {
+          "after_read_elapsed_ns": 148576,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 45270,
+          "before_status": "ok",
+          "cpu": 8,
+          "loop_wall_ns": 10095569980,
+          "read_observation_bracket_ns": {
+            "inner": 10095578098,
+            "outer": 10095771944
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 44521977,
+            "runtime_ns": 1591492905,
+            "timeslices": 110079
+          },
+          "status": "ok",
+          "thread": 7,
+          "thread_cpu_ns": 1591441237
+        }
+      ]
+    },
+    {
+      "aggregation_scope": "Sums are worker-time across overlapping intervals, not process elapsed time. Counter windows are not an additive wall-time partition.",
+      "all_scheduler_deltas_available": true,
+      "backend": "candidate",
+      "case": "pair-vec64-shard",
+      "id": "006",
+      "phase_samples": {
+        "per_worker_expected_sample_counts": [
+          {
+            "read": 50,
+            "thread": 0,
+            "write": 48
+          },
+          {
+            "read": 50,
+            "thread": 1,
+            "write": 48
+          },
+          {
+            "read": 47,
+            "thread": 2,
+            "write": 51
+          },
+          {
+            "read": 48,
+            "thread": 3,
+            "write": 50
+          },
+          {
+            "read": 52,
+            "thread": 4,
+            "write": 46
+          },
+          {
+            "read": 51,
+            "thread": 5,
+            "write": 47
+          },
+          {
+            "read": 46,
+            "thread": 6,
+            "write": 52
+          },
+          {
+            "read": 46,
+            "thread": 7,
+            "write": 52
+          }
+        ],
+        "roles": {
+          "read": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 3258,
+                "p50_ns": 143,
+                "p95_ns": 382,
+                "p999_ns": null,
+                "p99_ns": 427,
+                "samples": 390
+              },
+              "operation_cpu_ns": {
+                "max_ns": 45234,
+                "p50_ns": 1423,
+                "p95_ns": 13445,
+                "p999_ns": null,
+                "p99_ns": 26258,
+                "samples": 390
+              },
+              "operation_wall_ns": {
+                "max_ns": 172441,
+                "p50_ns": 973,
+                "p95_ns": 24801,
+                "p999_ns": null,
+                "p99_ns": 59897,
+                "samples": 390
+              },
+              "post_callback_ns": {
+                "max_ns": 43966,
+                "p50_ns": 136,
+                "p95_ns": 8907,
+                "p999_ns": null,
+                "p99_ns": 14679,
+                "samples": 390
+              },
+              "pre_callback_ns": {
+                "max_ns": 157462,
+                "p50_ns": 608,
+                "p95_ns": 20570,
+                "p999_ns": null,
+                "p99_ns": 59173,
+                "samples": 390
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 390,
+            "stage_sum_ns": {
+              "callback_ns": 67168,
+              "operation_cpu_ns": 1349008,
+              "operation_wall_ns": 1881418,
+              "post_callback_ns": 469514,
+              "pre_callback_ns": 1344736
+            },
+            "verified_top_joint_samples": 64
+          },
+          "write": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 3360,
+                "p50_ns": 110,
+                "p95_ns": 332,
+                "p999_ns": null,
+                "p99_ns": 480,
+                "samples": 394
+              },
+              "operation_cpu_ns": {
+                "max_ns": 1114297,
+                "p50_ns": 1739,
+                "p95_ns": 16422,
+                "p999_ns": null,
+                "p99_ns": 30299,
+                "samples": 394
+              },
+              "operation_wall_ns": {
+                "max_ns": 1112662,
+                "p50_ns": 1258,
+                "p95_ns": 30631,
+                "p999_ns": null,
+                "p99_ns": 96137,
+                "samples": 394
+              },
+              "post_callback_ns": {
+                "max_ns": 1111262,
+                "p50_ns": 347,
+                "p95_ns": 9425,
+                "p999_ns": null,
+                "p99_ns": 16042,
+                "samples": 394
+              },
+              "pre_callback_ns": {
+                "max_ns": 138768,
+                "p50_ns": 671,
+                "p95_ns": 25468,
+                "p999_ns": null,
+                "p99_ns": 69663,
+                "samples": 394
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 394,
+            "stage_sum_ns": {
+              "callback_ns": 53947,
+              "operation_cpu_ns": 2959764,
+              "operation_wall_ns": 3679468,
+              "post_callback_ns": 1754320,
+              "pre_callback_ns": 1871201
+            },
+            "verified_top_joint_samples": 64
+          }
+        },
+        "scope": "Systematic sampled-operation ranks only; top64 has no worker/op identity. No per-tail scheduler join."
+      },
+      "status": "verified",
+      "sum_worker_loop_wall_ns": 4976946039,
+      "sum_worker_scheduler_deltas": {
+        "runqueue_wait_ns": 44379112,
+        "runtime_ns": 2564946550,
+        "timeslices": 80145
+      },
+      "sum_worker_thread_cpu_ns": 2564281519,
+      "workers": [
+        {
+          "after_read_elapsed_ns": 46889,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 25795,
+          "before_status": "ok",
+          "cpu": 1,
+          "loop_wall_ns": 459415645,
+          "read_observation_bracket_ns": {
+            "inner": 459421067,
+            "outer": 459493751
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 879076,
+            "runtime_ns": 277483368,
+            "timeslices": 8269
+          },
+          "status": "ok",
+          "thread": 0,
+          "thread_cpu_ns": 277442502
+        },
+        {
+          "after_read_elapsed_ns": 20060,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 55334,
+          "before_status": "ok",
+          "cpu": 2,
+          "loop_wall_ns": 627858990,
+          "read_observation_bracket_ns": {
+            "inner": 627888038,
+            "outer": 627963432
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 1355793,
+            "runtime_ns": 334921199,
+            "timeslices": 12519
+          },
+          "status": "ok",
+          "thread": 1,
+          "thread_cpu_ns": 334861665
+        },
+        {
+          "after_read_elapsed_ns": 33026,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 74793,
+          "before_status": "ok",
+          "cpu": 3,
+          "loop_wall_ns": 621259804,
+          "read_observation_bracket_ns": {
+            "inner": 621263947,
+            "outer": 621371766
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 2374345,
+            "runtime_ns": 330039661,
+            "timeslices": 11927
+          },
+          "status": "ok",
+          "thread": 2,
+          "thread_cpu_ns": 329960383
+        },
+        {
+          "after_read_elapsed_ns": 26109,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 70679,
+          "before_status": "ok",
+          "cpu": 4,
+          "loop_wall_ns": 624391193,
+          "read_observation_bracket_ns": {
+            "inner": 624395482,
+            "outer": 624492270
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 2048551,
+            "runtime_ns": 346219878,
+            "timeslices": 12425
+          },
+          "status": "ok",
+          "thread": 3,
+          "thread_cpu_ns": 346087607
+        },
+        {
+          "after_read_elapsed_ns": 63742,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 28246,
+          "before_status": "ok",
+          "cpu": 5,
+          "loop_wall_ns": 606631757,
+          "read_observation_bracket_ns": {
+            "inner": 606638376,
+            "outer": 606730364
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 1082824,
+            "runtime_ns": 335751073,
+            "timeslices": 12170
+          },
+          "status": "ok",
+          "thread": 4,
+          "thread_cpu_ns": 335688437
+        },
+        {
+          "after_read_elapsed_ns": 30303,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 47663,
+          "before_status": "ok",
+          "cpu": 6,
+          "loop_wall_ns": 680771757,
+          "read_observation_bracket_ns": {
+            "inner": 680777072,
+            "outer": 680855038
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 30928400,
+            "runtime_ns": 369282328,
+            "timeslices": 9294
+          },
+          "status": "ok",
+          "thread": 5,
+          "thread_cpu_ns": 369200872
+        },
+        {
+          "after_read_elapsed_ns": 58623,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 73955,
+          "before_status": "ok",
+          "cpu": 7,
+          "loop_wall_ns": 665476605,
+          "read_observation_bracket_ns": {
+            "inner": 665481874,
+            "outer": 665614452
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 1164458,
+            "runtime_ns": 369304294,
+            "timeslices": 9690
+          },
+          "status": "ok",
+          "thread": 6,
+          "thread_cpu_ns": 369210729
+        },
+        {
+          "after_read_elapsed_ns": 31627,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 98661,
+          "before_status": "ok",
+          "cpu": 8,
+          "loop_wall_ns": 691140288,
+          "read_observation_bracket_ns": {
+            "inner": 691145776,
+            "outer": 691276064
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 4545665,
+            "runtime_ns": 201944749,
+            "timeslices": 3851
+          },
+          "status": "ok",
+          "thread": 7,
+          "thread_cpu_ns": 201829324
+        }
+      ]
+    },
+    {
+      "aggregation_scope": "Sums are worker-time across overlapping intervals, not process elapsed time. Counter windows are not an additive wall-time partition.",
+      "all_scheduler_deltas_available": true,
+      "backend": "baseline",
+      "case": "pair-vec64-shard",
+      "id": "007",
+      "phase_samples": {
+        "per_worker_expected_sample_counts": [
+          {
+            "read": 50,
+            "thread": 0,
+            "write": 48
+          },
+          {
+            "read": 50,
+            "thread": 1,
+            "write": 48
+          },
+          {
+            "read": 47,
+            "thread": 2,
+            "write": 51
+          },
+          {
+            "read": 48,
+            "thread": 3,
+            "write": 50
+          },
+          {
+            "read": 52,
+            "thread": 4,
+            "write": 46
+          },
+          {
+            "read": 51,
+            "thread": 5,
+            "write": 47
+          },
+          {
+            "read": 46,
+            "thread": 6,
+            "write": 52
+          },
+          {
+            "read": 46,
+            "thread": 7,
+            "write": 52
+          }
+        ],
+        "roles": {
+          "read": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 537,
+                "p50_ns": 243,
+                "p95_ns": 413,
+                "p999_ns": null,
+                "p99_ns": 451,
+                "samples": 390
+              },
+              "operation_cpu_ns": {
+                "max_ns": 69725,
+                "p50_ns": 15402,
+                "p95_ns": 32605,
+                "p999_ns": null,
+                "p99_ns": 60612,
+                "samples": 390
+              },
+              "operation_wall_ns": {
+                "max_ns": 2468729,
+                "p50_ns": 27667,
+                "p95_ns": 336367,
+                "p999_ns": null,
+                "p99_ns": 584594,
+                "samples": 390
+              },
+              "post_callback_ns": {
+                "max_ns": 68111,
+                "p50_ns": 8106,
+                "p95_ns": 17881,
+                "p999_ns": null,
+                "p99_ns": 52085,
+                "samples": 390
+              },
+              "pre_callback_ns": {
+                "max_ns": 2460664,
+                "p50_ns": 19672,
+                "p95_ns": 318625,
+                "p999_ns": null,
+                "p99_ns": 575195,
+                "samples": 390
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 390,
+            "stage_sum_ns": {
+              "callback_ns": 97637,
+              "operation_cpu_ns": 6368341,
+              "operation_wall_ns": 32491140,
+              "post_callback_ns": 3943114,
+              "pre_callback_ns": 28450389
+            },
+            "verified_top_joint_samples": 64
+          },
+          "write": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 27529,
+                "p50_ns": 175,
+                "p95_ns": 317,
+                "p999_ns": null,
+                "p99_ns": 728,
+                "samples": 394
+              },
+              "operation_cpu_ns": {
+                "max_ns": 256862,
+                "p50_ns": 16292,
+                "p95_ns": 32961,
+                "p999_ns": null,
+                "p99_ns": 91520,
+                "samples": 394
+              },
+              "operation_wall_ns": {
+                "max_ns": 671749,
+                "p50_ns": 31035,
+                "p95_ns": 313935,
+                "p999_ns": null,
+                "p99_ns": 559024,
+                "samples": 394
+              },
+              "post_callback_ns": {
+                "max_ns": 240440,
+                "p50_ns": 8791,
+                "p95_ns": 19068,
+                "p999_ns": null,
+                "p99_ns": 57450,
+                "samples": 394
+              },
+              "pre_callback_ns": {
+                "max_ns": 663174,
+                "p50_ns": 21290,
+                "p95_ns": 296556,
+                "p999_ns": null,
+                "p99_ns": 524447,
+                "samples": 394
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 394,
+            "stage_sum_ns": {
+              "callback_ns": 102273,
+              "operation_cpu_ns": 7139436,
+              "operation_wall_ns": 34397373,
+              "post_callback_ns": 4504215,
+              "pre_callback_ns": 29790885
+            },
+            "verified_top_joint_samples": 64
+          }
+        },
+        "scope": "Systematic sampled-operation ranks only; top64 has no worker/op identity. No per-tail scheduler join."
+      },
+      "status": "verified",
+      "sum_worker_loop_wall_ns": 95792648827,
+      "sum_worker_scheduler_deltas": {
+        "runqueue_wait_ns": 376656068,
+        "runtime_ns": 14942361822,
+        "timeslices": 993145
+      },
+      "sum_worker_thread_cpu_ns": 14941214962,
+      "workers": [
+        {
+          "after_read_elapsed_ns": 69314,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 338962,
+          "before_status": "ok",
+          "cpu": 1,
+          "loop_wall_ns": 10795002720,
+          "read_observation_bracket_ns": {
+            "inner": 10795009569,
+            "outer": 10795417845
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 193175394,
+            "runtime_ns": 1782995181,
+            "timeslices": 103493
+          },
+          "status": "ok",
+          "thread": 0,
+          "thread_cpu_ns": 1782647688
+        },
+        {
+          "after_read_elapsed_ns": 68744,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 219200,
+          "before_status": "ok",
+          "cpu": 2,
+          "loop_wall_ns": 12239961626,
+          "read_observation_bracket_ns": {
+            "inner": 12239969736,
+            "outer": 12240257680
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 15002390,
+            "runtime_ns": 1791317126,
+            "timeslices": 132359
+          },
+          "status": "ok",
+          "thread": 1,
+          "thread_cpu_ns": 1791202816
+        },
+        {
+          "after_read_elapsed_ns": 105611,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 259792,
+          "before_status": "ok",
+          "cpu": 3,
+          "loop_wall_ns": 12370369467,
+          "read_observation_bracket_ns": {
+            "inner": 12370376689,
+            "outer": 12370742092
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 10552425,
+            "runtime_ns": 1901458247,
+            "timeslices": 131936
+          },
+          "status": "ok",
+          "thread": 2,
+          "thread_cpu_ns": 1901346685
+        },
+        {
+          "after_read_elapsed_ns": 28342,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 327156,
+          "before_status": "ok",
+          "cpu": 4,
+          "loop_wall_ns": 12403293361,
+          "read_observation_bracket_ns": {
+            "inner": 12403296962,
+            "outer": 12403652460
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 32470468,
+            "runtime_ns": 1918390861,
+            "timeslices": 127844
+          },
+          "status": "ok",
+          "thread": 3,
+          "thread_cpu_ns": 1918329219
+        },
+        {
+          "after_read_elapsed_ns": 119955,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 187895,
+          "before_status": "ok",
+          "cpu": 5,
+          "loop_wall_ns": 12384843843,
+          "read_observation_bracket_ns": {
+            "inner": 12384849226,
+            "outer": 12385157076
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 11439485,
+            "runtime_ns": 1935524444,
+            "timeslices": 130788
+          },
+          "status": "ok",
+          "thread": 4,
+          "thread_cpu_ns": 1935351943
+        },
+        {
+          "after_read_elapsed_ns": 23164,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 134489,
+          "before_status": "ok",
+          "cpu": 6,
+          "loop_wall_ns": 12408039589,
+          "read_observation_bracket_ns": {
+            "inner": 12408044080,
+            "outer": 12408201733
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 60317531,
+            "runtime_ns": 1924623703,
+            "timeslices": 126379
+          },
+          "status": "ok",
+          "thread": 5,
+          "thread_cpu_ns": 1924502520
+        },
+        {
+          "after_read_elapsed_ns": 386923,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 188129,
+          "before_status": "ok",
+          "cpu": 7,
+          "loop_wall_ns": 12407606191,
+          "read_observation_bracket_ns": {
+            "inner": 12407613824,
+            "outer": 12408188876
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 38313389,
+            "runtime_ns": 1995525275,
+            "timeslices": 127246
+          },
+          "status": "ok",
+          "thread": 6,
+          "thread_cpu_ns": 1995395798
+        },
+        {
+          "after_read_elapsed_ns": 341965,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 255807,
+          "before_status": "ok",
+          "cpu": 8,
+          "loop_wall_ns": 10783532030,
+          "read_observation_bracket_ns": {
+            "inner": 10783539977,
+            "outer": 10784137749
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 15384986,
+            "runtime_ns": 1692526985,
+            "timeslices": 113100
+          },
+          "status": "ok",
+          "thread": 7,
+          "thread_cpu_ns": 1692438293
+        }
+      ]
+    },
+    {
+      "aggregation_scope": "Sums are worker-time across overlapping intervals, not process elapsed time. Counter windows are not an additive wall-time partition.",
+      "all_scheduler_deltas_available": true,
+      "backend": "retirement",
+      "case": "pair-vec64-shard",
+      "id": "008",
+      "phase_samples": {
+        "per_worker_expected_sample_counts": [
+          {
+            "read": 50,
+            "thread": 0,
+            "write": 48
+          },
+          {
+            "read": 50,
+            "thread": 1,
+            "write": 48
+          },
+          {
+            "read": 47,
+            "thread": 2,
+            "write": 51
+          },
+          {
+            "read": 48,
+            "thread": 3,
+            "write": 50
+          },
+          {
+            "read": 52,
+            "thread": 4,
+            "write": 46
+          },
+          {
+            "read": 51,
+            "thread": 5,
+            "write": 47
+          },
+          {
+            "read": 46,
+            "thread": 6,
+            "write": 52
+          },
+          {
+            "read": 46,
+            "thread": 7,
+            "write": 52
+          }
+        ],
+        "roles": {
+          "read": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 518,
+                "p50_ns": 251,
+                "p95_ns": 414,
+                "p999_ns": null,
+                "p99_ns": 477,
+                "samples": 390
+              },
+              "operation_cpu_ns": {
+                "max_ns": 230546,
+                "p50_ns": 15726,
+                "p95_ns": 35083,
+                "p999_ns": null,
+                "p99_ns": 128392,
+                "samples": 390
+              },
+              "operation_wall_ns": {
+                "max_ns": 1448965,
+                "p50_ns": 29841,
+                "p95_ns": 309921,
+                "p999_ns": null,
+                "p99_ns": 731348,
+                "samples": 390
+              },
+              "post_callback_ns": {
+                "max_ns": 226023,
+                "p50_ns": 8437,
+                "p95_ns": 17694,
+                "p999_ns": null,
+                "p99_ns": 63400,
+                "samples": 390
+              },
+              "pre_callback_ns": {
+                "max_ns": 1433158,
+                "p50_ns": 21279,
+                "p95_ns": 294918,
+                "p999_ns": null,
+                "p99_ns": 715510,
+                "samples": 390
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 390,
+            "stage_sum_ns": {
+              "callback_ns": 98982,
+              "operation_cpu_ns": 7271828,
+              "operation_wall_ns": 36450524,
+              "post_callback_ns": 4471506,
+              "pre_callback_ns": 31880036
+            },
+            "verified_top_joint_samples": 64
+          },
+          "write": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 35504,
+                "p50_ns": 167,
+                "p95_ns": 290,
+                "p999_ns": null,
+                "p99_ns": 1036,
+                "samples": 394
+              },
+              "operation_cpu_ns": {
+                "max_ns": 624207,
+                "p50_ns": 15579,
+                "p95_ns": 35006,
+                "p999_ns": null,
+                "p99_ns": 100837,
+                "samples": 394
+              },
+              "operation_wall_ns": {
+                "max_ns": 702227,
+                "p50_ns": 29375,
+                "p95_ns": 289376,
+                "p999_ns": null,
+                "p99_ns": 622764,
+                "samples": 394
+              },
+              "post_callback_ns": {
+                "max_ns": 621963,
+                "p50_ns": 8630,
+                "p95_ns": 18939,
+                "p999_ns": null,
+                "p99_ns": 94521,
+                "samples": 394
+              },
+              "pre_callback_ns": {
+                "max_ns": 692677,
+                "p50_ns": 20528,
+                "p95_ns": 276273,
+                "p999_ns": null,
+                "p99_ns": 492503,
+                "samples": 394
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 394,
+            "stage_sum_ns": {
+              "callback_ns": 109257,
+              "operation_cpu_ns": 7505214,
+              "operation_wall_ns": 30953834,
+              "post_callback_ns": 4861098,
+              "pre_callback_ns": 25983479
+            },
+            "verified_top_joint_samples": 64
+          }
+        },
+        "scope": "Systematic sampled-operation ranks only; top64 has no worker/op identity. No per-tail scheduler join."
+      },
+      "status": "verified",
+      "sum_worker_loop_wall_ns": 89158900317,
+      "sum_worker_scheduler_deltas": {
+        "runqueue_wait_ns": 408331466,
+        "runtime_ns": 14329707079,
+        "timeslices": 1002453
+      },
+      "sum_worker_thread_cpu_ns": 14329280576,
+      "workers": [
+        {
+          "after_read_elapsed_ns": 373649,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 34735,
+          "before_status": "ok",
+          "cpu": 1,
+          "loop_wall_ns": 9009113020,
+          "read_observation_bracket_ns": {
+            "inner": 9009120657,
+            "outer": 9009529041
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 94065872,
+            "runtime_ns": 1455195715,
+            "timeslices": 103421
+          },
+          "status": "ok",
+          "thread": 0,
+          "thread_cpu_ns": 1455153653
+        },
+        {
+          "after_read_elapsed_ns": 92618,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 47484,
+          "before_status": "ok",
+          "cpu": 2,
+          "loop_wall_ns": 11637622920,
+          "read_observation_bracket_ns": {
+            "inner": 11637632400,
+            "outer": 11637772502
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 76681828,
+            "runtime_ns": 1791856772,
+            "timeslices": 132540
+          },
+          "status": "ok",
+          "thread": 1,
+          "thread_cpu_ns": 1791792350
+        },
+        {
+          "after_read_elapsed_ns": 41962,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 26126,
+          "before_status": "ok",
+          "cpu": 3,
+          "loop_wall_ns": 11689716482,
+          "read_observation_bracket_ns": {
+            "inner": 11689721935,
+            "outer": 11689790023
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 42684521,
+            "runtime_ns": 1783325519,
+            "timeslices": 133263
+          },
+          "status": "ok",
+          "thread": 2,
+          "thread_cpu_ns": 1783283224
+        },
+        {
+          "after_read_elapsed_ns": 18608,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 25003,
+          "before_status": "ok",
+          "cpu": 4,
+          "loop_wall_ns": 11730012023,
+          "read_observation_bracket_ns": {
+            "inner": 11730015104,
+            "outer": 11730058715
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 71399311,
+            "runtime_ns": 1884662657,
+            "timeslices": 129410
+          },
+          "status": "ok",
+          "thread": 3,
+          "thread_cpu_ns": 1884623634
+        },
+        {
+          "after_read_elapsed_ns": 71648,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 41317,
+          "before_status": "ok",
+          "cpu": 5,
+          "loop_wall_ns": 11729338689,
+          "read_observation_bracket_ns": {
+            "inner": 11729344340,
+            "outer": 11729457305
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 39759473,
+            "runtime_ns": 1929237735,
+            "timeslices": 132156
+          },
+          "status": "ok",
+          "thread": 4,
+          "thread_cpu_ns": 1929180616
+        },
+        {
+          "after_read_elapsed_ns": 67775,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 69952,
+          "before_status": "ok",
+          "cpu": 6,
+          "loop_wall_ns": 11727806626,
+          "read_observation_bracket_ns": {
+            "inner": 11727815023,
+            "outer": 11727952750
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 31865698,
+            "runtime_ns": 1963802514,
+            "timeslices": 129389
+          },
+          "status": "ok",
+          "thread": 5,
+          "thread_cpu_ns": 1963722998
+        },
+        {
+          "after_read_elapsed_ns": 181271,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 26397,
+          "before_status": "ok",
+          "cpu": 7,
+          "loop_wall_ns": 11728587874,
+          "read_observation_bracket_ns": {
+            "inner": 11728591787,
+            "outer": 11728799455
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 30771097,
+            "runtime_ns": 1884171883,
+            "timeslices": 130753
+          },
+          "status": "ok",
+          "thread": 6,
+          "thread_cpu_ns": 1884139283
+        },
+        {
+          "after_read_elapsed_ns": 414237,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 59905,
+          "before_status": "ok",
+          "cpu": 8,
+          "loop_wall_ns": 9906702683,
+          "read_observation_bracket_ns": {
+            "inner": 9906712134,
+            "outer": 9907186276
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 21103666,
+            "runtime_ns": 1637454284,
+            "timeslices": 111521
+          },
+          "status": "ok",
+          "thread": 7,
+          "thread_cpu_ns": 1637384818
+        }
+      ]
+    },
+    {
+      "aggregation_scope": "Sums are worker-time across overlapping intervals, not process elapsed time. Counter windows are not an additive wall-time partition.",
+      "all_scheduler_deltas_available": true,
+      "backend": "baseline",
+      "case": "pair-vec64-disjoint",
+      "id": "009",
+      "phase_samples": {
+        "per_worker_expected_sample_counts": [
+          {
+            "read": 126,
+            "thread": 0,
+            "write": 119
+          },
+          {
+            "read": 128,
+            "thread": 1,
+            "write": 117
+          },
+          {
+            "read": 119,
+            "thread": 2,
+            "write": 126
+          },
+          {
+            "read": 119,
+            "thread": 3,
+            "write": 126
+          },
+          {
+            "read": 127,
+            "thread": 4,
+            "write": 118
+          },
+          {
+            "read": 126,
+            "thread": 5,
+            "write": 119
+          },
+          {
+            "read": 117,
+            "thread": 6,
+            "write": 128
+          },
+          {
+            "read": 118,
+            "thread": 7,
+            "write": 127
+          }
+        ],
+        "roles": {
+          "read": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 543,
+                "p50_ns": 45,
+                "p95_ns": 61,
+                "p999_ns": null,
+                "p99_ns": 78,
+                "samples": 980
+              },
+              "operation_cpu_ns": {
+                "max_ns": 5731,
+                "p50_ns": 602,
+                "p95_ns": 966,
+                "p999_ns": null,
+                "p99_ns": 1816,
+                "samples": 980
+              },
+              "operation_wall_ns": {
+                "max_ns": 1569,
+                "p50_ns": 275,
+                "p95_ns": 332,
+                "p999_ns": null,
+                "p99_ns": 396,
+                "samples": 980
+              },
+              "post_callback_ns": {
+                "max_ns": 329,
+                "p50_ns": 59,
+                "p95_ns": 94,
+                "p999_ns": null,
+                "p99_ns": 139,
+                "samples": 980
+              },
+              "pre_callback_ns": {
+                "max_ns": 1163,
+                "p50_ns": 166,
+                "p95_ns": 199,
+                "p999_ns": null,
+                "p99_ns": 226,
+                "samples": 980
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 980,
+            "stage_sum_ns": {
+              "callback_ns": 45534,
+              "operation_cpu_ns": 632541,
+              "operation_wall_ns": 265149,
+              "post_callback_ns": 59691,
+              "pre_callback_ns": 159924
+            },
+            "verified_top_joint_samples": 64
+          },
+          "write": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 650,
+                "p50_ns": 53,
+                "p95_ns": 81,
+                "p999_ns": null,
+                "p99_ns": 106,
+                "samples": 980
+              },
+              "operation_cpu_ns": {
+                "max_ns": 105017,
+                "p50_ns": 685,
+                "p95_ns": 1072,
+                "p999_ns": null,
+                "p99_ns": 1550,
+                "samples": 980
+              },
+              "operation_wall_ns": {
+                "max_ns": 55305,
+                "p50_ns": 358,
+                "p95_ns": 436,
+                "p999_ns": null,
+                "p99_ns": 533,
+                "samples": 980
+              },
+              "post_callback_ns": {
+                "max_ns": 1303,
+                "p50_ns": 134,
+                "p95_ns": 194,
+                "p999_ns": null,
+                "p99_ns": 244,
+                "samples": 980
+              },
+              "pre_callback_ns": {
+                "max_ns": 54733,
+                "p50_ns": 165,
+                "p95_ns": 203,
+                "p999_ns": null,
+                "p99_ns": 225,
+                "samples": 980
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 980,
+            "stage_sum_ns": {
+              "callback_ns": 55232,
+              "operation_cpu_ns": 862162,
+              "operation_wall_ns": 399681,
+              "post_callback_ns": 131435,
+              "pre_callback_ns": 213014
+            },
+            "verified_top_joint_samples": 64
+          }
+        },
+        "scope": "Systematic sampled-operation ranks only; top64 has no worker/op identity. No per-tail scheduler join."
+      },
+      "status": "verified",
+      "sum_worker_loop_wall_ns": 441196119,
+      "sum_worker_scheduler_deltas": {
+        "runqueue_wait_ns": 87066,
+        "runtime_ns": 441613305,
+        "timeslices": 7
+      },
+      "sum_worker_thread_cpu_ns": 441133817,
+      "workers": [
+        {
+          "after_read_elapsed_ns": 24594,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 32252,
+          "before_status": "ok",
+          "cpu": 1,
+          "loop_wall_ns": 72542533,
+          "read_observation_bracket_ns": {
+            "inner": 72547423,
+            "outer": 72604269
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 0,
+            "runtime_ns": 72585080,
+            "timeslices": 0
+          },
+          "status": "ok",
+          "thread": 0,
+          "thread_cpu_ns": 72546476
+        },
+        {
+          "after_read_elapsed_ns": 12345,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 39234,
+          "before_status": "ok",
+          "cpu": 2,
+          "loop_wall_ns": 53571381,
+          "read_observation_bracket_ns": {
+            "inner": 53573113,
+            "outer": 53624692
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 0,
+            "runtime_ns": 53602784,
+            "timeslices": 1
+          },
+          "status": "ok",
+          "thread": 1,
+          "thread_cpu_ns": 53574129
+        },
+        {
+          "after_read_elapsed_ns": 28310,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 46196,
+          "before_status": "ok",
+          "cpu": 3,
+          "loop_wall_ns": 53406350,
+          "read_observation_bracket_ns": {
+            "inner": 53410834,
+            "outer": 53485340
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 19176,
+            "runtime_ns": 53452181,
+            "timeslices": 4
+          },
+          "status": "ok",
+          "thread": 2,
+          "thread_cpu_ns": 53390199
+        },
+        {
+          "after_read_elapsed_ns": 26475,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 44584,
+          "before_status": "ok",
+          "cpu": 4,
+          "loop_wall_ns": 58933623,
+          "read_observation_bracket_ns": {
+            "inner": 58937829,
+            "outer": 59008888
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 0,
+            "runtime_ns": 58986662,
+            "timeslices": 0
+          },
+          "status": "ok",
+          "thread": 3,
+          "thread_cpu_ns": 58936910
+        },
+        {
+          "after_read_elapsed_ns": 28774,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 51016,
+          "before_status": "ok",
+          "cpu": 5,
+          "loop_wall_ns": 58762186,
+          "read_observation_bracket_ns": {
+            "inner": 58765330,
+            "outer": 58845120
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 5573,
+            "runtime_ns": 58813930,
+            "timeslices": 1
+          },
+          "status": "ok",
+          "thread": 4,
+          "thread_cpu_ns": 58759793
+        },
+        {
+          "after_read_elapsed_ns": 15661,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 78160,
+          "before_status": "ok",
+          "cpu": 6,
+          "loop_wall_ns": 54353250,
+          "read_observation_bracket_ns": {
+            "inner": 54359516,
+            "outer": 54453337
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 0,
+            "runtime_ns": 54456181,
+            "timeslices": 0
+          },
+          "status": "ok",
+          "thread": 5,
+          "thread_cpu_ns": 54356699
+        },
+        {
+          "after_read_elapsed_ns": 33710,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 28587,
+          "before_status": "ok",
+          "cpu": 7,
+          "loop_wall_ns": 53942282,
+          "read_observation_bracket_ns": {
+            "inner": 53946376,
+            "outer": 54008673
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 62317,
+            "runtime_ns": 53931177,
+            "timeslices": 1
+          },
+          "status": "ok",
+          "thread": 6,
+          "thread_cpu_ns": 53882872
+        },
+        {
+          "after_read_elapsed_ns": 29502,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 84488,
+          "before_status": "ok",
+          "cpu": 8,
+          "loop_wall_ns": 35684514,
+          "read_observation_bracket_ns": {
+            "inner": 35691154,
+            "outer": 35805144
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 0,
+            "runtime_ns": 35785310,
+            "timeslices": 0
+          },
+          "status": "ok",
+          "thread": 7,
+          "thread_cpu_ns": 35686739
+        }
+      ]
+    },
+    {
+      "aggregation_scope": "Sums are worker-time across overlapping intervals, not process elapsed time. Counter windows are not an additive wall-time partition.",
+      "all_scheduler_deltas_available": true,
+      "backend": "retirement",
+      "case": "pair-vec64-disjoint",
+      "id": "010",
+      "phase_samples": {
+        "per_worker_expected_sample_counts": [
+          {
+            "read": 126,
+            "thread": 0,
+            "write": 119
+          },
+          {
+            "read": 128,
+            "thread": 1,
+            "write": 117
+          },
+          {
+            "read": 119,
+            "thread": 2,
+            "write": 126
+          },
+          {
+            "read": 119,
+            "thread": 3,
+            "write": 126
+          },
+          {
+            "read": 127,
+            "thread": 4,
+            "write": 118
+          },
+          {
+            "read": 126,
+            "thread": 5,
+            "write": 119
+          },
+          {
+            "read": 117,
+            "thread": 6,
+            "write": 128
+          },
+          {
+            "read": 118,
+            "thread": 7,
+            "write": 127
+          }
+        ],
+        "roles": {
+          "read": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 241,
+                "p50_ns": 43,
+                "p95_ns": 59,
+                "p999_ns": null,
+                "p99_ns": 85,
+                "samples": 980
+              },
+              "operation_cpu_ns": {
+                "max_ns": 2462,
+                "p50_ns": 583,
+                "p95_ns": 929,
+                "p999_ns": null,
+                "p99_ns": 1879,
+                "samples": 980
+              },
+              "operation_wall_ns": {
+                "max_ns": 2038,
+                "p50_ns": 265,
+                "p95_ns": 317,
+                "p999_ns": null,
+                "p99_ns": 409,
+                "samples": 980
+              },
+              "post_callback_ns": {
+                "max_ns": 306,
+                "p50_ns": 57,
+                "p95_ns": 84,
+                "p999_ns": null,
+                "p99_ns": 131,
+                "samples": 980
+              },
+              "pre_callback_ns": {
+                "max_ns": 1545,
+                "p50_ns": 158,
+                "p95_ns": 195,
+                "p999_ns": null,
+                "p99_ns": 234,
+                "samples": 980
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 980,
+            "stage_sum_ns": {
+              "callback_ns": 43798,
+              "operation_cpu_ns": 609856,
+              "operation_wall_ns": 257415,
+              "post_callback_ns": 58197,
+              "pre_callback_ns": 155420
+            },
+            "verified_top_joint_samples": 64
+          },
+          "write": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 1173,
+                "p50_ns": 52,
+                "p95_ns": 80,
+                "p999_ns": null,
+                "p99_ns": 114,
+                "samples": 980
+              },
+              "operation_cpu_ns": {
+                "max_ns": 3800502,
+                "p50_ns": 624,
+                "p95_ns": 995,
+                "p999_ns": null,
+                "p99_ns": 1746,
+                "samples": 980
+              },
+              "operation_wall_ns": {
+                "max_ns": 3796923,
+                "p50_ns": 305,
+                "p95_ns": 374,
+                "p999_ns": null,
+                "p99_ns": 494,
+                "samples": 980
+              },
+              "post_callback_ns": {
+                "max_ns": 1252,
+                "p50_ns": 92,
+                "p95_ns": 134,
+                "p999_ns": null,
+                "p99_ns": 187,
+                "samples": 980
+              },
+              "pre_callback_ns": {
+                "max_ns": 3794694,
+                "p50_ns": 157,
+                "p95_ns": 192,
+                "p999_ns": null,
+                "p99_ns": 219,
+                "samples": 980
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 980,
+            "stage_sum_ns": {
+              "callback_ns": 55940,
+              "operation_cpu_ns": 4439599,
+              "operation_wall_ns": 4094301,
+              "post_callback_ns": 92141,
+              "pre_callback_ns": 3946220
+            },
+            "verified_top_joint_samples": 64
+          }
+        },
+        "scope": "Systematic sampled-operation ranks only; top64 has no worker/op identity. No per-tail scheduler join."
+      },
+      "status": "verified",
+      "sum_worker_loop_wall_ns": 431498783,
+      "sum_worker_scheduler_deltas": {
+        "runqueue_wait_ns": 45782,
+        "runtime_ns": 432014999,
+        "timeslices": 1
+      },
+      "sum_worker_thread_cpu_ns": 431478163,
+      "workers": [
+        {
+          "after_read_elapsed_ns": 26787,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 30536,
+          "before_status": "ok",
+          "cpu": 1,
+          "loop_wall_ns": 116044257,
+          "read_observation_bracket_ns": {
+            "inner": 116048549,
+            "outer": 116105872
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 45782,
+            "runtime_ns": 116040989,
+            "timeslices": 1
+          },
+          "status": "ok",
+          "thread": 0,
+          "thread_cpu_ns": 116004039
+        },
+        {
+          "after_read_elapsed_ns": 20660,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 38543,
+          "before_status": "ok",
+          "cpu": 2,
+          "loop_wall_ns": 44235211,
+          "read_observation_bracket_ns": {
+            "inner": 44239986,
+            "outer": 44299189
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 0,
+            "runtime_ns": 44282880,
+            "timeslices": 0
+          },
+          "status": "ok",
+          "thread": 1,
+          "thread_cpu_ns": 44237752
+        },
+        {
+          "after_read_elapsed_ns": 10500,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 80369,
+          "before_status": "ok",
+          "cpu": 3,
+          "loop_wall_ns": 44215762,
+          "read_observation_bracket_ns": {
+            "inner": 44218635,
+            "outer": 44309504
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 0,
+            "runtime_ns": 44269920,
+            "timeslices": 0
+          },
+          "status": "ok",
+          "thread": 2,
+          "thread_cpu_ns": 44218237
+        },
+        {
+          "after_read_elapsed_ns": 30436,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 91387,
+          "before_status": "ok",
+          "cpu": 4,
+          "loop_wall_ns": 47921025,
+          "read_observation_bracket_ns": {
+            "inner": 47924770,
+            "outer": 48046593
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 0,
+            "runtime_ns": 48020984,
+            "timeslices": 0
+          },
+          "status": "ok",
+          "thread": 3,
+          "thread_cpu_ns": 47924105
+        },
+        {
+          "after_read_elapsed_ns": 17253,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 34899,
+          "before_status": "ok",
+          "cpu": 5,
+          "loop_wall_ns": 48043810,
+          "read_observation_bracket_ns": {
+            "inner": 48048365,
+            "outer": 48100517
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 0,
+            "runtime_ns": 48099153,
+            "timeslices": 0
+          },
+          "status": "ok",
+          "thread": 4,
+          "thread_cpu_ns": 48046620
+        },
+        {
+          "after_read_elapsed_ns": 15147,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 70820,
+          "before_status": "ok",
+          "cpu": 6,
+          "loop_wall_ns": 49383667,
+          "read_observation_bracket_ns": {
+            "inner": 49390011,
+            "outer": 49475978
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 0,
+            "runtime_ns": 49468829,
+            "timeslices": 0
+          },
+          "status": "ok",
+          "thread": 5,
+          "thread_cpu_ns": 49386893
+        },
+        {
+          "after_read_elapsed_ns": 31147,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 99611,
+          "before_status": "ok",
+          "cpu": 7,
+          "loop_wall_ns": 48649474,
+          "read_observation_bracket_ns": {
+            "inner": 48654381,
+            "outer": 48785139
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 0,
+            "runtime_ns": 48760945,
+            "timeslices": 0
+          },
+          "status": "ok",
+          "thread": 6,
+          "thread_cpu_ns": 48652805
+        },
+        {
+          "after_read_elapsed_ns": 24801,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 46253,
+          "before_status": "ok",
+          "cpu": 8,
+          "loop_wall_ns": 33005577,
+          "read_observation_bracket_ns": {
+            "inner": 33010150,
+            "outer": 33081204
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 0,
+            "runtime_ns": 33071299,
+            "timeslices": 0
+          },
+          "status": "ok",
+          "thread": 7,
+          "thread_cpu_ns": 33007712
+        }
+      ]
+    },
+    {
+      "aggregation_scope": "Sums are worker-time across overlapping intervals, not process elapsed time. Counter windows are not an additive wall-time partition.",
+      "all_scheduler_deltas_available": true,
+      "backend": "candidate",
+      "case": "pair-vec64-disjoint",
+      "id": "011",
+      "phase_samples": {
+        "per_worker_expected_sample_counts": [
+          {
+            "read": 126,
+            "thread": 0,
+            "write": 119
+          },
+          {
+            "read": 128,
+            "thread": 1,
+            "write": 117
+          },
+          {
+            "read": 119,
+            "thread": 2,
+            "write": 126
+          },
+          {
+            "read": 119,
+            "thread": 3,
+            "write": 126
+          },
+          {
+            "read": 127,
+            "thread": 4,
+            "write": 118
+          },
+          {
+            "read": 126,
+            "thread": 5,
+            "write": 119
+          },
+          {
+            "read": 117,
+            "thread": 6,
+            "write": 128
+          },
+          {
+            "read": 118,
+            "thread": 7,
+            "write": 127
+          }
+        ],
+        "roles": {
+          "read": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 795,
+                "p50_ns": 44,
+                "p95_ns": 62,
+                "p999_ns": null,
+                "p99_ns": 85,
+                "samples": 980
+              },
+              "operation_cpu_ns": {
+                "max_ns": 27341,
+                "p50_ns": 589,
+                "p95_ns": 933,
+                "p999_ns": null,
+                "p99_ns": 1914,
+                "samples": 980
+              },
+              "operation_wall_ns": {
+                "max_ns": 2522,
+                "p50_ns": 272,
+                "p95_ns": 323,
+                "p999_ns": null,
+                "p99_ns": 410,
+                "samples": 980
+              },
+              "post_callback_ns": {
+                "max_ns": 215,
+                "p50_ns": 60,
+                "p95_ns": 80,
+                "p999_ns": null,
+                "p99_ns": 140,
+                "samples": 980
+              },
+              "pre_callback_ns": {
+                "max_ns": 1865,
+                "p50_ns": 162,
+                "p95_ns": 201,
+                "p999_ns": null,
+                "p99_ns": 233,
+                "samples": 980
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 980,
+            "stage_sum_ns": {
+              "callback_ns": 45797,
+              "operation_cpu_ns": 657565,
+              "operation_wall_ns": 264654,
+              "post_callback_ns": 59346,
+              "pre_callback_ns": 159511
+            },
+            "verified_top_joint_samples": 64
+          },
+          "write": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 896,
+                "p50_ns": 52,
+                "p95_ns": 78,
+                "p999_ns": null,
+                "p99_ns": 107,
+                "samples": 980
+              },
+              "operation_cpu_ns": {
+                "max_ns": 77087,
+                "p50_ns": 638,
+                "p95_ns": 936,
+                "p999_ns": null,
+                "p99_ns": 1869,
+                "samples": 980
+              },
+              "operation_wall_ns": {
+                "max_ns": 22164,
+                "p50_ns": 319,
+                "p95_ns": 382,
+                "p999_ns": null,
+                "p99_ns": 437,
+                "samples": 980
+              },
+              "post_callback_ns": {
+                "max_ns": 21945,
+                "p50_ns": 95,
+                "p95_ns": 138,
+                "p999_ns": null,
+                "p99_ns": 191,
+                "samples": 980
+              },
+              "pre_callback_ns": {
+                "max_ns": 813,
+                "p50_ns": 161,
+                "p95_ns": 198,
+                "p999_ns": null,
+                "p99_ns": 210,
+                "samples": 980
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 980,
+            "stage_sum_ns": {
+              "callback_ns": 54908,
+              "operation_cpu_ns": 757304,
+              "operation_wall_ns": 345122,
+              "post_callback_ns": 134318,
+              "pre_callback_ns": 155896
+            },
+            "verified_top_joint_samples": 64
+          }
+        },
+        "scope": "Systematic sampled-operation ranks only; top64 has no worker/op identity. No per-tail scheduler join."
+      },
+      "status": "verified",
+      "sum_worker_loop_wall_ns": 468443403,
+      "sum_worker_scheduler_deltas": {
+        "runqueue_wait_ns": 42156,
+        "runtime_ns": 469645614,
+        "timeslices": 8
+      },
+      "sum_worker_thread_cpu_ns": 468428844,
+      "workers": [
+        {
+          "after_read_elapsed_ns": 27083,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 36185,
+          "before_status": "ok",
+          "cpu": 1,
+          "loop_wall_ns": 151333744,
+          "read_observation_bracket_ns": {
+            "inner": 151339054,
+            "outer": 151402322
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 11764,
+            "runtime_ns": 152086704,
+            "timeslices": 1
+          },
+          "status": "ok",
+          "thread": 0,
+          "thread_cpu_ns": 151329929
+        },
+        {
+          "after_read_elapsed_ns": 13605,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 23279,
+          "before_status": "ok",
+          "cpu": 2,
+          "loop_wall_ns": 45822259,
+          "read_observation_bracket_ns": {
+            "inner": 45825192,
+            "outer": 45862076
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 0,
+            "runtime_ns": 45867469,
+            "timeslices": 0
+          },
+          "status": "ok",
+          "thread": 1,
+          "thread_cpu_ns": 45824851
+        },
+        {
+          "after_read_elapsed_ns": 26021,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 37395,
+          "before_status": "ok",
+          "cpu": 3,
+          "loop_wall_ns": 45744550,
+          "read_observation_bracket_ns": {
+            "inner": 45749177,
+            "outer": 45812593
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 0,
+            "runtime_ns": 45789370,
+            "timeslices": 0
+          },
+          "status": "ok",
+          "thread": 2,
+          "thread_cpu_ns": 45747403
+        },
+        {
+          "after_read_elapsed_ns": 26153,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 39481,
+          "before_status": "ok",
+          "cpu": 4,
+          "loop_wall_ns": 47527877,
+          "read_observation_bracket_ns": {
+            "inner": 47532783,
+            "outer": 47598417
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 0,
+            "runtime_ns": 47615055,
+            "timeslices": 0
+          },
+          "status": "ok",
+          "thread": 3,
+          "thread_cpu_ns": 47530877
+        },
+        {
+          "after_read_elapsed_ns": 17237,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 58524,
+          "before_status": "ok",
+          "cpu": 5,
+          "loop_wall_ns": 47626974,
+          "read_observation_bracket_ns": {
+            "inner": 47630004,
+            "outer": 47705765
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 0,
+            "runtime_ns": 47693236,
+            "timeslices": 0
+          },
+          "status": "ok",
+          "thread": 4,
+          "thread_cpu_ns": 47629732
+        },
+        {
+          "after_read_elapsed_ns": 27104,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 68785,
+          "before_status": "ok",
+          "cpu": 6,
+          "loop_wall_ns": 48520204,
+          "read_observation_bracket_ns": {
+            "inner": 48526812,
+            "outer": 48622701
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 0,
+            "runtime_ns": 48609834,
+            "timeslices": 0
+          },
+          "status": "ok",
+          "thread": 5,
+          "thread_cpu_ns": 48523215
+        },
+        {
+          "after_read_elapsed_ns": 17655,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 31362,
+          "before_status": "ok",
+          "cpu": 7,
+          "loop_wall_ns": 48442814,
+          "read_observation_bracket_ns": {
+            "inner": 48445975,
+            "outer": 48494992
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 30392,
+            "runtime_ns": 48452228,
+            "timeslices": 7
+          },
+          "status": "ok",
+          "thread": 6,
+          "thread_cpu_ns": 48415439
+        },
+        {
+          "after_read_elapsed_ns": 43839,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 94251,
+          "before_status": "ok",
+          "cpu": 8,
+          "loop_wall_ns": 33424981,
+          "read_observation_bracket_ns": {
+            "inner": 33430908,
+            "outer": 33568998
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 0,
+            "runtime_ns": 33531718,
+            "timeslices": 0
+          },
+          "status": "ok",
+          "thread": 7,
+          "thread_cpu_ns": 33427398
+        }
+      ]
+    },
+    {
+      "aggregation_scope": "Sums are worker-time across overlapping intervals, not process elapsed time. Counter windows are not an additive wall-time partition.",
+      "all_scheduler_deltas_available": true,
+      "backend": "retirement",
+      "case": "pair-inline4096-hot",
+      "id": "012",
+      "phase_samples": {
+        "per_worker_expected_sample_counts": [
+          {
+            "read": 50,
+            "thread": 0,
+            "write": 48
+          },
+          {
+            "read": 50,
+            "thread": 1,
+            "write": 48
+          },
+          {
+            "read": 47,
+            "thread": 2,
+            "write": 51
+          },
+          {
+            "read": 48,
+            "thread": 3,
+            "write": 50
+          },
+          {
+            "read": 52,
+            "thread": 4,
+            "write": 46
+          },
+          {
+            "read": 51,
+            "thread": 5,
+            "write": 47
+          },
+          {
+            "read": 46,
+            "thread": 6,
+            "write": 52
+          },
+          {
+            "read": 46,
+            "thread": 7,
+            "write": 52
+          }
+        ],
+        "roles": {
+          "read": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 230,
+                "p50_ns": 72,
+                "p95_ns": 212,
+                "p999_ns": null,
+                "p99_ns": 228,
+                "samples": 390
+              },
+              "operation_cpu_ns": {
+                "max_ns": 233155,
+                "p50_ns": 15979,
+                "p95_ns": 41192,
+                "p999_ns": null,
+                "p99_ns": 96006,
+                "samples": 390
+              },
+              "operation_wall_ns": {
+                "max_ns": 1257104,
+                "p50_ns": 28621,
+                "p95_ns": 383214,
+                "p999_ns": null,
+                "p99_ns": 639187,
+                "samples": 390
+              },
+              "post_callback_ns": {
+                "max_ns": 99122,
+                "p50_ns": 8583,
+                "p95_ns": 20400,
+                "p999_ns": null,
+                "p99_ns": 68328,
+                "samples": 390
+              },
+              "pre_callback_ns": {
+                "max_ns": 1248048,
+                "p50_ns": 20205,
+                "p95_ns": 370548,
+                "p999_ns": null,
+                "p99_ns": 630381,
+                "samples": 390
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 390,
+            "stage_sum_ns": {
+              "callback_ns": 39416,
+              "operation_cpu_ns": 7222271,
+              "operation_wall_ns": 37584197,
+              "post_callback_ns": 4277582,
+              "pre_callback_ns": 33267199
+            },
+            "verified_top_joint_samples": 64
+          },
+          "write": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 63201,
+                "p50_ns": 188,
+                "p95_ns": 264,
+                "p999_ns": null,
+                "p99_ns": 301,
+                "samples": 394
+              },
+              "operation_cpu_ns": {
+                "max_ns": 128239,
+                "p50_ns": 18415,
+                "p95_ns": 40176,
+                "p999_ns": null,
+                "p99_ns": 76340,
+                "samples": 394
+              },
+              "operation_wall_ns": {
+                "max_ns": 1102482,
+                "p50_ns": 35019,
+                "p95_ns": 408460,
+                "p999_ns": null,
+                "p99_ns": 916286,
+                "samples": 394
+              },
+              "post_callback_ns": {
+                "max_ns": 59503,
+                "p50_ns": 10846,
+                "p95_ns": 20617,
+                "p999_ns": null,
+                "p99_ns": 47065,
+                "samples": 394
+              },
+              "pre_callback_ns": {
+                "max_ns": 1086238,
+                "p50_ns": 21622,
+                "p95_ns": 399874,
+                "p999_ns": null,
+                "p99_ns": 906662,
+                "samples": 394
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 394,
+            "stage_sum_ns": {
+              "callback_ns": 137937,
+              "operation_cpu_ns": 7985538,
+              "operation_wall_ns": 43576801,
+              "post_callback_ns": 4859130,
+              "pre_callback_ns": 38579734
+            },
+            "verified_top_joint_samples": 64
+          }
+        },
+        "scope": "Systematic sampled-operation ranks only; top64 has no worker/op identity. No per-tail scheduler join."
+      },
+      "status": "verified",
+      "sum_worker_loop_wall_ns": 95293771649,
+      "sum_worker_scheduler_deltas": {
+        "runqueue_wait_ns": 517939436,
+        "runtime_ns": 14937842088,
+        "timeslices": 992199
+      },
+      "sum_worker_thread_cpu_ns": 14935080591,
+      "workers": [
+        {
+          "after_read_elapsed_ns": 446664,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 31050,
+          "before_status": "ok",
+          "cpu": 1,
+          "loop_wall_ns": 9442545325,
+          "read_observation_bracket_ns": {
+            "inner": 9442552707,
+            "outer": 9443030421
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 28617496,
+            "runtime_ns": 1423075262,
+            "timeslices": 106276
+          },
+          "status": "ok",
+          "thread": 0,
+          "thread_cpu_ns": 1423036953
+        },
+        {
+          "after_read_elapsed_ns": 1601577,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 37264,
+          "before_status": "ok",
+          "cpu": 2,
+          "loop_wall_ns": 12175516317,
+          "read_observation_bracket_ns": {
+            "inner": 12175545636,
+            "outer": 12177184477
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 63635426,
+            "runtime_ns": 1884475616,
+            "timeslices": 129960
+          },
+          "status": "ok",
+          "thread": 1,
+          "thread_cpu_ns": 1883835513
+        },
+        {
+          "after_read_elapsed_ns": 277090,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 21604,
+          "before_status": "ok",
+          "cpu": 3,
+          "loop_wall_ns": 12283876699,
+          "read_observation_bracket_ns": {
+            "inner": 12283882795,
+            "outer": 12284181489
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 57408329,
+            "runtime_ns": 1874932072,
+            "timeslices": 130339
+          },
+          "status": "ok",
+          "thread": 2,
+          "thread_cpu_ns": 1874645850
+        },
+        {
+          "after_read_elapsed_ns": 28916,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 42557,
+          "before_status": "ok",
+          "cpu": 4,
+          "loop_wall_ns": 12497055119,
+          "read_observation_bracket_ns": {
+            "inner": 12497070105,
+            "outer": 12497141578
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 58450321,
+            "runtime_ns": 2003242194,
+            "timeslices": 129186
+          },
+          "status": "ok",
+          "thread": 3,
+          "thread_cpu_ns": 2003193800
+        },
+        {
+          "after_read_elapsed_ns": 388276,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 22660,
+          "before_status": "ok",
+          "cpu": 5,
+          "loop_wall_ns": 12471830180,
+          "read_observation_bracket_ns": {
+            "inner": 12471835262,
+            "outer": 12472246198
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 40626282,
+            "runtime_ns": 2022383760,
+            "timeslices": 130907
+          },
+          "status": "ok",
+          "thread": 4,
+          "thread_cpu_ns": 2022058189
+        },
+        {
+          "after_read_elapsed_ns": 253588,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 73109,
+          "before_status": "ok",
+          "cpu": 6,
+          "loop_wall_ns": 12518384297,
+          "read_observation_bracket_ns": {
+            "inner": 12518391255,
+            "outer": 12518717952
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 40642989,
+            "runtime_ns": 1986561108,
+            "timeslices": 124758
+          },
+          "status": "ok",
+          "thread": 5,
+          "thread_cpu_ns": 1986477883
+        },
+        {
+          "after_read_elapsed_ns": 283516,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 79538,
+          "before_status": "ok",
+          "cpu": 7,
+          "loop_wall_ns": 12517634243,
+          "read_observation_bracket_ns": {
+            "inner": 12517640901,
+            "outer": 12518003955
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 61865899,
+            "runtime_ns": 1971468741,
+            "timeslices": 125233
+          },
+          "status": "ok",
+          "thread": 6,
+          "thread_cpu_ns": 1971307199
+        },
+        {
+          "after_read_elapsed_ns": 1362769,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 55101,
+          "before_status": "ok",
+          "cpu": 8,
+          "loop_wall_ns": 11386929469,
+          "read_observation_bracket_ns": {
+            "inner": 11386970632,
+            "outer": 11388388502
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 166692694,
+            "runtime_ns": 1771703335,
+            "timeslices": 115540
+          },
+          "status": "ok",
+          "thread": 7,
+          "thread_cpu_ns": 1770525204
+        }
+      ]
+    },
+    {
+      "aggregation_scope": "Sums are worker-time across overlapping intervals, not process elapsed time. Counter windows are not an additive wall-time partition.",
+      "all_scheduler_deltas_available": true,
+      "backend": "candidate",
+      "case": "pair-inline4096-hot",
+      "id": "013",
+      "phase_samples": {
+        "per_worker_expected_sample_counts": [
+          {
+            "read": 50,
+            "thread": 0,
+            "write": 48
+          },
+          {
+            "read": 50,
+            "thread": 1,
+            "write": 48
+          },
+          {
+            "read": 47,
+            "thread": 2,
+            "write": 51
+          },
+          {
+            "read": 48,
+            "thread": 3,
+            "write": 50
+          },
+          {
+            "read": 52,
+            "thread": 4,
+            "write": 46
+          },
+          {
+            "read": 51,
+            "thread": 5,
+            "write": 47
+          },
+          {
+            "read": 46,
+            "thread": 6,
+            "write": 52
+          },
+          {
+            "read": 46,
+            "thread": 7,
+            "write": 52
+          }
+        ],
+        "roles": {
+          "read": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 281,
+                "p50_ns": 136,
+                "p95_ns": 245,
+                "p999_ns": null,
+                "p99_ns": 266,
+                "samples": 390
+              },
+              "operation_cpu_ns": {
+                "max_ns": 118715,
+                "p50_ns": 8978,
+                "p95_ns": 24164,
+                "p999_ns": null,
+                "p99_ns": 58064,
+                "samples": 390
+              },
+              "operation_wall_ns": {
+                "max_ns": 207412,
+                "p50_ns": 9640,
+                "p95_ns": 80016,
+                "p999_ns": null,
+                "p99_ns": 146553,
+                "samples": 390
+              },
+              "post_callback_ns": {
+                "max_ns": 113361,
+                "p50_ns": 1978,
+                "p95_ns": 10107,
+                "p999_ns": null,
+                "p99_ns": 27869,
+                "samples": 390
+              },
+              "pre_callback_ns": {
+                "max_ns": 199024,
+                "p50_ns": 2070,
+                "p95_ns": 67522,
+                "p999_ns": null,
+                "p99_ns": 143946,
+                "samples": 390
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 390,
+            "stage_sum_ns": {
+              "callback_ns": 56865,
+              "operation_cpu_ns": 4014724,
+              "operation_wall_ns": 9021014,
+              "post_callback_ns": 1942550,
+              "pre_callback_ns": 7021599
+            },
+            "verified_top_joint_samples": 64
+          },
+          "write": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 465,
+                "p50_ns": 187,
+                "p95_ns": 302,
+                "p999_ns": null,
+                "p99_ns": 357,
+                "samples": 394
+              },
+              "operation_cpu_ns": {
+                "max_ns": 397400,
+                "p50_ns": 12706,
+                "p95_ns": 30262,
+                "p999_ns": null,
+                "p99_ns": 65849,
+                "samples": 394
+              },
+              "operation_wall_ns": {
+                "max_ns": 1285077,
+                "p50_ns": 12764,
+                "p95_ns": 106770,
+                "p999_ns": null,
+                "p99_ns": 185585,
+                "samples": 394
+              },
+              "post_callback_ns": {
+                "max_ns": 139101,
+                "p50_ns": 9018,
+                "p95_ns": 13253,
+                "p999_ns": null,
+                "p99_ns": 27259,
+                "samples": 394
+              },
+              "pre_callback_ns": {
+                "max_ns": 1270078,
+                "p50_ns": 1888,
+                "p95_ns": 94176,
+                "p999_ns": null,
+                "p99_ns": 172832,
+                "samples": 394
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 394,
+            "stage_sum_ns": {
+              "callback_ns": 77427,
+              "operation_cpu_ns": 5906309,
+              "operation_wall_ns": 12517238,
+              "post_callback_ns": 3219235,
+              "pre_callback_ns": 9220576
+            },
+            "verified_top_joint_samples": 64
+          }
+        },
+        "scope": "Systematic sampled-operation ranks only; top64 has no worker/op identity. No per-tail scheduler join."
+      },
+      "status": "verified",
+      "sum_worker_loop_wall_ns": 15460746784,
+      "sum_worker_scheduler_deltas": {
+        "runqueue_wait_ns": 60307441,
+        "runtime_ns": 7023324826,
+        "timeslices": 373503
+      },
+      "sum_worker_thread_cpu_ns": 7022779724,
+      "workers": [
+        {
+          "after_read_elapsed_ns": 67268,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 29327,
+          "before_status": "ok",
+          "cpu": 1,
+          "loop_wall_ns": 1692538103,
+          "read_observation_bracket_ns": {
+            "inner": 1692544910,
+            "outer": 1692641505
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 4560243,
+            "runtime_ns": 701497000,
+            "timeslices": 46816
+          },
+          "status": "ok",
+          "thread": 0,
+          "thread_cpu_ns": 701461275
+        },
+        {
+          "after_read_elapsed_ns": 60602,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 31527,
+          "before_status": "ok",
+          "cpu": 2,
+          "loop_wall_ns": 1933269826,
+          "read_observation_bracket_ns": {
+            "inner": 1933276154,
+            "outer": 1933368283
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 3257494,
+            "runtime_ns": 864954497,
+            "timeslices": 48833
+          },
+          "status": "ok",
+          "thread": 1,
+          "thread_cpu_ns": 864914353
+        },
+        {
+          "after_read_elapsed_ns": 27918,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 30498,
+          "before_status": "ok",
+          "cpu": 3,
+          "loop_wall_ns": 1959954309,
+          "read_observation_bracket_ns": {
+            "inner": 1959959501,
+            "outer": 1960017917
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 2632475,
+            "runtime_ns": 874737397,
+            "timeslices": 48680
+          },
+          "status": "ok",
+          "thread": 2,
+          "thread_cpu_ns": 874699793
+        },
+        {
+          "after_read_elapsed_ns": 21108,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 57765,
+          "before_status": "ok",
+          "cpu": 4,
+          "loop_wall_ns": 2026514655,
+          "read_observation_bracket_ns": {
+            "inner": 2026517720,
+            "outer": 2026596593
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 5477523,
+            "runtime_ns": 914217110,
+            "timeslices": 48180
+          },
+          "status": "ok",
+          "thread": 3,
+          "thread_cpu_ns": 914138917
+        },
+        {
+          "after_read_elapsed_ns": 30213,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 77768,
+          "before_status": "ok",
+          "cpu": 5,
+          "loop_wall_ns": 2019154869,
+          "read_observation_bracket_ns": {
+            "inner": 2019160755,
+            "outer": 2019268736
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 5540641,
+            "runtime_ns": 908121848,
+            "timeslices": 48208
+          },
+          "status": "ok",
+          "thread": 4,
+          "thread_cpu_ns": 908038161
+        },
+        {
+          "after_read_elapsed_ns": 66520,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 52803,
+          "before_status": "ok",
+          "cpu": 6,
+          "loop_wall_ns": 2025637731,
+          "read_observation_bracket_ns": {
+            "inner": 2025644476,
+            "outer": 2025763799
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 3052074,
+            "runtime_ns": 993638374,
+            "timeslices": 44155
+          },
+          "status": "ok",
+          "thread": 5,
+          "thread_cpu_ns": 993567388
+        },
+        {
+          "after_read_elapsed_ns": 21008,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 52394,
+          "before_status": "ok",
+          "cpu": 7,
+          "loop_wall_ns": 2027002169,
+          "read_observation_bracket_ns": {
+            "inner": 2027006895,
+            "outer": 2027080297
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 6760681,
+            "runtime_ns": 982360658,
+            "timeslices": 44010
+          },
+          "status": "ok",
+          "thread": 6,
+          "thread_cpu_ns": 982291481
+        },
+        {
+          "after_read_elapsed_ns": 63028,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 110670,
+          "before_status": "ok",
+          "cpu": 8,
+          "loop_wall_ns": 1776675122,
+          "read_observation_bracket_ns": {
+            "inner": 1776682752,
+            "outer": 1776856450
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 29026310,
+            "runtime_ns": 783797942,
+            "timeslices": 44621
+          },
+          "status": "ok",
+          "thread": 7,
+          "thread_cpu_ns": 783668356
+        }
+      ]
+    },
+    {
+      "aggregation_scope": "Sums are worker-time across overlapping intervals, not process elapsed time. Counter windows are not an additive wall-time partition.",
+      "all_scheduler_deltas_available": true,
+      "backend": "baseline",
+      "case": "pair-inline4096-hot",
+      "id": "014",
+      "phase_samples": {
+        "per_worker_expected_sample_counts": [
+          {
+            "read": 50,
+            "thread": 0,
+            "write": 48
+          },
+          {
+            "read": 50,
+            "thread": 1,
+            "write": 48
+          },
+          {
+            "read": 47,
+            "thread": 2,
+            "write": 51
+          },
+          {
+            "read": 48,
+            "thread": 3,
+            "write": 50
+          },
+          {
+            "read": 52,
+            "thread": 4,
+            "write": 46
+          },
+          {
+            "read": 51,
+            "thread": 5,
+            "write": 47
+          },
+          {
+            "read": 46,
+            "thread": 6,
+            "write": 52
+          },
+          {
+            "read": 46,
+            "thread": 7,
+            "write": 52
+          }
+        ],
+        "roles": {
+          "read": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 271,
+                "p50_ns": 72,
+                "p95_ns": 222,
+                "p999_ns": null,
+                "p99_ns": 242,
+                "samples": 390
+              },
+              "operation_cpu_ns": {
+                "max_ns": 222601,
+                "p50_ns": 15938,
+                "p95_ns": 38730,
+                "p999_ns": null,
+                "p99_ns": 140239,
+                "samples": 390
+              },
+              "operation_wall_ns": {
+                "max_ns": 1862643,
+                "p50_ns": 32429,
+                "p95_ns": 345589,
+                "p999_ns": null,
+                "p99_ns": 664602,
+                "samples": 390
+              },
+              "post_callback_ns": {
+                "max_ns": 135827,
+                "p50_ns": 8409,
+                "p95_ns": 20047,
+                "p999_ns": null,
+                "p99_ns": 51001,
+                "samples": 390
+              },
+              "pre_callback_ns": {
+                "max_ns": 1849844,
+                "p50_ns": 22154,
+                "p95_ns": 338046,
+                "p999_ns": null,
+                "p99_ns": 647462,
+                "samples": 390
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 390,
+            "stage_sum_ns": {
+              "callback_ns": 41872,
+              "operation_cpu_ns": 7365602,
+              "operation_wall_ns": 40540734,
+              "post_callback_ns": 4213068,
+              "pre_callback_ns": 36285794
+            },
+            "verified_top_joint_samples": 64
+          },
+          "write": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 434,
+                "p50_ns": 196,
+                "p95_ns": 263,
+                "p999_ns": null,
+                "p99_ns": 330,
+                "samples": 394
+              },
+              "operation_cpu_ns": {
+                "max_ns": 177209,
+                "p50_ns": 18321,
+                "p95_ns": 38965,
+                "p999_ns": null,
+                "p99_ns": 104551,
+                "samples": 394
+              },
+              "operation_wall_ns": {
+                "max_ns": 1934848,
+                "p50_ns": 34399,
+                "p95_ns": 328652,
+                "p999_ns": null,
+                "p99_ns": 580983,
+                "samples": 394
+              },
+              "post_callback_ns": {
+                "max_ns": 115192,
+                "p50_ns": 10440,
+                "p95_ns": 23898,
+                "p999_ns": null,
+                "p99_ns": 80622,
+                "samples": 394
+              },
+              "pre_callback_ns": {
+                "max_ns": 1926190,
+                "p50_ns": 22590,
+                "p95_ns": 310386,
+                "p999_ns": null,
+                "p99_ns": 570432,
+                "samples": 394
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 394,
+            "stage_sum_ns": {
+              "callback_ns": 77661,
+              "operation_cpu_ns": 8173034,
+              "operation_wall_ns": 39340985,
+              "post_callback_ns": 5242212,
+              "pre_callback_ns": 34021112
+            },
+            "verified_top_joint_samples": 64
+          }
+        },
+        "scope": "Systematic sampled-operation ranks only; top64 has no worker/op identity. No per-tail scheduler join."
+      },
+      "status": "verified",
+      "sum_worker_loop_wall_ns": 93779520466,
+      "sum_worker_scheduler_deltas": {
+        "runqueue_wait_ns": 317039826,
+        "runtime_ns": 14811644156,
+        "timeslices": 982614
+      },
+      "sum_worker_thread_cpu_ns": 14811107214,
+      "workers": [
+        {
+          "after_read_elapsed_ns": 418160,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 51109,
+          "before_status": "ok",
+          "cpu": 1,
+          "loop_wall_ns": 9723550821,
+          "read_observation_bracket_ns": {
+            "inner": 9723603813,
+            "outer": 9724073082
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 92511538,
+            "runtime_ns": 1525243000,
+            "timeslices": 105262
+          },
+          "status": "ok",
+          "thread": 0,
+          "thread_cpu_ns": 1525174643
+        },
+        {
+          "after_read_elapsed_ns": 203084,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 47261,
+          "before_status": "ok",
+          "cpu": 2,
+          "loop_wall_ns": 11881758127,
+          "read_observation_bracket_ns": {
+            "inner": 11881765837,
+            "outer": 11882016182
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 31792298,
+            "runtime_ns": 1843913682,
+            "timeslices": 128885
+          },
+          "status": "ok",
+          "thread": 1,
+          "thread_cpu_ns": 1843860194
+        },
+        {
+          "after_read_elapsed_ns": 142631,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 40498,
+          "before_status": "ok",
+          "cpu": 3,
+          "loop_wall_ns": 12082175128,
+          "read_observation_bracket_ns": {
+            "inner": 12082181335,
+            "outer": 12082364464
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 43338403,
+            "runtime_ns": 1858475645,
+            "timeslices": 128406
+          },
+          "status": "ok",
+          "thread": 2,
+          "thread_cpu_ns": 1858455751
+        },
+        {
+          "after_read_elapsed_ns": 32103,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 42228,
+          "before_status": "ok",
+          "cpu": 4,
+          "loop_wall_ns": 12277653493,
+          "read_observation_bracket_ns": {
+            "inner": 12277659809,
+            "outer": 12277734140
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 17013143,
+            "runtime_ns": 2001313697,
+            "timeslices": 128535
+          },
+          "status": "ok",
+          "thread": 3,
+          "thread_cpu_ns": 2001257804
+        },
+        {
+          "after_read_elapsed_ns": 89984,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 122196,
+          "before_status": "ok",
+          "cpu": 5,
+          "loop_wall_ns": 12229489650,
+          "read_observation_bracket_ns": {
+            "inner": 12229495505,
+            "outer": 12229707685
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 41641972,
+            "runtime_ns": 2037024403,
+            "timeslices": 129884
+          },
+          "status": "ok",
+          "thread": 4,
+          "thread_cpu_ns": 2036885467
+        },
+        {
+          "after_read_elapsed_ns": 19537,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 27411,
+          "before_status": "ok",
+          "cpu": 6,
+          "loop_wall_ns": 12311035041,
+          "read_observation_bracket_ns": {
+            "inner": 12311038051,
+            "outer": 12311084999
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 15084673,
+            "runtime_ns": 1930833367,
+            "timeslices": 122897
+          },
+          "status": "ok",
+          "thread": 5,
+          "thread_cpu_ns": 1930786256
+        },
+        {
+          "after_read_elapsed_ns": 60515,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 78542,
+          "before_status": "ok",
+          "cpu": 7,
+          "loop_wall_ns": 12309959560,
+          "read_observation_bracket_ns": {
+            "inner": 12309968161,
+            "outer": 12310107218
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 36636220,
+            "runtime_ns": 1921305979,
+            "timeslices": 123854
+          },
+          "status": "ok",
+          "thread": 6,
+          "thread_cpu_ns": 1921211111
+        },
+        {
+          "after_read_elapsed_ns": 137297,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 51482,
+          "before_status": "ok",
+          "cpu": 8,
+          "loop_wall_ns": 10963898646,
+          "read_observation_bracket_ns": {
+            "inner": 10963907415,
+            "outer": 10964096194
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 39021579,
+            "runtime_ns": 1693534383,
+            "timeslices": 114891
+          },
+          "status": "ok",
+          "thread": 7,
+          "thread_cpu_ns": 1693475988
+        }
+      ]
+    },
+    {
+      "aggregation_scope": "Sums are worker-time across overlapping intervals, not process elapsed time. Counter windows are not an additive wall-time partition.",
+      "all_scheduler_deltas_available": true,
+      "backend": "baseline",
+      "case": "point-hotread",
+      "id": "015",
+      "phase_samples": {
+        "per_worker_expected_sample_counts": [
+          {
+            "read": 977,
+            "thread": 0,
+            "write": 0
+          },
+          {
+            "read": 977,
+            "thread": 1,
+            "write": 0
+          },
+          {
+            "read": 977,
+            "thread": 2,
+            "write": 0
+          },
+          {
+            "read": 977,
+            "thread": 3,
+            "write": 0
+          },
+          {
+            "read": 977,
+            "thread": 4,
+            "write": 0
+          },
+          {
+            "read": 977,
+            "thread": 5,
+            "write": 0
+          },
+          {
+            "read": 977,
+            "thread": 6,
+            "write": 0
+          },
+          {
+            "read": 977,
+            "thread": 7,
+            "write": 0
+          }
+        ],
+        "roles": {
+          "read": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": 68334,
+                "p50_ns": 33,
+                "p95_ns": 40,
+                "p999_ns": null,
+                "p99_ns": 50,
+                "samples": 7816
+              },
+              "operation_cpu_ns": {
+                "max_ns": 129934,
+                "p50_ns": 1405,
+                "p95_ns": 3330,
+                "p999_ns": null,
+                "p99_ns": 5272,
+                "samples": 7816
+              },
+              "operation_wall_ns": {
+                "max_ns": 129410,
+                "p50_ns": 891,
+                "p95_ns": 2601,
+                "p999_ns": null,
+                "p99_ns": 4328,
+                "samples": 7816
+              },
+              "post_callback_ns": {
+                "max_ns": 65231,
+                "p50_ns": 292,
+                "p95_ns": 760,
+                "p999_ns": null,
+                "p99_ns": 1194,
+                "samples": 7816
+              },
+              "pre_callback_ns": {
+                "max_ns": 129170,
+                "p50_ns": 517,
+                "p95_ns": 2113,
+                "p999_ns": null,
+                "p99_ns": 3828,
+                "samples": 7816
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 7816,
+            "stage_sum_ns": {
+              "callback_ns": 328140,
+              "operation_cpu_ns": 14072492,
+              "operation_wall_ns": 9729880,
+              "post_callback_ns": 2729185,
+              "pre_callback_ns": 6672555
+            },
+            "verified_top_joint_samples": 64
+          },
+          "write": {
+            "distributions": {
+              "callback_ns": {
+                "max_ns": null,
+                "p50_ns": null,
+                "p95_ns": null,
+                "p999_ns": null,
+                "p99_ns": null,
+                "samples": 0
+              },
+              "operation_cpu_ns": {
+                "max_ns": null,
+                "p50_ns": null,
+                "p95_ns": null,
+                "p999_ns": null,
+                "p99_ns": null,
+                "samples": 0
+              },
+              "operation_wall_ns": {
+                "max_ns": null,
+                "p50_ns": null,
+                "p95_ns": null,
+                "p999_ns": null,
+                "p99_ns": null,
+                "samples": 0
+              },
+              "post_callback_ns": {
+                "max_ns": null,
+                "p50_ns": null,
+                "p95_ns": null,
+                "p999_ns": null,
+                "p99_ns": null,
+                "samples": 0
+              },
+              "pre_callback_ns": {
+                "max_ns": null,
+                "p50_ns": null,
+                "p95_ns": null,
+                "p999_ns": null,
+                "p99_ns": null,
+                "samples": 0
+              }
+            },
+            "missing_callbacks": 0,
+            "samples": 0,
+            "stage_sum_ns": {
+              "callback_ns": 0,
+              "operation_cpu_ns": 0,
+              "operation_wall_ns": 0,
+              "post_callback_ns": 0,
+              "pre_callback_ns": 0
+            },
+            "verified_top_joint_samples": 0
+          }
+        },
+        "scope": "Systematic sampled-operation ranks only; top64 has no worker/op identity. No per-tail scheduler join."
+      },
+      "status": "verified",
+      "sum_worker_loop_wall_ns": 6781422965,
+      "sum_worker_scheduler_deltas": {
+        "runqueue_wait_ns": 3693354,
+        "runtime_ns": 6778556419,
+        "timeslices": 37
+      },
+      "sum_worker_thread_cpu_ns": 6778020983,
+      "workers": [
+        {
+          "after_read_elapsed_ns": 53716,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 30290,
+          "before_status": "ok",
+          "cpu": 1,
+          "loop_wall_ns": 625738327,
+          "read_observation_bracket_ns": {
+            "inner": 625744326,
+            "outer": 625828332
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 560439,
+            "runtime_ns": 625251619,
+            "timeslices": 2
+          },
+          "status": "ok",
+          "thread": 0,
+          "thread_cpu_ns": 625205710
+        },
+        {
+          "after_read_elapsed_ns": 32145,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 27526,
+          "before_status": "ok",
+          "cpu": 2,
+          "loop_wall_ns": 918700236,
+          "read_observation_bracket_ns": {
+            "inner": 918704332,
+            "outer": 918764003
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 20428,
+            "runtime_ns": 918753006,
+            "timeslices": 2
+          },
+          "status": "ok",
+          "thread": 1,
+          "thread_cpu_ns": 918720588
+        },
+        {
+          "after_read_elapsed_ns": 20073,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 70440,
+          "before_status": "ok",
+          "cpu": 3,
+          "loop_wall_ns": 918914068,
+          "read_observation_bracket_ns": {
+            "inner": 918918288,
+            "outer": 919008801
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 556551,
+            "runtime_ns": 918472858,
+            "timeslices": 4
+          },
+          "status": "ok",
+          "thread": 2,
+          "thread_cpu_ns": 918396536
+        },
+        {
+          "after_read_elapsed_ns": 20351,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 30626,
+          "before_status": "ok",
+          "cpu": 4,
+          "loop_wall_ns": 902853867,
+          "read_observation_bracket_ns": {
+            "inner": 902856983,
+            "outer": 902907960
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 687384,
+            "runtime_ns": 902254217,
+            "timeslices": 4
+          },
+          "status": "ok",
+          "thread": 3,
+          "thread_cpu_ns": 902204713
+        },
+        {
+          "after_read_elapsed_ns": 57466,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 33006,
+          "before_status": "ok",
+          "cpu": 5,
+          "loop_wall_ns": 901930700,
+          "read_observation_bracket_ns": {
+            "inner": 901937221,
+            "outer": 902027693
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 7363,
+            "runtime_ns": 902011490,
+            "timeslices": 1
+          },
+          "status": "ok",
+          "thread": 4,
+          "thread_cpu_ns": 901963309
+        },
+        {
+          "after_read_elapsed_ns": 155035,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 35538,
+          "before_status": "ok",
+          "cpu": 6,
+          "loop_wall_ns": 931888691,
+          "read_observation_bracket_ns": {
+            "inner": 931892034,
+            "outer": 932082607
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 1638648,
+            "runtime_ns": 930341374,
+            "timeslices": 19
+          },
+          "status": "ok",
+          "thread": 5,
+          "thread_cpu_ns": 930285048
+        },
+        {
+          "after_read_elapsed_ns": 63626,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 63098,
+          "before_status": "ok",
+          "cpu": 7,
+          "loop_wall_ns": 931734186,
+          "read_observation_bracket_ns": {
+            "inner": 931741831,
+            "outer": 931868555
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 143008,
+            "runtime_ns": 931702883,
+            "timeslices": 4
+          },
+          "status": "ok",
+          "thread": 6,
+          "thread_cpu_ns": 931632631
+        },
+        {
+          "after_read_elapsed_ns": 57733,
+          "after_status": "ok",
+          "before_read_elapsed_ns": 134107,
+          "before_status": "ok",
+          "cpu": 8,
+          "loop_wall_ns": 649662890,
+          "read_observation_bracket_ns": {
+            "inner": 649670100,
+            "outer": 649861940
+          },
+          "scheduler_delta": {
+            "runqueue_wait_ns": 79533,
+            "runtime_ns": 649768972,
+            "timeslices": 1
+          },
+          "status": "ok",
+          "thread": 7,
+          "thread_cpu_ns": 649612448
+        }
+      ]
+    }
+  ],
+  "plan_sha256": "e8cf13c0583db81e702bf7d7065e23dff81cad59125a0984806ffdc6987b18b9",
+  "planned_operations": 23600000,
+  "planned_processes": 16,
+  "raw_sha256": "6249f61ad2de1ea7656a36ca9ea10c3daec8dbda90452018eb41f812e16f78e5",
+  "review_sha256": "4837d43bac818a91b1718b88f3b5fdbdaa51cc39a73298696fe2e286a6afab92",
+  "scheduler_complete_processes": 16,
+  "status": "passed",
+  "successful_processes": 16,
+  "summary_sha256": "4c246d280241003132b5063b9ee58a7157eeb141c8f19a50370712820075cfe1"
+}

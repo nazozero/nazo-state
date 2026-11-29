@@ -1,0 +1,20 @@
+{
+  "archive_tool_sha256": "f5bc7f52a25c7fb23294290c44e35a1645236f1d5ac062e8f7ca50ec06c12ad1",
+  "benchmark_executed": false,
+  "checked_at_utc": "2026-11-29T18:30:19.842948+00:00",
+  "checks": [
+    "histogram/raw-float bytes",
+    "ledger/source/CSV bytes",
+    "original gzip OS-header restoration",
+    "independent second restore"
+  ],
+  "codec_sha256": "b74f4faa47062ca956034d191e170fd8d2fa1ed7ebd2a09f2ddb1396f768b9ab",
+  "cpu_affinity": [
+    0
+  ],
+  "exact_canonical_and_per_job_gzip": true,
+  "formal_measurement_data_read": false,
+  "records": 3,
+  "status": "passed",
+  "synthetic_only": true
+}

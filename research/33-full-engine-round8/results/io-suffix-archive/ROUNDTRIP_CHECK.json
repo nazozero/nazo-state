@@ -1,0 +1,26 @@
+{
+  "archive_receipt_sha256": "cbe0e326794a19646b9d80d611ce9ee598e2915dbf9e17954d52e582bd7f4c00",
+  "benchmark_executed": false,
+  "canonical_raw_sha256": "e2480f909e9837d88941fe43b33194b2f8219d70649bd04f599913d70fdf2582",
+  "every_record_gzip_bit_identical": true,
+  "every_small_receipt_bit_identical": true,
+  "every_stdout_stderr_bit_identical": true,
+  "files": 706,
+  "format": "nazo-io-suffix-lossless-v1",
+  "jobs": 117,
+  "original_directory_untouched": true,
+  "original_measurement_file_bytes": 127447149,
+  "original_runtime": {
+    "python": "3.12.14",
+    "zlib_build": "1.3.2",
+    "zlib_runtime": "1.3.2"
+  },
+  "original_to_restored_files_checked": 706,
+  "packed_payload_and_index_bytes": 5953935,
+  "restore_runtime": {
+    "python": "3.12.14",
+    "zlib_build": "1.3.2",
+    "zlib_runtime": "1.3.2"
+  },
+  "status": "verified_exact_original_files"
+}

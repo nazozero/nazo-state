@@ -1,0 +1,9 @@
+{
+  "utc": "2026-11-29T18:14:07.395138+00:00",
+  "failure": "Compile-time default JSON macro recursion limit exceeded after diagnostic metadata additions",
+  "planned_fix": "New diagnostic crate only: recursion_limit=256 attribute; runtime logic and CLI matrix unchanged",
+  "failed_plan_sha256": "9e86a71afefae5f7c31997b2ad3d435673d2323168d302f881a11c7071e7f621",
+  "failed_main_sha256": "c353d067335d9b3e7419953bb259ef3de1744a1f72e1a3b93edecaf2eabf7b91",
+  "canonical_jobs_sha256": "657a5e6617190ef2cf04a3729d51af88cc5199e948b6d65986eb63d641ea5651",
+  "formal_panel_or_smoke_executed": false
+}

@@ -1,0 +1,313 @@
+{
+  "scope": "Independent existing GitHub Actions CPU profiles; not the local round-8 fixed-operation campaign",
+  "run": {
+    "id": 46284186946,
+    "url": "https://github.com/nazozero/nazo-state/actions/runs/46284186946",
+    "event": "pull_request",
+    "head_sha": "68c0777e523d7790cf0be2b379184b6be9d8baa6",
+    "head_branch": "research/33-full-engine-round8",
+    "workflow_path": ".github/workflows/profile.yml",
+    "created_at": "2026-11-29T16:28:17Z",
+    "updated_at": "2026-11-29T16:30:20Z",
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "profile_checkout": {
+    "sha": "26551afca0d4469de5e26daff9cd1bd662ca62d1",
+    "tree": "382cf7c5e9e2df6746b9b0729fe4a1c69194897f",
+    "message": "Merge 68c0777e523d7790cf0be2b379184b6be9d8baa6 into ac8f72426d1563c524b933df5c50b9980f461033",
+    "parents": [
+      "ac8f72426d1563c524b933df5c50b9980f461033",
+      "68c0777e523d7790cf0be2b379184b6be9d8baa6"
+    ],
+    "url": "https://github.com/nazozero/nazo-state/commit/26551afca0d4469de5e26daff9cd1bd662ca62d1"
+  },
+  "github_tree_truncated": false,
+  "expected_local_sources": [
+    {
+      "path": ".github/workflows/profile.yml",
+      "blob_sha1": "b394c9efcb5df59b650483baf4c83685327f1763",
+      "size": 1449
+    },
+    {
+      "path": "Cargo.lock",
+      "blob_sha1": "699ca52447da51e0388acac090adc21f30d8156b",
+      "size": 8047
+    },
+    {
+      "path": "Cargo.toml",
+      "blob_sha1": "b78435914d88c07a5ef641b4165fa141928717d5",
+      "size": 744
+    },
+    {
+      "path": "benchmarks/Cargo.lock",
+      "blob_sha1": "bfcf619f51a05e1833ae26282e133ee5d3dd3afc",
+      "size": 13187
+    },
+    {
+      "path": "benchmarks/Cargo.toml",
+      "blob_sha1": "3adf7583b97aca9ca60f75a9252e2027eb7151fe",
+      "size": 479
+    },
+    {
+      "path": "benchmarks/build.rs",
+      "blob_sha1": "7e24c5a90e4a27c8bc952b7563b60f39d0900ea3",
+      "size": 443
+    },
+    {
+      "path": "benchmarks/scripts/profile.sh",
+      "blob_sha1": "fa804065228cbeb32641f138b4442745dfcc5f43",
+      "size": 10355
+    },
+    {
+      "path": "benchmarks/src/backend.rs",
+      "blob_sha1": "5fbfafd94b700a15950c8661292d0f819ad32f40",
+      "size": 24428
+    },
+    {
+      "path": "benchmarks/src/bin/checkpoint_soak.rs",
+      "blob_sha1": "ea8be35f3cfbf368d8ae36e2f11322e2fa6337de",
+      "size": 14314
+    },
+    {
+      "path": "benchmarks/src/bin/kevy_characterize.rs",
+      "blob_sha1": "c3f78cf9753aca09e77104d28d2fa5eb4dd7337c",
+      "size": 2172
+    },
+    {
+      "path": "benchmarks/src/bin/soak.rs",
+      "blob_sha1": "6ad4483d1ccbb9eddff7399503625babd8b38b5c",
+      "size": 3440
+    },
+    {
+      "path": "benchmarks/src/config.rs",
+      "blob_sha1": "6843cc198c37725417a2e2c93818c2c6cf46c686",
+      "size": 10568
+    },
+    {
+      "path": "benchmarks/src/kevy_reference.rs",
+      "blob_sha1": "535c666da651cd18234931cc4eead15db1d21360",
+      "size": 8200
+    },
+    {
+      "path": "benchmarks/src/main.rs",
+      "blob_sha1": "0f9a535f4944480738d21bf8c1dcebf0ee9cfbb5",
+      "size": 7979
+    },
+    {
+      "path": "benchmarks/src/resources.rs",
+      "blob_sha1": "72edf68157688d5e612234b011eb23c880d97b6a",
+      "size": 2874
+    },
+    {
+      "path": "benchmarks/src/resp.rs",
+      "blob_sha1": "ad9b7f169bfb43e07246875111722e373ec8b2b1",
+      "size": 6119
+    },
+    {
+      "path": "benchmarks/src/runner.rs",
+      "blob_sha1": "5a54cebdd2c1fba425af71ef86176308b892b8bf",
+      "size": 17519
+    },
+    {
+      "path": "src/commit.rs",
+      "blob_sha1": "242109784d2474a6f8b00353d10b589bf5a75ba2",
+      "size": 16252
+    },
+    {
+      "path": "src/durable.rs",
+      "blob_sha1": "21ae6f32c63eff1c2f94c38756ce0ab13194dc57",
+      "size": 11685
+    },
+    {
+      "path": "src/journal.rs",
+      "blob_sha1": "914e2c5134e2fa54d4c441e158555abe688b8085",
+      "size": 19970
+    },
+    {
+      "path": "src/lib.rs",
+      "blob_sha1": "14fd08c659c9e408152fa2e2f889d0990c2bdec4",
+      "size": 974
+    },
+    {
+      "path": "src/store.rs",
+      "blob_sha1": "2668d131dcd3eccf423d49c794778da9079d2d8f",
+      "size": 25007
+    }
+  ],
+  "kevy_primary_sources": [
+    {
+      "url": "https://github.com/goliajp/kevy/blob/e756b61f68c90f889757914eed4ebe608e1ea0dd/crates/kevy-embedded/src/store_glue.rs",
+      "blob_sha1": "b461c6e952da8d6ec143b498c6c3453608e31ef1",
+      "local_package_path": "kevy-embedded-7.0.0/src/store_glue.rs",
+      "sha256": "50788115cb4896666bda76a09cebd14d54ea0274ac3c95633ea717843af958b4",
+      "local_matches_pinned_upstream": true
+    },
+    {
+      "url": "https://github.com/goliajp/kevy/blob/e756b61f68c90f889757914eed4ebe608e1ea0dd/crates/kevy-verbs/src/aof.rs",
+      "blob_sha1": "418fcd97fbb7bc2dcf8c218b5f60964cc1991839",
+      "local_package_path": "kevy-verbs-7.0.0/src/aof.rs",
+      "sha256": "a69c1072f5a08d94f9fa4b9d6c8550fd9c09cac5623d828dd9e9492346f896a2",
+      "local_matches_pinned_upstream": true
+    }
+  ],
+  "artifact_zip_sha256": "bc432035ac0f4b3dc002e3e4e7082e0ce32721b743fc44b674a566b3315a196b",
+  "verified_local_sources": [
+    {
+      "path": ".github/workflows/profile.yml",
+      "blob_sha1": "b394c9efcb5df59b650483baf4c83685327f1763",
+      "size": 1449,
+      "sha256": "7d01457abc38e151efa8478d1c44772079d1574129bbca093242ae281164547a",
+      "local_matches_immutable_merge_tree": true
+    },
+    {
+      "path": "Cargo.lock",
+      "blob_sha1": "699ca52447da51e0388acac090adc21f30d8156b",
+      "size": 8047,
+      "sha256": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+      "local_matches_immutable_merge_tree": true
+    },
+    {
+      "path": "Cargo.toml",
+      "blob_sha1": "b78435914d88c07a5ef641b4165fa141928717d5",
+      "size": 744,
+      "sha256": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+      "local_matches_immutable_merge_tree": true
+    },
+    {
+      "path": "benchmarks/Cargo.lock",
+      "blob_sha1": "bfcf619f51a05e1833ae26282e133ee5d3dd3afc",
+      "size": 13187,
+      "sha256": "5893a8a11555f76f5899a3a4064bb58d83aed6b0f3f94751285353cf30b3df49",
+      "local_matches_immutable_merge_tree": true
+    },
+    {
+      "path": "benchmarks/Cargo.toml",
+      "blob_sha1": "3adf7583b97aca9ca60f75a9252e2027eb7151fe",
+      "size": 479,
+      "sha256": "8303f104a8f7c70faee26058f56b0e4adb8457269b8440be436193783dc6eb8d",
+      "local_matches_immutable_merge_tree": true
+    },
+    {
+      "path": "benchmarks/build.rs",
+      "blob_sha1": "7e24c5a90e4a27c8bc952b7563b60f39d0900ea3",
+      "size": 443,
+      "sha256": "08930f2d32b5511e2bc8b2ab6588da8f9f5121aae5fca6e7d63b51d8088965c2",
+      "local_matches_immutable_merge_tree": true
+    },
+    {
+      "path": "benchmarks/scripts/profile.sh",
+      "blob_sha1": "fa804065228cbeb32641f138b4442745dfcc5f43",
+      "size": 10355,
+      "sha256": "534c0f7192598c8c03c0c66c58d6dfb84d52e1eb6d01c0abdbf9f151c02e539f",
+      "local_matches_immutable_merge_tree": true
+    },
+    {
+      "path": "benchmarks/src/backend.rs",
+      "blob_sha1": "5fbfafd94b700a15950c8661292d0f819ad32f40",
+      "size": 24428,
+      "sha256": "4c6e56dec4610ebfc34c50708eca0c3c994dd231b5a9da36945f0bc7f896cc5b",
+      "local_matches_immutable_merge_tree": true
+    },
+    {
+      "path": "benchmarks/src/bin/checkpoint_soak.rs",
+      "blob_sha1": "ea8be35f3cfbf368d8ae36e2f11322e2fa6337de",
+      "size": 14314,
+      "sha256": "f437e6eafd3e543ff073b35f2e57c34d585ce72a513553a0c32e7ab0173dac8f",
+      "local_matches_immutable_merge_tree": true
+    },
+    {
+      "path": "benchmarks/src/bin/kevy_characterize.rs",
+      "blob_sha1": "c3f78cf9753aca09e77104d28d2fa5eb4dd7337c",
+      "size": 2172,
+      "sha256": "eb43f8cfd885196cec0b2f973476479eed65abd24255a277948e4b4f16a8d0f5",
+      "local_matches_immutable_merge_tree": true
+    },
+    {
+      "path": "benchmarks/src/bin/soak.rs",
+      "blob_sha1": "6ad4483d1ccbb9eddff7399503625babd8b38b5c",
+      "size": 3440,
+      "sha256": "8fb01d7e1abffb3139f16637d14a9a3d4130217dd17afc2cb09053777398dbee",
+      "local_matches_immutable_merge_tree": true
+    },
+    {
+      "path": "benchmarks/src/config.rs",
+      "blob_sha1": "6843cc198c37725417a2e2c93818c2c6cf46c686",
+      "size": 10568,
+      "sha256": "7baccc45570391899808cec76516c0ffecce18760aae76f57009d356439c4ae0",
+      "local_matches_immutable_merge_tree": true
+    },
+    {
+      "path": "benchmarks/src/kevy_reference.rs",
+      "blob_sha1": "535c666da651cd18234931cc4eead15db1d21360",
+      "size": 8200,
+      "sha256": "26e3b6f22cceead5a19ed4c80d06fa1cb2e2787e3d08746b39c6e47493eb4c2f",
+      "local_matches_immutable_merge_tree": true
+    },
+    {
+      "path": "benchmarks/src/main.rs",
+      "blob_sha1": "0f9a535f4944480738d21bf8c1dcebf0ee9cfbb5",
+      "size": 7979,
+      "sha256": "a78e117ba212858db8ffdafc15d931d75161c5d358fd9d7b78e1138d0b13680c",
+      "local_matches_immutable_merge_tree": true
+    },
+    {
+      "path": "benchmarks/src/resources.rs",
+      "blob_sha1": "72edf68157688d5e612234b011eb23c880d97b6a",
+      "size": 2874,
+      "sha256": "ae7275299d1846bbeb00bbc772f321bfa347a5eda836e0f4089b8ce8c33360ae",
+      "local_matches_immutable_merge_tree": true
+    },
+    {
+      "path": "benchmarks/src/resp.rs",
+      "blob_sha1": "ad9b7f169bfb43e07246875111722e373ec8b2b1",
+      "size": 6119,
+      "sha256": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8",
+      "local_matches_immutable_merge_tree": true
+    },
+    {
+      "path": "benchmarks/src/runner.rs",
+      "blob_sha1": "5a54cebdd2c1fba425af71ef86176308b892b8bf",
+      "size": 17519,
+      "sha256": "99c5706f4e0868f4763547dff2dd9501e02ac02ac61a9902e43bd0e45c596525",
+      "local_matches_immutable_merge_tree": true
+    },
+    {
+      "path": "src/commit.rs",
+      "blob_sha1": "242109784d2474a6f8b00353d10b589bf5a75ba2",
+      "size": 16252,
+      "sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+      "local_matches_immutable_merge_tree": true
+    },
+    {
+      "path": "src/durable.rs",
+      "blob_sha1": "21ae6f32c63eff1c2f94c38756ce0ab13194dc57",
+      "size": 11685,
+      "sha256": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+      "local_matches_immutable_merge_tree": true
+    },
+    {
+      "path": "src/journal.rs",
+      "blob_sha1": "914e2c5134e2fa54d4c441e158555abe688b8085",
+      "size": 19970,
+      "sha256": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+      "local_matches_immutable_merge_tree": true
+    },
+    {
+      "path": "src/lib.rs",
+      "blob_sha1": "14fd08c659c9e408152fa2e2f889d0990c2bdec4",
+      "size": 974,
+      "sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+      "local_matches_immutable_merge_tree": true
+    },
+    {
+      "path": "src/store.rs",
+      "blob_sha1": "2668d131dcd3eccf423d49c794778da9079d2d8f",
+      "size": 25007,
+      "sha256": "df582df8ad5d5e9d7067ce7f709736d3406cef93131e7239bc74002b01f9613b",
+      "local_matches_immutable_merge_tree": true
+    }
+  ],
+  "all_source_checks_match": true,
+  "zip_hash_rechecked": true
+}

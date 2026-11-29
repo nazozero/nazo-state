@@ -1,0 +1,60 @@
+{
+  "status": "passed",
+  "reviewer": "/root/full_harness",
+  "not_manuscript_author": true,
+  "reviewed_utc": "2026-11-29T19:24:57.859814+00:00",
+  "report_sha256": "38640a73e54ceb4d030e0fa9dfee33454d11cd9152e10d7b814d8cd5245f8976",
+  "report_section4_sha256": "13648db0afa92c55a0b4b7f14df1b47abf7f9c1aca228d7e9fc45cb7d0b5b84c",
+  "report_section5_sha256": "1b87ab9b7f3df20838199277f6b5f02dfc938cb72163fc4492d7fc48d82d71d6",
+  "handoff_sha256": "474075b3b6c307e6cc09b4e42c08fcc2957fbb3ae5c9c387588a8578cc32bcf6",
+  "reviewed_scope": [
+    "REPORT section 5 newly added normal coordination table and diagnostic examples; section 4 remains byte-identical to its passed review.",
+    "F_HANDOFF all tables, direct ratios, adverse counts, workload and preservation counts, exact patch/source identities and reported integration-gate results.",
+    "Diagnostic interpretation final version separately bound to byte-identical historical numeric JSON; no historical receipt rewritten."
+  ],
+  "source_bindings": {
+    "results/processed-c2/summary.json": "f5e6d46963704354c4a31711cb71d732f8ffe77a29894471638e3095e89f8a0e",
+    "results/processed-c2/INDEPENDENT_AUDIT.json": "95905c291fae5172cfdeb5fadb0debd3d070023c913debde8f14321fda162ba4",
+    "audit/REPORT_SECTION4_REVIEW.json": "4815430d115bf0422b2c279cf8af63f598f3733bd191286574db8f42a0489c17",
+    "audit/DIAGNOSTIC_FINDINGS.json": "c3d4a9d4b4b1426f963378f6b6218f0fd446619b1261b50669e815f147e6d3f5",
+    "audit/DIAGNOSTIC_FINDINGS.md": "ac9086a2d2ed4909677b851d84efc93a0554e705c5218377795f7f945df89390",
+    "audit/DIAGNOSTIC_FINDINGS_INDEPENDENT_RECHECK.json": "8dce2a05041c1ad2250e987afded87f8f4929abaf894fb80d84a429a1c38f870",
+    "audit/DIAGNOSTIC_INTERPRETATION_FINAL_BINDING.json": "494719e3b00f9215e6d613a57dc3ca645cbf48e06a7535f4a1a209c35931ce0b",
+    "census/RECEIPT.json": "b9193ec477912d22a93b62b363ca494c15c6118aefe2f0da0f7be6a97453828b",
+    "census/results.csv": "cfd5082674547edd6bb0a152507aa12c17af58258391467c9d548cf8733a78e4",
+    "audit/F_RECEIVER_COMPATIBILITY.json": "e952a7bfaed5bd5c740dcb0fa325ece7c26be8fcfc30a5da5c8acc3dd6374786",
+    "audit/f-receiver/integration-validation/attempt-01/BUILD_TEST_RECEIPT.json": "f2cce2b7b1e7237e86a1f5b45862486443f86c20c394e06c7819f5063ec2dba4",
+    "candidates/f8-normal-reverse-release.patch": "b431dde9641ff46c6c1339f9dd7a31198d115797cdd1f9d0ec4d48fbefa11945"
+  },
+  "checked": {
+    "normal_coordination_numeric_entries": 16,
+    "handoff_hot_table_numeric_entries": 24,
+    "diagnostic_explanation_table_numeric_entries": 99,
+    "c2_normal_processes": 144,
+    "c2_normal_operations": 180000000,
+    "diagnostic_processes": 50,
+    "diagnostic_operations": 115200000,
+    "all_adverse_repetition_counts": true,
+    "direct_f7_ratio_labels": true,
+    "census_formal_rows": 144,
+    "census_owner_created_and_dropped": 342,
+    "f8_inputs": 16,
+    "frozen_protected_inputs": 48,
+    "f8_test_passes": {
+      "ordinary": 61,
+      "doctest": 2,
+      "release": 4,
+      "existing_ignored_crash_child_entrypoints": 3
+    },
+    "f8_identity_table_entries": 3
+  },
+  "correction_resolved": "CPU/wall is average concurrent CPU occupancy; fixed-work cumulative CPU and elapsed both fall. The prior ambiguous phrase was replaced before this binding.",
+  "limits": [
+    "No benchmark, build, test or complete auditor rerun performed.",
+    "No raw archive was reread for this final manuscript binding.",
+    "This binds the exact manuscript bytes named above; later semantic edits require an explicit new binding.",
+    "Descriptive three-repeat C2 results are not F8 performance or universal default approval.",
+    "Remaining CI-profile and source-mechanism details retain their own independent source reviews."
+  ],
+  "unresolved_findings": []
+}

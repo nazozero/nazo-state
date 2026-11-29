@@ -1,0 +1,58 @@
+{
+  "kind": "existing_c2_binary_binding",
+  "not_a_build": true,
+  "source_commit": "1704eff06ff0c0e5034d3de834fe76cc67cfbb3b",
+  "source_commit_role": "post-build byte-equality binding; original generated-source history retained in referenced BUILD.json",
+  "source_sha256": {
+    "research/33-full-engine-round8/unlock-order/engine/src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "research/33-full-engine-round8/unlock-order/engine/src/store.rs": "6780fea4f099b91fabbf5dbc486741b60f6d93d0ff43d22ef4549493feb56468",
+    "research/33-full-engine-round8/unlock-order/harness/src/baseline.rs": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+    "research/33-full-engine-round8/unlock-order/harness/src/main.rs": "f8262250cde5da0e6a238edba1ec68ea4e9be2740bf3ce69a507fc0d215f50dc",
+    "research/33-full-engine-round8/unlock-order/harness/src/retirement.rs": "df582df8ad5d5e9d7067ce7f709736d3406cef93131e7239bc74002b01f9613b",
+    "research/33-full-engine-round8/unlock-order/engine/Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "research/33-full-engine-round8/unlock-order/harness/Cargo.toml": "ff2b26e76a30666df9d161797be5ab8a3efabfd971ed3d310800b286ed4e262f",
+    "research/33-full-engine-round8/unlock-order/harness/Cargo.lock": "9d732082de712c40b8b28775d9ce083a8f40ef38fb50296411844f027b715f30",
+    "research/33-full-engine-round8/unlock-order/engine/Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "research/33-full-engine-round8/unlock-order/engine/src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "research/33-full-engine-round8/unlock-order/engine/src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+    "research/33-full-engine-round8/unlock-order/engine/src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "research/33-full-engine-round8/unlock-order/engine/tests/crash.rs": "b0da47ff209a0e8bf94887f9ce1ef5b6bedc237da708e6c14d791d14e4d65b68",
+    "research/33-full-engine-round8/unlock-order/engine/tests/linearizability.rs": "3e00451eb91e5d75b13f7714e4fd773e2048640837efb1c9714ea8237e465e20",
+    "research/33-full-engine-round8/unlock-order/engine/tests/persistence.rs": "b9be22fe75e94c700017a62461929494206912c34512a0e7337baa59aede5be9",
+    "research/33-full-engine-round8/unlock-order/engine/tests/round7_durable_rejected_drop.rs": "3f18637931695337fed11efb2d2138c2f428c16fa7787234f100ca052487fc8e",
+    "research/33-full-engine-round8/unlock-order/engine/tests/round7_rejected_candidate_drop.rs": "20aeb2778688c71c03f3afdc897e2a5d0a9b380e5333fa016582e2565ca836c8",
+    "research/33-full-engine-round8/unlock-order/engine/tests/round8_retirement.rs": "cde12b3dcd937774b51782820f018deef49a21ee048fbe44d062573747105924",
+    "research/33-full-engine-round8/unlock-order/engine/tests/state.rs": "c208ba504bd96c2576f65dd87431391903c2781f952b33eed6f4bad46dcec32b",
+    "research/33-full-engine-round8/unlock-order/harness/rust-toolchain.toml": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+    "research/33-full-engine-round8/unlock-order/harness/src/phases.rs": "86e5853c4a2795bbcfc93d617423a85a470bb52f182a5e07ffeefbef0374e377",
+    "research/33-full-engine-round8/unlock-order/PLAN.json": "027f15c32ef1857638931bbe53ad5e52e1af8f5338c2edb5fcb2044370b8be91"
+  },
+  "binary": "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/bin/bench-unlock-order-normal",
+  "binary_sha256": "be5755e312870405415326c950c9d607d2e842163403372cbb7bddfcd89dfb81",
+  "features": [],
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "command": [
+    "/workspace/scratch/2e9d55551e95/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+    "build",
+    "--release",
+    "--offline",
+    "--locked",
+    "--manifest-path",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/harness/Cargo.toml"
+  ],
+  "plan_sha256": "027f15c32ef1857638931bbe53ad5e52e1af8f5338c2edb5fcb2044370b8be91",
+  "source_unchanged": true,
+  "source_unchanged_basis": "initial second-admission source hashes equal all final code/config hashes and current bytes",
+  "original_build_receipt": {
+    "path": "research/33-full-engine-round8/unlock-order/validation/BUILD.json",
+    "sha256": "2b2dc16abddbb525dc03bc32c145c31cf4c66ce08ce52d88d7446e51d97fd46b"
+  },
+  "historical_raw_receipt": {
+    "path": "research/33-full-engine-round8/unlock-order/validation/BUILD_TEST_RECEIPT.json",
+    "sha256": "10104b58ab9df77794542d08a02a7d3bc81d03984028c551278d15712659b071"
+  },
+  "commit_binding_receipt": {
+    "path": "research/33-full-engine-round8/unlock-order/validation/COMMIT_BINDING_1704eff.json",
+    "sha256": "00c75337e38e5c78732c18b7517d9c16a17b0cce32a13ef76e167a9c1a2133e5"
+  }
+}

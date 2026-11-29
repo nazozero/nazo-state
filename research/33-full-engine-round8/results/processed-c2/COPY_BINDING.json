@@ -1,0 +1,68 @@
+{
+  "all_original_outcomes_retained": true,
+  "archived_processes": 144,
+  "benchmark_executed": false,
+  "binary_sha256": "be5755e312870405415326c950c9d607d2e842163403372cbb7bddfcd89dfb81",
+  "canonical_gzip_sha256": "e804f347605848be587dcf6fe5aec9036454b8fb008a9eaf9293e6e14f0bfce7",
+  "completed_operations": 180000000,
+  "copied_files": [
+    {
+      "byte_identical": true,
+      "bytes": 5796084,
+      "destination": "research/33-full-engine-round8/results/c2-archive/runs.hist.jsonl.xz",
+      "sha256": "9ca6c6dbf8e89fbbdabf83eaa319b4499ce7b45d2de527f509048912aad1c21c",
+      "source_historical": "/tmp/nazo-p8-c2-compact-9a14c82de1a3/runs.hist.jsonl.xz"
+    },
+    {
+      "byte_identical": true,
+      "bytes": 165188,
+      "destination": "research/33-full-engine-round8/results/c2-archive/metadata.json.xz",
+      "sha256": "6b25b1ca662756e5dd95bd3ea0d75bc9268532e488cf5e82e030ee33680d5e15",
+      "source_historical": "/tmp/nazo-p8-c2-compact-9a14c82de1a3/metadata.json.xz"
+    },
+    {
+      "byte_identical": true,
+      "bytes": 55732,
+      "destination": "research/33-full-engine-round8/results/c2-archive/archive-receipt.json",
+      "sha256": "54bf24901729d7c4b0ca21df0095be592277707dda9f42919ddd1cce56ce1fdc",
+      "source_historical": "/tmp/nazo-p8-c2-compact-9a14c82de1a3/archive-receipt.json"
+    },
+    {
+      "byte_identical": true,
+      "bytes": 1091,
+      "destination": "research/33-full-engine-round8/results/c2-archive/ROUNDTRIP_CHECK.json",
+      "sha256": "18dd4459e4b01495418739cbc69d159f8b59162a2625ad9ab8cd954a90f5a020",
+      "source_historical": "/tmp/nazo-p8-c2-compact-9a14c82de1a3/ROUNDTRIP_CHECK.json"
+    },
+    {
+      "byte_identical": true,
+      "bytes": 6592,
+      "destination": "research/33-full-engine-round8/results/processed-c2/INDEPENDENT_AUDIT.json",
+      "sha256": "95905c291fae5172cfdeb5fadb0debd3d070023c913debde8f14321fda162ba4",
+      "source_historical": "/tmp/nazo-p8-c2-analysis-9a14c82de1a3/INDEPENDENT_AUDIT.json"
+    },
+    {
+      "byte_identical": true,
+      "bytes": 1552789,
+      "destination": "research/33-full-engine-round8/results/processed-c2/summary.json",
+      "sha256": "f5e6d46963704354c4a31711cb71d732f8ffe77a29894471638e3095e89f8a0e",
+      "source_historical": "/tmp/nazo-p8-c2-analysis-9a14c82de1a3/summary/summary.json"
+    },
+    {
+      "byte_identical": true,
+      "bytes": 15641,
+      "destination": "research/33-full-engine-round8/results/processed-c2/SUMMARY.md",
+      "sha256": "6338d2ecbc5e53a10af169b530998fe97ba6cf433036bec58a1dd0d0245cfe93",
+      "source_historical": "/tmp/nazo-p8-c2-analysis-9a14c82de1a3/summary/SUMMARY.md"
+    }
+  ],
+  "copied_utc": "2026-11-29T19:07:50.458256+00:00",
+  "independent_audit_sha256": "95905c291fae5172cfdeb5fadb0debd3d070023c913debde8f14321fda162ba4",
+  "kind": "byte_exact_copy_of_completed_c2_analysis_and_lossless_archive",
+  "original_campaign_modified": false,
+  "plan_sha256": "027f15c32ef1857638931bbe53ad5e52e1af8f5338c2edb5fcb2044370b8be91",
+  "raw_sha256": "c3c535f58c835afdeeb6d8475b435410d5f5ada0562c420c930e814854fcc26e",
+  "schema": 1,
+  "source_archive_modified": false,
+  "total_copied_payload_bytes": 7593117
+}

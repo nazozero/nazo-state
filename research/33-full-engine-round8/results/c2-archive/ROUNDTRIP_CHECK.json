@@ -1,0 +1,30 @@
+{
+  "archive_receipt_sha256": "54bf24901729d7c4b0ca21df0095be592277707dda9f42919ddd1cce56ce1fdc",
+  "benchmark_executed": false,
+  "campaign_files": 149,
+  "canonical_gzip_bit_identical": true,
+  "canonical_gzip_sha256": "e804f347605848be587dcf6fe5aec9036454b8fb008a9eaf9293e6e14f0bfce7",
+  "every_ledger_metadata_and_source_byte_identical": true,
+  "every_per_job_gzip_bit_identical": true,
+  "evidence_files": 34,
+  "format": "nazo-locked-campaign-lossless-v1",
+  "original_campaign_bytes": 48994941,
+  "original_directory_untouched": true,
+  "original_to_restored_files_checked": 183,
+  "packed_payload_and_index_bytes": 6017004,
+  "packed_verification_runtime": {
+    "python": "3.12.14",
+    "zlib_build": "1.3.2",
+    "zlib_runtime": "1.3.2"
+  },
+  "raw_sha256": "c3c535f58c835afdeeb6d8475b435410d5f5ada0562c420c930e814854fcc26e",
+  "records": 144,
+  "source_and_protocol_evidence_preserved": true,
+  "status": "verified_exact_original_files",
+  "synthetic_only": false,
+  "verification_runtime": {
+    "python": "3.12.14",
+    "zlib_build": "1.3.2",
+    "zlib_runtime": "1.3.2"
+  }
+}

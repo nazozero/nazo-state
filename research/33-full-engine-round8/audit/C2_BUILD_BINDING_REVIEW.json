@@ -1,0 +1,23 @@
+{
+  "status": "passed",
+  "scope": "binding/source/ELF identity only; no performance data opened",
+  "reviewed_utc": "2026-11-29T17:46:59.768141+00:00",
+  "binding_sha256": "771dd6316ce4a45f39f553311bd577e3017829e5365a9321ea93ca13f5c9ff3c",
+  "original_build_sha256": "2b2dc16abddbb525dc03bc32c145c31cf4c66ce08ce52d88d7446e51d97fd46b",
+  "historical_raw_receipt_sha256": "10104b58ab9df77794542d08a02a7d3bc81d03984028c551278d15712659b071",
+  "commit_binding_sha256": "00c75337e38e5c78732c18b7517d9c16a17b0cce32a13ef76e167a9c1a2133e5",
+  "binary_sha256": "be5755e312870405415326c950c9d607d2e842163403372cbb7bddfcd89dfb81",
+  "source_commit": "1704eff06ff0c0e5034d3de834fe76cc67cfbb3b",
+  "source_commit_role": "post-build byte-equality binding; original generated-source history retained in referenced BUILD.json",
+  "initial_final_current_source_hash_matches": 22,
+  "git_checkpoint_blob_hash_matches": 22,
+  "git_checkpoint_tree": "71e06ae3ed0470e92fbfda23585c1acd33aed40c",
+  "auditor_required_c2_inputs_present": 14,
+  "frozen_plan_sha256": "027f15c32ef1857638931bbe53ad5e52e1af8f5338c2edb5fcb2044370b8be91",
+  "planned_processes": 144,
+  "planned_operations": 180000000,
+  "not_a_build": true,
+  "historical_receipts_unchanged": true,
+  "benchmarks_executed": false,
+  "performance_data_read": false
+}

@@ -1,0 +1,172 @@
+0x000000000012ca4b
+core::sync::atomic::atomic_sub::<usize, usize>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/sync/atomic.rs:4374
+<core::sync::atomic::Atomic<usize>>::fetch_sub
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/sync/atomic.rs:3576
+<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::unlock_exclusive
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:94
+<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeInline>> as core::ops::drop::Drop>::drop
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.5.0/src/rwlock.rs:2035
+core::ptr::drop_glue::<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeInline>>>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mod.rs:848
+core::mem::drop::<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeInline>>>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/mem/mod.rs:1051
+<nazo_state::store::Store<u64, bench_full_engine::NativeInline, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>::transact::<2, u64, !, <nazo_state::store::Store<u64, bench_full_engine::NativeInline, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeInline>>::pair::{closure#0}, <nazo_state::store::Store<u64, bench_full_engine::NativeInline, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>::transaction<2, u64, <nazo_state::store::Store<u64, bench_full_engine::NativeInline, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeInline>>::pair::{closure#0}>::{closure#0}>
+/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/src/store.rs:451
+<nazo_state::store::Store<u64, bench_full_engine::NativeInline, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>::transaction::<2, u64, <nazo_state::store::Store<u64, bench_full_engine::NativeInline, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeInline>>::pair::{closure#0}>
+/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/src/store.rs:399
+<nazo_state::store::Store<u64, bench_full_engine::NativeInline, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeInline>>::pair
+/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/harness/src/main.rs:191
+0x000000000012d29b
+core::sync::atomic::atomic_sub::<usize, usize>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/sync/atomic.rs:4374
+<core::sync::atomic::Atomic<usize>>::fetch_sub
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/sync/atomic.rs:3576
+<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::unlock_exclusive
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:94
+<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeInline>> as core::ops::drop::Drop>::drop
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.5.0/src/rwlock.rs:2035
+core::ptr::drop_glue::<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeInline>>>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mod.rs:848
+core::mem::drop::<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeInline>>>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/mem/mod.rs:1051
+<nazo_state::store::Store<u64, bench_full_engine::NativeInline, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>::transact::<2, u64, !, <nazo_state::store::Store<u64, bench_full_engine::NativeInline, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeInline>>::pair::{closure#0}, <nazo_state::store::Store<u64, bench_full_engine::NativeInline, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>::transaction<2, u64, <nazo_state::store::Store<u64, bench_full_engine::NativeInline, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeInline>>::pair::{closure#0}>::{closure#0}>
+/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/src/store.rs:517
+<nazo_state::store::Store<u64, bench_full_engine::NativeInline, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>::transaction::<2, u64, <nazo_state::store::Store<u64, bench_full_engine::NativeInline, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeInline>>::pair::{closure#0}>
+/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/src/store.rs:399
+<nazo_state::store::Store<u64, bench_full_engine::NativeInline, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeInline>>::pair
+/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/harness/src/main.rs:191
+0x000000000012e51b
+core::sync::atomic::atomic_sub::<usize, usize>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/sync/atomic.rs:4374
+<core::sync::atomic::Atomic<usize>>::fetch_sub
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/sync/atomic.rs:3576
+<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::unlock_exclusive
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:94
+<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeScalar>> as core::ops::drop::Drop>::drop
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.5.0/src/rwlock.rs:2035
+core::ptr::drop_glue::<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeScalar>>>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mod.rs:848
+core::mem::drop::<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeScalar>>>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/mem/mod.rs:1051
+<nazo_state::store::Store<u64, bench_full_engine::NativeScalar, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>::transact::<2, u64, !, <nazo_state::store::Store<u64, bench_full_engine::NativeScalar, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeScalar>>::pair::{closure#0}, <nazo_state::store::Store<u64, bench_full_engine::NativeScalar, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>::transaction<2, u64, <nazo_state::store::Store<u64, bench_full_engine::NativeScalar, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeScalar>>::pair::{closure#0}>::{closure#0}>
+/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/src/store.rs:451
+<nazo_state::store::Store<u64, bench_full_engine::NativeScalar, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>::transaction::<2, u64, <nazo_state::store::Store<u64, bench_full_engine::NativeScalar, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeScalar>>::pair::{closure#0}>
+/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/src/store.rs:399
+<nazo_state::store::Store<u64, bench_full_engine::NativeScalar, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeScalar>>::pair
+/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/harness/src/main.rs:191
+0x000000000012ec2b
+core::sync::atomic::atomic_sub::<usize, usize>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/sync/atomic.rs:4374
+<core::sync::atomic::Atomic<usize>>::fetch_sub
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/sync/atomic.rs:3576
+<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::unlock_exclusive
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:94
+<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeScalar>> as core::ops::drop::Drop>::drop
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.5.0/src/rwlock.rs:2035
+core::ptr::drop_glue::<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeScalar>>>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mod.rs:848
+core::mem::drop::<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeScalar>>>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/mem/mod.rs:1051
+<nazo_state::store::Store<u64, bench_full_engine::NativeScalar, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>::transact::<2, u64, !, <nazo_state::store::Store<u64, bench_full_engine::NativeScalar, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeScalar>>::pair::{closure#0}, <nazo_state::store::Store<u64, bench_full_engine::NativeScalar, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>::transaction<2, u64, <nazo_state::store::Store<u64, bench_full_engine::NativeScalar, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeScalar>>::pair::{closure#0}>::{closure#0}>
+/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/src/store.rs:517
+<nazo_state::store::Store<u64, bench_full_engine::NativeScalar, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>::transaction::<2, u64, <nazo_state::store::Store<u64, bench_full_engine::NativeScalar, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeScalar>>::pair::{closure#0}>
+/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/src/store.rs:399
+<nazo_state::store::Store<u64, bench_full_engine::NativeScalar, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeScalar>>::pair
+/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/harness/src/main.rs:191
+0x000000000012ff9b
+core::sync::atomic::atomic_sub::<usize, usize>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/sync/atomic.rs:4374
+<core::sync::atomic::Atomic<usize>>::fetch_sub
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/sync/atomic.rs:3576
+<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::unlock_exclusive
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:94
+<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeVec>> as core::ops::drop::Drop>::drop
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.5.0/src/rwlock.rs:2035
+core::ptr::drop_glue::<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeVec>>>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mod.rs:848
+core::mem::drop::<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeVec>>>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/mem/mod.rs:1051
+<nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>::transact::<2, u64, !, <nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeVec>>::pair::{closure#0}, <nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>::transaction<2, u64, <nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeVec>>::pair::{closure#0}>::{closure#0}>
+/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/src/store.rs:451
+<nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>::transaction::<2, u64, <nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeVec>>::pair::{closure#0}>
+/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/src/store.rs:399
+<nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeVec>>::pair
+/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/harness/src/main.rs:191
+0x000000000013074b
+core::sync::atomic::atomic_sub::<usize, usize>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/sync/atomic.rs:4374
+<core::sync::atomic::Atomic<usize>>::fetch_sub
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/sync/atomic.rs:3576
+<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::unlock_exclusive
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:94
+<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeVec>> as core::ops::drop::Drop>::drop
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.5.0/src/rwlock.rs:2035
+core::ptr::drop_glue::<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeVec>>>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mod.rs:848
+core::mem::drop::<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeVec>>>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/mem/mod.rs:1051
+<nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>::transact::<2, u64, !, <nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeVec>>::pair::{closure#0}, <nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>::transaction<2, u64, <nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeVec>>::pair::{closure#0}>::{closure#0}>
+/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/src/store.rs:517
+<nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>::transaction::<2, u64, <nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeVec>>::pair::{closure#0}>
+/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/src/store.rs:399
+<nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeVec>>::pair
+/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/harness/src/main.rs:191
+0x0000000000130c1c
+core::sync::atomic::atomic_sub::<usize, usize>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/sync/atomic.rs:4374
+<core::sync::atomic::Atomic<usize>>::fetch_sub
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/sync/atomic.rs:3576
+<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::unlock_exclusive
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:94
+<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeVec>> as core::ops::drop::Drop>::drop
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.5.0/src/rwlock.rs:2035
+core::ptr::drop_glue::<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeVec>>>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mod.rs:848
+core::ptr::drop_glue::<(usize, lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeVec>>)>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mod.rs:848
+core::ptr::drop_glue::<[(usize, lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeVec>>)]>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mod.rs:848
+core::ptr::drop_in_place::<[(usize, lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeVec>>)]>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mod.rs:843
+<*mut [(usize, lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeVec>>)]>::drop_in_place
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mut_ptr.rs:1386
+<alloc::vec::Vec<(usize, lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeVec>>)> as core::ops::drop::Drop>::drop
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/vec/mod.rs:4326
+core::ptr::drop_glue::<alloc::vec::Vec<(usize, lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeVec>>)>>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mod.rs:848
+<nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>::transact::<2, u64, !, <nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeVec>>::pair::{closure#0}, <nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>::transaction<2, u64, <nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeVec>>::pair::{closure#0}>::{closure#0}>
+/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/src/store.rs:522
+<nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>::transaction::<2, u64, <nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeVec>>::pair::{closure#0}>
+/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/src/store.rs:399
+<nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeVec>>::pair
+/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/harness/src/main.rs:191
+0x0000000000130c63
+core::sync::atomic::atomic_sub::<usize, usize>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/sync/atomic.rs:4374
+<core::sync::atomic::Atomic<usize>>::fetch_sub
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/sync/atomic.rs:3576
+<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::unlock_exclusive
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:94
+<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeVec>> as core::ops::drop::Drop>::drop
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.5.0/src/rwlock.rs:2035
+core::ptr::drop_glue::<lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeVec>>>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mod.rs:848
+core::ptr::drop_glue::<(usize, lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeVec>>)>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mod.rs:848
+core::ptr::drop_glue::<[(usize, lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeVec>>)]>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mod.rs:848
+core::ptr::drop_in_place::<[(usize, lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeVec>>)]>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mod.rs:843
+<*mut [(usize, lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeVec>>)]>::drop_in_place
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mut_ptr.rs:1386
+<alloc::vec::Vec<(usize, lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeVec>>)> as core::ops::drop::Drop>::drop
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/vec/mod.rs:4326
+core::ptr::drop_glue::<alloc::vec::Vec<(usize, lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<u64, bench_full_engine::NativeVec>>)>>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mod.rs:848
+<nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>::transact::<2, u64, !, <nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeVec>>::pair::{closure#0}, <nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>::transaction<2, u64, <nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeVec>>::pair::{closure#0}>::{closure#0}>
+/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/src/store.rs:522
+<nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>::transaction::<2, u64, <nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeVec>>::pair::{closure#0}>
+/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/src/store.rs:399
+<nazo_state::store::Store<u64, bench_full_engine::NativeVec, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as bench_full_engine::Native<bench_full_engine::NativeVec>>::pair
+/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/harness/src/main.rs:191

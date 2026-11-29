@@ -1,0 +1,422 @@
+{
+  "schema": "nazo-p8-f8-static-source-identity-v1",
+  "issue_url": "https://github.com/nazozero/nazo-state/issues/42",
+  "issue_updated_at": "2026-11-29T18:23:53Z",
+  "latest_checkpoint_from_issue": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+  "issue_current_section": "<!-- nazo42-round8:start -->\n## 第八轮已完成检查点 — 2026-11-30\n\n固定源码与证据：[`cb6b816923bd6f074599e7eda7afed3dea2df7d5`](https://github.com/nazozero/nazo-state/commit/cb6b816923bd6f074599e7eda7afed3dea2df7d5)，分支 `research/42-complete-engine-round8`，**Draft PR #52**。**135 项 native + 564 项外部固定观察全部完成；组合候选未达到通用默认晋级条件，main 未合并。** 第七轮与 P/Q 的原始固定结果继续保留，不改名、不重放。\n\n[完整中文报告](https://github.com/nazozero/nazo-state/blob/cb6b816923bd6f074599e7eda7afed3dea2df7d5/research/42-complete-engine-round8/REPORT.zh_CN.md) · [全部外部结果](https://github.com/nazozero/nazo-state/blob/cb6b816923bd6f074599e7eda7afed3dea2df7d5/research/42-complete-engine-round8/audit/EXTERNAL_RESULTS.md) · [采用决策](https://github.com/nazozero/nazo-state/blob/cb6b816923bd6f074599e7eda7afed3dea2df7d5/research/42-complete-engine-round8/DECISIONS.md) · [恢复入口](https://github.com/nazozero/nazo-state/blob/cb6b816923bd6f074599e7eda7afed3dea2df7d5/research/42-complete-engine-round8/RESUME.md) · [完整性清单](https://github.com/nazozero/nazo-state/blob/cb6b816923bd6f074599e7eda7afed3dea2df7d5/research/42-complete-engine-round8/audit/FINAL_INTEGRITY.json)\n\n### 最小生产改动\n\nF7 已包含事务第一次定位复用、保守原子 TTL 摘要、P7 锁外同步析构。本轮相对 F7 的生产修改仅 store.rs **18+/10−**：复用 callback 已有 Change 数组退休旧 V，只有实际删除才 reserve_exact(N) 保存 Record。完整锁集、顺序、FnOnce、TTL 观察与 before-publication 持久化顺序保留。\n\n真实 release/LTO 计数：两键替换/新插入 **3次/128B → 1次/32B**，真实删除/混合 **3次/128B → 2次/112B**，均为每事务。初版 lazy Vec 的192B删除回退原样保留；分配下降不等于整体性能或RSS下降。\n\n### 完整对照与不能掩盖的反例\n\n- 外部五组 **360 primary + 36 maintenance/generator + 72 shard tuning + 48 pipeline/I/O controls + 48 Sync durable = 564**，552项引擎观察与12项generator分开。276份HDR、1,822,681,856样本，274份P99.9达到门槛；两项低样本和32条VmHWM异常保留。\n- 默认4 worker changing_write对F7：逐轮比值中位 CPU/op **1.067×**、P99.9 **7.178×**，三轮均不利；mixed50为 **1.046× / 2.502×**，同样三轮不利。\n- Kevy 64-shard read强控制：候选吞吐 **0.713×**、CPU/op **1.403×**，三轮均更差。Kevy单shard atomic事务强控制仍显示候选 **3.958×**吞吐、**0.402×** CPU/op、**0.265×** P99.9；两种事实同时保留。\n- Sync 4 worker对Kevy/Redis/Valkey的吞吐和CPU三轮都更好，但对Kevy/Valkey的P99.9各两轮更差；1 worker对Kevy没有综合优势。不能用Sync局部收益覆盖普通读写或native大内联生命周期回退。\n- Native 135个完整观察外，保留1个ENOSPC截断；46个成功前缀未重跑。最终crash helper **12/12 SIGKILL**、17,487完整ACK、384逐键恢复位置通过；旧helper/12项及Clippy修正分别绑定，不声称物理断电保证。\n\n### 源码定位与最新交接\n\n同一正式ELF证明：普通insert mutate正常核心归一化相同，完整read/mixed/write worker的寄存器、访存与分支布局不同；不能由“只改事务源码”断言其他完整机器码相同，也没有把某条reload冒充P99.9回退的定量原因。[正式ELF审查](https://github.com/nazozero/nazo-state/blob/cb6b816923bd6f074599e7eda7afed3dea2df7d5/research/42-complete-engine-round8/audit/FORMAL_ELF_REVIEW.md) · [CPU/指令剖析](https://github.com/nazozero/nazo-state/blob/cb6b816923bd6f074599e7eda7afed3dea2df7d5/research/42-complete-engine-round8/audit/SOURCE_PROFILE_REVIEW.md)。\n\n最后公开切面结束于北京时间 **02:14:14**：P `1704eff…`；Q **`f9f2b2a…` / PR #57**（组合被测源仍77c844d）；TTL `e22c170…`；D `fea801e…`。Q将24行显式容量API与1行退休过滤拆开，后者已有完整路径反例、不建议默认晋级；API-only CI无性能测量。P/Q正在收集的计划/续段不冒充已完成结果。D的75+8既有矩阵已独立复核，writev真实减少syscall，同时保留完整吞吐/尾部反例；其数据不归给F ELF。[最终交接](https://github.com/nazozero/nazo-state/blob/cb6b816923bd6f074599e7eda7afed3dea2df7d5/research/42-complete-engine-round8/audit/LATEST_HANDOFF_REVIEW.md) · [最终刷新](https://github.com/nazozero/nazo-state/blob/cb6b816923bd6f074599e7eda7afed3dea2df7d5/research/42-complete-engine-round8/audit/FINAL_CHECKPOINT_REFRESH.json) · [D独立复核](https://github.com/nazozero/nazo-state/blob/cb6b816923bd6f074599e7eda7afed3dea2df7d5/research/42-complete-engine-round8/audit/DURABLE_HANDOFF_ARTIFACT_REVIEW.md)。\n\n成功byte操作、整数事务、TCP部署、safely-live TTL、pipeline整批与append-only Sync合同分列；I/O错误发布、自动compaction、物理独占、硬件PMU和开放到达SLO不作等价推断。P/#51早期未协调活动已披露，保留共享host可能受扰动边界，不择优删行或补跑。后续仅处理已定位的具体完整路径成本，不开启无瓶颈的算法搜索。\n<!-- nazo42-round8:end -->",
+  "latest_commit": {
+    "sha": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+    "node_id": "C_kwDOV_PAnNoAKGNiNmI4MTY5MjNiZDZmMDc0NTk5ZTdlZGE3YWZlZDNkZWEyZGY3ZDU",
+    "url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+    "html_url": "https://github.com/nazozero/nazo-state/commit/cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+    "author": {
+      "name": "nazozero",
+      "date": "2026-11-29T18:20:57Z"
+    },
+    "committer": {
+      "name": "nazozero",
+      "date": "2026-11-29T18:20:57Z"
+    },
+    "tree": {
+      "sha": "592c505a20a4ff45bd94f7f8f7e02e27ef0937fc",
+      "url": "https://api.github.com/repos/nazozero/nazo-state/git/trees/592c505a20a4ff45bd94f7f8f7e02e27ef0937fc"
+    },
+    "message": "Freeze round 8 complete-path evidence and withhold general promotion",
+    "parents": [
+      {
+        "sha": "9e9b16ff332ddf2f3f1a992a30137ff608fb881c",
+        "url": "https://api.github.com/repos/nazozero/nazo-state/git/commits/9e9b16ff332ddf2f3f1a992a30137ff608fb881c",
+        "html_url": "https://github.com/nazozero/nazo-state/commit/9e9b16ff332ddf2f3f1a992a30137ff608fb881c"
+      }
+    ],
+    "verification": {
+      "verified": false,
+      "reason": "unsigned",
+      "signature": null,
+      "payload": null,
+      "verified_at": null
+    }
+  },
+  "trees": {
+    "f7": {
+      "sha": "ac8f72426d1563c524b933df5c50b9980f461033",
+      "truncated": false,
+      "tree": [
+        {
+          "path": "Cargo.lock",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "699ca52447da51e0388acac090adc21f30d8156b",
+          "size": 8047,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/699ca52447da51e0388acac090adc21f30d8156b"
+        },
+        {
+          "path": "Cargo.toml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b78435914d88c07a5ef641b4165fa141928717d5",
+          "size": 744,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/b78435914d88c07a5ef641b4165fa141928717d5"
+        },
+        {
+          "path": "rust-toolchain.toml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "87cd0e8bf775c8a63f40ba57bba6088064a387fc",
+          "size": 87,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/87cd0e8bf775c8a63f40ba57bba6088064a387fc"
+        },
+        {
+          "path": "src/commit.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "242109784d2474a6f8b00353d10b589bf5a75ba2",
+          "size": 16252,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/242109784d2474a6f8b00353d10b589bf5a75ba2"
+        },
+        {
+          "path": "src/durable.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "21ae6f32c63eff1c2f94c38756ce0ab13194dc57",
+          "size": 11685,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/21ae6f32c63eff1c2f94c38756ce0ab13194dc57"
+        },
+        {
+          "path": "src/journal.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "914e2c5134e2fa54d4c441e158555abe688b8085",
+          "size": 19970,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/914e2c5134e2fa54d4c441e158555abe688b8085"
+        },
+        {
+          "path": "src/lib.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "14fd08c659c9e408152fa2e2f889d0990c2bdec4",
+          "size": 974,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/14fd08c659c9e408152fa2e2f889d0990c2bdec4"
+        },
+        {
+          "path": "src/store.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "df4ea99643534d7cb8b4cbfc45a4458ff43fd3a9",
+          "size": 23277,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/df4ea99643534d7cb8b4cbfc45a4458ff43fd3a9"
+        },
+        {
+          "path": "tests/crash.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "de1dfcadb1ce8baab975106dca83ea5dc09e391f",
+          "size": 9668,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/de1dfcadb1ce8baab975106dca83ea5dc09e391f"
+        },
+        {
+          "path": "tests/linearizability.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "28e8a527bd69c6bd4b202fc18dfd46e6ad34238c",
+          "size": 9412,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/28e8a527bd69c6bd4b202fc18dfd46e6ad34238c"
+        },
+        {
+          "path": "tests/persistence.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "eaa24a89a24600eb89f9551ad632a2b672f15c62",
+          "size": 4190,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/eaa24a89a24600eb89f9551ad632a2b672f15c62"
+        },
+        {
+          "path": "tests/round7_durable_rejected_drop.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "54abd37a180c617ba3e1aeceabc3e4a687b5923f",
+          "size": 6132,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/54abd37a180c617ba3e1aeceabc3e4a687b5923f"
+        },
+        {
+          "path": "tests/round7_rejected_candidate_drop.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "df7a8b84790524b65fea8f08372901327e3a6015",
+          "size": 8602,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/df7a8b84790524b65fea8f08372901327e3a6015"
+        },
+        {
+          "path": "tests/state.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0131802d6895409195206636db4cba88c21c8fc2",
+          "size": 20212,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/0131802d6895409195206636db4cba88c21c8fc2"
+        }
+      ]
+    },
+    "earlier_f8": {
+      "sha": "07b1222ac2105819efd50929e14a01e288ea2a23",
+      "truncated": false,
+      "tree": [
+        {
+          "path": "Cargo.lock",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "699ca52447da51e0388acac090adc21f30d8156b",
+          "size": 8047,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/699ca52447da51e0388acac090adc21f30d8156b"
+        },
+        {
+          "path": "Cargo.toml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b78435914d88c07a5ef641b4165fa141928717d5",
+          "size": 744,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/b78435914d88c07a5ef641b4165fa141928717d5"
+        },
+        {
+          "path": "rust-toolchain.toml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "87cd0e8bf775c8a63f40ba57bba6088064a387fc",
+          "size": 87,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/87cd0e8bf775c8a63f40ba57bba6088064a387fc"
+        },
+        {
+          "path": "src/commit.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "242109784d2474a6f8b00353d10b589bf5a75ba2",
+          "size": 16252,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/242109784d2474a6f8b00353d10b589bf5a75ba2"
+        },
+        {
+          "path": "src/durable.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "21ae6f32c63eff1c2f94c38756ce0ab13194dc57",
+          "size": 11685,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/21ae6f32c63eff1c2f94c38756ce0ab13194dc57"
+        },
+        {
+          "path": "src/journal.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "914e2c5134e2fa54d4c441e158555abe688b8085",
+          "size": 19970,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/914e2c5134e2fa54d4c441e158555abe688b8085"
+        },
+        {
+          "path": "src/lib.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "14fd08c659c9e408152fa2e2f889d0990c2bdec4",
+          "size": 974,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/14fd08c659c9e408152fa2e2f889d0990c2bdec4"
+        },
+        {
+          "path": "src/store.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0e1bf8c1ba2c61c128541f034e55c4ee5c0cc3f7",
+          "size": 23620,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/0e1bf8c1ba2c61c128541f034e55c4ee5c0cc3f7"
+        },
+        {
+          "path": "tests/crash.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "de1dfcadb1ce8baab975106dca83ea5dc09e391f",
+          "size": 9668,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/de1dfcadb1ce8baab975106dca83ea5dc09e391f"
+        },
+        {
+          "path": "tests/linearizability.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "28e8a527bd69c6bd4b202fc18dfd46e6ad34238c",
+          "size": 9412,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/28e8a527bd69c6bd4b202fc18dfd46e6ad34238c"
+        },
+        {
+          "path": "tests/persistence.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "eaa24a89a24600eb89f9551ad632a2b672f15c62",
+          "size": 4190,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/eaa24a89a24600eb89f9551ad632a2b672f15c62"
+        },
+        {
+          "path": "tests/round7_durable_rejected_drop.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "54abd37a180c617ba3e1aeceabc3e4a687b5923f",
+          "size": 6132,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/54abd37a180c617ba3e1aeceabc3e4a687b5923f"
+        },
+        {
+          "path": "tests/round7_rejected_candidate_drop.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "df7a8b84790524b65fea8f08372901327e3a6015",
+          "size": 8602,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/df7a8b84790524b65fea8f08372901327e3a6015"
+        },
+        {
+          "path": "tests/round8_transaction_retirement.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d09f8bf0667b197af8c1d3ebc4bd2a921430cd95",
+          "size": 12237,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/d09f8bf0667b197af8c1d3ebc4bd2a921430cd95"
+        },
+        {
+          "path": "tests/state.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0131802d6895409195206636db4cba88c21c8fc2",
+          "size": 20212,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/0131802d6895409195206636db4cba88c21c8fc2"
+        }
+      ]
+    },
+    "latest_f8": {
+      "sha": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+      "truncated": false,
+      "tree": [
+        {
+          "path": "Cargo.lock",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "699ca52447da51e0388acac090adc21f30d8156b",
+          "size": 8047,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/699ca52447da51e0388acac090adc21f30d8156b"
+        },
+        {
+          "path": "Cargo.toml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b78435914d88c07a5ef641b4165fa141928717d5",
+          "size": 744,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/b78435914d88c07a5ef641b4165fa141928717d5"
+        },
+        {
+          "path": "rust-toolchain.toml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "87cd0e8bf775c8a63f40ba57bba6088064a387fc",
+          "size": 87,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/87cd0e8bf775c8a63f40ba57bba6088064a387fc"
+        },
+        {
+          "path": "src/commit.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "242109784d2474a6f8b00353d10b589bf5a75ba2",
+          "size": 16252,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/242109784d2474a6f8b00353d10b589bf5a75ba2"
+        },
+        {
+          "path": "src/durable.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "21ae6f32c63eff1c2f94c38756ce0ab13194dc57",
+          "size": 11685,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/21ae6f32c63eff1c2f94c38756ce0ab13194dc57"
+        },
+        {
+          "path": "src/journal.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "914e2c5134e2fa54d4c441e158555abe688b8085",
+          "size": 19970,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/914e2c5134e2fa54d4c441e158555abe688b8085"
+        },
+        {
+          "path": "src/lib.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "14fd08c659c9e408152fa2e2f889d0990c2bdec4",
+          "size": 974,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/14fd08c659c9e408152fa2e2f889d0990c2bdec4"
+        },
+        {
+          "path": "src/store.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0e1bf8c1ba2c61c128541f034e55c4ee5c0cc3f7",
+          "size": 23620,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/0e1bf8c1ba2c61c128541f034e55c4ee5c0cc3f7"
+        },
+        {
+          "path": "tests/crash.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "de1dfcadb1ce8baab975106dca83ea5dc09e391f",
+          "size": 9668,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/de1dfcadb1ce8baab975106dca83ea5dc09e391f"
+        },
+        {
+          "path": "tests/linearizability.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "28e8a527bd69c6bd4b202fc18dfd46e6ad34238c",
+          "size": 9412,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/28e8a527bd69c6bd4b202fc18dfd46e6ad34238c"
+        },
+        {
+          "path": "tests/persistence.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "eaa24a89a24600eb89f9551ad632a2b672f15c62",
+          "size": 4190,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/eaa24a89a24600eb89f9551ad632a2b672f15c62"
+        },
+        {
+          "path": "tests/round7_durable_rejected_drop.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "54abd37a180c617ba3e1aeceabc3e4a687b5923f",
+          "size": 6132,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/54abd37a180c617ba3e1aeceabc3e4a687b5923f"
+        },
+        {
+          "path": "tests/round7_rejected_candidate_drop.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "df7a8b84790524b65fea8f08372901327e3a6015",
+          "size": 8602,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/df7a8b84790524b65fea8f08372901327e3a6015"
+        },
+        {
+          "path": "tests/round8_transaction_retirement.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d09f8bf0667b197af8c1d3ebc4bd2a921430cd95",
+          "size": 12237,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/d09f8bf0667b197af8c1d3ebc4bd2a921430cd95"
+        },
+        {
+          "path": "tests/state.rs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0131802d6895409195206636db4cba88c21c8fc2",
+          "size": 20212,
+          "url": "https://api.github.com/repos/nazozero/nazo-state/git/blobs/0131802d6895409195206636db4cba88c21c8fc2"
+        }
+      ]
+    }
+  },
+  "selected_comments": [
+    {
+      "id": 7259876453,
+      "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7259876453",
+      "created_at": "2026-11-29T17:40:34Z",
+      "updated_at": "2026-11-29T17:40:34Z",
+      "body": "## D/#49 持久化研究交接给 F\n\nPR #55 已交付，[完整报告](https://github.com/nazozero/nazo-state/blob/fea801e0e62a8936300f9520768d37836c7986ab/research/persistence-minimum-cost/REPORT.zh_CN.md)、[吸收说明](https://github.com/nazozero/nazo-state/blob/fea801e0e62a8936300f9520768d37836c7986ab/research/persistence-minimum-cost/F_HANDOFF.zh_CN.md)、[精确两文件补丁](https://github.com/nazozero/nazo-state/blob/fea801e0e62a8936300f9520768d37836c7986ab/research/persistence-minimum-cost/evidence/f-handoff.patch)。最终证据提交 `fea801e0e62a8936300f9520768d37836c7986ab`；正式被测源 `64edb1cb2b4b1203873b284272819c745368bd77`，后续生产字节不变。\n\n最小生产改动71+/22−，只动 journal/durable：四个已就绪frame/八个栈上iovecs + 按需TTL持久化时钟。四帧是一次writev分块上限，不是同步组上限；保留全部既有同步/原子性/CRC/恢复/失败关闭/快照语义。\n\n**采用建议：保留F基线，不作为全负载提升直接吸收。** 完整75×100k矩阵的同轮配对中位：mixed50吞吐+3.79%、CPU−4.12%、P99.9−8.28%，三轮各项均改善；但单worker64B的三个尾分位三轮全退步（P99.9配对中位+6.98%），4KiB并发写吞吐三轮全退步（−2.33%）。全部不利结果与内存端点、极少数秒级Kevy tx2停顿、8组checkpoint/reopen结果均保留。\n\n集成已在公开F8 `b5ef6e8db9dd6e26e99fada09f953e92ec076ec0`验证：hunks无冲突应用，57普通+2doc tests通过；store.rs完全未改，P的durable insert_if_absent锁外析构修复保留。随后只读核对 `07b1222ac2105819efd50929e14a01e288ea2a23` 的8项生产/构建Git blob相同；没有冒称对新快照新跑测试。请按hunks吸收，不能用D整个durable.rs覆盖F。\n\n22/22真实syscall故障场景通过，正式来源/数值/oracle 7,558项独立检查无错误。外部保证差别、真实guest而非物理掉电、热页缓存恢复、端点内存和有限样本边界都明确写入报告。本轮不引入额外提交协议或长期后台机制。"
+    }
+  ],
+  "retrieval": "Primary GitHub API issue, Git commit/recursive tree; raw pinned source bytes. Static only; no compilation or benchmarks."
+}

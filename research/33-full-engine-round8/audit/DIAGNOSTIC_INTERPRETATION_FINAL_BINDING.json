@@ -1,0 +1,37 @@
+{
+  "status": "passed",
+  "reviewer": "/root/full_harness",
+  "not_interpretation_author": true,
+  "reviewed_utc": "2026-11-29T19:24:57.845805+00:00",
+  "final_findings_json_sha256": "c3d4a9d4b4b1426f963378f6b6218f0fd446619b1261b50669e815f147e6d3f5",
+  "final_findings_markdown_sha256": "ac9086a2d2ed4909677b851d84efc93a0554e705c5218377795f7f945df89390",
+  "historical_numeric_review_sha256": "8dce2a05041c1ad2250e987afded87f8f4929abaf894fb80d84a429a1c38f870",
+  "historical_numeric_json_sha256": "e93fd52f81e7cd7bd84b20eb9d4b98127fcc8c2acb356ebf7b1f8eea465285c7",
+  "exact_numeric_draft_reconstruction_sha256": "e93fd52f81e7cd7bd84b20eb9d4b98127fcc8c2acb356ebf7b1f8eea465285c7",
+  "records_canonical_sha256": "035ee9b3fec776a3b99c96af2a7366f09ea5896258ca02b8146843e2d67d68fe",
+  "reconstruction": "Remove mechanism_review, restore status=verified_numeric_summary and mechanism_interpretation=[], then json.dumps(indent=2, ensure_ascii=False) plus one newline. This reconstructs every historical numeric JSON byte, including all records, prior inputs, coverage, generation metadata and key order.",
+  "previous_receipt_unchanged": true,
+  "reread_raw_archives": false,
+  "repeated_campaign_audit": false,
+  "new_measurement": false,
+  "rounded_explanatory_table_values_checked": 99,
+  "additional_numeric_checks": [
+    "112752 sampled operations",
+    "23496 missing-callback samples in 12 roles",
+    "8 empty roles; largest role 7816",
+    "128 workers; 7 timeslice/context-switch boundary mismatches",
+    "1601577 ns longest schedstat read at 012/thread1/after",
+    "17140..1178131 ns schedstat-runtime minus thread CPU",
+    "d31/d30 absolute switch counts and million-operation scope",
+    "previously checked 006 and d24 joint extremes; 110 positive/18 zero; all zero in disjoint"
+  ],
+  "interpretation_review": [
+    "Mechanism is stated as a supported explanation for shared-shard normal transactions, not a measured second-park event count.",
+    "Pre/post stage names retain their mixed operation scope; no marginal percentile addition.",
+    "Runqueue totals are overlapping worker-time with different boundaries; no exact blocked-time residual.",
+    "Sampling, unavailable callback, extreme control observations and disjoint negatives remain explicit.",
+    "C2 normal results determine adoption; diagnostic or C2 executable numbers are not transferred to F8.",
+    "F8 correctness gates are explicitly completed; they make no F8 performance claim."
+  ],
+  "unresolved_findings": []
+}
