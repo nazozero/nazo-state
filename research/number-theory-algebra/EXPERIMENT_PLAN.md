@@ -63,3 +63,42 @@ Do not extend a losing kernel into production merely to create a PR. Record the
 failed cost inequality and choose a mathematically different next discriminator.
 The overall research Issue stays open; a negative candidate result is not proof
 that the original research objective has been achieved.
+
+## Independent pre-run review refinements (before any timing)
+
+The final matrix has seven variants: scalar, high-byte SWAR, residue-matched
+SWAR, raw hashbrown, C1, C1 with a selected-lane residue guard, and C2. The residue
+SWAR uses the same mod251 projection as C1/C2; the original high-byte SWAR remains
+as a standard strong control. C1's selected-lane guard uses already-retained
+metadata and rejects every off-root residue before loading a key. This is a
+necessary ablation of C2's alleged filtering advantage.
+
+The fast SWAR zero-byte idiom may overmark an adjacent lane through borrow.
+Full-key verification keeps it exact, but the ideal tag-set count is not asserted
+as the implemented candidate-load count. The guarded C1 gate has the exact-class
+property. C2 uses first-optimal closed forms for m=1 (c=1) and m=2 (c=0), and the
+full histogram for m>=3; do not manufacture update losses by running unnecessary
+search in the easy cases.
+
+Five seeds [11,23,37,53,71], page populations [1,4096], occupancies [1,2,4,8],
+and modes [uniform,residue_collision] give 560 separately launched cases.
+Each case records construction, hit, miss, mixed, dependent hit, overwrite,
+rotation and drop: 4,480 rows. Read operations are 1,048,576 per workload;
+overwrite 65,536; rotation 2,048 remove/insert pairs, counted as 4,096 API calls.
+Five seeds are five layouts/traces, not five repeats of one identical trace.
+Read timing follows initial construction. Rotation is a diagnostic update trace,
+not a steady-state full-table churn or shrink/growth experiment.
+
+The build runner forces Rust1.100.0, host target, no features and native CPU flags,
+records compiled source/Cargo.lock/script hashes and binary hash. The measurement
+runner verifies them and the child's observed affinity. Summarization checks the
+entire declared matrix, process exits, row hashes, operation denominators, and
+seed-matched cross-backend digests before reporting complete results. Input-trace
+allocation/deallocation is outside mutation timers. Removed keys and initial
+misses are independently checked after mutations.
+
+Resident bytes mean requested page-object/table-allocation storage, excluding
+allocator overhead, query/trace buffers, value-owned allocations, the shared
+251-byte inverse table and C2's temporary 251-u16 histogram. This is not RSS or
+peak memory. Lifecycle comparisons must use one consistent backend; never sum
+separately winning controls into a fictional implementation.

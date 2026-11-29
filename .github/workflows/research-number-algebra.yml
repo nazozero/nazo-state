@@ -1,0 +1,37 @@
+name: Number theory algebra research correctness
+
+on:
+  push:
+    branches:
+      - research/number-theory-algebra-round2-20261129
+  pull_request:
+    paths:
+      - research/number-theory-algebra/**
+      - .github/workflows/research-number-algebra.yml
+
+permissions:
+  contents: read
+
+jobs:
+  correctness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.0
+          components: rustfmt, clippy
+      - name: Verify exact compiler
+        run: rustc +1.100.0 -Vv
+      - name: Formatting
+        run: cargo +1.100.0 fmt --manifest-path research/number-theory-algebra/kernel/Cargo.toml --all -- --check
+      - name: Clippy
+        run: cargo +1.100.0 clippy --manifest-path research/number-theory-algebra/kernel/Cargo.toml --locked --all-targets --all-features -- -D warnings
+      - name: Default correctness
+        run: cargo +1.100.0 test --manifest-path research/number-theory-algebra/kernel/Cargo.toml --locked
+      - name: Diagnostics correctness
+        run: cargo +1.100.0 test --manifest-path research/number-theory-algebra/kernel/Cargo.toml --locked --features diagnostics
+      - name: Release correctness
+        run: cargo +1.100.0 test --manifest-path research/number-theory-algebra/kernel/Cargo.toml --release --locked
+      - name: Exact finite models
+        run: python3 research/number-theory-algebra/finite_models.py > /tmp/number-algebra-models.json

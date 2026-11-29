@@ -156,7 +156,7 @@ For a bucket with distinct field keys `S={s_1,...,s_b}`, store
 
 **No location yet.** A zero answer identifies membership, not the record's address. Scanning a value array afterwards pays another search; storing an interpolating address polynomial adds another representation and evaluation. If two distinct keys have the same field fingerprint, interpolation from fingerprint to their two addresses is not even a function.
 
-**Counterexample to using a 64-bit ring.** `S={0,2^63}`, query `x=2`; the two nonzero factors multiply to `4` modulo `2^64`, so this particular example is not a collision. The valid simple family is `S={0,2^63+2}`, query `x=2`: factors `2` and `-2^63` multiply to zero modulo `2^64`. Neither factor is zero, yet the test accepts. Use the modulo-8 example as the smallest regression test.
+**Counterexample to using a 64-bit ring.** `S={0,2^63+2}`, query `x=2`: factors `2` and `-2^63` multiply to zero modulo `2^64`. Neither factor is zero, yet the test accepts. Use the modulo-8 example as the smallest regression test.
 
 **Potential niche.** Small fields, small buckets, high miss ratios, expensive key equality, and reusable coefficient cache lines might make a rejector useful. This remains an experimental hypothesis. A candidate must beat a byte-tag/bitset rejector with the same routing, full-key verifier, load, and record layout. Comparing it only against a pointer chain would not isolate the algebra's value.
 
@@ -329,3 +329,124 @@ The 2026 papers are valuable as models of how changing a precise requirement cha
 - S12: `turn868826121search0`.
 
 For user-facing citations, the parent must open/search these sources itself before citing them, per the tool's parent-agent citation rule. The reference IDs in this appendix are recovery metadata, not user-facing citations.
+
+## 8. Addendum: the parent's fixed-slot polynomial locator (parent C1)
+
+**Naming:** Section 3's C1–C6 are elimination candidates from this audit. The parent later supplied two concrete prototypes also called C1 and C2. This section calls them **parent C1** and **parent C2**, so the rejection of the fixed-evaluation certificate in Section 3's C2 is not mistakenly applied to the different, correct construction in Section 9.
+
+### 8.1 Direct prior art added after the prototype was specified
+
+**S13. Polynomial key-to-value interpolation and binning are explicit prior art.** Garimella, Pinkas, Rosulek, Trieu, Yanai, *Oblivious Key-Value Stores and Amplification for Private Set Intersection*, Cryptology ePrint 2021/883, manuscript dated 2021-11-30. Primary canonical record: <https://eprint.iacr.org/2021/883>; original manuscript mirror, read in full relevant sections: <https://opencryptology.org/2021/883.pdf>.
+
+The introduction explicitly uses an interpolating polynomial satisfying `p(k_i)=v_i` as the simplest size-optimal OKVS. Appendix A.2 evaluates a construction that hashes inputs into bins and interpolates/evaluates each bin separately. Thus neither polynomial retrieval nor its bucketed version is new. The source's privacy property assumes random output values; fixed slot labels in parent C1 do not establish obliviousness. Its encoded key set is static, unlike the proposed local update rules. The paper's batch-interpolation costs and PSI benchmark are not measurements of this proposed small-page directory. Web refs: `turn799894152view0`, `turn126143039view0`, `turn126143039view1`.
+
+**S14. Lookup with prescribed member outputs and rejection is also an established objective.** Chazelle, Kilian, Rubinfeld, Tal, *The Bloomier Filter: An Efficient Data Structure for Static Support Lookup Tables*, SODA 2004. Original author-hosted paper: <https://www.ee.technion.ac.il/~ayellet/Ps/nelson.pdf>. Inspected definition, introductory guarantees, and model: member queries return assigned values; most absent queries return the distinguished bottom value. Values can change while the support stays fixed. The paper uses idealized hashes and does not provide parent C2's exact scalar-selection rule. It is nevertheless direct prior art for the semantic goal of retrieval with a rejection region. Web ref: `turn599694833view1`.
+
+**S15. Static cache-line bin addressing has an especially relevant 2026 comparator.** Groot Koerkamp, Hermann, Sanders, Walzer, *Non-Minimal k-Perfect Hashing: Tight Lower Bounds and an Application to Fast Static Hash Tables*, ESA 2026, published 2026-08-25, DOI `10.4230/LIPIcs.ESA.2026.20`. Original publication and HTML: <https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ESA.2026.20> and <https://drops.dagstuhl.de/storage/00lipics/lipics-vol388-esa2026/html/LIPIcs.ESA.2026.20/LIPIcs.ESA.2026.20.html>. Read abstract and formal introduction, not a full proof audit. It studies small cache-resident functions mapping static keys to cache-line bins, including negative/mixed query behavior. Its empirical results are not reproduced here. If parent C2 is tested only after freezing the set, this is a relevant algorithm category for subsequent comparison. Web refs: `turn108031315search0`, `turn108031315search1`.
+
+No precise earlier publication containing the entire parent C1 combination of fixed slots, a representative for each small-field residue, collision fallback, and the stated local interpolation updates was identified by this search. This is an incomplete-search statement, not a novelty conclusion. The interpolation identities themselves are elementary and established.
+
+### 8.2 Explicit model and invariants
+
+Let a page have `B=8` fixed record slots, `n<=B` live full keys, and `m<=n` distinct residues in `F_251`. Let `S` be the set of those residues. For each `r in S`, choose exactly one occupied representative slot `rep(r)` and define `label(r)=rep(r)+1` in `1..=8`. Different residues have different representatives, so their labels are distinct. The directory stores:
+
+- A monic polynomial `P(X)=product_(r in S)(X-r)` of degree `m`.
+- The unique polynomial `Q` of degree less than `m` with `Q(r)=label(r)` for all roots. For `m=0`, use `P=1, Q=0` and handle the empty page directly.
+- Occupancy information, representative-slot information, and collision-cohort metadata sufficient to find every full key with a shared residue.
+- Exact full keys and fixed value slots; the polynomial is not a replacement for full-key equality.
+
+These are mathematical invariants. The layout, field arithmetic, and publication of consistent versions must still be proved separately.
+
+### 8.3 Update proof
+
+For insertion at a previously unused residue `r`, let its new slot label be `a`. Since `r` is not a root, `P(r)!=0`. Define the **scalar** `d=(a-Q(r))/P(r)` in the field, then
+
+`Q_new=Q+d*P`, and `P_new=(X-r)*P`.
+
+At every old root `s`, `P(s)=0`, so the old label is unchanged. At `r`, the new value is `a`. The new locator has degree at most `m`, hence less than the new root count `m+1`. Evaluation, scalar multiplication, and multiplication by a linear factor require `O(m)` field operations with dense coefficients. The notation `P/P(r)` means scalar division, not polynomial division.
+
+Deleting the **last** key at residue `r` gives `H=P/(X-r)` by exact synthetic division and `Q_new=Q mod H`, `P_new=H`. At each remaining root `s`, `Q mod H` has the same value as `Q` because `H(s)=0`. It has the required lower degree. In this particular case `deg(Q)<=m-1=deg(H)`, so polynomial remainder needs at most one leading-term subtraction, after linear-time synthetic division. When `m=1`, `H=1` and the remainder is zero. Deleting a representative while other full keys share `r` must not delete this root.
+
+For replacement of a representative at the same residue, let `a_old` and `a_new` be its old/new slot labels and set `H=P/(X-r)`. Then
+
+`Q_new=Q+(a_new-a_old)*H/H(r)`.
+
+The denominator is `H(r)=product_(s in S, s!=r)(r-s)`, which is nonzero because roots are distinct. The correction is zero at all other roots and exactly the required label difference at `r`. This is the ordinary Lagrange-basis correction.
+
+Inserting a distinct full key with an existing residue leaves `P` and `Q` unchanged and updates the collision cohort. Inserting the same full key again changes its value under normal map semantics and must not create a duplicate slot. Deleting a nonrepresentative does not change the interpolant unless representative choice changes. Value-only updates do not alter either polynomial.
+
+### 8.4 Exact query and an easily missed bound condition
+
+Compute `z=Q(r)`. Range-check `z` before deriving a slot index. Check the representative-slot bit, then compare the exact key at that representative. On a mismatch, inspect the same-residue cohort if one exists. Every present key is found because the polynomial takes its representative label at the key's residue. An absent full key can pass the residue or locator tests but is rejected by full-key equality. Never read an uninitialized/vacant slot.
+
+If only an occupancy bit is checked, a nonmember residue can map to an occupied **nonrepresentative** slot. This does not necessarily break exactness with full-key checking, but it invalidates false-candidate bounds that count only `m` target labels. To use the bounds below and in parent C2, the fast rejector must accept only representative labels, or the analysis must use the full target-set size `n`.
+
+For `m>=2`, the distinct labels make `Q` nonconstant. If `d=deg(Q)<=m-1`, each representative label has at most `d` preimages. Therefore at most `m*d` field residues reach a representative label, including the `m` members. There are at most `m*(d-1)` extraneous accepted residues. For a full eight-root page this only gives `56/251` total accepted residues. For `m=1`, `Q` is constant: every residue reaches that slot unless a separate residue/P test is applied. For `m=2`, `Q` is affine and injective, so there are no extraneous accepted residues.
+
+Neither this counting bound nor a measured uniform-residue rate is a guarantee for adversarial full-key queries. An adversary can concentrate on any accepted residue. Exact checking remains essential.
+
+### 8.5 Hardware and semantics limitations
+
+A tag directory stores eight byte residues in slot order and already obtains location from byte position. It can compare all bytes in a single word or SIMD group. Parent C1 stores up to eight nonleading characteristic coefficients plus eight locator coefficients, before masks and padding, and its Horner evaluation has a chain of dependent field operations. Calling both operations `O(1)` for fixed `B` obscures the actual question.
+
+The strong control has the same page routing, exact-key/value slots, operation trace, hash pipeline, collision policy, and allocation budget. Include a scalar tag scan and a SWAR tag scan; compare hashbrown separately as a whole-map baseline. Charge `%251` and the mixer equally for the controlled comparison. In another clearly marked comparison, let each algorithm use its most efficient valid tag/routing design. A SWAR zero-byte detector may set extra candidate bits through borrow propagation; either use an exact lane-equality formula or verify each flagged tag before a candidate key access. It must not accidentally gain or lose correctness relative to the polynomial variant.
+
+For field values in `0..=250`, one multiplication plus a normalized coefficient is at most `62750`, fitting `u16`; subtraction and conversion still need explicit modular normalization. A `251`-entry inversion table is a plausible minimal implementation tool, but its bytes and accesses must be counted. Shrinking a polynomial must reset or exclude stale high coefficients. Fixed slots allow stable addresses only for the lifetime promised by the page API; neither interpolation nor safe arithmetic proves concurrent access or persistence.
+
+No fatal algebraic error was found under the stated invariants. There is also no demonstrated speedup or originality. The next useful work is a small correct experiment with the strong controls above, not a larger storage-engine rewrite.
+
+## 9. Addendum: selected affine interpolant (parent C2)
+
+### 9.1 Construction and exact counting certificate
+
+Keep the invariants and representative-label set `L` from Section 8, with `|L|=m`. For each `c in F_p`, define
+
+`R_c(X)=Q(X)+c*P(X)`.
+
+All these polynomials have the same required member outputs because `P` vanishes on `S`. Define
+
+`E(c)=|{x in F_p minus S : R_c(x) in L}|`.
+
+For each `x` outside `S`, `P(x)!=0`, so `c -> Q(x)+c*P(x)` is a bijection of the field. Exactly `m` values of `c` map this `x` into `L`. Summing the indicators in either order gives the identity
+
+`sum_(c in F_p) E(c) = (p-m)*m`.
+
+Thus some scalar satisfies `E(c)<=floor(m*(p-m)/p)`. At `p=251` and `1<=m<=8`, this upper bound is `m-1`. This is a deterministic existence statement for every valid page, with no random-hash premise. It is proved here by elementary counting; it is not asserted to be a new theorem.
+
+The definition must match the implementation. If the fast path accepts every occupied label and there are `n` occupied slots but only `m` residues, the sum is `(p-m)*n` instead. The smaller bound cannot then be used. A representative bitmask is sufficient to restore the stated target set.
+
+### 9.2 Constructive tuner and complexity
+
+Allocate an initially zero histogram `H[0..p)`. For each `x outside S`, evaluate `u=Q(x)` and `v=P(x)`, obtain `v^-1`, and for each `a in L` increment
+
+`H[(a-u)*v^-1]`.
+
+Then `H[c]=E(c)` exactly, and a minimal histogram entry selects an optimal scalar within this one-parameter family. Evaluating at all field points costs `O(p*m)` using Horner; histogram updates also cost `O(p*m)`, plus inversions or inversion-table accesses and `O(p)` scratch space. No `O(1)` update claim may hide this tuner merely because `p` is fixed. The selected polynomial can be materialized once as `R=Q+cP` so each lookup evaluates one degree-at-most-`m` polynomial instead of separately evaluating two polynomials.
+
+Its exact certificate can consist of `(S, representative labels, P, Q, c, H[c])`; an independent checker enumerates all `p` residues, checks required outputs, and recounts extras. This proves the finite-domain count for this page only, not a frequency distribution of future full-key queries and not a global performance bound.
+
+After every change to `S` or representative labels, either retune and pay the full cost, or keep the resulting correct interpolant with no claim that the old optimum/certificate still holds. Inserting/deleting a nonrepresentative with the same root leaves the objective unchanged if the representative-label set is unchanged. Value-only updates also leave it unchanged. If the application only tunes at a freeze point, advertise static preparation plus query costs. A dirty untuned period can be correct, but requires separate measured bounds and cannot be silently included under the tuned guarantee.
+
+### 9.3 What it improves and what it cannot improve
+
+Parent C2 reduces a weakness of the basic locator: at most `m-1` extra residues are sufficient, versus parent C1's `m*(m-2)` crude bound when its degree is maximal. At `m=1`, choosing any nonzero `c` gives an affine locator and **zero** extras. At `m=2`, the original affine `Q` with `c=0` already has zero extras. The nontrivial evaluation range is primarily `m=3..8`.
+
+However, a same-residue tag directory accepts **exactly `m` residues**. Parent C2 must accept those same `m` residues and may accept extras, so it cannot beat that control in residue rejection. At `m=8`, its guaranteed total is at most `15/251`, whereas the tag directory's exact total is `8/251`. Both still need full-key checks for absent keys whose residues belong to `S`. These fractions describe uniform sampling over all field residues, not arbitrary query workloads.
+
+The potentially valuable property is simultaneous **direct slot decoding and bounded extraneous slot accesses** using one polynomial evaluation, with fixed values and a finite checkable page certificate. This could outweigh the cost of finding a matching tag lane on some hardware or key widths. It also could lose badly due to extra arithmetic, an extra coefficient, more metadata, and retuning. The theorem alone settles none of these alternatives.
+
+If the retained histogram minimum is nonzero, a query adversary may choose an extraneous residue repeatedly. Even when the minimum is zero, all colliding full keys at a true residue remain possible. This is exactness-preserving through fallback, but it prevents a universal claim that the measured average rejection rate applies to arbitrary workloads.
+
+### 9.4 Prior-art and novelty assessment
+
+The affine family is the standard set of degree-at-most-`m` interpolants extending `m` constraints: their difference is divisible by the vanishing polynomial, leaving one scalar degree of freedom. Uniformity at one additional point is the same basic interpolation fact behind polynomial independent hashing. Selecting a member by a finite histogram is an elementary averaging/derandomization argument. S13 already supplies polynomial key-to-value retrieval and binning. S14 already supplies prescribed outputs plus nonmember rejection as the data-structure objective.
+
+Targeted searches covered polynomial perfect hashing, polynomial retrieval, vanishing-polynomial hashing, interpolation filters, Bloomier filters, constrained nonmember rejection, and separating/permutation polynomials. No primary source found in this bounded search explicitly used this **exact one-scalar histogram objective for fixed-slot residue locators**. This does not establish novelty; a subsequent literature review should include polynomial hash family selection, small-domain dictionaries, Bloomier variants, and permutation interpolation. No patent/legal conclusion is drawn from this search.
+
+Assessment: parent C2 is a valid, modest, falsifiable research hypothesis worth a bounded prototype/certificate experiment if the parent has already built C1. It is not yet a publishable new algorithm, a transfer from a recent deep theorem, or a reason to expand the implementation before the controlled result. A useful original result would require a new nontrivial bound/construction or a reproducible advantage with fully charged dynamic costs and a principled explanation.
+
+### 9.5 Minimal evidence to retain for the next checkpoint
+
+Retain each page's root/label assignment, selected scalar, exact extraneous-residue count, and a checker result; include all occupancy values, collisions, representative replacements, and empty/full transitions. Include a deliberately adversarial query trace concentrated on the actual extra residues. Compare parent C1, parent C2 with full retuning, parent C2 frozen after preparation, scalar tags, SWAR tags, and hashbrown under explicitly matched scopes. Record build/retune time separately from lookup time, then use the real update/read ratio for total cost. If `T_tune` is the additional retune cost and `delta_lookup>0` is the per-query savings over a control, at least `T_tune/delta_lookup` queries per affected page/version are needed to repay tuning; if `delta_lookup<=0`, there is no such break-even point.
+
+No prototype code, benchmark, or repository mutation was performed by this subtask. Sections 8–9 are an algebraic and prior-art review for the parent researcher to implement and independently validate.

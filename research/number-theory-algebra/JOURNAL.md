@@ -36,3 +36,25 @@
   any measurements. Experiment design is recorded in EXPERIMENT_PLAN.md.
 - Direct git push lacked terminal credentials; authenticated GitHub Git-data
   operations published C0 and the branch. No authorization prompt is needed.
+
+## C2 — executable candidates, independent review, pre-timing source freeze
+
+- C1 and C2 implemented in safe Rust1.100.0; full keys and native values retained.
+  Added scalar, high-byte SWAR, residue-matched SWAR, hashbrown and guarded-C1
+  controls after independent review identified exact comparison risks.
+- C2 specializes the proven one/two-root optima before entering the histogram.
+  Its measured updates retain all remaining tuning work; no deferred repair.
+- Default correctness: 2 unit +17 shared +6 selector tests passed. Diagnostics:
+  2+17+7 passed. Independent reviewer reran diagnostics on final source; logs and
+  hash-pinned review are retained. Root all-target/all-feature Clippy passed.
+- Baseline independently executed on Rust1.100.0: 43 runtime tests and 2 doctests
+  passed; 3 ignored entries are subprocess helpers invoked by their parent tests.
+- Independent finite checker reproduced all saved model output using different
+  Lagrange/matching/Gaussian-elimination methods. F251 fixtures are structured
+  regression cases, not random page coverage. Nonlinear selector test added.
+- Harness review fixed input-buffer deallocation inside mutation timers, added
+  negative post-mutation oracles, matched-residue controls, exact matrix/hash/
+  digest checks and source-to-binary build provenance. No timing run yet.
+- Next: controlled release build, then 560-case/4,480-row diagnostic matrix under
+  one vCPU and cooperative lock. Exclusive hardware is unverified: this does not
+  satisfy the formal isolated-experiment gate and will not be reported as such.

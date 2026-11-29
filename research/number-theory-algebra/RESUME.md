@@ -29,12 +29,15 @@ counterexamples and cost bounds. Exact finite checks passed; raw JSON is in
 `results/finite-models.json`. Rust1.100.0 is installed and verified; use
 `/home/agent/.cargo/bin/cargo +1.100.0` in this workspace.
 
-C1 safe Rust implementation and C2 independent algebra review are in progress.
-Do not benchmark a half-written crate. No timing or engine integration has run.
-`EXPERIMENT_PLAN.md` fixes contracts and resource gates before measurement.
-Exclusive physical hardware is not established; local affinity-only measurements
-must be diagnostic. The source ledgers distinguish third-party Lean verification
-from local replay, which has not been performed.
+C1, C2 and five controls are implemented and independently reviewed in `kernel/`.
+All new source forbids unsafe. Default 2+17+6 tests and diagnostics2+17+7 tests
+passed; the independent review and logs are under `review/`. Baseline runtime43
+and doc2 tests passed with Rust1.100.0. No timing has run at this checkpoint.
+
+The pre-timing source freeze includes a controlled build/provenance checker,
+serialized diagnostic runner and complete matrix/lifecycle arithmetic validation.
+`EXPERIMENT_PLAN.md` records every pre-run review refinement. Hardware exclusivity
+remains unverified; the runner deliberately records diagnostic status.
 
 ## Pinned first-round inputs
 
@@ -51,11 +54,22 @@ track, not to the other independent research sessions.
 
 ## Next exact actions
 
-1. Finish `kernel/` safe Rust C1 prototype and adversarial/reference-model tests.
-2. Independently review the C1 and C2 algebra; implement C2 only if it holds,
-   counting every retuning and additional metadata cost.
-3. Freeze all experiment sources and publish before compiling/running matrices.
-4. Verify resource isolation. If only process affinity is available, collect
-   diagnostic evidence honestly and preserve a formal-isolation follow-up gate.
-5. Evaluate against strongest matching controls, then seek independent proof,
-   implementation, numeric and claim review. No production merge.
+From the repository root, after this checkpoint is published and tracked files
+are clean:
+
+```sh
+python3 research/number-theory-algebra/build_screen.py
+python3 research/number-theory-algebra/run_screen.py --cpu 4 --output research/number-theory-algebra/results/diagnostic-01
+python3 research/number-theory-algebra/summarize_screen.py research/number-theory-algebra/results/diagnostic-01
+```
+
+The matrix has 560 cases and retains all4,480 aggregate rows. Do not launch other
+compile/benchmark work during it. Each case validates positive and negative
+answers and syncs its raw rows. If interrupted, retain the incomplete output and
+record the failure; do not silently mix partial matrices or rerun only losses.
+
+After collection: publish raw evidence, independently review arithmetic and
+claims, decide C1/C2 against the strongest matched controls. Do not integrate a
+losing kernel. Formal exclusive-hardware measurements and a complete-engine
+comparison remain distinct gates. Keep Issue#18 open with precise next actions;
+no main merge.
