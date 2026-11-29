@@ -61,5 +61,15 @@
   "summary_rows": 144,
   "summary_configurations": 48,
   "equal_prefix_checksum_groups": 36,
-  "hardware_admission": "blocked"
+  "hardware_admission": "blocked",
+  "checksum_group_scope": {
+    "clarification_after_archive_commit": "f2584d54191641e85e167a45b4dfaeb804cf7ccc",
+    "raw_rows_and_derived_summaries_changed": false,
+    "total_accounting_groups": 36,
+    "multi_engine_groups": 24,
+    "native_throughput_multi_engine_groups": 12,
+    "all_engine_latency_multi_engine_groups": 12,
+    "valkey_only_shorter_prefix_singleton_groups": 12,
+    "scope": "Singleton groups are accounting partitions and provide no cross-engine checksum comparison."
+  }
 }

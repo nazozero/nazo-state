@@ -44,12 +44,20 @@ versions and independently pinned source identities remain in `references.json`:
 Kevy Embedded 7.0.0 and Valkey 9.2.1.
 
 `summarize_external.py` independently checks every planned row, actual selected
-engine/variant, phase mode, key/payload/shard configuration, worker completion,
-operation count, zero errors, and latency sample counts. All **36 equal-prefix
-checksum groups** agree. These are 24 throughput groups because the Valkey
-prefix is shorter, plus 12 latency groups with equal counts for all engines.
+engine/variant, worker completion, operation count, zero errors, and latency
+sample counts, keeping phase modes separate. Key/payload/shard settings remain
+recorded in each row. There are **36 checksum accounting groups**, of which
+**24 compare multiple engines**: 12 native throughput groups and 12 all-engine
+latency groups. Their equal-prefix checksums agree. The other 12 groups each
+contain only the shorter Valkey throughput prefix; these singleton groups
+provide no cross-engine checksum comparison.
 The resulting `results/c4-external-summary.json` and `.csv` retain all 48
 configurations and every three-run range; no slow run was removed.
+
+This checksum-scope wording was clarified after evidence archive commit
+`f2584d54191641e85e167a45b4dfaeb804cf7ccc`. It changes no raw row, measured
+value or derived summary. The independent validation receipt now explicitly
+distinguishes multi-engine checks from the Valkey-only accounting groups.
 
 The throughput pass completed 756,000,000 measured operations and 3,600,000
 warmup operations. The separate latency pass completed 18,000,000 measured

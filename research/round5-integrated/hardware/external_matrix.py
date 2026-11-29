@@ -24,7 +24,8 @@ def digest(path):
 
 
 def source_manifest():
-    roots = [REPO / "src", REPO / "benchmarks/src", HERE.parent / "prototype", EXTERNAL]
+    roots = [REPO / "src", REPO / "benchmarks/src", HERE.parent / "prototype",
+             HERE.parent / "arena", EXTERNAL]
     sources = [REPO / "Cargo.toml", REPO / "Cargo.lock", Path(__file__), HERE / "run_observed.py"]
     for root in roots:
         sources.extend(p for p in root.rglob("*") if p.is_file() and "target" not in p.parts
@@ -56,7 +57,8 @@ def main():
     threads = [int(value) for value in args.threads.split(",")]
     engines = args.engines.split(",")
     candidates = {"joint", "joint-cached", "route-cached", "single", "packed",
-                  "inline-eager", "inline-lazy", "side-eager", "side-lazy"}
+                  "inline-eager", "inline-lazy", "side-eager", "side-lazy",
+                  "arena-inline", "arena-side"}
     if not set(engines) <= candidates | {"baseline", "kevy", "valkey", "generator"}:
         raise SystemExit("unknown engine; refusing to mislabel a baseline run")
     if len(cpus) != len(set(cpus)) or not threads or min(threads) < 1 or max(threads) > len(cpus):

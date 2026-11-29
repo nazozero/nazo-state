@@ -95,9 +95,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "integrated-arena"
+version = "0.0.0"
+dependencies = [
+ "parking_lot",
+]
+
+[[package]]
 name = "integrated-reference-bench"
 version = "0.0.0"
 dependencies = [
+ "integrated-arena",
  "integrated-state",
  "kevy-embedded",
  "nazo-state",

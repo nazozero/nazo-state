@@ -1,5 +1,6 @@
 //! Equal byte-operation screen using the baseline's existing reference adapters.
 //! Finite operation counts and separate throughput/latency passes are explicit.
+mod arena_candidate;
 #[allow(dead_code)]
 #[path = "../../../../../benchmarks/src/backend.rs"]
 mod backend;
@@ -220,6 +221,8 @@ fn execute() -> BenchResult<()> {
             | "inline-lazy"
             | "side-eager"
             | "side-lazy"
+            | "arena-inline"
+            | "arena-side"
     ) || (variant != "baseline" && c.engine != Engine::Nazo)
     {
         return Err(
@@ -256,6 +259,24 @@ fn execute() -> BenchResult<()> {
     let dir = Directory(path);
     let measurement = match c.engine {
         Engine::Nazo => match variant.as_str() {
+            "arena-inline" => run(
+                &arena_candidate::Candidate::<2>::new(&c, &keys, &payload),
+                &c,
+                &keys,
+                &payload,
+                ops,
+                warmup,
+                latency,
+            )?,
+            "arena-side" => run(
+                &arena_candidate::Candidate::<4>::new(&c, &keys, &payload),
+                &c,
+                &keys,
+                &payload,
+                ops,
+                warmup,
+                latency,
+            )?,
             "inline-eager" => run(
                 &candidate::Candidate::<false, false, false, false, 1>::new(&c, &keys, &payload),
                 &c,

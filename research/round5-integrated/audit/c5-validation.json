@@ -1,0 +1,58 @@
+{
+  "toolchain": "rustc1.100.0 (0ef1bc386 2026-11-09), LLVM23.1.5",
+  "edition": 2024,
+  "fmt": "pass",
+  "strict_clippy_all_targets_all_features": "pass",
+  "first_clippy": "two inherited map tests discarded now-non-Drop Records through drop; changed only those statements to let _removed, then strict gate passed; no semantic suppression",
+  "debug": {
+    "passed": 42,
+    "unit": 30,
+    "durable_integration": 7,
+    "independent_semantic": 5,
+    "ignored_child_entry": 1,
+    "doc_examples": 0,
+    "exit_code": 0
+  },
+  "release": {
+    "passed": 42,
+    "unit": 30,
+    "durable_integration": 7,
+    "independent_semantic": 5,
+    "ignored_child_entry": 1,
+    "doc_examples": "not run by --lib --tests",
+    "exit_code": 0
+  },
+  "commands": [
+    "cargo +1.100.0 fmt --manifest-path research/round5-integrated/arena/Cargo.toml",
+    "cargo +1.100.0 clippy --manifest-path research/round5-integrated/arena/Cargo.toml --offline --all-targets --all-features -- -D warnings",
+    "cargo +1.100.0 test --manifest-path research/round5-integrated/arena/Cargo.toml --offline --all-features",
+    "cargo +1.100.0 test --manifest-path research/round5-integrated/arena/Cargo.toml --offline --release --all-features --lib --tests -- --nocapture"
+  ],
+  "scope": "Root executed all commands serially after C4 timing completed. Counts include reused journal/lifecycle/gate tests, not42 newly invented tests. Independent test author and source/proof review are separately attributed. No physical-power-loss or persistent-performance claim.",
+  "source_sha256": {
+    "src/map.rs": "d29c4e3d9762dd512a2bce743d53d279a265173b84f729d4561f68db57f40e23",
+    "src/store.rs": "33b0cb0e8226fc3f050d7fedd09091520813fed73934fc0a77ac791322bc3a95",
+    "src/durable.rs": "c58bcdaa6500f8603d1c98580a756231b0ab81289c50359d147d83a5c0861286",
+    "src/lib.rs": "cd1fb2bcbe972456bd26f31bdd0d184395eb00bcbd776ca24700f9e6511ad0ab",
+    "tests/semantic_audit.rs": "944860fd5700c645a15c97ff36ff88fdc90122f606b81ff3f64425561d2d50de",
+    "tests/durable_audit.rs": "004f7b5b30acb5c53427e11543b11d1026dff43896b52c5c421a06384ba56171",
+    "examples/arena_bench.rs": "5b6068ec818a1d5e48fdd8ae1973bd3ffd90ff788e0f946110ab59e07d9e1bc0",
+    "Cargo.toml": "402e8ddb55aa8c038d8c11b2e15a209d041b357873dc06c669816958a0e9f82a",
+    "Cargo.lock": "c0bbacc466880f3904664e2572eea42aefbe91ff95468760d6045c2173b4fd46"
+  },
+  "shared_source_sha256": {
+    "research/round5-integrated/prototype/src/lifecycle.rs": "a7ce03cfbcb8f5f5a9e488743f518fbe4fce860d3978cb2d41b3ff2ced7d373b",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45"
+  },
+  "external_smoke": "hardware/external-smoke-c5.json;16debugcases,zeroerrors,alltimingsdiscarded",
+  "type_layout_bytes": {
+    "pointer": 8,
+    "directory_cell": 64,
+    "record_u64": 40,
+    "slot_u64": 40,
+    "map_u64_h4": 144,
+    "record_u64_value4096": 4128,
+    "slot_u64_value4096": 4128
+  },
+  "layout_evidence": "Release test native_layout_census_reports_enum_and_directory_costs; repeated only this census with --exact --nocapture --test-threads=1 to resolve stdout/stderr interleaving in the complete run. Not counted as another independent test; type sizes are not allocator traffic or peak memory."
+}
