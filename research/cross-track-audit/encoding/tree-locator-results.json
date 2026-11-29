@@ -1,0 +1,8 @@
+{"schema":1,"scope":"fixed-member symbol counts, no hardware timing","vec_header_bytes":24,"cases":[
+{"n":3,"stored_symbols":2,"permutations":6,"swap_cases":18,"label_checks":126,"max_query_probes":2,"max_swap_label_probes":3,"max_changed_symbols":2,"changes_including_restore":48},
+{"n":4,"stored_symbols":3,"permutations":24,"swap_cases":144,"label_checks":1248,"max_query_probes":3,"max_swap_label_probes":4,"max_changed_symbols":2,"changes_including_restore":432},
+{"n":5,"stored_symbols":4,"permutations":120,"swap_cases":1200,"label_checks":12600,"max_query_probes":3,"max_swap_label_probes":5,"max_changed_symbols":3,"changes_including_restore":4320},
+{"n":6,"stored_symbols":5,"permutations":720,"swap_cases":10800,"label_checks":133920,"max_query_probes":3,"max_swap_label_probes":6,"max_changed_symbols":3,"changes_including_restore":41760},
+{"n":7,"stored_symbols":6,"permutations":5040,"swap_cases":105840,"label_checks":1517040,"max_query_probes":3,"max_swap_label_probes":6,"max_changed_symbols":4,"changes_including_restore":463680},
+{"n":8,"stored_symbols":7,"permutations":40320,"swap_cases":1128960,"label_checks":18385920,"max_query_probes":3,"max_swap_label_probes":6,"max_changed_symbols":4,"changes_including_restore":5241600}
+]}

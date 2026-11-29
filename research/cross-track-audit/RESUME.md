@@ -7,7 +7,7 @@ The exact latest pushed SHA is maintained in the Issue body (a file cannot embed
 
 ## Current state
 
-C1 first analytic cross-track proposition prepared; see encoding/PERMUTATION_TWO_PROBE.md. Finite/adversarial verification pending. C0 inventory and research contract published at 80a3e8ae17506d4f47fdb3187f8bca901eda2400. Eight remote heads frozen. Associated research Issues: #6 #7 #8 #11 #12 #13 #14; review PRs #9 #10 #15 #20; baseline PR #1. Original #19 is still active, audited only at its immutable published snapshot.
+C3: analytic two-probe theorem, three-probe tree construction, finite Python and safe Rust verification artifacts, frontier derivation and an online width-two obstruction are saved. Root independent integration review is pending. C0 inventory and research contract published at 80a3e8ae17506d4f47fdb3187f8bca901eda2400. Eight remote heads frozen. Associated research Issues: #6 #7 #8 #11 #12 #13 #14; review PRs #9 #10 #15 #20; baseline PR #1. Original #19 is still active, audited only at its immutable published snapshot.
 
 Three independent sub-audits have started: encoding/algebra (#3 #16 #18), lifecycle/concurrency (#2 #4 #5 #17), primary mathematical sources (all round-two). Root handles #19, synthesis and integration. No performance experiment is running here and no production source is edited.
 
@@ -22,4 +22,4 @@ Three independent sub-audits have started: encoding/algebra (#3 #16 #18), lifecy
 
 Clone this repository and fetch all eight full commit SHAs from `evidence/frozen.json`. For each SHA run `git archive <SHA>` into a separate scratch directory. The `path` identifies that track; never check out, change, or run experiments in another researcher's working tree. Preserve the original frozen SHAs even if branch heads advance.
 
-Exact Rust compiler requirement: `rustc 1.100.0 (0ef1bc386 2026-11-09)`, LLVM 23.1.5. Select/install it in your own environment; no fallback to 1.95. The initial PATH contains no rustup/rustc. Read-only access to an existing exact compiler is being checked; commands and versions will be preserved with any verification.
+Exact Rust compiler requirement: `rustc 1.100.0 (0ef1bc386 2026-11-09)`, LLVM 23.1.5. Select/install it in your own environment; no fallback to 1.95. The initial PATH contains no rustup/rustc. Exact read-only compiler access was verified; see encoding/construction-manifest.json for the actual compiler identity and commands.

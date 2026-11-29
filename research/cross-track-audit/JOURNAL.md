@@ -23,3 +23,9 @@
 - Encoding sub-audit saved EXCHANGE_TREES.md: tree incidence on n logical vertices and n−1 stored edges permits at most three symbol reads with a balanced binary tree, and exact swaps along a unique path in O(log n) symbol changes. It preserves the same fixed-label permutation model as the two-probe lower bound. Verification code and a compact full receipt are saved; root independent review is pending. No hardware timing or full-engine promotion.
 - Lifecycle sub-audit saved the exact poset-ideal frontier derivation, with reachability and observation hypotheses. Width, chain-prefix dimension and event-order dimension are explicitly distinguished; no new priority claim is made for classical counting/Dilworth.
 - Next: root independent proof/receipt review, safe Rust tree prototype, four-route numerical audit, #19 independent numerical checker and graph-cut reduction, then stage-specific synthesis.
+
+## C3 — finite positive construction and online-frontier obstruction
+
+- Saved standalone safe Rust 1.100.0 / Edition2024 tree-locator code, exact source/compiler manifest and test receipts. Encoding reviewer reports exhaustive n=3..8 label permutations and swap/undo checks with an independent BFS path oracle. Root independent artifact/code review remains next; no timing matrix was run.
+- Primary-source reviewer saved Dilworth/Felsner scopes and a complete four-event up-growing width-two adversary that requires a third irrevocably assigned chain, plus one-reassignment repair. This prevents confusing static width with zero-cost online stream assignment.
+- Next: root independently verify new receipts and publication semantics; independently audit #19's existing 228 rows / 933,888 latency samples using a newly frozen checker, never rerun its benchmark. Large source data stays referenced at 1b5bcdf.

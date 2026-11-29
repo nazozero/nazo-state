@@ -1,0 +1,163 @@
+{
+  "status": "all assertions passed",
+  "model": "up-growing; irrevocable chain assignment",
+  "adversary_branches": [
+    {
+      "c_assigned_after": "a",
+      "strict_relation": [
+        [
+          "a",
+          "c"
+        ],
+        [
+          "a",
+          "d"
+        ],
+        [
+          "b",
+          "c"
+        ]
+      ],
+      "prefixes": [
+        {
+          "vertices": [
+            "a"
+          ],
+          "width": 1
+        },
+        {
+          "vertices": [
+            "a",
+            "b"
+          ],
+          "width": 2
+        },
+        {
+          "vertices": [
+            "a",
+            "b",
+            "c"
+          ],
+          "width": 2
+        },
+        {
+          "vertices": [
+            "a",
+            "b",
+            "c",
+            "d"
+          ],
+          "width": 2
+        }
+      ],
+      "chain_tops_before_d": [
+        "c",
+        "b"
+      ],
+      "legal_append_choices_for_d": [],
+      "maximum_antichains": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          "b",
+          "d"
+        ],
+        [
+          "c",
+          "d"
+        ]
+      ],
+      "offline_two_chain_partition": [
+        [
+          "a",
+          "d"
+        ],
+        [
+          "b",
+          "c"
+        ]
+      ]
+    },
+    {
+      "c_assigned_after": "b",
+      "strict_relation": [
+        [
+          "a",
+          "c"
+        ],
+        [
+          "b",
+          "c"
+        ],
+        [
+          "b",
+          "d"
+        ]
+      ],
+      "prefixes": [
+        {
+          "vertices": [
+            "a"
+          ],
+          "width": 1
+        },
+        {
+          "vertices": [
+            "a",
+            "b"
+          ],
+          "width": 2
+        },
+        {
+          "vertices": [
+            "a",
+            "b",
+            "c"
+          ],
+          "width": 2
+        },
+        {
+          "vertices": [
+            "a",
+            "b",
+            "c",
+            "d"
+          ],
+          "width": 2
+        }
+      ],
+      "chain_tops_before_d": [
+        "c",
+        "a"
+      ],
+      "legal_append_choices_for_d": [],
+      "maximum_antichains": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          "a",
+          "d"
+        ],
+        [
+          "c",
+          "d"
+        ]
+      ],
+      "offline_two_chain_partition": [
+        [
+          "b",
+          "d"
+        ],
+        [
+          "a",
+          "c"
+        ]
+      ]
+    }
+  ],
+  "third_chain_for_c": "already violates two-chain guarantee"
+}
