@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-29",
+  "kind": "finite_mathematical_certificate_not_benchmark",
+  "working_directory": "/workspace/scratch/277547d165cf",
+  "source": {
+    "file": "sparse_boundary_check.rs",
+    "sha256": "497bbc5d6f0f7d07cce5e11c3ddfb94b543f13cd0551dc3413e99a89d95a593b",
+    "edition": "2024",
+    "external_dependencies": [],
+    "unsafe_code": "forbidden"
+  },
+  "compiler": {
+    "release": "1.100.0",
+    "commit_hash": "0ef1bc386059596dada8fb65b50425aab2ea637a",
+    "commit_date": "2026-11-09",
+    "host": "x86_64-unknown-linux-gnu",
+    "llvm_version": "23.1.5",
+    "executable": "/home/agent/.rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "executable_sha256": "5073422953727c9427a76b7fce03aa9404da46315e5a1e4965389512a41e8db0",
+    "hash_scope": "rustc executable only; not every linked toolchain library"
+  },
+  "build": {
+    "command": "/home/agent/.cargo/bin/rustc +1.100.0 --edition=2024 -C opt-level=1 -D warnings sparse_boundary_check.rs -o sparse_boundary_check",
+    "exit_code": 0,
+    "executable": "sparse_boundary_check",
+    "executable_sha256": "15d9aa8484f8bdb5b1a4a34662d6acad8eeeca9349046d7fcc0570fe7b00e36f"
+  },
+  "execution": {
+    "command": "./sparse_boundary_check > sparse_boundary_check.json",
+    "exit_code": 0,
+    "stdout": "sparse_boundary_check.json",
+    "stdout_sha256": "3ae44b8a0633739f217b641709ad39c5f48288e3a78bae52e2b2df2dcd49fbda",
+    "timings_collected": false,
+    "hardware_matrix_overlap": false,
+    "authorization_boundary": "Root confirmed all 560 hardware diagnostic cases completed and released the compute hold before compilation or execution."
+  },
+  "coverage": {
+    "two_probe_n_min": 1,
+    "two_probe_n_max": 6,
+    "distinct_row_set_candidates": 57501,
+    "invertible_cases": 18248,
+    "inverse_columns_compared_with_independent_graph_cuts": 107877,
+    "additional_repeated_row_singular_fixtures": 5,
+    "row_permutation_quotient": "All distinct nonzero support-at-most-two row sets; every invertible ordered matrix is represented up to logical-row permutation, with storage-variable columns labelled.",
+    "three_probe_shear_k_min": 3,
+    "three_probe_shear_k_max": 32,
+    "three_probe_shear_cases": 30,
+    "rectangular_star_n_min": 1,
+    "rectangular_star_n_max": 63,
+    "rectangular_star_cases": 63
+  },
+  "claim_limits": [
+    "Finite certificate does not replace the arbitrary-size mathematical proof.",
+    "No machine-checked Lean or Isabelle theorem is claimed.",
+    "No hardware-performance or new-index claim is made.",
+    "Fixed-coordinate point storage is dominated by the direct identity representation."
+  ]
+}

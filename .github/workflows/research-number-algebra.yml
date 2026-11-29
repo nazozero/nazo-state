@@ -35,3 +35,8 @@ jobs:
         run: cargo +1.100.0 test --manifest-path research/number-theory-algebra/kernel/Cargo.toml --release --locked
       - name: Exact finite models
         run: python3 research/number-theory-algebra/finite_models.py > /tmp/number-algebra-models.json
+      - name: Sparse encoding certificate
+        run: |
+          rustc +1.100.0 --edition=2024 -C opt-level=1 -D warnings research/number-theory-algebra/review/sparse_boundary_check.rs -o /tmp/nazo-sparse-boundary-check
+          /tmp/nazo-sparse-boundary-check > /tmp/nazo-sparse-boundary-check.json
+          diff -u research/number-theory-algebra/results/sparse-boundary.json /tmp/nazo-sparse-boundary-check.json

@@ -83,3 +83,25 @@ refresh the controlled build manifest, then run the predeclared full matrix.
 - Independent raw-data review and claims review are now in progress. Publish
   this raw evidence before interpreting or extending it. A separate sparse
   encoding boundary is being proved and checked as the next mathematical path.
+
+## C5 — sparse-encoding boundary and counterexamples
+
+- Proved the exact two-probe fixed square binary encoding boundary: inverse
+  column support equals a grounded-tree cut; the worst update equals the
+  largest branch after deleting ground. Uniform t-cell repair forces blocks
+  of at most t cells in this explicitly nonredundant materialized model.
+- Derived singleton-row and average-depth corollaries. Identified the known
+  incidence-matrix and linear-data-structure literature; novelty is unestablished.
+- Constructed two sharp scope counterexamples: a three-probe square-zero shear
+  and a two-probe rectangular star with one redundant stored cell. Neither
+  supplies arbitrary-key location or beats direct point storage.
+- After the diagnostic resource hold ended, a safe Rust1.100/Edition2024
+  certificate exhausted 57,501 distinct row sets through n=6, including 18,248
+  invertible cases and 107,877 independently compared inverse columns. Thirty
+  shear and 63 rectangular-star cases passed. No performance data was collected.
+- Full proof, primary sources, raw JSON, code and execution manifest are saved;
+  CI now reproduces the finite certificate. This is a hand proof with finite
+  checks, not a Lean theorem or an original-engine performance result.
+- Raw diagnostic arithmetic review has passed separately. Its portable checker
+  and final report are being packaged next; the negative integration decision
+  must retain every observed configuration and the exact resource limitations.
