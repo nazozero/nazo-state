@@ -1,7 +1,7 @@
 # Exact decoding with a bounded set of nongraphic row coordinates
 
-Status: self-contained parameterized construction, awaiting independent
-review. No implementation, finite search or timing experiment has run for
+Status: self-contained parameterized construction, independently accepted at
+C12 in `REVIEW-DECODING.md`. No implementation, finite search or timing experiment has run for
 this construction. It extends [GRAPHIC-DECODING.md](GRAPHIC-DECODING.md),
 rather than treating the weight-two boundary as the end of the investigation.
 No novelty claim is made for conditioning or minimum cut themselves.

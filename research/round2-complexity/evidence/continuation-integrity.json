@@ -1,0 +1,76 @@
+{
+  "kind": "continuation-read-only-integrity",
+  "anchor_C6": "1b5bcdfc0eb781f31b51ea8292c8fd1b339af120",
+  "reviewed_math_C12": "4bd1e1be346cce039443e428b448e7965cb57653",
+  "checks": [
+    {
+      "path": "research/round2-complexity/evidence/build-screen.json",
+      "sha256": "83d8801f45f1c68ebdbbda26544720def2d67c09da66640806b62f005f9ac95a",
+      "bytes": 2530,
+      "unchanged_from_C6": true
+    },
+    {
+      "path": "research/round2-complexity/evidence/screen.manifest.json",
+      "sha256": "9c64da5ed5bc28fa39f83dd62a9edcebd284350d3b2dfe24982e9d6408b8451e",
+      "bytes": 16103,
+      "unchanged_from_C6": true
+    },
+    {
+      "path": "research/round2-complexity/evidence/screen.jsonl",
+      "sha256": "a694be11051d5122b15dff13143efeeb9475b7865e800bed25208925f79d03b2",
+      "bytes": 357405,
+      "unchanged_from_C6": true
+    },
+    {
+      "path": "research/round2-complexity/evidence/screen.samples.jsonl",
+      "sha256": "cdfe21d4d89432c535ed83b61f0e9338a620d31b05ddbef4da0d9a33c10c33fa",
+      "bytes": 1723886,
+      "unchanged_from_C6": true
+    },
+    {
+      "path": "research/round2-complexity/evidence/environment.json",
+      "sha256": "0a94e7168163a50a8f3c37b470a8bc96c1ea2f1e975287727d9474826c335ae9",
+      "bytes": 14835,
+      "unchanged_from_C6": true
+    },
+    {
+      "path": "research/round2-complexity/evidence/baseline-tests.json",
+      "sha256": "ee4a39703f328a8684d4b4128c72b0a85efe0b6f9801b759ede3708b47ac6982",
+      "bytes": 447,
+      "unchanged_from_C6": true
+    },
+    {
+      "path": "research/round2-complexity/prototype/Cargo.toml",
+      "sha256": "d14926fbd663c667bdbcc1df64a313c50169b4fb4ec423f8e5885cb808dc9d54",
+      "bytes": 344,
+      "unchanged_from_C6": true
+    },
+    {
+      "path": "research/round2-complexity/prototype/Cargo.lock",
+      "sha256": "5df0122cbaf2a66eaa1a17ddedc78d72983de7f5fb96f191cf956a7643848765",
+      "bytes": 2443,
+      "unchanged_from_C6": true
+    },
+    {
+      "path": "research/round2-complexity/prototype/src/lib.rs",
+      "sha256": "2617ba921bd372772cb0993c4bd028f57e35dff53e9ed949f3970755e4148b6c",
+      "bytes": 18129,
+      "unchanged_from_C6": true
+    },
+    {
+      "path": "research/round2-complexity/prototype/src/bin/screen.rs",
+      "sha256": "934a8567e6e5b4a676b08389f008ebed57471242f22f0a01dc133a1400576889",
+      "bytes": 9610,
+      "unchanged_from_C6": true
+    },
+    {
+      "path": "research/round2-complexity/rust-toolchain.toml",
+      "sha256": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+      "bytes": 87,
+      "unchanged_from_C6": true
+    }
+  ],
+  "production_and_Rust_source_unchanged": true,
+  "new_benchmark_or_solver_execution": false,
+  "scope": "Byte identity and document consistency checks only; not a replay of numerical validation or a new hardware test."
+}

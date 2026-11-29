@@ -77,9 +77,9 @@
     "A newly requested linear correction is recoverable from C a iff its row belongs to row(C)"
   ],
   "novelty_status": "Independently derived elementary consequences; sparse factorization framework is prior art. No substantive originality claim.",
-  "independent_review": "requested; pending at authoring",
+  "independent_review": "Completed at C12; see REVIEW-CONSTRUCTIONS.md. Its inspected SHA256 identifies the C12 draft before the later review-status-only update.",
   "next_actions": [
-    "Independently review Sections 2 and 3 proofs and boundary cases.",
+    "Completed: independent review of Sections 2 and 3 proofs and boundary cases; see REVIEW-CONSTRUCTIONS.md.",
     "Derive structured sparse factors of the thin-product box derivative; distinguish syntactic dependencies from actual algebraic nonzeros.",
     "Study nontrivial update subspaces with identically zero bilinear mixed term and useful observable queries.",
     "Formulate a changing query-family residual basis with explicit recoverability and transition cost; test incompatible-basis alternation symbolically before implementation.",

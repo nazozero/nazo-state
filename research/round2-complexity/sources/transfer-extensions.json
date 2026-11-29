@@ -55,7 +55,7 @@
     "For k3,d1 the unique incidence-hint decoder vector is the query incidence vector; therefore no rank-at-most-five linear projection of the six hints preserves all queries even with allowed raw side information, without excluding unrelated five-hint encodings"
   ],
   "novelty_status": "Elementary deductions and reinterpretations of established matrix-space/incremental-view/index-coding mechanisms; no substantive originality assertion",
-  "independent_review": "requested; pending at authoring",
+  "independent_review": "Completed at C12; see REVIEW-CONSTRUCTIONS.md and REVIEW-CONSTRUCTION-EXTENSIONS.md. Inspected SHA256 identities refer to C12 drafts before later review-status-only updates.",
   "new_execution": "No solver, exhaustive search, Rust code or timing experiment executed",
   "next_discriminator": "A structured shared-box family with sparse compatible update bases and sparse invariant output coordinates, or a checked obstruction isolating dimension versus locality"
 }

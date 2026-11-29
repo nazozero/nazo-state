@@ -1,6 +1,7 @@
 # Charged sparse decoding is a weighted graph cut
 
-Status: self-contained mathematical derivation, awaiting independent review.
+Status: self-contained mathematical derivation, independently accepted at C12.
+See `REVIEW-DECODING.md`; the reviewed proof text is unchanged.
 This is a reusable relation for a restricted linear metadata problem. It is
 not a claim of a new minimum-cut algorithm or a complete storage engine.
 

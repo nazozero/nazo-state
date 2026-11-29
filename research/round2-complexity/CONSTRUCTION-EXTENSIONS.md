@@ -1,6 +1,6 @@
 # Constructive follow-up: zero mixed terms, invariant coordinates and certificates
 
-Date: 2026-11-29. Companion to `CONSTRUCTION-TRANSFER.md`; this document leaves that reviewed report unchanged. Status: self-contained restricted deductions and explicit constructions, awaiting independent review at authoring. No solver, benchmark or exhaustive experiment is used. No substantive originality claim is made. The aim is to turn an apparent maintenance cost into a precise algebraic question, then distinguish a proved obstruction from a limitation of one representation.
+Date: 2026-11-29. Companion to `CONSTRUCTION-TRANSFER.md`; this document leaves that reviewed report unchanged. Status: self-contained restricted deductions and explicit constructions, independently accepted at C12 in `REVIEW-CONSTRUCTIONS.md` and `REVIEW-CONSTRUCTION-EXTENSIONS.md`. No solver, benchmark or exhaustive experiment is used. No substantive originality claim is made. The aim is to turn an apparent maintenance cost into a precise algebraic question, then distinguish a proved obstruction from a limitation of one representation.
 
 ## 1. Which simultaneous updates have no mixed term?
 

@@ -160,6 +160,6 @@ Neither question is settled by the H=5 graphic obstruction or the existing finit
 
 ## 6. Recovery and limits of this work package
 
-No benchmark, SAT solve or exhaustive search was executed by this work package. The proofs and two hand-checkable examples above are self-contained; an independent mathematical review is still requested before promoting them to accepted checkpoint conclusions. `sources/transfer-followup.json` records inspected source identities, search limitations and exact next actions.
+No benchmark, SAT solve or exhaustive search was executed by this work package. The proofs and two hand-checkable examples above are self-contained and were independently accepted at C12; see `REVIEW-CONSTRUCTIONS.md`. `sources/transfer-followup.json` records inspected source identities, search limitations and exact next actions.
 
 The next researcher should start with Section 5's two questions and Sections 2–3's models. Do not rebuild the 228-case matrix. Do not interpret these scoped deductions as a solved generic storage problem. Do not infer that the two construction families are exhausted merely because the current representations still carry costs.
