@@ -365,8 +365,10 @@ exactly when `a notin S` and `b in S`. A terminal insertion of type `a` is
 available exactly when `a notin S` and `v=1`.
 
 Thus the pair `(S,v)` determines all current local discovery predicates.
-One list per such pair uses at most `2^(q+1)` bucket heads, two link fields
-and a bucket ID per block, in addition to the actual occupancy and capacity.
+One list per such pair uses at most `2^(q+1)` bucket heads and two link fields
+per block, in addition to the actual occupancy and capacity. The prototype
+computes the bucket ID from that mask and capacity rather than storing it
+as an additional field.
 Relinking a changed block is constant pointer/index work after computing
 its new mask and flag. No full-key or payload scan is needed to maintain
 these predicate buckets. A full key lookup for a named logical operation

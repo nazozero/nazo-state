@@ -1,0 +1,186 @@
+{
+  "status": "passed",
+  "typed_weighted_reports": [
+    {
+      "q": 2,
+      "n": 1,
+      "insert_requests": 16,
+      "infeasible_requests": 15,
+      "capacity_grow_requests": 4,
+      "admitted_requests": 26,
+      "exact_target_assignments_checked": 26,
+      "weighted_optimum_comparisons": 78,
+      "weighted_endpoint_formula_checks": 78,
+      "grow_insert_requests": 8,
+      "shrink_requests": 7,
+      "named_delete_requests": 6
+    },
+    {
+      "q": 2,
+      "n": 2,
+      "insert_requests": 128,
+      "infeasible_requests": 90,
+      "capacity_grow_requests": 64,
+      "admitted_requests": 438,
+      "exact_target_assignments_checked": 948,
+      "weighted_optimum_comparisons": 1314,
+      "weighted_endpoint_formula_checks": 2256,
+      "grow_insert_requests": 128,
+      "shrink_requests": 112,
+      "named_delete_requests": 96
+    },
+    {
+      "q": 2,
+      "n": 3,
+      "insert_requests": 1024,
+      "infeasible_requests": 484,
+      "capacity_grow_requests": 768,
+      "admitted_requests": 5340,
+      "exact_target_assignments_checked": 43110,
+      "weighted_optimum_comparisons": 16020,
+      "weighted_endpoint_formula_checks": 59508,
+      "grow_insert_requests": 1536,
+      "shrink_requests": 1344,
+      "named_delete_requests": 1152
+    },
+    {
+      "q": 3,
+      "n": 1,
+      "insert_requests": 60,
+      "infeasible_requests": 55,
+      "capacity_grow_requests": 12,
+      "admitted_requests": 96,
+      "exact_target_assignments_checked": 96,
+      "weighted_optimum_comparisons": 288,
+      "weighted_endpoint_formula_checks": 288,
+      "grow_insert_requests": 36,
+      "shrink_requests": 19,
+      "named_delete_requests": 24
+    },
+    {
+      "q": 3,
+      "n": 2,
+      "insert_requests": 1200,
+      "infeasible_requests": 742,
+      "capacity_grow_requests": 480,
+      "admitted_requests": 4098,
+      "exact_target_assignments_checked": 14800,
+      "weighted_optimum_comparisons": 12294,
+      "weighted_endpoint_formula_checks": 30720,
+      "grow_insert_requests": 1440,
+      "shrink_requests": 760,
+      "named_delete_requests": 960
+    }
+  ],
+  "multiple_same_class_donors": {
+    "blocks": [
+      2,
+      3
+    ],
+    "same_class_capacity_per_block": 2,
+    "fresh_insert_counts": [
+      0,
+      1
+    ],
+    "exact_weighted_endpoint_checks": 302
+  },
+  "retag_monotonicity_countercontrol": {
+    "old_masks": [
+      1,
+      1,
+      2
+    ],
+    "named_token": 0,
+    "new_kind": 1,
+    "weights": {
+      "0": 100,
+      "2": 1,
+      "5": 1
+    },
+    "full_target_masks": [
+      2,
+      2,
+      1
+    ],
+    "conformal_primitive_target_masks": [
+      1,
+      2,
+      2
+    ],
+    "full_target_exact_cost": 2,
+    "conformal_primitive_exact_cost": 101,
+    "global_optimum": 0,
+    "scope": "refutes monotone extraction for retag; does not refute existence of some optimal primitive"
+  },
+  "destination_cost_unbounded_optimal_movement": [
+    {
+      "old_tokens": 1,
+      "count_marked_primitive_support": 2,
+      "unique_optimal_exact_cost": 1,
+      "optimal_existing_tokens_moved": 1,
+      "optimal_changed_token_blocks": 2,
+      "direct_one_token_cost": 1
+    },
+    {
+      "old_tokens": 2,
+      "count_marked_primitive_support": 2,
+      "unique_optimal_exact_cost": 2,
+      "optimal_existing_tokens_moved": 2,
+      "optimal_changed_token_blocks": 3,
+      "direct_one_token_cost": 3
+    },
+    {
+      "old_tokens": 3,
+      "count_marked_primitive_support": 2,
+      "unique_optimal_exact_cost": 3,
+      "optimal_existing_tokens_moved": 3,
+      "optimal_changed_token_blocks": 4,
+      "direct_one_token_cost": 4
+    },
+    {
+      "old_tokens": 4,
+      "count_marked_primitive_support": 2,
+      "unique_optimal_exact_cost": 4,
+      "optimal_existing_tokens_moved": 4,
+      "optimal_changed_token_blocks": 5,
+      "direct_one_token_cost": 5
+    },
+    {
+      "old_tokens": 5,
+      "count_marked_primitive_support": 2,
+      "unique_optimal_exact_cost": 5,
+      "optimal_existing_tokens_moved": 5,
+      "optimal_changed_token_blocks": 6,
+      "direct_one_token_cost": 6
+    },
+    {
+      "old_tokens": 6,
+      "count_marked_primitive_support": 2,
+      "unique_optimal_exact_cost": 6,
+      "optimal_existing_tokens_moved": 6,
+      "optimal_changed_token_blocks": 7,
+      "direct_one_token_cost": 7
+    },
+    {
+      "old_tokens": 7,
+      "count_marked_primitive_support": 2,
+      "unique_optimal_exact_cost": 7,
+      "optimal_existing_tokens_moved": 7,
+      "optimal_changed_token_blocks": 8,
+      "direct_one_token_cost": 8
+    },
+    {
+      "old_tokens": 8,
+      "count_marked_primitive_support": 2,
+      "unique_optimal_exact_cost": 8,
+      "optimal_existing_tokens_moved": 8,
+      "optimal_changed_token_blocks": 9,
+      "direct_one_token_cost": 9
+    }
+  ],
+  "primitive_vectors_checked": 1298,
+  "weighted_optimum_comparisons": 29994,
+  "source_sha256": "8fd36d5ce897bfc71108b062a88f5faa39959af13f94124a51ef63bd6193a610",
+  "shared_exact_oracle_sha256": "92186b2e2ff206f3cb1347874852ab5306e420e566880d059df683a1c7a3e3e0",
+  "scope": "finite exact endpoint and conformal certificate checks, not weighted Rust implementation or timing"
+}

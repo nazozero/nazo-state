@@ -1,0 +1,194 @@
+{
+  "parent": "e4743a0748e783bebbd7746edddb78c878ee7ef4",
+  "branch": "research/issue28-marked-layout-20261129",
+  "execution_checkpoints": {
+    "parent_replay": "63c589f9060668a2a7dfcb9ffb92ba69d93f0c19",
+    "primary_preoptimization": "fb91722e5eded8e4c647ce591e43e93c767960fc",
+    "extension_oracle": "c2b975dc55e9446cf673643f87315ae96eda1ed9",
+    "final_rust": "44f59f6147d4898e877864f8cb8f333d2e31782e",
+    "weighted_oracle": "de4561a068f7fbbcf3534630b40f139313134f6c"
+  },
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "edition": 2024,
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "sources": [
+    {
+      "path": "prototype/Cargo.toml",
+      "bytes": 146,
+      "sha256": "67557dcda3f061f31b82052b01c457492c3f924c673d2c8fcd2b69fa554278fb"
+    },
+    {
+      "path": "prototype/Cargo.lock",
+      "bytes": 165,
+      "sha256": "de2136c6881177ddbcf01f6ed4aaeb00bad10c7f9d76c2c94a4660cc622299ad"
+    },
+    {
+      "path": "prototype/rust-toolchain.toml",
+      "bytes": 52,
+      "sha256": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e"
+    },
+    {
+      "path": "prototype/src/lib.rs",
+      "bytes": 15612,
+      "sha256": "b5a90a2fea462dd1853fb46af2608f34077e4595d977c5fb3e8e4f02b8b63bdc"
+    },
+    {
+      "path": "prototype/src/main.rs",
+      "bytes": 13081,
+      "sha256": "770e48edb3ad93822ec8c4124101e1214f7a1b58085cd92473fe6f7e264e7f2d"
+    },
+    {
+      "path": "verification/verify_exact_layout.py",
+      "bytes": 21428,
+      "sha256": "92186b2e2ff206f3cb1347874852ab5306e420e566880d059df683a1c7a3e3e0"
+    },
+    {
+      "path": "verification/verify_extensions.py",
+      "bytes": 5155,
+      "sha256": "f8a03619b48b84ede1eb3f2d2cb57744ebf90999c34be3e45f681a4f622af45b"
+    },
+    {
+      "path": "verification/verify_weighted.py",
+      "bytes": 12661,
+      "sha256": "8fd36d5ce897bfc71108b062a88f5faa39959af13f94124a51ef63bd6193a610"
+    }
+  ],
+  "proofs_and_recovery": [
+    {
+      "path": "CONTRACT.md",
+      "bytes": 2542,
+      "sha256": "b674949232db42b82e45b7b2035394e9f34856caeadbef9924ce7826441c981a"
+    },
+    {
+      "path": "HYPOTHESES.md",
+      "bytes": 3209,
+      "sha256": "bfb844afc15b31955ba65e5def8fa32efb8ae84cea1d01505014878b988d6caf"
+    },
+    {
+      "path": "FAILURES.md",
+      "bytes": 3680,
+      "sha256": "a4b3fb50e4fa308026c2bbcf72b9c7fbd5b15da5d27c7ab80eba4b7718e4e1ef"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3061,
+      "sha256": "69fd518aed4a63d269f35e143ab471da5d85d9a659890e1d37bc32e9a1a7e81b"
+    },
+    {
+      "path": "REPORT.zh_CN.md",
+      "bytes": 16167,
+      "sha256": "4bf51a03b7fd2dafa4452c849e6d77b0f9cc6f60455ceb1a736f451fe96a8180"
+    },
+    {
+      "path": "VERIFY.md",
+      "bytes": 5499,
+      "sha256": "4402644bb89d5f07726609b4f7530ec927c615f5643170ee8cfa05bf56108d1e"
+    },
+    {
+      "path": "RESUME.md",
+      "bytes": 4774,
+      "sha256": "cb6aacb50ea274d786f67475dbe46fe76cc2e13974ca492648012c8eccbf619b"
+    },
+    {
+      "path": "theory/identity.md",
+      "bytes": 43878,
+      "sha256": "deef5e97b09b33d3a8a23d1d94700df091b12efac43ed545e76709aef11bc60d"
+    },
+    {
+      "path": "theory/discovery.md",
+      "bytes": 27238,
+      "sha256": "5a9a7cd1129db34705b253db11b3702a7c6b085fa79ffd871c601cf025fb0f40"
+    },
+    {
+      "path": "theory/TYPED_INDEX.md",
+      "bytes": 12938,
+      "sha256": "db17d4d66acba31a092898998daf49837632f37c134cea6579a4eba17ed3f6a0"
+    },
+    {
+      "path": "theory/sources.md",
+      "bytes": 4505,
+      "sha256": "cabeea81533d7e0619c330e2c3398b681deff0a4f8a744b02953fbd78db6a92e"
+    },
+    {
+      "path": "verification/review.md",
+      "bytes": 24586,
+      "sha256": "99fa821b4533fb24192a9ab4ecca8e289fa4ceb3255d65b14337d6e44d3a517a"
+    }
+  ],
+  "receipts": [
+    {
+      "path": "results/inputs.json",
+      "bytes": 1811,
+      "sha256": "37f98c5e989aead9db55942ff2cd5b5c62aed3e7fdda777bf3f4a3504c210294"
+    },
+    {
+      "path": "results/parent-marked-graver.json",
+      "bytes": 3339,
+      "sha256": "9a3a3f43e3961832dcb3914d9e74d8ed1628f7e939f9ea5eb1ad2c8942d64bfb"
+    },
+    {
+      "path": "results/exact-oracle.json",
+      "bytes": 11868,
+      "sha256": "0e4e3a721e06d6a59d34d812a0a456b0261429d2c133f65dba0abedae838c88f"
+    },
+    {
+      "path": "results/extensions-oracle.json",
+      "bytes": 3574,
+      "sha256": "6f204fda36e1e1bc7929351c28df16a0534980ea3d98ef06408d327d7b0db156"
+    },
+    {
+      "path": "results/weighted-oracle.json",
+      "bytes": 5170,
+      "sha256": "b69893b9a03239773091f3bf9e5b63069227219d0d8c32108360e9b761b68e4f"
+    },
+    {
+      "path": "results/rust-primary-final.json",
+      "bytes": 1477,
+      "sha256": "2f906d5b285a1c5dd3ac380891879618607243e47c679134d7ae2511b7cdcab4"
+    },
+    {
+      "path": "results/rust-extensions.json",
+      "bytes": 1475,
+      "sha256": "02211427af3cee480ec50dec1b69e31223f38fe8f651d0c2230b605ebf2a087e"
+    },
+    {
+      "path": "results/primary-manifest.json",
+      "bytes": 2690,
+      "sha256": "afa3b3df2aa077b5cc035cf3d36250989397a1bc511967a4a74c171cf4873051"
+    },
+    {
+      "path": "results/rust-validation.json",
+      "bytes": 1477,
+      "sha256": "643cf2679bbc139472eed31524462c0a216186b1a92b9e8992350e65ed8e9803"
+    }
+  ],
+  "final_binary_sha256": "ca3dd645b0447457c819b0d120a2bd043aa2961ea1f2b4e63326b9904120ff17",
+  "counts": {
+    "rust_oracle_cases": 18846,
+    "admitted": 15939,
+    "infeasible": 2907,
+    "weighted_optimum_comparisons": 29994,
+    "marked_vectors_classified": 1298,
+    "multi_donor_endpoint_checks": 302
+  },
+  "validation_commands": [
+    "timeout 120s python3 verification/verify_exact_layout.py --vectors /tmp/issue28-oracle.tsv --out results/exact-oracle.json",
+    "timeout 120s python3 verification/verify_extensions.py --vectors /tmp/issue28-extensions.tsv --out results/extensions-oracle.json",
+    "timeout 120s python3 verification/verify_weighted.py --out results/weighted-oracle.json",
+    "cargo +1.100.0 fmt --check",
+    "cargo +1.100.0 build --release --locked --offline",
+    "timeout 120s target/release/issue28-marked-layout /tmp/issue28-oracle.tsv",
+    "timeout 120s target/release/issue28-marked-layout /tmp/issue28-extensions.tsv"
+  ],
+  "working_directory_note": "Python commands from this research directory; Cargo and native binary commands from prototype/. Actual scratch vector paths may differ; exact portable commands in VERIFY.md.",
+  "limits": [
+    "Mathematical proofs independently reviewed within this AI research team; no Lean or outside peer certification",
+    "Finite targets preserve exact token identities; q/N scope given per receipt",
+    "Weighted checkers share independent target oracle; weighted Rust finder not implemented",
+    "Work maxima reported for admitted requests only; scaling counts are not timing",
+    "Index neighboring links/shared heads enlarge physical writes beyond data support",
+    "Full key scan, metadata allocation, exact native lifecycle and missing concurrent/durable engine gates remain charged",
+    "No binaries or regenerated TSV corpora committed"
+  ]
+}

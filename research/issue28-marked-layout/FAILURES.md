@@ -21,6 +21,21 @@ First Rust release compilation and first exact oracle/Rust comparison both
 passed. No failed mathematical search or compiler error is concealed.
 
 Additional destination-dependent cost and retyping countercontrols are
-developed in `theory/identity.md` and the weighted verification supplement.
+proved in `theory/identity.md` and independently checked by the weighted
+verification supplement. The retag extraction example costs 2 versus 101;
+the fixed-q destination-cost family requires all n identities to move.
 These must be read with their exact quantifiers: a failure of one conformal
 monotonicity proof does not alone refute all possible retyping algorithms.
+
+An early review concern assigned q+1 blocks to general grow/retag. Inspection
+of virtual-anchor terminal priority showed the tighter q bound: a path that
+ends elsewhere can only visit types present in the virtual anchor, of which
+there are at most q-1. This was resolved by proof before the extension run;
+all 7,909 extension cases agree with it. It was a review correction, not a
+discarded failing experiment.
+
+Full-only exchange lookup is a proved simplification after the terminal
+check. The original q=3 control used 16 bucket reads; the revised one uses
+13, with identical results. Both historical and final compact receipts are
+retained and their source checkpoints are distinguished. No hardware speed
+claim is inferred from this predicate-count reduction.

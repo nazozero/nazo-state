@@ -339,7 +339,11 @@ Rust finder:
   compares the global optimum with the optimum restricted to primitive
   marked count/slack directions. Primitive verification enumerates every
   proper integer conformal subvector, including intermediate amplitudes
-  when a slack coordinate has absolute value greater than one.
+  when a slack coordinate has absolute value greater than one. Only the
+  active request-template marker needs to appear in this checker: all
+  other template markers are zero in the candidate and therefore forced
+  to zero in every conformal subvector. Omitting those zero coordinates
+  does not weaken the primitive test for the full augmented template set.
 * In a one-class model with up to two distinct donor identities per block,
   it enumerates all exact assignments and checks that moving the required
   `k` cheapest survivors attains the fixed-count endpoint optimum.
@@ -390,3 +394,53 @@ contradict the destination-independent weighted theorem.
 python3 research/issue28-marked-layout/verification/verify_weighted.py \
   --out research/issue28-marked-layout/results/weighted-oracle.json
 ```
+
+## 7. Accepted evidence and final scope of this review
+
+The retained receipts report:
+
+| Check | Result and precise scope |
+|---|---|
+| Primary exact oracle | 10,937 requests; 9,938 shortest-path witness choices checked; retained parent positive/negative controls and unit-amplitude primitive checks |
+| Final Rust primary replay | 10,937 matches: 8,673 admitted, 2,264 infeasible; exact identities, addresses, requested post-state and one-time drops checked |
+| Extension exact oracle and Rust replay | 7,909 matches: 7,266 admitted, 643 infeasible; nonsaturated grow and named retag including no-ops |
+| Weighted finite oracle | 29,994 weighted optimum comparisons and 1,298 distinct marked-vector primitive checks |
+| Multiple donors in one class cell | 302 exact weighted endpoint comparisons with up to two donor identities per block |
+| Weighted countercontrols | Retag costs `2` versus `101`; destination-dependent family for `n=1..8` matches its parameterized proof |
+
+The sources are `verify_exact_layout.py`, `verify_extensions.py`, and
+`verify_weighted.py`; receipts are the corresponding JSON files in
+`../results/`, plus `rust-primary-final.json` and `rust-extensions.json`.
+The two additional Python checkers explicitly share the primary exact-token
+enumerator. They are independent of the Rust path finder, not three mutually
+independent implementations of the same oracle. The same named lifecycle
+sequence runs in both Rust replays and must not be counted twice as distinct
+coverage. Observed Rust work-counter maxima cover admitted requests; they
+are not exhaustive worst-case costs over all possible states or failures.
+
+The declared template accounting was checked separately. The general
+capacity/role-slack family has
+
+    q + q + q(q-1) + 2 + 2q + q = q^2 + 4q + 2
+
+request columns, data dimension `2q+1`, local row count `q+1`, and global
+row count `q`. Thus `q=2` gives 14 request columns and augmented dimension
+19; `q=3` gives 23 columns and augmented dimension 30. Removing the role
+slacks and role-capacity-change columns gives the bounded specialization
+`T_b=q^2+2q+2`, data dimension `q+1`. All stated matrix coefficients are
+in `{-1,0,1}`. Packet coupling adds its explicitly charged `s-1` global
+rows. None of these arithmetic dimensions includes the separate full-key,
+payload, pointer, index, or capacity bit storage.
+
+No remaining contradiction was found in the scoped exact lift, packet
+lemma, residual-path construction, weighted no-retag extraction, or the
+implemented unweighted typed-cell behavior. The proofs and finite tests
+support mathematical discovery, explicit construction, and the stated
+sequential prototype. They do not supply a universal arbitrary-key placement
+algorithm, an efficient full-key dictionary index, an implemented generic
+Graver catalogue finder, a weighted Rust finder, a closed compression of
+all identities into fixed-dimensional counts, or an engine-level concurrency
+and durability result. In particular, doubly linked witness-list maintenance
+can write neighboring link nodes outside the token path; bounded data-block
+support is not a declared-footprint isolation proof. Those limits remain
+research questions, rather than failures of the proved restricted results.
