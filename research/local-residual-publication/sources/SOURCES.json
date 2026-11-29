@@ -1,0 +1,146 @@
+{
+  "issue": 25,
+  "review_date": "2026-11-29",
+  "timezone": "Asia/Shanghai",
+  "fixed_parent": "e4743a0748e783bebbd7746edddb78c878ee7ef4",
+  "scope": "Targeted primary-source comparison for locally discovered, generation-grouped residual publication",
+  "global_priority_established": false,
+  "formal_kernel_rebuild_performed": false,
+  "external_implementation_executed": false,
+  "original_research_live_branches_read": false,
+  "issue_19_live_context_read": false,
+  "sources": [
+    {
+      "id": "HFP02",
+      "authors": ["Timothy L. Harris", "Keir Fraser", "Ian A. Pratt"],
+      "title": "A Practical Multi-Word Compare-and-Swap Operation",
+      "year": 2002,
+      "venue": "DISC",
+      "doi": "10.1007/3-540-36108-1_18",
+      "url": "https://www.cl.cam.ac.uk/research/srg/netos/papers/2002-casn.pdf",
+      "publisher_record": "https://www.microsoft.com/en-us/research/publication/a-practical-multi-word-compare-and-swap-operation/",
+      "access": "Full paper retrieved; selected sections inspected",
+      "inspected": ["Sections 4-5", "Figure 2", "Descriptor value interpretation and decision transition, PDF pages 5-8"],
+      "not_done": ["No implementation build", "No exhaustive independent proof rederivation"],
+      "relevance": "Prior descriptor discovery, shared decision and logical old/new interpretation"
+    },
+    {
+      "id": "GKMZ20",
+      "authors": ["Rachid Guerraoui", "Alex Kogan", "Virendra J. Marathe", "Igor Zablotchi"],
+      "title": "Efficient Multi-Word Compare and Swap",
+      "year": 2020,
+      "venue": "DISC",
+      "doi": "10.4230/LIPIcs.DISC.2020.4",
+      "url": "https://drops.dagstuhl.de/storage/00lipics/lipics-vol179-disc2020/LIPIcs.DISC.2020.4/LIPIcs.DISC.2020.4.pdf",
+      "publisher_record": "https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.DISC.2020.4",
+      "access": "Published full paper retrieved; selected sections inspected",
+      "inspected": ["Introduction", "Section 3, Lemma 2 and Theorem 4", "Section 4, Listings 1-3"],
+      "not_done": ["No benchmark reproduction", "No persistent-memory implementation audit"],
+      "relevance": "Lazy cleanup is prior art; CAS lower bound has lock-free/DAP/process-count premises"
+    },
+    {
+      "id": "AADGMS93",
+      "authors": ["Yehuda Afek", "Hagit Attiya", "Danny Dolev", "Eli Gafni", "Michael Merritt", "Nir Shavit"],
+      "title": "Atomic Snapshots of Shared Memory",
+      "year": 1993,
+      "venue": "Journal of the ACM 40(4)",
+      "doi": "10.1145/153724.153741",
+      "url": "https://groups.csail.mit.edu/tds/papers/Shavit/JACM93.pdf",
+      "access": "Full paper retrieved; relevant algorithm and proof passages inspected",
+      "inspected": ["Section 3 and Figure 3", "Lemma 3.1", "Section 4 and Figure 4"],
+      "not_done": ["No implementation build", "No local formalization"],
+      "relevance": "Double collection and bounded handshake alternatives"
+    },
+    {
+      "id": "AB17",
+      "authors": ["Maya Arbel-Raviv", "Trevor Brown"],
+      "title": "Reuse, don't Recycle: Transforming Lock-free Algorithms that Throw Away Descriptors",
+      "year": 2017,
+      "version_observed": "arXiv:1708.01797v1",
+      "url": "https://arxiv.org/pdf/1708.01797",
+      "record": "https://arxiv.org/abs/1708.01797",
+      "access": "Full author preprint retrieved; selected sections inspected",
+      "inspected": ["Sections 5.1-5.3", "Figure 6", "Wraparound discussion and unbounded-sequence proof premise"],
+      "not_done": ["No transformed algorithm execution", "No claim to verified finite-wrap reuse"],
+      "relevance": "Weak descriptor invalidation, generation checking, reuse semantics"
+    },
+    {
+      "id": "Amram16",
+      "authors": ["Gal Amram"],
+      "title": "The F-snapshot Problem",
+      "year": 2016,
+      "venue": "SIROCCO conference preproceedings",
+      "url": "https://sirocco2016.hiit.fi/preproceedings/The_F-snapshot_Problem.pdf",
+      "access": "Full preproceedings paper retrieved; opening model and related work inspected",
+      "inspected": ["Sections 1-3", "Reference 21 identifying Jayanti f-arrays"],
+      "not_done": ["No independent complete correctness proof audit", "No implementation reproduction"],
+      "relevance": "Function-specific atomic observation predates the proposed incidence protocol"
+    },
+    {
+      "id": "SP24",
+      "authors": ["Gal Sela", "Erez Petrank"],
+      "title": "Concurrent Aggregate Queries",
+      "year": 2024,
+      "version_observed": "arXiv:2405.07434v1",
+      "url": "https://arxiv.org/pdf/2405.07434",
+      "published_brief_announcement": "https://drops.dagstuhl.de/storage/00lipics/lipics-vol319-disc2024/LIPIcs.DISC.2024.53/LIPIcs.DISC.2024.53.pdf",
+      "brief_announcement_doi": "10.4230/LIPIcs.DISC.2024.53",
+      "access": "Full author preprint retrieved; selected definitions, algorithms and proof inspected",
+      "inspected": ["Section 2: additive/subtractive aggregates", "Sections 4.1-4.4", "Appendix E linearization and pending-effect argument"],
+      "not_done": ["No implementation build", "No benchmark reproduction", "No full independent proof audit"],
+      "relevance": "Group-valued correction from announced pending updates; versioned global-announcement design"
+    },
+    {
+      "id": "AACKE12",
+      "authors": ["James Aspnes", "Hagit Attiya", "Keren Censor-Hillel", "Faith Ellen"],
+      "title": "Faster than Optimal Snapshots (for a While)",
+      "year": 2012,
+      "venue": "PODC preliminary version",
+      "url": "https://hagit.net.technion.ac.il/files/2015/09/AACKE2012.pdf",
+      "access": "Full paper retrieved; introductory model inspected; contextual lead only",
+      "inspected": ["Abstract", "Introduction", "Section 2 limited-use model"],
+      "not_done": ["No algorithm/proof audit", "No use as a quantitative bound on the candidate"],
+      "relevance": "Explicit finite-use models may have different complexity; not a proof about this protocol"
+    },
+    {
+      "id": "Jayanti02-lead",
+      "authors": ["Prasad Jayanti"],
+      "title": "f-Arrays: Implementation and Applications",
+      "year": 2002,
+      "venue": "PODC",
+      "doi": "10.1145/571825.571875",
+      "url": "https://www.cs.dartmouth.edu/~prasad/publications.html",
+      "access": "Author bibliography and Amram16 related-work citation only; full original paper not obtained",
+      "inspected": ["Author publication listing"],
+      "not_done": ["Full text not read", "No claim about a specific internal cancellation rule"],
+      "relevance": "Explicit outstanding deeper prior-art comparison"
+    }
+  ],
+  "access_failures": [
+    {
+      "url": "https://www.microsoft.com/en-us/research/wp-content/uploads/2002/10/2002-disc.pdf",
+      "result": "PDF text extraction contained unusable character encodings",
+      "resolution": "Read author-hosted Cambridge PDF with usable extraction"
+    },
+    {
+      "url": "https://arxiv.org/html/1708.01797",
+      "result": "Tool returned DisabledError",
+      "resolution": "Read PDF endpoint"
+    },
+    {
+      "url": "https://arxiv.org/html/2405.07434",
+      "result": "Tool returned DisabledError",
+      "resolution": "Read PDF endpoint"
+    }
+  ],
+  "search_topics": [
+    "Multiword CAS descriptor local discovery",
+    "Snapshot double collect and no-wrap generations",
+    "Weak descriptors and stale-generation invalidation",
+    "Function-specific snapshots and f-arrays",
+    "Concurrent aggregate queries and correction of announced updates",
+    "Concurrent descriptor XOR cancellation",
+    "Linearizable aggregate cancellation"
+  ],
+  "search_limit": "No exact matching protocol located in this targeted search; absence is not evidence of global novelty. Search snippets and secondary summaries did not establish mathematical claims."
+}
