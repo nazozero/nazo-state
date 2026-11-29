@@ -1,4 +1,26 @@
-# R2: executed correctness and frozen hardware matrix
+# R3: first matrix complete; dynamic membership continuation
+
+The one source-bound matrix at `466fac632637e0e1a149b2c37a242685695a83a2`
+completed all 236 rows. `evidence/matrix.provenance.json` verifies source and
+binary before/after, logical affinity `[0]`, all finite commands and actual
+cycles-probe failure `ENOENT`. `evidence/summary.json` independently validates
+200 throughput rows, 36 latency rows, 67 matched checksum groups and all
+2,359,296 aggregated latency observations. Do not rerun it for nicer timings.
+
+The mixed 32x1024x1 grid has median eager/factored times 627.321/36.815 ns
+per composite operation; all five seed pairs favor factored maintenance,
+but per-run ranges are very wide. Pure-point and zero-feedback controls
+do not establish a uniform win. Read `REPORT.zh_CN.md` and the numerical
+review before making any claim. No formal physical/PMU or whole-engine
+performance result exists.
+
+Next work is new, not a repeat: derive and test dynamic current membership
+with `H=H0+E`, native keys/payloads, exact insert/delete/reclassification and
+charged current exception rows. Full rank can still have a sparse exception
+representation. The adverse case is growing current exception support, not
+elapsed history. Freeze that separate prototype and contract before execution.
+
+## Historical R2: executed correctness and frozen hardware matrix
 
 R1a `afa5eb5c6d33b8d6382176f68533e502c94b818b` completed the declared checks.
 All six action tests and four native/chart tests passed, with fmt and strict

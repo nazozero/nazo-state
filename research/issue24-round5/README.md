@@ -65,3 +65,21 @@ and counters are actually established. Missing counters remain unavailable.
 
 Read `RESUME.md` before continuing. Store only compact measurements and
 reproducible sources, not large generated traces or binaries.
+
+## Published-stage navigation
+
+- `REPORT.zh_CN.md`: consolidated Chinese findings and actual limitations.
+- `theory/BOUNDED-ACTIONS.md`: bounded dense actions and probe-assisted input.
+- `theory/TRANSITIONS.md`: exact overwrite/read/cache-repair criterion.
+- `theory/CROSSING-PARTITIONS.md`: closed interacting dense family.
+- `review/`: separate proof, source, native-witness, code-generation and
+  numerical review, including collaborative-authorship boundaries.
+- `evidence/checks.json`: ten new Rust tests, compiler gates, and 6,432
+  independent truth-table configurations.
+- `evidence/matrix.jsonl`: all 236 first-stage hardware aggregate rows.
+- `evidence/matrix.provenance.json`: fixed code/binary/environment and errors.
+- `evidence/summary.json`: exact arithmetic summaries and cross-variant checks.
+
+These are bounded current-stage results, not a completed general state
+engine. See the latest recovery entry for the separately scoped dynamic
+membership continuation. Old source/evidence stays immutable at its SHA.
