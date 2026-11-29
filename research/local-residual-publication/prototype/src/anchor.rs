@@ -111,6 +111,15 @@ pub fn new<const SUM: u16>(labels: &[u16]) -> (Writer<SUM>, Reader<SUM>) {
     )
 }
 
+/// Add one unqueried balancing root. Visible positions are 1..=visible.len().
+/// This is fixed-capacity scalar replacement, not an arbitrary-key dictionary.
+pub fn new_balanced(visible: &[u16]) -> (Writer<0>, Reader<0>) {
+    let mut labels = Vec::with_capacity(visible.len() + 1);
+    labels.push(visible.iter().fold(0, |sum, &value| sum ^ value));
+    labels.extend_from_slice(visible);
+    new::<0>(&labels)
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 pub struct WriteCost {
     pub operand_loads: usize,
@@ -340,6 +349,56 @@ impl<const SUM: u16> Writer<SUM> {
 
     pub fn swap(&mut self, s: usize, t: usize, order: Order) -> Result<WriteCost, BeginError> {
         let mut repair = self.begin(s, t, order)?;
+        while repair.step().is_some() {}
+        Ok(repair.cost())
+    }
+
+    /// Replace a visible scalar, compensating at the unqueried root 0.
+    /// A root query remains correct but is outside the zero-extra-load promise.
+    pub fn begin_replace(
+        &mut self,
+        vertex: usize,
+        next: u16,
+    ) -> Result<Repair<'_, SUM>, BeginError> {
+        assert!(vertex > 0, "root 0 is reserved by the balanced model");
+        if self.pending {
+            return Err(BeginError::UnfinishedRepair);
+        }
+        let (old, operand_loads) = self.committed_label(vertex);
+        let delta = old ^ next;
+        let generation = if delta == 0 {
+            self.generation
+        } else {
+            self.generation
+                .checked_add(1)
+                .ok_or(BeginError::GenerationExhausted)?
+        };
+        let anchor = vertex - 1;
+        self.pending = delta != 0;
+        Ok(Repair {
+            writer: self,
+            route: Route::TwoEnded {
+                a: parent(vertex),
+                b: 0,
+            },
+            anchor,
+            opposite: anchor,
+            delta,
+            generation,
+            phase: if delta == 0 {
+                WritePhase::Done
+            } else {
+                WritePhase::Install
+            },
+            cost: WriteCost {
+                operand_loads,
+                ..WriteCost::default()
+            },
+        })
+    }
+
+    pub fn replace(&mut self, vertex: usize, next: u16) -> Result<WriteCost, BeginError> {
+        let mut repair = self.begin_replace(vertex, next)?;
         while repair.step().is_some() {}
         Ok(repair.cost())
     }
@@ -739,5 +798,64 @@ mod tests {
         let (value, cost) = read.read(0);
         assert_eq!(value, 19);
         assert_eq!(cost.raw_loads + cost.anchor_loads, 0);
+    }
+
+    #[test]
+    fn balanced_replacement_has_no_settlement_and_at_most_one_visible_frontier() {
+        let (mut writer, reader) = new_balanced(&[1, 2, 4, 8, 16, 32, 64, 128]);
+        let mut expected = [1, 2, 4, 8, 16, 32, 64, 128];
+        for next in [0, 7, 19, 257, 65_535] {
+            for vertex in 1..=expected.len() {
+                let old = expected[vertex - 1];
+                let mut depth = 0;
+                let mut cursor = vertex;
+                while cursor != 0 {
+                    depth += 1;
+                    cursor = parent(cursor);
+                }
+                let mut repair = writer.begin_replace(vertex, next).unwrap();
+                while let Some(step) = repair.step() {
+                    if matches!(step, WriteStep::CommitAnchor { .. }) {
+                        expected[vertex - 1] = next;
+                    }
+                    let mut remote = 0;
+                    for (index, &value) in expected.iter().enumerate() {
+                        let (actual, cost) = reader.read(index + 1);
+                        assert_eq!(actual, value);
+                        remote += usize::from(cost.anchor_loads != 0);
+                    }
+                    assert!(remote <= 1);
+                }
+                let cost = repair.cost();
+                assert_eq!(
+                    cost.precommit_stores + cost.anchor_commit_stores,
+                    if old == next { 0 } else { depth }
+                );
+                assert_eq!(
+                    cost.settlement_stores + cost.route_preflight_steps + cost.path_capacity_words,
+                    0
+                );
+                for v in 1..=expected.len() {
+                    assert_eq!(reader.read(v).1.anchor_loads, 0);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn paused_visible_reader_crosses_replacements() {
+        let (mut writer, reader) = new_balanced(&[1, 2, 4, 8]);
+        let mut read = reader.start(1);
+        read.step();
+        writer.replace(4, 99).unwrap();
+        writer.replace(1, 51).unwrap();
+        writer.replace(2, 0).unwrap();
+        loop {
+            if let ReadStep::Complete { value } = read.step() {
+                assert_eq!(value, 51);
+                assert!(read.cost().retries > 0);
+                break;
+            }
+        }
     }
 }

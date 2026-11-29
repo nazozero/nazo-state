@@ -43,7 +43,10 @@ claimed from a fixed additional coordinate.
 If topology changes from B to B', preserving unchanged visible labels requires
 `a+B c = a'+B'c'`, not merely a short old-tree path. In characteristic two,
 the difference contains `(B'+B)c'` in addition to `B(c'+c)` and the affine
-change. A reader must also obtain one coherent row-addressing rule.
+change. This matrix expression first requires a common row/edge coordinate
+embedding; for a growing topology explicitly pad absent coordinates with their
+specified values before adding the operators. A reader must also obtain one
+coherent row-addressing rule.
 
 A future finite experiment should replace one leaf or one local degree-three
 subtree, write the operator difference explicitly, and make both row discovery
@@ -59,6 +62,9 @@ swap, and verifies the same address is found at its new logical row. No value
 bytes are cloned or XORed. The original borrow remains valid because the
 entire arena outlives it; borrowed identity does not depend on a logical row
 remaining assigned to that value.
+
+That executed control is in the counter-based `lib.rs` Boundary/Settled model;
+it is not a separately executed anchor-native-lifetime experiment.
 
 This is a zero-copy locator-to-borrow positive control for a retained immutable
 arena. Its memory cost includes every arena object for the full arena lifetime.

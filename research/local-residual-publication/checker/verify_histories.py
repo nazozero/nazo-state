@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Independent finite linearizability oracle for fixed-position labels.
 
-The specification contains only direct-array read and atomic exchange. There
+The specification contains only direct-array read, exchange and replacement. There
 are no edge codes, certificates, phases, or candidate-specific commit points.
 """
 
@@ -44,15 +44,19 @@ def check(history: dict[str, Any], max_operations: int = 16) -> dict[str, Any]:
             vertices = [op["vertex"]]
         elif op["kind"] == "swap":
             vertices = [op["a"], op["b"]]
+        elif op["kind"] == "replace":
+            if type(op["new_value"]) is not int or op["new_value"] < 0:
+                raise ValueError("replacement value must be unsigned")
+            vertices = [op["vertex"]]
         else:
-            raise ValueError("specification only admits read and swap")
+            raise ValueError("specification only admits read, swap and replace")
         if any(type(v) is not int or v < 0 or v >= len(labels) for v in vertices):
             raise ValueError("vertex outside fixed label array")
     if len(endpoints) != len(set(endpoints)):
         raise ValueError("each invocation/response needs a unique event index")
 
     # A completed operation must precede every operation invoked after its
-    # response. Pending swaps have no outgoing real-time edge and are optional.
+    # response. Pending swaps/replacements have no outgoing edge and are optional.
     predecessors = [
         sum(1 << j for j, prior in enumerate(operations)
             if prior["return"] is not None and prior["return"] < op["call"])
@@ -70,9 +74,13 @@ def check(history: dict[str, Any], max_operations: int = 16) -> dict[str, Any]:
                 if state[op["vertex"]] != op["result"]:
                     continue
                 successor = state
-            else:
+            elif op["kind"] == "swap":
                 values = list(state)
                 values[op["a"]], values[op["b"]] = values[op["b"]], values[op["a"]]
+                successor = tuple(values)
+            else:
+                values = list(state)
+                values[op["vertex"]] = op["new_value"]
                 successor = tuple(values)
             suffix = visit(done | (1 << i), successor)
             if suffix is not None:
@@ -86,7 +94,8 @@ def check(history: dict[str, Any], max_operations: int = 16) -> dict[str, Any]:
         "witness": list(order) if order is not None else None,
         "searched_states": visit.cache_info().currsize,
         "completed_operations": mandatory.bit_count(),
-        "pending_swaps": len(operations) - mandatory.bit_count(),
+        "pending_swaps": sum(op["kind"] == "swap" and op["return"] is None for op in operations),
+        "pending_replacements": sum(op["kind"] == "replace" and op["return"] is None for op in operations),
     }
 
 
@@ -109,7 +118,7 @@ def main() -> None:
                 if result["linearizable"] == args.expect_invalid]
     receipt = {
         "schema": 1,
-        "specification": "fixed labels, atomic swaps, single-label reads",
+        "specification": "direct array, atomic swaps/replacements, single-label reads",
         "input_sha256": hashlib.sha256(source).hexdigest(),
         "checker_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "histories": len(results),

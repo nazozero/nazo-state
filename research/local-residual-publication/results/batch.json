@@ -1,0 +1,39 @@
+{
+  "distinct_handle_permutation_max_n": 7,
+  "distinct_handle_permutation_updates": {
+    "cover_matching_equalities": 5906,
+    "cover_subsets": 137870,
+    "maximum_logical_write_width": 7,
+    "settled_vertex_checks": 40291,
+    "split_vertex_checks": 239225,
+    "stores": 34861,
+    "updates": 5906
+  },
+  "negative_control": {
+    "anchor_written_first": 0,
+    "ghost": 0,
+    "initial_labels": [
+      1,
+      2,
+      3
+    ],
+    "queried_vertex": 0,
+    "required_unchanged_value": 1,
+    "swap": [
+      2,
+      1
+    ]
+  },
+  "schema": 1,
+  "scope": "finite independent scalar checks; no Rust batch implementation or native lifecycle proof",
+  "weighted_scalar_max_n": 8,
+  "weighted_scalar_updates": {
+    "cover_matching_equalities": 21837,
+    "cover_subsets": 960792,
+    "maximum_logical_write_width": 8,
+    "settled_vertex_checks": 167445,
+    "split_vertex_checks": 1323072,
+    "stores": 170967,
+    "updates": 21837
+  }
+}

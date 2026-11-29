@@ -1,0 +1,30 @@
+
+running 10 tests
+test anchor::tests::generation_exhaustion_and_single_vertex ... ok
+test anchor::tests::paused_reader_rejects_changed_words_across_repairs ... ok
+test tests::forgotten_repair_cannot_reuse_a_pending_generation ... ok
+test tests::generation_exhaustion_preserves_state_and_equal_swap_is_noop ... ok
+test anchor::tests::every_split_store_and_quiescent_local_read ... ok
+test tests::dropping_partial_repair_finishes_instead_of_reusing_generation ... ok
+test tests::paused_reader_crosses_repairs_and_retries ... ok
+test tests::native_immutable_values_keep_exact_identity_and_borrows ... ok
+test tests::summary_associativity_and_retained_zero ... ok
+test tests::all_visible_atomic_transitions_and_boundary_settlement ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

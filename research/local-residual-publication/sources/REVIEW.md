@@ -415,3 +415,127 @@ next findings should separately close the following concrete gaps:
 The immutable arena, counter/anchor prototypes and restricted multiwriter
 argument are separate stages of evidence. None should be reported as a
 completed implementation of the broader Issue #25 engine goal.
+
+## 8. Follow-up: covering only the observable residual
+
+This is a later mathematical review of the hidden-balancing-coordinate proposal
+and its `DYNAMIC_INTERFACE.md` interface. It does not extend the source approval
+at the checkpoint in Section 1: no new implementation or checker execution was
+reviewed in this follow-up.
+
+Fix the observable vertex set `O` throughout the history. In the prepared-batch
+cover argument, only `R_obs = supp(Bq) intersect O` needs a local completion
+certificate if the promised cost bound concerns queries in `O` exclusively.
+The complete encoded state must still have the correct interpretation, but
+unobserved rows need not satisfy the no-additional-anchor-load branch. The
+necessary/sufficient cover condition in this decoder grammar becomes
+
+```
+R_obs subseteq N({anchor}) union N(cleanup).
+```
+
+For one visible replacement `x_v -> y`, reserve a hidden balancing vertex `*`
+and let `delta = x_v XOR y`. When `delta != 0`, install that uniform increment
+on the path from `v` to `*`, choosing the edge incident to `v` as the final
+committing anchor. The observable residual is exactly `{v}`:
+
+- Vertex `v` reads its anchor in its incident footprint and knows commitment.
+- Every other visible path vertex has two equal fresh-generation deltas, so
+  its maximal coefficient cancels without a phase read.
+- Off-path visible vertices retain their earlier local certificates because
+  none of their incident words changed.
+
+Induction from the initial clean encoding therefore proves that every completed
+visible replacement leaves **all visible point queries local**, with no cleanup.
+The unqueried balancing row may retain a nonzero phase-dependent coefficient.
+This is harmless: its old anchor predicate stays true when that anchor is later
+overwritten by a larger generation. The later generation could only start
+after the older one committed. Lazy absorption therefore folds a committed
+old delta even when no reader ever obtained a certificate for the hidden row.
+No zero-delta pending witness is introduced.
+
+For a nonzero replacement with path length `L`, the writer uses exactly `L`
+installation stores, the final one being commit, with zero separate publication
+stores and zero settlement stores. Equal-value replacement is a no-op. A
+successful visible point read still uses its two incident-word collections;
+operand reads, old-word reads, routing and rejected attempts remain charged.
+Zero settlement is optimal within this explicit anchor/cleanup decoder family
+because an anchor already covers the sole observed residual vertex. This is
+not a universal update-cost or synchronization lower bound.
+
+There is an additional useful specialization. Make the hidden vertex the fixed
+arithmetic root 0. For `v>0`, its anchor is directly `v-1`. Walk from `parent(v)`
+up to the root, installing those non-anchor edges, then install `v-1` last.
+This needs no endpoint preflight or allocated path buffer. A coherent partial
+installed segment has boundary `{parent(v), current ancestor}`. The first
+vertex sees the still-old anchor locally and can decode phase zero; the root
+is unobserved. Thus at most **one visible vertex** needs an additional anchor
+load in any coherent installation state for this particular order. Once the
+segment reaches the root, even that demand disappears. This is a mathematical
+state-sensitivity bound, not a bound on speculative loads by rejected staggered
+read attempts or a measured prototype result.
+
+The extra coordinate is real storage: `N` unrestricted visible scalars require
+`N+1` encoded vertices and `N` edge words, rather than the `N-1` edges for `N`
+visible scalars with a fixed total XOR. A newly exposed formerly hidden row
+does not automatically inherit the locality guarantee. The result concerns
+fixed-capacity prepared scalar replacements with fresh serial generations; it
+adds no arbitrary-key locator, growing topology, mutable native value, deletion
+lifetime, safe `FnOnce`, durable commit or unrestricted multiwriter theorem.
+
+## 9. Replacement implementation follow-up
+
+This later read-only source review inspected the new balanced constructor,
+replacement methods and two added tests in `prototype/src/anchor.rs`, together
+with `prototype/src/bin/replacement_evidence.rs`. It extends Section 8's theory
+review to those concrete additions; it does not claim that the earlier source
+hashes already contained them. Reviewed source SHA-256 values:
+
+| File | SHA-256 |
+|---|---|
+| `prototype/src/anchor.rs` | `19e100485e8e7c5aeecf0531355688a830045acf1c15a42e4d98141a96b0847c` |
+| `prototype/src/bin/replacement_evidence.rs` | `53350e2d9949e8cabe180745a82dd25fccb32095fe6c100ebc44bc7e93fdbbac` |
+
+No implementation defect was found in these additions under the preceding
+finite SC contract. `new_balanced` prepends the XOR of the visible labels,
+making the full encoded XOR zero and mapping visible position `i` to vertex
+`i+1`. The existing constructor limits the total encoded vertex count, so at
+most 65,535 visible positions fit this packing. An empty visible slice produces
+only the balancing root; it does not create a valid replacement position.
+
+`begin_replace` reads the current completed visible value, computes its XOR
+difference from the prepared next value, and checks fresh-generation exhaustion
+before shared mutation. It preserves the unfinished-repair guard. For a nonzero
+difference, its route starts at `parent(vertex)` and ends at root 0; its separately
+stored anchor is exactly `vertex-1`. Consequently the existing install loop
+writes every ancestor-path edge except that anchor, then commits by installing
+the anchor last. Setting `opposite=anchor` takes the existing postcommit `Done`
+branch and introduces no settlement. The route has no allocated path buffer or
+endpoint preflight. A zero difference starts in `Done`, so no stores or fresh
+generation are consumed. Root 0 remains readable by the generic reader, with
+correct balancing-label semantics, but its load cost is outside the visible
+locality promise.
+
+The inspected transition test uses **five selected values**
+`[0,7,19,257,65535]` across eight visible positions, inspecting visible reads
+after every exposed writer store. It checks the one-frontier bound, installation
+count, zero settlement/preflight/path capacity, and quiescent locality. It does
+not enumerate all 65,536 possible replacement values. The second new test pauses
+a reader across three completed replacements and checks a detected retry and
+correct result; the arbitrary-pause theorem remains mathematical, not a claim
+that this finite test executes every pause length.
+
+The evidence harness exports only the visible initial vector. Both read and
+replacement records consistently convert encoded vertex `v` to oracle index
+`v-1`, and replacements use their own `kind=replace` and `new_value` fields.
+The hidden balancing root is therefore excluded from the direct-array abstract
+state rather than accidentally interpreted as a native handle. Scheduled traces
+and threaded traces record invocation/response intervals separately from the
+internal anchor event. The threaded harness's atomic timestamp RMW is tracing
+instrumentation, not part of the algorithm's zero-RMW query count. Count cases
+explicitly label atomic payload bytes, visible/encoded capacities and commit
+stores already included in data stores.
+
+No tests, compiler or checker were rerun by this review. Generated histories,
+the independent replacement oracle's acceptance and new comparative receipts
+remain separate evidence and must be reported only after their actual runs.

@@ -1,7 +1,8 @@
 # Independent finite history checks
 
 `verify_histories.py` knows only the abstract specification: an array of exact
-integer labels, one-label reads, and atomic exchanges of two positions. It
+integer labels, one-label reads, atomic exchanges of two positions, and direct
+single-position replacements. It
 enumerates sequential histories compatible with response-before-invocation
 order. Candidate edge encodings, residuals, generations, publication points,
 and reported costs are not part of this oracle. Successful finite histories
@@ -25,10 +26,19 @@ One JSON object per line:
 
 Invocation and response indices are distinct unsigned integers; every completed
 operation has `call < return`. Additional trace or cost fields are permitted
-and ignored by the abstract oracle. A swap with `return: null` may be completed
+and ignored by the abstract oracle. A swap or replacement with `return: null` may be completed
 or omitted, as required by linearizability of incomplete histories. Pending
 reads must be omitted before export. This is a void-returning swap interface;
 it does not check returned old labels or native value borrowing.
+
+A replacement operation has
+`{"id":"w","kind":"replace","vertex":0,"new_value":4,"call":1,"return":5}`.
+Its sole abstract effect is `state[0]=4`; there is no fixed-XOR constraint in
+this specification. Balanced-prototype replacement histories export only the
+visible coordinates: internal vertex v>=1 maps to exported index v-1. The
+hidden balancing word is absent from these histories. `replace_controls.py`
+independently compares the new oracle branch to factorial enumeration on 810
+small histories, with additional pending-write and no-op controls.
 
 The default history bound is 16 operations. Raising it is an explicit search
 budget choice, not a way to reinterpret a timeout as a negative verdict.
@@ -91,3 +101,54 @@ reported as incomplete, not as a refutation. The algebra sweep updates a
 partial receipt after each completed `(n, ordering)` case. A timeout leaves
 `complete: false`. Source hashes identify every accepted run; an older receipt
 can legitimately name an earlier source version retained in Git history.
+
+## Publication through a data edge
+
+`explore_anchor.py` is a separate model without a global publication counter.
+The designated last path edge is both ordinary encoded data and the phase
+witness. The model includes a captured incident anchor, an additional remote
+anchor read, later repairs that reuse an anchor edge, and a paused reader's
+validation. Its negative controls publish the anchor prematurely or remove
+validation. The frozen eight-case receipt is `sc-anchor.json`.
+
+`anchor_controls.py` adds two precise failures: sampling a remote anchor after
+edge validation, and wrapping generations modulo two. Its optional finite
+sweep covers every endpoint-pair sequence of lengths one and two on n=3..7,
+using direct logical arrays to check scalar answers at each action. It reuses
+the anchor model's decoder; this is supplementary coverage, not a separately
+implemented second anchor decoder.
+
+```sh
+timeout 60s python3 research/local-residual-publication/checker/explore_anchor.py \
+  --out /tmp/issue25-anchor-sc.json
+timeout 60s python3 research/local-residual-publication/checker/anchor_controls.py \
+  --out /tmp/issue25-anchor-controls.json
+```
+
+## Narrow concurrent writer construction
+
+`multiwriter_sc.py` explores two explicitly prepared swaps with disjoint
+physical edge ownership and disjoint logical endpoint domains. Each owner has
+its own generation; equal generation numbers from different owners are kept
+separate. The immutable owner map is an explicit charged input.
+
+The n=4 star case checks two consecutive queries while both writers proceed.
+The n=9 case has two anchors outside the root query's incident edges and
+records whether a completed read actually sampled both. Prepared deltas are
+part of the input; this model does not implement how a general writer safely
+obtains its operands or reserves changing ownership. The abstract oracle
+knows none of those color or anchor rules and checks each full history against
+atomic exchanges of the original logical labels.
+
+```sh
+timeout 60s python3 research/local-residual-publication/checker/multiwriter_sc.py \
+  --out /tmp/issue25-multiwriter-sc.json
+```
+
+The erased-owner negative control intentionally combines unrelated generation
+numbers and must fail. The separate stale-delta control in `controls.json`
+shows why disjoint physical edges alone do not admit concurrent swaps sharing
+a logical endpoint. Neither a positive finite multiwriter model nor a source
+counter reading `rmw: 0` establishes a general lock-free engine or absence of
+hardware synchronization instructions generated for sequentially consistent
+stores.

@@ -1,0 +1,405 @@
+{
+  "schema": 1,
+  "scope": "fixed n4star and n9tree, two prepared swaps, disjoint physical and logical ownership, scalar reads",
+  "global_publication_words": 0,
+  "not_claimed": [
+    "dynamic ownership",
+    "writer operand admission",
+    "overlapping logical domains",
+    "general multiple-external-phase composition theorem",
+    "Rust multiwriter implementation"
+  ],
+  "state_cap_per_case": 250000,
+  "results": [
+    {
+      "case": {
+        "name": "colored_root_and_leaf",
+        "queries": [
+          0,
+          1
+        ]
+      },
+      "complete_state_space": true,
+      "found_counterexample": false,
+      "states": 3167,
+      "transitions": 4100,
+      "terminal_states": 410,
+      "distinct_abstract_histories": 410,
+      "retry_transitions": 314,
+      "max_external_phase_samples_per_attempt": 1,
+      "max_external_phase_samples_completed_read": 1,
+      "initial": [
+        1,
+        2,
+        4,
+        8
+      ],
+      "tree_edges": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "edge_owner_map": [
+        0,
+        0,
+        1
+      ],
+      "writer_prepared_deltas": [
+        6,
+        9
+      ],
+      "charged_owner_entries": 3,
+      "writer_actions": [
+        3,
+        1
+      ]
+    },
+    {
+      "case": {
+        "name": "colored_two_anchor_endpoints",
+        "queries": [
+          2,
+          3
+        ]
+      },
+      "complete_state_space": true,
+      "found_counterexample": false,
+      "states": 2128,
+      "transitions": 2497,
+      "terminal_states": 410,
+      "distinct_abstract_histories": 410,
+      "retry_transitions": 88,
+      "max_external_phase_samples_per_attempt": 0,
+      "max_external_phase_samples_completed_read": 0,
+      "initial": [
+        1,
+        2,
+        4,
+        8
+      ],
+      "tree_edges": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "edge_owner_map": [
+        0,
+        0,
+        1
+      ],
+      "writer_prepared_deltas": [
+        6,
+        9
+      ],
+      "charged_owner_entries": 3,
+      "writer_actions": [
+        3,
+        1
+      ]
+    },
+    {
+      "case": {
+        "name": "colored_n9_two_external_anchors",
+        "queries": [
+          0
+        ],
+        "topology": "two_external"
+      },
+      "complete_state_space": true,
+      "found_counterexample": false,
+      "states": 9165,
+      "transitions": 15495,
+      "terminal_states": 554,
+      "distinct_abstract_histories": 554,
+      "retry_transitions": 1948,
+      "max_external_phase_samples_per_attempt": 2,
+      "max_external_phase_samples_completed_read": 2,
+      "initial": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        32,
+        64,
+        128,
+        255
+      ],
+      "tree_edges": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          3,
+          8
+        ]
+      ],
+      "edge_owner_map": [
+        1,
+        1,
+        0,
+        1,
+        -1,
+        1,
+        -1,
+        0
+      ],
+      "writer_prepared_deltas": [
+        254,
+        80
+      ],
+      "charged_owner_entries": 8,
+      "writer_actions": [
+        3,
+        5
+      ]
+    },
+    {
+      "case": {
+        "name": "negative_erased_owner_partition",
+        "queries": [
+          0
+        ],
+        "erase_colors": true,
+        "expect_counterexample": true
+      },
+      "complete_state_space": false,
+      "found_counterexample": true,
+      "states": 962,
+      "transitions": 1374,
+      "history": {
+        "name": "negative_erased_owner_partition",
+        "initial": [
+          1,
+          2,
+          4,
+          8
+        ],
+        "operations": [
+          {
+            "id": "A",
+            "kind": "swap",
+            "a": 1,
+            "b": 2,
+            "call": 0,
+            "return": 41
+          },
+          {
+            "id": "B",
+            "kind": "swap",
+            "a": 0,
+            "b": 3,
+            "call": 1,
+            "return": 21
+          },
+          {
+            "id": "r0",
+            "kind": "read",
+            "vertex": 0,
+            "result": 1,
+            "call": 22,
+            "return": 43
+          }
+        ]
+      },
+      "oracle": {
+        "name": "negative_erased_owner_partition",
+        "linearizable": false,
+        "witness": null,
+        "searched_states": 4,
+        "completed_operations": 3,
+        "pending_swaps": 0
+      },
+      "trace": [
+        {
+          "actor": "A",
+          "position": 1,
+          "kind": "install",
+          "edge": 0
+        },
+        {
+          "actor": "B",
+          "position": 1,
+          "kind": "anchor_commit",
+          "edge": 2
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "invoke",
+          "writer_positions": [
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "collect",
+          "writer_positions": [
+            1,
+            1
+          ],
+          "edge": 0,
+          "word": [
+            2,
+            6,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "collect",
+          "writer_positions": [
+            1,
+            1
+          ],
+          "edge": 1,
+          "word": [
+            4,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "collect",
+          "writer_positions": [
+            1,
+            1
+          ],
+          "edge": 2,
+          "word": [
+            8,
+            9,
+            1,
+            2
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "validate",
+          "writer_positions": [
+            1,
+            1
+          ],
+          "edge": 0,
+          "word": [
+            2,
+            6,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "validate",
+          "writer_positions": [
+            1,
+            1
+          ],
+          "edge": 1,
+          "word": [
+            4,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "actor": "A",
+          "position": 2,
+          "kind": "anchor_commit",
+          "edge": 1
+        },
+        {
+          "actor": "A",
+          "position": 3,
+          "kind": "cleanup",
+          "edge": 0
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "validate",
+          "writer_positions": [
+            3,
+            1
+          ],
+          "edge": 2,
+          "word": [
+            8,
+            9,
+            1,
+            2
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "finish",
+          "writer_positions": [
+            3,
+            1
+          ],
+          "answer": 1
+        }
+      ]
+    }
+  ],
+  "unexpected": [],
+  "source_sha256": {
+    "multiwriter_sc.py": "d6715dd9758eea8a78f5d5150c4cb3e46952c7ae63d41771ed18a5512dabbba8",
+    "explore_sc.py": "1593d8a2af761c64ea5c1027fce543aa63e5ba11c0e371093a0225141676211a",
+    "verify_histories.py": "a0d18fa1a7ef48d54ba90154d01dc5a6e1deba51e6734bc04d8034e6aac5b5cc"
+  }
+}

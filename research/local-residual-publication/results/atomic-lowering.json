@@ -1,0 +1,21 @@
+{
+  "source_sha256": "526b3328b407ffbce56083fac7c81fb97254ea9238b52329c8ec9aaab7e02f3d",
+  "assembly_sha256": "14b7eea2ee7f42e0235a0349166ae931469adbb86ae1d8d1185c33ee73e0ceb8",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "target": "x86_64-unknown-linux-gnu",
+  "flags": [
+    "--edition=2024",
+    "-D",
+    "warnings",
+    "-C",
+    "opt-level=3",
+    "--crate-type=lib",
+    "--emit=asm"
+  ],
+  "observed": {
+    "SeqCst_u64_load": "movq",
+    "SeqCst_u64_store": "xchgq",
+    "SeqCst_u32_store": "xchgl"
+  },
+  "scope": "isolated exact-target lowering, not full-binary latency or every target; explicit Rust RMW counters do not count SC-store machine instructions"
+}

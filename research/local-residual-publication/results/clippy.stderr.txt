@@ -1,0 +1,2 @@
+    Checking residual-publication-research v0.0.0 (/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/prototype)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.42s

@@ -2,9 +2,10 @@
 """Portable finite verification; outputs belong in an independent scratch directory.
 
 Default: exact toolchain, format/lint/tests, actual Rust histories, independent
-history oracle and deterministic operation counts. --models also runs frozen
-finite mathematical enumerators. No speed benchmark or original research task
-is executed. Each command has an explicit timeout.
+history oracle, its reference controls, the focused replacement model and
+deterministic operation counts. --models also runs the larger frozen finite
+mathematical enumerators. No speed benchmark or original research task is
+executed. Each command has an explicit timeout.
 """
 
 from __future__ import annotations
@@ -89,13 +90,22 @@ def main():
     run("clippy", [cargo, "+1.100.0", "clippy", *common, "--all-targets", "--", "-D", "warnings"])
     run("tests", [cargo, "+1.100.0", "test", *common])
     run("build", [cargo, "+1.100.0", "build", *common, "--release", "--bins"])
-    for name, binary in [("counter", "residual-publication-research"), ("anchor", "anchor_evidence")]:
+    for name, binary in [("counter", "residual-publication-research"),
+                         ("anchor", "anchor_evidence"),
+                         ("replacement", "replacement_evidence")]:
         run(name + "-histories", [str(build / "release" / binary), "histories"], name + "-histories.jsonl")
         run(name + "-history-check", [sys.executable, str(base / "checker/verify_histories.py"),
             str(output / (name + "-histories.jsonl")), "--summary-only"], name + "-history-check.json")
         run(name + "-costs", [str(build / "release" / binary), "costs"], name + "-costs.json")
+    for name, script in [("controls", "controls.py"),
+                         ("replace-controls", "replace_controls.py"),
+                         ("observable-boundary", "observable_boundary.py")]:
+        run(name, [sys.executable, str(base / "checker" / script),
+                   "--out", str(output / (name + ".json"))])
+    run("anchor-controls", [sys.executable, str(base / "checker/anchor_controls.py"),
+                            "--controls-only", "--out", str(output / "anchor-controls.json")])
     if args.models:
-        for name, script in [("controls", "controls.py"), ("sc", "explore_sc.py"),
+        for name, script in [("sc", "explore_sc.py"),
                              ("algebra", "algebra_sweep.py"), ("anchor-sc", "explore_anchor.py")]:
             run(name, [sys.executable, str(base / "checker" / script),
                        "--out", str(output / (name + ".json"))])
