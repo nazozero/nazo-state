@@ -1,5 +1,7 @@
 # Independent TTL cost and contract audit
 
+> Historical source/contract review from the F7/C1 development stage. The adopted C3 unit and its exact source hashes are in [ADOPTION_REVIEW.md](ADOPTION_REVIEW.md). Later timing-coordination limits are in [COORDINATION.md](COORDINATION.md).
+
 This is a source review of inherited F checkpoint
 `ac8f72426d1563c524b933df5c50b9980f461033`, performed independently of the
 TTL implementation author. It does not report execution or performance results.

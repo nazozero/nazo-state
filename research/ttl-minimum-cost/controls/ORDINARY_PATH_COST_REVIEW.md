@@ -1,5 +1,7 @@
 # Independent source review: ordinary-path TTL costs
 
+> Historical C1 source binding. Final production code restores every old F7 line; see [final adoption review](../ADOPTION_REVIEW.md). Timing claims are subject to [coordination limits](../COORDINATION.md).
+
 Reviewer: TTL controls subagent, separate from the production patch author.
 Compared with F round-seven source
 `ac8f72426d1563c524b933df5c50b9980f461033`.

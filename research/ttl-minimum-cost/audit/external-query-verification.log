@@ -1,0 +1,73 @@
+    Checking kevy-hash v7.0.0
+    Checking kevy-sys v7.0.0
+    Checking kevy-madvise v7.0.0
+   Compiling libc v0.2.191
+    Checking kevy-compress v7.0.0
+    Checking kevy-ranktree v7.0.0
+    Checking smallvec v1.16.6
+   Compiling serde_core v1.0.229
+   Compiling zmij v1.0.23
+    Checking scopeguard v1.2.0
+    Checking kevy-bytes v7.0.0
+    Checking kevy-map v7.0.0
+    Checking lock_api v0.5.0
+    Checking kevy-seg v7.0.0
+   Compiling serde_json v1.0.154
+    Checking kevy-vlog v7.0.0
+    Checking kevy-resp v7.0.0
+    Checking itoa v1.0.19
+    Checking memchr v2.8.3
+    Checking hashbrown v0.17.2
+    Checking kevy-store v7.0.0
+    Checking kevy-replicate v7.0.0
+    Checking parking_lot_core v0.10.0
+    Checking parking_lot v0.13.0
+    Checking kevy-verbs v7.0.0
+    Checking kevy-persist v7.0.0
+    Checking nazo-state v0.1.0 (/workspace/scratch/68d9dcd36980/nazo-state)
+    Checking kevy-embedded v7.0.0
+    Checking nazo-ttl-external v0.1.0 (/workspace/scratch/68d9dcd36980/nazo-state/research/ttl-minimum-cost/external)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.73s
+   Compiling kevy-hash v7.0.0
+   Compiling kevy-sys v7.0.0
+   Compiling kevy-compress v7.0.0
+   Compiling kevy-madvise v7.0.0
+   Compiling kevy-ranktree v7.0.0
+   Compiling scopeguard v1.2.0
+   Compiling smallvec v1.16.6
+   Compiling libc v0.2.191
+   Compiling zmij v1.0.23
+   Compiling lock_api v0.5.0
+   Compiling kevy-bytes v7.0.0
+   Compiling kevy-map v7.0.0
+   Compiling serde_core v1.0.229
+   Compiling kevy-resp v7.0.0
+   Compiling hashbrown v0.17.2
+   Compiling kevy-vlog v7.0.0
+   Compiling kevy-seg v7.0.0
+   Compiling itoa v1.0.19
+   Compiling memchr v2.8.3
+   Compiling kevy-store v7.0.0
+   Compiling kevy-replicate v7.0.0
+   Compiling parking_lot_core v0.10.0
+   Compiling parking_lot v0.13.0
+   Compiling nazo-state v0.1.0 (/workspace/scratch/68d9dcd36980/nazo-state)
+   Compiling serde_json v1.0.154
+   Compiling kevy-persist v7.0.0
+   Compiling kevy-verbs v7.0.0
+   Compiling kevy-embedded v7.0.0
+   Compiling nazo-ttl-external v0.1.0 (/workspace/scratch/68d9dcd36980/nazo-state/research/ttl-minimum-cost/external)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.38s
+     Running unittests src/main.rs (research/ttl-minimum-cost/external/target/debug/build/nazo-ttl-external/3572fd38c161b72d/out/nazo_ttl_external-3572fd38c161b72d)
+
+running 5 tests
+test f7::tests::expiry_encoding_is_conservative_and_keeps_infinity_distinct ... ok
+test f7::tests::a_failed_commit_cannot_lower_the_expiry_gate ... ok
+test f7::tests::failed_before_publish_leaves_transaction_state_unchanged ... ok
+test tests::sparse_expiry_reaches_equal_physical_state_and_drains_events ... ok
+test tests::all_public_apis_preserve_payload_and_bool_contract ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+   Compiling nazo-ttl-external v0.1.0 (/workspace/scratch/68d9dcd36980/nazo-state/research/ttl-minimum-cost/external)
+    Finished `release` profile [optimized + debuginfo] target(s) in 12.09s

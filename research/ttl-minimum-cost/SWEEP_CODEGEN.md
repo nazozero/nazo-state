@@ -1,5 +1,7 @@
 # C1 sweep code-generation investigation
 
+> Frozen C1 codegen facts remain valid; elapsed-time attribution is limited by the later [coordination disclosure](COORDINATION.md). This is not a review of the final API-only implementation.
+
 This is a read-only investigation of the actual C1 benchmark ELF, requested
 after preliminary C1 observations showed adverse no-due sweep results. C1 was
 still running during this investigation. No source or executable was changed,

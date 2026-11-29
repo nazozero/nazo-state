@@ -105,7 +105,7 @@ For all controls record real work: records/buckets examined, timers allocated/li
 
 Preserve native inline ownership, existing exact record TTL and atomic per-shard summaries. First test lazy single observation-time capture for no-TTL transactions and no-finite-summary sweeps, plus metadata-only volatile TTL mutation if its semantics are added explicitly. There is currently no source justification for globally replacing the engine with a wheel, maintaining a global atomic on every operation, or weakening TTL read precision. Any per-record timer index must earn its extra handle/mutation/memory cost in the complete lifecycle, not solely sparse sweep time. Keep the mature wheel and indexed heap as strong controls and retain negative results rather than adding an unmeasured policy layer.
 
-## Independent review of the new durable path
+## Historical C1 review of the new durable path
 
 Reviewed the parent's `src/durable.rs` together with `Store::change_expiration`, `Committer::append`, and `Journal::append_batch`. The reviewed durable source has SHA-256 `9dd8eb91a2ff6dbd866a5a4ba61ce16dc73333606c6b62bfc296a6856e10f63a`; subsequent source changes need an updated review binding. This reviewer authored only `tests/ttl_durable.rs` and this document, not the implementation.
 
@@ -128,3 +128,7 @@ The lazy encoding clock pair is created only by a finite `Put`. No-TTL Put, Dele
 - A subprocess acknowledges successful renewal and cancellation, is killed without store Drop, and both changes recover. This is process-crash evidence on the host filesystem, not a physical power-loss validation.
 
 The tests deliberately cover the distinct durability branches without introducing test hooks, alternate writers, TTL delta records or runtime dependencies into production code. No new durable correctness defect was identified in this review.
+
+## Final C3 disposition
+
+The historical lazy encoding-clock change above is not adopted. Final C3 restores every existing F7 source line, retaining only native/durable deadline mutation. Its exact source identity and final correctness gates are reviewed in [ADOPTION_REVIEW.md](ADOPTION_REVIEW.md) and section 9 of [NUMERICAL_AUDIT.md](audit/NUMERICAL_AUDIT.md). Earlier timing data has the separately disclosed [coordination limits](COORDINATION.md); source facts do not certify hardware-causal speedups.

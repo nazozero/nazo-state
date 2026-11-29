@@ -1,5 +1,7 @@
 # C2 semantic and measurement-plan review
 
+> Historical C2 experiment review; this combination is not adopted. See [ADOPTION_REVIEW.md](ADOPTION_REVIEW.md) for the final extraction and [COORDINATION.md](COORDINATION.md) for later timing-evidence limits.
+
 This is independent source review of the proposed C2 follow-up after all 408
 C1 full-path observations completed. C1 stays immutable, including its adverse
 maintenance and finite-TTL transaction observations. This reviewer changed no

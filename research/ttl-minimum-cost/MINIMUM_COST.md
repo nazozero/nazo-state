@@ -1,5 +1,7 @@
 # Minimum necessary TTL work
 
+Final adoption is the C3 API-only unit. Earlier timing ratios are descriptive shared-guest observations; see [COORDINATION.md](COORDINATION.md). Source and work-count deductions are separate from timing attribution.
+
 ## Contract before representation
 
 An entry is visible at its protected observation time exactly when it has no deadline or `now < deadline`. A deadline is exclusive. A borrowed V remains protected by the existing shard guard even if time passes during the callback. Expiration is not permission to reclaim a borrowed value. A transaction observes one time after all declared shards are locked; writes become visible atomically. Synced durability remains prior to publication.
@@ -54,7 +56,7 @@ If an old deadline passes while sync is pending, a renewal accepted at the locke
 
 The final API-only source change introduces no Store/Shard/Record fields and no shared state on ordinary data operations. Deleting its three inserted blocks restores both production files byte for byte to F7: 40 lines of native API/helper, 31 lines of durable API, and 17 lines of a failed-publication unit test. All pre-existing method bodies are unchanged. That is a structural result, not a promise that every compiled workload becomes faster. The final extracted implementation has its own source-bound competitor campaign and correctness gates. C1/C2 results are not reassigned to that implementation. Component heap/wheel ratios do not certify a full-engine replacement.
 
-## C1 falsification and C2 bounded follow-up
+## C1 observations and C2 bounded follow-up
 
 C1 retained evidence shows finite no-due sweep 387.323 vs F7 226.488 ns/pass and mixed-TTL tx2 193.312 vs158.262 ns/op (three-run medians in the shared guest). Assembly confirms extra per-shard lazy-state checks, a stack cursor reload and differing loop layout; this does not identify a PMU cause for every cycle. C2 removes that loop state, retains only zero-budget/full-cursor simplifications, and tests a single short-circuit finite-resident predicate before transaction time sampling. The latter has an extra temporary reference array and a predicate traversal, so N=8/32 controls are required. C1 ordinary and lifecycle regressions remain recorded and prohibit default promotion of the C1 combination.
 
