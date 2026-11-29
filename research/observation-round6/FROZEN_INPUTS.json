@@ -1,0 +1,11 @@
+{
+  "issue": 34,
+  "branch": "research/34-observation-round6",
+  "parent_q_round5": "b2d44bb17dd83dab6396c24504306b1cb71eec11",
+  "main_baseline": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "p_round5": "94f52885509d9a7ae08798ee3c8f7d790ca2bac7",
+  "f_round5": "1913b57",
+  "rust": "1.100.0",
+  "edition": "2024",
+  "status": "source recovery complete; new construction under derivation"
+}
