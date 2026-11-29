@@ -1,0 +1,916 @@
+{
+  "status": "passed",
+  "q_enumeration_cases": 1040,
+  "recoding_basis_cases": 32,
+  "update_recoding_commutation_cases": 552,
+  "profiles": [
+    {
+      "p": 1,
+      "r": 1,
+      "n": 10,
+      "m": 14,
+      "orientation": 0,
+      "max_hint_update_support": 2,
+      "queries": [
+        {
+          "forbidden_count": 0,
+          "cases": 14,
+          "worst": 4,
+          "sum_optima": 32,
+          "histogram": {
+            "2": 12,
+            "4": 2
+          }
+        },
+        {
+          "forbidden_count": 1,
+          "cases": 182,
+          "worst": 5,
+          "sum_optima": 442,
+          "histogram": {
+            "2": 146,
+            "3": 4,
+            "4": 22,
+            "5": 10
+          }
+        }
+      ]
+    },
+    {
+      "p": 1,
+      "r": 1,
+      "n": 10,
+      "m": 14,
+      "orientation": 1,
+      "max_hint_update_support": 2,
+      "queries": [
+        {
+          "forbidden_count": 0,
+          "cases": 14,
+          "worst": 3,
+          "sum_optima": 32,
+          "histogram": {
+            "2": 10,
+            "3": 4
+          }
+        },
+        {
+          "forbidden_count": 1,
+          "cases": 182,
+          "worst": 5,
+          "sum_optima": 438,
+          "histogram": {
+            "2": 122,
+            "3": 50,
+            "4": 6,
+            "5": 4
+          }
+        }
+      ]
+    },
+    {
+      "p": 2,
+      "r": 1,
+      "n": 12,
+      "m": 18,
+      "orientation": 0,
+      "max_hint_update_support": 2,
+      "queries": [
+        {
+          "forbidden_count": 0,
+          "cases": 18,
+          "worst": 6,
+          "sum_optima": 44,
+          "histogram": {
+            "2": 16,
+            "6": 2
+          }
+        },
+        {
+          "forbidden_count": 1,
+          "cases": 306,
+          "worst": 6,
+          "sum_optima": 792,
+          "histogram": {
+            "2": 258,
+            "3": 4,
+            "6": 44
+          }
+        }
+      ]
+    },
+    {
+      "p": 2,
+      "r": 1,
+      "n": 12,
+      "m": 18,
+      "orientation": 1,
+      "max_hint_update_support": 2,
+      "queries": [
+        {
+          "forbidden_count": 0,
+          "cases": 18,
+          "worst": 4,
+          "sum_optima": 44,
+          "histogram": {
+            "2": 14,
+            "4": 4
+          }
+        },
+        {
+          "forbidden_count": 1,
+          "cases": 306,
+          "worst": 6,
+          "sum_optima": 788,
+          "histogram": {
+            "2": 226,
+            "3": 4,
+            "4": 60,
+            "5": 12,
+            "6": 4
+          }
+        }
+      ]
+    }
+  ],
+  "witnesses": [
+    {
+      "n": 10,
+      "h": 10,
+      "omitted": null,
+      "physical_edges": [
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          7,
+          6
+        ],
+        [
+          6,
+          8
+        ],
+        [
+          8,
+          9
+        ],
+        [
+          9,
+          6
+        ]
+      ],
+      "columns": [
+        5,
+        6,
+        9,
+        12,
+        20,
+        48,
+        36,
+        65,
+        66,
+        129,
+        192,
+        320,
+        768,
+        576
+      ],
+      "target": 0,
+      "forbidden": [],
+      "hint_costs": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "raw_costs": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "contracted_components": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          7
+        ],
+        [
+          8
+        ],
+        [
+          9
+        ],
+        [
+          10
+        ]
+      ],
+      "q": 1,
+      "cut_one_vertices": [
+        1
+      ],
+      "raw_support": [
+        2,
+        7,
+        9
+      ],
+      "cost": 4,
+      "p": 1,
+      "r": 1,
+      "orientation": 0,
+      "switched_interior": [
+        6,
+        7,
+        8,
+        9
+      ],
+      "switch_z_hint_reads": 4,
+      "switch_terminal_hint_reads": 2,
+      "switch_total_hint_reads": 6,
+      "switch_hint_writes": 2,
+      "switch_orientation_bit_writes": 1,
+      "switch_orientation_bit_reads": 1,
+      "switch_raw_boundary": [
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "n": 10,
+      "h": 10,
+      "omitted": null,
+      "physical_edges": [
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          0,
+          6
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          7,
+          6
+        ],
+        [
+          6,
+          8
+        ],
+        [
+          8,
+          9
+        ],
+        [
+          9,
+          6
+        ]
+      ],
+      "columns": [
+        5,
+        6,
+        9,
+        12,
+        20,
+        48,
+        36,
+        66,
+        65,
+        130,
+        192,
+        320,
+        768,
+        576
+      ],
+      "target": 0,
+      "forbidden": [],
+      "hint_costs": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "raw_costs": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "contracted_components": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          7
+        ],
+        [
+          8
+        ],
+        [
+          9
+        ],
+        [
+          10
+        ]
+      ],
+      "q": 1,
+      "cut_one_vertices": [
+        1
+      ],
+      "raw_support": [
+        2,
+        8
+      ],
+      "cost": 3,
+      "p": 1,
+      "r": 1,
+      "orientation": 1,
+      "switched_interior": [
+        6,
+        7,
+        8,
+        9
+      ],
+      "switch_z_hint_reads": 4,
+      "switch_terminal_hint_reads": 2,
+      "switch_total_hint_reads": 6,
+      "switch_hint_writes": 2,
+      "switch_orientation_bit_writes": 1,
+      "switch_orientation_bit_reads": 1,
+      "switch_raw_boundary": [
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "n": 12,
+      "h": 12,
+      "omitted": null,
+      "physical_edges": [
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          2
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          0,
+          8
+        ],
+        [
+          8,
+          7
+        ],
+        [
+          0,
+          9
+        ],
+        [
+          9,
+          7
+        ],
+        [
+          7,
+          10
+        ],
+        [
+          10,
+          11
+        ],
+        [
+          11,
+          7
+        ]
+      ],
+      "columns": [
+        5,
+        6,
+        9,
+        12,
+        17,
+        20,
+        36,
+        96,
+        68,
+        129,
+        130,
+        257,
+        384,
+        513,
+        640,
+        1152,
+        3072,
+        2176
+      ],
+      "target": 0,
+      "forbidden": [],
+      "hint_costs": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "raw_costs": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "contracted_components": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          7
+        ],
+        [
+          8
+        ],
+        [
+          9
+        ],
+        [
+          10
+        ],
+        [
+          11
+        ],
+        [
+          12
+        ]
+      ],
+      "q": 1,
+      "cut_one_vertices": [
+        1
+      ],
+      "raw_support": [
+        2,
+        4,
+        9,
+        11,
+        13
+      ],
+      "cost": 6,
+      "p": 2,
+      "r": 1,
+      "orientation": 0,
+      "switched_interior": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "switch_z_hint_reads": 5,
+      "switch_terminal_hint_reads": 2,
+      "switch_total_hint_reads": 7,
+      "switch_hint_writes": 2,
+      "switch_orientation_bit_writes": 1,
+      "switch_orientation_bit_reads": 1,
+      "switch_raw_boundary": [
+        9,
+        10,
+        11,
+        13
+      ]
+    },
+    {
+      "n": 12,
+      "h": 12,
+      "omitted": null,
+      "physical_edges": [
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          2
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          0,
+          7
+        ],
+        [
+          1,
+          8
+        ],
+        [
+          8,
+          7
+        ],
+        [
+          1,
+          9
+        ],
+        [
+          9,
+          7
+        ],
+        [
+          7,
+          10
+        ],
+        [
+          10,
+          11
+        ],
+        [
+          11,
+          7
+        ]
+      ],
+      "columns": [
+        5,
+        6,
+        9,
+        12,
+        17,
+        20,
+        36,
+        96,
+        68,
+        130,
+        129,
+        258,
+        384,
+        514,
+        640,
+        1152,
+        3072,
+        2176
+      ],
+      "target": 0,
+      "forbidden": [],
+      "hint_costs": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "raw_costs": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "contracted_components": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          7
+        ],
+        [
+          8
+        ],
+        [
+          9
+        ],
+        [
+          10
+        ],
+        [
+          11
+        ],
+        [
+          12
+        ]
+      ],
+      "q": 1,
+      "cut_one_vertices": [
+        1
+      ],
+      "raw_support": [
+        2,
+        4,
+        10
+      ],
+      "cost": 4,
+      "p": 2,
+      "r": 1,
+      "orientation": 1,
+      "switched_interior": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "switch_z_hint_reads": 5,
+      "switch_terminal_hint_reads": 2,
+      "switch_total_hint_reads": 7,
+      "switch_hint_writes": 2,
+      "switch_orientation_bit_writes": 1,
+      "switch_orientation_bit_reads": 1,
+      "switch_raw_boundary": [
+        9,
+        10,
+        11,
+        13
+      ]
+    }
+  ],
+  "rust_evaluator": {
+    "cases": 1040,
+    "output_sha256": "99b302ba1f008d05a7bacf9b9dc0c6adb8336126234847c328a503ccd39796f9"
+  },
+  "input_sha256": "a9db9e87e15d3921c873b90c4067c39be99896b8aab8cef70409431b1bf7e5b5",
+  "source_sha256": {
+    "verify_whitney_switch.py": "1569e7954c9a4d25105de36c7fd5e89437d9fe72a8a35e3950bee5ac7caf4f66",
+    "verify_component_costs.py": "7026b44cb3d4710efb258d1b6203fde42e1fade8e36558fb99d7448849757323"
+  },
+  "counted_extra_forbidden_profile_not_parameterized_theorem": true,
+  "worldwide_originality_claim": false,
+  "engine_performance_claim": false,
+  "protected_search_executed": false
+}

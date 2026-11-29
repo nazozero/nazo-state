@@ -25,19 +25,25 @@ cost/compression theorem, sharp sparse gain-code capacity with a greedy
 finite-field construction, and exact shared-support representation are proved
 within their models and independently checked. See JOURNAL.md for counts.
 
+## C2 — uniform construction and dynamic recoding accepted
+
+The authoritative uniform theory is algebra/UNIFORM_THEORY.md, with updated
+Rust source and independent receipt. Read verification/UNIFORM_REVIEW.md and
+ROOT_REVIEW.md for lower-bound scope, nonlinear footprints, prior-art
+correction and the H=4 counterexample. graph/WHITNEY_SWITCH.md gives a true
+dynamic encoding change; its correction and terminal RMW reads are charged.
+graph/BIPARTITE_COMPARATOR.md prevents a false all-around performance claim.
+
 ## Next executable action
 
-1. Freeze the uniform-gain hypothesis separately: choose {2,8} on every
-   ordered pair over GF(256); its pairwise products {4,16,64} are disjoint.
-   Prove arbitrary-H triple independence, implicit coefficient storage and
-   the cost of stable typed coordinate routing.
-2. Attempt exact optimality of the smallest successful forbidden-component
-   decoder; preserve any H=4 dense-potential exception.
-3. Investigate a Whitney switch across a fixed two-vertex separator. Only two
-   hint values may need rewriting, but computing the correction and updating
-   the orientation metadata must be charged. Preserve all-query correctness.
-4. Implement and independently check the next accepted construction using
-   Rust 1.100.0 / Edition 2024. No engine benchmarks or protected searches.
+Continue the four-unavailable frontier in separate files. Freeze the support
+Hall bound and the proposed one-gain exponent w(u,v)=v(u+v), for 1<=u<v<=H.
+Use a field element of order greater than 6H^2; check the three four-cycle
+factorizations and all column ranks in a small independent field instance.
+Study whether the C3/C4-free zero-edge graph also proves exact local query
+optimality; do not silently extend the three-unavailable theorem. Preserve
+small-dimension counterexamples, field-size and arithmetic costs. Rust1.100.0,
+Edition2024; no engine benchmark or protected search.
 
 The authoritative latest SHA is the one linked by Issue #27. This file does
 not embed its own commit hash. Use `git log -1` after selecting that SHA.

@@ -1,5 +1,7 @@
 //! Issue #27 finite scalar prototype. Rust 1.100.0, Edition 2024.
-//! No concurrency/native-payload/whole-engine claims. See THEORY.md.
+//! Uniform gain upgrade; see UNIFORM_THEORY.md. No per-edge metadata tables.
+
+#![forbid(unsafe_code)]
 
 use std::io::{self, BufWriter, Write};
 
@@ -39,47 +41,34 @@ fn inv(a: u8) -> u8 {
 
 struct Code {
     h: usize,
-    edges: Vec<Edge>,
-    incident: Vec<Vec<usize>>,
 }
 
 impl Code {
     fn construct(h: usize) -> Self {
-        assert!((3..=65).contains(&h));
-        let mut pair = vec![Vec::<u8>::new(); h * h];
-        let mut edges = Vec::with_capacity(h * (h - 1));
-        let mut incident = vec![Vec::new(); h];
-        for u in 0..h {
-            for v in u + 1..h {
-                for _ in 0..2 {
-                    let mut forbidden = [false; 256];
-                    forbidden[0] = true;
-                    for &a in &pair[u * h + v] {
-                        forbidden[usize::from(a)] = true;
-                    }
-                    for w in 0..h {
-                        if w == u || w == v {
-                            continue;
-                        }
-                        for &a in &pair[u * h + w] {
-                            for &b in &pair[w * h + v] {
-                                forbidden[usize::from(mul(a, b))] = true;
-                            }
-                        }
-                    }
-                    let a = (1..=255)
-                        .find(|&value| !forbidden[value])
-                        .expect("proved field-size condition") as u8;
-                    pair[u * h + v].push(a);
-                    pair[v * h + u].push(inv(a));
-                    let id = edges.len();
-                    edges.push(Edge { u, v, a });
-                    incident[u].push(id);
-                    incident[v].push(id);
-                }
-            }
+        assert!(h >= 3);
+        h.checked_mul(h - 1).and_then(|n| n.checked_mul(4)).unwrap();
+        Self { h }
+    }
+
+    fn len(&self) -> usize {
+        self.h * (self.h - 1)
+    }
+
+    fn id(u: usize, v: usize, copy: usize) -> usize {
+        assert!(u < v && copy < 2);
+        v * (v - 1) + 2 * u + copy
+    }
+
+    fn edge(&self, id: usize) -> Edge {
+        assert!(id < self.len());
+        let v = (1 + (1 + 4 * id).isqrt()) / 2;
+        let u = (id - v * (v - 1)) / 2;
+        assert!(u < v && v < self.h);
+        Edge {
+            u,
+            v,
+            a: if id & 1 == 0 { 2 } else { 8 },
         }
-        Self { h, edges, incident }
     }
 
     fn potential(seed: usize, forbidden: &[Edge]) -> Option<Vec<(usize, u8)>> {
@@ -120,10 +109,13 @@ impl Code {
 
     fn plan(&self, target: usize, unavailable: &[usize]) -> Plan {
         assert!(unavailable.len() <= 2 && !unavailable.contains(&target));
-        let forbidden: Vec<_> = unavailable.iter().map(|&i| self.edges[i]).collect();
-        let target_edge = self.edges[target];
+        let forbidden: Vec<_> = unavailable.iter().map(|&i| self.edge(i)).collect();
+        let target_edge = self.edge(target);
+        let mut selected: Option<Vec<(usize, u8)>> = None;
         for seed in [target_edge.u, target_edge.v] {
-            let Some(mut q) = Self::potential(seed, &forbidden) else { continue };
+            let Some(mut q) = Self::potential(seed, &forbidden) else {
+                continue;
+            };
             let coefficient = Self::coefficient(&q, target_edge);
             if coefficient == 0 {
                 continue;
@@ -133,14 +125,25 @@ impl Code {
                 *a = mul(*a, scale);
             }
             q.sort_unstable_by_key(|&(v, _)| v);
-            let mut raw = Vec::new();
-            for &(vertex, _) in &q {
-                for &id in &self.incident[vertex] {
-                    let edge = self.edges[id];
-                    let other = if edge.u == vertex { edge.v } else { edge.u };
-                    if vertex > other && Self::value(&q, other) != 0 {
-                        continue;
-                    }
+            if selected.as_ref().is_none_or(|old| q.len() < old.len()) {
+                selected = Some(q);
+            }
+        }
+        let q = selected.expect("three-column independence guarantees a component certificate");
+        let mut raw = Vec::new();
+        for &(vertex, _) in &q {
+            for other in 0..self.h {
+                if vertex == other || (vertex > other && Self::value(&q, other) != 0) {
+                    continue;
+                }
+                let (u, v) = (vertex.min(other), vertex.max(other));
+                for copy in 0..2 {
+                    let id = Self::id(u, v, copy);
+                    let edge = Edge {
+                        u,
+                        v,
+                        a: if copy == 0 { 2 } else { 8 },
+                    };
                     let a = Self::coefficient(&q, edge);
                     if id != target && a != 0 {
                         assert!(!unavailable.contains(&id));
@@ -148,17 +151,17 @@ impl Code {
                     }
                 }
             }
-            raw.sort_unstable_by_key(|&(id, _)| id);
-            assert!(q.len() <= 3);
-            assert!(q.len() + raw.len() <= 6 * self.h - 12);
-            return Plan { q, raw };
         }
-        panic!("three-column independence guarantees a component certificate")
+        raw.sort_unstable_by_key(|&(id, _)| id);
+        assert!(q.len() <= 3);
+        assert_eq!(q.len() + raw.len(), q.len() * (2 * self.h - q.len() - 1));
+        Plan { q, raw }
     }
 
     fn encode(&self, raw: &[u8]) -> Vec<u8> {
         let mut hints = vec![0; self.h];
-        for (&value, &edge) in raw.iter().zip(&self.edges) {
+        for (id, &value) in raw.iter().enumerate() {
+            let edge = self.edge(id);
             hints[edge.u] ^= value;
             hints[edge.v] ^= mul(edge.a, value);
         }
@@ -166,7 +169,7 @@ impl Code {
     }
 
     fn delta(&self, raw: &mut [u8], hints: &mut [u8], target: usize, delta: u8) {
-        let edge = self.edges[target];
+        let edge = self.edge(target);
         raw[target] ^= delta;
         hints[edge.u] ^= delta;
         hints[edge.v] ^= mul(edge.a, delta);
@@ -195,7 +198,9 @@ impl Plan {
 fn list_pairs(out: &mut impl Write, entries: &[(usize, u8)]) -> io::Result<()> {
     write!(out, "[")?;
     for (index, &(id, a)) in entries.iter().enumerate() {
-        if index != 0 { write!(out, ",")?; }
+        if index != 0 {
+            write!(out, ",")?;
+        }
         write!(out, "[{id},{a}]")?;
     }
     write!(out, "]")
@@ -203,15 +208,25 @@ fn list_pairs(out: &mut impl Write, entries: &[(usize, u8)]) -> io::Result<()> {
 
 fn run() -> io::Result<()> {
     let args: Vec<_> = std::env::args().collect();
-    let h: usize = args.get(1).expect("usage: gain-family H [--certificates]").parse().unwrap();
+    let h: usize = args
+        .get(1)
+        .expect("usage: uniform-family H [--certificates]")
+        .parse()
+        .unwrap();
     let emit = args.get(2).is_some_and(|s| s == "--certificates");
     let code = Code::construct(h);
-    let l = code.edges.len();
+    let l = code.len();
     let stdout = io::stdout();
     let mut out = BufWriter::new(stdout.lock());
-    write!(out, "{{\"kind\":\"code\",\"h\":{h},\"l\":{l},\"field\":256,\"polynomial\":283,\"edges\":[")?;
-    for (i, edge) in code.edges.iter().enumerate() {
-        if i != 0 { write!(out, ",")?; }
+    write!(
+        out,
+        "{{\"kind\":\"code\",\"h\":{h},\"l\":{l},\"field\":256,\"polynomial\":283,\"edges\":["
+    )?;
+    for i in 0..l {
+        let edge = code.edge(i);
+        if i != 0 {
+            write!(out, ",")?;
+        }
         write!(out, "[{},{},{}]", edge.u, edge.v, edge.a)?;
     }
     writeln!(out, "]}}")?;
@@ -236,7 +251,10 @@ fn run() -> io::Result<()> {
             max_cost = max_cost.max(plan.q.len() + plan.raw.len());
             max_hints = max_hints.max(plan.q.len());
             if emit {
-                write!(out, "{{\"kind\":\"query\",\"target\":{target},\"forbidden\":{unavailable:?},\"q\":")?;
+                write!(
+                    out,
+                    "{{\"kind\":\"query\",\"target\":{target},\"forbidden\":{unavailable:?},\"q\":"
+                )?;
                 list_pairs(&mut out, &plan.q)?;
                 write!(out, ",\"raw\":")?;
                 list_pairs(&mut out, &plan.raw)?;
@@ -264,12 +282,31 @@ fn run() -> io::Result<()> {
         let target = (next() % l as u64) as usize;
         let first = (target + 1 + (next() % (l - 1) as u64) as usize) % l;
         let mut second = (next() % l as u64) as usize;
-        while second == target || second == first { second = (second + 1) % l; }
+        while second == target || second == first {
+            second = (second + 1) % l;
+        }
         let unavailable = [first, second];
         let plan = code.plan(target, &unavailable);
         assert_eq!(plan.read(&hints, &raw, &unavailable, target), raw[target]);
     }
-    writeln!(out, "{{\"kind\":\"summary\",\"h\":{h},\"queries\":{cases},\"max_cost\":{max_cost},\"max_hints\":{max_hints},\"dynamic_steps\":{steps},\"field\":256}}")?;
+    let grown = Code::construct(h + 1);
+    for id in 0..l {
+        let old = code.edge(id);
+        let new = grown.edge(id);
+        assert_eq!((old.u, old.v, old.a), (new.u, new.v, new.a));
+    }
+    raw.resize(grown.len(), 0);
+    hints.push(0);
+    assert_eq!(grown.encode(&raw), hints);
+    for id in l..grown.len() {
+        grown.delta(&mut raw, &mut hints, id, (id % 255 + 1) as u8);
+    }
+    assert_eq!(grown.encode(&raw), hints);
+    writeln!(
+        out,
+        "{{\"kind\":\"summary\",\"h\":{h},\"queries\":{cases},\"max_cost\":{max_cost},\"max_hints\":{max_hints},\"dynamic_steps\":{steps},\"growth_added_coordinates\":{},\"field\":256}}",
+        2 * h
+    )?;
     out.flush()
 }
 

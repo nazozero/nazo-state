@@ -1,0 +1,66 @@
+{
+  "parent_checkpoint": "e4743a0748e783bebbd7746edddb78c878ee7ef4",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "edition": 2024,
+  "build_flags": [
+    "-D",
+    "warnings",
+    "-C",
+    "opt-level=2"
+  ],
+  "inherited_evaluator_source_sha256": "caa5073754f184b3316944f3b856436ca8b84abc8eeff94bf2ccd9fd1e529a63",
+  "files": {
+    "BIPARTITE_COMPARATOR.md": {
+      "bytes": 3224,
+      "sha256": "be318ec7ac51a351ee677b2f69f0d3e16a40926165438681d6f772bdf7eff888"
+    },
+    "COMPONENT_COSTS.md": {
+      "bytes": 15317,
+      "sha256": "2aae748b1cf3e1a6cb25184046ecbf908adfba99de7f299f6eef236c7ddb68f1"
+    },
+    "WHITNEY_PLAN.md": {
+      "bytes": 3354,
+      "sha256": "59b133d70e389b4b8d408110f4c8ade1fbdf7cd13d16bc27362ada1bcb04c0d3"
+    },
+    "WHITNEY_SWITCH.md": {
+      "bytes": 11837,
+      "sha256": "34d2061918076594b97428b8aa494eb5e65d5b7a7ff2ea7b2f970a1e332d869c"
+    },
+    "bipartite-comparator.json": {
+      "bytes": 17247,
+      "sha256": "8c8902ff91d4f11c78b9a2ff6ebe3fb6a106e2ba8e5b133772b9d1d57cd81d64"
+    },
+    "component-costs.json": {
+      "bytes": 55299,
+      "sha256": "0679d0857fbba184fc8e553abc5ebddadf727ddb7d412e3f840f0abdbff67c5e"
+    },
+    "verify_bipartite.py": {
+      "bytes": 3875,
+      "sha256": "f17414c06bb30da0fb7062f68f602fe3ca47157b6faa66c5b87045c3e0180182"
+    },
+    "verify_component_costs.py": {
+      "bytes": 11351,
+      "sha256": "7026b44cb3d4710efb258d1b6203fde42e1fade8e36558fb99d7448849757323"
+    },
+    "verify_whitney_switch.py": {
+      "bytes": 6741,
+      "sha256": "1569e7954c9a4d25105de36c7fd5e89437d9fe72a8a35e3950bee5ac7caf4f66"
+    },
+    "whitney-switch-rust.json": {
+      "bytes": 438,
+      "sha256": "da77b298fa954463a2a821553dc02b5aab94d3522df9bdc352842e20d17b5720"
+    },
+    "whitney-switch.json": {
+      "bytes": 13165,
+      "sha256": "0e0a1e152f1964b2c064f83a0c263f93994d7d926ed2a88c612464326ddb8b79"
+    },
+    "whitney_switch.rs": {
+      "bytes": 6211,
+      "sha256": "182004f72aee6b25ac045a066c66e088eb0dd3c3015b0f3f8a40e2762a85f522"
+    }
+  },
+  "rust_receipt": "whitney-switch-rust.json",
+  "large_generated_inputs_committed": false,
+  "timing_claim": false,
+  "independence": "graph q enumerations vs unmodified inherited Rust mincut; Rust dynamic prototype separately checked against recomputed hints"
+}

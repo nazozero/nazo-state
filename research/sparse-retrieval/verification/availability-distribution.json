@@ -1,0 +1,88 @@
+{
+  "status": "passed",
+  "fixed_target": [
+    0,
+    1,
+    0
+  ],
+  "cases": 2947,
+  "families": [
+    {
+      "H": 3,
+      "L": 6,
+      "forbidden_pairs": 10,
+      "counts_by_m": {
+        "1": 2,
+        "2": 0,
+        "3": 8
+      },
+      "mean_local_probes": "28/5",
+      "also_globally_optimal": true
+    },
+    {
+      "H": 4,
+      "L": 12,
+      "forbidden_pairs": 55,
+      "counts_by_m": {
+        "1": 29,
+        "2": 10,
+        "3": 16
+      },
+      "mean_local_probes": "466/55",
+      "also_globally_optimal": false
+    },
+    {
+      "H": 5,
+      "L": 20,
+      "forbidden_pairs": 171,
+      "counts_by_m": {
+        "1": 117,
+        "2": 30,
+        "3": 24
+      },
+      "mean_local_probes": "596/57",
+      "also_globally_optimal": true
+    },
+    {
+      "H": 6,
+      "L": 30,
+      "forbidden_pairs": 406,
+      "counts_by_m": {
+        "1": 314,
+        "2": 60,
+        "3": 32
+      },
+      "mean_local_probes": "86/7",
+      "also_globally_optimal": true
+    },
+    {
+      "H": 7,
+      "L": 42,
+      "forbidden_pairs": 820,
+      "counts_by_m": {
+        "1": 680,
+        "2": 100,
+        "3": 40
+      },
+      "mean_local_probes": "578/41",
+      "also_globally_optimal": true
+    },
+    {
+      "H": 8,
+      "L": 56,
+      "forbidden_pairs": 1485,
+      "counts_by_m": {
+        "1": 1287,
+        "2": 150,
+        "3": 48
+      },
+      "mean_local_probes": "7882/495",
+      "also_globally_optimal": true
+    }
+  ],
+  "method": "independent forbidden-support connected components; no field or candidate imports",
+  "scope": "uniformly enumerated two-coordinate unavailability; no workload or latency inference",
+  "stream_sha256": "7db2a07d05437924f27523163e970f20bed74ac5a14738017dc26da60021f93e",
+  "source_sha256": "2e36aa5af2c39f8e397c91556698ec4526dc8f370fed44f838a60d5dc996d5ff",
+  "Rust_full_batch_repeated": false
+}

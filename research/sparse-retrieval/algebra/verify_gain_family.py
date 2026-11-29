@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent acceptance oracle: polynomial arithmetic, ranks, raw coefficients.
+"""Independent uniform-family oracle: polynomial arithmetic, ranks, coefficients.
 
 Consumes the Rust program's streaming certificates; does not import its gain
 selection or component propagation. Only aggregate receipts are retained.
@@ -74,8 +74,10 @@ def run(binary, h):
     l = header["l"]
     assert l == h * (h - 1)
     columns = []
-    for u, v, a in header["edges"]:
+    for id, (u, v, a) in enumerate(header["edges"]):
         assert 0 <= u < v < h and 0 < a < 256
+        assert a == (2 if id % 2 == 0 else 8)
+        assert id == v * (v - 1) + 2 * u + id % 2
         column = [0] * h
         column[u], column[v] = 1, a
         columns.append(column)
@@ -93,6 +95,7 @@ def run(binary, h):
     gap_histogram = {}
     example = None
     summary = None
+    h4_local = None
     for line in process.stdout:
         item = json.loads(line)
         if item["kind"] == "summary":
@@ -124,6 +127,7 @@ def run(binary, h):
         assert item["raw"] == actual
         cost = len(q) + len(actual)
         assert cost <= 6 * h - 12
+        assert cost == len(q) * (2 * h - len(q) - 1)
         max_cost = max(max_cost, cost)
         max_hints = max(max_hints, len(q))
         if example is None or cost > example["cost"]:
@@ -133,6 +137,9 @@ def run(binary, h):
             assert optimum <= cost
             gap = cost - optimum
             gap_histogram[str(gap)] = gap_histogram.get(str(gap), 0) + 1
+            assert gap == 0
+        if h == 4 and target == 3 and forbidden == (0, 4):
+            h4_local = {**item, "cost": cost}
         queries += 1
     assert process.wait() == 0
     assert summary is not None
@@ -155,6 +162,26 @@ def run(binary, h):
     assert rank([singleton, columns[0], columns[1]]) == 2
     assert rank([columns[0], columns[0]]) == 1
 
+    exception = None
+    if h == 4:
+        q = [4, 2, 1, INV[2]]
+        scale = INV[12]
+        q = [MUL[a][scale] for a in q]
+        coefficients = []
+        for column in columns:
+            value = 0
+            for a, b in zip(q, column):
+                value ^= MUL[a][b]
+            coefficients.append(value)
+        assert coefficients[3] == 1 and coefficients[0] == coefficients[4] == 0
+        raw_support = [[id, a] for id, a in enumerate(coefficients) if id != 3 and a]
+        dense_cost = sum(a != 0 for a in q) + len(raw_support)
+        assert dense_cost == 11 and h4_local["cost"] == 12
+        assert exact_probes(columns, h, 3, (0, 4)) == dense_cost
+        exception = {"target": 3, "forbidden": [0, 4], "normalized_q": q,
+                     "raw": raw_support, "cost": dense_cost, "local": h4_local,
+                     "independent_exact_subset_optimum": dense_cost}
+
     return {
         "h": h, "l": l, "xor_only_capacity": (h + 1) ** 2 // 4,
         "rank_subsets": subsets, "query_certificates": queries,
@@ -163,6 +190,8 @@ def run(binary, h):
         "max_cost_example": example, "exact_h3_probe_gap_histogram": gap_histogram,
         "four_column_obstruction": obstruction, "negative_controls": 3,
         "rust_dynamic_steps": summary["dynamic_steps"],
+        "rust_capacity_growth_coordinates": summary["growth_added_coordinates"],
+        "h4_counterexample": exception,
         "independent_dynamic_history_checked": False,
     }
 
@@ -171,6 +200,13 @@ def main():
     binary, receipt_path = sys.argv[1:]
     started = time.monotonic()
     batches = []
+    assert {2, 8}.isdisjoint({MUL[a][b] for a in (2, 8) for b in (2, 8)})
+    for h in range(3, 129):
+        if h == 4:
+            continue
+        f = lambda k: 2 * k * h - k * k - (k * k // 4) - 1
+        for m in (1, 2, 3):
+            assert min(f(k) for k in range(m, h + 1)) == f(m)
     for h in range(3, 9):
         batches.append(run(binary, h))
         print(json.dumps({"completed_h": h,
@@ -179,6 +215,8 @@ def main():
     here = pathlib.Path(__file__).parent
     result = {
         "status": "pass", "field": "GF(256), polynomial 0x11b", "batch": batches,
+        "uniform_product_free_set": {"S": [2, 8], "SS": [4, 16, 64]},
+        "exactness_numeric_inequality_h": [3, 128], "excluded_h": [4],
         "total_query_certificates": sum(b["query_certificates"] for b in batches),
         "total_rank_subsets": sum(b["rank_subsets"] for b in batches),
         "total_rust_dynamic_steps": sum(b["rust_dynamic_steps"] for b in batches),

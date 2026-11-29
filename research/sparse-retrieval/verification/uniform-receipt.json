@@ -1,0 +1,396 @@
+{
+  "status": "passed",
+  "fields": [
+    {
+      "field_size": 5,
+      "polynomial": null,
+      "gains": [
+        2,
+        3
+      ],
+      "products": [
+        1,
+        4
+      ],
+      "rank_subsets": {
+        "1": 38,
+        "2": 271,
+        "3": 1380
+      },
+      "direct_certificates": 224,
+      "payload_samples_per_certificate": 3,
+      "independent_dynamic_steps": 128,
+      "certificate_stream_sha256": "aea4aeaac53dad40515b4d7f7c5100f44e29dffd2be5115d0093dc082dea85bf"
+    },
+    {
+      "field_size": 8,
+      "polynomial": 11,
+      "gains": [
+        2,
+        3
+      ],
+      "products": [
+        4,
+        5,
+        6
+      ],
+      "rank_subsets": {
+        "1": 38,
+        "2": 271,
+        "3": 1380
+      },
+      "direct_certificates": 224,
+      "payload_samples_per_certificate": 3,
+      "independent_dynamic_steps": 128,
+      "certificate_stream_sha256": "78bb8c731b186b46b76c368db828d69751c9f24246fa0513b9f50fa673663e8a"
+    },
+    {
+      "field_size": 256,
+      "polynomial": 283,
+      "gains": [
+        2,
+        8
+      ],
+      "products": [
+        4,
+        16,
+        64
+      ],
+      "rank_subsets": {
+        "1": 38,
+        "2": 271,
+        "3": 1380
+      },
+      "direct_certificates": 224,
+      "payload_samples_per_certificate": 3,
+      "independent_dynamic_steps": 128,
+      "certificate_stream_sha256": "f6cc334087b9d2f0de9bcd2c19136988853aa0119c5bf94a1e62d868397c0ceb"
+    }
+  ],
+  "alphabet_minimum": {
+    "GF2": "only one nonzero gain, cannot form two nonproportional columns on a row pair",
+    "larger_obstructions": [
+      {
+        "field_size": 3,
+        "all_normalized_pair_set_triples": 1,
+        "every_assignment_has_dependent_triangle": true,
+        "sample": {
+          "pair_gains": [
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "balanced": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "field_size": 4,
+        "all_normalized_pair_set_triples": 27,
+        "every_assignment_has_dependent_triangle": true,
+        "sample": {
+          "pair_gains": [
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "balanced": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    ]
+  },
+  "dense_H4": [
+    {
+      "field_size": 5,
+      "target": 3,
+      "forbidden": [
+        0,
+        4
+      ],
+      "all_normalized_solutions": 5,
+      "cost_histogram": {
+        "11": 2,
+        "12": 3
+      },
+      "local": {
+        "q": [
+          4,
+          2,
+          1,
+          0
+        ],
+        "raw": [
+          1,
+          2,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "coefficients": [
+          3,
+          2,
+          4,
+          4,
+          4,
+          2,
+          2,
+          1,
+          1
+        ],
+        "hints": [
+          0,
+          1,
+          2
+        ],
+        "cost": 12
+      },
+      "global": {
+        "q": [
+          4,
+          2,
+          1,
+          2
+        ],
+        "raw": [
+          1,
+          2,
+          5,
+          7,
+          8,
+          9,
+          10
+        ],
+        "coefficients": [
+          3,
+          2,
+          4,
+          3,
+          3,
+          1,
+          2
+        ],
+        "hints": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "cost": 11
+      }
+    },
+    {
+      "field_size": 8,
+      "target": 3,
+      "forbidden": [
+        0,
+        4
+      ],
+      "all_normalized_solutions": 8,
+      "cost_histogram": {
+        "11": 1,
+        "12": 5,
+        "13": 2
+      },
+      "local": {
+        "q": [
+          6,
+          3,
+          4,
+          0
+        ],
+        "raw": [
+          1,
+          2,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "coefficients": [
+          3,
+          5,
+          4,
+          6,
+          6,
+          3,
+          3,
+          4,
+          4
+        ],
+        "hints": [
+          0,
+          1,
+          2
+        ],
+        "cost": 12
+      },
+      "global": {
+        "q": [
+          6,
+          3,
+          4,
+          2
+        ],
+        "raw": [
+          1,
+          2,
+          5,
+          6,
+          8,
+          9,
+          11
+        ],
+        "coefficients": [
+          3,
+          5,
+          4,
+          2,
+          7,
+          5,
+          2
+        ],
+        "hints": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "cost": 11
+      }
+    },
+    {
+      "field_size": 256,
+      "target": 3,
+      "forbidden": [
+        0,
+        4
+      ],
+      "all_normalized_solutions": 256,
+      "cost_histogram": {
+        "11": 1,
+        "12": 5,
+        "13": 250
+      },
+      "local": {
+        "q": [
+          246,
+          123,
+          176,
+          0
+        ],
+        "raw": [
+          1,
+          2,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "coefficients": [
+          3,
+          141,
+          140,
+          246,
+          246,
+          123,
+          123,
+          176,
+          176
+        ],
+        "hints": [
+          0,
+          1,
+          2
+        ],
+        "cost": 12
+      },
+      "global": {
+        "q": [
+          246,
+          123,
+          176,
+          88
+        ],
+        "raw": [
+          1,
+          2,
+          5,
+          6,
+          8,
+          9,
+          11
+        ],
+        "coefficients": [
+          3,
+          141,
+          140,
+          70,
+          203,
+          141,
+          70
+        ],
+        "hints": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "cost": 11
+      }
+    }
+  ],
+  "nonlinear_footprint_hall_control": {
+    "H": 3,
+    "support_multisets": 216,
+    "Hall_valid": 76,
+    "scope": "combinatorial necessary-condition control, not enumeration of nonlinear encoding functions"
+  },
+  "rust_comparison": {
+    "H": 3,
+    "certificates": 96,
+    "stdout_sha256": "4fc41db2d25c5d1234fcbc145a90bc575ea945258c9bb4db0bd90e3ecfa9b9dc"
+  },
+  "source_sha256": {
+    "uniform_acceptance.py": "b03cf19c3acef1f122f6616b4cec702baec34d7a9d30dc099be202025865a7b0",
+    "gain_family.rs": "8757ce7e45980df9a5786970f044eb9d35990b5e89410c952675d5de20833f1f"
+  },
+  "scope": "fixed independent symbols, fixed two-coordinate columns, exact coefficient identities",
+  "H5_original_search_executed": false,
+  "hardware_timings": false,
+  "arbitrary_adaptive_optimality": "mathematical zero-transcript span proof; no giant raw-state decision-tree enumeration"
+}

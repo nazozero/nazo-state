@@ -32,3 +32,30 @@ which would remove all coefficient tables and H-dependent alphabet bounds;
 derive exact local optimality or keep a counterexample. Separately investigate
 two-row Whitney re-encoding at a fixed separator, charging discovery and
 topology metadata. These are new hypotheses, not C1 acceptance claims.
+
+## C2 — uniform algebra and dynamic graph representation
+
+Accepted uniform two-gain construction for arbitrary H on one fixed alphabet,
+implicit metadata and stable IDs; exact smallest-component query optimum for
+H=3 or H>=5; independently solved H=4 exception. The fixed-footprint nonlinear
+capacity extension is proved via a restricted Hall condition. Found and
+credited the exact classical Hall inequality rather than claiming it as new.
+
+The current uniform family has 140,300 complete certificates / 47,913 rank
+checks; a separate polynomial/Gaussian checker covers GF(5), GF(8), GF(256),
+5,067 rank subsets, 672 certificate/value cases and 384 update/query steps.
+The old greedy batch is not added to these counts. Small alphabet controls
+and all 269 normalized H4 solutions across three fields are retained.
+
+Whitney recoding now has a parameterized two-row equation and an explicit
+all-target worst-read improvement family (p=2,r=1: six to four data probes).
+1,040 exact availability cases agree with frozen Rust cuts. Its independent
+basis checks and sequential Rust histories are identified separately. Root
+review corrected the terminal read-modify-write accounting before acceptance.
+The 4,720-case same-L bipartite control makes the space/read tradeoff visible.
+
+Next hypothesis: the four-unavailable capacity frontier and an explicit
+ordered-pair exponent v(u+v), with a declared field-order bound, may attain
+the new frontier without searching edge coefficients. Test triangle/four-cycle
+factorizations and independent ranks before claiming it. No large search is
+needed; preserve any small-dimension exception in the subsequent read theorem.
