@@ -210,10 +210,21 @@ fn execute() -> BenchResult<()> {
     let variant = std::env::var("ROUND5_VARIANT").unwrap_or_else(|_| "baseline".into());
     if !matches!(
         variant.as_str(),
-        "baseline" | "joint" | "joint-cached" | "route-cached" | "single" | "packed"
+        "baseline"
+            | "joint"
+            | "joint-cached"
+            | "route-cached"
+            | "single"
+            | "packed"
+            | "inline-eager"
+            | "inline-lazy"
+            | "side-eager"
+            | "side-lazy"
     ) || (variant != "baseline" && c.engine != Engine::Nazo)
     {
-        return Err("ROUND5_VARIANT is baseline/joint/joint-cached/route-cached/single/packed; candidate variants require --engine nazo".into());
+        return Err(
+            "unknown ROUND5_VARIANT or candidate variant used without --engine nazo".into(),
+        );
     }
     if c.mode != Mode::Memory
         || c.pipeline != 1
@@ -245,6 +256,42 @@ fn execute() -> BenchResult<()> {
     let dir = Directory(path);
     let measurement = match c.engine {
         Engine::Nazo => match variant.as_str() {
+            "inline-eager" => run(
+                &candidate::Candidate::<false, false, false, false, 1>::new(&c, &keys, &payload),
+                &c,
+                &keys,
+                &payload,
+                ops,
+                warmup,
+                latency,
+            )?,
+            "inline-lazy" => run(
+                &candidate::Candidate::<false, false, false, false, 2>::new(&c, &keys, &payload),
+                &c,
+                &keys,
+                &payload,
+                ops,
+                warmup,
+                latency,
+            )?,
+            "side-eager" => run(
+                &candidate::Candidate::<false, false, false, false, 3>::new(&c, &keys, &payload),
+                &c,
+                &keys,
+                &payload,
+                ops,
+                warmup,
+                latency,
+            )?,
+            "side-lazy" => run(
+                &candidate::Candidate::<false, false, false, false, 4>::new(&c, &keys, &payload),
+                &c,
+                &keys,
+                &payload,
+                ops,
+                warmup,
+                latency,
+            )?,
             "single" => run(
                 &candidate::Candidate::<true, false, true, false>::new(&c, &keys, &payload),
                 &c,

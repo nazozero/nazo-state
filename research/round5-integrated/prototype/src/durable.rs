@@ -54,14 +54,15 @@ struct Frame<K> {
 /// A wall clock trustworthy across restarts is required, as for the baseline.
 /// Store's no-reentry and nonpanicking Hash/Eq/destructor rules apply.
 /// Serialization must not mutate stored values or re-enter the store.
-pub struct DurableStore<K, V> {
-    inner: Store<K, Native<V>>,
+pub struct DurableStore<K, V, const H: u8 = 0> {
+    inner:
+        Store<K, Native<V>, std::collections::hash_map::RandomState, true, false, false, false, H>,
     commit: Mutex<CommitState>,
     failed: AtomicBool,
 }
 
-impl<K: Eq + Hash + Serialize + DeserializeOwned, V: Serialize + DeserializeOwned>
-    DurableStore<K, V>
+impl<K: Eq + Hash + Serialize + DeserializeOwned, V: Serialize + DeserializeOwned, const H: u8>
+    DurableStore<K, V, H>
 {
     pub fn open(path: impl AsRef<Path>) -> io::Result<Self> {
         Self::open_with_shards(path, 256)

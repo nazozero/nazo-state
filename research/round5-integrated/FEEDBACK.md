@@ -102,3 +102,27 @@ performance result at its source freeze. The C4 hypothesis in
 `theory/OBSERVATION_GATES.md` is already written: enlarge the admissible family
 from exact minima to sound lower bounds and measure eager/lazy same-layout
 48-bit controls. It explicitly credits ordinary lazy caches and bit packing.
+
+
+## C3 measured outcome and C4 response
+
+All 180 C3 rows and 36 cross-mode result groups passed. At 65,536 keys,
+Pair/Single/Packed/route-cached expiry cycles were 32.290/20.772/27.327/11.188 us.
+One native deadline dependency helps in this workload, but is still inferior
+to the dense cached stream. The actual ELF confirms fixed/indexed owner loads;
+no PMU stall cause is asserted. Ordinary paths still lose to Baseline.
+
+C4 changes the mathematical obligation from an exact minimum to a sound lower
+bound retained beside the exact native state. Deletion/extension can preserve
+that bound until an observation needs a scan. Four same-fingerprint modes cross
+eager/lazy maintenance with inline/side-array placement. This can distinguish
+maintenance scheduling from scan density. Both controls batch internal sweep
+repair and reuse its final native minimum; no weak eager control is introduced.
+
+The new monotone extension and deliberately stale-gate workloads expose both
+saved updates and deferred debt. All seven modes, both sizes, all seven complete
+paths and all repetitions are predeclared at C4 source freeze. No C4 speed result
+is inferred from the proof or tests. The certificate intersection theorem is a
+scoped integration criterion; a cheap finder and a physical win remain separate
+obligations. Latest P's owned-return improvement is acknowledged while TTL
+invalidates a tempting unrestricted FnOnce/root-CAS retry composition.

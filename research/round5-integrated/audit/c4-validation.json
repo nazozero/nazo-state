@@ -1,0 +1,42 @@
+{
+  "toolchain": "rustc 1.100.0 (0ef1bc386 2026-11-09), LLVM 23.1.5",
+  "edition": 2024,
+  "predecessor_checkpoint": "f55434da87400b255d91ad5ab5f4a2f4d4aa5c6d",
+  "fmt": "pass",
+  "clippy_all_targets_all_features": "pass with -D warnings",
+  "debug": {
+    "command": "cargo +1.100.0 test --all-features --offline",
+    "unit_pass": 38,
+    "durable_integration_pass": 6,
+    "gate_integration_pass": 3,
+    "independent_semantic_pass": 10,
+    "total_pass": 57,
+    "ignored_child_entry": 1,
+    "doc_examples_pass": 0,
+    "exit_code": 0
+  },
+  "release": {
+    "command": "cargo +1.100.0 test --release --all-features --lib --tests --offline",
+    "unit_pass": 38,
+    "durable_integration_pass": 6,
+    "gate_integration_pass": 3,
+    "independent_semantic_pass": 10,
+    "total_pass": 57,
+    "ignored_child_entry": 1,
+    "exit_code": 0
+  },
+  "scope": "Executed by root after final source formatting. Ignored crash-child entry is invoked by its passing parent test. Debug includes rustdoc successfully; release command is lib/tests. This receipt records observed results, not a new execution.",
+  "independent_review": "audit/independent-c4.md; independent author selected47 checks preceded final formatting, root full57 followed it",
+  "external_smoke": "hardware/external-smoke-c4.json; 12 debug correctness cases, timings discarded",
+  "source_sha256": {
+    "src/joint_cell.rs": "5c05cd21dbdc03dc6a83f026615260615f6a0424e7526fcd8c1493a72bf37498",
+    "src/map.rs": "ae5537daa27a18d740321b969385d8ea4f8b957a0e92559cad88fff5fb5268cd",
+    "src/store.rs": "4d4ace7356dbefd8589b38e9e7dd861e62441ddba2298ffb8e9b6c0af62cb6cc",
+    "src/durable.rs": "0a3c047748e3cdf087090f08facf379aa3dbb3af13f3f2b77639988d29443339",
+    "tests/semantic_audit.rs": "40982e1a96a259fb1a11e51b2dc7f86327d972a472292cc1f9994be71b2400b6",
+    "tests/gate_audit.rs": "f02427ce60a2067c205662910e7baf07bf377c43edc8f350c8b6f95002827d51",
+    "tests/support/gate_map_checks.rs": "8433ea3bb51a0f4a31e6c011d9d1ca79bd379a4bdf36d68dc2122623b476dddb",
+    "tests/durable_audit.rs": "9b9b15376259ac856a38ddfecaab02e28a49cd60beda15efb98406cd58c3a427",
+    "examples/integrated_bench.rs": "e574a466565996e8b2c5c9add19b323b6e788140f3f20200c5b9cc4aaafa1d39"
+  }
+}

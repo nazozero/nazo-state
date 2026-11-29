@@ -637,3 +637,278 @@ future information. Q's own R1 reversal—fewer migration hash reads with slower
 complete growth/misses—also prevents interpreting our one-deadline result as
 a CPU speedup before measuring the complete path. No Q timing is combined with
 this branch's timing matrix.
+
+## 13. C4: enlarge the legal family to match the expiration observation
+
+The C3 physical results are fixed separately in
+[C3_RESULTS.md](hardware/C3_RESULTS.md). They distinguish a mathematical
+one-owner minimum from a complete-engine advantage: shortening that local
+dependency does not by itself make the complete read, mutation or expiration
+path dominate its competent controls. The next experiment therefore changes
+the maintained obligation before changing another decoder. Its primary proof
+and prior-art boundaries are in
+[OBSERVATION_GATES.md](theory/OBSERVATION_GATES.md).
+
+Write `phi` for the map's monotone, saturating finite-time encoding, with a
+distinct largest infinity value `M`. For authoritative native state `S`, let
+
+```
+E(S) = min { phi(deadline(x)) : x in S },  min(empty) = M.
+```
+
+The exact-summary representation demands `L=E(S)`. The conservative family
+instead admits every `0<=L<=E(S)`. This is a strict expansion of the legal
+physical representations of the **same exact native state**. A query at `t`
+may reject the whole cell when `phi(t)<L`. Otherwise it consults the retained
+native deadlines and performs exact expiration. The new family does not erase
+the residual information that later observations may need.
+
+That distinction is necessary. States with one record expiring at time 2 or
+time 3 can have the same conservative bound 1, but a sweep at time 2 returns
+different results. Thus `L` alone is neither a continuation-sufficient state
+quotient nor a substitute for the original deadlines. The sound implication
+of a failed gate, together with native refinement on the other branch,
+establishes the simulation. This is compatible with I's exact-cache repair
+obstruction: C4 weakens the auxiliary cache specification while retaining the
+authoritative state, rather than claiming that an exact cache became free.
+
+### Closure and a shared repair cut
+
+The metadata update is a meet operation in the totally ordered encoding
+domain: inserting or replacing with deadline `e` uses `L'=min(L,phi(e))`.
+Deletion leaves `L` unchanged because it removes a constraint. This yields
+closed transitions even if an updated owner was the unique old minimum.
+An exact observation later resets `L` to `E(S)` after removing all due owners.
+The map's existing exclusion guard provides the cut at which the invariant
+must be restored; it does not become a new lifetime or persistence authority.
+
+The same cut strengthens the eager control. During one exclusive sweep,
+deleting several due owners need not repair an exact minimum between internal
+steps. The final pass that finds no due owner already visits every survivor
+and determines its native minimum. C4's H=1..4 controllers share this pass,
+reset once per visited cell, and reduce the encoded gates of skipped cells
+before making at most one native wake-time conversion. H=1/3 still preserve
+exact encoded minima at public mutation boundaries; H=2/4 may retain a smaller
+bound until an observation needs refinement. This avoids manufacturing a lazy
+advantage through redundant repairs inside an unobservable eager operation.
+
+The exact false-scan charging lemma remains restricted to the injective,
+unclipped domain. Outside that domain, clipping can repeatedly admit a cell
+whose exact native deadlines remain in the future. Correctness still holds;
+the finite repair-charge bound does not. The prototype preserves both facts.
+
+### Executed cell representation and the physical control
+
+The C4 cell appends one compile-time `HORIZON` parameter and preserves the
+64-byte cell and the exact owned record type. H=1..4 retain four low-48-bit
+fingerprints. The four high-16-bit word fragments encode a 63-bit lower bound
+and one route bit. Fingerprint matches still require the owner's full 64-bit
+hash and exact key before a value is returned. A record inserted into a cell
+is final native ownership, not a probabilistic approximation.
+
+These fragments belong to **physical word positions**, not to their current
+owners. In particular, tail-filling a deletion copies only the low-48-bit
+fingerprint into the hole. It preserves both source and destination high
+fragments. A route change writes only the high route bit of word 3. Insert
+moves no survivor, deletion moves at most one, and renewal writes the native
+deadline without a minimum-order repair. The enclosing map supplies the time
+anchor and updates the bound before publication; `JointCell` alone cannot
+establish the encoded-deadline invariant.
+
+H=1/2 use the distributed inline field. H=3/4 retain exactly the same inline
+fingerprint width and owner layout but use an additional eight-byte gate per
+cell in a compact side array; their unused inline field stays at infinity.
+This is a stronger control than comparing against a different fingerprint
+filter or a different invalidation policy. In a cold directory scan, the
+inline gate can require one 64-byte cell line per cell even though no owner is
+due, while a contiguous side array fits eight gates per 64-byte line. This is
+an access-layout distinction, not a measured cache-miss count. Inline sharing
+saves storage but can force the sweep to bring unrelated lookup data into the
+cache. The experiment must charge reconstruction, filter masks, actual full
+paths and both arrays' allocation capacity before choosing either layout.
+
+The first executed cell run used Rust 1.100.0 / Edition 2024 and passed ten
+tests. In addition to the unchanged three finite controller scopes in Section
+12, it covers all four horizon variants, both route bits, encoding boundaries
+crossing each metadata fragment, four different full hashes sharing a 48-bit
+fingerprint, full-hash rejection, insertions, renewals and all four removals.
+After each tail transfer and route change it checks that the complete encoded
+bound is preserved. These are cell tests, separate from the independently
+authored map-level monotone-time, ownership and transaction tests, and are not
+C4 hardware evidence. C4's complete semantic validation and physical results
+are recorded at their actual later checkpoints.
+
+Conservative caches, meet summaries, deferred repair, fingerprint reduction
+and bit packing are established techniques. The contribution here is the
+explicit connection between representation-family expansion, the observation
+cut and the paid physical layout, followed by a falsifiable matched engine
+experiment. Neither this connection nor the implementation establishes a
+worldwide-original timer or a general-purpose new state-storage algorithm.
+
+### Exact caches and sound certificates have the same repair question
+
+The link to I can be stated without confusing a conservative gate with an
+exact quotient. Let `C(S)` be the allowed certificate values for authoritative
+state `S`. Fix an already implemented native transition `T` and the complete
+observation `a` available to its certificate-repair step. Let `F(a)` contain
+all predecessor states consistent with that observation and the old legal
+certificate. The repair step may output one value determined by `a`.
+
+**Finite certificate repair criterion.** Such a repair exists exactly when
+
+```
+intersection { C(T(S)) : S in F(a) }
+```
+
+is nonempty for every reachable `a`.
+
+Necessity follows because indistinguishable predecessor states receive the
+same output, which must be legal for all successors. For sufficiency, choose
+any member of each nonempty finite intersection. This statement concerns
+certificate repair; it does not make the native transition, lookup, chosen
+intersection computation or physical writes free.
+
+For an exact cache, each allowed set is a singleton. The intersection is
+nonempty precisely when the required future cache is determined by the
+available observations. In I's fixed linear replacement model this yields the
+additional `CP_J` target after blind assignments, beyond correctness of the
+present logical result. For a lower-expiration bound, `C(S)=[0,E(S)]`; the
+intersection remains an interval and zero is always sound. Meaningful
+optimization therefore asks for the largest computable bound, not just the
+existence of some repair.
+
+This produces a sharp, small support-sensitive rule. If an update leaves at
+least one otherwise unobserved survivor and reveals only the old lower bound
+`L` and an incoming deadline encoding `e`, then `min(L,e)` is the largest
+universally sound new bound. A survivor may attain `L`, so any larger answer
+fails on a state with the same observations. On deletion with an unknown
+survivor, the analogous sharp answer is `L`. However, known empty support has
+exact minimum `M`, and replacement of the sole owner has exact minimum `e`.
+Those cases need no other deadline read. Compact-prefix occupancy is existing
+location evidence that can establish the exception; it need not become a new
+independent summary. These conclusions hold for the admitted encoded-value
+domain, not for a hidden assertion that every concrete Instant is invertible.
+
+This is an application of established sound-abstraction reasoning. The primary
+antecedent is Cousot and Cousot's
+[POPL 1977 abstract-interpretation paper](https://www.di.ens.fr/~cousot/publications.www/CousotCousot-POPL-77-ACM-p238--252-1977.pdf).
+The model-specific content is the exact certificate obligation, the sharp
+survivor counterexample and the physical support evidence available in this
+engine. It is not a claim to have originated abstract interpretation, nor a
+proof that finding the best certificate intersection is efficient in general.
+
+## 14. Later published continuations: absorbed evidence, no automatic fusion
+
+### Q R3: a count word can replace a stronger-looking implicit construction
+
+Q's later fixed checkpoint
+`e3044069ffa13af9d0ee42740cb25db460f3d146`,
+[`GROUPED_ROUTE_CONTROL.md`](https://github.com/nazozero/nazo-state/blob/e3044069ffa13af9d0ee42740cb25db460f3d146/research/identity-projection-round5/theory/GROUPED_ROUTE_CONTROL.md),
+supplies a stronger control for its 24-owner future-route construction.
+Physical blocks by one of eight classes, together with eight five-bit counts,
+encode all three future class bits for each owner. The count word, 24 u16
+query tags and overflow owner still occupy one 64-byte header; the owners
+occupy three more lines. Thus a naive 72-bit independent per-slot field is
+not an information lower bound for the same 256-byte physical tile.
+
+The same counts establish exact class candidate intervals, negative
+main-tile class exclusion, legal movement boundaries and future split
+classes. Prefix sums can be decoded by a fixed-word multiply because every
+base-32 coefficient is bounded by population 24 and cannot carry. The
+grouped insertion/deletion controllers move exactly the class-boundary
+owners forced by their family, with at most seven/eight survivor transfers.
+These are family-scoped movement statements; pointer-order representations
+can still move fewer owners on particular requests. Overflow remains a
+separate lookup obligation.
+
+This reinforces the C3 packed-control lesson. A compact explicit field
+already colocated with the read support can be more useful than eliminating
+that field through a larger permutation family. The shared counts genuinely
+participate in several decoders, whereas an auxiliary minimum order may
+only add maintenance. A full-engine integration must still charge native
+candidate loads, exact collision checks, movement and decoder arithmetic.
+Q's local retagging fixture supplies future class independently and does
+not by itself model unchanged-key deterministic-hash churn. Its growth
+transformation is a proof, not a global resize timing result. No Q R3
+controller or timing is incorporated into C4.
+
+### I: adaptive completion and current coordinates are distinct advances
+
+I's later fixed checkpoint
+`b3e9a72532474f62e3a9113552843ffa9e16531a` includes
+[`ADAPTIVE-COMPLETION.md`](https://github.com/nazozero/nazo-state/blob/b3e9a72532474f62e3a9113552843ffa9e16531a/research/issue24-round5/theory/ADAPTIVE-COMPLETION.md)
+and
+[`INCIDENCE-COORDINATES.md`](https://github.com/nazozero/nazo-state/blob/b3e9a72532474f62e3a9113552843ffa9e16531a/research/issue24-round5/theory/INCIDENCE-COORDINATES.md).
+The former gives an exact characterization on each affine observation leaf:
+logical-kernel annihilation, future-cache-kernel annihilation, and feasibility
+of that leaf's particular center in the chosen write/control image. A global
+column condition for one fixed write set cannot substitute for the last
+condition when the write set depends on the observed leaf. Its finite minimax
+recurrence and strict five-versus-six raw-read/store example are proof-only
+results in their declared cost model, not a practical free planner.
+
+The elementary repair intersection in Section 13 is compatible with that
+result and does not claim priority over its exact linear characterization.
+For adaptive physical actions, the safe objects to intersect are commands
+valid for each observation leaf, not complete raw successor arrays with
+different retained native contents. The separate formal statement is in
+[`CERTIFICATE_REPAIR.md`](theory/CERTIFICATE_REPAIR.md).
+
+The incidence note changes the representation of the **current** coefficient
+matrix, replacing a possibly dense fixed-reference residual by path or tree
+differences and matching control sums. A fixed tree bounds membership repair
+by one plus its child count and tag repair by its depth; query cost depends
+on current derivative support. It explicitly distinguishes that support from
+matrix rank and charges conversion, discovery and redundant locality caches.
+These are meaningful geometry-dependent results, with adverse geometries
+preserved. They do not provide a universal favorable basis.
+
+The algebraic compatibility boundary is essential for this engine. Incidence
+differences use additive cancellation in a ring. A TTL minimum is an
+idempotent meet without an inverse: deleting an old minimizer does not reveal
+the next minimum from the former scalar value. The gate construction instead
+changes the auxiliary obligation to a one-sided bound and retains exact
+native deadlines for later refinement. Transplanting the incidence transform
+into TTL without supplying the missing evidence would repeat the old exact
+cache-repair error. No incidence or adaptive-planner runtime is incorporated
+into C4.
+
+### P: exact death support narrows the collection question
+
+P's later fixed source
+`952fc56362fba0abbf2261f271c47c6ad1fcaac6` adds
+[`OWNERSHIP_RETURN.md`](https://github.com/nazozero/nazo-state/blob/952fc56362fba0abbf2261f271c47c6ad1fcaac6/research/native-lifetime/theory/OWNERSHIP_RETURN.md)
+and
+[`EDGE_SUPPORT.md`](https://github.com/nazozero/nazo-state/blob/952fc56362fba0abbf2261f271c47c6ad1fcaac6/research/native-lifetime/theory/EDGE_SUPPORT.md).
+A removal ticket keeps an exact native borrow and the linear right to ask
+for ownership. Ordinary collection followed by a further admitted slot scan
+can return owned `(K,V)` after every conflicting old permission has ended.
+The extra scan, directory copying, owner search and possible indefinite
+delay remain part of that contract. It is not an immediate owned-return
+operation with unchanged progress guarantees.
+
+The edge construction records exact removed allocation support
+`D_i = S_(i-1) ∖ S_i` with the successful publication edge. No resurrection
+then proves each consumed death absent from current and future roots.
+Collection may examine those candidates against historical permissions
+without marking the whole current support or repeatedly scanning unrelated
+live owners. This changes the direction of the same incidence question.
+It pays for an owner index, persistent pending deaths, edge delivery and
+exact historical membership. Immutable cached full hashes accelerate the
+latter; full-hash collisions still require exact pointer membership checks.
+
+The one-shot boundary is essential. A prior cut's null predecessor forbids
+redelivery of its immutable death metadata. Successful destruction or owned
+return removes both pending death and unique owner before addresses can be
+reused. Discarding a death before its owner arrives can lose reclamation
+progress; leaving it after ownership return can reclaim a later allocation
+at the reused address. These counterexamples remain part of the inherited
+evidence.
+
+The relation to C4 is a restricted certificate domain that makes omitted
+work provably irrelevant. The concrete permissions differ: expiration does
+not end a borrow, a consumed edge is not a deadline, and neither is a durable
+decision. This guarded prototype therefore retains its own lifetime and
+owned-return mechanism and imports no P collector or new ticket API. The
+published immutable-root source/review also does not validate a future
+mutable Q-region composition or retrying an arbitrary `FnOnce` closure.

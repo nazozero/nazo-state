@@ -19,10 +19,20 @@ explicit publication/lifetime witness; Local Seal is not layered inside them and
 credited a second time. The new local representation is measured separately from
 its inherited synchronization and routing machinery.
 
-C1 produced a correct full path but no internal full-engine performance win. C2
-therefore repairs only invalidated minimum evidence and strengthens the cached
-control in the same way. See `FEEDBACK.md` for the negative result and the next
-physical discriminator.
+C1–C3 produced complete paths and narrower local improvements, but no internal
+full-engine performance win. All 405 retained timing rows remain available.
+C4 therefore changes an exact minimum obligation to a safe observation gate,
+while keeping exact native state. Its four matched eager/lazy and inline/side
+controls separate repair scheduling from physical scan density. The implemented
+source passes all 57 debug and release tests before the new source-bound matrix.
+See `FEEDBACK.md` for all reversals and `RESUME.md` for the exact next action.
+
+`theory/CERTIFICATE_REPAIR.md` derives the common-command intersection criterion
+linking compatible representation families, exact future cache repair and
+conservative expiry certificates. It includes information limits and explicit
+non-compositions; existence never substitutes for a paid implementation.
+`theory/OBSERVATION_GATES.md` supplies the C4 strict-skip proof, monotone time
+encoding and a restricted false-scan charging theorem with clipping excluded.
 
 ## Evidence and recovery
 

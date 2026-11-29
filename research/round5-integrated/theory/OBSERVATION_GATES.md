@@ -164,3 +164,25 @@ Before execution: independently check the monotone encoding/saturation proof;
 add exact-boundary, renewal, empty-cell, full-collision and native ownership
 tests; freeze the two controllers and their command budget. No performance
 claim is accepted at this proof checkpoint.
+
+
+## C4 implementation contract before measurement
+
+H1/H2 are eager/lazy inline gates; H3/H4 are eager/lazy u64 side arrays with
+identical 48-bit fingerprints and anchor conversion. H3/H4 leave the unused
+inline gate at infinity and do not maintain a second copy. All gates preserve
+exact overflow multiplicities and the original native guard/publication path.
+Both eager and lazy modes batch gate repair across one exclusive cell sweep;
+the final no-due pass supplies its exact native minimum. Skipped encoded gates
+are reduced before at most one checked native wake conversion per shard.
+Ordinary H0 pair/single/61-bit controls retain their C3 sweeper; cross-generation
+absolute time is not used to identify an isolated improvement.
+
+`renew-extend` is a new strictly increasing finite-deadline workload, unlike
+C1–C3's randomly drawn early/late ranges. Its global counter begins above every
+initial per-key offset and advances through warmup as well as measurement.
+`stale-expire` is an adverse complete path: replace a value with an already-due
+deadline, replace it live before cleanup, then sweep. Lazy gates may inspect a
+cell where an eager gate can reject it; the exact removal count is zero.
+The original actual-expiry cycle remains. All three costs and ordinary read,
+miss, transaction and churn paths must remain visible in the final decision.

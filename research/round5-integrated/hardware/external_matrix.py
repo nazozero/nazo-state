@@ -55,7 +55,8 @@ def main():
     cpus = [int(value) for value in args.cpus.split(",")]
     threads = [int(value) for value in args.threads.split(",")]
     engines = args.engines.split(",")
-    candidates = {"joint", "joint-cached", "route-cached", "single", "packed"}
+    candidates = {"joint", "joint-cached", "route-cached", "single", "packed",
+                  "inline-eager", "inline-lazy", "side-eager", "side-lazy"}
     if not set(engines) <= candidates | {"baseline", "kevy", "valkey", "generator"}:
         raise SystemExit("unknown engine; refusing to mislabel a baseline run")
     if len(cpus) != len(set(cpus)) or not threads or min(threads) < 1 or max(threads) > len(cpus):

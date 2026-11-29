@@ -29,9 +29,12 @@ overwrites and live-TTL reads. Root semantic tests and the specialized native
 driver cover exact misses, expiry, native ownership, transactions and recovery.
 
 The driver accepts the baseline CLI. `ROUND5_VARIANT=joint`, `joint-cached`,
-`route-cached`, `single`, or `packed` with `--engine nazo` selects a candidate.
-The last two modes select the one-owner witness and compact explicit witness
-controls respectively. Otherwise `--engine
+`route-cached`, `single`, `packed`, `inline-eager`, `inline-lazy`, `side-eager`, or
+`side-lazy` with `--engine nazo` selects a candidate. Single and Packed select
+the one-owner witness and compact explicit witness controls. The four gate modes
+use the same 48-bit fingerprint/anchor family, with inline or side `u64` storage
+and eager or lazy maintenance. Their HORIZON flags are 1, 2, 3 and 4 respectively;
+all pre-gate modes keep HORIZON=0. Otherwise `--engine
 nazo|kevy|valkey|generator` chooses the reference. Four environment arguments make
 the finite screen explicit:
 
@@ -100,9 +103,25 @@ Only one cooperating timing campaign may run at a time. Other agents must pause
 compilation, exhaustive checking and their own benchmarks during a retained run.
 That coordination reduces local interference but cannot establish host exclusivity.
 
+`summarize_external.py MATRIX_DIR... --output-prefix OUTPUT` derives JSON/CSV
+summaries only from complete unchanged-binding matrices. It checks operation
+errors, worker progress, all-operation sample counts and equal-prefix checksums.
+Separate binaries and throughput/latency modes stay separate. Latency summaries
+are medians/ranges of each run's quantiles, never quantiles of pooled repetitions.
+Memory is recomputed from the explicit client/server endpoints; generic wrapper
+memory is excluded. The script reproduced all 15 C1 timing and endpoint-resource
+summary configurations from the preserved raw rows, without a new timing run.
+
 ## Existing validation
 
 `external-smoke.json` contains 18 adapter-only smoke cases: six engines/variants,
 read/mixed50/live-TTL, two workers, 64 keys. The 2,304 operations had zero errors
 and matching checksums. All smoke timing was discarded. This receipt does not
 replace the prototype's full-state correctness tests.
+
+`external-smoke-c4.json` adds 12 cases for the four gate modes and the
+monomorphic Baseline/Packed controls, ordinary read/mixed50, two workers and
+64 keys. Its 3,072 operations and 768 warmup operations completed with zero
+errors and matching workload checksums. It binds the actual debug executable
+and current pre-freeze source hashes; all timing was discarded. The optimized
+retained campaign must bind its own later frozen source and release executable.

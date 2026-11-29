@@ -52,6 +52,15 @@ recovery keeps payload origins through complete lifecycle replay before expiry
 filtering. The framing and sync barrier are inherited controls. Stable evidence
 precedes publication and failed I/O retires the durable handle.
 
+The lazy-recovery equivalence claim is for complete logs produced by the accepted
+stable codec/schema and for the restored logical state. This observation contract
+excludes externally observed codec side effects and promises about the number or
+order of obsolete payload deserializations. Lazy decoding does not preserve
+rejection of arbitrary historical schema-invalid payloads with valid outer
+checksums. Complete frame, checksum and operation-metadata validation remain
+mandatory; serializer/deserializer call counts are reported as work, not hidden
+as equivalent user effects.
+
 ## Measurement
 
 Rust 1.100.0, Edition 2024. Freeze source/binary hashes before timing; correctness

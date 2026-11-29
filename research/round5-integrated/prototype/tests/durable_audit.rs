@@ -295,3 +295,108 @@ fn codec_failure_preserves_whole_transaction_and_does_not_poison_healthy_io() {
     assert_eq!(reopened.read(&1, |v| v.map(|v| v.0)).unwrap(), Some(11));
     assert_eq!(reopened.read(&2, |v| v.map(|v| v.0)).unwrap(), Some(21));
 }
+
+static GATE_SERIALIZATIONS: AtomicUsize = AtomicUsize::new(0);
+static GATE_DESERIALIZATIONS: AtomicUsize = AtomicUsize::new(0);
+
+struct GatePayload(u64); // No Clone implementation.
+impl Serialize for GatePayload {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        GATE_SERIALIZATIONS.fetch_add(1, Ordering::SeqCst);
+        self.0.serialize(serializer)
+    }
+}
+impl<'de> Deserialize<'de> for GatePayload {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        GATE_DESERIALIZATIONS.fetch_add(1, Ordering::SeqCst);
+        u64::deserialize(deserializer).map(Self)
+    }
+}
+
+fn exercise_gate_recovery<const H: u8>() {
+    let dir = Directory::new();
+    let wall = u64::try_from(
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos(),
+    )
+    .unwrap();
+    let expired = wall - 1_000_000_000;
+    let frame = |tx, ops| {
+        postcard::to_stdvec(&WireFrame {
+            schema: 0x524f_554e_4435_4c43,
+            tx,
+            ops,
+        })
+        .unwrap()
+    };
+    let put = |key, value: u64, deadline| WireOp::Put {
+        key,
+        payload: postcard::to_stdvec(&value).unwrap(),
+        deadline,
+    };
+    // A valid historical renewal happened before the first deadline. Its
+    // payload origin must survive recovery after that original deadline.
+    write_frames(
+        &dir.wal(),
+        &[
+            frame(1, vec![put(1, 10, Some(expired)), put(2, 20, None)]),
+            frame(
+                2,
+                vec![WireOp::Renew {
+                    key: 1,
+                    origin: 1,
+                    deadline: None,
+                }],
+            ),
+            frame(3, vec![put(2, 21, Some(expired))]),
+        ],
+    );
+    let decoded = GATE_DESERIALIZATIONS.load(Ordering::SeqCst);
+    {
+        let store = DurableStore::<u64, GatePayload, H>::open_with_shards(&dir.0, 1).unwrap();
+        assert_eq!(GATE_DESERIALIZATIONS.load(Ordering::SeqCst) - decoded, 1);
+        assert_eq!(store.read(&1, |v| v.map(|v| v.0)).unwrap(), Some(10));
+        assert!(store.read(&2, |v| v.is_none()).unwrap());
+        let serialized = GATE_SERIALIZATIONS.load(Ordering::SeqCst);
+        let future = Instant::now() + Duration::from_secs(86_400);
+        let past = Instant::now() - Duration::from_secs(1);
+        assert!(store.renew(1, Some(future)).unwrap());
+        assert!(store.renew(1, None).unwrap());
+        assert_eq!(GATE_SERIALIZATIONS.load(Ordering::SeqCst), serialized);
+        let calls = AtomicUsize::new(0);
+        store
+            .transaction([1, 3], |entries| {
+                calls.fetch_add(1, Ordering::SeqCst);
+                assert_eq!(entries[0].unwrap().value.0, 10);
+                assert!(entries[1].is_none());
+                (
+                    [Change::Renew(None), Change::until(GatePayload(30), past)],
+                    (),
+                )
+            })
+            .unwrap();
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        assert_eq!(GATE_SERIALIZATIONS.load(Ordering::SeqCst) - serialized, 1);
+        assert!(!store.renew(3, None).unwrap());
+        assert_eq!(store.sweep(1).unwrap().removed, 1);
+        store.insert(2, GatePayload(22)).unwrap();
+        assert_eq!(store.remove(1).unwrap().unwrap().0, 10);
+        assert_eq!(GATE_SERIALIZATIONS.load(Ordering::SeqCst) - serialized, 2);
+    }
+    let decoded = GATE_DESERIALIZATIONS.load(Ordering::SeqCst);
+    let reopened = DurableStore::<u64, GatePayload, H>::open_with_shards(&dir.0, 1).unwrap();
+    assert_eq!(GATE_DESERIALIZATIONS.load(Ordering::SeqCst) - decoded, 1);
+    assert!(reopened.read(&1, |v| v.is_none()).unwrap());
+    assert_eq!(reopened.read(&2, |v| v.map(|v| v.0)).unwrap(), Some(22));
+    assert!(reopened.read(&3, |v| v.is_none()).unwrap());
+}
+
+#[test]
+fn all_expiry_gate_modes_rebuild_from_real_log_without_reencoding_renewed_payloads() {
+    exercise_gate_recovery::<1>();
+    exercise_gate_recovery::<2>();
+    exercise_gate_recovery::<3>();
+    exercise_gate_recovery::<4>();
+}

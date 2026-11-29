@@ -16,7 +16,7 @@ BINARY=PROTO/'target/release/examples/integrated_bench'
 def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def sources():
     paths=[p for base in [PROTO,REPO/'src'] for p in base.rglob('*') if p.is_file() and 'target' not in p.parts and p.suffix in {'.rs','.toml','.lock'}]
-    paths += [REPO/'Cargo.toml',REPO/'Cargo.lock',HERE/'run_observed.py']
+    paths += [REPO/'Cargo.toml',REPO/'Cargo.lock',HERE/'run_observed.py',HERE/'internal_matrix.py']
     return {str(p.relative_to(REPO)):digest(p) for p in sorted(set(paths))}
 def main():
     p=argparse.ArgumentParser(description=__doc__)
@@ -44,7 +44,7 @@ def main():
     (a.output/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
     with(a.output/'runs.jsonl').open('w')as out:
         for order,c in enumerate(cases):
-            ops=a.sweep_ops if c['workload']=='sparse-expire' else a.ops
+            ops=a.sweep_ops if c['workload'] in {'sparse-expire','stale-expire'} else a.ops
             receipt=a.scratch/f'run-{order:04}.json'
             cmd=[sys.executable,str(HERE/'run_observed.py'),'--cpus',a.cpus,'--output',str(receipt),'--repo',str(REPO),'--',str(BINARY),c['kind'],c['workload'],str(c['keys']),str(ops),'1'if a.latency else'0',str(a.shards)]
             r=subprocess.run(cmd,cwd=REPO,text=True,capture_output=True)

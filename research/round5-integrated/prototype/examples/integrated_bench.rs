@@ -6,8 +6,8 @@ use std::hint::black_box;
 use std::time::{Duration, Instant};
 
 type Hash = BuildHasherDefault<DefaultHasher>;
-type Candidate<const F: bool, const C: bool, const ONE: bool, const PACK: bool> =
-    Store<u64, u64, Hash, F, C, ONE, PACK>;
+type Candidate<const F: bool, const C: bool, const ONE: bool, const PACK: bool, const H: u8> =
+    Store<u64, u64, Hash, F, C, ONE, PACK, H>;
 type Base = nazo_state::Store<u64, u64, Hash>;
 
 struct Input {
@@ -51,10 +51,10 @@ fn measure(input: &Input, mut action: impl FnMut(u64) -> u64) -> serde_json::Val
     let elapsed = start.elapsed().as_nanos();
     json!({"elapsed_ns":elapsed,"ns_per_operation":elapsed as f64/input.ops as f64,"operations":input.ops,"checksum":checksum,"latency":quantiles(samples)})
 }
-fn candidate<const F: bool, const C: bool, const ONE: bool, const PACK: bool>(
+fn candidate<const F: bool, const C: bool, const ONE: bool, const PACK: bool, const H: u8>(
     input: &Input,
 ) -> serde_json::Value {
-    let store = Candidate::<F, C, ONE, PACK>::with_hasher_and_shards(
+    let store = Candidate::<F, C, ONE, PACK, H>::with_hasher_and_shards(
         input.n,
         input.shards,
         Hash::default(),
@@ -77,6 +77,13 @@ fn candidate<const F: bool, const C: bool, const ONE: bool, const PACK: bool>(
         "prepared" => {
             let handles: Vec<_> = keys.iter().map(|k| store.prepare_read(k)).collect();
             measure(input, |r| handles[(r % m) as usize].read(|v| *v.unwrap()))
+        }
+        "renew-extend" => {
+            let mut step = 100u64;
+            measure(input, |r| {
+                step += 1;
+                u64::from(store.renew(r % m, Some(future + Duration::from_nanos(step))))
+            })
         }
         "renew-late" => measure(input, |r| {
             u64::from(store.renew(r % m, Some(future + Duration::from_nanos(r % 4096))))
@@ -106,6 +113,12 @@ fn candidate<const F: bool, const C: bool, const ONE: bool, const PACK: bool>(
             let old = store.remove(&key).unwrap();
             assert!(store.insert(key, old).is_none());
             old
+        }),
+        "stale-expire" => measure(input, |r| {
+            let key = r % m;
+            store.insert_until(key, key, Instant::now());
+            store.insert_until(key, key, future);
+            store.sweep(input.shards).removed as u64
         }),
         "sparse-expire" => measure(input, |r| {
             let key = r % m;
@@ -139,6 +152,21 @@ fn baseline(input: &Input) -> serde_json::Value {
         "prepared" => {
             let handles: Vec<_> = keys.iter().map(|k| store.prepare_read(k)).collect();
             measure(input, |r| handles[(r % m) as usize].read(|v| *v.unwrap()))
+        }
+        "renew-extend" => {
+            let mut step = 100u64;
+            measure(input, |r| {
+                step += 1;
+                store.update(r % m, |entry| {
+                    (
+                        nazo_state::Change::until(
+                            *entry.unwrap().value,
+                            future + Duration::from_nanos(step),
+                        ),
+                        1,
+                    )
+                })
+            })
         }
         "renew-late" | "renew-early" => measure(input, |r| {
             let delta = Duration::from_nanos(r % 4096);
@@ -175,6 +203,12 @@ fn baseline(input: &Input) -> serde_json::Value {
             assert!(store.insert(key, old).is_none());
             old
         }),
+        "stale-expire" => measure(input, |r| {
+            let key = r % m;
+            store.insert_until(key, key, Instant::now());
+            store.insert_until(key, key, future);
+            store.sweep(input.shards).removed as u64
+        }),
         "sparse-expire" => measure(input, |r| {
             let key = r % m;
             store.update(key, |e| {
@@ -205,17 +239,21 @@ fn main() {
     };
     assert!(input.n >= 2 && input.ops > 0);
     let result = match input.kind.as_str() {
-        "joint" => candidate::<true, false, false, false>(&input),
-        "joint-cached" => candidate::<true, true, false, false>(&input),
-        "route-cached" => candidate::<false, true, false, false>(&input),
-        "route-scan" => candidate::<false, false, false, false>(&input),
-        "single" => candidate::<true, false, true, false>(&input),
-        "packed" => candidate::<false, false, false, true>(&input),
+        "joint" => candidate::<true, false, false, false, 0>(&input),
+        "joint-cached" => candidate::<true, true, false, false, 0>(&input),
+        "route-cached" => candidate::<false, true, false, false, 0>(&input),
+        "route-scan" => candidate::<false, false, false, false, 0>(&input),
+        "single" => candidate::<true, false, true, false, 0>(&input),
+        "packed" => candidate::<false, false, false, true, 0>(&input),
+        "inline-eager" => candidate::<false, false, false, false, 1>(&input),
+        "inline-lazy" => candidate::<false, false, false, false, 2>(&input),
+        "side-eager" => candidate::<false, false, false, false, 3>(&input),
+        "side-lazy" => candidate::<false, false, false, false, 4>(&input),
         "baseline" => baseline(&input),
         _ => panic!("unknown kind"),
     };
     println!(
         "{}",
-        json!({"schema":1,"kind":input.kind,"workload":input.work,"keys":input.n,"shards":input.shards,"mode":if input.latency{"every-op closed-loop latency"}else{"throughput"},"result":result,"scope":"exploratory shared guest; scalar native semantic stratum; same deterministic standard hasher","warmup_operations":10000,"operation_unit":if input.work=="churn"{"remove+insert cycle"}else if input.work=="sparse-expire"{"expire+sweep+reinsert cycle"}else if input.work=="tx2"{"two-key atomic transaction"}else{"one API operation"},"baseline_renew_note":"baseline has no TTL-only API; scalar-copy update control, not a payload-zero-copy comparison"})
+        json!({"schema":1,"kind":input.kind,"workload":input.work,"keys":input.n,"shards":input.shards,"mode":if input.latency{"every-op closed-loop latency"}else{"throughput"},"result":result,"scope":"exploratory shared guest; scalar native semantic stratum; same deterministic standard hasher","warmup_operations":10000,"operation_unit":if input.work=="churn"{"remove+insert cycle"}else if input.work=="sparse-expire"{"expire+sweep+reinsert cycle"}else if input.work=="stale-expire"{"expire+replace-live+sweep cycle"}else if input.work=="tx2"{"two-key atomic transaction"}else{"one API operation"},"baseline_renew_note":"baseline has no TTL-only API; scalar-copy update control, not a payload-zero-copy comparison"})
     );
 }

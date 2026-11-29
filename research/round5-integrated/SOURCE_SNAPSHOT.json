@@ -112,6 +112,36 @@
           "comment": 7254247693
         }
       ]
+    },
+    {
+      "stage": "C4 source freeze; primary proofs and source reviewed, later data comments observed separately",
+      "inputs": [
+        {
+          "issue": 24,
+          "commit": "b3e9a72532474f62e3a9113552843ffa9e16531a",
+          "path": "research/issue24-round5",
+          "scope": "adaptive affine leaves, fixed-tree incidence coordinates; R8 source and proof read",
+          "comment": 7254567310,
+          "later_observed_data_checkpoint": "f069b7c3d36924916228ff1df2b6bf03745fe44e",
+          "later_data_scope": "R9 completion comment read; detailed final conclusion review follows"
+        },
+        {
+          "issue": 33,
+          "commit": "952fc56362fba0abbf2261f271c47c6ad1fcaac6",
+          "path": "research/native-lifetime",
+          "scope": "delayed owned return, Release narrowing, exact one-shot edge deaths; compatibility and no-resurrection assumptions read",
+          "later_observed_data_checkpoint": "5216c659a09fe9cc7c2a4bfaef2274644466763d",
+          "later_data_scope": "C3 completion comments read; no remote timing imported as local performance",
+          "comment": 7254709613
+        },
+        {
+          "issue": 34,
+          "commit": "e3044069ffa13af9d0ee42740cb25db460f3d146",
+          "path": "research/identity-projection-round5",
+          "scope": "compiled quartet control, grouped route countercontrol, attribution and complete-path limitations read",
+          "comment": 7254454336
+        }
+      ]
     }
   ]
 }

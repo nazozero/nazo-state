@@ -63,9 +63,15 @@ pub struct SweepStats {
 }
 
 #[repr(align(128))]
-pub(crate) struct Shard<K, V, const F: bool, const C: bool, const ONE: bool, const PACK: bool>(
-    pub(crate) RwLock<RegionMap<K, V, F, C, ONE, PACK>>,
-);
+pub(crate) struct Shard<
+    K,
+    V,
+    const F: bool,
+    const C: bool,
+    const ONE: bool,
+    const PACK: bool,
+    const H: u8,
+>(pub(crate) RwLock<RegionMap<K, V, F, C, ONE, PACK, H>>);
 
 /// A guarded native store. Callbacks, Hash/Eq and destructors must not
 /// re-enter this store. Hash/Eq/destructors must not panic. Callback panic
@@ -78,8 +84,9 @@ pub struct Store<
     const CACHED: bool = false,
     const SINGLE: bool = false,
     const PACKED: bool = false,
+    const HORIZON: u8 = 0,
 > {
-    pub(crate) shards: Box<[Shard<K, V, FUSED, CACHED, SINGLE, PACKED>]>,
+    pub(crate) shards: Box<[Shard<K, V, FUSED, CACHED, SINGLE, PACKED, HORIZON>]>,
     hash_builder: S,
     sweep_cursor: AtomicUsize,
 }
@@ -97,8 +104,9 @@ pub struct PreparedRead<
     const CACHED: bool = false,
     const SINGLE: bool = false,
     const PACKED: bool = false,
+    const HORIZON: u8 = 0,
 > {
-    shard: &'a RwLock<RegionMap<K, V, FUSED, CACHED, SINGLE, PACKED>>,
+    shard: &'a RwLock<RegionMap<K, V, FUSED, CACHED, SINGLE, PACKED, HORIZON>>,
     key: &'a Q,
     hash: u64,
     hint: Cell<Option<(usize, usize)>>,
@@ -112,7 +120,8 @@ impl<
     const C: bool,
     const ONE: bool,
     const PACK: bool,
-> PreparedRead<'_, K, V, Q, F, C, ONE, PACK>
+    const H: u8,
+> PreparedRead<'_, K, V, Q, F, C, ONE, PACK, H>
 {
     #[inline]
     pub fn read<R>(&self, read: impl FnOnce(Option<&V>) -> R) -> R {
@@ -128,8 +137,8 @@ impl<
     }
 }
 
-impl<K: Eq + Hash, V, const F: bool, const C: bool, const ONE: bool, const PACK: bool>
-    Store<K, V, RandomState, F, C, ONE, PACK>
+impl<K: Eq + Hash, V, const F: bool, const C: bool, const ONE: bool, const PACK: bool, const H: u8>
+    Store<K, V, RandomState, F, C, ONE, PACK, H>
 {
     pub fn new() -> Self {
         Self::with_capacity(0)
@@ -141,8 +150,8 @@ impl<K: Eq + Hash, V, const F: bool, const C: bool, const ONE: bool, const PACK:
         Self::with_hasher_and_shards(capacity, shards, RandomState::new())
     }
 }
-impl<K: Eq + Hash, V, const F: bool, const C: bool, const ONE: bool, const PACK: bool> Default
-    for Store<K, V, RandomState, F, C, ONE, PACK>
+impl<K: Eq + Hash, V, const F: bool, const C: bool, const ONE: bool, const PACK: bool, const H: u8>
+    Default for Store<K, V, RandomState, F, C, ONE, PACK, H>
 {
     fn default() -> Self {
         Self::new()
@@ -157,7 +166,8 @@ impl<
     const C: bool,
     const ONE: bool,
     const PACK: bool,
-> Store<K, V, S, F, C, ONE, PACK>
+    const H: u8,
+> Store<K, V, S, F, C, ONE, PACK, H>
 {
     pub fn with_hasher_and_shards(capacity: usize, shards: usize, hash_builder: S) -> Self {
         assert!(shards.is_power_of_two() && shards <= 65536);
@@ -178,7 +188,7 @@ impl<
     pub fn prepare_read<'a, Q: Eq + Hash + ?Sized>(
         &'a self,
         key: &'a Q,
-    ) -> PreparedRead<'a, K, V, Q, F, C, ONE, PACK>
+    ) -> PreparedRead<'a, K, V, Q, F, C, ONE, PACK, H>
     where
         K: Borrow<Q>,
     {
@@ -334,7 +344,7 @@ impl<
         order.sort_unstable();
         let mut locked: Vec<(
             usize,
-            RwLockWriteGuard<'_, RegionMap<K, V, F, C, ONE, PACK>>,
+            RwLockWriteGuard<'_, RegionMap<K, V, F, C, ONE, PACK, H>>,
         )> = Vec::with_capacity(N);
         for id in order {
             if locked.last().is_none_or(|(last, _)| *last != id) {

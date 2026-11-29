@@ -586,3 +586,217 @@ deadlines over native origin owners, with admitted FnOnce publication and
 explicit ownership drain. It remains an experiment to build and measure,
 rather than a reason to add P's hazard machinery on top of the current guarded
 cell without removing an equivalent paid obligation.
+
+## 11. Later fixed P update: owned-return tickets and exact death candidates
+
+The newer published P source is
+`952fc56362fba0abbf2261f271c47c6ad1fcaac6`. This section reads its actual
+`research/native-lifetime/prototype/src/lib.rs` and the fixed
+`OWNERSHIP_RETURN.md`, `RELEASE_NARROWING.md`, `EDGE_SUPPORT.md`, and
+`EDGE_REVIEW.md`. It supersedes the *current-capability* limitation in §10
+without changing what its earlier C1 source implemented. This review ran no
+P builds or measurements and does not independently certify P's timing rows.
+
+### Actual ownership return is now implemented, with a delayed contract
+
+P now supplies `SnapshotGuard::remove_owned` and
+`Collector::try_recover`. A successful removal CAS omits the exact physical
+Entry, then narrows the same protected Root slot to a non-Clone removal
+ticket. The ticket carries an Entry borrow and a linear request for its
+unique owner; it is not another owner.
+
+Recovery first performs normal collection while counting the ticket as live.
+It then finds the unique raw owner and performs another SC scan, excluding
+only the consumed ticket's slot. A continuing old Root containing the target
+or a matching Entry guard blocks extraction. If the old borrow has narrowed
+to an unrelated Entry, that permission need not block this target. On success,
+the collector removes ownership from its inventory, clears the ticket, and
+only then forms a unique Box and moves out `(K,V)`. Nested native allocations
+remain the originals; the outer returned K/V may move normally.
+
+This closes the earlier missing *ability* to recover owned values. It does
+not provide bounded waiting or the current Store's exact public removal
+contract automatically. P's removal is physical and can return an expired
+Entry. Its `Missing` result means missing in the consumed snapshot, without
+an absence-validation CAS. A pending ticket is an explicit result; an
+unrelated destructor panic during preliminary collection may unwind it after
+logical removal. Adapting these outcomes to the guarded engine's live-only
+owned return remains an explicit operation design.
+
+The fundamental obstruction is unchanged: unrestricted owned V cannot be
+returned while an older admitted `&V` may still be used. P now implements a
+mechanism that pays for that permission drain instead of omitting the API.
+
+### Mixed ordering has a separate admission proof
+
+The optional `release-narrowing` feature changes only same-slot projection
+and final clear to Release. Initial Root announcements, root validation/CAS,
+collector scans and slot handoff remain SC. The fixed proof uses the SC
+announcement as a floor in that slot's modification order. A later SC scan
+cannot read a pre-admission modification; a later Release exit observed by
+the scan orders the previous ordinary accesses before reclamation.
+
+The normative constraints were checked against frozen C++20 N4861
+[`atomics.order`](https://timsong-cpp.github.io/cppwp/n4861/atomics.order)
+and [`intro.races`](https://timsong-cpp.github.io/cppwp/n4861/intro.races).
+They distinguish same-object SC coherence from the stronger, invalid
+assumption that mixed-order SC order respects every ordinary happens-before
+edge. This supports the stated floor/exit reasoning; it is not a complete
+Rust provenance or weak-memory verification of P. Release-only initial
+admission, relaxed exits and Acquire-only collector scans are not authorized
+by this proof. Neither Local Seal nor the older Release-prefix result is
+being used as a substitute.
+
+### Death evidence changes which incidence questions are asked
+
+The `edge-support` feature stores the exact removed native support
+
+\[
+D_i=S_{i-1}\setminus S_i
+\]
+
+on the successful publication edge. It excludes superseded private births;
+failed proposals publish no death. Expected-predecessor-only inheritance and
+fresh births imply that an identity in D_i is absent from every successor.
+
+The collector consumes a death vector only with its still-owning predecessor
+edge. The cut root's vector is delivered only when its `previous.swap(null)`
+returns non-null. A newly detached ancestor's vector is delivered only while
+its predecessor link remains non-null. A prior-cut null boundary is not a new
+event, even if its immutable vector bytes remain allocated. Retained old
+views are never retraversed as owning chains.
+
+Consequently every pending death is already known absent from the cut root
+and all successors. The collector need not enumerate current support to prove
+that absence, and need not classify every live owner on every pass. It checks
+only death candidates against Entry permissions and known old Root supports.
+Unknown valid roots are successors and exclude these candidates; unknown
+unvalidated addresses are never dereferenced.
+
+The replacement costs are explicit: an address-to-raw-Owner index, a pending
+death vector, writer-produced death descriptors, slot scans and historical
+membership searches. Owner arrival and death arrival are separate streams.
+A missing owner does not erase its death; a blocked death remains pending.
+Before either destruction or successful owned return, both records leave
+their inventories. Otherwise a stale death could select a new allocation
+after address reuse. The source implements this paired removal in both paths.
+
+Historical lookup uses the cached full hash to find a range and the exact
+native pointer to establish membership. The cached hash for one inherited
+identity must remain unchanged across those views. Hash reseeding or a
+different historical routing projection needs a translation or a different
+exact membership search; a current fingerprint is insufficient evidence.
+
+This is a stricter candidate-domain certificate. Arbitrary old birth owners
+do not have the permanent-absence premise. The result therefore does not
+justify dropping current-support marking for an arbitrary owner inventory,
+replacing borrower admission with TTL, or installing P's collector on top of
+the existing guarded engine without removing an equivalent paid duty.
+
+### Conditional sharing with lifecycle effects
+
+There is a precise potential common input with the lifecycle log. Let a
+physical resident association be `R(k)=(origin, deadline)`, including physically
+resident expired entries. For an admitted logical mutation delta, define
+
+\[
+E^-(R,\delta)=\{(k,o):R(k).\mathrm{origin}=o\ \land\
+                    R'(k).\mathrm{origin}\ne o\}.
+\]
+
+Suppose each such origin has exactly one immutable native payload owner, its
+process-local allocation map alpha is injective over live origins, and a
+replacement uses a fresh origin. Then the mutation's native death set is
+exactly `alpha(E^-)`. This follows pointwise: an old origin remains supported
+precisely when its resident association survives; all new native origins are
+fresh births. Aliases or shared multi-key payload ownership need a full
+support-set difference instead.
+
+An admitted effect record can therefore identify an old `(key, origin)` once
+and feed both the runtime death descriptor and the logical durable effect.
+For the existing sequential complete-prefix journal, the predecessor origin
+of a Delete/Put can already be derived from the accepted prefix. Explicitly
+adding that old origin to every frame is not automatically useful; the
+shared record can be an in-memory staging fact, with each consumer storing
+only what its own proof needs. This is an unimplemented sharing opportunity,
+not a claim that the present WAL already replaces a candidate collector.
+
+The cases do not have a one-to-one correspondence:
+
+| Change | Native-origin death | Durable logical requirement |
+|---|---|---|
+| Replace a resident origin | Old origin dies; new origin is fresh | Persist the new payload and deadline/identity |
+| Delete a resident origin | Exact old origin dies | Persist logical deletion in the accepted order |
+| Delete an absent key | No native death | May be an accepted logical no-op/delete record |
+| Metadata-only Renew | No death if the payload origin is inherited | Persist origin-bound deadline change |
+| Reclaim a physically expired resident | Physical origin dies | Its already durable deadline can establish restart absence |
+| Rehash or move surviving descriptors | No native-origin death | Rebuild physical metadata; no logical value change |
+
+The old origin for an expired resident is a physical-state fact. A callback
+that observes only live entries has already filtered it out and is not by
+itself a sufficient source of runtime death evidence. The current guarded
+engine obtains the actual removed Box directly and has no pending native
+death index to maintain.
+
+Shared effect meaning also does not merge the completion events. A logical
+WAL decision must be durable before acknowledgement; a runtime death becomes
+eligible only after the successful publication that removed its support.
+Borrow permissions must then drain before destruction or extraction. Native
+addresses never enter the durable record, and replay does not redeliver old
+runtime death vectors into a new allocation domain.
+
+### FnOnce deltas can have a restricted rebase path
+
+There is a conditional way to avoid rerunning a prepared closure when only
+disjoint writers win the shared root CAS. It requires all of the following:
+
+1. The operation declares its complete logical read/write key footprint F
+   and acquires its reservations before selecting the callback's snapshot.
+   Every competing mutation of F, including expiry removal and renewal,
+   obeys those reservations.
+2. Every predicate and returned value used from that snapshot remains valid
+   until publication. Native identity stability alone is insufficient; TTL
+   can change visibility without a competing writer.
+3. A losing attempt retains the already staged native inputs. It acquires a
+   newly protected current root, applies only the prepared delta on F to that
+   current root, and preserves all current entries outside F. Reusing the
+   entire old proposed directory would lose disjoint committed changes.
+4. Inherited pointers in each new proposal come only from that proposal's
+   current expected root. Private births remain privately and uniquely owned
+   across failures and transfer exactly once on success. Each failed proposal
+   discards only its private layout, not the staged FnOnce payloads.
+5. The successful CAS is the common visibility event. The operation still
+   pays for fresh-root acquisition, metadata construction, conflicts and
+   lifetime bookkeeping. No starvation bound follows.
+
+For non-expiring protected inputs, these premises give a short proof: the
+restricted state on F is unchanged across competing disjoint commits, so
+the same staged delta and return value remain applicable; applying it to the
+fresh current root preserves both that action and all intervening disjoint
+actions. The closure is evaluated once. Current P `commit` drops private
+inputs on Conflict, so this ownership-preserving retry path is **not** the
+implemented P API. Durability additionally needs a proven decision/order and
+post-decision completion path; this volatile lemma does not supply it.
+
+### Counterexample: writer reservations alone do not preserve TTL predicates
+
+Let k expire at time 10. A renewal operation reserves k and invokes its
+FnOnce callback at time 5, observing the live origin and staging renewal to
+time 20. Pause it before root publication. An immutable read that ignores
+the writer reservation starts and finishes at time 11 and returns absence.
+The renewal publishes at time 12 and reports that the live renewal succeeded.
+
+There is no linearization point matching the guarded engine's live-renewal
+contract. If renewal is ordered before that completed absent read, the read
+should see the extension. If renewal is ordered after it, the old deadline
+has already expired and renewal must fail. No competing writer or CAS failure
+is needed for this counterexample. A general state-dependent FnOnce callback
+can have the same problem when its result depends on the old entry's liveness.
+
+Possible premises include time-independent observations, a read-admission or
+helping protocol that hides the pending interval, or a deliberately different
+snapshot/conflict contract. Simply replaying the delta after another root CAS
+does not establish any of them. The current guarded engine blocks that read
+through the affected region guard; P's existing conditional snapshot API does
+not claim the proposed unconditional Renew contract. Thus the example limits
+the integration proposal rather than reporting a defect in either source.

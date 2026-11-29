@@ -1,4 +1,4 @@
-//! Matched local families for routing and exact expiration minima.
+//! Matched local families for routing and expiration observations.
 //!
 //! In the default pair family at occupancy >= 2, the first pair both encodes
 //! continuation by exact identity order and contains an owner attaining the
@@ -13,6 +13,13 @@
 //! and continuation in word 0. It always validates the full hash and key in
 //! the owner. With neither flag, FUSED chooses the shared pair or a route-only
 //! control. These are compile-time experimental variants, not runtime modes.
+//!
+//! HORIZON=1..4 uses 48-bit fingerprints and distributes a 63-bit caller-encoded
+//! lower bound plus continuation over the high 16 bits of all four words.
+//! Metadata stays at physical word positions when descriptors move. The map
+//! maintains the conservative bound under its guard; the cell alone cannot
+//! interpret the map's time anchor. Modes 3,4 use the same fingerprint width
+//! while the map stores its bound in a side array for a matched layout control.
 
 use std::borrow::Borrow;
 use std::cmp::Ordering;
@@ -20,6 +27,8 @@ use std::time::Instant;
 
 pub const CELL_CAPACITY: usize = 4;
 const FINGERPRINT_MASK: u64 = (1u64 << 61) - 1;
+const HORIZON_FINGERPRINT_MASK: u64 = (1u64 << 48) - 1;
+pub const HORIZON_INFINITY: u64 = (1u64 << 63) - 1;
 
 #[derive(Debug)]
 pub struct Record<K, V> {
@@ -45,6 +54,7 @@ pub struct JointCell<
     const FUSED: bool = true,
     const SINGLE: bool = false,
     const PACKED: bool = false,
+    const HORIZON: u8 = 0,
 > {
     words: [u64; CELL_CAPACITY],
     owners: [Option<Box<Record<K, V>>>; CELL_CAPACITY],
@@ -58,16 +68,23 @@ fn earlier(a: Option<Instant>, b: Option<Instant>) -> bool {
     }
 }
 
-impl<K: Eq, V, const FUSED: bool, const SINGLE: bool, const PACKED: bool>
-    JointCell<K, V, FUSED, SINGLE, PACKED>
+impl<K: Eq, V, const FUSED: bool, const SINGLE: bool, const PACKED: bool, const HORIZON: u8>
+    JointCell<K, V, FUSED, SINGLE, PACKED, HORIZON>
 {
     pub fn new(continuation: bool) -> Self {
         let mut words = [0; CELL_CAPACITY];
-        words[0] = if PACKED {
-            u64::from(continuation) << 63
+        if HORIZON != 0 {
+            let metadata = HORIZON_INFINITY | (u64::from(continuation) << 63);
+            for (index, word) in words.iter_mut().enumerate() {
+                *word = ((metadata >> (16 * index)) & 0xffff) << 48;
+            }
         } else {
-            u64::from(continuation)
-        };
+            words[0] = if PACKED {
+                u64::from(continuation) << 63
+            } else {
+                u64::from(continuation)
+            };
+        }
         Self {
             words,
             owners: std::array::from_fn(|_| None),
@@ -102,14 +119,16 @@ impl<K: Eq, V, const FUSED: bool, const SINGLE: bool, const PACKED: bool>
         K: Borrow<Q>,
     {
         let fingerprint_matches = index < CELL_CAPACITY
-            && if PACKED {
+            && if HORIZON != 0 {
+                self.words[index] & HORIZON_FINGERPRINT_MASK == hash & HORIZON_FINGERPRINT_MASK
+            } else if PACKED {
                 self.words[index] & FINGERPRINT_MASK == hash & FINGERPRINT_MASK
             } else {
                 self.words[index] == hash
             };
         fingerprint_matches
             && self.owners[index].as_ref().is_some_and(|record| {
-                (!PACKED || record.hash == hash) && record.key.borrow() == key
+                ((HORIZON == 0 && !PACKED) || record.hash == hash) && record.key.borrow() == key
             })
     }
 
@@ -139,6 +158,9 @@ impl<K: Eq, V, const FUSED: bool, const SINGLE: bool, const PACKED: bool>
 
     #[inline]
     pub fn continuation(&self) -> bool {
+        if HORIZON != 0 {
+            return self.words[3] >> 63 != 0;
+        }
         if PACKED {
             return self.words[0] >> 63 != 0;
         }
@@ -162,10 +184,13 @@ impl<K: Eq, V, const FUSED: bool, const SINGLE: bool, const PACKED: bool>
     }
 
     /// The pair reads two boxed deadlines; SINGLE/PACKED read one and the
-    /// route-only control scans its owners. None means no finite deadline.
+    /// route-only and HORIZON controls scan their owners. None means no finite deadline.
     /// This is a current exact minimum, not a prediction after future changes.
     #[inline]
     pub fn minimum(&self) -> Option<Instant> {
+        if HORIZON != 0 {
+            return self.entries().filter_map(|(_, r)| r.expires_at).min();
+        }
         if PACKED {
             return self.owners[self.packed_minimum()]
                 .as_ref()
@@ -199,6 +224,10 @@ impl<K: Eq, V, const FUSED: bool, const SINGLE: bool, const PACKED: bool>
 
     pub fn set_continuation(&mut self, continuation: bool) -> Work {
         if self.continuation() == continuation {
+            return Work::default();
+        }
+        if HORIZON != 0 {
+            self.words[3] = (self.words[3] & !(1u64 << 63)) | (u64::from(continuation) << 63);
             return Work::default();
         }
         if PACKED {
@@ -243,6 +272,9 @@ impl<K: Eq, V, const FUSED: bool, const SINGLE: bool, const PACKED: bool>
     pub fn insert(&mut self, record: Box<Record<K, V>>) -> Result<Work, Box<Record<K, V>>> {
         if self.is_full() || self.find_index(record.hash, &record.key).is_some() {
             return Err(record);
+        }
+        if HORIZON != 0 {
+            return Ok(self.insert_horizon(record));
         }
         if PACKED {
             return Ok(self.insert_packed(record));
@@ -311,6 +343,9 @@ impl<K: Eq, V, const FUSED: bool, const SINGLE: bool, const PACKED: bool>
     /// Removing a tail or a non-witness descriptor does not scan deadlines.
     pub fn remove_index(&mut self, index: usize) -> Option<(Box<Record<K, V>>, Work)> {
         self.get(index)?;
+        if HORIZON != 0 {
+            return Some(self.remove_horizon(index));
+        }
         if PACKED {
             return Some(self.remove_packed(index));
         }
@@ -381,6 +416,10 @@ impl<K: Eq, V, const FUSED: bool, const SINGLE: bool, const PACKED: bool>
     /// A scan is needed only when the update invalidates every old pair witness.
     /// Each resident deadline loaded by this source path is charged once.
     fn renew_existing(&mut self, index: usize, deadline: Option<Instant>) -> Work {
+        if HORIZON != 0 {
+            self.owners[index].as_mut().unwrap().expires_at = deadline;
+            return Work::default();
+        }
         if PACKED {
             return self.renew_packed(index, deadline);
         }
@@ -468,6 +507,74 @@ impl<K: Eq, V, const FUSED: bool, const SINGLE: bool, const PACKED: bool>
 
     fn packed_minimum(&self) -> usize {
         ((self.words[0] >> 61) & 3) as usize
+    }
+
+    /// A caller-encoded lower bound, not an exact Instant or an ownership epoch.
+    /// The enclosing map must preserve its bound invariant before publication.
+    pub fn horizon(&self) -> u64 {
+        assert!(HORIZON != 0, "horizon requires a gate representation");
+        let mut metadata = 0;
+        for (index, word) in self.words.iter().enumerate() {
+            metadata |= (word >> 48) << (16 * index);
+        }
+        metadata & HORIZON_INFINITY
+    }
+
+    fn write_horizon(&mut self, horizon: u64) {
+        let metadata = horizon | (u64::from(self.continuation()) << 63);
+        for (index, word) in self.words.iter_mut().enumerate() {
+            *word =
+                (*word & HORIZON_FINGERPRINT_MASK) | (((metadata >> (16 * index)) & 0xffff) << 48);
+        }
+    }
+
+    /// Lower a conservative certificate after admitting an earlier deadline.
+    pub fn lower_horizon(&mut self, horizon: u64) -> bool {
+        assert!(
+            HORIZON != 0 && horizon <= HORIZON_INFINITY,
+            "invalid encoded horizon"
+        );
+        if horizon >= self.horizon() {
+            return false;
+        }
+        self.write_horizon(horizon);
+        true
+    }
+
+    /// Install a proven bound after an exclusive exact scan (or eager repair).
+    pub fn reset_horizon(&mut self, horizon: u64) -> bool {
+        assert!(
+            HORIZON != 0 && horizon <= HORIZON_INFINITY,
+            "invalid encoded horizon"
+        );
+        if horizon == self.horizon() {
+            return false;
+        }
+        self.write_horizon(horizon);
+        true
+    }
+
+    fn insert_horizon(&mut self, record: Box<Record<K, V>>) -> Work {
+        let destination = self.len();
+        self.words[destination] = (self.words[destination] & !HORIZON_FINGERPRINT_MASK)
+            | (record.hash & HORIZON_FINGERPRINT_MASK);
+        self.owners[destination] = Some(record);
+        Work::default()
+    }
+
+    fn remove_horizon(&mut self, index: usize) -> (Box<Record<K, V>>, Work) {
+        let tail = self.len() - 1;
+        let removed = self.owners[index].take().unwrap();
+        let mut work = Work::default();
+        if index != tail {
+            // The high pieces form one global certificate at fixed addresses;
+            // unlike a fingerprint, these pieces must NOT travel with an owner.
+            self.words[index] = (self.words[index] & !HORIZON_FINGERPRINT_MASK)
+                | (self.words[tail] & HORIZON_FINGERPRINT_MASK);
+            self.owners[index] = self.owners[tail].take();
+            work.survivor_moves = 1;
+        }
+        (removed, work)
     }
 
     fn set_packed_metadata(&mut self, minimum: usize, bit: bool) {
@@ -791,11 +898,13 @@ impl<K: Eq, V, const FUSED: bool, const SINGLE: bool, const PACKED: bool>
     #[cfg(test)]
     pub(crate) fn validate(&self) {
         let n = self.len();
-        if PACKED || SINGLE {
+        if HORIZON != 0 || PACKED || SINGLE {
             for (i, owner) in self.owners.iter().enumerate() {
                 assert_eq!(owner.is_some(), i < n);
             }
-            if PACKED {
+            if HORIZON != 0 {
+                assert!(self.horizon() <= HORIZON_INFINITY);
+            } else if PACKED {
                 assert!(self.packed_minimum() < n.max(1));
             } else if n < 3 {
                 assert!(self.words[n] <= 1);
@@ -815,7 +924,12 @@ impl<K: Eq, V, const FUSED: bool, const SINGLE: bool, const PACKED: bool>
             }
         }
         for (i, record) in self.entries() {
-            if PACKED {
+            if HORIZON != 0 {
+                assert_eq!(
+                    self.words[i] & HORIZON_FINGERPRINT_MASK,
+                    record.hash & HORIZON_FINGERPRINT_MASK
+                );
+            } else if PACKED {
                 assert_eq!(
                     self.words[i] & FINGERPRINT_MASK,
                     record.hash & FINGERPRINT_MASK
@@ -1513,5 +1627,81 @@ mod tests {
     fn single_and_packed_native_owners_keep_exact_identity() {
         added_native_owners::<true, true, false>();
         added_native_owners::<false, false, true>();
+    }
+
+    fn gate_metadata<const H: u8>() {
+        let boundaries = [
+            0,
+            1,
+            0xffff,
+            0x10000,
+            (1u64 << 31) + 3,
+            (1u64 << 47) + 7,
+            (1u64 << 62) + 11,
+            HORIZON_INFINITY,
+        ];
+        for bit in [false, true] {
+            for horizon in boundaries {
+                let mut cell = JointCell::<u64, u64, false, false, false, H>::new(bit);
+                assert_eq!(cell.horizon(), HORIZON_INFINITY);
+                cell.reset_horizon(horizon);
+                for key in 0..4u64 {
+                    let hash = (key << 48) | 0xabcd;
+                    assert_eq!(
+                        cell.insert(Box::new(Record {
+                            hash,
+                            key,
+                            value: key,
+                            expires_at: None
+                        }))
+                        .unwrap(),
+                        Work::default()
+                    );
+                    assert_eq!(cell.horizon(), horizon);
+                    assert_eq!(cell.continuation(), bit);
+                }
+                for key in 0..4u64 {
+                    let hash = (key << 48) | 0xabcd;
+                    let at = cell.find_index(hash, &key).unwrap();
+                    assert_eq!(cell.get(at).unwrap().value, key);
+                    assert!(!cell.matches(at, hash ^ (1u64 << 48), &key));
+                    assert_eq!(cell.renew_index(at, None).unwrap(), Work::default());
+                    assert_eq!(cell.horizon(), horizon);
+                }
+                cell.set_continuation(!bit);
+                assert_eq!(cell.horizon(), horizon);
+                for key in [1, 0, 3, 2] {
+                    let at = cell.find_index((key << 48) | 0xabcd, &key).unwrap();
+                    let (old, work) = cell.remove_index(at).unwrap();
+                    assert_eq!(old.key, key);
+                    assert!(work.survivor_moves <= 1);
+                    assert_eq!(cell.horizon(), horizon);
+                    assert_eq!(cell.continuation(), !bit);
+                    cell.validate();
+                }
+                assert!(!cell.lower_horizon(horizon));
+                assert!(!cell.lower_horizon(HORIZON_INFINITY));
+                if horizon > 0 {
+                    assert!(cell.lower_horizon(horizon - 1));
+                    assert_eq!(cell.horizon(), horizon - 1);
+                }
+                cell.reset_horizon(HORIZON_INFINITY);
+                assert_eq!(cell.horizon(), HORIZON_INFINITY);
+                assert_eq!(cell.continuation(), !bit);
+                assert!(cell.minimum().is_none());
+                assert_eq!(
+                    std::mem::size_of::<JointCell<u64, u64, false, false, false, H>>(),
+                    64
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn distributed_horizon_metadata_stays_at_physical_word_positions() {
+        gate_metadata::<1>();
+        gate_metadata::<2>();
+        gate_metadata::<3>();
+        gate_metadata::<4>();
     }
 }
