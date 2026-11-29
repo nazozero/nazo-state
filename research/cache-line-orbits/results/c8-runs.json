@@ -1,0 +1,191 @@
+{
+  "source_checkpoint": "5d33bd54772429db84bc8147a2b4e120637f46f1",
+  "runner_sha256": "6b4b5719b2d1f503c642e65abdd09cdfed8763c23c3081c84174af6ee4c822bd",
+  "rust": "1.100.0",
+  "edition": 2024,
+  "driver_RUSTFLAGS": "",
+  "source_hash_gate": "c8-source.json: every listed source matched before all runs",
+  "scope": "Only successful, negative and dependent reads; physical layout and mutation controller unchanged",
+  "order_policy": "five active structures, five rounds; each occupies every order position once",
+  "affinity_is_not_isolation": true,
+  "target_interpretation": "Compare structures within each target. Separate default/native runs do not isolate cross-run drift as a compiler causal effect.",
+  "runs": [
+    {
+      "file": "c8-word-small.csv",
+      "binary": "word_bench",
+      "binary_sha256": "8deda657979dba26e1eaea3896b1f7817ada0fc64d888c1166eba468d168ba63",
+      "target": "default",
+      "RUSTFLAGS": "",
+      "command": [
+        "/workspace/scratch/a4754a05a4cb/nazo-state/research/cache-line-orbits/prototype/target/release/word_bench",
+        "--sizes",
+        "128,16384,262144",
+        "--ops",
+        "262144",
+        "--rounds",
+        "5",
+        "--filter",
+        "word_certificate,word_certificate_two,word_certificate_side,word_explicit,hashbrown_boxed",
+        "--scenarios",
+        "hit,miss,dependent"
+      ],
+      "affinity": [
+        0
+      ],
+      "cpu_stat_before": [
+        "cpu  382526 0 101840 24194490 4278 0 3182 153533 0 0",
+        "cpu0 140330 0 16464 2576929 270 0 611 26422 0 0",
+        "cpu1 50713 0 12013 2676669 370 0 295 20448 0 0",
+        "cpu2 37311 0 11337 2692316 295 0 190 18813 0 0",
+        "cpu3 28572 0 9407 2703025 487 0 719 17069 0 0",
+        "cpu4 30073 0 10056 2705640 277 0 180 13399 0 0",
+        "cpu5 25673 0 10339 2709585 870 0 233 12450 0 0",
+        "cpu6 22529 0 10963 2708903 1038 0 603 15869 0 0",
+        "cpu7 25523 0 11217 2706622 405 0 264 16286 0 0",
+        "cpu8 21798 0 10042 2714797 262 0 83 12772 0 0"
+      ],
+      "exit": 0,
+      "seconds": 3.5112030506134033,
+      "csv_sha256": "6e681c49008140592c9a8d183142b9ace5fcb1424de0e5ca3b6d7bc92b4af8ac",
+      "cpu_stat_after": [
+        "cpu  382848 0 101854 24197298 4278 0 3182 153550 0 0",
+        "cpu0 140652 0 16477 2576929 270 0 611 26439 0 0",
+        "cpu1 50713 0 12013 2677020 370 0 295 20448 0 0",
+        "cpu2 37311 0 11337 2692667 295 0 190 18813 0 0",
+        "cpu3 28572 0 9407 2703376 487 0 719 17069 0 0",
+        "cpu4 30073 0 10056 2705991 277 0 180 13399 0 0",
+        "cpu5 25673 0 10339 2709936 870 0 233 12450 0 0",
+        "cpu6 22529 0 10963 2709254 1038 0 603 15869 0 0",
+        "cpu7 25523 0 11217 2706973 405 0 264 16286 0 0",
+        "cpu8 21798 0 10042 2715148 262 0 83 12773 0 0"
+      ],
+      "child_resource_delta": {
+        "ru_utime": 3.3763020000000004,
+        "ru_stime": 0.12443599999999998,
+        "ru_minflt": 15504,
+        "ru_majflt": 0,
+        "ru_nvcsw": 2,
+        "ru_nivcsw": 29
+      },
+      "csv_rows": 225
+    },
+    {
+      "file": "c8-word-large.csv",
+      "binary": "word_bench",
+      "binary_sha256": "8deda657979dba26e1eaea3896b1f7817ada0fc64d888c1166eba468d168ba63",
+      "target": "default",
+      "RUSTFLAGS": "",
+      "command": [
+        "/workspace/scratch/a4754a05a4cb/nazo-state/research/cache-line-orbits/prototype/target/release/word_bench",
+        "--sizes",
+        "8388608",
+        "--ops",
+        "8388608",
+        "--rounds",
+        "5",
+        "--filter",
+        "word_certificate,word_certificate_two,word_certificate_side,word_explicit,hashbrown_boxed",
+        "--scenarios",
+        "hit,miss,dependent"
+      ],
+      "affinity": [
+        0
+      ],
+      "cpu_stat_before": [
+        "cpu  382848 0 101855 24197308 4278 0 3182 153550 0 0",
+        "cpu0 140652 0 16477 2576930 270 0 611 26439 0 0",
+        "cpu1 50713 0 12013 2677021 370 0 295 20448 0 0",
+        "cpu2 37311 0 11337 2692668 295 0 190 18813 0 0",
+        "cpu3 28572 0 9408 2703376 487 0 719 17069 0 0",
+        "cpu4 30073 0 10056 2705992 277 0 180 13399 0 0",
+        "cpu5 25673 0 10339 2709937 870 0 233 12450 0 0",
+        "cpu6 22529 0 10963 2709255 1038 0 603 15869 0 0",
+        "cpu7 25523 0 11217 2706974 405 0 264 16286 0 0",
+        "cpu8 21798 0 10042 2715149 262 0 83 12773 0 0"
+      ],
+      "exit": 0,
+      "seconds": 246.56142950057983,
+      "csv_sha256": "ca351b062e23e488f6c9d12ce1681869933d1a74ac0accc18780793bd0bbd019",
+      "cpu_stat_after": [
+        "cpu  405322 0 102699 24394359 4282 0 3183 155138 0 0",
+        "cpu0 163071 0 17252 2576931 270 0 612 27890 0 0",
+        "cpu1 50726 0 12019 2701633 370 0 295 20474 0 0",
+        "cpu2 37313 0 11346 2717302 298 0 190 18825 0 0",
+        "cpu3 28573 0 9408 2728030 487 0 719 17069 0 0",
+        "cpu4 30077 0 10058 2730639 277 0 180 13405 0 0",
+        "cpu5 25675 0 10342 2734581 870 0 233 12476 0 0",
+        "cpu6 22530 0 10963 2733904 1038 0 603 15876 0 0",
+        "cpu7 25530 0 11220 2731614 405 0 264 16303 0 0",
+        "cpu8 21824 0 10087 2739721 263 0 83 12817 0 0"
+      ],
+      "child_resource_delta": {
+        "ru_utime": 238.11768,
+        "ru_stime": 8.128656,
+        "ru_minflt": 1848041,
+        "ru_majflt": 0,
+        "ru_nvcsw": 2,
+        "ru_nivcsw": 2437
+      },
+      "csv_rows": 75
+    },
+    {
+      "file": "c8-native-word-small.csv",
+      "binary": "word_bench",
+      "binary_sha256": "f1955877da196a3fedde65d26cd1da2bde24af5fb89747deb485ba9a599eff5e",
+      "target": "native",
+      "RUSTFLAGS": "-C target-cpu=native",
+      "command": [
+        "/workspace/scratch/a4754a05a4cb/nazo-state/research/cache-line-orbits/prototype/target/c8-native/release/word_bench",
+        "--sizes",
+        "128,16384,262144",
+        "--ops",
+        "262144",
+        "--rounds",
+        "5",
+        "--filter",
+        "word_certificate,word_certificate_two,word_certificate_side,word_explicit,hashbrown_boxed",
+        "--scenarios",
+        "hit,miss,dependent"
+      ],
+      "affinity": [
+        0
+      ],
+      "cpu_stat_before": [
+        "cpu  405323 0 102700 24394377 4282 0 3183 155139 0 0",
+        "cpu0 163071 0 17252 2576933 270 0 612 27890 0 0",
+        "cpu1 50726 0 12019 2701635 370 0 295 20474 0 0",
+        "cpu2 37313 0 11346 2717304 298 0 190 18825 0 0",
+        "cpu3 28574 0 9409 2728030 487 0 719 17070 0 0",
+        "cpu4 30077 0 10058 2730641 277 0 180 13405 0 0",
+        "cpu5 25675 0 10342 2734584 870 0 233 12476 0 0",
+        "cpu6 22530 0 10963 2733906 1038 0 603 15876 0 0",
+        "cpu7 25530 0 11220 2731616 405 0 264 16303 0 0",
+        "cpu8 21824 0 10087 2739724 263 0 83 12817 0 0"
+      ],
+      "exit": 0,
+      "seconds": 3.474263906478882,
+      "csv_sha256": "7f7b9d8ebe9fea47c8181ba3e9246de166c04217eaade9106b5e39fc502bfcee",
+      "cpu_stat_after": [
+        "cpu  405639 0 102712 24397152 4282 0 3183 155163 0 0",
+        "cpu0 163384 0 17261 2576933 270 0 612 27913 0 0",
+        "cpu1 50727 0 12019 2701982 370 0 295 20474 0 0",
+        "cpu2 37313 0 11348 2717650 298 0 190 18825 0 0",
+        "cpu3 28574 0 9409 2728377 487 0 719 17070 0 0",
+        "cpu4 30077 0 10058 2730988 277 0 180 13405 0 0",
+        "cpu5 25675 0 10342 2734931 870 0 233 12476 0 0",
+        "cpu6 22530 0 10963 2734254 1038 0 603 15876 0 0",
+        "cpu7 25530 0 11220 2731964 405 0 264 16303 0 0",
+        "cpu8 21826 0 10087 2740069 263 0 83 12817 0 0"
+      ],
+      "child_resource_delta": {
+        "ru_utime": 3.3318549999999902,
+        "ru_stime": 0.10346200000000039,
+        "ru_minflt": 15504,
+        "ru_majflt": 0,
+        "ru_nvcsw": 2,
+        "ru_nivcsw": 292
+      },
+      "csv_rows": 225
+    }
+  ]
+}

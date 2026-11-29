@@ -159,6 +159,53 @@ test that exact cheaper predicate without changing the physical family,
 mutation plan, routing or owner layout. It must retain this getter and the
 side-read control; no new whole-map claim follows from merely shortening it.
 
+## C8: a smaller logical predicate is not automatically a faster full map
+
+Source `5d33bd54772429db84bc8147a2b4e120637f46f1` retains the C7 getter and
+adds the family-derived predicate using only the first two owners/words.
+All mutation bodies and physical layouts are unchanged. Four cell tests and
+31 library tests pass, including arbitrary inactive word contents and an
+explicit same-layout/write-work comparison of the new and old paths.
+
+Static wrappers are deliberately separated from complete inlined code:
+
+| Target | Original static instructions / bytes | New static instructions / bytes |
+| --- | ---: | ---: |
+| Default x86-64 | 55 / 221 | 14 / 45 |
+| target-cpu=native | 28 / 97 | 14 / 45 |
+
+The original getter uses much shorter SIMD occupancy extraction with native
+ISA features. Its 64-byte jump table remains; the new getter has no table.
+These counts include all original wrapper blocks, including invalid-state
+handling. They are not retired instructions, micro-ops, branch-miss rates,
+or an instruction count for a lookup that was inlined into the benchmark.
+
+Default-target large read results, five balanced rounds, ns/op medians:
+
+| Scenario | Original certificate | Two-owner predicate | Same-layout side | Ordinary explicit | Boxed hashbrown |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Hit | 257.619 | 250.542 | 253.126 | 250.693 | 250.395 |
+| Miss | 182.692 | 185.033 | 172.597 | 175.277 | 80.096 |
+| Dependent hit | 209.610 | 215.698 | 209.136 | 213.133 | 293.560 |
+
+The new predicate does not establish a general improvement, despite its
+smaller standalone code. At n=262,144 its default-target negative-query
+median improves from 65.971 to 57.158 ns, but the side control is 51.560 ns
+and the large negative-query result does not reproduce that improvement.
+Both sizes and every raw round are retained.
+
+There is also an exact exposure limit in this particular preallocated trace:
+416,073 crossed boundaries for 8,388,608 resident keys means 0.0495998
+logical certificate evaluations per complete-set successful lookup. At least
+95.04002% of successful lookups never use the getter on their logical path.
+This rules out attributing a large blanket successful-read gain merely to
+the getter's standalone instruction count. It is not a bound on speculative
+execution or a numeric time ceiling. See `theory/READ_COST_DECOMPOSITION.md`.
+
+The source-bound native-target matrix is measured separately and must be
+compared within that target. Default and native runs occupy different time
+windows; their wall-time difference is not a controlled compiler causal effect.
+
 ## Representation decisions prompted by the failures
 
 1. Preserve the exact full-width word in each descriptor and encode the one
