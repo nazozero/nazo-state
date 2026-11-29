@@ -97,3 +97,41 @@ it is not evidence of live map entries or, by itself, a memory leak. No
 `malloc_trim`, allocator replacement, madvise, forced collection, or production
 reclaimer is added. Generic TTL remains the separately tested lazy visibility
 behavior and is not expanded by this experiment.
+
+## First source-bound observations
+
+The code was frozen at `1f5f65ca04cfc2580a577368685c71747a0a9521`
+after build, Clippy and four isolated n=257 smoke checks. The formal run uses
+four separate processes at each of n=131,072 and n=1,048,576. The eight compact
+CSVs and their hashes/commands are bound by `results/memory-runs.json`.
+
+At n=1,048,576, MiB means 2^20 bytes:
+
+| Stage | Orbit requested map MiB | Orbit process RSS MiB | Boxed hashbrown requested map MiB | Boxed hashbrown process RSS MiB |
+| --- | ---: | ---: | ---: | ---: |
+| Before | 0 | 9.145 | 0 | 9.152 |
+| Build | 244.000 | 276.664 | 218.000 | 258.668 |
+| Delete half | 140.000 | 276.664 | 134.000 | 258.668 |
+| Shrink | 122.000 | 258.664 | 109.000 | 233.668 |
+| Reinsert with different key sizes | 244.000 | 286.062 | 218.000 | 263.516 |
+| Drop | 0 | 254.059 | 0 | 213.512 |
+
+The explicit and residue controls have the same requested-byte totals as
+Orbit in this trace, with raw RSS/PSS also retained. Every structure drops
+exactly 1,572,864 constructed native values. There are 524,288 stable surviving
+addresses checked after deletion and shrinking, and 1,048,576 live addresses
+checked after reinsertion. Both this size and the smaller size passed all
+six-stage invariants.
+
+The common observation vector alone occupies 8 MiB at this size and remains
+alive in the final row. Generic nodes pay their actual key-header, deadline
+and chain fields; boxed hashbrown has a different node layout. Thus the
+cross-structure difference is a whole-fixture cost, not proof that permutation
+encoding itself consumes 26 MiB more. The internal Orbit/Explicit/Residue
+controls isolate that claim more closely.
+
+These are **stage endpoints**. They do not sample the temporary overlap of
+old and new directories or staged hash vectors during rehash, and therefore
+do not establish peak memory. Increased post-reinsert RSS with the same live
+requested-byte total is evidence of changed process/allocator state under
+this lifecycle. It is not an exact allocation-fragmentation measurement.

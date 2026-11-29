@@ -1,0 +1,107 @@
+{
+  "source_checkpoint": "1f5f65ca04cfc2580a577368685c71747a0a9521",
+  "binary_sha256": "830cb1f8107d692d8a579f8f62d1cfe430f855ff2f1e92bf746f19d53833f6b1",
+  "rust": "1.100.0",
+  "edition": 2024,
+  "RUSTFLAGS": "",
+  "separate_process_per_structure": true,
+  "not_latency_benchmark": true,
+  "runs": [
+    {
+      "file": "memory-orbit-131072.csv",
+      "command": [
+        "research/cache-line-orbits/prototype/target/release/memory_lifecycle",
+        "orbit",
+        "131072"
+      ],
+      "seconds": 0.2837545871734619,
+      "exit": 0,
+      "csv_sha256": "b63c4447212ff65f02106ec7dc77bbe68e88a93d77a50a542cd876c79db56e82",
+      "rows": 6
+    },
+    {
+      "file": "memory-explicit-131072.csv",
+      "command": [
+        "research/cache-line-orbits/prototype/target/release/memory_lifecycle",
+        "explicit",
+        "131072"
+      ],
+      "seconds": 0.6209008693695068,
+      "exit": 0,
+      "csv_sha256": "0d32aa6155f78835375492ea6262aa5d6f91dc150c132975087f6a71acd92423",
+      "rows": 6
+    },
+    {
+      "file": "memory-residue-131072.csv",
+      "command": [
+        "research/cache-line-orbits/prototype/target/release/memory_lifecycle",
+        "residue",
+        "131072"
+      ],
+      "seconds": 0.26343464851379395,
+      "exit": 0,
+      "csv_sha256": "8bf5b75a91e9138fba08b050f54446b50baa6722c85c6b64feb74c51b4ef3e71",
+      "rows": 6
+    },
+    {
+      "file": "memory-hashbrown_boxed-131072.csv",
+      "command": [
+        "research/cache-line-orbits/prototype/target/release/memory_lifecycle",
+        "hashbrown_boxed",
+        "131072"
+      ],
+      "seconds": 0.24630451202392578,
+      "exit": 0,
+      "csv_sha256": "d91ddd02038408d4aa92f8038d5b604687aa071850cb64f5483a6cd6ce853a1b",
+      "rows": 6
+    },
+    {
+      "file": "memory-orbit-1048576.csv",
+      "command": [
+        "research/cache-line-orbits/prototype/target/release/memory_lifecycle",
+        "orbit",
+        "1048576"
+      ],
+      "seconds": 4.261820077896118,
+      "exit": 0,
+      "csv_sha256": "d70c1d3f4bed4b61dfb88e460502e27091adff4c157ec6584929d3aa5067aaa1",
+      "rows": 6
+    },
+    {
+      "file": "memory-explicit-1048576.csv",
+      "command": [
+        "research/cache-line-orbits/prototype/target/release/memory_lifecycle",
+        "explicit",
+        "1048576"
+      ],
+      "seconds": 4.805813312530518,
+      "exit": 0,
+      "csv_sha256": "33316f4ca6657888900eca56e4cd7ab01a40bf98db1fcaf2556c2464103610d1",
+      "rows": 6
+    },
+    {
+      "file": "memory-residue-1048576.csv",
+      "command": [
+        "research/cache-line-orbits/prototype/target/release/memory_lifecycle",
+        "residue",
+        "1048576"
+      ],
+      "seconds": 3.825315475463867,
+      "exit": 0,
+      "csv_sha256": "11366fa838d8470f6117c456c15cfcf9e94de076a3809a32fc5b5f27e57f7770",
+      "rows": 6
+    },
+    {
+      "file": "memory-hashbrown_boxed-1048576.csv",
+      "command": [
+        "research/cache-line-orbits/prototype/target/release/memory_lifecycle",
+        "hashbrown_boxed",
+        "1048576"
+      ],
+      "seconds": 4.026895761489868,
+      "exit": 0,
+      "csv_sha256": "ce8df339ddde6812f1cc60b70f6b1df9ab2b77b4de0fe9055edfeb2f956ff6e6",
+      "rows": 6
+    }
+  ]
+}
