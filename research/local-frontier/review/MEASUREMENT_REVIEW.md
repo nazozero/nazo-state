@@ -292,10 +292,22 @@ Latency and schedule observations also bound the conclusions:
   CPUs 0–8; physical exclusivity and NUMA placement were unverified. No
   counter-based causal performance claim is admitted.
 
-The arithmetic verdict applies to these retained observations. A later
+The campaign report `sources/MEASUREMENT_REPORT.md`, SHA-256
+`d29774c5f33e30229357e0e8da81a2b057b72c70efd63aa06a2d12c38ede3ed7`,
+was separately checked against exact raw stdout: all 14 throughput rows,
+22 range/tail rows and ten lifecycle rows matched, including 326 displayed
+numeric entries. Its per-process aggregate-operation/CPU-second claims were
+also independently recomputed before taking the median: Scoped/Baseline are
+4.457/7.184 million for ordinary mixed-disjoint and 0.419/0.056 million for
+hot paired transactions. The report now explicitly distinguishes projected
+progress capability from the ordinary state contract and states that paired
+reads do not use projection. No numerical or interpretation blocker remains
+in that report within the stated exploratory limits.
+
+The arithmetic/report verdict applies to these retained observations. A later
 inline-layout experiment has a different source, representation and evidence
-set and must remain separately named. The root-authored final report tables
-will be checked against their own stated campaign before final sign-off.
+set and must remain separately named; this report sign-off does not pre-admit
+its numerical conclusions.
 
 ## 7. Limits that must survive interpretation
 

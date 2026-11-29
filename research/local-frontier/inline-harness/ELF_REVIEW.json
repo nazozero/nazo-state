@@ -1,0 +1,64 @@
+{
+  "binary_sha256": "d9fdc5d7e46efe30789135849bfeac8056955e60f23af876bda839bcd990dd71",
+  "observations": {
+    "inline_point_install_and_unlock": "0x2edb4-0x2edce inline field replacement; 0x2edd3 gate clear",
+    "inline_point_nonzero_fill": "0x2e6f1 OR 1; 0x2ece3 memset",
+    "inline_point_old_payload_cleanup": "0x2ede7 first free; branch at 0x2edf5 to remaining String free",
+    "inline_point_payload_allocation": "0x2e71f malloc dynamic payload size",
+    "inline_point_string_allocation": "0x2ece9 size 20, 0x2ecee malloc",
+    "payload_destructor": "0x1e5e0; Vec free 0x1e5ee and String tail-free 0x1e600",
+    "reader_callback_validation": "0x2ba33 Vec-version compare, 0x2ba55 String first-byte compare",
+    "reader_gate_confirmation": "0x29a99 gate load follows announcement",
+    "reader_inline_slot_sc_announcement": "0x29a92 xchg byte to participant-local cache-line slot",
+    "reader_payload_masked_index_and_byte": "0x2ba01-0x2ba16",
+    "reader_slot_release_after_callback": "0x2ba65 byte clear",
+    "reader_string_pointer_and_byte": "0x2ba47-0x2ba4b",
+    "worker_dispatch": "0x27bc3 write; 0x27ccd read",
+    "writer_slot_scan": "0x2dc83 ordinary byte loads, 64-byte participant stride",
+    "writer_ttas": "0x2da00 load closed gate, 0x2da22 lock cmpxchg only after observed open"
+  },
+  "scope": "pre-campaign native-work and inline admission ELF inspection; not a full machine-code memory-safety proof",
+  "source_sha256": {
+    "research/local-frontier/inline-harness/Cargo.lock": "22567458891d84c09df8dfafe3578121ffdd56a6835354f1cdd47432b89a856c",
+    "research/local-frontier/inline-harness/Cargo.toml": "64785a6897128a9514df89dbc560095df2939ede052736d9160e3a46c6ab882a",
+    "research/local-frontier/inline-harness/src/main.rs": "7bb02af4fda8035eb7044995a91f3355fe3c9bb5635cae6f12eaf9877eff050e",
+    "research/local-frontier/inline-prototype/Cargo.toml": "8a8bbcae4b06a9a06c5efb2a7f5191d80c5d285e5130bcb3ad9e6f15f186c300",
+    "research/local-frontier/inline-prototype/src/lib.rs": "7f7eaddd1c91aacff4751f0ae60166d63df5efa18f43a63096182404d01d7fbd",
+    "research/local-frontier/prototype/src/lib.rs": "f9bad4eee54bd74f2201d5ea180335f433ed3d5247ac3494f0936623c418be27",
+    "src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4"
+  },
+  "symbols": {
+    "drop": {
+      "disassembly_sha256": "b45a3e4049a2aa4079aab054372d22a9fae75dd31b7caa0d041a4e395c1b4511",
+      "header": "000000000001e5e0 <core::ptr::drop_glue::<bench_inline::Payload>>:",
+      "static_calloc_mentions": 0,
+      "static_free_mentions": 2,
+      "static_malloc_mentions": 0,
+      "static_memset_mentions": 0
+    },
+    "read": {
+      "disassembly_sha256": "a512d7cb95c6cb7b1b28fea3d32e3adf31379c6df9089ce115caeb9fb4cd1620",
+      "header": "00000000000292d0 <<bench_inline::Args>::read>:",
+      "static_calloc_mentions": 0,
+      "static_free_mentions": 18,
+      "static_malloc_mentions": 11,
+      "static_memset_mentions": 0
+    },
+    "worker": {
+      "disassembly_sha256": "db470b5c933e199d45dfd61510ed6cc77560faa503ad5290a7ffa2de6099d6a8",
+      "header": "0000000000027860 <bench_inline::worker>:",
+      "static_calloc_mentions": 0,
+      "static_free_mentions": 1,
+      "static_malloc_mentions": 0,
+      "static_memset_mentions": 0
+    },
+    "write": {
+      "disassembly_sha256": "5c43864d3debf1702986b143c4bd502b2b5ace522e4b8e7eb378424411a6fe65",
+      "header": "000000000002d470 <<bench_inline::Args>::write>:",
+      "static_calloc_mentions": 0,
+      "static_free_mentions": 34,
+      "static_malloc_mentions": 30,
+      "static_memset_mentions": 9
+    }
+  }
+}

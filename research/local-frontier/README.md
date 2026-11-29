@@ -14,6 +14,28 @@ at the expense of the shortest correct ordinary path. The actual Baseline and
 simple competent controls govern selection. Descriptor research is restricted
 to already useful proofs/counterexamples unless a concrete need justifies more.
 
+## Current evidence and the minimal followup
+
+The first full native campaign is complete: source
+`e6365ab504eba8e254b7bf10d09a447700c22b2b`, data checkpoint
+`987f4b4e1b7fcd80739bcd702642e61c311b71d0`. All 336 processes and their losing
+cases are retained in [the campaign](results/campaign/receipt.json).
+[The complete report](sources/MEASUREMENT_REPORT.md) and
+[independent numerical review](review/MEASUREMENT_REVIEW.md) distinguish
+read-hotspot gains from ordinary mixed/write regressions. Projection is not
+required for the strongest pure-read result; the simpler scoped mode wins
+that comparison. No production replacement follows from it.
+
+One targeted followup now removes the same-layout controls' remaining per-value
+Node allocation: [inline-prototype](inline-prototype/README.md) keeps the actual
+Baseline inline table and ordinary lifetime semantics, changing only admission
+to distributed scoped reader slots and local TTAS writer gates. This is a known
+blocking technique, not a novelty requirement. Native contract validation and
+[independent source review](review/INLINE_REVIEW.md) are complete. The separate
+[inline harness](inline-harness/README.md) is ready for a source-frozen,
+108-process comparison with actual Baseline and the earlier scoped layout in
+one executable. No result from that followup is claimed at this source gate.
+
 The early native prototype is preserved at
 `59ad097fcabea3370b0388837f209240be795371`. Its 24-process, 30 ms development
 smoke is an execution/measurement check, not a performance result: one repeat,

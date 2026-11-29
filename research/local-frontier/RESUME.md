@@ -1,5 +1,46 @@
 # Recovery
 
+## R4 — minimal inline followup source gate
+
+The governing objective remains minimum necessary cost and actual performance,
+not originality. The first full native campaign is complete, independently
+audited and remotely recoverable. Its frozen source is
+`e6365ab504eba8e254b7bf10d09a447700c22b2b`; its immutable data checkpoint is
+`987f4b4e1b7fcd80739bcd702642e61c311b71d0`. Do not rerun that campaign on recovery.
+Read `sources/MEASUREMENT_REPORT.md`, `review/MEASUREMENT_REVIEW.md` and
+`theory/COST_BOUNDARIES.md` before choosing another implementation.
+
+The simple scoped reader announcement has a strong read-hotspot result, but
+the old Node-based variants lose ordinary writes and mixed workloads. The next
+and final targeted experiment for this round removes the extra Node entirely:
+`inline-prototype` retains actual Baseline inline values, callback lifetimes,
+owning returns, TTL and atomic transactions, with fixed-participant scoped
+reader slots and local TTAS writer gates. It has no projected permission,
+Death object, stable-value allocation, history or descriptor protocol.
+
+Frozen library SHA-256:
+`7f7eaddd1c91aacff4751f0ae60166d63df5efa18f43a63096182404d01d7fbd`.
+The author ran debug/release 10 contract tests + 1 compile-fail doctest, check,
+fmt and strict Clippy; see `inline-prototype/VERIFICATION.json`. The separate
+reviewer read the final implementation and adapter: `review/INLINE_REVIEW.md`.
+Harness binary SHA-256:
+`d9fdc5d7e46efe30789135849bfeac8056955e60f23af876bda839bcd990dd71`.
+See `inline-harness/ELF_REVIEW.md` for real native loads, nonzero payload fill,
+payload destruction and absence of the old point-overwrite Node allocation.
+
+After this source commit is fixed remotely, run `inline-harness/run_inline.py`
+exactly as described in its README: 6 conditions, Baseline/Scoped/Inline,
+3 repeats, separate throughput/latency passes, 400 ms windows, 90 s total
+budget, 108 processes. All three backends must be measured in the new binary;
+the first campaign's Baseline is not its causal denominator. Preserve every
+run and adverse case. Independently audit with `review/independent_inline_audit.py`
+after completion. Do not expand the matrix or tune after seeing results.
+
+At this source gate no followup timing has run. Next work is the one campaign,
+data checkpoint, final Chinese decision report and Issue #33 recovery update.
+Only `research/local-frontier/` changes; production and prior evidence remain
+unchanged. No main merge is authorized or performed.
+
 ## R1 — effective priority and source gate in progress
 
 The user's latest instruction supersedes the original originality objective:
