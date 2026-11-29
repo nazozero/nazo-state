@@ -1,0 +1,13 @@
+{
+  "base": "ac8f72426d1563c524b933df5c50b9980f461033",
+  "patch_sha256": "509521ff047da2e475d8d0f7f2d7eac3316ccd310d402dc7d73d5a441ec07cd9",
+  "patch_bytes": 28920,
+  "git_apply_check": "pass",
+  "applied_files_match_final_source": true,
+  "files": {
+    "src/store.rs": "3d13ca99fc29129b875f628bd339b02075389a9c5920913beb959d6d76055a31",
+    "src/durable.rs": "c0903e0069c1342e9cd12eace59e5051f9d2274727f88f78adeef6737667186e",
+    "tests/ttl_minimum_cost.rs": "28dad9508a97f444f5074c1a415afd9e2408a29a30fac0ab2c33fcfaf55bc94d",
+    "tests/ttl_durable.rs": "0439207c38bf710a4642951b04635c80378915d4b892c2899755f13e98827d14"
+  }
+}

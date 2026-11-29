@@ -1,0 +1,170 @@
+
+COMMAND: /home/agent/.cargo/bin/cargo +1.100.0 clippy --all-targets --all-features --locked --offline -- -D warnings
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+    Checking scopeguard v1.2.0
+   Compiling semver v1.0.28
+   Compiling serde_core v1.0.229
+   Compiling serde v1.0.229
+   Compiling thiserror v2.0.21
+   Compiling libc v0.2.191
+    Checking lock_api v0.4.14
+    Checking byteorder v1.5.0
+    Checking smallvec v1.16.6
+    Checking hash32 v0.2.1
+    Checking spin v0.9.9
+   Compiling rustc_version v0.4.1
+    Checking stable_deref_trait v1.2.1
+   Compiling crc32fast v1.5.6
+    Checking lock_api v0.5.0
+    Checking cfg-if v1.0.5
+    Checking hashbrown v0.17.2
+   Compiling heapless v0.7.17
+   Compiling syn v3.0.10
+    Checking parking_lot_core v0.10.0
+    Checking parking_lot v0.13.0
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+    Checking cobs v0.3.0
+    Checking postcard v1.2.0
+    Checking nazo-state v0.1.0 (/workspace/scratch/68d9dcd36980/nazo-state)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.03s
+
+COMMAND: /home/agent/.cargo/bin/cargo +1.100.0 test --no-default-features --locked --offline
+   Compiling scopeguard v1.2.0
+   Compiling smallvec v1.16.6
+   Compiling hashbrown v0.17.2
+   Compiling libc v0.2.191
+   Compiling lock_api v0.5.0
+   Compiling parking_lot_core v0.10.0
+   Compiling parking_lot v0.13.0
+   Compiling nazo-state v0.1.0 (/workspace/scratch/68d9dcd36980/nazo-state)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.51s
+     Running unittests src/lib.rs (target/debug/build/nazo-state/fa94d74ef97f3e16/out/nazo_state-fa94d74ef97f3e16)
+
+running 4 tests
+test store::tests::a_failed_commit_cannot_lower_the_expiry_gate ... ok
+test store::tests::failed_expiration_commit_preserves_value_deadline_and_gate ... ok
+test store::tests::expiry_encoding_is_conservative_and_keeps_infinity_distinct ... ok
+test store::tests::failed_before_publish_leaves_transaction_state_unchanged ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/crash.rs (target/debug/build/nazo-state/3bfec9d8f5d474d2/out/crash-3bfec9d8f5d474d2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/linearizability.rs (target/debug/build/nazo-state/09f381491d0c83d9/out/linearizability-09f381491d0c83d9)
+
+running 2 tests
+test checker_rejects_stale_reads_and_fractured_transactions ... ok
+test concurrent_histories_have_a_legal_serialization ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/persistence.rs (target/debug/build/nazo-state/cfaa4accf5cf7f43/out/persistence-cfaa4accf5cf7f43)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/round7_durable_rejected_drop.rs (target/debug/build/nazo-state/5b7d7b3c60bff9a7/out/round7_durable_rejected_drop-5b7d7b3c60bff9a7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/round7_rejected_candidate_drop.rs (target/debug/build/nazo-state/bddcf6be49afa27c/out/round7_rejected_candidate_drop-bddcf6be49afa27c)
+
+running 3 tests
+test accepted_and_expired_candidates_keep_native_ownership_without_cloning ... ok
+test rejected_candidate_drop_does_not_keep_its_shard_locked ... ok
+test owned_remove_follows_last_borrow_and_another_shard_progresses ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/state.rs (target/debug/build/nazo-state/d457cee9b0a4ede2/out/state-d457cee9b0a4ede2)
+
+running 18 tests
+test duplicate_transaction_keys_are_rejected_before_callback ... ok
+test hash_collisions_preserve_key_identity ... ok
+test native_values_need_neither_clone_nor_serialization ... ok
+test prepared_queries_hash_once_without_bypassing_collision_checks ... ok
+test expired_entries_are_absent_to_every_operation ... ok
+test callback_panic_leaves_all_values_unchanged ... ok
+test expiration_drops_values_after_releasing_the_shard ... ok
+test unready_sweep_does_not_wait_for_an_unrelated_callback ... ok
+test transaction_replacement_and_deletion_drop_after_all_shards_unlock ... ok
+test sweep_cannot_remove_renewed_values_and_has_no_timer_backlog ... ok
+test concurrent_claim_and_consume_have_one_winner ... ok
+test prepared_reads_follow_growth_replacement_expiry_and_reinsertion ... ok
+test concurrent_sweeps_and_deadline_changes_keep_exact_native_state ... ok
+test updates_execute_once_and_do_not_lose_writes ... ok
+test deterministic_operations_match_a_sequential_model_across_growth ... ok
+test opposite_order_transactions_are_isolated_from_read_transactions ... ok
+test waiting_reads_check_expiry_after_acquiring_the_lock ... ok
+test transactions_match_a_model_through_growth_deletion_and_expiry ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/ttl_durable.rs (target/debug/build/nazo-state/a065a2c97c992563/out/ttl_durable-a065a2c97c992563)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ttl_minimum_cost.rs (target/debug/build/nazo-state/13c6e3799f0099a4/out/ttl_minimum_cost-13c6e3799f0099a4)
+
+running 5 tests
+test stale_expiration_summary_cannot_delete_a_replacement_incarnation ... ok
+test renewal_and_cancellation_preserve_non_clone_owner_and_native_address ... ok
+test setting_an_elapsed_deadline_expires_live_state_but_cannot_revive_it ... ok
+test concurrent_renewal_cancel_and_sweep_preserve_the_live_native_incarnation ... ok
+test expiration_setter_waits_for_a_borrow_and_checks_liveness_after_admission ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+   Doc-tests nazo_state
+
+running 1 test
+test src/lib.rs - (line 6) ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test src/store.rs - store::Store<K,V,S>::read (line 225) - compile fail ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+all doctests ran in 0.47s; merged doctests compilation took 0.42s
+
+COMMAND: /home/agent/.cargo/bin/cargo +1.100.0 test --all-features --locked --offline
+   Compiling byteorder v1.5.0
+   Compiling lock_api v0.4.14
+   Compiling stable_deref_trait v1.2.1
+   Compiling serde_core v1.0.229
+   Compiling thiserror v2.0.21
+   Compiling cfg-if v1.0.5
+   Compiling crc32fast v1.5.6
+   Compiling cobs v0.3.0
+   Compiling hash32 v0.2.1
+   Compiling spin v0.9.9
+   Compiling serde v1.0.229
+   Compiling heapless v0.7.17
+   Compiling postcard v1.2.0
+   Compiling nazo-state v0.1.0 (/workspace/scratch/68d9dcd36980/nazo-state)
+rustc-LLVM ERROR: IO failure on output stream: No space left on device
+rustc-LLVM ERROR: IO failure on output stream: No space left on device
+rustc-LLVM ERROR: IO failure on output stream: No space left on device
+rustc-LLVM ERROR: IO failure on output stream: No space left on device
+error: failed to write query cache to `/workspace/scratch/68d9dcd36980/nazo-state/target/debug/incremental/persistence-2g85el4ihvv8n/s-hom9uyo2d4-0bmrt15-working/query-cache.bin`: No space left on device (os error 28)
+
+rustc-LLVM ERROR: IO failure on output stream: No space left on device
+error: could not compile `nazo-state` (test "crash")
+
+Caused by:
+  process didn't exit successfully: `/home/agent/.rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc --crate-name crash --edition=2024 tests/crash.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat,unused-externs-silent --emit=dep-info,link -C embed-bitcode=no -C debuginfo=2 --test --cfg 'feature="default"' --cfg 'feature="persistence"' --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values("default", "persistence"))' -C metadata=07619b38adaa8b28 -C extra-filename=-a2597ad5be596208 --out-dir /workspace/scratch/68d9dcd36980/nazo-

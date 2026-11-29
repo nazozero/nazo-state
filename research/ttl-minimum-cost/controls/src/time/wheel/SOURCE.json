@@ -1,0 +1,36 @@
+{
+  "repository": "https://github.com/tokio-rs/tokio",
+  "tag": "tokio-util-0.7.20",
+  "commit": "5ec9e6b8d5a7111fe9cd35a637bd8b4e4eb1e483",
+  "license": "MIT",
+  "files": [
+    {
+      "name": "mod.rs",
+      "git_blob": "49d71fd7062349b031d14322b54ca1ea4114b5ab",
+      "sha256": "abd49054774609fcef0990c9d24cff4e4c48cf9f0a87fa6fa91e1762d054aa09",
+      "url": "https://github.com/tokio-rs/tokio/blob/5ec9e6b8d5a7111fe9cd35a637bd8b4e4eb1e483/tokio-util/src/time/wheel/mod.rs",
+      "bytes": 9346
+    },
+    {
+      "name": "level.rs",
+      "git_blob": "0f62c22fcc2903769c378c387b70ba3e866adcfd",
+      "sha256": "7f8e223f3cc64b8ae592eb3e6cebc883fc8d27363c6d52e4074094a6cefe8bfe",
+      "url": "https://github.com/tokio-rs/tokio/blob/5ec9e6b8d5a7111fe9cd35a637bd8b4e4eb1e483/tokio-util/src/time/wheel/level.rs",
+      "bytes": 6196
+    },
+    {
+      "name": "stack.rs",
+      "git_blob": "d07dea219bc7a53371185f97d2cb977b267f9bb8",
+      "sha256": "726929dc0d317bd5e9a2568bec47d71e8fa39755c8bb8f716d22b71f7c36af77",
+      "url": "https://github.com/tokio-rs/tokio/blob/5ec9e6b8d5a7111fe9cd35a637bd8b4e4eb1e483/tokio-util/src/time/wheel/stack.rs",
+      "bytes": 1237
+    },
+    {
+      "name": "LICENSE",
+      "git_blob": "f0dbcf4b45d6acca6f7f5d88dc86683c6f360d76",
+      "sha256": "253cd04c6714889df2d32f3f64d669179a1c95c76ac43c40882c52eb06bc3552",
+      "url": "https://github.com/tokio-rs/tokio/blob/5ec9e6b8d5a7111fe9cd35a637bd8b4e4eb1e483/LICENSE",
+      "bytes": 1070
+    }
+  ]
+}

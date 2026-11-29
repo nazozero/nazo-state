@@ -1,0 +1,48 @@
+{
+  "argv": [
+    "/home/agent/.cargo/bin/cargo",
+    "+1.100.0",
+    "build",
+    "--release",
+    "--locked",
+    "--offline",
+    "--manifest-path",
+    "/workspace/scratch/68d9dcd36980/nazo-state/research/ttl-minimum-cost/controls/Cargo.toml"
+  ],
+  "cargo_home": "/home/agent/.cargo",
+  "source_before": {
+    "research/ttl-minimum-cost/controls/Cargo.toml": "9c685e6087138fea0f03b03832ad9746af79b2505901de4f8c985c0b3138ba8f",
+    "research/ttl-minimum-cost/controls/Cargo.lock": "80c3688207b8967c5bf4187f2e5e78ef14106186b4b1da709dcedf624bf5a47d",
+    "research/ttl-minimum-cost/controls/runner.py": "7cf5a138fd11ebefc3d3227dffbab015cd670f52520b5ec73454ec66c7beba25",
+    "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+    "research/ttl-minimum-cost/controls/src/main.rs": "979e6a17f723889513290e184071a3cfc793c524c92cef8ffdfff8910a1a4098",
+    "research/ttl-minimum-cost/controls/src/time/mod.rs": "5e06536dbdbf1f837aa315d778bc600f46ab2c99f548eaf320aa4ce2a05005e1",
+    "research/ttl-minimum-cost/controls/src/time/wheel/level.rs": "7f8e223f3cc64b8ae592eb3e6cebc883fc8d27363c6d52e4074094a6cefe8bfe",
+    "research/ttl-minimum-cost/controls/src/time/wheel/mod.rs": "abd49054774609fcef0990c9d24cff4e4c48cf9f0a87fa6fa91e1762d054aa09",
+    "research/ttl-minimum-cost/controls/src/time/wheel/stack.rs": "726929dc0d317bd5e9a2568bec47d71e8fa39755c8bb8f716d22b71f7c36af77",
+    "research/ttl-minimum-cost/controls/src/time/wheel/SOURCE.json": "e22d57355671d609e926314969d9a4cb2e768754d29bd98436d681d502453378",
+    "research/ttl-minimum-cost/controls/src/time/wheel/LICENSE": "253cd04c6714889df2d32f3f64d669179a1c95c76ac43c40882c52eb06bc3552"
+  },
+  "source_after": {
+    "research/ttl-minimum-cost/controls/Cargo.toml": "9c685e6087138fea0f03b03832ad9746af79b2505901de4f8c985c0b3138ba8f",
+    "research/ttl-minimum-cost/controls/Cargo.lock": "80c3688207b8967c5bf4187f2e5e78ef14106186b4b1da709dcedf624bf5a47d",
+    "research/ttl-minimum-cost/controls/runner.py": "7cf5a138fd11ebefc3d3227dffbab015cd670f52520b5ec73454ec66c7beba25",
+    "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+    "research/ttl-minimum-cost/controls/src/main.rs": "979e6a17f723889513290e184071a3cfc793c524c92cef8ffdfff8910a1a4098",
+    "research/ttl-minimum-cost/controls/src/time/mod.rs": "5e06536dbdbf1f837aa315d778bc600f46ab2c99f548eaf320aa4ce2a05005e1",
+    "research/ttl-minimum-cost/controls/src/time/wheel/level.rs": "7f8e223f3cc64b8ae592eb3e6cebc883fc8d27363c6d52e4074094a6cefe8bfe",
+    "research/ttl-minimum-cost/controls/src/time/wheel/mod.rs": "abd49054774609fcef0990c9d24cff4e4c48cf9f0a87fa6fa91e1762d054aa09",
+    "research/ttl-minimum-cost/controls/src/time/wheel/stack.rs": "726929dc0d317bd5e9a2568bec47d71e8fa39755c8bb8f716d22b71f7c36af77",
+    "research/ttl-minimum-cost/controls/src/time/wheel/SOURCE.json": "e22d57355671d609e926314969d9a4cb2e768754d29bd98436d681d502453378",
+    "research/ttl-minimum-cost/controls/src/time/wheel/LICENSE": "253cd04c6714889df2d32f3f64d669179a1c95c76ac43c40882c52eb06bc3552"
+  },
+  "build_environment": {
+    "CARGO_TARGET_DIR": "/workspace/scratch/68d9dcd36980/nazo-state/research/ttl-minimum-cost/controls/target",
+    "RUSTFLAGS": null,
+    "CARGO_ENCODED_RUSTFLAGS": null,
+    "RUSTC_WRAPPER": null,
+    "CARGO_BUILD_TARGET": null
+  },
+  "binary_sha256": "c160aefdcbf14c315c3735bedd8d6148afb4b8cb65bfcefc5de2ffa9a6e78c8b",
+  "build_log_sha256": "b69d45bfdcdc451bcbe320d33fee5b3c8e4907ab4bd2fa8702ac266d757fd3da"
+}

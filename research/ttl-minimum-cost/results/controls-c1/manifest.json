@@ -1,0 +1,1325 @@
+{
+  "schema": 1,
+  "created_utc": "2026-11-29T16:31:56Z",
+  "expected_rows": 135,
+  "tasks": [
+    {
+      "engine": "wheel",
+      "workload": "sparse",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 0,
+      "ordinal": 0
+    },
+    {
+      "engine": "heap",
+      "workload": "burst",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 0,
+      "ordinal": 1
+    },
+    {
+      "engine": "heap",
+      "workload": "renew-far",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 2
+    },
+    {
+      "engine": "heap",
+      "workload": "no-ttl",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 3
+    },
+    {
+      "engine": "direct",
+      "workload": "burst",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 4
+    },
+    {
+      "engine": "wheel",
+      "workload": "cancel",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 5
+    },
+    {
+      "engine": "heap",
+      "workload": "burst",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 6
+    },
+    {
+      "engine": "direct",
+      "workload": "renew-min",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 0,
+      "ordinal": 7
+    },
+    {
+      "engine": "direct",
+      "workload": "cancel",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 0,
+      "ordinal": 8
+    },
+    {
+      "engine": "wheel",
+      "workload": "renew-min",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 9
+    },
+    {
+      "engine": "direct",
+      "workload": "no-ttl",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 10
+    },
+    {
+      "engine": "wheel",
+      "workload": "renew-far",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 11
+    },
+    {
+      "engine": "wheel",
+      "workload": "renew-min",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 12
+    },
+    {
+      "engine": "direct",
+      "workload": "no-ttl",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 0,
+      "ordinal": 13
+    },
+    {
+      "engine": "heap",
+      "workload": "sparse",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 0,
+      "ordinal": 14
+    },
+    {
+      "engine": "wheel",
+      "workload": "sparse",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 15
+    },
+    {
+      "engine": "wheel",
+      "workload": "no-ttl",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 16
+    },
+    {
+      "engine": "direct",
+      "workload": "sparse",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 17
+    },
+    {
+      "engine": "direct",
+      "workload": "renew-min",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 18
+    },
+    {
+      "engine": "wheel",
+      "workload": "no-ttl",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 0,
+      "ordinal": 19
+    },
+    {
+      "engine": "direct",
+      "workload": "burst",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 20
+    },
+    {
+      "engine": "heap",
+      "workload": "cancel",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 0,
+      "ordinal": 21
+    },
+    {
+      "engine": "heap",
+      "workload": "no-ttl",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 0,
+      "ordinal": 22
+    },
+    {
+      "engine": "heap",
+      "workload": "renew-far",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 0,
+      "ordinal": 23
+    },
+    {
+      "engine": "direct",
+      "workload": "burst",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 0,
+      "ordinal": 24
+    },
+    {
+      "engine": "wheel",
+      "workload": "renew-far",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 0,
+      "ordinal": 25
+    },
+    {
+      "engine": "wheel",
+      "workload": "burst",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 0,
+      "ordinal": 26
+    },
+    {
+      "engine": "heap",
+      "workload": "sparse",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 27
+    },
+    {
+      "engine": "direct",
+      "workload": "sparse",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 0,
+      "ordinal": 28
+    },
+    {
+      "engine": "heap",
+      "workload": "cancel",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 29
+    },
+    {
+      "engine": "heap",
+      "workload": "renew-min",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 30
+    },
+    {
+      "engine": "direct",
+      "workload": "cancel",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 31
+    },
+    {
+      "engine": "wheel",
+      "workload": "burst",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 32
+    },
+    {
+      "engine": "heap",
+      "workload": "renew-min",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 0,
+      "ordinal": 33
+    },
+    {
+      "engine": "direct",
+      "workload": "renew-min",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 34
+    },
+    {
+      "engine": "heap",
+      "workload": "sparse",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 35
+    },
+    {
+      "engine": "wheel",
+      "workload": "renew-min",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 0,
+      "ordinal": 36
+    },
+    {
+      "engine": "heap",
+      "workload": "renew-min",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 37
+    },
+    {
+      "engine": "heap",
+      "workload": "burst",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 38
+    },
+    {
+      "engine": "direct",
+      "workload": "renew-far",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 0,
+      "ordinal": 39
+    },
+    {
+      "engine": "direct",
+      "workload": "renew-far",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 40
+    },
+    {
+      "engine": "wheel",
+      "workload": "burst",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 41
+    },
+    {
+      "engine": "wheel",
+      "workload": "cancel",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 0,
+      "ordinal": 42
+    },
+    {
+      "engine": "wheel",
+      "workload": "sparse",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 43
+    },
+    {
+      "engine": "direct",
+      "workload": "sparse",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 0,
+      "ordinal": 44
+    },
+    {
+      "engine": "heap",
+      "workload": "renew-far",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 45
+    },
+    {
+      "engine": "direct",
+      "workload": "burst",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 46
+    },
+    {
+      "engine": "direct",
+      "workload": "no-ttl",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 1,
+      "ordinal": 47
+    },
+    {
+      "engine": "wheel",
+      "workload": "no-ttl",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 48
+    },
+    {
+      "engine": "wheel",
+      "workload": "burst",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 49
+    },
+    {
+      "engine": "wheel",
+      "workload": "renew-min",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 1,
+      "ordinal": 50
+    },
+    {
+      "engine": "heap",
+      "workload": "sparse",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 1,
+      "ordinal": 51
+    },
+    {
+      "engine": "heap",
+      "workload": "no-ttl",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 1,
+      "ordinal": 52
+    },
+    {
+      "engine": "heap",
+      "workload": "no-ttl",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 53
+    },
+    {
+      "engine": "direct",
+      "workload": "renew-far",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 1,
+      "ordinal": 54
+    },
+    {
+      "engine": "heap",
+      "workload": "sparse",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 55
+    },
+    {
+      "engine": "wheel",
+      "workload": "burst",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 56
+    },
+    {
+      "engine": "direct",
+      "workload": "renew-min",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 57
+    },
+    {
+      "engine": "wheel",
+      "workload": "sparse",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 1,
+      "ordinal": 58
+    },
+    {
+      "engine": "heap",
+      "workload": "sparse",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 59
+    },
+    {
+      "engine": "wheel",
+      "workload": "no-ttl",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 1,
+      "ordinal": 60
+    },
+    {
+      "engine": "wheel",
+      "workload": "renew-far",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 61
+    },
+    {
+      "engine": "wheel",
+      "workload": "sparse",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 62
+    },
+    {
+      "engine": "wheel",
+      "workload": "burst",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 1,
+      "ordinal": 63
+    },
+    {
+      "engine": "direct",
+      "workload": "sparse",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 1,
+      "ordinal": 64
+    },
+    {
+      "engine": "direct",
+      "workload": "sparse",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 65
+    },
+    {
+      "engine": "heap",
+      "workload": "cancel",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 66
+    },
+    {
+      "engine": "wheel",
+      "workload": "renew-min",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 67
+    },
+    {
+      "engine": "direct",
+      "workload": "renew-min",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 1,
+      "ordinal": 68
+    },
+    {
+      "engine": "heap",
+      "workload": "renew-min",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 1,
+      "ordinal": 69
+    },
+    {
+      "engine": "heap",
+      "workload": "renew-min",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 70
+    },
+    {
+      "engine": "wheel",
+      "workload": "cancel",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 71
+    },
+    {
+      "engine": "heap",
+      "workload": "renew-min",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 72
+    },
+    {
+      "engine": "wheel",
+      "workload": "sparse",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 73
+    },
+    {
+      "engine": "wheel",
+      "workload": "renew-far",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 1,
+      "ordinal": 74
+    },
+    {
+      "engine": "wheel",
+      "workload": "renew-min",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 75
+    },
+    {
+      "engine": "direct",
+      "workload": "sparse",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 76
+    },
+    {
+      "engine": "direct",
+      "workload": "cancel",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 77
+    },
+    {
+      "engine": "direct",
+      "workload": "burst",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 78
+    },
+    {
+      "engine": "heap",
+      "workload": "cancel",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 1,
+      "ordinal": 79
+    },
+    {
+      "engine": "heap",
+      "workload": "burst",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 80
+    },
+    {
+      "engine": "heap",
+      "workload": "renew-far",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 1,
+      "ordinal": 81
+    },
+    {
+      "engine": "heap",
+      "workload": "burst",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 82
+    },
+    {
+      "engine": "heap",
+      "workload": "burst",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 1,
+      "ordinal": 83
+    },
+    {
+      "engine": "direct",
+      "workload": "renew-min",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 84
+    },
+    {
+      "engine": "direct",
+      "workload": "renew-far",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 85
+    },
+    {
+      "engine": "direct",
+      "workload": "burst",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 1,
+      "ordinal": 86
+    },
+    {
+      "engine": "direct",
+      "workload": "no-ttl",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 1,
+      "ordinal": 87
+    },
+    {
+      "engine": "direct",
+      "workload": "cancel",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 1,
+      "ordinal": 88
+    },
+    {
+      "engine": "wheel",
+      "workload": "cancel",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 1,
+      "ordinal": 89
+    },
+    {
+      "engine": "heap",
+      "workload": "burst",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 2,
+      "ordinal": 90
+    },
+    {
+      "engine": "wheel",
+      "workload": "renew-min",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 91
+    },
+    {
+      "engine": "heap",
+      "workload": "cancel",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 92
+    },
+    {
+      "engine": "wheel",
+      "workload": "burst",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 93
+    },
+    {
+      "engine": "direct",
+      "workload": "renew-min",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 94
+    },
+    {
+      "engine": "direct",
+      "workload": "renew-min",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 95
+    },
+    {
+      "engine": "direct",
+      "workload": "sparse",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 96
+    },
+    {
+      "engine": "direct",
+      "workload": "cancel",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 97
+    },
+    {
+      "engine": "heap",
+      "workload": "sparse",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 98
+    },
+    {
+      "engine": "direct",
+      "workload": "cancel",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 2,
+      "ordinal": 99
+    },
+    {
+      "engine": "direct",
+      "workload": "renew-far",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 2,
+      "ordinal": 100
+    },
+    {
+      "engine": "direct",
+      "workload": "burst",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 101
+    },
+    {
+      "engine": "direct",
+      "workload": "sparse",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 2,
+      "ordinal": 102
+    },
+    {
+      "engine": "wheel",
+      "workload": "sparse",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 103
+    },
+    {
+      "engine": "heap",
+      "workload": "cancel",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 2,
+      "ordinal": 104
+    },
+    {
+      "engine": "wheel",
+      "workload": "sparse",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 105
+    },
+    {
+      "engine": "heap",
+      "workload": "burst",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 106
+    },
+    {
+      "engine": "heap",
+      "workload": "renew-far",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 2,
+      "ordinal": 107
+    },
+    {
+      "engine": "direct",
+      "workload": "sparse",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 108
+    },
+    {
+      "engine": "wheel",
+      "workload": "burst",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 2,
+      "ordinal": 109
+    },
+    {
+      "engine": "direct",
+      "workload": "no-ttl",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 2,
+      "ordinal": 110
+    },
+    {
+      "engine": "heap",
+      "workload": "no-ttl",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 2,
+      "ordinal": 111
+    },
+    {
+      "engine": "direct",
+      "workload": "no-ttl",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 112
+    },
+    {
+      "engine": "wheel",
+      "workload": "renew-far",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 2,
+      "ordinal": 113
+    },
+    {
+      "engine": "heap",
+      "workload": "sparse",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 2,
+      "ordinal": 114
+    },
+    {
+      "engine": "wheel",
+      "workload": "cancel",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 2,
+      "ordinal": 115
+    },
+    {
+      "engine": "heap",
+      "workload": "no-ttl",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 116
+    },
+    {
+      "engine": "wheel",
+      "workload": "cancel",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 117
+    },
+    {
+      "engine": "heap",
+      "workload": "burst",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 118
+    },
+    {
+      "engine": "wheel",
+      "workload": "sparse",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 2,
+      "ordinal": 119
+    },
+    {
+      "engine": "wheel",
+      "workload": "renew-far",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 120
+    },
+    {
+      "engine": "wheel",
+      "workload": "renew-min",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 2,
+      "ordinal": 121
+    },
+    {
+      "engine": "heap",
+      "workload": "renew-far",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 122
+    },
+    {
+      "engine": "direct",
+      "workload": "renew-min",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 2,
+      "ordinal": 123
+    },
+    {
+      "engine": "wheel",
+      "workload": "no-ttl",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 124
+    },
+    {
+      "engine": "heap",
+      "workload": "renew-min",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 125
+    },
+    {
+      "engine": "wheel",
+      "workload": "no-ttl",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 2,
+      "ordinal": 126
+    },
+    {
+      "engine": "direct",
+      "workload": "burst",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 2,
+      "ordinal": 127
+    },
+    {
+      "engine": "wheel",
+      "workload": "burst",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 128
+    },
+    {
+      "engine": "heap",
+      "workload": "sparse",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 129
+    },
+    {
+      "engine": "direct",
+      "workload": "burst",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 130
+    },
+    {
+      "engine": "heap",
+      "workload": "renew-min",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 131
+    },
+    {
+      "engine": "wheel",
+      "workload": "renew-min",
+      "keys": 65536,
+      "requested_ops": 100000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 132
+    },
+    {
+      "engine": "heap",
+      "workload": "renew-min",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "latency",
+      "repeat": 2,
+      "ordinal": 133
+    },
+    {
+      "engine": "direct",
+      "workload": "renew-far",
+      "keys": 4096,
+      "requested_ops": 400000,
+      "phase": "throughput",
+      "repeat": 2,
+      "ordinal": 134
+    }
+  ],
+  "label": "exploratory shared-guest component measurements",
+  "parameters": {
+    "output": "/workspace/scratch/68d9dcd36980/nazo-state/research/ttl-minimum-cost/results/controls-c1",
+    "repeats": 3,
+    "keys": 4096,
+    "ops": 400000,
+    "large_keys": 65536,
+    "large_ops": 100000,
+    "skip_large": false,
+    "order_seed": 5247280,
+    "cpus": "0",
+    "timeout_seconds": 300,
+    "cargo_home": "/home/agent/.cargo",
+    "smoke": false,
+    "plan_only": false
+  },
+  "lock": "/tmp/nazo-state-round5-timing.lock",
+  "vendor": {
+    "repository": "https://github.com/tokio-rs/tokio",
+    "tag": "tokio-util-0.7.20",
+    "commit": "5ec9e6b8d5a7111fe9cd35a637bd8b4e4eb1e483",
+    "license": "MIT",
+    "files": [
+      {
+        "name": "mod.rs",
+        "git_blob": "49d71fd7062349b031d14322b54ca1ea4114b5ab",
+        "sha256": "abd49054774609fcef0990c9d24cff4e4c48cf9f0a87fa6fa91e1762d054aa09",
+        "url": "https://github.com/tokio-rs/tokio/blob/5ec9e6b8d5a7111fe9cd35a637bd8b4e4eb1e483/tokio-util/src/time/wheel/mod.rs",
+        "bytes": 9346
+      },
+      {
+        "name": "level.rs",
+        "git_blob": "0f62c22fcc2903769c378c387b70ba3e866adcfd",
+        "sha256": "7f8e223f3cc64b8ae592eb3e6cebc883fc8d27363c6d52e4074094a6cefe8bfe",
+        "url": "https://github.com/tokio-rs/tokio/blob/5ec9e6b8d5a7111fe9cd35a637bd8b4e4eb1e483/tokio-util/src/time/wheel/level.rs",
+        "bytes": 6196
+      },
+      {
+        "name": "stack.rs",
+        "git_blob": "d07dea219bc7a53371185f97d2cb977b267f9bb8",
+        "sha256": "726929dc0d317bd5e9a2568bec47d71e8fa39755c8bb8f716d22b71f7c36af77",
+        "url": "https://github.com/tokio-rs/tokio/blob/5ec9e6b8d5a7111fe9cd35a637bd8b4e4eb1e483/tokio-util/src/time/wheel/stack.rs",
+        "bytes": 1237
+      },
+      {
+        "name": "LICENSE",
+        "git_blob": "f0dbcf4b45d6acca6f7f5d88dc86683c6f360d76",
+        "sha256": "253cd04c6714889df2d32f3f64d669179a1c95c76ac43c40882c52eb06bc3552",
+        "url": "https://github.com/tokio-rs/tokio/blob/5ec9e6b8d5a7111fe9cd35a637bd8b4e4eb1e483/LICENSE",
+        "bytes": 1070
+      }
+    ]
+  },
+  "limits": [
+    "Single-thread exact logical-time index components, not full concurrent or durable engines",
+    "Integer nanosecond wheel horizon <2^36; no rounding and no runtime clock reads",
+    "Shared guest; no physical CPU exclusivity, topology, PMU or fixed-arrival SLO claim",
+    "Throughput and closed-loop latency are separate processes",
+    "All complete cycles, final drain, maintenance and native destruction are charged",
+    "P99.9 requires >=100000 observations in that distribution, including individual operation kinds",
+    "RSS/PSS include common trace, oracle and harness; type sizes are not allocator measurements",
+    "Failures and adverse runs are preserved; no retry or replacement"
+  ],
+  "build_pending": false,
+  "started_utc": "2026-11-29T16:34:07Z",
+  "git_head": "7eb44e102a1e58f635c2f2cd539dae6bbca9cd10",
+  "source_sha256": {
+    "research/ttl-minimum-cost/controls/Cargo.toml": "9c685e6087138fea0f03b03832ad9746af79b2505901de4f8c985c0b3138ba8f",
+    "research/ttl-minimum-cost/controls/Cargo.lock": "80c3688207b8967c5bf4187f2e5e78ef14106186b4b1da709dcedf624bf5a47d",
+    "research/ttl-minimum-cost/controls/runner.py": "7cf5a138fd11ebefc3d3227dffbab015cd670f52520b5ec73454ec66c7beba25",
+    "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+    "research/ttl-minimum-cost/controls/src/main.rs": "979e6a17f723889513290e184071a3cfc793c524c92cef8ffdfff8910a1a4098",
+    "research/ttl-minimum-cost/controls/src/time/mod.rs": "5e06536dbdbf1f837aa315d778bc600f46ab2c99f548eaf320aa4ce2a05005e1",
+    "research/ttl-minimum-cost/controls/src/time/wheel/level.rs": "7f8e223f3cc64b8ae592eb3e6cebc883fc8d27363c6d52e4074094a6cefe8bfe",
+    "research/ttl-minimum-cost/controls/src/time/wheel/mod.rs": "abd49054774609fcef0990c9d24cff4e4c48cf9f0a87fa6fa91e1762d054aa09",
+    "research/ttl-minimum-cost/controls/src/time/wheel/stack.rs": "726929dc0d317bd5e9a2568bec47d71e8fa39755c8bb8f716d22b71f7c36af77",
+    "research/ttl-minimum-cost/controls/src/time/wheel/SOURCE.json": "e22d57355671d609e926314969d9a4cb2e768754d29bd98436d681d502453378",
+    "research/ttl-minimum-cost/controls/src/time/wheel/LICENSE": "253cd04c6714889df2d32f3f64d669179a1c95c76ac43c40882c52eb06bc3552"
+  },
+  "build_receipt_sha256": "8c6ce7eaedfb10e196e620c4628d44b2ac41f08b05736c129395ed6663981fd5",
+  "binary": "/workspace/scratch/68d9dcd36980/nazo-state/research/ttl-minimum-cost/controls/target/release/nazo-ttl-controls",
+  "binary_sha256": "c160aefdcbf14c315c3735bedd8d6148afb4b8cb65bfcefc5de2ffa9a6e78c8b",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "uname": {
+    "system": "Linux",
+    "node": "d22354f82ffc",
+    "release": "6.18.57",
+    "version": "#1 SMP Tue Oct 20 21:56:04 UTC 2026",
+    "machine": "x86_64",
+    "processor": ""
+  },
+  "cpuinfo": "processor\t: 0\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 207\nmodel name\t: INTEL(R) XEON(R) PLATINUM 8573C\nstepping\t: 2\nmicrocode\t: 0x1\ncpu MHz\t\t: 2300.000\ncache size\t: 266240 KB\nphysical id\t: 0\nsiblings\t: 9\ncore id\t\t: 0\ncpu cores\t: 9\napicid\t\t: 0\ninitial apicid\t: 0\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 28\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 arat avx512vbmi umip waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid cldemote movdiri movdir64b fsrm serialize tsxldtrk avx512_fp16 arch_capabilities\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs retbleed bhi spectre_v2_user its\nbogomips\t: 4600.00\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 46 bits physical, 57 bits virtual\npower management:\n\nprocessor\t: 1\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 207\nmodel name\t: INTEL(R) XEON(R) PLATINUM 8573C\nstepping\t: 2\nmicrocode\t: 0x1\ncpu MHz\t\t: 2300.000\ncache size\t: 266240 KB\nphysical id\t: 0\nsiblings\t: 9\ncore id\t\t: 1\ncpu cores\t: 9\napicid\t\t: 1\ninitial apicid\t: 1\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 28\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 arat avx512vbmi umip waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid cldemote movdiri movdir64b fsrm serialize tsxldtrk avx512_fp16 arch_capabilities\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs retbleed bhi spectre_v2_user its\nbogomips\t: 4600.00\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 46 bits physical, 57 bits virtual\npower management:\n\nprocessor\t: 2\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 207\nmodel name\t: INTEL(R) XEON(R) PLATINUM 8573C\nstepping\t: 2\nmicrocode\t: 0x1\ncpu MHz\t\t: 2300.000\ncache size\t: 266240 KB\nphysical id\t: 0\nsiblings\t: 9\ncore id\t\t: 2\ncpu cores\t: 9\napicid\t\t: 2\ninitial apicid\t: 2\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 28\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 arat avx512vbmi umip waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid cldemote movdiri movdir64b fsrm serialize tsxldtrk avx512_fp16 arch_capabilities\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs retbleed bhi spectre_v2_user its\nbogomips\t: 4600.00\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 46 bits physical, 57 bits virtual\npower management:\n\nprocessor\t: 3\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 207\nmodel name\t: INTEL(R) XEON(R) PLATINUM 8573C\nstepping\t: 2\nmicrocode\t: 0x1\ncpu MHz\t\t: 2300.000\ncache size\t: 266240 KB\nphysical id\t: 0\nsiblings\t: 9\ncore id\t\t: 3\ncpu cores\t: 9\napicid\t\t: 3\ninitial apicid\t: 3\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 28\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 arat avx512vbmi umip waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid cldemote movdiri movdir64b fsrm serialize tsxldtrk avx512_fp16 arch_capabilities\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs retbleed bhi spectre_v2_user its\nbogomips\t: 4600.00\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 46 bits physical, 57 bits virtual\npower management:\n\nprocessor\t: 4\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 207\nmodel name\t: INTEL(R) XEON(R) PLATINUM 8573C\nstepping\t: 2\nmicrocode\t: 0x1\ncpu MHz\t\t: 2300.000\ncache size\t: 266240 KB\nphysical id\t: 0\nsiblings\t: 9\ncore id\t\t: 4\ncpu cores\t: 9\napicid\t\t: 4\ninitial apicid\t: 4\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 28\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 arat avx512vbmi umip waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid cldemote movdiri movdir64b fsrm serialize tsxldtrk avx512_fp16 arch_capabilities\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs retbleed bhi spectre_v2_user its\nbogomips\t: 4600.00\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 46 bits physical, 57 bits virtual\npower management:\n\nprocessor\t: 5\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 207\nmodel name\t: INTEL(R) XEON(R) PLATINUM 8573C\nstepping\t: 2\nmicrocode\t: 0x1\ncpu MHz\t\t: 2300.000\ncache size\t: 266240 KB\nphysical id\t: 0\nsiblings\t: 9\ncore id\t\t: 5\ncpu cores\t: 9\napicid\t\t: 5\ninitial apicid\t: 5\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 28\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 arat avx512vbmi umip waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid cldemote movdiri movdir64b fsrm serialize tsxldtrk avx512_fp16 arch_capabilities\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs retbleed bhi spectre_v2_user its\nbogomips\t: 4600.00\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 46 bits physical, 57 bits virtual\npower management:\n\nprocessor\t: 6\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 207\nmodel name\t: INTEL(R) XEON(R) PLATINUM 8573C\nstepping\t: 2\nmicrocode\t: 0x1\ncpu MHz\t\t: 2300.000\ncache size\t: 266240 KB\nphysical id\t: 0\nsiblings\t: 9\ncore id\t\t: 6\ncpu cores\t: 9\napicid\t\t: 6\ninitial apicid\t: 6\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 28\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 arat avx512vbmi umip waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid cldemote movdiri movdir64b fsrm serialize tsxldtrk avx512_fp16 arch_capabilities\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs retbleed bhi spectre_v2_user its\nbogomips\t: 4600.00\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 46 bits physical, 57 bits virtual\npower management:\n\nprocessor\t: 7\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 207\nmodel name\t: INTEL(R) XEON(R) PLATINUM 8573C\nstepping\t: 2\nmicrocode\t: 0x1\ncpu MHz\t\t: 2300.000\ncache size\t: 266240 KB\nphysical id\t: 0\nsiblings\t: 9\ncore id\t\t: 7\ncpu cores\t: 9\napicid\t\t: 7\ninitial apicid\t: 7\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 28\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 arat avx512vbmi umip waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid cldemote movdiri movdir64b fsrm serialize tsxldtrk avx512_fp16 arch_capabilities\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs retbleed bhi spectre_v2_user its\nbogomips\t: 4600.00\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 46 bits physical, 57 bits virtual\npower management:\n\nprocessor\t: 8\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 207\nmodel name\t: INTEL(R) XEON(R) PLATINUM 8573C\nstepping\t: 2\nmicrocode\t: 0x1\ncpu MHz\t\t: 2300.000\ncache size\t: 266240 KB\nphysical id\t: 0\nsiblings\t: 9\ncore id\t\t: 8\ncpu cores\t: 9\napicid\t\t: 8\ninitial apicid\t: 8\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 28\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 arat avx512vbmi umip waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid cldemote movdiri movdir64b fsrm serialize tsxldtrk avx512_fp16 arch_capabilities\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs retbleed bhi spectre_v2_user its\nbogomips\t: 4600.00\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 46 bits physical, 57 bits virtual\npower management:\n\n",
+  "parent_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ]
+}

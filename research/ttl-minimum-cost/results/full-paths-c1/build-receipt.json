@@ -1,0 +1,54 @@
+{
+  "argv": [
+    "/home/agent/.cargo/bin/cargo",
+    "+1.100.0",
+    "build",
+    "--release",
+    "--locked",
+    "--offline",
+    "--manifest-path",
+    "/workspace/scratch/68d9dcd36980/nazo-state/research/ttl-minimum-cost/bench/Cargo.toml"
+  ],
+  "cargo_home": "/workspace/scratch/f24e11454917/toolchain/cargo",
+  "source_before": {
+    "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "research/ttl-minimum-cost/bench/Cargo.toml": "2a2a07d69195e71322c4a7035020a491d231d99816ed06c9e49cbd318c56f055",
+    "research/ttl-minimum-cost/bench/Cargo.lock": "b9ef301b0f124176eb36f8cd09af65c25eebac511c157f1d3097f7c656a77809",
+    "research/ttl-minimum-cost/bench/rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+    "research/ttl-minimum-cost/bench/runner.py": "81f26319ea00f4733ef57021faa2d2ca970bda2dd4d2d5d22ebc63a501bb5bd0",
+    "research/42-baseline-round7/baseline_store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+    "research/ttl-minimum-cost/f7_store.rs": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "9dd8eb91a2ff6dbd866a5a4ba61ce16dc73333606c6b62bfc296a6856e10f63a",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "904a3bc1e98c6d9103af3ba0db15ada829f303e509dc4c4e5b7dbef40a464b61",
+    "research/ttl-minimum-cost/bench/src/main.rs": "0a0e4f15aa4ccbca64ce0db587e071fff0873a3d9d45e3a2bc5678d565995df3"
+  },
+  "source_after": {
+    "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "research/ttl-minimum-cost/bench/Cargo.toml": "2a2a07d69195e71322c4a7035020a491d231d99816ed06c9e49cbd318c56f055",
+    "research/ttl-minimum-cost/bench/Cargo.lock": "b9ef301b0f124176eb36f8cd09af65c25eebac511c157f1d3097f7c656a77809",
+    "research/ttl-minimum-cost/bench/rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+    "research/ttl-minimum-cost/bench/runner.py": "81f26319ea00f4733ef57021faa2d2ca970bda2dd4d2d5d22ebc63a501bb5bd0",
+    "research/42-baseline-round7/baseline_store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+    "research/ttl-minimum-cost/f7_store.rs": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "9dd8eb91a2ff6dbd866a5a4ba61ce16dc73333606c6b62bfc296a6856e10f63a",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "904a3bc1e98c6d9103af3ba0db15ada829f303e509dc4c4e5b7dbef40a464b61",
+    "research/ttl-minimum-cost/bench/src/main.rs": "0a0e4f15aa4ccbca64ce0db587e071fff0873a3d9d45e3a2bc5678d565995df3"
+  },
+  "build_environment": {
+    "CARGO_TARGET_DIR": "/workspace/scratch/68d9dcd36980/nazo-state/research/ttl-minimum-cost/bench/target",
+    "RUSTFLAGS": null,
+    "CARGO_ENCODED_RUSTFLAGS": null,
+    "RUSTC_WRAPPER": null,
+    "CARGO_BUILD_TARGET": null
+  },
+  "binary_sha256": "cb376a529f5938a46b2b8a8b684d6240b1200b992ae44d99700b96dad4831257",
+  "build_log_sha256": "b69d45bfdcdc451bcbe320d33fee5b3c8e4907ab4bd2fa8702ac266d757fd3da"
+}

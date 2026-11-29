@@ -1,0 +1,35 @@
+{
+  "commit": "30c0b49348c69b36f74a5bd006098730a9633ca1",
+  "all_workflows_success": true,
+  "workflow_runs": [
+    {
+      "id": 46287533523,
+      "name": "CPU profiles (diagnostic)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/46287533523"
+    },
+    {
+      "id": 46287533454,
+      "name": "Round 7 complete baseline paths",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/46287533454"
+    },
+    {
+      "id": 46287533437,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/46287533437"
+    },
+    {
+      "id": 46287533411,
+      "name": "TTL minimum-cost research",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/46287533411"
+    }
+  ],
+  "scope": "Remote CI correctness and smoke gates; diagnostic CPU workflow is not PMU or physical-core certification."
+}

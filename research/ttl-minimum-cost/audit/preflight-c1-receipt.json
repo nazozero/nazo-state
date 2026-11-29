@@ -1,0 +1,10 @@
+{
+  "completed_rows": 136,
+  "expected_rows": 136,
+  "all_exact_state_checks": "passed in each child",
+  "source_unchanged": true,
+  "binary_sha256": "cb376a529f5938a46b2b8a8b684d6240b1200b992ae44d99700b96dad4831257",
+  "runs_sha256": "f92b3ce212c104ed01017f23b01fff685fd4dd11d039cbc1898105288f0faccf",
+  "summary_sha256": "ee3db7166bca5c1799693875d116097153f3fb29c2c14d59617777f3b333f0a5",
+  "completed_utc": "2026-11-29T16:27:00Z"
+}

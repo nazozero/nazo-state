@@ -156,6 +156,37 @@ where
             .map(|(_, old)| old)
     }
 
+    /// Change a live entry's deadline without replacing its native value.
+    ///
+    /// `None` cancels expiration; absent or expired entries return false. A complete
+    /// synced Put preserves the value for recovery; an elapsed new deadline uses
+    /// Delete. Publication follows sync and never relies on an older incarnation.
+    pub fn set_expiration<Q>(&self, key: &Q, expires_at: Option<Instant>) -> io::Result<bool>
+    where
+        K: Borrow<Q>,
+        Q: Eq + Hash + ?Sized,
+    {
+        self.healthy()?;
+        let result = self
+            .inner
+            .change_expiration(key, expires_at, |key, value, expires_at| {
+                let wall = SystemTime::now();
+                let monotonic = Instant::now();
+                let operation = if expires_at.is_some_and(|deadline| deadline <= monotonic) {
+                    Operation::Delete { key }
+                } else {
+                    Operation::Put {
+                        key,
+                        value,
+                        expires_at: absolute_deadline(expires_at, wall, monotonic)?,
+                    }
+                };
+                self.append(&[operation])
+            })?;
+        self.healthy()?;
+        Ok(result)
+    }
+
     pub fn update<R>(
         &self,
         key: K,

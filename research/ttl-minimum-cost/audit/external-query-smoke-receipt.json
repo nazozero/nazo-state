@@ -1,0 +1,16 @@
+{
+  "status": "complete",
+  "completed_rows": 36,
+  "expected_rows": 36,
+  "completed_utc": "2026-11-29T17:01:37Z",
+  "source_unchanged": true,
+  "binary_sha256": "e5557561bbd4584d251f4723d33de359a07fe9d567b4d3eedfdcf4504f5144cc",
+  "summary_sha256": "b6f7fff11b9f02e20c458de68873764b4f16aee2ccb30f4dcefa8aedecf494f5",
+  "exact_state_checks": "passed in completed children",
+  "verified_rows": 36,
+  "histograms_recomputed": true,
+  "runs_sha256": "7ef7ffab309fd20f3bf3df8948517c97664349a8fe4c2d775b164b18f7845a96",
+  "runs_gzip_sha256": "7f80392c5453c6bb31d17d28d104de8f9959c1743f410e3e7e310becef28a084",
+  "runs_raw_bytes": 81953,
+  "runs_gzip_bytes": 8688
+}
