@@ -9,3 +9,11 @@
 - Parallel independent reviews assigned to disjoint output directories. Root integrates and saves checkpoints.
 - Incidental environment discovery listed filenames elsewhere while locating instructions; no live research content was read. All scientific evidence comes from our own fixed Git archives.
 - Next: complete PR evidence, audit #19 and inspect new cross-track propositions. No scientific result claimed at C0.
+
+## C1 — first derived cross-track proposition, awaiting finite review
+
+- Encoding reviewer combined #18 permutation affine span with binary graphic circuits: a fixed binary two-probe affine decoder of rank n−1 that represents all n distinct-label permutations must be a grounded or ungrounded cycle. Exact worst legal-swap symbol changes are n−1 or floor(n/2). Full proof and exclusions are in encoding/PERMUTATION_TWO_PROBE.md. Root has read the analytic proof; finite/adversarial independent verification is next. This is a restricted new cross-track implication, not an originality-priority or engine-performance claim.
+- Related PR discussion snapshots captured; the four research PRs have no returned discussion entries, baseline PR #1 does.
+- Exact existing Rust compiler read-only invocation verified 1.100.0 / commit 0ef1bc386059596dada8fb65b50425aab2ea637a / LLVM23.1.5. No files in another researcher's toolchain were modified.
+- HTTPS git push could not authenticate. The authenticated GitHub object/ref tools published C0 with exactly the locally verified tree. C0 remote commit is 80a3e8ae17506d4f47fdb3187f8bca901eda2400; the unpushed local commit was replaced with the identical-tree remote commit. Subsequent checkpoints use the same API path and verify tree equality and expected branch head.
+- Next: independently check this theorem and a possible three-probe tree escape; review #19 cost evidence and the lifecycle information/frontier lemmas.

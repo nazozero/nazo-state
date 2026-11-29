@@ -7,7 +7,7 @@ The exact latest pushed SHA is maintained in the Issue body (a file cannot embed
 
 ## Current state
 
-C0 inventory and research contract prepared. Eight remote heads frozen. Associated research Issues: #6 #7 #8 #11 #12 #13 #14; review PRs #9 #10 #15 #20; baseline PR #1. Original #19 is still active, audited only at its immutable published snapshot.
+C1 first analytic cross-track proposition prepared; see encoding/PERMUTATION_TWO_PROBE.md. Finite/adversarial verification pending. C0 inventory and research contract published at 80a3e8ae17506d4f47fdb3187f8bca901eda2400. Eight remote heads frozen. Associated research Issues: #6 #7 #8 #11 #12 #13 #14; review PRs #9 #10 #15 #20; baseline PR #1. Original #19 is still active, audited only at its immutable published snapshot.
 
 Three independent sub-audits have started: encoding/algebra (#3 #16 #18), lifecycle/concurrency (#2 #4 #5 #17), primary mathematical sources (all round-two). Root handles #19, synthesis and integration. No performance experiment is running here and no production source is edited.
 
