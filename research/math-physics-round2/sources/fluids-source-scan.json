@@ -1,0 +1,32 @@
+[
+  {
+    "repository": "openai",
+    "commit": "f9e8bc5b38b6e212696e8a30e3e91517af887bbd",
+    "lean_file_count": 2655,
+    "total_lines": 640857,
+    "lexical_hits": []
+  },
+  {
+    "repository": "euler",
+    "commit": "fd3a1588967810b9abe42a1dcf46ee662d6434e2",
+    "lean_file_count": 729,
+    "total_lines": 181115,
+    "lexical_hits": [
+      {
+        "path": "formalization/lean/TorusEuler/OffOriginMultiplierKernel.lean",
+        "line": 125,
+        "text": "its jets admit uniform summable majorants on an open neighborhood. -/"
+      },
+      {
+        "path": "formalization/lean/TorusEuler/AffineExistence.lean",
+        "line": 11,
+        "text": "/-- The affine-wave equations (2.1) admit wave-vector and amplitude paths on the full"
+      },
+      {
+        "path": "formalization/lean/TorusEuler/PaperHierarchyUnswitchedRelay.lean",
+        "line": 88,
+        "text": "/-- The unswitched profiles admit smooth twisted representatives with their"
+      }
+    ]
+  }
+]
