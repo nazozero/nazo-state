@@ -1,0 +1,26 @@
+{
+  "admission_only": true,
+  "executable": "/workspace/scratch/9a14c82de1a3/bin/bench-full-engine-phases",
+  "binary_sha256": "98f9460077298fed33fa328c640675da7457cd235be3b1a9840e971af215c6c1",
+  "args": [
+    "native",
+    "candidate",
+    "pair",
+    "shard",
+    "8",
+    "20000",
+    "50",
+    "64",
+    "throughput",
+    "4096",
+    "256",
+    "vec"
+  ],
+  "correct": true,
+  "role_samples": {
+    "read": 80,
+    "write": 80
+  },
+  "top64_joint_conservation": true,
+  "stdout_sha256": "a0a6d847aa58bf129876638c8ebd298ab951169b3ca7d24aaa913d0c60ff8f5d"
+}

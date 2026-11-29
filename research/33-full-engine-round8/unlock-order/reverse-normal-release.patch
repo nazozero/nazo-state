@@ -1,0 +1,23 @@
+--- a/src/store.rs
++++ b/src/store.rs
+@@ -447,6 +447,9 @@
+         });
+         let (mut changes, result) = update(entries);
+         if changes.iter().all(|c| matches!(c, Change::Keep)) {
++            for (_, guard) in locked.into_iter().rev() {
++                drop(guard);
++            }
+             return Ok(result);
+         }
+         before_publish(&keys, &changes).map_err(TxError::Commit)?;
+@@ -510,7 +513,9 @@
+                 }
+             }
+         }
+-        drop(locked);
++        for (_, guard) in locked.into_iter().rev() {
++            drop(guard);
++        }
+         drop(changes);
+         drop(retired_records);
+         Ok(result)

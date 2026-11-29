@@ -1,0 +1,41 @@
+{
+  "source_commit": "68c0777e523d7790cf0be2b379184b6be9d8baa6",
+  "source_sha256": {
+    "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "src/store.rs": "df582df8ad5d5e9d7067ce7f709736d3406cef93131e7239bc74002b01f9613b",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "research/33-full-engine-round8/harness/Cargo.toml": "c7e7f9e47a5c66b4a7adc02117cea77d63b90c3c13990c93a0d5e7cd1768bd75",
+    "research/33-full-engine-round8/harness/Cargo.lock": "9d732082de712c40b8b28775d9ce083a8f40ef38fb50296411844f027b715f30",
+    "research/33-full-engine-round8/harness/rust-toolchain.toml": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+    "research/33-full-engine-round8/harness/src/baseline.rs": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+    "research/33-full-engine-round8/harness/src/main.rs": "1a4e3b57fafed56da4cde1348e95e6f5f7880c9fb28e1ec850510414f6e9e962",
+    "research/33-full-engine-round8/harness/src/phases.rs": "86e5853c4a2795bbcfc93d617423a85a470bb52f182a5e07ffeefbef0374e377",
+    "research/33-full-engine-round8/scripts/run_campaign.py": "314fa355081e8d4c2aafc5ccb682f5069de750e9e39f18a4f8830b899218daf2",
+    "research/33-full-engine-round8/PLAN.json": "176b4f5de980318943cbf8b4f7daf375713211649e62d748eeba7f1b596ffe8f"
+  },
+  "binary": "/workspace/scratch/9a14c82de1a3/bin/bench-full-engine-phases",
+  "binary_sha256": "98f9460077298fed33fa328c640675da7457cd235be3b1a9840e971af215c6c1",
+  "features": [
+    "phases"
+  ],
+  "plan_sha256": "176b4f5de980318943cbf8b4f7daf375713211649e62d748eeba7f1b596ffe8f",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "command": [
+    "cargo",
+    "build",
+    "--release",
+    "--offline",
+    "--locked",
+    "--manifest-path",
+    "research/33-full-engine-round8/harness/Cargo.toml",
+    "--features",
+    "phases"
+  ],
+  "build_seconds": 30.32171154000389,
+  "log_sha256": "d3c3d7fdea59bf1c684afac66043f3eb7555c3a19e872f06a851f5ac63343c0e",
+  "source_unchanged": true
+}

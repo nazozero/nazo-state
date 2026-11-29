@@ -1,0 +1,1286 @@
+{
+  "definitions": {
+    "exclusive_report_rows": "Verbatim report overhead and sample count; 0.5% display cutoff. Overhead is sample-period weighted.",
+    "raw_groups": "Counts from perf script --no-inline. Inclusive any-frame groups overlap; never add them to exclusive groups.",
+    "clock_leaf": "Leaf is [vdso] with a clock caller, clock_gettime, or Timespec::now. Excludes time arithmetic and most call-site code.",
+    "owner": "First non-inline Nazo/Kevy/benchmark-containing ancestor after the leaf; compiler inlining can place work in the runner symbol.",
+    "scope": "Entire spawned process and own threads, including preload/warmup; user CPU only, not off-CPU latency or cache traffic."
+  },
+  "cases": {
+    "kevy-churn": {
+      "samples": 1083,
+      "selected_attempt": "sudo",
+      "exclusive_report_rows": [
+        {
+          "period_percent": 12.47,
+          "samples": 135,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::find_by_borrow::<[u8]>"
+        },
+        {
+          "period_percent": 7.29,
+          "samples": 79,
+          "dso": "libc.so.6",
+          "symbol": "cfree"
+        },
+        {
+          "period_percent": 6.65,
+          "samples": 72,
+          "dso": "[vdso]",
+          "symbol": "0x0000000000000a09"
+        },
+        {
+          "period_percent": 5.91,
+          "samples": 64,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::insert"
+        },
+        {
+          "period_percent": 5.63,
+          "samples": 61,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_store::Store>::set_value"
+        },
+        {
+          "period_percent": 4.34,
+          "samples": 47,
+          "dso": "nazo-state-bench",
+          "symbol": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>"
+        },
+        {
+          "period_percent": 3.88,
+          "samples": 42,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_embedded::store::Store>::getdel"
+        },
+        {
+          "period_percent": 3.69,
+          "samples": 40,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_embedded::store::Store>::shard_for"
+        },
+        {
+          "period_percent": 3.05,
+          "samples": 33,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_store::Store>::take_entry_keepalive"
+        },
+        {
+          "period_percent": 2.68,
+          "samples": 29,
+          "dso": "nazo-state-bench",
+          "symbol": "kevy_verbs::aof::deadline_frame"
+        },
+        {
+          "period_percent": 2.4,
+          "samples": 26,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_embedded::store::Store>::set_with_ttl"
+        },
+        {
+          "period_percent": 2.22,
+          "samples": 24,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_store::Store>::insert_entry"
+        },
+        {
+          "period_percent": 2.03,
+          "samples": 22,
+          "dso": "libc.so.6",
+          "symbol": "realloc"
+        },
+        {
+          "period_percent": 1.75,
+          "samples": 19,
+          "dso": "nazo-state-bench",
+          "symbol": "<std::sys::pal::unix::time::Timespec>::sub_timespec"
+        },
+        {
+          "period_percent": 1.57,
+          "samples": 17,
+          "dso": "libc.so.6",
+          "symbol": "__lll_lock_wake_private"
+        },
+        {
+          "period_percent": 1.2,
+          "samples": 13,
+          "dso": "libc.so.6",
+          "symbol": "0x00000000001b2b65"
+        },
+        {
+          "period_percent": 1.2,
+          "samples": 13,
+          "dso": "nazo-state-bench",
+          "symbol": "<alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>"
+        },
+        {
+          "period_percent": 1.11,
+          "samples": 12,
+          "dso": "libc.so.6",
+          "symbol": "malloc"
+        },
+        {
+          "period_percent": 1.02,
+          "samples": 11,
+          "dso": "libc.so.6",
+          "symbol": "__lll_lock_wait_private"
+        },
+        {
+          "period_percent": 1.02,
+          "samples": 11,
+          "dso": "libc.so.6",
+          "symbol": "0x00000000001b2b6b"
+        },
+        {
+          "period_percent": 1.02,
+          "samples": 11,
+          "dso": "nazo-state-bench",
+          "symbol": "kevy_embedded::store_glue::commit_write"
+        },
+        {
+          "period_percent": 0.92,
+          "samples": 10,
+          "dso": "libc.so.6",
+          "symbol": "0x00000000000ba5eb"
+        },
+        {
+          "period_percent": 0.92,
+          "samples": 10,
+          "dso": "libc.so.6",
+          "symbol": "0x00000000000ba7b9"
+        },
+        {
+          "period_percent": 0.92,
+          "samples": 10,
+          "dso": "nazo-state-bench",
+          "symbol": "<alloc::raw_vec::RawVecInner>::finish_grow"
+        },
+        {
+          "period_percent": 0.92,
+          "samples": 10,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_store::Store>::deadline_unix_ms"
+        },
+        {
+          "period_percent": 0.92,
+          "samples": 10,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_store::Store>::getdel"
+        },
+        {
+          "period_percent": 0.83,
+          "samples": 9,
+          "dso": "libc.so.6",
+          "symbol": "0x00000000000baa98"
+        },
+        {
+          "period_percent": 0.83,
+          "samples": 9,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_store::Store>::live_entry"
+        },
+        {
+          "period_percent": 0.83,
+          "samples": 9,
+          "dso": "nazo-state-bench",
+          "symbol": "<std::sys::pal::unix::time::Timespec>::now"
+        },
+        {
+          "period_percent": 0.74,
+          "samples": 8,
+          "dso": "libc.so.6",
+          "symbol": "0x00000000000ba595"
+        },
+        {
+          "period_percent": 0.74,
+          "samples": 8,
+          "dso": "libc.so.6",
+          "symbol": "0x00000000000bab20"
+        },
+        {
+          "period_percent": 0.65,
+          "samples": 7,
+          "dso": "libc.so.6",
+          "symbol": "0x00000000000b9283"
+        },
+        {
+          "period_percent": 0.65,
+          "samples": 7,
+          "dso": "libc.so.6",
+          "symbol": "0x00000000000bab3f"
+        },
+        {
+          "period_percent": 0.65,
+          "samples": 7,
+          "dso": "nazo-state-bench",
+          "symbol": "<u128>::_fmt_inner"
+        },
+        {
+          "period_percent": 0.55,
+          "samples": 6,
+          "dso": "libc.so.6",
+          "symbol": "clock_gettime"
+        },
+        {
+          "period_percent": 0.55,
+          "samples": 6,
+          "dso": "libc.so.6",
+          "symbol": "0x00000000000ba60b"
+        },
+        {
+          "period_percent": 0.55,
+          "samples": 6,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_store::Store>::drop_expired"
+        },
+        {
+          "period_percent": 0.55,
+          "samples": 6,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_store::keyspace_map::Keyspace>::note"
+        }
+      ],
+      "raw_groups": {
+        "clock_leaf": {
+          "count": 100,
+          "raw_count_percent": 9.233610341643583,
+          "leaf_and_owner": [
+            {
+              "leaf": "[unknown]",
+              "owner": "<kevy_store::Store>::deadline_unix_ms",
+              "count": 43
+            },
+            {
+              "leaf": "[unknown]",
+              "owner": "<kevy_store::Store>::live_entry",
+              "count": 21
+            },
+            {
+              "leaf": "[unknown]",
+              "owner": "<kevy_store::Store>::set_value",
+              "count": 20
+            },
+            {
+              "leaf": "<std::sys::pal::unix::time::Timespec>::now",
+              "owner": "<kevy_store::Store>::deadline_unix_ms",
+              "count": 4
+            },
+            {
+              "leaf": "<std::sys::pal::unix::time::Timespec>::now",
+              "owner": "<kevy_store::Store>::set_value",
+              "count": 3
+            },
+            {
+              "leaf": "clock_gettime",
+              "owner": "<kevy_store::Store>::set_value",
+              "count": 2
+            },
+            {
+              "leaf": "clock_gettime",
+              "owner": "<kevy_store::Store>::deadline_unix_ms",
+              "count": 2
+            },
+            {
+              "leaf": "clock_gettime",
+              "owner": "<kevy_store::Store>::live_entry",
+              "count": 2
+            },
+            {
+              "leaf": "<std::sys::pal::unix::time::Timespec>::now",
+              "owner": "<kevy_store::Store>::live_entry",
+              "count": 1
+            },
+            {
+              "leaf": "<std::sys::pal::unix::time::Timespec>::now",
+              "owner": "<std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}",
+              "count": 1
+            },
+            {
+              "leaf": "[unknown]",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>",
+              "count": 1
+            }
+          ]
+        },
+        "named_heap_leaf": {
+          "count": 113,
+          "raw_count_percent": 10.43397968605725,
+          "leaf_and_owner": [
+            {
+              "leaf": "cfree",
+              "owner": "<kevy_store::Store>::live_entry",
+              "count": 40
+            },
+            {
+              "leaf": "realloc",
+              "owner": "kevy_verbs::aof::deadline_frame",
+              "count": 20
+            },
+            {
+              "leaf": "cfree",
+              "owner": "<std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::run<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, core::result::Result<(), alloc::string::String>>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}",
+              "count": 16
+            },
+            {
+              "leaf": "cfree",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>",
+              "count": 9
+            },
+            {
+              "leaf": "malloc",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>",
+              "count": 8
+            },
+            {
+              "leaf": "cfree",
+              "owner": "<std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}",
+              "count": 5
+            },
+            {
+              "leaf": "cfree",
+              "owner": "<kevy_embedded::store::Store>::set_with_ttl",
+              "count": 5
+            },
+            {
+              "leaf": "cfree",
+              "owner": "<kevy_embedded::store::Store>::tick",
+              "count": 4
+            },
+            {
+              "leaf": "malloc",
+              "owner": "<kevy_store::Store>::drop_expired",
+              "count": 2
+            },
+            {
+              "leaf": "malloc",
+              "owner": "<kevy_embedded::store::Store>::set_with_ttl",
+              "count": 2
+            },
+            {
+              "leaf": "realloc",
+              "owner": "<kevy_store::Store>::note_expired",
+              "count": 2
+            }
+          ]
+        },
+        "libc_lock_leaf": {
+          "count": 28,
+          "raw_count_percent": 2.5854108956602033,
+          "leaf_and_owner": [
+            {
+              "leaf": "__lll_lock_wake_private",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::run<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, core::result::Result<(), alloc::string::String>>",
+              "count": 11
+            },
+            {
+              "leaf": "__lll_lock_wake_private",
+              "owner": "kevy_verbs::aof::deadline_frame",
+              "count": 5
+            },
+            {
+              "leaf": "__lll_lock_wait_private",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::run<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, core::result::Result<(), alloc::string::String>>",
+              "count": 5
+            },
+            {
+              "leaf": "__lll_lock_wait_private",
+              "owner": "kevy_verbs::aof::deadline_frame",
+              "count": 4
+            },
+            {
+              "leaf": "__lll_lock_wait_private",
+              "owner": "<kevy_embedded::store::Store>::set_with_ttl",
+              "count": 1
+            },
+            {
+              "leaf": "__lll_lock_wake_private",
+              "owner": "<kevy_embedded::store::Store>::set_with_ttl",
+              "count": 1
+            },
+            {
+              "leaf": "__lll_lock_wait_private",
+              "owner": "<kevy_store::Store>::note_expired",
+              "count": 1
+            }
+          ]
+        },
+        "deadline_frame_anywhere": {
+          "count": 279,
+          "raw_count_percent": 25.761772853185594,
+          "leaf_and_owner": [
+            {
+              "leaf": "[unknown]",
+              "owner": "kevy_verbs::aof::deadline_frame",
+              "count": 102
+            },
+            {
+              "leaf": "[unknown]",
+              "owner": "<kevy_store::Store>::deadline_unix_ms",
+              "count": 48
+            },
+            {
+              "leaf": "kevy_verbs::aof::deadline_frame",
+              "owner": "<kevy_embedded::store::Store>::set_with_ttl",
+              "count": 29
+            },
+            {
+              "leaf": "<kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::find_by_borrow::<[u8]>",
+              "owner": "<kevy_store::Store>::deadline_unix_ms",
+              "count": 21
+            },
+            {
+              "leaf": "realloc",
+              "owner": "kevy_verbs::aof::deadline_frame",
+              "count": 20
+            },
+            {
+              "leaf": "<alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>",
+              "owner": "kevy_verbs::aof::deadline_frame",
+              "count": 12
+            },
+            {
+              "leaf": "<std::sys::pal::unix::time::Timespec>::sub_timespec",
+              "owner": "<kevy_store::Store>::deadline_unix_ms",
+              "count": 12
+            },
+            {
+              "leaf": "<kevy_store::Store>::deadline_unix_ms",
+              "owner": "kevy_verbs::aof::deadline_frame",
+              "count": 10
+            },
+            {
+              "leaf": "<alloc::raw_vec::RawVecInner>::finish_grow",
+              "owner": "kevy_verbs::aof::deadline_frame",
+              "count": 10
+            },
+            {
+              "leaf": "__lll_lock_wake_private",
+              "owner": "kevy_verbs::aof::deadline_frame",
+              "count": 5
+            },
+            {
+              "leaf": "__lll_lock_wait_private",
+              "owner": "kevy_verbs::aof::deadline_frame",
+              "count": 4
+            },
+            {
+              "leaf": "<std::sys::pal::unix::time::Timespec>::now",
+              "owner": "<kevy_store::Store>::deadline_unix_ms",
+              "count": 4
+            },
+            {
+              "leaf": "clock_gettime",
+              "owner": "<kevy_store::Store>::deadline_unix_ms",
+              "count": 2
+            }
+          ]
+        },
+        "deadline_unix_ms_anywhere": {
+          "count": 97,
+          "raw_count_percent": 8.956602031394276,
+          "leaf_and_owner": [
+            {
+              "leaf": "[unknown]",
+              "owner": "<kevy_store::Store>::deadline_unix_ms",
+              "count": 48
+            },
+            {
+              "leaf": "<kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::find_by_borrow::<[u8]>",
+              "owner": "<kevy_store::Store>::deadline_unix_ms",
+              "count": 21
+            },
+            {
+              "leaf": "<std::sys::pal::unix::time::Timespec>::sub_timespec",
+              "owner": "<kevy_store::Store>::deadline_unix_ms",
+              "count": 12
+            },
+            {
+              "leaf": "<kevy_store::Store>::deadline_unix_ms",
+              "owner": "kevy_verbs::aof::deadline_frame",
+              "count": 10
+            },
+            {
+              "leaf": "<std::sys::pal::unix::time::Timespec>::now",
+              "owner": "<kevy_store::Store>::deadline_unix_ms",
+              "count": 4
+            },
+            {
+              "leaf": "clock_gettime",
+              "owner": "<kevy_store::Store>::deadline_unix_ms",
+              "count": 2
+            }
+          ]
+        },
+        "note_expired_anywhere": {
+          "count": 8,
+          "raw_count_percent": 0.7386888273314867,
+          "leaf_and_owner": [
+            {
+              "leaf": "<kevy_store::Store>::note_expired",
+              "owner": "<kevy_store::Store>::drop_expired",
+              "count": 3
+            },
+            {
+              "leaf": "[unknown]",
+              "owner": "<kevy_store::Store>::note_expired",
+              "count": 2
+            },
+            {
+              "leaf": "realloc",
+              "owner": "<kevy_store::Store>::note_expired",
+              "count": 2
+            },
+            {
+              "leaf": "__lll_lock_wait_private",
+              "owner": "<kevy_store::Store>::note_expired",
+              "count": 1
+            }
+          ]
+        },
+        "maintenance_anywhere": {
+          "count": 79,
+          "raw_count_percent": 7.29455216989843,
+          "leaf_and_owner": [
+            {
+              "leaf": "[unknown]",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::run<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, core::result::Result<(), alloc::string::String>>",
+              "count": 28
+            },
+            {
+              "leaf": "cfree",
+              "owner": "<std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::run<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, core::result::Result<(), alloc::string::String>>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}",
+              "count": 16
+            },
+            {
+              "leaf": "__lll_lock_wake_private",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::run<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, core::result::Result<(), alloc::string::String>>",
+              "count": 11
+            },
+            {
+              "leaf": "__lll_lock_wait_private",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::run<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, core::result::Result<(), alloc::string::String>>",
+              "count": 5
+            },
+            {
+              "leaf": "cfree",
+              "owner": "<kevy_embedded::store::Store>::tick",
+              "count": 4
+            },
+            {
+              "leaf": "<kevy_store::Store>::tick_expire",
+              "owner": "<kevy_embedded::store::Store>::tick",
+              "count": 4
+            },
+            {
+              "leaf": "[unknown]",
+              "owner": "<kevy_store::Store>::tick_expire",
+              "count": 3
+            },
+            {
+              "leaf": "<kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::find_by_borrow::<[u8]>",
+              "owner": "<kevy_store::Store>::take_entry_keepalive",
+              "count": 3
+            },
+            {
+              "leaf": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::run<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, core::result::Result<(), alloc::string::String>>",
+              "owner": "<std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::run<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, core::result::Result<(), alloc::string::String>>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}",
+              "count": 2
+            },
+            {
+              "leaf": "[unknown]",
+              "owner": "<kevy_embedded::store::Store>::tick",
+              "count": 1
+            },
+            {
+              "leaf": "<kevy_store::Store>::take_entry_keepalive",
+              "owner": "<kevy_store::Store>::tick_expire",
+              "count": 1
+            },
+            {
+              "leaf": "<kevy_embedded::store::Store>::tick",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::run<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, core::result::Result<(), alloc::string::String>>",
+              "count": 1
+            }
+          ]
+        }
+      },
+      "derived_live_take_returns": {
+        "formula": "checksum / (payload_length + 2 * ASCII_x)",
+        "contribution_per_live_return": 304,
+        "checksum": 1357864944,
+        "successful_operations": 9620672,
+        "live_returns": 4466661,
+        "fraction": 0.4642774434052008,
+        "limit": "A missing take may reflect expiry or interleaving; this is not an expiry-reason counter."
+      }
+    },
+    "kevy-read": {
+      "samples": 1187,
+      "selected_attempt": "sudo",
+      "exclusive_report_rows": [
+        {
+          "period_percent": 40.44,
+          "samples": 480,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::get::<[u8]>"
+        },
+        {
+          "period_percent": 29.4,
+          "samples": 349,
+          "dso": "nazo-state-bench",
+          "symbol": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>"
+        },
+        {
+          "period_percent": 24.18,
+          "samples": 287,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_store::Store>::get_shared_with::<core::option::Option<u64>, <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply::{closure#0}>"
+        },
+        {
+          "period_percent": 4.47,
+          "samples": 53,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_embedded::store::Store>::shard_for"
+        },
+        {
+          "period_percent": 0.51,
+          "samples": 6,
+          "dso": "[vdso]",
+          "symbol": "0x0000000000000a09"
+        }
+      ],
+      "raw_groups": {
+        "clock_leaf": {
+          "count": 13,
+          "raw_count_percent": 1.0951979780960404,
+          "leaf_and_owner": [
+            {
+              "leaf": "[unknown]",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>",
+              "count": 9
+            },
+            {
+              "leaf": "clock_gettime",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>",
+              "count": 3
+            },
+            {
+              "leaf": "<std::sys::pal::unix::time::Timespec>::now",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>",
+              "count": 1
+            }
+          ]
+        },
+        "named_heap_leaf": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        },
+        "libc_lock_leaf": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        },
+        "deadline_frame_anywhere": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        },
+        "deadline_unix_ms_anywhere": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        },
+        "note_expired_anywhere": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        },
+        "maintenance_anywhere": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        }
+      }
+    },
+    "kevy-write": {
+      "samples": 1179,
+      "selected_attempt": "sudo",
+      "exclusive_report_rows": [
+        {
+          "period_percent": 45.55,
+          "samples": 537,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_store::Store>::set_value"
+        },
+        {
+          "period_percent": 15.95,
+          "samples": 188,
+          "dso": "libc.so.6",
+          "symbol": "cfree"
+        },
+        {
+          "period_percent": 13.91,
+          "samples": 164,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_embedded::store::Store>::set"
+        },
+        {
+          "period_percent": 4.83,
+          "samples": 57,
+          "dso": "nazo-state-bench",
+          "symbol": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>"
+        },
+        {
+          "period_percent": 3.48,
+          "samples": 41,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_embedded::store::Store>::shard_for"
+        },
+        {
+          "period_percent": 2.12,
+          "samples": 25,
+          "dso": "nazo-state-bench",
+          "symbol": "core::ptr::drop_glue::<kevy_store::value_enum::Value>"
+        },
+        {
+          "period_percent": 1.7,
+          "samples": 20,
+          "dso": "libc.so.6",
+          "symbol": "0x00000000001b2b65"
+        },
+        {
+          "period_percent": 1.44,
+          "samples": 17,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_store::value_enum::Value>::weight"
+        },
+        {
+          "period_percent": 1.36,
+          "samples": 16,
+          "dso": "libc.so.6",
+          "symbol": "0x00000000001b2b6b"
+        },
+        {
+          "period_percent": 1.36,
+          "samples": 16,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_store::Store>::maybe_offload_drop"
+        },
+        {
+          "period_percent": 1.19,
+          "samples": 14,
+          "dso": "nazo-state-bench",
+          "symbol": "kevy_store::string_set::pick_value_for_set_owned"
+        },
+        {
+          "period_percent": 1.1,
+          "samples": 13,
+          "dso": "nazo-state-bench",
+          "symbol": "kevy_embedded::store_glue::commit_write"
+        },
+        {
+          "period_percent": 1.02,
+          "samples": 12,
+          "dso": "nazo-state-bench",
+          "symbol": "<std::sys::sync::rwlock::futex::RwLock>::write_contended"
+        },
+        {
+          "period_percent": 0.68,
+          "samples": 8,
+          "dso": "[vdso]",
+          "symbol": "0x0000000000000a09"
+        },
+        {
+          "period_percent": 0.68,
+          "samples": 8,
+          "dso": "libc.so.6",
+          "symbol": "malloc"
+        },
+        {
+          "period_percent": 0.68,
+          "samples": 8,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_store::keyspace_map::Keyspace>::note"
+        }
+      ],
+      "raw_groups": {
+        "clock_leaf": {
+          "count": 8,
+          "raw_count_percent": 0.6785411365564037,
+          "leaf_and_owner": [
+            {
+              "leaf": "[unknown]",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>",
+              "count": 8
+            }
+          ]
+        },
+        "named_heap_leaf": {
+          "count": 196,
+          "raw_count_percent": 16.62425784563189,
+          "leaf_and_owner": [
+            {
+              "leaf": "cfree",
+              "owner": "<kevy_embedded::store::Store>::set",
+              "count": 188
+            },
+            {
+              "leaf": "malloc",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>",
+              "count": 8
+            }
+          ]
+        },
+        "libc_lock_leaf": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        },
+        "deadline_frame_anywhere": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        },
+        "deadline_unix_ms_anywhere": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        },
+        "note_expired_anywhere": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        },
+        "maintenance_anywhere": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        }
+      }
+    },
+    "nazo-churn": {
+      "samples": 1188,
+      "selected_attempt": "sudo",
+      "exclusive_report_rows": [
+        {
+          "period_percent": 32.74,
+          "samples": 389,
+          "dso": "nazo-state-bench",
+          "symbol": "<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>"
+        },
+        {
+          "period_percent": 18.77,
+          "samples": 223,
+          "dso": "[vdso]",
+          "symbol": "0x0000000000000a09"
+        },
+        {
+          "period_percent": 11.2,
+          "samples": 133,
+          "dso": "nazo-state-bench",
+          "symbol": "<nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply"
+        },
+        {
+          "period_percent": 8.08,
+          "samples": 96,
+          "dso": "nazo-state-bench",
+          "symbol": "<std::hash::random::DefaultHasher as core::hash::Hasher>::write"
+        },
+        {
+          "period_percent": 6.73,
+          "samples": 80,
+          "dso": "nazo-state-bench",
+          "symbol": "<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>"
+        },
+        {
+          "period_percent": 6.57,
+          "samples": 78,
+          "dso": "nazo-state-bench",
+          "symbol": "<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#1}>"
+        },
+        {
+          "period_percent": 4.71,
+          "samples": 56,
+          "dso": "nazo-state-bench",
+          "symbol": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>"
+        },
+        {
+          "period_percent": 2.36,
+          "samples": 28,
+          "dso": "libc.so.6",
+          "symbol": "cfree"
+        },
+        {
+          "period_percent": 1.6,
+          "samples": 19,
+          "dso": "nazo-state-bench",
+          "symbol": "<std::sys::pal::unix::time::Timespec>::now"
+        },
+        {
+          "period_percent": 1.09,
+          "samples": 13,
+          "dso": "[vdso]",
+          "symbol": "0x0000000000000a17"
+        },
+        {
+          "period_percent": 1.01,
+          "samples": 12,
+          "dso": "libc.so.6",
+          "symbol": "clock_gettime"
+        },
+        {
+          "period_percent": 0.59,
+          "samples": 7,
+          "dso": "libc.so.6",
+          "symbol": "malloc"
+        },
+        {
+          "period_percent": 0.51,
+          "samples": 6,
+          "dso": "[vdso]",
+          "symbol": "0x0000000000000a3f"
+        },
+        {
+          "period_percent": 0.51,
+          "samples": 6,
+          "dso": "nazo-state-bench",
+          "symbol": "<std::sys::pal::unix::time::Timespec>::sub_timespec"
+        }
+      ],
+      "raw_groups": {
+        "clock_leaf": {
+          "count": 295,
+          "raw_count_percent": 24.83164983164983,
+          "leaf_and_owner": [
+            {
+              "leaf": "[unknown]",
+              "owner": "<nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply",
+              "count": 139
+            },
+            {
+              "leaf": "[unknown]",
+              "owner": "<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>",
+              "count": 117
+            },
+            {
+              "leaf": "<std::sys::pal::unix::time::Timespec>::now",
+              "owner": "<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>",
+              "count": 13
+            },
+            {
+              "leaf": "[unknown]",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>",
+              "count": 7
+            },
+            {
+              "leaf": "<std::sys::pal::unix::time::Timespec>::now",
+              "owner": "<nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply",
+              "count": 6
+            },
+            {
+              "leaf": "clock_gettime",
+              "owner": "<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>",
+              "count": 5
+            },
+            {
+              "leaf": "clock_gettime",
+              "owner": "<nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply",
+              "count": 4
+            },
+            {
+              "leaf": "clock_gettime",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>",
+              "count": 3
+            },
+            {
+              "leaf": "[unknown]",
+              "owner": "nazo_state_bench::execute",
+              "count": 1
+            }
+          ]
+        },
+        "named_heap_leaf": {
+          "count": 35,
+          "raw_count_percent": 2.946127946127946,
+          "leaf_and_owner": [
+            {
+              "leaf": "cfree",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>",
+              "count": 27
+            },
+            {
+              "leaf": "malloc",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>",
+              "count": 7
+            },
+            {
+              "leaf": "cfree",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::run<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, core::result::Result<(), alloc::string::String>>",
+              "count": 1
+            }
+          ]
+        },
+        "libc_lock_leaf": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        },
+        "deadline_frame_anywhere": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        },
+        "deadline_unix_ms_anywhere": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        },
+        "note_expired_anywhere": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        },
+        "maintenance_anywhere": {
+          "count": 4,
+          "raw_count_percent": 0.3367003367003367,
+          "leaf_and_owner": [
+            {
+              "leaf": "<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::sweep",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::run<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, core::result::Result<(), alloc::string::String>>",
+              "count": 2
+            },
+            {
+              "leaf": "cfree",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::run<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, core::result::Result<(), alloc::string::String>>",
+              "count": 1
+            },
+            {
+              "leaf": "[unknown]",
+              "owner": "<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::sweep",
+              "count": 1
+            }
+          ]
+        }
+      },
+      "derived_live_take_returns": {
+        "formula": "checksum / (payload_length + 2 * ASCII_x)",
+        "contribution_per_live_return": 304,
+        "checksum": 12606789104,
+        "successful_operations": 44424896,
+        "live_returns": 41469701,
+        "fraction": 0.9334788538390726,
+        "limit": "A missing take may reflect expiry or interleaving; this is not an expiry-reason counter."
+      }
+    },
+    "nazo-read": {
+      "samples": 1185,
+      "selected_attempt": "sudo",
+      "exclusive_report_rows": [
+        {
+          "period_percent": 71.9,
+          "samples": 852,
+          "dso": "nazo-state-bench",
+          "symbol": "<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>> as nazo_state_bench::backend::Bytes>::read"
+        },
+        {
+          "period_percent": 12.66,
+          "samples": 150,
+          "dso": "nazo-state-bench",
+          "symbol": "<std::hash::random::DefaultHasher as core::hash::Hasher>::write"
+        },
+        {
+          "period_percent": 7.34,
+          "samples": 87,
+          "dso": "nazo-state-bench",
+          "symbol": "<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>"
+        },
+        {
+          "period_percent": 4.89,
+          "samples": 58,
+          "dso": "nazo-state-bench",
+          "symbol": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>"
+        },
+        {
+          "period_percent": 2.19,
+          "samples": 26,
+          "dso": "nazo-state-bench",
+          "symbol": "<nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply"
+        },
+        {
+          "period_percent": 0.59,
+          "samples": 7,
+          "dso": "[vdso]",
+          "symbol": "0x0000000000000a09"
+        }
+      ],
+      "raw_groups": {
+        "clock_leaf": {
+          "count": 8,
+          "raw_count_percent": 0.6751054852320675,
+          "leaf_and_owner": [
+            {
+              "leaf": "[unknown]",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>",
+              "count": 7
+            },
+            {
+              "leaf": "clock_gettime",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>",
+              "count": 1
+            }
+          ]
+        },
+        "named_heap_leaf": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        },
+        "libc_lock_leaf": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        },
+        "deadline_frame_anywhere": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        },
+        "deadline_unix_ms_anywhere": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        },
+        "note_expired_anywhere": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        },
+        "maintenance_anywhere": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        }
+      }
+    },
+    "nazo-write": {
+      "samples": 1184,
+      "selected_attempt": "sudo",
+      "exclusive_report_rows": [
+        {
+          "period_percent": 47.55,
+          "samples": 563,
+          "dso": "nazo-state-bench",
+          "symbol": "<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>"
+        },
+        {
+          "period_percent": 18.5,
+          "samples": 219,
+          "dso": "libc.so.6",
+          "symbol": "cfree"
+        },
+        {
+          "period_percent": 10.56,
+          "samples": 125,
+          "dso": "nazo-state-bench",
+          "symbol": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>"
+        },
+        {
+          "period_percent": 7.26,
+          "samples": 86,
+          "dso": "nazo-state-bench",
+          "symbol": "<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>"
+        },
+        {
+          "period_percent": 5.32,
+          "samples": 63,
+          "dso": "nazo-state-bench",
+          "symbol": "<std::hash::random::DefaultHasher as core::hash::Hasher>::write"
+        },
+        {
+          "period_percent": 4.48,
+          "samples": 53,
+          "dso": "libc.so.6",
+          "symbol": "malloc"
+        },
+        {
+          "period_percent": 4.14,
+          "samples": 49,
+          "dso": "nazo-state-bench",
+          "symbol": "<nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply"
+        },
+        {
+          "period_percent": 0.68,
+          "samples": 8,
+          "dso": "[vdso]",
+          "symbol": "0x0000000000000a09"
+        },
+        {
+          "period_percent": 0.51,
+          "samples": 6,
+          "dso": "libc.so.6",
+          "symbol": "0x00000000001bc180"
+        }
+      ],
+      "raw_groups": {
+        "clock_leaf": {
+          "count": 9,
+          "raw_count_percent": 0.7601351351351351,
+          "leaf_and_owner": [
+            {
+              "leaf": "[unknown]",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>",
+              "count": 8
+            },
+            {
+              "leaf": "<std::sys::pal::unix::time::Timespec>::now",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>",
+              "count": 1
+            }
+          ]
+        },
+        "named_heap_leaf": {
+          "count": 272,
+          "raw_count_percent": 22.972972972972972,
+          "leaf_and_owner": [
+            {
+              "leaf": "cfree",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>",
+              "count": 219
+            },
+            {
+              "leaf": "malloc",
+              "owner": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>",
+              "count": 53
+            }
+          ]
+        },
+        "libc_lock_leaf": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        },
+        "deadline_frame_anywhere": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        },
+        "deadline_unix_ms_anywhere": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        },
+        "note_expired_anywhere": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        },
+        "maintenance_anywhere": {
+          "count": 0,
+          "raw_count_percent": 0.0,
+          "leaf_and_owner": []
+        }
+      }
+    }
+  }
+}

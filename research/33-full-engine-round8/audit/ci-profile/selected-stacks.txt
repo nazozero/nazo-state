@@ -1,0 +1,104 @@
+Selected original stacks; not a random subsample. Sample ordinals are 1-based.
+
+### kevy-churn: deadline realloc; original sample ordinal 134
+cpu-clock:u: 
+	    75b02febdc39 realloc (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    58ed69035c2c <alloc::raw_vec::RawVecInner>::finish_grow (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed69035872 <alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global> (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed690a9c8f kevy_verbs::aof::deadline_frame (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed6900c2fa <kevy_embedded::store::Store>::set_with_ttl (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed690cf779 std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()> (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed690dd48c <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed69142f14 <std::sys::thread::unix::Thread>::new::thread_start (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    75b02feabdeb [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    75b02ff3f4dc [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+
+### kevy-churn: deadline clock; original sample ordinal 7
+cpu-clock:u: 
+	    75b0300f1a09 [unknown] ([vdso])
+	    75b02fef7b1d clock_gettime (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    58ed69121d03 <std::sys::pal::unix::time::Timespec>::now (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed69070458 <kevy_store::Store>::deadline_unix_ms (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed690a9989 kevy_verbs::aof::deadline_frame (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed6900c2fa <kevy_embedded::store::Store>::set_with_ttl (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed690cf779 std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()> (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed690dd48c <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed69142f14 <std::sys::thread::unix::Thread>::new::thread_start (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    75b02feabdeb [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    75b02ff3f4dc [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+
+### kevy-churn: deadline repeated lookup; original sample ordinal 41
+cpu-clock:u: 
+	    58ed6904036f <kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::find_by_borrow::<[u8]> (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed6907042f <kevy_store::Store>::deadline_unix_ms (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed690a9989 kevy_verbs::aof::deadline_frame (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed6900c2fa <kevy_embedded::store::Store>::set_with_ttl (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed690cf779 std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()> (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed690dd48c <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed69142f14 <std::sys::thread::unix::Thread>::new::thread_start (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    75b02feabdeb [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    75b02ff3f4dc [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+
+### kevy-churn: maintenance libc lock wake; original sample ordinal 103
+cpu-clock:u: 
+	    75b02fea88d8 __lll_lock_wake_private (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    58ed690cdde9 std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::run<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, core::result::Result<(), alloc::string::String>> (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed690dcedd <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::run<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, core::result::Result<(), alloc::string::String>>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed69142f14 <std::sys::thread::unix::Thread>::new::thread_start (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    75b02feabdeb [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    75b02ff3f4dc [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+
+### kevy-churn: lazy expired free; original sample ordinal 24
+cpu-clock:u: 
+	    75b02febd8cb cfree (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    58ed690527e4 <kevy_store::Store>::live_entry (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed69055114 <kevy_store::Store>::getdel (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed6900be27 <kevy_embedded::store::Store>::getdel (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed690ceda9 std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()> (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed690dd48c <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    58ed69142f14 <std::sys::thread::unix::Thread>::new::thread_start (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    75b02feabdeb [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    75b02ff3f4dc [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+
+### kevy-write: synchronous free caller; original sample ordinal 8
+cpu-clock:u: 
+	    74751d2bd8cb cfree (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    593c99597409 <kevy_embedded::store::Store>::set (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    593c9965be50 std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()> (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    593c9966a48c <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    593c996cff14 <std::sys::thread::unix::Thread>::new::thread_start (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    74751d2abdeb [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    74751d33f4dc [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+
+### nazo-churn: clock under remove; original sample ordinal 7
+cpu-clock:u: 
+	    78eb2ef6c9b1 [unknown] ([vdso])
+	    5babfdf44d03 <std::sys::pal::unix::time::Timespec>::now (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    5babfded8123 <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]> (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    5babfdf1d6a0 <nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    5babfdef5c77 std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()> (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    5babfdf0084c <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    5babfdf65f14 <std::sys::thread::unix::Thread>::new::thread_start (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    78eb2ecabdeb [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    78eb2ed3f4dc [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+
+### nazo-churn: clock under byte-job owner; original sample ordinal 4
+cpu-clock:u: 
+	    78eb2ef6ca09 [unknown] ([vdso])
+	    78eb2ecf7b1d clock_gettime (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    5babfdf44d03 <std::sys::pal::unix::time::Timespec>::now (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    5babfdf1ebca <nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    5babfdef5c77 std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()> (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    5babfdf0084c <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    5babfdf65f14 <std::sys::thread::unix::Thread>::new::thread_start (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    78eb2ecabdeb [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    78eb2ed3f4dc [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+
+### nazo-write: synchronous free caller; original sample ordinal 2
+cpu-clock:u: 
+	    7425b9cbd8cb cfree (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    62e9bee94c77 std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()> (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    62e9bee9f84c <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    62e9bef04f14 <std::sys::thread::unix::Thread>::new::thread_start (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    7425b9cabdeb [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    7425b9d3f4dc [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)

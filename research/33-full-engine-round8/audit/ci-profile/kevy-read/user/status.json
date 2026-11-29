@@ -1,0 +1,20 @@
+{
+  "engine": "kevy",
+  "workload": "read",
+  "privilege": "user",
+  "status": "record_or_workload_failed",
+  "event": "cpu-clock:u",
+  "frequency_hz": 99,
+  "workers": 2,
+  "measurement_seconds": 5,
+  "warmup_seconds": 1,
+  "ttl_ms": 20,
+  "maintenance_ms": 100,
+  "scope": "spawned benchmark and its own threads; includes preload/warmup",
+  "percentages": "perf exclusive sample-period overhead, not throughput",
+  "record_exit": 255,
+  "script_exit": 255,
+  "report_exit": 255,
+  "samples": 0,
+  "samples_with_two_or_more_frames": 0
+}
