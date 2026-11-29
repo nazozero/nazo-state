@@ -1,0 +1,2 @@
+[ perf record: Woken up 1 times to write data ]
+[ perf record: Captured and wrote 0.130 MB /home/runner/work/nazo-state/nazo-state/target/profiles/run.XBKyMb/nazo-write/sudo/perf.data ]

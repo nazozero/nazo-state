@@ -1,0 +1,33 @@
+{
+  "completed_rows": 135,
+  "expected_rows": 135,
+  "runs_sha256": "353c1239d179a501091221161ca43568beeec5f2ded3545cb8e71790fa7f2053",
+  "source_sha256": {
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "research/42-baseline-round7/baseline_store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+    "research/42-complete-engine-round8/audit/control_store.rs": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+    "research/42-complete-engine-round8/native/Cargo.lock": "f78e7e8808877d18da178064102f9d37c9bea2d38d33c827c3fb0c39c998ef63",
+    "research/42-complete-engine-round8/native/Cargo.toml": "cee936405ed62eafcd7a69f7e562e240c5c8561dc179e5928feed304b6a2e298",
+    "research/42-complete-engine-round8/native/run.py": "ed192f9ca3e054c861432ef0d1ab8daefadd871b7ffda6dbcf91bcf569a66a69",
+    "research/42-complete-engine-round8/native/rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+    "research/42-complete-engine-round8/native/src/main.rs": "1d1cae829760ddbeed2f64845b15d5f96352502df0e5e64fd863d02096c5bd80",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae"
+  },
+  "elf_sha256": "3d71f4edf0541d5d1a3c071d55894af775bc6455fc7dac7852b77a46db267160",
+  "all_children_successful": true,
+  "interruption": {
+    "cause": "ENOSPC while flushing child 47 stdout",
+    "valid_rows_retained": 46,
+    "incomplete_row_repeated": 47,
+    "valid_rows_replayed": 0,
+    "interrupted_prefix_sha256": "9dd9e8bfac2e9ee9c49f112b10070fb2dc65fdd7dff014b6f903cbf16606a1e9",
+    "archive": "interrupted-prefix.jsonl.gz"
+  },
+  "resume_controller_sha256": "785c83a7fbbbaf64d4400e074033a5e19ce764f35a675813f8c557a7f61bddd6",
+  "scope": "135 complete valid rows plus one retained truncated observation; no slow-run retry"
+}

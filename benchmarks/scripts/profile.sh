@@ -111,7 +111,7 @@ fi
 attempt() {
     local engine=$1 workload=$2 privilege=$3 case_root=$4
     local attempt_root="$case_root/$privilege"
-    local record_exit=0 script_exit=0 report_exit=0
+    local record_exit=0 script_exit=0 report_exit=0 annotate_exit=0
     mkdir -p -- "$attempt_root/work"
     local prefix=(env PERF_CONFIG=/dev/null)
     if [[ "$privilege" == sudo ]]; then prefix=(sudo -n env PERF_CONFIG=/dev/null); fi
@@ -134,11 +134,15 @@ attempt() {
     local report=(env PERF_CONFIG=/dev/null "$perf_bin" report --input "$attempt_root/perf.data"
         --stdio --header --no-children --show-nr-samples --sort dso,symbol
         --percent-limit 0.5 --call-graph graph,0.5,caller)
+    local annotate=(env PERF_CONFIG=/dev/null "$perf_bin" annotate --input "$attempt_root/perf.data"
+        --stdio --stdio-color never --no-source --percent-type local-period --skip-missing)
     command_line "$attempt_root/commands.txt" "${decode[@]}"
     command_line "$attempt_root/commands.txt" "${report[@]}"
+    command_line "$attempt_root/commands.txt" "${annotate[@]}"
     "${decode[@]}" > "$attempt_root/samples.txt" 2> "$attempt_root/script.stderr" || script_exit=$?
     "${report[@]}" > "$attempt_root/report.txt" 2> "$attempt_root/report.stderr" || report_exit=$?
-    python3 - "$attempt_root" "$engine" "$workload" "$privilege" "$record_exit" "$script_exit" "$report_exit" <<'PY'
+    "${annotate[@]}" > "$attempt_root/annotate.txt" 2> "$attempt_root/annotate.stderr" || annotate_exit=$?
+    python3 - "$attempt_root" "$engine" "$workload" "$privilege" "$record_exit" "$script_exit" "$report_exit" "$annotate_exit" <<'PY'
 import json, re, sys
 from pathlib import Path
 path = Path(sys.argv[1])
@@ -172,6 +176,7 @@ result = {
     "scope": "spawned benchmark and its own threads; includes preload/warmup",
     "percentages": "perf exclusive sample-period overhead, not throughput",
     "record_exit": record_exit, "script_exit": script_exit, "report_exit": report_exit,
+    "annotate_exit": int(sys.argv[8]),
     "samples": samples, "samples_with_two_or_more_frames": chains,
 }
 (path / "status.json").write_text(json.dumps(result, indent=2) + "\n")
@@ -180,7 +185,7 @@ PY
 }
 
 for engine in nazo kevy; do
-    for workload in read write churn; do
+    for workload in read write churn txn; do
         case_root="$report_root/$engine-$workload"
         attempt "$engine" "$workload" user "$case_root"
         selected="$case_root/user"
@@ -215,7 +220,7 @@ cases = []
 for selection in sorted(root.glob("*/selected-attempt.txt")):
     selected = Path(selection.read_text().strip())
     cases.append(json.loads((selected / "status.json").read_text()))
-expected = {(engine, workload) for engine in ("nazo", "kevy") for workload in ("read", "write", "churn")}
+expected = {(engine, workload) for engine in ("nazo", "kevy") for workload in ("read", "write", "churn", "txn")}
 observed = {(case["engine"], case["workload"]) for case in cases}
 result = {
     "status": "sampled" if len(cases) == len(expected) and observed == expected and all(c["status"] == "sampled" for c in cases) else "incomplete",
