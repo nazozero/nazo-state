@@ -57,8 +57,9 @@ in `theory/REGION_CERTIFICATES.md` and `verification/CERTIFICATE_REVIEW.md`.
 This sharply limits the proposed *causal explanation* for a large successful-
 lookup improvement from changing only that getter. It does not give a numeric
 wall-time speedup ceiling without a bound on the removed path's actual cost.
-In particular, five times fewer static wrapper instructions cannot imply
-five times faster whole-map successful queries. Negative queries have a
+In particular, a smaller static instruction sequence in a standalone getter
+wrapper does not imply a proportional whole-map successful-query speedup.
+Negative queries have a
 different exposure: every visited nonmatching region requires a continuation
 decision, so the getter change has a more direct opportunity there.
 
