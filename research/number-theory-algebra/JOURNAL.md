@@ -127,3 +127,32 @@ refresh the controlled build manifest, then run the predeclared full matrix.
 - Continued to C8, a new exact insertion-repair discriminator for rectangular
   two-probe systems. Proof review and independent Rust finite validation are
   active; this checkpoint does not assert that new work is already complete.
+
+## C7 — rectangular insertion repair and fair engine-comparison gates
+
+- Completed the next mathematical discriminator after the failed interpolation
+  screen. For rows of weight at most two, the old-value-preserving nullspace is
+  component-constant. Appending a nonzero residual costs min(free component
+  sizes), or the entire free component when one endpoint is grounded.
+- Proved linear-cost balanced and grounding witnesses with remaining freedom,
+  tight insert-only total `(M/2) log2 M + M`, rank-sensitive bounds, and why
+  deletion/relinking invalidates the monotone accounting.
+- A safe Rust1.100/Edition2024 checker covered87,541 old row sets,40,231
+  independent matrices,823,322 appended rows and1,646,644 residual cases by
+  independent graph traversal versus full kernel enumeration. Sixteen fixtures
+  and127 steps of larger balanced sequences are retained. No timing was taken.
+- Independent mathematical/static-code review found no blocker within the
+  declared coverage. The review states all label, packing, full-rank and
+  generic-native-value limits; no universal dictionary lower bound is claimed.
+- Original CHM graph assignment, sparse XOR retrieval and weighted-union papers
+  establish substantial prior art. This is a cost boundary/control, not a
+  certified original fast index. Source failures were recorded honestly.
+- Prepared concrete engine-comparison tiers and exclusive-resource evidence
+  requirements. Full arbitrary native-V/FnOnce equivalence cannot be supplied
+  by unchanged Valkey; byte-operation and qualified durability subsets must
+  remain separate. No new engine timings or paid provisioning were performed.
+- Closed an additional restricted-label loophole with an independently checked
+  affine-span proof. Supporting all permutations requires affine dimension n-1;
+  a grounded cycle realizes the zero-sum case but saves only24 to21 packed bits
+  for eight slots and has a legal long-interval label-swap repair. This narrows
+  the next construction question without claiming a generic index lower bound.

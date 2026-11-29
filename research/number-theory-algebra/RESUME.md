@@ -24,7 +24,7 @@ Date boundary: 2026-11-29, Asia/Shanghai.
 ## Current state
 
 Mathematical sources and first-round evidence have been read and saved in
-`sources/` and `BASELINE_AND_SCOPE.md`. `CANDIDATES.md` contains C1–C7 with
+`sources/` and `BASELINE_AND_SCOPE.md`. `CANDIDATES.md` contains C1–C8 with
 counterexamples and cost bounds. Exact finite checks passed; raw JSON is in
 `results/finite-models.json`. Rust1.100.0 is installed and verified; use
 `/home/agent/.cargo/bin/cargo +1.100.0` in this workspace.
@@ -51,11 +51,22 @@ algorithmic family. The portable checker and its actual output are under
 `review/results-review.*`; author self-audit is separately labeled.
 
 The C7 two-probe square-model boundary and three-probe/redundant-star
-counterexamples are proved and finite-checked in `SPARSE_BOUNDARY.md`. The next
-active question is C8: exact minimum insertion repair in a rectangular binary
-two-probe system. Its proposed equation is `A u=0, a u=b-a z`; independent
-graph/linear-algebra proof and a safe Rust brute-force certificate are being
-prepared. Do not claim their publication or success until their artifacts exist.
+counterexamples are proved and finite-checked in `SPARSE_BOUNDARY.md`. C8 is
+complete in `SPARSE_REPAIR.md`: `A u=0, a u=b-a z` gives exact component repair
+costs, linear-cost insertions with redundancy, and a tight insert-only total.
+Independent graph/brute-force comparison passed1,646,644 residual cases. The
+larger balanced sequences check construction, not every possible repair.
+Neither boundary solves arbitrary-key row selection or establishes originality.
+
+`SLOT_LABEL_SPAN.md` settles the all-permutations fixed-decoder subcase: affine
+dimension n-1, with the stated zero-sum linear exception. A cycle can save one
+symbol but does not give allocated-space savings for eight packed three-bit
+labels, and a legal transposition can require a long coordinate interval to
+change. This is a hand proof, not an additional executable/hardware claim.
+
+`ENGINE_COMPARISON_GATE.md` specifies native, common-byte and qualified durable
+tiers. Unmodified Valkey cannot represent arbitrary native borrowed V/FnOnce;
+do not silently weaken the baseline contract or claim all-three full equivalence.
 
 ## Pinned first-round inputs
 
@@ -91,10 +102,15 @@ separate clean checkout, run `build_screen.py`, and call `run_screen.py --cpu 4
 --output <new-output-directory>`. Record the new environment and do not call it
 a formal experiment without actual exclusive-resource evidence.
 
-Next: finish, independently review and publish C8's exact insertion-repair
-formula, balanced-component counterexample and finite Rust certificate. Include
-known weighted-union/retrieval prior art, fixed-cell/packing and arbitrary-value
-scope, native-V restrictions and missing arbitrary-key row selection. Do not
+Next: resolve the restricted slot-label/online-row-selection question before
+another kernel. Specify the reachable label assignments, exact absent-key
+verification, key-to-row instructions, bit packing, metadata and native value
+ownership. Seek a concrete construction with a proved advantage over direct
+packed labels and established retrieval methods; decline mere algebraic
+reformulation. The all-permutations linear subcase is already bounded in
+`SLOT_LABEL_SPAN.md`; a continuation must identify the actual restricted reachable
+states, nonlinear map or new row-choice invariant that changes that conclusion.
+Preserve the C7/C8 witnesses in every changed model. Do not
 integrate a losing kernel or call a model boundary an original fast index. Formal
 exclusive-hardware measurements and a complete-engine
 comparison remain distinct gates. Keep Issue#18 open with precise next actions;

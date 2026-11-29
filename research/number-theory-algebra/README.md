@@ -25,9 +25,12 @@ Research continued beyond this negative screen. A two-probe sparse-encoding
 boundary was proved, together with three-probe and one-redundant-cell
 counterexamples. A Rust certificate exhaustively checked 57,501 small row sets
 and 107,877 inverse columns. It remains a model-specific consequence of known
-incidence algebra, not a new fast index. The next discriminator studies the
-minimum explicit repair required when a new row is inserted in a rectangular
-encoding; its state and next actions are recorded in [RESUME.md](RESUME.md).
+incidence algebra, not a new fast index. The next discriminator was completed:
+rectangular insertion requires exactly the smaller free component to change,
+or the whole free component when grounding it, for a nonzero residual. This
+formula passed1,646,644 independent brute-force comparisons. It also exposes
+linear-cost insertions despite redundancy; see [SPARSE_REPAIR.md](SPARSE_REPAIR.md).
+The remaining construction question and recovery actions are in [RESUME.md](RESUME.md).
 
 ## What the source audit established
 
@@ -60,6 +63,9 @@ construction/repair/probe budget.
 | [CANDIDATES.md](CANDIDATES.md) | Concrete hypotheses, counterexamples and dispositions |
 | [INTERPOLATION_PROOF.md](INTERPOLATION_PROOF.md) | Full C1/C2 invariants, update identities, counting proof and cost analysis |
 | [SPARSE_BOUNDARY.md](SPARSE_BOUNDARY.md) | Exact tree/inverse-column boundary, two counterexample families and finite certificate |
+| [SPARSE_REPAIR.md](SPARSE_REPAIR.md) | Exact rectangular insertion repair, sharp insert-only total, deletion adversary and finite certificate |
+| [SLOT_LABEL_SPAN.md](SLOT_LABEL_SPAN.md) | Restricted-label affine-span boundary, grounded-cycle construction and legal permutation repair witness |
+| [ENGINE_COMPARISON_GATE.md](ENGINE_COMPARISON_GATE.md) | Concrete native/byte/durability contract tiers and missing exclusive-resource evidence |
 | [kernel/](kernel/) | Stable safe Rust candidates, matched controls and correctness suites |
 | [EXPERIMENT_PLAN.md](EXPERIMENT_PLAN.md) | Pre-timing workloads, strong controls, cost/accounting and resource gates |
 | [RESULTS.md](RESULTS.md) | Full diagnostic interpretation, all lifecycle cells, representative absolute times and limitations |

@@ -142,6 +142,28 @@ row sets through n=6, compared 107,877 inverse columns in 18,248 invertible
 cases, and checked both scope-counterexample families. These are correctness
 certificates, not additional performance experiments.
 
+## C8 — exact insertion repair with redundancy
+
+For a fixed binary system, appending a row while keeping all old values requires
+`A u=0, a u=b-a z`. With rows of support at most two, the old nullspace consists
+of constant shifts on ungrounded graph components. A nonzero residual joining
+two free components costs exactly the smaller component; joining fixed ground
+costs the entire free component. A dependent row can accept only residual zero.
+
+Balanced components can force linear coordinate changes even with redundancy
+remaining, and deletion/reinsertion can repeat that cost. Minimum-component
+repair has the tight insert-only total bound `(M/2) log2 M + M`, but this is known
+weighted merging, not a new fast general dictionary. Packed coordinates,
+restricted slot labels and flexible key-to-row choices change the applicable
+model and cannot be omitted.
+
+[SPARSE_REPAIR.md](SPARSE_REPAIR.md) provides the full proof, primary-source audit,
+independent adversarial review and Rust1.100 certificate. The exact comparison
+of a graph formula against brute-force kernel repair covers1,646,644 residual
+cases at M<=6. Larger balanced trajectories are constructive checks, not full
+state enumeration or hardware timing. This route supplies a precise rejection
+rule and missing-construction question, not an engine candidate.
+
 ## Post-diagnostic decision
 
 The frozen C1/C2 implementations failed the strongest matched-control screen:

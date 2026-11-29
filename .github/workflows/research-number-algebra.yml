@@ -23,6 +23,8 @@ jobs:
           components: rustfmt, clippy
       - name: Verify exact compiler
         run: rustc +1.100.0 -Vv
+      - name: Baseline correctness with the required compiler
+        run: cargo +1.100.0 test --manifest-path Cargo.toml --locked --all-features
       - name: Formatting
         run: cargo +1.100.0 fmt --manifest-path research/number-theory-algebra/kernel/Cargo.toml --all -- --check
       - name: Clippy
@@ -42,3 +44,8 @@ jobs:
           rustc +1.100.0 --edition=2024 -C opt-level=1 -D warnings research/number-theory-algebra/review/sparse_boundary_check.rs -o /tmp/nazo-sparse-boundary-check
           /tmp/nazo-sparse-boundary-check > /tmp/nazo-sparse-boundary-check.json
           diff -u research/number-theory-algebra/results/sparse-boundary.json /tmp/nazo-sparse-boundary-check.json
+      - name: Rectangular insertion repair certificate
+        run: |
+          rustc +1.100.0 --edition=2024 -C opt-level=1 -D warnings research/number-theory-algebra/review/sparse_repair_check.rs -o /tmp/nazo-sparse-repair-check
+          /tmp/nazo-sparse-repair-check > /tmp/nazo-sparse-repair-check.json
+          diff -u research/number-theory-algebra/results/sparse-repair.json /tmp/nazo-sparse-repair-check.json

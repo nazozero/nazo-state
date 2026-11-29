@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-29",
+  "kind": "finite_mathematical_certificate_not_benchmark",
+  "working_directory": "/workspace/scratch/277547d165cf",
+  "source": {
+    "file": "sparse_repair_check.rs",
+    "sha256": "187e4deab9d124be994a2ec8e69715080b257fd0a12b2f267fd3054e535dda26",
+    "edition": "2024",
+    "external_dependencies": [],
+    "unsafe_code": "forbidden"
+  },
+  "compiler": {
+    "verbose_output_file": "sparse_repair_rustc.txt",
+    "verbose_output": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+    "executable": "/home/agent/.rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "executable_sha256": "5073422953727c9427a76b7fce03aa9404da46315e5a1e4965389512a41e8db0",
+    "hash_scope": "rustc executable only; not every linked toolchain library"
+  },
+  "build": {
+    "command": "/home/agent/.cargo/bin/rustc +1.100.0 --edition=2024 -C opt-level=1 -D warnings sparse_repair_check.rs -o sparse_repair_check",
+    "exit_code": 0,
+    "executable": "sparse_repair_check",
+    "executable_sha256": "281f058b5a94774c79271de9701b9d4d90dbea43d52afacf89ca450b9e8c6d5b"
+  },
+  "execution": {
+    "command": "./sparse_repair_check > sparse_repair_check.json",
+    "exit_code": 0,
+    "stdout": "sparse_repair_check.json",
+    "stdout_sha256": "d9436b672aa5bcb66b17b4af9edfde3172f0a017da3ad47420b51e917bd0ccb9",
+    "timings_collected": false,
+    "hardware_matrix_overlap": false,
+    "authorization_boundary": "Root had confirmed completion of all 560 diagnostic hardware cases and explicitly authorized the C8 mathematical finite check. No benchmark was run."
+  },
+  "coverage": {
+    "m_min": 1,
+    "m_max": 6,
+    "old_n_min": 0,
+    "old_n_max": "M",
+    "old_rowsets": "All distinct nonzero support-at-most-two row sets with n<=M; retain every full-row-rank set. Every ordered independent old matrix represented up to logical-row permutation, with labelled storage-variable columns.",
+    "appended_rows": "Every nonzero support-at-most-two row, including old rows and new dependent cycle-closing rows.",
+    "residuals": [
+      0,
+      1
+    ],
+    "brute_force_scope": "For each independent old rowset, enumerate every u in F2^M and test Au=0; then scan that exact kernel for each appended row and both residuals. No graph formula used to prune the brute-force kernel.",
+    "totals": {
+      "row_sets": 87541,
+      "independent_row_sets": 40231,
+      "all_vectors_filtered": 2464320,
+      "kernel_vectors": 86040,
+      "appended_rows": 823322,
+      "rank_increasing_appends": 206407,
+      "dependent_appends": 616915,
+      "residual_cases": 1646644,
+      "kernel_candidate_pairs": 1760697
+    },
+    "explicit_fixtures": 16,
+    "balanced_sequence_sizes": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32,
+      64
+    ],
+    "balanced_sequence_operations": 127
+  },
+  "claim_limits": [
+    "Finite checking does not replace the arbitrary-size proof.",
+    "No Lean or Isabelle theorem compilation is claimed.",
+    "Changed mathematical coordinates are not automatically physical store instructions or cache-line writes.",
+    "No insertion-latency or engine-performance result is measured.",
+    "Weighted union and forest assignments are established techniques; novelty is not established."
+  ],
+  "failures_observed": [],
+  "review": {
+    "file": "c8_adversarial_review.md",
+    "sha256": "27d11e1a3205092e3d72f1785fb84221e65ce23a508abc01651af4a4d7b61cc4",
+    "kind": "independent_same_track_static_review",
+    "source_read": true,
+    "recompiled_or_rerun_by_reviewer": false,
+    "blocking_defects_found": false,
+    "scope_limits": [
+      "Rank-deficient old systems discarded before repair comparisons.",
+      "Large balanced-sequence repairs checked constructively, not by exhaustive enumeration of 2^M vectors.",
+      "General minimum and potential claims require the mathematical proof."
+    ]
+  }
+}
