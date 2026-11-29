@@ -1,0 +1,732 @@
+{
+  "scope": "Archival integrity, source/data/binary bindings, preserved completed verification receipts, local links and branch isolation. No new benchmark, model run, Rust test or universal correctness claim.",
+  "recorded_utc": "2026-11-29T11:28:01.614080+00:00",
+  "prepublication_head": "49869dabe17e96b02232cbd8f3b3feb538220005",
+  "implementation_freeze": "d48efac4d9cd8680fefe8e925ee2285ef158db4e",
+  "parent": "f0c662d9da699985c03b158c7d0ae39c21e8d9f7",
+  "remote_frozen_refs": {
+    "refs/heads/main": "306d40af3cbf2fa591ddc7735064078ce2000903",
+    "refs/heads/research/issue-25-local-residual-publication": "35379f847c97405391c0cd38ada2b287a19476a8",
+    "refs/heads/research/round4-hardware-local-seal": "f0c662d9da699985c03b158c7d0ae39c21e8d9f7"
+  },
+  "changed_paths_only_in_new_research_directory": true,
+  "no_tracked_build_binaries": true,
+  "datasets": [
+    {
+      "dataset": "campaign-receipt.json",
+      "processes": 576,
+      "source_commit": "eaf4386f2fa3b5464b5caf9ff39373c3ba1d147b",
+      "csv": {
+        "runs.csv": {
+          "sha256": "157b1d03e986643bfc9ea32307da852cb9f9a64124d05f14321944b93bd71129",
+          "rows": 1728
+        },
+        "summary.csv": {
+          "sha256": "eda1ce02c20e0e88c22b4bed39671e7615b58d8e7e106c30b215a28d1a5c1c6e",
+          "rows": 576
+        }
+      },
+      "runtime_source_status": "",
+      "historical_bound_sources": 10,
+      "historical_binary_sha256": "7ff6057f87f34bddf057d818881c235873270de5f907153d72f3626e4c4abb78",
+      "binary_availability": "Original generic C1 bench path was later rebuilt; measurement-time source/binary/assembly receipts and audited data remain. No current-binary equality assertion."
+    },
+    {
+      "dataset": "edge",
+      "processes": 72,
+      "source_commit": "952fc56362fba0abbf2261f271c47c6ad1fcaac6",
+      "csv": {
+        "runs.csv": {
+          "sha256": "2ac105e4f84a173c088ec27f9ad55b31fa93e8b674c59a00cf3fbb3b07d4e509",
+          "rows": 72
+        },
+        "summary.csv": {
+          "sha256": "8c4b6cd2a1967757ab1fa5b139f201986ad3543d9c856703a4cd7449326217a3",
+          "rows": 24
+        }
+      },
+      "runtime_source_status": "M research/native-lifetime/sources/C3_MEASUREMENT_REVIEW.md",
+      "historical_bound_sources": 22,
+      "preserved_binaries": {
+        "edge_release": "aeff1ab4cbb7b15818c860a114c34139d42bbea074f06857c1570352595f3ef7",
+        "trace_release": "66b0fab3de0a88195c361a9b279380a387c8f2e1995f84ac6426abcb2f7fe469"
+      }
+    },
+    {
+      "dataset": "edge-concurrent",
+      "processes": 144,
+      "source_commit": "666b5077a90808df71d96b3d487ede3555fbac27",
+      "csv": {
+        "runs.csv": {
+          "sha256": "5851b361ba4f8f6c66044bff0f81e1280ae942fb93ba1d56e79521281345b38b",
+          "rows": 432
+        },
+        "summary.csv": {
+          "sha256": "7a6eeb7757d07aa73b20f04876fd79d2a758263b5db49ccd8398f3f9bb33d6ee",
+          "rows": 144
+        }
+      },
+      "runtime_source_status": "?? research/native-lifetime/model/ownership_partition.py",
+      "historical_bound_sources": 22,
+      "preserved_binaries": {
+        "edge": "de5d3b079c996e69e1a5328b74c81ae3dfc2592e76317a796dd14adf7e15bf5b",
+        "release": "a4c0e696e7d0c7d9df57621c0353199481568fbe2c6b88dacfa8b6d6d5055bfb"
+      }
+    },
+    {
+      "dataset": "edge-concurrent-smoke",
+      "processes": 8,
+      "source_commit": "df8b5ee030ffd47a7873c2590d32d8a0f0c6bda3",
+      "csv": {
+        "runs.csv": {
+          "sha256": "db5baf453c08d1bed234cf8b737490d803b041f813b67e0917504aa9ed50efac",
+          "rows": 24
+        },
+        "summary.csv": {
+          "sha256": "9a062aebbfeb83460eee5a7d75f024e69a4eddbd93e6116ab29c002968a9d1ae",
+          "rows": 24
+        }
+      },
+      "runtime_source_status": "M research/native-lifetime/EXPERIMENTS.md\n M research/native-lifetime/RESUME.md\n M research/native-lifetime/model/edge_support.py\n M research/native-lifetime/prototype/Cargo.toml\n M research/native-lifetime/prototype/src/bin/bench.rs\n M research/native-lifetime/prototype/src/lib.rs\n M research/native-lifetime/scripts/run_followup.py\n M research/native-lifetime/theory/EDGE_SUPPORT.md\n?? research/native-lifetime/prototype/src/bin/edge.rs\n?? research/native-lifetime/prototype/tests/edge_review.rs\n?? research/native-lifetime/results/c3-assembly-audit.json\n?? research/native-lifetime/results/edge-model.json\n?? research/native-lifetime/results/edge-smoke/\n?? research/native-lifetime/results/verification-c3.json\n?? research/native-lifetime/scripts/run_edge.py\n?? research/native-lifetime/scripts/verify_c3.py\n?? research/native-lifetime/sources/EDGE_PRIOR_ART.md\n?? research/native-lifetime/theory/EDGE_REVIEW.md",
+      "preserved_binaries": {
+        "edge": "de5d3b079c996e69e1a5328b74c81ae3dfc2592e76317a796dd14adf7e15bf5b",
+        "release": "a4c0e696e7d0c7d9df57621c0353199481568fbe2c6b88dacfa8b6d6d5055bfb"
+      }
+    },
+    {
+      "dataset": "edge-smoke",
+      "processes": 8,
+      "source_commit": "df8b5ee030ffd47a7873c2590d32d8a0f0c6bda3",
+      "csv": {
+        "runs.csv": {
+          "sha256": "4eeb1ac96b089d8ba10fb0173b400b557c52f90f0a527120da42923dc4aca977",
+          "rows": 8
+        },
+        "summary.csv": {
+          "sha256": "e636a6e41a2f5921e1f15e5fd5cd7c382db32b1f5e008d0f2fb2807e8ba510b2",
+          "rows": 8
+        }
+      },
+      "runtime_source_status": "M research/native-lifetime/EXPERIMENTS.md\n M research/native-lifetime/RESUME.md\n M research/native-lifetime/model/edge_support.py\n M research/native-lifetime/prototype/Cargo.toml\n M research/native-lifetime/prototype/src/bin/bench.rs\n M research/native-lifetime/prototype/src/lib.rs\n M research/native-lifetime/scripts/run_followup.py\n M research/native-lifetime/theory/EDGE_SUPPORT.md\n?? research/native-lifetime/prototype/src/bin/edge.rs\n?? research/native-lifetime/prototype/tests/edge_review.rs\n?? research/native-lifetime/results/c3-assembly-audit.json\n?? research/native-lifetime/results/edge-model.json\n?? research/native-lifetime/results/verification-c3.json\n?? research/native-lifetime/scripts/run_edge.py\n?? research/native-lifetime/scripts/verify_c3.py\n?? research/native-lifetime/sources/EDGE_PRIOR_ART.md\n?? research/native-lifetime/theory/EDGE_REVIEW.md",
+      "preserved_binaries": {
+        "edge_release": "aeff1ab4cbb7b15818c860a114c34139d42bbea074f06857c1570352595f3ef7",
+        "trace_release": "66b0fab3de0a88195c361a9b279380a387c8f2e1995f84ac6426abcb2f7fe469"
+      }
+    },
+    {
+      "dataset": "followup",
+      "processes": 144,
+      "source_commit": "3735ee5edc9f3f38eb509809f3f60a2baf134159",
+      "csv": {
+        "runs.csv": {
+          "sha256": "dc274d53934313cf06e3d33128e09100d96ad68d8cd2e0a91c75f5e5906d82cf",
+          "rows": 432
+        },
+        "summary.csv": {
+          "sha256": "07cdcbc087a5d0ba6501549dba9a52d280b3e163008065f01405a4906a40559a",
+          "rows": 144
+        }
+      },
+      "runtime_source_status": "?? research/native-lifetime/results/lifecycle.json",
+      "historical_bound_sources": 17,
+      "preserved_binaries": {
+        "release": "4eae7a76bacbb4045f732ab195abdb55897b7e8b3d9342b7c1a4607b0ea29050",
+        "sc": "18afc829b8d0b4bf1cb4fdbd2c4d6e8187be6ecd3b3bf252816504cfd36c47fa"
+      }
+    },
+    {
+      "dataset": "followup-smoke",
+      "processes": 24,
+      "source_commit": "fe55efb4384404f890d3439da1e720752330c47c",
+      "csv": {
+        "runs.csv": {
+          "sha256": "263acc6cb39d384934a2c2f9c564ac3654ec3d1cf04879cdb7d9f90ebbda9f5b",
+          "rows": 72
+        },
+        "summary.csv": {
+          "sha256": "06f58c5f7c8c5a57ba9aa3b5bef083689091965d1818cc88be07b2e06cd7c8dc",
+          "rows": 72
+        }
+      },
+      "runtime_source_status": "M research/native-lifetime/EXPERIMENTS.md\n M research/native-lifetime/prototype/Cargo.toml\n M research/native-lifetime/prototype/src/bin/bench.rs\n M research/native-lifetime/prototype/src/lib.rs\n?? research/native-lifetime/model/check_release_narrowing.py\n?? research/native-lifetime/prototype/src/bin/lifecycle.rs\n?? research/native-lifetime/prototype/tests/ownership_return.rs\n?? research/native-lifetime/prototype/tests/return_review.rs\n?? research/native-lifetime/results/c2-assembly-audit.json\n?? research/native-lifetime/results/followup-smoke/\n?? research/native-lifetime/results/release-narrowing-model.json\n?? research/native-lifetime/results/verification-c2.json\n?? research/native-lifetime/scripts/run_followup.py\n?? research/native-lifetime/scripts/run_lifecycle.py\n?? research/native-lifetime/scripts/verify_c2.py\n?? research/native-lifetime/theory/C2_REVIEW.md\n?? research/native-lifetime/theory/OWNERSHIP_RETURN.md\n?? research/native-lifetime/theory/RELEASE_NARROWING.md",
+      "preserved_binaries": {
+        "release": "4eae7a76bacbb4045f732ab195abdb55897b7e8b3d9342b7c1a4607b0ea29050",
+        "sc": "18afc829b8d0b4bf1cb4fdbd2c4d6e8187be6ecd3b3bf252816504cfd36c47fa"
+      }
+    },
+    {
+      "dataset": "partition",
+      "processes": 108,
+      "source_commit": "788f2c587357c3a50db4fd7ca2322d5f4e1a2538",
+      "csv": {
+        "runs.csv": {
+          "sha256": "7d8f1bf699758664fbfb97cf68b88d7c417b37aacf52dd69ef016e090f73fc0c",
+          "rows": 108
+        },
+        "summary.csv": {
+          "sha256": "863d4d0a32e0d6e9d264015317a7554a4a9004e1c514cbeff515c3f1dc5d3fc9",
+          "rows": 36
+        }
+      },
+      "runtime_source_status": "",
+      "historical_bound_sources": 25,
+      "preserved_binaries": {
+        "edge_release": "ad504eaebe98307c29acba12304f2b92de35eaf9688b9ce1a62bfacbff3ff396",
+        "partition_release": "fe90925418cef5015ddf4df50be445a293d3a8c85473023a8e52db4907dccd1c",
+        "trace_release": "b889d692f1411b8677aa25ecc40cfd67702cb80e436fe25b5ac5514bf33e419c"
+      }
+    },
+    {
+      "dataset": "partition-concurrent",
+      "processes": 180,
+      "source_commit": "60ead124fec55976731a45b2a0e3c65244dca29c",
+      "csv": {
+        "runs.csv": {
+          "sha256": "072bdaf7573c159fe5c7f5517a997281f3e2a1d5a9bc560b2295f531f50ae3ef",
+          "rows": 540
+        },
+        "summary.csv": {
+          "sha256": "6affedbbf7a4c232a6be4ac767a2d01458735f56a65e8b9b60203c0b3b6d035e",
+          "rows": 180
+        }
+      },
+      "runtime_source_status": "",
+      "historical_bound_sources": 25,
+      "preserved_binaries": {
+        "edge": "1ac3bf0737fcbd5720e64353b5afc2d8ce1c22a8d67badb0fffe8100c9da7b7b",
+        "partition": "31945198e2ecd4b1133357c6d6e858a98119e07674d72a213cc719a8ac06ba80",
+        "release": "c911a8053326939f3bcacbb8f562c77c246c2c3e0e6c0a95ccdbcaba9e3444cb"
+      }
+    },
+    {
+      "dataset": "partition-concurrent-smoke",
+      "processes": 10,
+      "source_commit": "d48efac4d9cd8680fefe8e925ee2285ef158db4e",
+      "csv": {
+        "runs.csv": {
+          "sha256": "ad2f88dd67a2b3ca3db997f6214398d49b80b62aab7b7cbed565c09313d8c662",
+          "rows": 30
+        },
+        "summary.csv": {
+          "sha256": "c677285cd244e18d39d10ba60c73ba64576ab96c8aae4ba1bd37f9a9425be7ae",
+          "rows": 30
+        }
+      },
+      "runtime_source_status": "?? research/native-lifetime/results/c4-assembly-audit.json\n?? research/native-lifetime/results/partition-smoke/",
+      "preserved_binaries": {
+        "edge": "1ac3bf0737fcbd5720e64353b5afc2d8ce1c22a8d67badb0fffe8100c9da7b7b",
+        "partition": "31945198e2ecd4b1133357c6d6e858a98119e07674d72a213cc719a8ac06ba80",
+        "release": "c911a8053326939f3bcacbb8f562c77c246c2c3e0e6c0a95ccdbcaba9e3444cb"
+      }
+    },
+    {
+      "dataset": "partition-smoke",
+      "processes": 12,
+      "source_commit": "d48efac4d9cd8680fefe8e925ee2285ef158db4e",
+      "csv": {
+        "runs.csv": {
+          "sha256": "a05c0f14a80f86c87ec22bfc18228af033e3753ba448a233ba34b70dfafdf9e3",
+          "rows": 12
+        },
+        "summary.csv": {
+          "sha256": "903fdeadd12bf18d6c75d800c36c32d6cb0e72ce396caa95254b31d7665cf8a4",
+          "rows": 12
+        }
+      },
+      "runtime_source_status": "?? research/native-lifetime/results/c4-assembly-audit.json",
+      "preserved_binaries": {
+        "edge_release": "ad504eaebe98307c29acba12304f2b92de35eaf9688b9ce1a62bfacbff3ff396",
+        "partition_release": "fe90925418cef5015ddf4df50be445a293d3a8c85473023a8e52db4907dccd1c",
+        "trace_release": "b889d692f1411b8677aa25ecc40cfd67702cb80e436fe25b5ac5514bf33e419c"
+      }
+    }
+  ],
+  "lifecycle": {
+    "processes": 4,
+    "historical_source_files": 2,
+    "historical_binary_sha256": "da5e80e93bb1bb52deebe33d2f8cb9efbae57e34434d1c37c4df3e7d04e6e5fd",
+    "binary_availability": "Generic C2 lifecycle path was later rebuilt. Original measurement-time receipts/data/audit remain; not asserted equal to current binary."
+  },
+  "verification_receipts": [
+    {
+      "receipt": "verification.json",
+      "commands": 4,
+      "bound_files": 5,
+      "source_commit": "eaf4386f2fa3b5464b5caf9ff39373c3ba1d147b",
+      "sha256": "b65e62d1be2f9b1efab2f0437debc3b857ec7731b7437ae26e8fe930a689c3a0"
+    },
+    {
+      "receipt": "verification-c2.json",
+      "commands": 5,
+      "bound_files": 9,
+      "source_commit": "3735ee5edc9f3f38eb509809f3f60a2baf134159",
+      "sha256": "f108ac4d9c229bc78a0d68b71251c3e9180b8dd6407fcf0e105e1bd2318dd932"
+    },
+    {
+      "receipt": "verification-c3.json",
+      "commands": 6,
+      "bound_files": 12,
+      "source_commit": "952fc56362fba0abbf2261f271c47c6ad1fcaac6",
+      "sha256": "95dfbb7eca5bef7362b81b6dc4707fe52755d6dac1246a5790fdc1739e4f8f70"
+    },
+    {
+      "receipt": "verification-c4.json",
+      "commands": 8,
+      "bound_files": 14,
+      "source_commit": "d48efac4d9cd8680fefe8e925ee2285ef158db4e",
+      "sha256": "ded329438547ed197d9c0891b717065b0575ed748854db061530999ec0aaf517"
+    }
+  ],
+  "model_receipt_hashes": {
+    "lifetime-model.json": "823b09dd79ebcfcec6eb0db9487e2fd43d4b529905459c4a6c23d0222d63ae94",
+    "release-narrowing-model.json": "4ca453fb0da662262e1cc69f8ac904936e8f61b75b2f10503ba143ff6ea8f816",
+    "edge-model.json": "b62cda96d2098c5e7e2fbe51e658da236cbf6fe380b7d05b26b871b576a0c42a",
+    "ownership-partition-model.json": "0b3dc85dce2bf3a8992118c7fdf75948bca08766730dd7e27975df53b91072a3"
+  },
+  "native_test_counts_per_order": {
+    "trace": 17,
+    "indexed_edge": 23,
+    "ownership_partition": 27
+  },
+  "local_navigation_links": 52,
+  "artifact_count": 109,
+  "artifact_manifest_excluding_self": {
+    "research/native-lifetime/.gitignore": {
+      "sha256": "d2e9af771f3faf60813f592e02f32f37a791af40c1dcb07be1a765fec0c4c52b",
+      "bytes": 31
+    },
+    "research/native-lifetime/EXPERIMENTS.md": {
+      "sha256": "d002948e7310d7e5c22c65392a554503a20ec4cd83dabf04c613df50e6bba313",
+      "bytes": 19061
+    },
+    "research/native-lifetime/README.md": {
+      "sha256": "17fc0a879026a654572a6abf29887a18e50fd9fac5bfbca0258ee0fac8033020",
+      "bytes": 7370
+    },
+    "research/native-lifetime/REPORT.zh_CN.md": {
+      "sha256": "99cc308c06dfcf884bc3a050272d7afd591fe316b2a51192acdad2419f22ca0d",
+      "bytes": 34471
+    },
+    "research/native-lifetime/RESUME.md": {
+      "sha256": "78a3f9a83874845ce89a094c0b8a082b3864c29baee5e2b8d9b2ee31b79fcd7a",
+      "bytes": 27949
+    },
+    "research/native-lifetime/model/check_lifetime.py": {
+      "sha256": "31c5d5f477902b0019ba37d242e817e48617bf463f230b15d54639e71951b3bf",
+      "bytes": 15598
+    },
+    "research/native-lifetime/model/check_release_narrowing.py": {
+      "sha256": "ea44ac9a9663d83011254edf6ca56969f3df0215fab53446ec9074e3cd27982b",
+      "bytes": 11010
+    },
+    "research/native-lifetime/model/edge_support.py": {
+      "sha256": "0bbfb2d6e28bb3f2260a4a3023a843f67908382c4d40bd2717477b05354c5464",
+      "bytes": 15175
+    },
+    "research/native-lifetime/model/ownership_partition.py": {
+      "sha256": "1309697714a6433805869f2280532c1bbc8c8e9cb2d40cb2b4669de4ddde0a5e",
+      "bytes": 16434
+    },
+    "research/native-lifetime/prototype/Cargo.lock": {
+      "sha256": "b9067f71326b34c14fd796ab8e42fe84805f124cecf5e610c55087dd4f71c2be",
+      "bytes": 623
+    },
+    "research/native-lifetime/prototype/Cargo.toml": {
+      "sha256": "6766eb62508872b3f259c8fc2cefb892b3c383c68cda3b311060e9df64fd3876",
+      "bytes": 427
+    },
+    "research/native-lifetime/prototype/rust-toolchain.toml": {
+      "sha256": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+      "bytes": 87
+    },
+    "research/native-lifetime/prototype/src/bin/bench.rs": {
+      "sha256": "e2da4a2696305beeccd8df0a66889fa864eabea740ea36a56f0db10e60c0fe59",
+      "bytes": 26736
+    },
+    "research/native-lifetime/prototype/src/bin/edge.rs": {
+      "sha256": "fe7a2b723055ae97238c6fd28a20dc7458633ccc99794e79676c6f607e3d1de8",
+      "bytes": 16794
+    },
+    "research/native-lifetime/prototype/src/bin/lifecycle.rs": {
+      "sha256": "0f6a939a34a359abec37ce2c34447d912eaaa6a0cbf335200c1944365b9f7360",
+      "bytes": 6662
+    },
+    "research/native-lifetime/prototype/src/lib.rs": {
+      "sha256": "1cd55f7e01bf80210c3779532e9ec804e24ad114be175506eee7d5d9b7aa25c3",
+      "bytes": 36826
+    },
+    "research/native-lifetime/prototype/tests/edge_review.rs": {
+      "sha256": "7d76a031f1218af813611f66ed546b6294b3440118b83e952af40b034d7733ba",
+      "bytes": 9418
+    },
+    "research/native-lifetime/prototype/tests/native.rs": {
+      "sha256": "5373bbc2dbb873fde91305a6a23530c0d1bf6c1148ac981e207ad0b6f6ce4876",
+      "bytes": 11805
+    },
+    "research/native-lifetime/prototype/tests/ownership_return.rs": {
+      "sha256": "811951b8356d5e5337ecc253f86061220f3a9b2d300a7cff6db99b7ca1f52d8c",
+      "bytes": 4203
+    },
+    "research/native-lifetime/prototype/tests/partition_review.rs": {
+      "sha256": "fb2f6f337a2ca8c6c9765d0200f2d9f6ab5b5255457acacf16baf95e3cc138c9",
+      "bytes": 5791
+    },
+    "research/native-lifetime/prototype/tests/return_review.rs": {
+      "sha256": "61e495398a9f95954f4b1bb1510417f52ddcbd2ff64fdb0ce96aa857738a3010",
+      "bytes": 3027
+    },
+    "research/native-lifetime/prototype/tests/review.rs": {
+      "sha256": "6e537453ccb0215100276c97e8ef3335161a4a8011ef15e373d960e132e97688",
+      "bytes": 5015
+    },
+    "research/native-lifetime/results/benchmark-assembly-audit.json": {
+      "sha256": "9e8c37e75c0df9f8b714a6a095183908ffd47c4825987a851527c8c449d9b354",
+      "bytes": 11902
+    },
+    "research/native-lifetime/results/c1-audit.json": {
+      "sha256": "d37f1a6dae87a07e02df78674614a45297a151aadd748ab93a4ffc06e8ec75f8",
+      "bytes": 581
+    },
+    "research/native-lifetime/results/c2-assembly-audit.json": {
+      "sha256": "6f466216138b0fa73d7fe8bcba5d05322fe5d77ad78dab79fd2a06fb3acd58df",
+      "bytes": 6685
+    },
+    "research/native-lifetime/results/c3-assembly-audit.json": {
+      "sha256": "426fd3d5795b5f82952b75379dd0f605f5e8c713fb59189d4bd6a31c405b627d",
+      "bytes": 13030
+    },
+    "research/native-lifetime/results/c3-audit.json": {
+      "sha256": "d5cf3894bdf41c48dfbc7c7c9a5ab4d72426e71cc6bde8417bbae8f42a2f606e",
+      "bytes": 264465
+    },
+    "research/native-lifetime/results/c3-root-audit.json": {
+      "sha256": "4f9c73aef7bf32fb693184354101f2f41a20661ab45c56ea65e5c7c4fcbac5a7",
+      "bytes": 1027
+    },
+    "research/native-lifetime/results/c4-assembly-audit.json": {
+      "sha256": "f7f506a1fe057458ba0be1f3df8317bebac5f6badcad692b286b49efdf46fb47",
+      "bytes": 18827
+    },
+    "research/native-lifetime/results/c4-audit.json": {
+      "sha256": "08353c046e8e07c46aee6e5c77392e1597c7a8200617dcb85905b8727a9c16a3",
+      "bytes": 399889
+    },
+    "research/native-lifetime/results/c4-root-audit.json": {
+      "sha256": "0442807bbaed69740139b46bbf7eee7f828c1aef641d2160db4e0c3322760d95",
+      "bytes": 1903
+    },
+    "research/native-lifetime/results/campaign-receipt.json": {
+      "sha256": "d5012a9f8e6e5f20c678fb91a067318a433e291ca24288b86a3be615ec51a69e",
+      "bytes": 310876
+    },
+    "research/native-lifetime/results/edge-concurrent-smoke/receipt.json": {
+      "sha256": "01ae582d581c444d9a79632ac8d34f9f21eb3c090cedec62bf960fb9afc47388",
+      "bytes": 13031
+    },
+    "research/native-lifetime/results/edge-concurrent-smoke/runs.csv": {
+      "sha256": "db5baf453c08d1bed234cf8b737490d803b041f813b67e0917504aa9ed50efac",
+      "bytes": 6211
+    },
+    "research/native-lifetime/results/edge-concurrent-smoke/summary.csv": {
+      "sha256": "9a062aebbfeb83460eee5a7d75f024e69a4eddbd93e6116ab29c002968a9d1ae",
+      "bytes": 13225
+    },
+    "research/native-lifetime/results/edge-concurrent/receipt.json": {
+      "sha256": "5f109f588b4d12d41ae298fbecf527a13053956b4bd63ec4e12512b34f3e1075",
+      "bytes": 94682
+    },
+    "research/native-lifetime/results/edge-concurrent/runs.csv": {
+      "sha256": "5851b361ba4f8f6c66044bff0f81e1280ae942fb93ba1d56e79521281345b38b",
+      "bytes": 108078
+    },
+    "research/native-lifetime/results/edge-concurrent/summary.csv": {
+      "sha256": "7a6eeb7757d07aa73b20f04876fd79d2a758263b5db49ccd8398f3f9bb33d6ee",
+      "bytes": 75428
+    },
+    "research/native-lifetime/results/edge-model.json": {
+      "sha256": "b62cda96d2098c5e7e2fbe51e658da236cbf6fe380b7d05b26b871b576a0c42a",
+      "bytes": 3843
+    },
+    "research/native-lifetime/results/edge-smoke/receipt.json": {
+      "sha256": "4d77ff10c8ae6427e586cc6e9731ea8e1e09a6b0063fb8ea268bd172f7f33e90",
+      "bytes": 14737
+    },
+    "research/native-lifetime/results/edge-smoke/runs.csv": {
+      "sha256": "4eeb1ac96b089d8ba10fb0173b400b557c52f90f0a527120da42923dc4aca977",
+      "bytes": 3854
+    },
+    "research/native-lifetime/results/edge-smoke/summary.csv": {
+      "sha256": "e636a6e41a2f5921e1f15e5fd5cd7c382db32b1f5e008d0f2fb2807e8ba510b2",
+      "bytes": 10449
+    },
+    "research/native-lifetime/results/edge/receipt.json": {
+      "sha256": "22351f25a8d66e794c788f1b01a2ef537760d1f2cdefa13826087112414f4341",
+      "bytes": 51758
+    },
+    "research/native-lifetime/results/edge/runs.csv": {
+      "sha256": "2ac105e4f84a173c088ec27f9ad55b31fa93e8b674c59a00cf3fbb3b07d4e509",
+      "bytes": 30575
+    },
+    "research/native-lifetime/results/edge/summary.csv": {
+      "sha256": "8c4b6cd2a1967757ab1fa5b139f201986ad3543d9c856703a4cd7449326217a3",
+      "bytes": 28314
+    },
+    "research/native-lifetime/results/followup-smoke/receipt.json": {
+      "sha256": "734cc8103fdd30c2fed652a9efa961f8c566f0ca4bc3f95a6051b036773b5896",
+      "bytes": 22055
+    },
+    "research/native-lifetime/results/followup-smoke/runs.csv": {
+      "sha256": "263acc6cb39d384934a2c2f9c564ac3654ec3d1cf04879cdb7d9f90ebbda9f5b",
+      "bytes": 17646
+    },
+    "research/native-lifetime/results/followup-smoke/summary.csv": {
+      "sha256": "06f58c5f7c8c5a57ba9aa3b5bef083689091965d1818cc88be07b2e06cd7c8dc",
+      "bytes": 37480
+    },
+    "research/native-lifetime/results/followup/audit.json": {
+      "sha256": "42f339ce85494cdd99c76191513ac70189d01272a705e746fe03933b468d3e2b",
+      "bytes": 140836
+    },
+    "research/native-lifetime/results/followup/receipt.json": {
+      "sha256": "a558e8c9109ecf63c266de23f17f3f890da84220b66fbce216f9506440318dc8",
+      "bytes": 92726
+    },
+    "research/native-lifetime/results/followup/root-audit.json": {
+      "sha256": "dc594d5b88bcdeb21b7a59199f3759780bc424eb356ab6953c9f943a7a31b376",
+      "bytes": 967
+    },
+    "research/native-lifetime/results/followup/runs.csv": {
+      "sha256": "dc274d53934313cf06e3d33128e09100d96ad68d8cd2e0a91c75f5e5906d82cf",
+      "bytes": 101455
+    },
+    "research/native-lifetime/results/followup/summary.csv": {
+      "sha256": "07cdcbc087a5d0ba6501549dba9a52d280b3e163008065f01405a4906a40559a",
+      "bytes": 71425
+    },
+    "research/native-lifetime/results/lifecycle.json": {
+      "sha256": "f425c9f7a1473007c1afb79f64be7fc3d25692d0933b266267a0da52a0fd0f8b",
+      "bytes": 8634
+    },
+    "research/native-lifetime/results/lifetime-model.json": {
+      "sha256": "823b09dd79ebcfcec6eb0db9487e2fd43d4b529905459c4a6c23d0222d63ae94",
+      "bytes": 3974
+    },
+    "research/native-lifetime/results/ownership-partition-model.json": {
+      "sha256": "0b3dc85dce2bf3a8992118c7fdf75948bca08766730dd7e27975df53b91072a3",
+      "bytes": 4724
+    },
+    "research/native-lifetime/results/partition-concurrent-smoke/receipt.json": {
+      "sha256": "07b21d608a4b6ad43069c5d042163d7301f857fa2c1815391067e627be958235",
+      "bytes": 14181
+    },
+    "research/native-lifetime/results/partition-concurrent-smoke/runs.csv": {
+      "sha256": "ad2f88dd67a2b3ca3db997f6214398d49b80b62aab7b7cbed565c09313d8c662",
+      "bytes": 7633
+    },
+    "research/native-lifetime/results/partition-concurrent-smoke/summary.csv": {
+      "sha256": "c677285cd244e18d39d10ba60c73ba64576ab96c8aae4ba1bd37f9a9425be7ae",
+      "bytes": 15985
+    },
+    "research/native-lifetime/results/partition-concurrent/receipt.json": {
+      "sha256": "035d90d1786b660be0a434676600931c36d3b546c09fcf785ca688816a52da2f",
+      "bytes": 117265
+    },
+    "research/native-lifetime/results/partition-concurrent/runs.csv": {
+      "sha256": "072bdaf7573c159fe5c7f5517a997281f3e2a1d5a9bc560b2295f531f50ae3ef",
+      "bytes": 136466
+    },
+    "research/native-lifetime/results/partition-concurrent/summary.csv": {
+      "sha256": "6affedbbf7a4c232a6be4ac767a2d01458735f56a65e8b9b60203c0b3b6d035e",
+      "bytes": 94465
+    },
+    "research/native-lifetime/results/partition-smoke/receipt.json": {
+      "sha256": "16e4980ed63eb053244bb5932809f60c55724a9f8ffa98408f9e31fda1450de4",
+      "bytes": 17247
+    },
+    "research/native-lifetime/results/partition-smoke/runs.csv": {
+      "sha256": "a05c0f14a80f86c87ec22bfc18228af033e3753ba448a233ba34b70dfafdf9e3",
+      "bytes": 5272
+    },
+    "research/native-lifetime/results/partition-smoke/summary.csv": {
+      "sha256": "903fdeadd12bf18d6c75d800c36c32d6cb0e72ce396caa95254b31d7665cf8a4",
+      "bytes": 13925
+    },
+    "research/native-lifetime/results/partition/receipt.json": {
+      "sha256": "d149ff94aa1059cc28b0d5222360dedccb56c20f9b656b2ca4e4fdbdb4bdf0cc",
+      "bytes": 73129
+    },
+    "research/native-lifetime/results/partition/runs.csv": {
+      "sha256": "7d8f1bf699758664fbfb97cf68b88d7c417b37aacf52dd69ef016e090f73fc0c",
+      "bytes": 44982
+    },
+    "research/native-lifetime/results/partition/summary.csv": {
+      "sha256": "863d4d0a32e0d6e9d264015317a7554a4a9004e1c514cbeff515c3f1dc5d3fc9",
+      "bytes": 40237
+    },
+    "research/native-lifetime/results/release-narrowing-model.json": {
+      "sha256": "4ca453fb0da662262e1cc69f8ac904936e8f61b75b2f10503ba143ff6ea8f816",
+      "bytes": 12958
+    },
+    "research/native-lifetime/results/runs.csv": {
+      "sha256": "157b1d03e986643bfc9ea32307da852cb9f9a64124d05f14321944b93bd71129",
+      "bytes": 215911
+    },
+    "research/native-lifetime/results/smoke.json": {
+      "sha256": "a90e4085729961fc55fc976cab7fcf5c32136d4e48205a79024ef0d52b218ec0",
+      "bytes": 27508
+    },
+    "research/native-lifetime/results/summary.csv": {
+      "sha256": "eda1ce02c20e0e88c22b4bed39671e7615b58d8e7e106c30b215a28d1a5c1c6e",
+      "bytes": 128715
+    },
+    "research/native-lifetime/results/transfer-audit.json": {
+      "sha256": "b21f3ed551a71b72c8bf8679c9987b3cfb3c2bea3b5afc26ba527ad0f9c275bd",
+      "bytes": 861
+    },
+    "research/native-lifetime/results/verification-c2.json": {
+      "sha256": "f108ac4d9c229bc78a0d68b71251c3e9180b8dd6407fcf0e105e1bd2318dd932",
+      "bytes": 24709
+    },
+    "research/native-lifetime/results/verification-c3.json": {
+      "sha256": "95dfbb7eca5bef7362b81b6dc4707fe52755d6dac1246a5790fdc1739e4f8f70",
+      "bytes": 20023
+    },
+    "research/native-lifetime/results/verification-c4.json": {
+      "sha256": "ded329438547ed197d9c0891b717065b0575ed748854db061530999ec0aaf517",
+      "bytes": 31629
+    },
+    "research/native-lifetime/results/verification.json": {
+      "sha256": "b65e62d1be2f9b1efab2f0437debc3b857ec7731b7437ae26e8fe930a689c3a0",
+      "bytes": 8726
+    },
+    "research/native-lifetime/scripts/audit_campaign.py": {
+      "sha256": "b4a944f451144afa3ab9b4a88686abbfa26d0ed36ff4ce2e511e4f9afe2cb332",
+      "bytes": 2836
+    },
+    "research/native-lifetime/scripts/audit_edge.py": {
+      "sha256": "7825f8934c257cd745d838cf45a456fb27e82d40735a002cc22ff98bea0edc74",
+      "bytes": 21077
+    },
+    "research/native-lifetime/scripts/audit_followup.py": {
+      "sha256": "bcad6e9c75f09d2a344594fbb3e26ea0c178bfc8036e2baa48eae11839e698b1",
+      "bytes": 15667
+    },
+    "research/native-lifetime/scripts/audit_partition.py": {
+      "sha256": "27fb754a2055187ce81839cb343229b0c64246ded4caa08432381da733fbd518",
+      "bytes": 23726
+    },
+    "research/native-lifetime/scripts/run_campaign.py": {
+      "sha256": "474c99d1f7890ac63ffbf1eb0b59b5a1401b95574265035edcc0cdff9e42be92",
+      "bytes": 9745
+    },
+    "research/native-lifetime/scripts/run_edge.py": {
+      "sha256": "e62948371dacdf1ffe5afbfa573e8891303e87cd41afaafc61bc3684bfca9caf",
+      "bytes": 13007
+    },
+    "research/native-lifetime/scripts/run_followup.py": {
+      "sha256": "0b8f8fcf06dafc87db711ba04a392d84829ffa88d3726138d365d392530449b9",
+      "bytes": 12792
+    },
+    "research/native-lifetime/scripts/run_lifecycle.py": {
+      "sha256": "3612fe1f3b5eea19218a389a30cb324bf49e5e53f6ea45bd4c84af53a43baad9",
+      "bytes": 1829
+    },
+    "research/native-lifetime/scripts/verify.py": {
+      "sha256": "bc2a20148d9f8c594a560b0a460adf6974cf5c3f95059bd1c9c48c48d2137df5",
+      "bytes": 2004
+    },
+    "research/native-lifetime/scripts/verify_c2.py": {
+      "sha256": "77e9de588f1b87ad09005557df25220802d27696ed085748fb414d8f55911e82",
+      "bytes": 2126
+    },
+    "research/native-lifetime/scripts/verify_c3.py": {
+      "sha256": "e3e4edc5ab11a3e6573738d8876be23767521f1f5cdd8b996442549282142537",
+      "bytes": 2207
+    },
+    "research/native-lifetime/scripts/verify_c4.py": {
+      "sha256": "143130babc7b53f17ade4a55ee138719f91032426e57d426e5c4921c35c81579",
+      "bytes": 2293
+    },
+    "research/native-lifetime/sources/C1_MEASUREMENT_AUDIT.md": {
+      "sha256": "7c5a6d0fe0e84965881a3497122a81911d9b40e8163331ed56494d68480d70f5",
+      "bytes": 12585
+    },
+    "research/native-lifetime/sources/C2_MEASUREMENT_AUDIT.md": {
+      "sha256": "41c2c72855f5e8d70a4e29e48673dcc9ebb59ffa42b561490efa3e360bc59dc8",
+      "bytes": 24689
+    },
+    "research/native-lifetime/sources/C2_MEASUREMENT_PREPARATION.md": {
+      "sha256": "09858474446f0821abc9e7f463c9e5e9d0eba3c46152f140ff72ddf0e5e18ca3",
+      "bytes": 4497
+    },
+    "research/native-lifetime/sources/C3_MEASUREMENT_AUDIT.md": {
+      "sha256": "fa1ac212990973ff098170df0ead362a5cff94ed94584a63ffd2b02351e4e648",
+      "bytes": 30438
+    },
+    "research/native-lifetime/sources/C3_MEASUREMENT_REVIEW.md": {
+      "sha256": "aecc546e6a1147ac09d0758ca89724b54496493c75e9aff97f768bd1a56dcba5",
+      "bytes": 12574
+    },
+    "research/native-lifetime/sources/C4_MEASUREMENT_AUDIT.md": {
+      "sha256": "113741b42a9ebe36605def88e0e9e6429ed07b272f75cd5ad9b7448c483d0efc",
+      "bytes": 54925
+    },
+    "research/native-lifetime/sources/C4_REPORT_REVIEW.md": {
+      "sha256": "9522d443203e1a197e8ac263a6c240f25f943fe9dab627ccbbe531e694544984",
+      "bytes": 10912
+    },
+    "research/native-lifetime/sources/EDGE_PRIOR_ART.md": {
+      "sha256": "e9d16c972663966b660070f498aba28912cf7303b1deab98ebcb6b46d1b2d3e5",
+      "bytes": 5997
+    },
+    "research/native-lifetime/sources/MEASUREMENT_REVIEW.md": {
+      "sha256": "d617c100639e41ac84930af528caf5ac19a787d964f00837325e0df7f6d162f4",
+      "bytes": 7479
+    },
+    "research/native-lifetime/sources/PRIOR_ART.md": {
+      "sha256": "8aeca921be97aa98a518183ca917b909a8ed6ce3b1d3ac9c7efbb37d6f6855d1",
+      "bytes": 10080
+    },
+    "research/native-lifetime/theory/C2_REVIEW.md": {
+      "sha256": "72ba240170127ef9122d91b827038edd8f2777f77cdfcf9afdd0a4c4a845b0d5",
+      "bytes": 10268
+    },
+    "research/native-lifetime/theory/COMPATIBILITY.md": {
+      "sha256": "9c2a36e7acdb4336d401c3f9cd9278ba56d45a196dcdd0389a16af9d6f7ed9b7",
+      "bytes": 13467
+    },
+    "research/native-lifetime/theory/EDGE_REVIEW.md": {
+      "sha256": "c94a6715136ffff50dd5d09759b39434d98426715e9c1ecbf64ba604704a6651",
+      "bytes": 19107
+    },
+    "research/native-lifetime/theory/EDGE_SUPPORT.md": {
+      "sha256": "840c82cfbf76e1a1793c4061b0cda6767089051e3b9d4ccc58700fd7bd7bb2b1",
+      "bytes": 28607
+    },
+    "research/native-lifetime/theory/INDEPENDENT_REVIEW.md": {
+      "sha256": "bd91146ed05506bf25ba3b206eacbd3563faab506eb40411ef365edee8f7abe9",
+      "bytes": 11745
+    },
+    "research/native-lifetime/theory/LIFETIME_CUTS.md": {
+      "sha256": "b29d49f9bf7af477b5031dee17853c1ad9eb52b3973a2d3e02fff9c377269318",
+      "bytes": 22652
+    },
+    "research/native-lifetime/theory/OWNERSHIP_PARTITION.md": {
+      "sha256": "f01ad25d2bd326ea868f22ae6d6ec7c4f27af3c47fa452864b64f2ff43501b60",
+      "bytes": 20999
+    },
+    "research/native-lifetime/theory/OWNERSHIP_RETURN.md": {
+      "sha256": "822a2a5fde9e812f41b62f7c413447fbace697eec73b37687985c3141b096e72",
+      "bytes": 15498
+    },
+    "research/native-lifetime/theory/PARTITION_REVIEW.md": {
+      "sha256": "bdfae50b5be66ffd89d3507d536fd7e63866f24aab1bb92210a4dd458feb9e41",
+      "bytes": 14203
+    },
+    "research/native-lifetime/theory/RELEASE_NARROWING.md": {
+      "sha256": "7a7601d17b905c4d33bf8477918614e05c1650198cbf23343382be58a88b6b2b",
+      "bytes": 12044
+    }
+  },
+  "passed": true
+}
