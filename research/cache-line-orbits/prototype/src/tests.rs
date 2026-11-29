@@ -258,3 +258,56 @@ fn residue_pairs_are_one_exact_collision_fibre() {
         map.validate();
     }
 }
+
+fn continuation_cycle<const ORBIT: bool, const RESIDUE: bool>() {
+    let mut map=LineMap::<u64,u64,BuildHasherDefault<IdentityHasher>,ORBIT,RESIDUE>::with_capacity_and_hasher(6,Default::default());
+    for k in [0, 4, 8, 12, 16] {
+        map.insert(k, k);
+    }
+    for k in [0, 4, 8] {
+        map.remove(&k);
+    }
+    for k in [2, 6, 10, 14] {
+        map.insert(k, k);
+    }
+    map.validate();
+    assert!(map.overflow.iter().all(|n| *n > 0));
+    assert_eq!(map.get(&100), None);
+    assert_eq!(map.remove(&100), None);
+    assert_eq!(map.insert(100, 100), None);
+    map.validate();
+}
+#[test]
+fn every_overflow_flag_can_be_nonzero_below_full_capacity() {
+    continuation_cycle::<true, false>();
+    continuation_cycle::<false, false>();
+    continuation_cycle::<false, true>();
+}
+
+#[test]
+fn word_directory_also_terminates_with_no_zero_overflow_flag() {
+    fn run<const ORBIT: bool>() {
+        let mut map =
+            WordMap::<u64, BuildHasherDefault<IdentityHasher>, ORBIT>::with_capacity_and_hasher(
+                6,
+                Default::default(),
+            );
+        for k in [0, 2, 4, 6, 8] {
+            map.insert(k, k);
+        }
+        for k in [0, 2, 4] {
+            map.remove(&k);
+        }
+        for k in [0, 2, 4, 6] {
+            let k = k + (1 << 23);
+            map.insert(k, k);
+        }
+        map.validate();
+        assert_eq!(map.get(&100), None);
+        assert_eq!(map.remove(&100), None);
+        assert_eq!(map.insert(100, 100), None);
+        map.validate();
+    }
+    run::<true>();
+    run::<false>();
+}

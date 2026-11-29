@@ -1,0 +1,33 @@
+{
+  "checkpoint": "C3 corrected global termination and exact-word prototype",
+  "rust": "1.100.0",
+  "edition": 2024,
+  "tests": "18 library tests passed; all-target Clippy warning clean after word harness lint correction",
+  "prior": "C2 raw maps are historical; fixed version must be rerun",
+  "sources": {
+    "measurement/run_pinned.py": "f474e8968230d123352a0f3b1b3c8b33320d0275690307a1e488371727b20052",
+    "measurement/probe_environment.py": "43efd68bf7a310a7848e7b109183eed49a1035ff3155ed4bcf77d59051c0f33b",
+    "verification/metric_oracle.rs": "50cfab1abe4ce849618cc54b7d0be86c499005c65c82271c2221764e1eb32bba",
+    "verification/orbit_generate.py": "2056b3295369939cbf02d27b0f75575e3844c167d46edb83b4cbecde2a0df4d4",
+    "verification/orbit_verify.py": "677ac114d297ae216fc7f9b3785b925bd6e68857db8a8d56acb384c5604bfff5",
+    "verification/metric_run.py": "cac391f08486b855e633976ffdb471ca9d53c9b507651b6f19f6864916ba08d4",
+    "prototype/Cargo.lock": "a0035d0c7d21c73a9aa6daf6a973f8fc899166478d364f114f623a7f491d4f6f",
+    "prototype/Cargo.toml": "e46a98e0ec89a22431a3c6feed78dc531d2912c75116dabfdf85dba37b70c798",
+    "prototype/rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+    "prototype/src/orbit_cell.rs": "49992872f65ff4dca840b3fc44dcabe9bd4cd7c6fecadecece188460ce785480",
+    "prototype/src/word_map.rs": "0dc8d56a9e9f26c0232d115ef8dca3a79f552d5ec8a11b74d15721f96a414032",
+    "prototype/src/tests.rs": "8643a96ffc8870d1c3807c604cca6857686950aa13ee273cff2e28ca2532e011",
+    "prototype/src/orbit_tables.rs": "dbc9c97338d617c5da6b331b47874770638a38be74ffbbcc1e2e856d83f1b958",
+    "prototype/src/lib.rs": "0649589f31ac08956678e7e181ed603076c5728e1880fe4f8f58461315931166",
+    "prototype/src/bin/word_bench.rs": "8e5c2b3a771592fa3d482c33f9ae11bee13015489008f2de627eff45f72acb70",
+    "prototype/src/bin/line_latency.rs": "dc4fa8a105d864956d25c142a78039720ac7317f487a2aeea619dacbe12db1f1",
+    "prototype/src/bin/bench.rs": "2b33fc19d6138858f27be42d63b22f59543c3ae8fb8bc6789b15fbac59973737",
+    "prototype/src/bin/cell_bench.rs": "d12640d9d45bf0a922cd8fbdaec5f745e03d3c9f03aa071734bc9b900d7bb3ab"
+  },
+  "next": [
+    "Rebuild optimized bench, word_bench and cell_bench",
+    "Rerun first matrix after full-cycle termination fix",
+    "Measure full working sets exceeding visible LLC and exact-word tier",
+    "Inspect decoder codegen and revise representation from timings"
+  ]
+}

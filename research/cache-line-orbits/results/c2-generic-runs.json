@@ -1,0 +1,56 @@
+{
+  "source_checkpoint": "2d02e6e122edafe2a71454740706db3841793f7f",
+  "binary_sha256": "c508a7325e968c883bd13d0a0ac599891f29b4de1774167d50b5bd066b62cb45",
+  "binary": "bench",
+  "rust": "1.100.0",
+  "RUSTFLAGS": "",
+  "runs": [
+    {
+      "file": "c2-generic-short.csv",
+      "command": [
+        "python3",
+        "/workspace/scratch/a4754a05a4cb/nazo-state/research/cache-line-orbits/measurement/run_pinned.py",
+        "--cpu",
+        "0",
+        "--",
+        "/workspace/scratch/a4754a05a4cb/nazo-state/research/cache-line-orbits/prototype/target/release/bench",
+        "--sizes",
+        "128,16384,262144",
+        "--rounds",
+        "3",
+        "--ops",
+        "262144",
+        "--key-len",
+        "8"
+      ],
+      "exit": 0,
+      "seconds": 6.858336448669434
+    },
+    {
+      "file": "c2-generic-long.csv",
+      "command": [
+        "python3",
+        "/workspace/scratch/a4754a05a4cb/nazo-state/research/cache-line-orbits/measurement/run_pinned.py",
+        "--cpu",
+        "0",
+        "--",
+        "/workspace/scratch/a4754a05a4cb/nazo-state/research/cache-line-orbits/prototype/target/release/bench",
+        "--sizes",
+        "128,16384",
+        "--rounds",
+        "3",
+        "--ops",
+        "131072",
+        "--key-len",
+        "256"
+      ],
+      "exit": 0,
+      "seconds": 5.0138819217681885
+    }
+  ],
+  "sha256": {
+    "c2-generic-short.csv": "a2b21c8c3524efb04f548933ad30bbb157c17785702eff1fbaaa8a8e1dd40a40",
+    "c2-generic-long.csv": "179427ee6675af706cd538cc5db8c1f9b4cbec53fbbe3118b293c1592bc623ea"
+  },
+  "status": "Historical first-generation evidence; superseded after an all-positive continuation cycle correctness fix."
+}

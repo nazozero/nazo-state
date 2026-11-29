@@ -7,6 +7,8 @@
 mod tests;
 
 pub mod orbit_cell;
+pub mod word_map;
+pub use word_map::WordMap;
 
 use orbit_cell::{OrbitCell, Work};
 use std::borrow::Borrow;
@@ -153,6 +155,7 @@ impl<K, V, S, const ORBIT: bool, const RESIDUE: bool> LineMap<K, V, S, ORBIT, RE
 
     fn hash_slot(&self, hash: u64) -> Option<(usize, usize)> {
         let mut index = self.home(hash);
+        let start = index;
         loop {
             let cell = &self.cells[index];
             let slot = if ORBIT {
@@ -168,6 +171,9 @@ impl<K, V, S, const ORBIT: bool, const RESIDUE: bool> LineMap<K, V, S, ORBIT, RE
                 return None;
             }
             index = (index + 1) & (self.cells.len() - 1);
+            if index == start {
+                return None;
+            }
         }
     }
 
@@ -286,6 +292,7 @@ impl<K: Hash + Eq, V, S: BuildHasher, const ORBIT: bool, const RESIDUE: bool>
     {
         let residue = if ORBIT || RESIDUE { hash >> 1 } else { hash };
         let mut index = self.home(hash);
+        let start = index;
         loop {
             let cell = &self.cells[index];
             let mut mask = self.matching_mask(index, residue);
@@ -306,6 +313,9 @@ impl<K: Hash + Eq, V, S: BuildHasher, const ORBIT: bool, const RESIDUE: bool>
                 return None;
             }
             index = (index + 1) & (self.cells.len() - 1);
+            if index == start {
+                return None;
+            }
         }
     }
 

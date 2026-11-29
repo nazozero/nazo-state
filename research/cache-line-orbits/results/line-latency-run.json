@@ -1,0 +1,21 @@
+{
+  "source_checkpoint": "2d02e6e122edafe2a71454740706db3841793f7f",
+  "binary_sha256": "9ac21df9fcd696b08cee0a7e6c451ef4363534236b721d1c8f9fed80e14df392",
+  "command": [
+    "python3",
+    "/workspace/scratch/a4754a05a4cb/nazo-state/research/cache-line-orbits/measurement/run_pinned.py",
+    "--cpu",
+    "0",
+    "--",
+    "/workspace/scratch/a4754a05a4cb/nazo-state/research/cache-line-orbits/prototype/target/release/line_latency",
+    "--bytes",
+    "4096,32768,1048576,16777216,536870912",
+    "--rounds",
+    "3",
+    "--loads",
+    "4194304"
+  ],
+  "exit": 0,
+  "seconds": 9.561786890029907,
+  "csv_sha256": "e1012185e4f1db14494b55d7e0638953a33b843650fba3833654625f9daec8fa"
+}

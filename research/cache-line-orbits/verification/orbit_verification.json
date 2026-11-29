@@ -13,6 +13,7 @@
   "decoder_signatures": 110,
   "decoder_bytes": 23328,
   "plan_bytes": 3160,
+  "rust_literal_binding": "family, 110 decoder assignments, and all 1580 plans checked independently",
   "rejected_controls": [
     "corrupt home decoder",
     "missing empty-state insertion plan"
@@ -22,8 +23,8 @@
     "verification/orbit_family.json": "73fe0630191ff0762b032cc406eb77d96268ca0044d2742d292912522a0cf685",
     "verification/orbit_plans.json": "9f28923406fd596d47af5bd104800f428e79e25ca945b0d129536fe8f1d50752",
     "verification/orbit_generate.py": "2056b3295369939cbf02d27b0f75575e3844c167d46edb83b4cbecde2a0df4d4",
-    "verification/orbit_verify.py": "88ba0c24e2f068bd098fcaf4c9448cfcc6153ef596eccfb6244119801eb64872",
-    "prototype/src/orbit_tables.rs": "34393669bf3154e577894e6fac4d6d6738358d7ec81a40ba242c2f9376bd0697",
-    "prototype/src/orbit_cell.rs": "2a8db0a66223dd5e78b1a6191e5e998a8b9655f3809a988f86b77525f70923fd"
+    "verification/orbit_verify.py": "677ac114d297ae216fc7f9b3785b925bd6e68857db8a8d56acb384c5604bfff5",
+    "prototype/src/orbit_tables.rs": "dbc9c97338d617c5da6b331b47874770638a38be74ffbbcc1e2e856d83f1b958",
+    "prototype/src/orbit_cell.rs": "49992872f65ff4dca840b3fc44dcabe9bd4cd7c6fecadecece188460ce785480"
   }
 }

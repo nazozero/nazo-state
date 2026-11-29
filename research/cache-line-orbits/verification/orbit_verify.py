@@ -7,9 +7,11 @@ The retained receipt is finite evidence, not proof-assistant verification.
 """
 from pathlib import Path
 from collections import Counter
+import ast
 import hashlib
 import itertools
 import json
+import re
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -146,6 +148,17 @@ def main():
     data = json.loads((HERE / "orbit_plans.json").read_text())
     assert digest(HERE / "orbit_family.json") == data["family_sha256"]
     decoder = dict(data["decoder"])
+    # Independently bind the compiled Rust table literals to the checked data.
+    # Parsing numeric arrays tolerates rustfmt without trusting the generator.
+    rust = (ROOT / "prototype/src/orbit_tables.rs").read_text()
+    def rust_array(name):
+        match = re.search(r"static " + name + r":.*?=\s*(\[.*?\]);", rust, re.S)
+        assert match is not None
+        return ast.literal_eval(match.group(1))
+    assert rust_array("FAMILY") == family
+    assert rust_array("PLANS") == data["plans"]
+    rust_decoder = {int(i): int(v) for i, v in re.findall(r"out\[(\d+)\]\s*=\s*(\d+);", rust)}
+    assert rust_decoder == decoder
     receipt = verify(family, decoder, data["plans"])
     rejected = []
     bad_decoder = dict(decoder)
@@ -165,6 +178,7 @@ def main():
         "status": "passed", "fixed_parent": origin["source_commit"],
         "family_states": len(family), "decoder_signatures": len(decoder),
         "decoder_bytes": 23328, "plan_bytes": 3160,
+        "rust_literal_binding": "family, 110 decoder assignments, and all 1580 plans checked independently",
         "rejected_controls": rejected,
         "evidence_scope": "independent finite reconstruction plus separate parameterized proof; no Lean or external peer review",
         "hashes": {str(path.relative_to(ROOT)): digest(path) for path in [
