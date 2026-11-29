@@ -195,16 +195,42 @@ and the large negative-query result does not reproduce that improvement.
 Both sizes and every raw round are retained.
 
 There is also an exact exposure limit in this particular preallocated trace:
-416,073 crossed boundaries for 8,388,608 resident keys means 0.0495998
-logical certificate evaluations per complete-set successful lookup. At least
+416,073 crossed boundaries for 8,388,608 resident keys means an average of
+416,073 / 8,388,608, approximately 0.0495998, logical certificate evaluations
+per successful lookup when every resident key is queried once. At least
 95.04002% of successful lookups never use the getter on their logical path.
 This rules out attributing a large blanket successful-read gain merely to
 the getter's standalone instruction count. It is not a bound on speculative
 execution or a numeric time ceiling. See `theory/READ_COST_DECOMPOSITION.md`.
 
-The source-bound native-target matrix is measured separately and must be
-compared within that target. Default and native runs occupy different time
-windows; their wall-time difference is not a controlled compiler causal effect.
+The native-target matrix also completed, with five balanced rounds at
+8,388,608 keys. Median wall ns/op:
+
+| Scenario | Original certificate | Two-owner predicate | Same-layout side | Ordinary explicit | Boxed hashbrown |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Hit | 262.643 | 257.845 | 267.095 | 266.983 | 254.775 |
+| Miss | 170.012 | 178.406 | 157.821 | 156.701 | 83.391 |
+| Dependent hit | 225.388 | 234.279 | 228.772 | 231.099 | 317.580 |
+
+The smaller predicate again fails to establish a consistent complete-map
+advantage. Its hit range is 250.27–324.40 ns, versus 255.21–274.34 ns for the
+original getter. Native small n=262,144 miss improves from 57.943 to 49.289 ns,
+but the large miss median reverses that direction. Preserve both results.
+The original getter remains the default; the two-owner variant remains an
+equivalent experimental control, not a proven replacement optimization.
+
+Native large wall time was 255.371 s, with 248.084 s user CPU, 6.920 s system
+CPU and one major fault for the whole subprocess. Those totals do not
+identify a per-row cause. All four completed C8 runs, 600 raw rows, are bound
+by `results/c8-runs.json`. C8 formally times only reads: zero address_changes
+with zero address_checks is not an empirical address-stability check; the
+unchanged ownership controller is covered by library differential tests.
+
+Compare structures within each target. Default and native runs occupy
+different time windows; their absolute wall-time difference is not a
+controlled compiler causal effect. Full-set traces also do not imply that
+each query's necessary working set exceeds LLC. A negative query may need
+only a smaller control region, a central constraint for the next design.
 
 ## Representation decisions prompted by the failures
 

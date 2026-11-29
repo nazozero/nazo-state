@@ -186,6 +186,65 @@
         "ru_nivcsw": 292
       },
       "csv_rows": 225
+    },
+    {
+      "file": "c8-native-word-large.csv",
+      "binary": "word_bench",
+      "binary_sha256": "f1955877da196a3fedde65d26cd1da2bde24af5fb89747deb485ba9a599eff5e",
+      "target": "native",
+      "RUSTFLAGS": "-C target-cpu=native",
+      "command": [
+        "/workspace/scratch/a4754a05a4cb/nazo-state/research/cache-line-orbits/prototype/target/c8-native/release/word_bench",
+        "--sizes",
+        "8388608",
+        "--ops",
+        "8388608",
+        "--rounds",
+        "5",
+        "--filter",
+        "word_certificate,word_certificate_two,word_certificate_side,word_explicit,hashbrown_boxed",
+        "--scenarios",
+        "hit,miss,dependent"
+      ],
+      "affinity": [
+        0
+      ],
+      "cpu_stat_before": [
+        "cpu  405639 0 102713 24397163 4282 0 3183 155164 0 0",
+        "cpu0 163384 0 17261 2576935 270 0 612 27913 0 0",
+        "cpu1 50727 0 12019 2701983 370 0 295 20474 0 0",
+        "cpu2 37313 0 11348 2717651 298 0 190 18825 0 0",
+        "cpu3 28575 0 9410 2728377 487 0 719 17070 0 0",
+        "cpu4 30077 0 10058 2730990 277 0 180 13405 0 0",
+        "cpu5 25675 0 10342 2734932 870 0 233 12476 0 0",
+        "cpu6 22530 0 10963 2734255 1038 0 603 15877 0 0",
+        "cpu7 25530 0 11220 2731965 405 0 264 16303 0 0",
+        "cpu8 21826 0 10087 2740071 263 0 83 12817 0 0"
+      ],
+      "exit": 0,
+      "seconds": 255.37137961387634,
+      "csv_sha256": "3cbe83bb0874e8aa2530b46ad272945386c99c1f9b8e035549b4a1296f46e0a4",
+      "cpu_stat_after": [
+        "cpu  428369 0 103569 24600855 4309 0 3196 157793 0 0",
+        "cpu0 185888 0 17903 2576935 270 0 612 30279 0 0",
+        "cpu1 50766 0 12051 2727420 375 0 298 20516 0 0",
+        "cpu2 37349 0 11385 2743089 304 0 191 18850 0 0",
+        "cpu3 28584 0 9421 2753880 492 0 720 17081 0 0",
+        "cpu4 30092 0 10072 2756487 279 0 182 13420 0 0",
+        "cpu5 25696 0 10357 2760420 872 0 233 12494 0 0",
+        "cpu6 22558 0 10985 2759699 1039 0 606 15931 0 0",
+        "cpu7 25553 0 11240 2757442 407 0 266 16328 0 0",
+        "cpu8 21879 0 10152 2765478 267 0 84 12890 0 0"
+      ],
+      "child_resource_delta": {
+        "ru_utime": 248.083801,
+        "ru_stime": 6.920386000000001,
+        "ru_minflt": 1848040,
+        "ru_majflt": 1,
+        "ru_nvcsw": 3,
+        "ru_nivcsw": 2439
+      },
+      "csv_rows": 75
     }
   ]
 }
