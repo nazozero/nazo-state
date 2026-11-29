@@ -8,6 +8,7 @@ warmup histories or final values; the source-bound child performs those checks.
 """
 import argparse
 from collections import Counter, defaultdict
+from datetime import datetime, timezone
 import gzip
 import hashlib
 import json
@@ -315,6 +316,11 @@ def inspect_row(row, task, suite):
         metrics[field] = m["latency"][field] if instrumented else None
     return {**task, "io_threads": c["io_threads"], "suite": suite, "index": row["index"],
             "operations": operations, "samples": samples, "hdr_buckets_checked": len(hdr["recorded_buckets"]),
+            "operation_unit": ("generator_iteration" if c["engine"] == "generator" else
+                               "command" if c["pipeline"] > 1 else "transaction" if c["workload"] == "tx2" else
+                               "getdel_plus_set_pair" if c["workload"] == "churn" else "public_operation"),
+            "latency_sample_unit": "batch_completion" if c["pipeline"] > 1 else "public_operation",
+            "wall_started_unix": row["wall_started_unix"], "process_seconds": row["process_seconds"],
             "p999_eligible": instrumented and samples >= 100000, "elapsed_seconds": wall,
             "actual_mix": {k: m[k] for k in CLASSES}, "write_fraction": m["write_operations"] / operations,
             "read_fraction": m["read_operations"] / operations, "oracle": oracle,
@@ -400,6 +406,30 @@ def pipeline_io_ratios(observations):
                     "pair_count": len(values), "missing_repetitions": sorted({0, 1, 2} - {v["rep"] for v in values}),
                     "ratio_below_one_count": sum(r < 1 for r in ratios), "rounds": values})
     return out
+
+
+def accounting(observations):
+    """Keep distinct units explicit; never turn pipeline samples into commands."""
+    engine = [r for r in observations if r["engine"] != "generator"]
+    generator = [r for r in observations if r["engine"] == "generator"]
+    pipeline = [r for r in observations if r["pipeline"] > 1]
+    latency = [r for r in observations if r["phase"] == "latency"]
+    return {
+        "observations": len(observations), "engine_observations": len(engine), "generator_observations": len(generator),
+        "throughput_observations": sum(r["phase"] == "throughput" for r in observations),
+        "latency_observations": len(latency),
+        "engine_timed_logical_operations": sum(r["operations"] for r in engine),
+        "generator_iterations": sum(r["operations"] for r in generator),
+        "pipeline_completed_commands_both_passes": sum(r["operations"] for r in pipeline),
+        "pipeline_completed_batches_both_passes": sum(r["operations"] // r["pipeline"] for r in pipeline),
+        "pipeline_latency_completed_commands": sum(r["operations"] for r in pipeline if r["phase"] == "latency"),
+        "pipeline_latency_batch_samples": sum(r["samples"] for r in pipeline if r["phase"] == "latency"),
+        "individual_public_operation_latency_samples": sum(r["samples"] for r in latency if r["pipeline"] == 1 and r["engine"] != "generator"),
+        "generator_latency_samples": sum(r["samples"] for r in generator if r["phase"] == "latency"),
+        "all_histogram_samples": sum(r["samples"] for r in latency),
+        "eligible_p999_observations": sum(r["p999_eligible"] for r in latency),
+        "ineligible_p999_observations": sum(not r["p999_eligible"] for r in latency),
+    }
 
 
 def verify_identity(directory, manifest, receipt, require_binaries):
@@ -517,6 +547,7 @@ def main():
     if len(included) != len(set(included)):
         accepted = False
     report = {"accepted": accepted, "review_type": "independent saved-data arithmetic/HDR/paired replay; no workload execution",
+              "snapshot_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
               "verifier_sha256": digest(__file__), "suites": suite_reports,
               "complete_five_suite_campaign": accepted and set(included) == set(SUITES) and len(observations) == 564,
               "reviewed_observations": len(observations),
@@ -524,6 +555,9 @@ def main():
               "latency_histograms_recomputed": sum(r["phase"] == "latency" for r in observations),
               "histogram_samples_recomputed": sum(r["samples"] for r in observations),
               "eligible_p999_observations": sum(r["p999_eligible"] for r in observations),
+              "accounting": accounting(observations),
+              "suite_accounting": [{"suite": suite, **accounting([r for r in observations if r["suite"] == suite])}
+                                   for suite in SUITES if suite in included],
               "ineligible_p999_observations": [{k: r[k] for k in (*GROUP_FIELDS, "engine", "rep", "index", "samples")}
                                                for r in observations if r["phase"] == "latency" and not r["p999_eligible"]],
               "memory_anomalies_retained": [{"suite": r["suite"], "index": r["index"], "engine": r["engine"],

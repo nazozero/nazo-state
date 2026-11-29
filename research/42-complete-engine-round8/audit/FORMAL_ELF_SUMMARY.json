@@ -1,0 +1,84 @@
+{
+  "scope": "static analysis of the actual formal ELF; no execution, compilation, or performance attribution",
+  "elf_sha256": "eecf462bc55ace653be0c1639999e5ba80f1b20a8686bb4d5ca05bec9e1587b4",
+  "build_id": "b69108732cabde5bd1af9437b8c79e6f17f61f18",
+  "sources_match_formal_build": true,
+  "cpu_affinity": [
+    8
+  ],
+  "inputs": {
+    "comparison_json_sha256": "27f975b3782cc8de5a257b43aa20602a1424a93b78f4123d0f2f938b3378a4bd",
+    "review_sha256": "df32035983c4c9811ce0ee2df41f5716e4311214ab493f7d0a652c5eceb3f6f1",
+    "extractor_sha256": "b5d931e1304547da29f47745b53ba5a4b8d1c025dadeab49d276bca7e4095153"
+  },
+  "symbols": {
+    "f7_insert_mutate": {
+      "address": "0x18e960",
+      "size": 1485,
+      "instruction_count": 384,
+      "raw_bytes_sha256": "62bb9e190455ccca983bc555c4d09eec4ea215b89ea969bd4a24ddcb9cbeade7"
+    },
+    "nazo_insert_mutate": {
+      "address": "0x1901d0",
+      "size": 1485,
+      "instruction_count": 384,
+      "raw_bytes_sha256": "2055721ec54b2fb2a9569864e91616b42a788295ed2cb9cf72c7d4948e255dfe"
+    },
+    "f7_worker": {
+      "address": "0x1978b0",
+      "size": 12197,
+      "instruction_count": 2460,
+      "raw_bytes_sha256": "50965d073a53a3f8ade174b2d42010e33d6119dc38601888bfe57ddc3a25a993"
+    },
+    "nazo_worker": {
+      "address": "0x19d550",
+      "size": 11474,
+      "instruction_count": 2294,
+      "raw_bytes_sha256": "6b9e7e1385833c0d49f0a61e7dcd6faef8c99b8e5869767901bb8a68764d9da5"
+    }
+  },
+  "insert_mutate": {
+    "raw_bytes_identical": false,
+    "instructions_each": 384,
+    "instructions_with_different_bytes": 27,
+    "strict_normalized_identical_instructions": 379,
+    "strict_normalized_remaining_differences": 5,
+    "remaining_difference_offsets": [
+      "0x442",
+      "0x4d1",
+      "0x4e0",
+      "0x4f1",
+      "0x500"
+    ],
+    "remaining_differences": "different panic Location file strings; identical line/column; these operands are retained, not masked",
+    "normal_path_instruction_and_callee_identity_after_position_normalization": true
+  },
+  "complete_read_and_overwrite_workers": {
+    "machine_code_identical": false,
+    "separately_named_apply_or_read_symbol": false,
+    "workload_branches_inlined_into_worker": true,
+    "read_group_reload": "Nazo 0x19f0bd: mov r13,[rsp+0x38]; group backedge 0x19f116 -> 0x19f0a5",
+    "mixed_read_group_reload": "Nazo 0x19f46c: mov r13,[rsp+0x38]; group backedge 0x19f4c5 -> 0x19f454",
+    "reload_caveat": "F7 loads the Data pointer before checked_value; a single-group hit must not treat the relocated load as one net new memory access for the complete operation.",
+    "shared_read_unlock": "F7 0x19980d versus Nazo 0x19f362; Nazo 0x19f376 restores r12 and branch layout differs",
+    "overwrite_allocator_targets_equal": {
+      "malloc_got": "0x22ce78",
+      "memcpy_got": "0x22ce98",
+      "free_got": "0x22ce88"
+    },
+    "overwrite_differences": "register assignment, stack slots, separately addressed mutate callees, short versus near return jump; no additional allocator/copy/free call found on the normal 64-byte existing-key path"
+  },
+  "independent_review": {
+    "agent": "P",
+    "elf_hash_rechecked": true,
+    "static_findings_agree": true,
+    "no_load_or_build": true
+  },
+  "decision_boundary": {
+    "cannot_dismiss_primary_regressions_as_noise_from_source_identity": true,
+    "cannot_attribute_cpu_or_p999_regression_fraction_from_static_instructions": true,
+    "cannot_infer_whole_operation_cost_from_local_static_counts": true,
+    "cannot_merge_ci_epyc_or_older_xeon_sampling_with_this_elf": true,
+    "does_not_clear_adoption_gate": true
+  }
+}

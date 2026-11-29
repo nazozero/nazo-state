@@ -1,0 +1,54 @@
+{
+  "head": "9e9b16ff332ddf2f3f1a992a30137ff608fb881c",
+  "scope": "Four workflow conclusions for the lint-corrected crash helper and unchanged engine/measurement inputs; old failure retained, no performance extrapolation.",
+  "previous_failure": {
+    "run": 46288200179,
+    "job": 141425549751,
+    "lint": "clippy::unused_unit",
+    "source_revision": "07b1222ac2105819efd50929e14a01e288ea2a23",
+    "repair": "crash/src/main.rs startup LOADING arm { () } -> {}"
+  },
+  "retrieved_utc": "2026-11-29 17:41:19 UTC",
+  "workflow_runs": [
+    {
+      "id": 46290494474,
+      "name": "Round 7 complete baseline paths",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 33,
+      "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46290494474/jobs",
+      "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46290494474/logs",
+      "workflow_id": 434691934
+    },
+    {
+      "id": 46290494487,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 361,
+      "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46290494487/jobs",
+      "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46290494487/logs",
+      "workflow_id": 433746654
+    },
+    {
+      "id": 46290494485,
+      "name": "Round 8 complete engine correctness",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 8,
+      "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46290494485/jobs",
+      "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46290494485/logs",
+      "workflow_id": 434788792
+    },
+    {
+      "id": 46290494481,
+      "name": "CPU profiles (diagnostic)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 35,
+      "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46290494481/jobs",
+      "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46290494481/logs",
+      "workflow_id": 433770936
+    }
+  ]
+}

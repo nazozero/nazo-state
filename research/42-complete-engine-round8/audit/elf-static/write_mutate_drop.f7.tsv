@@ -1,0 +1,18 @@
+address	offset	bytes	instruction
+0x19976a	0x1eba	4c 89 b4 24 e0 02 00 00	mov    QWORD PTR [rsp+0x2e0],r14
+0x199772	0x1ec2	4c 89 a4 24 e8 02 00 00	mov    QWORD PTR [rsp+0x2e8],r12
+0x19977a	0x1eca	4c 89 b4 24 f0 02 00 00	mov    QWORD PTR [rsp+0x2f0],r14
+0x199782	0x1ed2	48 8d bc 24 f0 00 00 00	lea    rdi,[rsp+0xf0]
+0x19978a	0x1eda	48 8b b4 24 98 02 00 00	mov    rsi,QWORD PTR [rsp+0x298]
+0x199792	0x1ee2	48 8d 94 24 60 01 00 00	lea    rdx,[rsp+0x160]
+0x19979a	0x1eea	48 8d 8c 24 e0 02 00 00	lea    rcx,[rsp+0x2e0]
+0x1997a2	0x1ef2	e8 b9 51 ff ff	call   18e960
+0x1997a7	0x1ef7	48 8b 84 24 f0 00 00 00	mov    rax,QWORD PTR [rsp+0xf0]
+0x1997af	0x1eff	48 ff c8	dec    rax
+0x1997b2	0x1f02	48 83 f8 fd	cmp    rax,0xfffffffffffffffd
+0x1997b6	0x1f06	77 0e	ja     1997c6
+0x1997b8	0x1f08	48 8b bc 24 f8 00 00 00	mov    rdi,QWORD PTR [rsp+0xf8]
+0x1997c0	0x1f10	ff 15 c2 36 09 00	call   QWORD PTR [rip+0x936c2]
+0x1997c6	0x1f16	48 c7 44 24 68 00 00 00 00	mov    QWORD PTR [rsp+0x68],0x0
+0x1997cf	0x1f1f	48 c7 44 24 60 ff ff ff ff	mov    QWORD PTR [rsp+0x60],0xffffffffffffffff
+0x1997d8	0x1f28	eb 56	jmp    199830

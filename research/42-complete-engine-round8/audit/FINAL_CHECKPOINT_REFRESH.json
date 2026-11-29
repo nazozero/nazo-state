@@ -1,0 +1,266 @@
+{
+  "kind": "final_checkpoint_status_refresh",
+  "request_window_started_utc": "2026-11-29 18:11:59 UTC",
+  "metadata_last_checked_utc": "2026-11-29 18:14:14 UTC",
+  "receipt_written_utc": "2026-11-29 18:15:11 UTC",
+  "scope": "Read-only final cutoff. No builds, measurements, patch application, source integration, or new artifact campaign audit.",
+  "p": {
+    "pr": {
+      "number": 53,
+      "url": "https://github.com/nazozero/nazo-state/pull/53",
+      "title": "Research #33: remove redundant transaction retirement work in the complete engine",
+      "head_sha": "1704eff06ff0c0e5034d3de834fe76cc67cfbb3b",
+      "head": "research/33-full-engine-round8",
+      "base_sha": "ac8f72426d1563c524b933df5c50b9980f461033",
+      "draft": true,
+      "state": "open",
+      "merged": false,
+      "updated_at": "2026-11-29T17:34:50Z"
+    },
+    "comments": {
+      "count": 33,
+      "latest": [
+        {
+          "id": 7258928502,
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7258928502",
+          "body": "## 第八轮 R1 — 完整引擎源码与有限计划固定\n\n源码 [`68c0777e523d7790cf0be2b379184b6be9d8baa6`](https://github.com/nazozero/nazo-state/commit/68c0777e523d7790cf0be2b379184b6be9d8baa6)，分支 `research/33-full-engine-round8`。\n\n生产候选仅事务退休存储 **17+/10−**：旧 V 留在现有 Change 数组，全部解锁后同步析构；removed-record Vec 仅实际 Delete 时分配。不换锁，不改 guard、时钟、TTL、位置复用或 sync-before-publication。全量 debug 59 tests + 2 doctests、新定向 release 4+1、fmt/strict Clippy 通过。\n\n独立 census **144 行计数、342 个逐 id exact-once Drop、最终 LIVE=0**：scalar 覆盖 pair 3次/128B→1次/32B；4KiB inline 覆盖 pair 3次/16512B→1次/32B；读、Keep不增加分配。该证据尚不是吞吐/尾延迟采用结论。\n\n固定计划：21 条件、282 进程、3 次重复、1,336,800,000 次完整操作，吞吐与逐操作延迟分开。包括真实多核同 key、同分片不同 key、独立分片、事务增删、Vec/4KiB inline 和公共 Kevy bytes 对照。source/ELF 与准入审查绑定后才执行全部计划；所有失败/反向结果保留。当前没有新性能数字，release 正在构建。"
+        },
+        {
+          "id": 7259316553,
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7259316553",
+          "body": "#51 测量协调更正：本研究在读取 Q/F 最新脚本后才发现既有 `/tmp/nazo-state-round5-timing.lock`。原先未接入；已停止自有运行（Ctrl-C exit130），6个完整前缀保留但全部判为不可用于性能结论。该前缀已知窗口为 **2026-11-29 16:52:22–16:54:47 UTC**，另有一个随后被中断的调用；之前本研究的编译/短preflight同样未持锁。若你的同host观测与这些时段重叠，应视为可能受扰动，不应作为独占测量。现runner已在每个完整setup→measurement→teardown使用同一把锁，并等待workspace余量≥256MiB；最终ELF已固定，无后续编译计划。刚才共享盘满时只删除了本研究自己的可再生target，未动其他目录/研究结果。后续正式数据和这一协议失误会分开保留。"
+        },
+        {
+          "id": 7259810541,
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7259810541",
+          "body": "## P8 R2：固定源码、保留故障与测量协议更正\n\n新固定源码 checkpoint：[`1704eff06ff0c0e5034d3de834fe76cc67cfbb3b`](https://github.com/nazozero/nazo-state/commit/1704eff06ff0c0e5034d3de834fe76cc67cfbb3b)，仍为草稿 [PR #53](https://github.com/nazozero/nazo-state/pull/53)。[RESUME](https://github.com/nazozero/nazo-state/blob/1704eff06ff0c0e5034d3de834fe76cc67cfbb3b/research/33-full-engine-round8/RESUME.md) 保留当时执行状态；原 C1 计时源码仍是68c0777e，完整Store/原ELF均未变。\n\n原282任务采集在ENOSPC时中断：000–163共164条完整stdout及精确直方图已独立恢复；164已尝试但结果不可恢复，状态unknown，不重跑。损坏归档可由恢复包逐字重建，故障和不完整片段保留。现只续跑原165–281。\n\n同时确认原runner未接入同host公共 timing flock，故全部原前缀降为**非独占观测，不能作为因果采用证据**。续段从完整setup到Drop使用`/tmp/nazo-state-round5-timing.lock`，逐任务持久化并记录协议差异；不把两段混成采用统计。正确性或源码审查不能补上这个实验隔离缺口。\n\n新的窄控制只在两处正常事务出口逆序释放guards（6行新增/1行删除），同一新ELF直接比较F7/C1/C1+reverse。它检验已有的具体重复准入窗口，不引入新锁或通用并发算法。8条件、144进程、180M完成操作已在计时前固定；完整功能测试59+2doc、release生命周期4项、严格Clippy和15个极小三版本准入通过，尚无新控制性能结论。首个rustfmt准入失败和格式修正也保留。\n\n已固定的[真实CI CPU栈审查](https://github.com/nazozero/nazo-state/blob/1704eff06ff0c0e5034d3de834fe76cc67cfbb3b/research/33-full-engine-round8/audit/CI_PROFILE_REVIEW.md)定位了查找/哈希、真实分配/析构，以及Kevy纯内存TTL路径中无消费者的deadline命令准备；它不测事务，不给C1加速背书。最终采用建议仍等完整受控路径和全部反向数据。main/F分支未修改。"
+        }
+      ]
+    },
+    "fixed_head_unchanged": true,
+    "completed_new_reverse_candidate_performance_verified": false,
+    "protocol_boundaries": "164 complete uncoordinated prefix; attempt164 unavailable; only165-281 continuation. Do not pool prefix/suffix or infer absence of same-host overlap."
+  },
+  "q": {
+    "pr": {
+      "number": 57,
+      "url": "https://github.com/nazozero/nazo-state/pull/57",
+      "title": "research(34): explicit capacity reclamation and retirement cost evidence",
+      "head_sha": "f9f2b2a97a8af29ed75a9583852884c1eae1808c",
+      "head": "research/34-capacity-round8",
+      "base_sha": "ac8f72426d1563c524b933df5c50b9980f461033",
+      "draft": true,
+      "state": "open",
+      "merged": false,
+      "updated_at": "2026-11-29T18:08:22Z"
+    },
+    "branch": "research/34-capacity-round8",
+    "previous_head": "77c844da8009131f89fba02628f563c28c0d0503",
+    "current_head": "f9f2b2a97a8af29ed75a9583852884c1eae1808c",
+    "commit_title": "research(34): split capacity API from retirement candidate and validate F7 plus maintenance only",
+    "commit_created_at": "2026-11-29T18:03:37Z",
+    "commit_changed_paths": [
+      ".github/workflows/round8-capacity-api.yml",
+      "research/capacity-round8/adoption/PATCHES.json",
+      "research/capacity-round8/adoption/explicit-capacity.patch",
+      "research/capacity-round8/adoption/minimal-storage.patch",
+      "research/capacity-round8/adoption/retirement-candidate.patch"
+    ],
+    "comments": {
+      "count": 13,
+      "latest": [
+        {
+          "id": 7258765835,
+          "url": "https://github.com/nazozero/nazo-state/issues/34#issuecomment-7258765835",
+          "body": "独立尾延迟/稳定性研究已启动：#51，独立分支 `research/tail-stability-20261130`，固定继承 F `ac8f724`、P `8250e745`、Q `934fb464`。本研究负责固定到达开放式测量（含排队、完成吞吐、CPU、窗口尾延迟）及 checkpoint 对 reader 的最小阻塞范围；不重复修改 P 的事务 retirement reuse、Q 的容量演化或 #50 的 TTL 索引。checkpoint 候选已同步 #49；所有修改只在本分支，结果固定后提供最小补丁。当前 guest 的物理独占/PMU 限制继续保留。"
+        },
+        {
+          "id": 7259211560,
+          "url": "https://github.com/nazozero/nazo-state/issues/34#issuecomment-7259211560",
+          "body": "## 第八轮 R1 — 完整路径候选与有限实验固定\n\n已恢复 Q7 `934fb464`，以 F7 `ac8f724`（包含 P7 最终锁外析构修正）为底，固定源码 [`77c844da8009131f89fba02628f563c28c0d0503`](https://github.com/nazozero/nazo-state/commit/77c844da8009131f89fba02628f563c28c0d0503)，独立分支 `research/34-capacity-round8`。\n\n只推进两个具体成本：① sweep 退休集合仅保存真正需要 Drop 的 Key/Value，无 Drop 类型不再搬进退休缓冲区；②显式逐 shard `shrink_to_fit` 复用现有 HashTable 与 resident hash，让调用者在长期低水位后释放历史容量。普通读写无新增字段、策略或维护；不自动缩容，不更换表。\n\n新增 8 项定向语义测试 debug/release 通过，完整 all-feature 62 tests + 2 doctests 通过。覆盖 exact collision、大对齐非 Clone 对象、锁外同步 Drop、PreparedRead、TTL summary、WAL 字节不变及 reopen。尚不把这些正确性证据当成性能结论。\n\n有限计划为 342 个新进程（190 throughput / 114 latency / 38 census），完整峰值→删除到1/16→保留/维护→普通操作→再增长→同步逐key删除；另有完整过期与refill路径。Kevy 7.0.0 使用公共 get_with/set/del、相同字节复制合同与 shard 数；GlobalAlloc、直接 mmap reservation、RSS/PSS 分列。单 shard 控制专门覆盖 Kevy 大表 mmap。\n\n源码、依赖与两个实际 ELF 已绑定；正在做最终 smoke/机器码核验，并等待既有共享硬件锁。所有旧矩阵保持固定，正式测量未开始，不宣称性能胜出。恢复入口：`research/capacity-round8/RESUME.md`。main 和其他研究分支未改。"
+        },
+        {
+          "id": 7259316822,
+          "url": "https://github.com/nazozero/nazo-state/issues/34#issuecomment-7259316822",
+          "body": "#51 测量协调更正：本研究在读取 Q/F 最新脚本后才发现既有 `/tmp/nazo-state-round5-timing.lock`。原先未接入；已停止自有运行（Ctrl-C exit130），6个完整前缀保留但全部判为不可用于性能结论。该前缀已知窗口为 **2026-11-29 16:52:22–16:54:47 UTC**，另有一个随后被中断的调用；之前本研究的编译/短preflight同样未持锁。若你的同host观测与这些时段重叠，应视为可能受扰动，不应作为独占测量。现runner已在每个完整setup→measurement→teardown使用同一把锁，并等待workspace余量≥256MiB；最终ELF已固定，无后续编译计划。刚才共享盘满时只删除了本研究自己的可再生target，未动其他目录/研究结果。后续正式数据和这一协议失误会分开保留。"
+        }
+      ]
+    },
+    "pr_body": "## Q8：完整生命周期研究与最小分开交付\n\n继承 Q7 `934fb464`，以 F7 `ac8f72426d1563c524b933df5c50b9980f461033` 为 base，保留 Inline SwissTable、原生所有权、Resident Hash 与惰性插入。未合并 main，也未改 F 当前活跃分支。\n\n### 固定测量身份\n\n组合测量源码仍为 `77c844da8009131f89fba02628f563c28c0d0503`，tree `7fe1cf71dd35a8f3a5393e63648b9f5d7a5cbb40`。后续 artifact/CI 提交不替代此身份。两 ELF、源码/依赖摘要和有限 342 项计划已经冻结。\n\n### 分开交付\n\n- [`explicit-capacity.patch`](https://github.com/nazozero/nazo-state/blob/f9f2b2a97a8af29ed75a9583852884c1eae1808c/research/capacity-round8/adoption/explicit-capacity.patch)：相对 F7 **24 行新增含文档**，显式逐 shard shrink_to_fit，DurableStore healthy 包装；调用成熟 HashTable 算法，使用 resident cached hash。不增加自动维护、普通路径字段/分支或 WAL 记录。\n- [`retirement-candidate.patch`](https://github.com/nazozero/nazo-state/blob/f9f2b2a97a8af29ed75a9583852884c1eae1808c/research/capacity-round8/adoption/retirement-candidate.patch)：一行退休过滤；实际 ELF 已证明无 Drop 类型退休分配/搬运消失，但已有完整周期与普通路径反向观测，**当前不建议默认晋级**。\n- 原25行组合补丁保留用于重建被测源码，不是一揽子采用建议。不能把组合 ELF 数字改名为 maintenance-only 构建数字。\n\n### 已通过的语义门\n\n8个新增风险测试、完整 all-features debug/release、fmt/strict Clippy；最终两ELF共84个完整状态smoke。24行独立容量补丁另在固定F7上干净应用并通过完整debug/release语义门（各62 tests +2 doctests，3个subprocess入口按设计ignored）：[API-only CI](https://github.com/nazozero/nazo-state/actions/runs/46293064512)。该CI没有做性能测量。\n\n### 采集状态与协议披露\n\n原采集已保留181份成功观测。长期等待同机锁后，切换取锁方式时工具以exit130结束了协调进程，原Python未写收尾；原running manifest及362个gzip原样保留。独立审查通过显式blocking恢复协议：不重跑前181项，第182项标为一次恢复观测（不能排除一次无归档的先前尝试），183–342按原顺序首次执行。目标342份有效归档，物理尝试数342或343；未知活动有独立保守预算预留。保留原raw/主汇总，并预先固定剔除整对181/182的四对敏感性检验。\n\n仍在收集后续数据；完整数字、独立复算与最终交接将在本PR补齐。共享guest、合作锁及CPU亲和性不等于物理独占；#35/PMU、竞品durable、多核服务SLO和总体胜出不由这次局部结果推定。",
+    "files": [
+      {
+        "key": "q_resume",
+        "sha": "cde3dcb3a56bc824716fcf5513eec6ae248959fa",
+        "display_url": "https://github.com/nazozero/nazo-state/blob/f9f2b2a97a8af29ed75a9583852884c1eae1808c/research/capacity-round8/RESUME.md",
+        "content": "# Q8 recovery checkpoint — implementation and verification\n\nWorking branch: `research/34-capacity-round8`, parent F7\n`ac8f72426d1563c524b933df5c50b9980f461033`. Q7/P7 inputs and rejected historical\ndirections are fixed in README.md. Main and other researchers' branches are\nnot modified. This file will be updated after the finite new campaign ends.\n\nImplemented candidate: one sweep `filter_map`, an explicit per-shard\n`Store::shrink_to_fit`, and the healthy-checked DurableStore forwarding method.\nNo default-path field, policy, hash change, data-structure replacement, queue,\nor lifecycle mechanism is introduced. The byte benchmark's Box slices are an\nequal caller-side choice for F7 and Q8, not production code changes.\n\nCompleted verification: new sweep semantics 3 debug/release tests; new\ncapacity/persistence semantics 5 debug/release tests; full all-feature suite\n62 tests plus 2 doctests (3 subprocess entrypoints are intentionally ignored);\nstrict Clippy. Full-state smoke on the earlier pre-freeze harness passed its\noperations, but its receipt write failed due to transient shared disk pressure;\nthat attempt supplies no accepted timing evidence. Final frozen-binary smoke\nreceipts must be written after successful final builds.\n\nBefore formal measurement, finalize the non-author harness review, commit all\nmeasurement inputs, run `build.py`, bind both ELF files, run final semantic\nsmokes, and verify ELF mechanisms. The existing common hardware-work lock may\nbe held by another active researcher. Wait for it; never create a separate lock\nor infer host isolation from acquiring it. No completed old campaign is replayed.\n\n`run.py` never resumes or overwrites a campaign. It preserves every attempted\nstdout/stderr, failures and exact latency histograms. Use a new campaign name\nonly for genuinely new source or hypotheses, never to select a better run.\n`PLAN.json` is the finite new capacity/retirement campaign, not a prior result.\n\nPublication note: the initial git push was stopped by automatic review because\nownership had not been verified. Read-only GitHub metadata then established\norganization owner `nazozero`, exact clone URL, and current user's admin/push\npermission. The same push was subsequently allowed but failed because the\nlocal Git client has no credentials. Use the authenticated GitHub connector\nfor this already-verified repository; retain exact tree/source mappings if its\ncommit metadata differs. No unrelated destination is authorized.\n",
+        "content_sha256": "e626258a37de55d9a3483befaa422d831f70e9b00307a8efdfdabbc283568943",
+        "git_blob_verified": true
+      },
+      {
+        "key": "q_adoption",
+        "sha": "2887dd8c2d26c8fe00c8b8abbef9bfaa9941496f",
+        "display_url": "https://github.com/nazozero/nazo-state/blob/f9f2b2a97a8af29ed75a9583852884c1eae1808c/research/capacity-round8/adoption/PATCHES.json",
+        "content": "{\n  \"base\": \"ac8f72426d1563c524b933df5c50b9980f461033\",\n  \"measured_combined_source\": \"77c844da8009131f89fba02628f563c28c0d0503\",\n  \"performance_identity_limit\": \"These are source-only decomposition patches; no separate maintenance-only ELF is represented as measured.\",\n  \"patches\": {\n    \"explicit-capacity.patch\": {\n      \"sha256\": \"b15376261acf1ecc4a55749b1b2f7b82016552d217c6a26f198eaac75fd5b71b\",\n      \"added\": 24,\n      \"deleted\": 0,\n      \"clean_application_passed\": true,\n      \"applied_production_sha256\": {\n        \"src/store.rs\": \"5952a1918d2b295c2491087f4db349eb7943fad185108e41af110bac597077db\",\n        \"src/durable.rs\": \"0fb6baff406805b373b576f70cefa067e1454c208cfbe5fa8fe354a901e5e7e9\"\n      }\n    },\n    \"retirement-candidate.patch\": {\n      \"sha256\": \"8bd8af0cfdf237d06e6616870122e8556b747f5cbfff1ca957785aa4291756bd\",\n      \"added\": 1,\n      \"deleted\": 0,\n      \"clean_application_passed\": true,\n      \"applied_production_sha256\": {\n        \"src/store.rs\": \"4721b28549298bb0e3f255f96ecc6498d06560b82f414e454967c53b14045056\",\n        \"src/durable.rs\": \"c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83\"\n      }\n    },\n    \"minimal-storage.patch\": {\n      \"sha256\": \"5e6ec8b08507a371475c6646f1eb0c9c048a9450561e91625d220dcb42853938\",\n      \"added\": 25,\n      \"deleted\": 0,\n      \"clean_application_passed\": true,\n      \"applied_production_sha256\": {\n        \"src/store.rs\": \"fd05eddde663ac603a4c133a75e87b6bef4e5e94c13e5a9415e6b781259a6029\",\n        \"src/durable.rs\": \"0fb6baff406805b373b576f70cefa067e1454c208cfbe5fa8fe354a901e5e7e9\"\n      }\n    }\n  }\n}\n",
+        "content_sha256": "5e9a186e432438be1c8bd252531102f258e94a45a017bd9006b00c281fc887c6",
+        "git_blob_verified": true
+      }
+    ],
+    "workflow_runs": [
+      {
+        "id": 46293064507,
+        "name": "Round 8 capacity and retirement",
+        "event": "pull_request",
+        "head_sha": "f9f2b2a97a8af29ed75a9583852884c1eae1808c",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/46293064507"
+      },
+      {
+        "id": 46293064442,
+        "name": "Round 7 complete baseline paths",
+        "event": "pull_request",
+        "head_sha": "f9f2b2a97a8af29ed75a9583852884c1eae1808c",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/46293064442"
+      },
+      {
+        "id": 46293064512,
+        "name": "Round 8 explicit capacity API only",
+        "event": "pull_request",
+        "head_sha": "f9f2b2a97a8af29ed75a9583852884c1eae1808c",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/46293064512"
+      },
+      {
+        "id": 46293064519,
+        "name": "CI",
+        "event": "pull_request",
+        "head_sha": "f9f2b2a97a8af29ed75a9583852884c1eae1808c",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/46293064519"
+      },
+      {
+        "id": 46293064500,
+        "name": "CPU profiles (diagnostic)",
+        "event": "pull_request",
+        "head_sha": "f9f2b2a97a8af29ed75a9583852884c1eae1808c",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/46293064500"
+      },
+      {
+        "id": 46293059774,
+        "name": "Round 8 explicit capacity API only",
+        "event": "push",
+        "head_sha": "f9f2b2a97a8af29ed75a9583852884c1eae1808c",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/46293059774"
+      },
+      {
+        "id": 46293059660,
+        "name": "Round 8 capacity and retirement",
+        "event": "push",
+        "head_sha": "f9f2b2a97a8af29ed75a9583852884c1eae1808c",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/46293059660"
+      },
+      {
+        "id": 46293059701,
+        "name": "CI",
+        "event": "push",
+        "head_sha": "f9f2b2a97a8af29ed75a9583852884c1eae1808c",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nazozero/nazo-state/actions/runs/46293059701"
+      }
+    ],
+    "status_changed": true,
+    "measured_combined_source": "77c844da8009131f89fba02628f563c28c0d0503",
+    "maintenance_only_performance_verified": false,
+    "new_full_campaign_artifacts_independently_audited": false,
+    "reported_collection": {
+      "retained_successful_observations": 181,
+      "recovery_observation_id": 182,
+      "recovery_previous_attempt_unknown": true,
+      "remaining_first_execution_ids": "183-342",
+      "target_valid_archives": 342,
+      "possible_physical_attempts": [
+        342,
+        343
+      ],
+      "sensitivity_prespecified": "Exclude complete pairs containing 181/182; four pairwise sensitivity checks",
+      "status": "still collecting",
+      "verification_scope": "Fresh PR author disclosure; collection files not audited in this bounded refresh"
+    },
+    "adoption_boundary": "24 added-line explicit capacity API separated from 1-line retirement filter. No default retirement promotion due to reported complete-cycle and ordinary-path regressions. Combined ELF measurements cannot be relabeled maintenance-only."
+  },
+  "ttl": {
+    "pr": {
+      "number": 54,
+      "url": "https://github.com/nazozero/nazo-state/pull/54",
+      "title": "TTL：原地期限修改、完整成本对照与最小 F 补丁",
+      "head_sha": "e22c17046d0b2ab455f8aa9f027d6c95c98379e7",
+      "head": "research/ttl-minimum-cost-20261130",
+      "base_sha": "ac8f72426d1563c524b933df5c50b9980f461033",
+      "draft": true,
+      "state": "open",
+      "merged": false,
+      "updated_at": "2026-11-29T17:35:00Z"
+    },
+    "fixed_head_unchanged": true
+  },
+  "d": {
+    "pr": {
+      "number": 55,
+      "url": "https://github.com/nazozero/nazo-state/pull/55",
+      "title": "research: bounded WAL writes with complete durability evidence",
+      "head_sha": "fea801e0e62a8936300f9520768d37836c7986ab",
+      "head": "research/persistence-minimum-cost-20261130",
+      "base_sha": "306d40af3cbf2fa591ddc7735064078ce2000903",
+      "draft": true,
+      "state": "open",
+      "merged": false,
+      "updated_at": "2026-11-29T17:39:30Z"
+    },
+    "fixed_head_unchanged": true,
+    "completed_artifact_review": "DURABLE_HANDOFF_ARTIFACT_REVIEW.json"
+  },
+  "tail_51": {
+    "comments": {
+      "count": 4,
+      "latest": [
+        {
+          "id": 7259242144,
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7259242144",
+          "body": "正式计时源码/计划冻结：`6d825ae5fd657743eae24c60cc445672dd32bef1`，同本地 `dad064d` tree `a3a25ef7c18e2388ff3e882d26809670a54acb95`。Final harness `de4c0506…`；parent ELF `a35b63fd…` / candidate `54d037ea…`。93轮 = 30 checkpoint + 51 comparator（含Redis/Valkey io1/io4强对照）+12同步确认写入。现已启动串行采集，无并行自有编译；每轮原始关键JSON立即flush，失败不自动重跑。CPU已补调用线程+后台线程区间累计及process/server真实采样brackets；旧preflight保留独立身份。见[固定计划](https://github.com/nazozero/nazo-state/blob/6d825ae5fd657743eae24c60cc445672dd32bef1/research/tail-stability/EXPERIMENTS.md)、[build receipt](https://github.com/nazozero/nazo-state/blob/6d825ae5fd657743eae24c60cc445672dd32bef1/research/tail-stability/results/build.json)。当前正确性通过不代表尾延迟或CPU已胜出。"
+        },
+        {
+          "id": 7259294390,
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7259294390",
+          "body": "计量协议更正：读取 Q/F 最新运行器后发现现有 `/tmp/nazo-state-round5-timing.lock`，本研究最初的 runner 尚未接入。已立即 Ctrl-C 暂停（6个完整前缀，另一个未完成），6个完整原始记录全部隔离为 `uncoordinated-prefix.jsonl`，不得用于性能结论。编译源、ELF和负载计划不变；只让runner在完整setup→measure→teardown期间持有既有共享锁，随后开启独立正式93行数据。原因和原始摘要会随最终报告保留，不把本次重开伪装为挑选更优结果。旧preflight也不作性能结论。后续源码冻结身份将单独记录。"
+        },
+        {
+          "id": 7259647775,
+          "url": "https://github.com/nazozero/nazo-state/issues/51#issuecomment-7259647775",
+          "body": "协调状态：五个已持共享锁的正式运行完整保留。第六个运行尚未启动，controller 在等待共享锁 18 分钟后受控停止（exit130）；F 的整批实验仍持锁。仅将启动前的非阻塞轮询改为阻塞 flock 排队，已以 `224a684d4eb7e19c7e1a13038c6eb4f74d943d16` 发布并按原计划跳过五个已完成 ID 继续。没有重放样本；两份最终 ELF、93 个计划、CLI、计时/CPU 定义与完整 setup→teardown 的持锁范围均未变。首次五行的 SHA 与两个 runner 身份见 `results/lock-acquisition-correction.json`。这次是等待协调方式变化，五行不会因结果好坏被删换。当前仍不作性能采用结论。"
+        }
+      ]
+    },
+    "claim_scope": "Five locked complete rows and pending93 reported by latest public comment; no final completed campaign audited."
+  },
+  "recovered_read_error": {
+    "operation": "fetch encoded branch URL",
+    "error": {
+      "error": "HTTPError: 400: GitHub Fetch URL contains an invalid repository path. (Response: None)",
+      "error_code": "INVALID_ARGUMENT"
+    },
+    "recovery": "fetch_commit with exact branch ref, then independent fresh PR57 head match",
+    "authorization_or_data_failure": false
+  },
+  "no_metrics_assigned_to_f_frozen_elf": true
+}
