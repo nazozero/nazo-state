@@ -12,6 +12,38 @@ does not label a native callback store equivalent to a byte/protocol backend,
 claim that a microbenchmark settles the engine comparison, or change persistence
 guarantees. F/#42 owns that integration/comparison. Novelty is not an objective.
 
+## Completed outcome
+
+**Keep Baseline as the general default.** The 390-process campaign completed all
+258,000,000 operations and retains every run, including regressions. Source was
+frozen at `5caadf003f938fecbd262fdb0e618f2c823fde15`; the campaign must not be rerun
+merely to restore context. Finite batches and shared-guest scheduling limit
+service-tail conclusions. There is no new claim of an engine-level win over the
+three external controls.
+
+The only recommended adoption patch is
+[adoption/rejected-candidate-drop.patch](adoption/rejected-candidate-drop.patch):
+8 insertions / 4 deletions in two methods. It carries rejected native ownership
+through the existing return value and destroys it synchronously after unlock.
+Its focused semantic validation is separate from the performance campaign;
+there is no measured throughput or tail claim for this final shorter patch.
+
+The initial guard-array bundle removed one allocation but did not establish a
+net win. **Do not adopt `minimal-baseline.patch` or `candidate-store.rs` as the
+final recommendation.** Fair, Mutex, Inline and Parked remain research controls,
+not additional product modes.
+
+- [Chinese report and decisions](REPORT.zh_CN.md)
+- [Minimal F handoff and semantic boundaries](F_HANDOFF.md)
+- [All conditions and ranges](MEASUREMENTS.md)
+- [Raw campaign, exact histograms and receipts](results/campaign)
+- [Independent numeric audit](review/CAMPAIGN_AUDIT.md)
+- [Final printed-number and claim review](review/FINAL_CLAIMS_REVIEW.md)
+- [Final semantic review](review/FINAL_SEMANTIC_REVIEW.md)
+- [Artifact integrity receipt](review/FINAL_INTEGRITY.json)
+- [Final adoption validation](adoption/VALIDATION.json)
+- [Current recovery instructions](RESUME.md)
+
 ## Restored evidence, not work to repeat
 
 - P round six: `2f89aa2b9ab9fb4de1cfcd6972629aac03c8a4b9`, 444 completed
@@ -21,7 +53,7 @@ guarantees. F/#42 owns that integration/comparison. Novelty is not an objective.
 - Q: `dcd79a70eea2dbd3939fddb242e87d7d79342efc`, ordinary inline native storage
   does not need permanent pointer stability; cache/hash costs remain conditional.
 
-## Concrete costs under test
+## Historical source-freeze hypotheses
 
 1. Const-N transactions allocate a `Vec` solely to hold lock guards. Use a
    safe fixed array of guard handles and the already required sorted footprint.
@@ -39,5 +71,7 @@ guarantees. F/#42 owns that integration/comparison. Novelty is not an objective.
 verification. `scripts/derive_controls.py` derives all controls from fixed Git
 blobs, so reviewers can inspect each change. All parent source/data remain intact.
 
-Only a measured and independently reviewed small result will be handed to F.
+These bullets describe the initial experiment, not an adoption decision. The
+final Drop-only patch instead uses the existing generic result R, with no outer
+Option capture. The complete findings and boundaries appear in the links above.
 No main merge is part of this continuation. See `RESUME.md` and `EXPERIMENTS.md`.

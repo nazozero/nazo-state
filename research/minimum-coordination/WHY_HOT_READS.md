@@ -31,7 +31,8 @@ and readers waiting for the gate, still spin/yield. Source equality does not
 prove cost equality: layout and the new mutex's physical placement also matter.
 Fair transaction release is another distinct control; the actual 0.13.0 lock
 does not have the old automatic fairness policy. Neither control is adopted
-before its complete-path CPU/throughput/tail results.
+as a default after the completed complete-path CPU/throughput/tail campaign;
+see the final report for its conditional gains and regressions.
 
 ## Native ownership is a necessary boundary
 
@@ -61,9 +62,14 @@ The transaction guard container is not a semantic requirement: N already bounds
 the declared footprint. Its safe stack representation removes one allocation
 without a participant registry, new synchronization mode or extra heap structure.
 It adds O(N) stack guard-handle storage, not O(N*sizeof(V)) retired payloads.
+The completed campaign nevertheless does not support adopting the array as a
+default: lower allocation count did not become a general throughput/CPU win.
 
-Keeping an unaccepted insert candidate in an outer Option removes its destructor
-from the shard critical section. The originating call still waits for that
-destructor before returning false; other operations no longer inherit this
-unnecessary lock hold. This is narrower than claiming every possible Drop or
-I/O-error rollback runs outside locks. The patch does not make that wider claim.
+The initial control kept an unaccepted insert candidate in an outer Option to
+remove its destructor from the shard critical section. The final separately
+validated adoption patch is smaller: it returns the unused owner through the
+existing generic result R. The originating call still waits for that destructor
+before returning false; other operations no longer inherit this unnecessary
+lock hold. This is narrower than claiming every possible Drop or I/O-error
+rollback runs outside locks. The final patch has no independent timing claim;
+its durable health-check ordering boundary is documented in F_HANDOFF.md.

@@ -1,0 +1,9 @@
+{
+  "archive": "raw-stdout.jsonl.xz",
+  "archive_sha256": "f91132302d121b60a031cc410d81bf36a0eb4c2ceff3ca005378fc7c49ba43a5",
+  "archive_bytes": 2257320,
+  "stdout_count": 390,
+  "exact_uncompressed_stdout_bytes": 17822919,
+  "format": "XZ stream of original one-line child stdout, in runs.jsonl order; all histograms retained losslessly",
+  "not_retained": "No ELF, build directories or individual per-operation vectors in Git; ignored per-child gzip copies are reproducible from this archive."
+}

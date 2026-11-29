@@ -1,0 +1,316 @@
+{
+  "binary": "/workspace/scratch/e32b55ff602b/nazo-state/research/minimum-coordination/harness/target/release/bench-coordination",
+  "binary_sha256": "8b0152f01a27795ffac54ecb020f949044ddfef04835faf5809b6f5e1c120676",
+  "binary_unchanged": true,
+  "complete": true,
+  "elapsed_seconds": 52.279430352005875,
+  "environment": {
+    "affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "cpuinfo_first": "processor\t: 0\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 207\nmodel name\t: INTEL(R) XEON(R) PLATINUM 8573C\nstepping\t: 2\nmicrocode\t: 0x1\ncpu MHz\t\t: 2300.000\ncache size\t: 266240 KB\nphysical id\t: 0\nsiblings\t: 9\ncore id\t\t: 0\ncpu cores\t: 9\napicid\t\t: 0\ninitial apicid\t: 0\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 28\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 arat avx512vbmi umip waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid cldemote movdiri movdir64b fsrm serialize tsxldtrk avx512_fp16 arch_capabilities\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs retbleed bhi spectre_v2_user its\nbogomips\t: 4600.00\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 46 bits physical, 57 bits virtual\npower management:",
+    "kernel": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "numa_placement_verified": false,
+    "physical_exclusivity_verified": false,
+    "pmu": {
+      "available": false,
+      "errno": 2,
+      "event": "cycles/self/exclude_kernel+hv"
+    },
+    "utc": "2026-11-29T14:42:11Z"
+  },
+  "failures": 0,
+  "plan": {
+    "budget_seconds": 900,
+    "conditions": [
+      {
+        "backends": [
+          "baseline",
+          "mutex",
+          "inline",
+          "parked"
+        ],
+        "bytes": 64,
+        "keys": 1024,
+        "latency_operations": 100000,
+        "name": "hot_read8",
+        "operation": "point",
+        "pattern": "hot",
+        "read_percent": 100,
+        "threads": 8,
+        "throughput_operations": 1000000
+      },
+      {
+        "backends": [
+          "baseline",
+          "stack",
+          "mutex",
+          "inline",
+          "parked"
+        ],
+        "bytes": 64,
+        "keys": 1024,
+        "latency_operations": 100000,
+        "name": "uniform90_1",
+        "operation": "point",
+        "pattern": "uniform",
+        "read_percent": 90,
+        "threads": 1,
+        "throughput_operations": 1000000
+      },
+      {
+        "backends": [
+          "baseline",
+          "stack",
+          "mutex",
+          "inline",
+          "parked"
+        ],
+        "bytes": 64,
+        "keys": 1024,
+        "latency_operations": 50000,
+        "name": "uniform90_4",
+        "operation": "point",
+        "pattern": "uniform",
+        "read_percent": 90,
+        "threads": 4,
+        "throughput_operations": 200000
+      },
+      {
+        "backends": [
+          "baseline",
+          "stack",
+          "mutex",
+          "inline",
+          "parked"
+        ],
+        "bytes": 64,
+        "keys": 65536,
+        "latency_operations": 50000,
+        "name": "uniform90_8_large",
+        "operation": "point",
+        "pattern": "uniform",
+        "read_percent": 90,
+        "threads": 8,
+        "throughput_operations": 200000
+      },
+      {
+        "backends": [
+          "baseline",
+          "mutex",
+          "inline",
+          "parked"
+        ],
+        "bytes": 64,
+        "keys": 1024,
+        "latency_operations": 100000,
+        "name": "hot99_8",
+        "operation": "point",
+        "pattern": "hot",
+        "read_percent": 99,
+        "threads": 8,
+        "throughput_operations": 100000
+      },
+      {
+        "backends": [
+          "baseline",
+          "mutex",
+          "inline",
+          "parked"
+        ],
+        "bytes": 64,
+        "keys": 1024,
+        "latency_operations": 50000,
+        "name": "hot90_8",
+        "operation": "point",
+        "pattern": "hot",
+        "read_percent": 90,
+        "threads": 8,
+        "throughput_operations": 100000
+      },
+      {
+        "backends": [
+          "baseline",
+          "mutex",
+          "inline",
+          "parked"
+        ],
+        "bytes": 64,
+        "keys": 1024,
+        "latency_operations": 30000,
+        "name": "hot50_8",
+        "operation": "point",
+        "pattern": "hot",
+        "read_percent": 50,
+        "threads": 8,
+        "throughput_operations": 50000
+      },
+      {
+        "backends": [
+          "baseline",
+          "mutex",
+          "inline",
+          "parked"
+        ],
+        "bytes": 64,
+        "keys": 1024,
+        "latency_operations": 30000,
+        "name": "hot_write8",
+        "operation": "point",
+        "pattern": "hot",
+        "read_percent": 0,
+        "threads": 8,
+        "throughput_operations": 50000
+      },
+      {
+        "backends": [
+          "baseline",
+          "mutex",
+          "inline",
+          "parked"
+        ],
+        "bytes": 64,
+        "keys": 1024,
+        "latency_operations": 50000,
+        "name": "uniform50_8",
+        "operation": "point",
+        "pattern": "uniform",
+        "read_percent": 50,
+        "threads": 8,
+        "throughput_operations": 100000
+      },
+      {
+        "backends": [
+          "baseline",
+          "mutex",
+          "inline",
+          "parked"
+        ],
+        "bytes": 4096,
+        "keys": 1024,
+        "latency_operations": 50000,
+        "name": "uniform90_8_4k",
+        "operation": "point",
+        "pattern": "uniform",
+        "read_percent": 90,
+        "threads": 8,
+        "throughput_operations": 50000
+      },
+      {
+        "backends": [
+          "baseline",
+          "stack",
+          "fair",
+          "mutex",
+          "inline",
+          "parked"
+        ],
+        "bytes": 64,
+        "keys": 1024,
+        "latency_operations": 50000,
+        "name": "pair_uniform1",
+        "operation": "pair",
+        "pattern": "uniform",
+        "read_percent": 50,
+        "threads": 1,
+        "throughput_operations": 200000
+      },
+      {
+        "backends": [
+          "baseline",
+          "stack",
+          "fair",
+          "mutex",
+          "inline",
+          "parked"
+        ],
+        "bytes": 64,
+        "keys": 1024,
+        "latency_operations": 30000,
+        "name": "pair_uniform4",
+        "operation": "pair",
+        "pattern": "uniform",
+        "read_percent": 50,
+        "threads": 4,
+        "throughput_operations": 50000
+      },
+      {
+        "backends": [
+          "baseline",
+          "stack",
+          "fair",
+          "mutex",
+          "inline",
+          "parked"
+        ],
+        "bytes": 64,
+        "keys": 1024,
+        "latency_operations": 20000,
+        "name": "pair_hot4",
+        "operation": "pair",
+        "pattern": "hot",
+        "read_percent": 50,
+        "threads": 4,
+        "throughput_operations": 20000
+      },
+      {
+        "backends": [
+          "baseline",
+          "mutex",
+          "inline",
+          "parked"
+        ],
+        "bytes": 4096,
+        "keys": 1024,
+        "latency_operations": 50000,
+        "name": "churn_private4_4k",
+        "operation": "churn",
+        "pattern": "uniform",
+        "read_percent": 50,
+        "threads": 4,
+        "throughput_operations": 50000
+      }
+    ],
+    "process_timeout_seconds": 30,
+    "repeats": 3,
+    "seed": 330701
+  },
+  "processes_completed": 390,
+  "processes_expected": 390,
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "source_commit": "5caadf003f938fecbd262fdb0e618f2c823fde15",
+  "source_tree": "3bcefe63f40728f16f441614216c738e4e256148",
+  "sources": {
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "Cargo.toml": "6dce571e7f406e3ad5849ea703b86a967045af688f28852fd11557c364b98f39",
+    "research/local-frontier/inline-prototype/Cargo.lock": "77fa719d66733d479af044074f0ce4661a72a33059e2c09e2e7b46ab388e21a5",
+    "research/local-frontier/inline-prototype/Cargo.toml": "8a8bbcae4b06a9a06c5efb2a7f5191d80c5d285e5130bcb3ad9e6f15f186c300",
+    "research/local-frontier/inline-prototype/src/lib.rs": "7f7eaddd1c91aacff4751f0ae60166d63df5efa18f43a63096182404d01d7fbd",
+    "research/minimum-coordination/PLAN.json": "ae945be5a768f8e73f0e68ec62430da61e5164ae7ccc57c6133ba745587410ce",
+    "research/minimum-coordination/controls/Cargo.lock": "8d16947667e560cc5cab7e6436a6d3f88e3ae721da2cee1e04521c5f2d21d01a",
+    "research/minimum-coordination/controls/Cargo.toml": "05817abf6f2b98d61ef8ce0e20b6e4cde0f57c9a8a5c63480cc5dc49f9403a7d",
+    "research/minimum-coordination/controls/src/fair.rs": "58f70871fd5a92d2a43edf281ff0cc63e2a35dd97a9b939386b9ba1e6b955f50",
+    "research/minimum-coordination/controls/src/lib.rs": "e86fc59dc901ad5054f3501ddec08fb9bee7b6ec572960006fa9ddae0824d594",
+    "research/minimum-coordination/controls/src/mutex.rs": "1eb89e52613d075f269dec4155d2c119f3b347980a6435aba7b33e31be86fcd7",
+    "research/minimum-coordination/controls/src/parked.rs": "9be8a771470379f00f4dd82823d99e07342d453bbc66277ad707567d9fc2ba61",
+    "research/minimum-coordination/controls/src/stack.rs": "3a9491b98c9fcce7e5f8408479c053914ed136373ed251097d300fe95afe72ac",
+    "research/minimum-coordination/harness/Cargo.lock": "58f4454ce9a2f101df20310d0d91909534c5069cbe1095be9f9f154e34e1f620",
+    "research/minimum-coordination/harness/Cargo.toml": "996532d789a05864a84d1ac799135bf89ea3f36556e52f34f23a955becf3694b",
+    "research/minimum-coordination/harness/src/main.rs": "25abcc66addb5b37924624d6558d30eae5e6fd8add4e6a66e95daec8858d44a5",
+    "research/minimum-coordination/scripts/run_campaign.py": "8b2f2bc08d2158e311f04eb4a5df114f1d47627e79a2d64913b007fca666960c",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4"
+  },
+  "sources_unchanged": true
+}
