@@ -38,9 +38,11 @@ def save(path: Path, value) -> None:
 
 
 def tracked_source(plan_path: Path, manifest_path: Path, plan: dict) -> list[Path]:
+    compiler = capture([str(RUSTC), "+1.100.0", "-Vv"])
+    host = next(line.split(": ", 1)[1] for line in compiler.splitlines() if line.startswith("host: "))
     metadata = json.loads(capture([
         str(CARGO), "+1.100.0", "metadata", "--format-version", "1", "--offline",
-        "--locked", "--manifest-path", str(manifest_path),
+        "--locked", "--filter-platform", host, "--manifest-path", str(manifest_path),
     ], cwd=REPO))
     paths = {Path(__file__).resolve(), plan_path}
     for package in metadata["packages"]:

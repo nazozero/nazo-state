@@ -1,5 +1,13 @@
 # Recovery checkpoint R1: semantics corrected, complete controls frozen
 
+R1a launcher correction: R1 `81c3335db42287880aedf10ca2daa792a4142ed7`
+passed correctness gates. Its first launcher invocation stopped before creating
+a campaign or running a benchmark: unfiltered Cargo metadata tried to fetch an
+uncached dependency for another target despite an offline host build succeeding.
+The launcher now filters metadata to the actual rustc host. No Rust measured
+implementation changed and no timing rows were discarded. Use the R1a commit
+containing this note as the exact measurement source.
+
 Parent Q5: `b2d44bb17dd83dab6396c24504306b1cb71eec11`.
 R0: `aa5a15cff50721c072dae3f727d5c1be58e82062`.
 Branch: `research/34-observation-round6`; main unchanged.
