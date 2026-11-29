@@ -1,0 +1,188 @@
+{
+  "all_checks_passed": true,
+  "campaigns": [
+    {
+      "census_rows": 75,
+      "manifest_sha256": "a2954ab67d1b54eb898fe8f97d963a5a45d0b5009f04012ce3d5ea2cc55fa965",
+      "name": "c1-native-small",
+      "role_census_pairs": 15,
+      "selected_causal_cells": [
+        {
+          "key": "u64",
+          "map": "free_eager",
+          "max_ns_per_op": 66.972786,
+          "median_ns_per_op": 61.492294,
+          "min_ns_per_op": 56.68922,
+          "n": 262144,
+          "round_ns_per_op": [
+            62.761776,
+            61.492294,
+            56.68922,
+            66.972786,
+            60.264034
+          ],
+          "scenario": "grow",
+          "unit": "insert"
+        },
+        {
+          "key": "u64",
+          "map": "free_window",
+          "max_ns_per_op": 138.31921,
+          "median_ns_per_op": 107.441528,
+          "min_ns_per_op": 104.736317,
+          "n": 262144,
+          "round_ns_per_op": [
+            107.441528,
+            105.119858,
+            125.624863,
+            104.736317,
+            138.31921
+          ],
+          "scenario": "grow",
+          "unit": "insert"
+        },
+        {
+          "key": "u64",
+          "map": "free_eager",
+          "max_ns_per_op": 26.287945,
+          "median_ns_per_op": 20.361858,
+          "min_ns_per_op": 18.298439,
+          "n": 262144,
+          "round_ns_per_op": [
+            20.361858,
+            18.298439,
+            19.589863,
+            26.287945,
+            22.054947
+          ],
+          "scenario": "grown_miss",
+          "unit": "lookup"
+        },
+        {
+          "key": "u64",
+          "map": "free_window",
+          "max_ns_per_op": 1119.062691,
+          "median_ns_per_op": 175.889126,
+          "min_ns_per_op": 151.824589,
+          "n": 262144,
+          "round_ns_per_op": [
+            1119.062691,
+            151.824589,
+            175.889126,
+            160.973629,
+            201.292507
+          ],
+          "scenario": "grown_miss",
+          "unit": "lookup"
+        }
+      ],
+      "summary_cells": 120,
+      "summary_sha256": "6fd60ccbe2792b5bbd891ae2791ab09b2dabe6d1f57969e71e15d928443bd433",
+      "timing_rows": 600,
+      "verified_data_sha256": {
+        "0-u64-census.jsonl": "965c0483a4e999c46dc187a583e73e38296264605945df45e8fcd4ecd4599fed",
+        "0-u64-census.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "0-u64-timing.jsonl": "272354a0f56928c651ba4b9228084bc4dd26aa01731cdeb9b9d6a80b69de6c72",
+        "0-u64-timing.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "census_rows": 25,
+      "manifest_sha256": "93de1783bf391bc0b08f421394745d1ee8931c6899bac127fa41b123dc72e159",
+      "name": "c1-native-large",
+      "role_census_pairs": 5,
+      "selected_causal_cells": [
+        {
+          "key": "u64",
+          "map": "free_eager",
+          "max_ns_per_op": 1231.788327,
+          "median_ns_per_op": 366.790775,
+          "min_ns_per_op": 166.656698,
+          "n": 2097152,
+          "round_ns_per_op": [
+            1231.788327,
+            493.118703,
+            366.790775,
+            172.008158,
+            166.656698
+          ],
+          "scenario": "churn",
+          "unit": "delete_insert_pair"
+        },
+        {
+          "key": "u64",
+          "map": "swiss_node",
+          "max_ns_per_op": 598.044632,
+          "median_ns_per_op": 481.43251,
+          "min_ns_per_op": 160.01848,
+          "n": 2097152,
+          "round_ns_per_op": [
+            481.43251,
+            598.044632,
+            483.192822,
+            160.01848,
+            162.646324
+          ],
+          "scenario": "churn",
+          "unit": "delete_insert_pair"
+        }
+      ],
+      "summary_cells": 40,
+      "summary_sha256": "a96d860d4d70773d40dfbe670dbc3b8f516bc90698adb17b866868f525e20228",
+      "timing_rows": 200,
+      "verified_data_sha256": {
+        "0-u64-census.jsonl": "5fff02da4e1a5adbb96d050a5579357de2231abe73620dbe96f2e9c2b607cb2a",
+        "0-u64-census.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "0-u64-timing.jsonl": "de6533dd40056a2fbe7f9d001af683dacbfec6961b19df15c40653f86c35cf92",
+        "0-u64-timing.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "census_rows": 50,
+      "manifest_sha256": "c9bdbf64430f30657e03f2128d1f5a05b12f626ca38ba582fa6a666e1b7300e5",
+      "name": "c1-native-long",
+      "role_census_pairs": 10,
+      "selected_causal_cells": [],
+      "summary_cells": 80,
+      "summary_sha256": "54faed695aed92f0083dc4c8074eb65f82aec62554fd65f147a2cab879c83377",
+      "timing_rows": 400,
+      "verified_data_sha256": {
+        "0-bytes64-census.jsonl": "0a1ecefc83f5962f9ab490b7f27e763e8d7f51da43f0aa89da0d890a6e0cc7fe",
+        "0-bytes64-census.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "0-bytes64-timing.jsonl": "b260a2f505c6904e83f8623bf17c53585d58b69fcf7f09a9e408ca72c392d430",
+        "0-bytes64-timing.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "1-bytes256-census.jsonl": "d5ecf58c2a10deb6f24df965e59a25a182f6c3e62179d1ff7ed9f39adc545a97",
+        "1-bytes256-census.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "1-bytes256-timing.jsonl": "3816d667f23f9cd4bab11cb81c454e4e2f814cfe7b9ca216817366120ed63440",
+        "1-bytes256-timing.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "checks": [
+    "all manifests accepted/completed and agree on source and recorded binary identity",
+    "all retained stdout/stderr hashes match campaign receipts",
+    "all summary hashes match receipts",
+    "all complete-round lists and median/minimum/maximum cells independently recomputed",
+    "all joint/node_role physical census fields and other counters agree; joint finder-read count zero"
+  ],
+  "limitations": [
+    "actual binary is identified by recorded hash here; receipt agreement is not a fresh binary disassembly or host attestation",
+    "candidate-object work and logical native-read counters are not cache misses or retired loads",
+    "shared-guest order balance does not establish physical isolation",
+    "large campaign ranges prevent a stable general ranking"
+  ],
+  "recorded_binary_sha256": "5cb72ac670e698c3d5b7898950e91770a1b55780fef118a84ef4af91fc22e060",
+  "schema": 1,
+  "scope": "independent read-only audit of retained C1 source identities, raw receipt hashes and summary calculations; no external peer review or physical hardware admission",
+  "source_commit": "1f792de485078c8c6d20e5fbab398bb5e1830ddf",
+  "source_sha256_verified_against_git": {
+    "research/identity-projection-round5/measurement/runner.py": "313cbafe2781366bb07157bb699c7c03f72fa7598ce8d4d00c8a0b07be59b279",
+    "research/identity-projection-round5/prototype/Cargo.lock": "345d323b78331a0ecf25b6fec91c90541ed425a4f6922f9935ce3e4a1315c655",
+    "research/identity-projection-round5/prototype/Cargo.toml": "e57d9d37ec83ce5ecb81fc60bfb4bbf31435c225f4e8e24f37dad39d64c31797",
+    "research/identity-projection-round5/prototype/rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+    "research/identity-projection-round5/prototype/src/bin/bench.rs": "f6e342bee4335238edb03b59fbca6042fb1ee3f7c58d9a511190f57dda8f2ef6",
+    "research/identity-projection-round5/prototype/src/lib.rs": "348ff3ee90ef3573d97ce66e453cfdbc0162bae956fc7af47d6ea001dab0d175",
+    "research/identity-projection-round5/prototype/src/pointer_orbit.rs": "3efde5d099928f7ae8f4621796939969f7f304f7c27cb94900f72731ddec322d",
+    "research/identity-projection-round5/prototype/src/tests.rs": "99a3a5dbed1fcc1c49e01f809ec47819df46cdbed2020cca8582e5a2b063464d"
+  }
+}

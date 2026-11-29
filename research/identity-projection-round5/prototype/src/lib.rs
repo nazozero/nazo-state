@@ -4,9 +4,14 @@
 //! future-route window retained across resize until its information is exhausted.
 //! 4 = one future route bit in owner-pointer permutation plus 15 explicit bits,
 //! 5 = the same retained window with a paid explicit per-slot future bit.
+//! 6 = MODE4's exact pointer-family transitions with a compiled controller.
 //! Full-key equality is mandatory after every candidate match.
 
 mod pointer_orbit;
+mod pointer_orbit_compiled;
+
+/// Global immutable compiled-controller data, additional to every map's heap.
+pub const POINTER_COMPILED_TABLE_BYTES: usize = pointer_orbit_compiled::TABLE_BYTES;
 
 use std::hash::{BuildHasher, Hasher};
 use std::mem::{replace, size_of};
@@ -239,10 +244,15 @@ impl<K, V> Tile<K, V> {
             return Err(node);
         }
         let available = (free.trailing_zeros() / 2) as usize;
-        let slot = if MODE == 4 {
+        let slot = if MODE == 4 || MODE == 6 {
             let first = available & !3;
             let address = (node.as_ref() as *const Node<K, V>).addr();
-            let plan = pointer_orbit::insert(self.addresses(first), address, home);
+            let addresses = self.addresses(first);
+            let plan = if MODE == 6 {
+                pointer_orbit_compiled::insert(addresses, address, home)
+            } else {
+                pointer_orbit::insert(addresses, address, home)
+            };
             if COUNT {
                 work.pointer_decodes += 1;
             }
@@ -264,9 +274,14 @@ impl<K, V> Tile<K, V> {
         active: bool,
         work: &mut Stats,
     ) -> Box<Node<K, V>> {
-        let plan = if MODE == 4 && active {
+        let plan = if (MODE == 4 || MODE == 6) && active {
             let first = slot & !3;
-            let plan = pointer_orbit::remove(self.addresses(first), slot % 4);
+            let addresses = self.addresses(first);
+            let plan = if MODE == 6 {
+                pointer_orbit_compiled::remove(addresses, slot % 4)
+            } else {
+                pointer_orbit::remove(addresses, slot % 4)
+            };
             if COUNT {
                 work.pointer_decodes += 1;
             }
@@ -297,7 +312,13 @@ impl<K, V> Tile<K, V> {
             {
                 continue;
             }
-            bits |= usize::from(pointer_orbit::homes(self.addresses(first))) << first;
+            let addresses = self.addresses(first);
+            let homes = if MODE == 6 {
+                pointer_orbit_compiled::homes(addresses)
+            } else {
+                pointer_orbit::homes(addresses)
+            };
+            bits |= usize::from(homes) << first;
             if COUNT {
                 work.pointer_decodes += 1;
             }
@@ -553,7 +574,7 @@ pub struct ProjectionMap<K, V, S = FastBuild, const MODE: u8 = 0, const COUNT: b
 
 impl<K, V, S, const MODE: u8, const COUNT: bool> ProjectionMap<K, V, S, MODE, COUNT> {
     pub fn with_capacity_and_hasher(capacity: usize, hasher: S) -> Self {
-        assert!(MODE < 6);
+        assert!(MODE < 7);
         let count = Self::tiles_for(capacity);
         Self {
             tiles: (0..count).map(|_| Tile::new()).collect(),
@@ -638,8 +659,8 @@ impl<K, V, S, const MODE: u8, const COUNT: bool> ProjectionMap<K, V, S, MODE, CO
             new_bits
         };
         let new: Vec<_> = (0..count).map(|_| Tile::new()).collect();
-        let old = replace(&mut self.tiles, new);
-        for (old_index, mut tile) in old.into_iter().enumerate() {
+        let mut old = replace(&mut self.tiles, new);
+        for (old_index, tile) in old.iter_mut().enumerate() {
             // Decode a complete old quartet before draining any of its owners.
             // The addresses are borrowed from live Boxes and never reconstructed.
             let hidden = if MODE >= 4 && projected && self.hidden_active {

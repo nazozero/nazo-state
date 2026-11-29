@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "source": "research/identity-projection-round5/prototype/src/pointer_orbit.rs",
+  "source_sha256": "f97b18ddaa0111b9849175897b7a46a90e8edf52dab8481b48abfaf43d219c56",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "compile_command": [
+    "/home/agent/.cargo/bin/rustc",
+    "+1.100.0",
+    "--edition",
+    "2024",
+    "--test",
+    "research/identity-projection-round5/prototype/src/pointer_orbit.rs",
+    "-o",
+    "/tmp/nazo_pointer_orbit_tests"
+  ],
+  "run_command": [
+    "/tmp/nazo_pointer_orbit_tests",
+    "--nocapture"
+  ],
+  "binary_sha256": "3cd13841180a928cebd9cd7f359092d661d18e508f19e76dc5676e840f358701",
+  "result": {
+    "stdout": "\nrunning 3 tests\ntest tests::every_independent_four_pointer_bit_assignment_is_admitted ... ok\ntest tests::real_allocation_addresses_and_reuse_preserve_opaque_identity ... ok\npointer states=321, requests=1970\ntest tests::all_unique_label_states_and_transitions ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\n\n",
+    "exit_code": 0
+  },
+  "scope": "Finite sequential verification; no hardware timing or weak-memory claim"
+}

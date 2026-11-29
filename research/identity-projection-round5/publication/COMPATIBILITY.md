@@ -280,6 +280,49 @@ claim. `model-receipt.json` binds the source and compiler used for this run.
 
 ## 6. Smallest useful next concurrent experiment
 
+### A possible shared observation in the grouped forty-bit construction
+
+The later grouped representation proposal partitions the 24 positions into
+eight class intervals described by one packed count word. Physical class
+membership carries three future route bits per resident, with forty explicit
+count bits describing the intervals. The following is a compatibility
+hypothesis, not an implemented native protocol.
+
+A query already reads the packed counts to determine its class interval.
+Consequently that word lies in every such query's cover. If forty of its 64
+bits encode the counts, the remaining 24 could carry a version or local
+commit stamp. A suitable protocol could therefore avoid a *separate version
+location*. It would still pay for those version bits, atomic updates,
+validation, retries and generation exhaustion/reuse. Reusing an observation
+location does not make publication free.
+
+Raw counts are insufficient as versions: deletion followed by reinsertion
+can restore the same counts while changing the owners and their ordering.
+The complete packed value must meet the no-repeat premise, or an alternative
+proof must handle its repetitions. A 24-bit finite stamp requires explicit
+exhaustion or a proved safe reuse rule. It is not permission to wrap under a
+paused reader.
+
+There is also a direct intermediate-state counterexample. Let class `c`'s
+old count word select an interval containing key `k`. During an update,
+copy `k` from the first position of that class to a position just beyond the
+old interval, then clear its old position before the count word commits the
+expanded interval. A reader using the still-old count word scans its entire
+declared interval and misses `k`, although `k` is logically present throughout.
+Even a perfectly validated old count can accept this coherent bad prefix.
+The count word's common-cover property alone does not encode the old/new
+interpretation of the moved tags and owners.
+
+Keeping the old representation accessible until a commit, then validating
+the complete relevant cover with protected lifetimes, is a candidate repair
+direction. It does not authorize duplicate owning `Box` values, unprotected
+pointer dereferences, racing plain SIMD loads or immediate reuse. P's
+adaptive-prefix lemma requires atomic word accesses and an admitted decoder
+for every coherent installation prefix; the native owner protocol remains
+an independent obligation. The executable publication model's erase-first
+witness is the abstract analogue of this interval counterexample. No grouped
+native publication implementation or correctness claim is made here.
+
 First preserve the sequential projection as the dictionary oracle. Then
 publish only bounded stable integer handles in a fixed two-to-four-region
 universe. Freeze the exact atomic word layout and all coherent move prefixes;

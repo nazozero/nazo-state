@@ -7,12 +7,13 @@ use std::hash::{BuildHasher, Hash};
 use std::hint::black_box;
 use std::time::Instant;
 
-const NAMES: [&str; 8] = [
+const NAMES: [&str; 9] = [
     "joint",
     "node_role",
     "free_eager",
     "free_window",
     "pointer_window",
+    "pointer_compiled",
     "explicit_window",
     "swiss_node",
     "swiss_lean",
@@ -392,7 +393,16 @@ impl Options {
         assert_eq!(dedup.len(), result.filters.len(), "duplicate maps");
         for s in &result.scenarios {
             assert!(
-                ["hit", "miss", "dependent", "churn", "grow", "split"].contains(&s.as_str()),
+                [
+                    "hit",
+                    "miss",
+                    "dependent",
+                    "churn",
+                    "grow",
+                    "split",
+                    "reserved_build"
+                ]
+                .contains(&s.as_str()),
                 "unknown scenario {s}"
             );
         }
@@ -707,10 +717,51 @@ fn reads<K: Key, M: Map<K>>(ctx: &Context<'_>, map: &M, trace: &Trace<K>, prefix
 
 fn run_one<K: Key, M: Map<K>>(ctx: &Context<'_>, trace: &Trace<K>) {
     let o = ctx.options;
-    let mut map = M::new(ctx.n);
-    for (key, value) in trace.entries() {
-        assert!(map.insert(key, value).is_none());
-    }
+    let mut map = if o.has("reserved_build") {
+        // Incoming owned keys/values are prepared before the clock; directory
+        // reservation and every native-node allocation remain inside it.
+        let mut entries = trace.entries().into_iter();
+        let mut built = None;
+        let t = measure(
+            |first, end| {
+                if first == 0 {
+                    built = Some(M::new(ctx.n));
+                }
+                let map = built.as_mut().unwrap();
+                let mut replacements = 0;
+                for _ in first..end {
+                    let (key, value) = entries.next().unwrap();
+                    replacements += u64::from(map.insert(key, value).is_some());
+                }
+                replacements
+            },
+            ctx.n,
+            o.batch,
+        );
+        assert!(entries.next().is_none());
+        let built = built.unwrap();
+        if o.census {
+            assert_eq!(t.checksum, 0);
+        } else {
+            row::<K, M>(
+                ctx,
+                &built,
+                &built.footprint(),
+                "reserved_build",
+                "insert_including_reservation",
+                ctx.n,
+                0,
+                t,
+            );
+        }
+        built
+    } else {
+        let mut map = M::new(ctx.n);
+        for (key, value) in trace.entries() {
+            assert!(map.insert(key, value).is_none());
+        }
+        map
+    };
     map.check();
     if o.census {
         snapshot::<K, M>(ctx, &map, "built");
@@ -881,6 +932,9 @@ fn dispatch<K: Key, const COUNT: bool>(ctx: &Context<'_>, trace: &Trace<K>) {
         "free_eager" => run_one::<K, ProjectionMap<K, Value, FastBuild, 2, COUNT>>(ctx, trace),
         "free_window" => run_one::<K, ProjectionMap<K, Value, FastBuild, 3, COUNT>>(ctx, trace),
         "pointer_window" => run_one::<K, ProjectionMap<K, Value, FastBuild, 4, COUNT>>(ctx, trace),
+        "pointer_compiled" => {
+            run_one::<K, ProjectionMap<K, Value, FastBuild, 6, COUNT>>(ctx, trace)
+        }
         "explicit_window" => run_one::<K, ProjectionMap<K, Value, FastBuild, 5, COUNT>>(ctx, trace),
         "swiss_node" => run_one::<K, Swiss<K>>(ctx, trace),
         "swiss_lean" => run_one::<K, SwissLean<K>>(ctx, trace),

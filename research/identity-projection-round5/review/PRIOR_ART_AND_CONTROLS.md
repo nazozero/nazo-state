@@ -14,6 +14,15 @@ and a twelve-bit query fingerprint. The same header should expose query
 candidates, vacancies, and the residual graph used to discover a legal local
 move. Exact equality is checked against the complete native key.
 
+The executable compares the entire descriptor, including its role class.
+Four equally likely role classes derived from two independent hash bits also
+filter queries. Thus twelve *dedicated fingerprint bits* plus the role class
+provide fourteen bits of joint discrimination under the uniform-hash model.
+The source's `tag_bits_remaining=12` for modes zero and one reports the
+dedicated field width; it is not a claim of only twelve effective query bits.
+The fifteen-bit free control gains one effective bit in this particular
+implementation, while also removing placement restrictions.
+
 This is a useful concrete mathematical object. Its scientific contribution
 cannot simply be that compact metadata performs more than one job: that is
 already central to several established designs.
@@ -227,6 +236,134 @@ An eager fifteen-bit control refreshes from the same cached native hash at
 each split. It pays the native dependency immediately and keeps the full
 filter strength. Both use identical owner geometry. Compare initial reserved
 tables and tables grown from zero separately: only the latter tests the
-proposed future-split saving and its accumulated query cost. This experiment
+proposed accumulated multi-split saving and query cost. A preallocated
+single-reserve trace separately isolates one large split. This experiment
 can inform a general projection/refinement model without claiming that the
 underlying bit-transfer rule is newly invented.
+
+## 8. Native pointer identity makes the inherited implicit family applicable
+
+The inherited #26 family encodes hidden labels by arranging exact ordered
+identities. Replacing a full key or fingerprint with the address of its
+live, nonzero-sized native Box supplies unique ordered identities even for
+arbitrarily many colliding keys. The tag travels with its owning handle as
+an opaque payload. Comparing live pointer addresses does not read the
+native cached hash and does not reconstruct a pointer from an integer.
+
+This is a useful project connection, with a precise placement of costs:
+ordinary query uses the unchanged explicit tags and never decodes the
+permutation; the first split already reads the owner words, then decodes a
+future route bit from their arrangement. Mutations pay the inherited family
+controller and at most two surviving transfers for a quartet update. The
+implementation must count promotion from overflow separately from those
+local survivor transfers. Concurrent allocation reuse is outside this
+sequential identity argument and needs a lifetime protocol.
+
+This connection does not establish worldwide novelty of implicit encoding,
+pointer comparison or stored future-routing information. Its strongest
+claim is an exact composition of the accepted project family with an
+arbitrary-key native ownership model, followed by a complete physical-cost
+experiment. The inherited implicit-dictionary literature remains relevant.
+
+Specific primary sources reopened for this round are:
+
+- [Franceschini and Grossi, Optimal Implicit Dictionaries over Unbounded
+  Universes](https://pages.di.unipi.it/grossi/PAPERS/jfit.pdf), Section 2.1:
+  pair order represents pointer/integer bits, and the surrounding structure
+  supports dynamic dictionary updates. Relative-order bit storage and
+  dynamically maintained permutation metadata are established techniques.
+- [Franceschini and Grossi, Optimal Cache-Oblivious Implicit
+  Dictionaries](https://pages.di.unipi.it/grossi/PAPERS/icalp03.pdf), Section
+  2: pairwise permutation encodes integers and pointers within chunks; its
+  comparison-model dictionary combines logarithmic time with logarithmic
+  block-transfer bounds. Permutation coding with locality is not a new
+  research objective introduced here.
+- [Franceschini and Grossi, No Sorting? Better
+  Searching!](https://pages.di.unipi.it/grossi/PAPERS/jfocs04.pdf), Section
+  2: the authors explicitly address the fact that ordinary pair decoding
+  becomes expensive for long keys and cannot assume all keys distinct.
+  Their word-comparison scheme differs from using unique native addresses,
+  but this is relevant prior recognition of decoding cost and identity
+  constraints. Cheap decoding cannot be assumed from bit capacity alone.
+- [Brodal, Kejlberg-Rasmussen and Truelsen, A Cache-Oblivious Implicit
+  Dictionary with the Working Set
+  Property](https://cs.au.dk/~gerth/papers/isaac10implicit.pdf), Sections
+  2–3: movable dictionaries and pair-encoded memory-management information
+  maintain dynamic implicit state. The paper's cache-oblivious asymptotics
+  do not establish performance of this fixed 24-owner native-node tile.
+
+None of these sources inspected here asserts this exact quartet future-bit
+composition or its declared two-survivor bound. That limited search result
+is not evidence of global absence or worldwide priority. The new static
+factorial counting argument and mixed-radix enumeration should also be
+described as elementary capacity reasoning rather than a novel coding
+principle.
+
+The indispensable same-footprint control stores the 24 next-route bits in
+the existing eight-byte spare header word. It avoids the same native hash
+reads and keeps free owner placement. At this one-bit level, the implicit
+encoding saves no allocated cache line. Its controller cost cannot be
+credited as a space win unless a different physical budget actually makes
+that representation useful.
+
+The separate static theorem `m! >= 2^(b m)` is correct for *pure injective
+placement* at every occupancy: full occupancy gives necessity, and prefix
+geometric means give enough arrangements at every smaller occupancy. It
+does not imply an efficient online controller or two-move closure. The
+general rank/unrank constructor changes up to `m-1` surviving positions;
+cycles also need a temporary owner and additional handle transfers.
+
+Nor does three bits per owner at 24 owners force another header line for
+every explicit alternative. A naive per-owner field requires 72 bits, but
+eight contiguous future-class groups plus eight five-bit counts use forty
+header bits. Positions identify membership; counts identify boundaries.
+The class-group control therefore represents the same three-bit routes
+inside the existing header by spending bounded owner movement. Its planned
+insertion/deletion bounds, seven/eight survivors, must be independently
+verified before use as experimental evidence. This identifies a real
+metadata-versus-recourse question that simple per-owner bit accounting
+misses.
+
+The follow-up primary-source review in `GROUPED_QUOTIENT_PRIOR_ART.md`
+identifies the grouped organization as a member of the established
+quotient/run/pocket-dictionary family. In particular, the same eight groups
+have a unary occupancy header using at most 32 bits. The forty-bit counter
+word's prefix multiplication is a decoder tradeoff, not a new grouping
+principle. SIMD-first lazy negative rejection also has a direct predecessor
+in Prefix Filter Section 5.2.2.
+
+## 9. Independent harness review before the second source freeze
+
+The second harness preserves the original five selectable implementations
+and adds the implicit and packed first-split controls plus a lean Swiss
+native node without the unused overflow link. All map operations remain
+monomorphized. Existing-value replacement reuses the node; same-key equality
+and cached hashes are matched. `Value` has no `Clone` implementation.
+
+The split experiment builds `n` residents at requested capacity `n`, times
+exactly one `reserve(n)`, then measures the resulting table. Sixteen sampled
+native-value addresses must survive. The whole event is recorded as one
+`reserve_call`; any per-resident normalization belongs in the labeled
+analysis. Its single batch is not a percentile estimate. The ordinary
+churn scenario remains enabled so expensive encoding maintenance is visible.
+
+The separate query census follows exact candidate/equality paths, records
+main and spill candidates independently, checks all hits and disjoint
+misses, and runs in later diagnostic processes. These are candidate-object
+counts, not PMU cache misses. Production lookup contains no newly added
+counter writes. The runner verifies structural and query census coverage
+separately and retains checksum, balanced-order and full timing-row checks.
+
+One potential attribution error is explicitly excluded: zero-capacity growth
+spends the hidden bit on its first tiny expansion. A retained-window scheme
+could pay a few early cached-hash reads and choose the same later epoch.
+Consequently a later grown-table improvement alone cannot be credited to
+implicit coding. The preallocated large split isolates the intended saved
+native dependency, while the packed control prices an elementary alternative.
+
+The second harness passed all-target Rust 1.100.0 Clippy and accepted 432
+u64 six-round smoke timing rows, 72 long-key smoke timing rows and 144
+structural/query census rows. These small smoke runs validate contracts and
+runner acceptance only; their durations are not retained as performance
+evidence. The committed campaign manifest, exact source and raw rows must
+establish any later performance claim.

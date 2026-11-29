@@ -1,0 +1,181 @@
+{
+  "artifact": "review/R2_SELECTED.asm",
+  "artifact_sha256": "9a47b050fef6796a551693b5bdf6fb9e4dc78e179bd9c0706de17b6d44982e28",
+  "binary_sha256_independently_recomputed": "8d359e6494ad14e46be5233841f86466422c8dc496eead7ab0bae6f62ffed5ed",
+  "campaign_manifest_sha256": "2bca4ff806042b80848c85e4ec70b30997414014d4055c6a7be0e3488fe80654",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "findings": [
+    "Native target combines the24 u16 descriptor comparisons as256-bit plus128-bit memory operands",
+    "Timed exact-match paths retain descriptor-mask to owner-pointer to native hash/key/value dependencies",
+    "Retained-window projected main routing bypasses the native cached-hash load; spill and refresh branches retain it",
+    "First-split pointer decode reads owner words and calls the closed-family helper; explicit control extracts packed bits",
+    "Owned old-tile iteration emits vector stack staging and a312-byte memcpy in the normal reserve-loop body; its timing share is not measured"
+  ],
+  "objdump_version": "GNU objdump (GNU Binutils for Debian) 2.44",
+  "regions": [
+    {
+      "command": [
+        "objdump",
+        "-d",
+        "-C",
+        "--no-show-raw-insn",
+        "--start-address=301504",
+        "--stop-address=309623",
+        "R2_BINARY_PATH"
+      ],
+      "description": "timed hit, free-family read kernel",
+      "excerpt_sha256": "818dfe0bffec9371959aa1c0fd3459ee8206500692be1711ae90ceda897c4c94",
+      "selection": "instruction-start range from complete function disassembly",
+      "start_address": "0x4a183",
+      "stop_address_exclusive": "0x4a240"
+    },
+    {
+      "command": [
+        "objdump",
+        "-d",
+        "-C",
+        "--no-show-raw-insn",
+        "--start-address=301504",
+        "--stop-address=309623",
+        "R2_BINARY_PATH"
+      ],
+      "description": "timed miss, free-family read kernel",
+      "excerpt_sha256": "b846f3206cddad1ffddabc7d8c882a7e14b7dc653a01387fa51222cee262e8ad",
+      "selection": "instruction-start range from complete function disassembly",
+      "start_address": "0x4a925",
+      "stop_address_exclusive": "0x4a9f7"
+    },
+    {
+      "command": [
+        "objdump",
+        "-d",
+        "-C",
+        "--no-show-raw-insn",
+        "--start-address=301504",
+        "--stop-address=309623",
+        "R2_BINARY_PATH"
+      ],
+      "description": "dependent native value and next-query chain",
+      "excerpt_sha256": "3b66778b63dc518383e5c7164cd398d7a990bf82406594a1276cc39233a0b9dd",
+      "selection": "instruction-start range from complete function disassembly",
+      "start_address": "0x4aff0",
+      "stop_address_exclusive": "0x4b15e"
+    },
+    {
+      "command": [
+        "objdump",
+        "-d",
+        "-C",
+        "--no-show-raw-insn",
+        "--start-address=280208",
+        "--stop-address=286777",
+        "R2_BINARY_PATH"
+      ],
+      "description": "Swiss timed miss vector group and native candidate",
+      "excerpt_sha256": "ec0861821e38465bbc868d4b522f17537df054bed06fa0361802c164bab606e0",
+      "selection": "instruction-start range from complete function disassembly",
+      "start_address": "0x452b1",
+      "stop_address_exclusive": "0x45361"
+    },
+    {
+      "command": [
+        "objdump",
+        "-d",
+        "-C",
+        "--no-show-raw-insn",
+        "--start-address=924000",
+        "--stop-address=925631",
+        "R2_BINARY_PATH"
+      ],
+      "description": "eager main-owner hash route",
+      "excerpt_sha256": "42b69abd3dc4401f8ea1986602ea01dfb999948875c07ce65026f631f557623f",
+      "selection": "instruction-start range from complete function disassembly",
+      "start_address": "0xe1c7a",
+      "stop_address_exclusive": "0xe1ce8"
+    },
+    {
+      "command": [
+        "objdump",
+        "-d",
+        "-C",
+        "--no-show-raw-insn",
+        "--start-address=927504",
+        "--stop-address=929378",
+        "R2_BINARY_PATH"
+      ],
+      "description": "retained-window projected route and native fallback branch",
+      "excerpt_sha256": "0cb1509eef9e624636ac5348302be74c79befdb4d218dda59085125e2ff77e06",
+      "selection": "instruction-start range from complete function disassembly",
+      "start_address": "0xe2a87",
+      "stop_address_exclusive": "0xe2b54"
+    },
+    {
+      "command": [
+        "objdump",
+        "-d",
+        "-C",
+        "--no-show-raw-insn",
+        "--start-address=931376",
+        "--stop-address=934858",
+        "R2_BINARY_PATH"
+      ],
+      "description": "pointer hidden-bit decode and projected main route",
+      "excerpt_sha256": "596fa8c808a0a45ac8a969b29dc533ca0a9332e114ed7848581b6b3c0de0d7fb",
+      "selection": "instruction-start range from complete function disassembly",
+      "start_address": "0xe39b0",
+      "stop_address_exclusive": "0xe3ab2"
+    },
+    {
+      "command": [
+        "objdump",
+        "-d",
+        "-C",
+        "--no-show-raw-insn",
+        "--start-address=937536",
+        "--stop-address=940397",
+        "R2_BINARY_PATH"
+      ],
+      "description": "explicit bit route and native fallback branch",
+      "excerpt_sha256": "8d5e63479ce7df833fb02e102c6f7074e14e9f64f8cbd39e37e7da7660052132",
+      "selection": "instruction-start range from complete function disassembly",
+      "start_address": "0xe5242",
+      "stop_address_exclusive": "0xe5357"
+    },
+    {
+      "command": [
+        "objdump",
+        "-d",
+        "-C",
+        "--no-show-raw-insn",
+        "--start-address=927504",
+        "--stop-address=929378",
+        "R2_BINARY_PATH"
+      ],
+      "description": "retained-window owned-iterator tile staging",
+      "excerpt_sha256": "f5e0db5adf9ce81b6605b6b3539ca55c68eb02b282e14695a8b6b2176157b2aa",
+      "selection": "instruction-start range from complete function disassembly",
+      "start_address": "0xe2910",
+      "stop_address_exclusive": "0xe2a37"
+    },
+    {
+      "command": [
+        "objdump",
+        "-d",
+        "-C",
+        "--no-show-raw-insn",
+        "--start-address=824000",
+        "--stop-address=824698",
+        "R2_BINARY_PATH"
+      ],
+      "description": "quartet owner-word load and decoder call",
+      "excerpt_sha256": "d7a75db5a6efc1eacccbe3da77e072fdd3de3dcbc784897812431df54338e927",
+      "selection": "instruction-start range from complete function disassembly",
+      "start_address": "0xc92ce",
+      "stop_address_exclusive": "0xc9382"
+    }
+  ],
+  "rustflags": "-C target-cpu=native",
+  "schema": 1,
+  "scope": "Static inspection of the actual measured binary, not a separately compiled specimen; no PMU or executed-cycle attribution",
+  "source_commit": "eebc84266b024631b0f0bb3d098c53e8f38a846f"
+}

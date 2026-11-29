@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "source": "research/identity-projection-round5/theory/projection_oracle.rs",
-  "source_sha256": "ae6b0d410867c30b83b9b55e3b0d48069c7c7dc5ab56a8bd1d8685f0791e691f",
+  "source_sha256": "95f2bb22f9554dccfd609b58b4a97434154d0fb1c8d284ddfa99bdd22ce3ca73",
   "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
   "compile_command": [
     "/home/agent/.cargo/bin/rustc",
@@ -13,7 +13,10 @@
     "-o",
     "/tmp/nazo_projection_oracle"
   ],
-  "binary_sha256": "166e2fb88e276cb8d01d3c4331bd41ff81e71d05ad141a4255a3c8322f5052c0",
+  "run_command": [
+    "/tmp/nazo_projection_oracle"
+  ],
+  "binary_sha256": "035d6e35d62d9f851b00a2f8413f32ad50ac6f3a6cf43e13f598569c4f31f500",
   "result": {
     "layouts": 15625,
     "incoming_requests": 109375,
@@ -23,5 +26,5 @@
     "refinement_routes": 19260,
     "status": "passed"
   },
-  "scope": "Finite sequential projection and exact capacity-assignment oracle; no weak-memory or CPU measurement claim"
+  "scope": "Finite sequential verification; no hardware timing or weak-memory claim"
 }

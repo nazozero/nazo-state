@@ -127,6 +127,7 @@ fn exact_full_hash_collisions_all_modes_and_native_lifetime() {
     collision_case::<3>();
     collision_case::<4>();
     collision_case::<5>();
+    collision_case::<6>();
 }
 
 fn differential_case<const MODE: u8>() {
@@ -186,6 +187,7 @@ fn sustained_churn_differential_all_modes() {
     differential_case::<3>();
     differential_case::<4>();
     differential_case::<5>();
+    differential_case::<6>();
 }
 
 fn variable_keys_case<const MODE: u8>() {
@@ -244,6 +246,7 @@ fn arbitrary_variable_length_keys_and_stable_nonclone_values() {
     variable_keys_case::<3>();
     variable_keys_case::<4>();
     variable_keys_case::<5>();
+    variable_keys_case::<6>();
 }
 
 struct PanicKey {
@@ -325,6 +328,7 @@ fn hash_eq_panics_leave_state_and_ownership_unchanged() {
     panic_case::<3>();
     panic_case::<4>();
     panic_case::<5>();
+    panic_case::<6>();
 }
 
 #[test]
@@ -589,7 +593,7 @@ fn hidden_route_case<const MODE: u8>() {
     );
     assert_eq!(
         map.stats().pointer_decodes - before.pointer_decodes,
-        if MODE == 4 { 6 } else { 0 }
+        if MODE == 4 || MODE == 6 { 6 } else { 0 }
     );
     for (id, key) in keys.iter().enumerate() {
         assert_eq!(map.get(key), Some(&id));
@@ -625,7 +629,7 @@ fn hidden_route_case<const MODE: u8>() {
         map.stats().migration_native_hash_reads - before.migration_native_hash_reads,
         25
     );
-    if MODE == 4 {
+    if MODE == 4 || MODE == 6 {
         assert!(map.stats().pointer_moves > 0);
         assert_eq!(map.stats().pointer_moves, map.stats().moved_owners);
     } else {
@@ -639,6 +643,7 @@ fn hidden_route_case<const MODE: u8>() {
 fn implicit_and_explicit_future_bits_route_identical_tags_and_preserve_owners() {
     hidden_route_case::<4>();
     hidden_route_case::<5>();
+    hidden_route_case::<6>();
 }
 
 fn hidden_window_exhaustion<const MODE: u8>() {
@@ -688,6 +693,7 @@ fn hidden_window_exhaustion<const MODE: u8>() {
 fn hidden_window_exhaustion_refills_without_native_relocation() {
     hidden_window_exhaustion::<4>();
     hidden_window_exhaustion::<5>();
+    hidden_window_exhaustion::<6>();
 }
 
 fn future_delete_with_spill<const MODE: u8>() {
@@ -716,7 +722,7 @@ fn future_delete_with_spill<const MODE: u8>() {
     assert_eq!(map.footprint().main_records, 24);
     let transfers = map.stats().moved_owners - before.moved_owners;
     assert_eq!(transfers, map.stats().pointer_moves - before.pointer_moves);
-    if MODE == 4 {
+    if MODE == 4 || MODE == 6 {
         // Two independent local transitions: removal and overflow admission.
         // The local <=2 theorem does not imply whole-map deletion <=2.
         assert!(transfers <= 4);
@@ -738,4 +744,5 @@ fn future_delete_with_spill<const MODE: u8>() {
 fn deletion_with_overflow_charges_both_orbit_repairs_and_promotion() {
     future_delete_with_spill::<4>();
     future_delete_with_spill::<5>();
+    future_delete_with_spill::<6>();
 }

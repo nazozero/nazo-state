@@ -29,7 +29,10 @@ fn search(slots: &[u8; S], incoming: u8) -> Search {
                 path.push(slot);
                 current = slot / C;
             }
-            return Search { path: Some(path), reached };
+            return Search {
+                path: Some(path),
+                reached,
+            };
         }
         for (s, &mask) in slots.iter().enumerate().skip(r * C).take(C) {
             for t in 0..R {
@@ -41,7 +44,10 @@ fn search(slots: &[u8; S], incoming: u8) -> Search {
             }
         }
     }
-    Search { path: None, reached }
+    Search {
+        path: None,
+        reached,
+    }
 }
 
 // No graph or BFS here: exhaust all legal assignments by a capacity DP.
@@ -59,7 +65,9 @@ fn exact_moves(slots: &[u8; S], incoming: u8) -> Option<u8> {
     for (e, original) in entries {
         let mut next = [u8::MAX; STATES];
         for (state, &cost) in dp.iter().enumerate() {
-            if cost == u8::MAX { continue; }
+            if cost == u8::MAX {
+                continue;
+            }
             let mut weight = 1;
             for r in 0..R {
                 if e & (1 << r) != 0 && (state / weight) % BASE < C {
@@ -84,7 +92,9 @@ fn verify_layout(slots: &[u8; S], cases: &mut u64, failed: &mut u64, two_moves: 
                 let moves = path.len() - 1;
                 assert_eq!(optimal, Some(moves as u8));
                 assert!(moves < R);
-                if moves == 2 { *two_moves += 1; }
+                if moves == 2 {
+                    *two_moves += 1;
+                }
                 let mut next = *slots;
                 let mut hole = path[0];
                 assert_eq!(next[hole], 0);
@@ -101,8 +111,10 @@ fn verify_layout(slots: &[u8; S], cases: &mut u64, failed: &mut u64, two_moves: 
                     assert!(e == 0 || e & (1 << (s / C)) != 0);
                 }
                 for e in 1..8 {
-                    assert_eq!(next.iter().filter(|&&x| x == e).count(),
-                        slots.iter().filter(|&&x| x == e).count() + usize::from(e == incoming));
+                    assert_eq!(
+                        next.iter().filter(|&&x| x == e).count(),
+                        slots.iter().filter(|&&x| x == e).count() + usize::from(e == incoming)
+                    );
                 }
             }
             None => {
@@ -110,7 +122,9 @@ fn verify_layout(slots: &[u8; S], cases: &mut u64, failed: &mut u64, two_moves: 
                 assert_eq!(optimal, None);
                 assert_eq!(incoming & !found.reached, 0);
                 for r in 0..R {
-                    if found.reached & (1 << r) == 0 { continue; }
+                    if found.reached & (1 << r) == 0 {
+                        continue;
+                    }
                     for &e in &slots[r * C..(r + 1) * C] {
                         assert_ne!(e, 0);
                         assert_eq!(e & !found.reached, 0);
@@ -121,7 +135,14 @@ fn verify_layout(slots: &[u8; S], cases: &mut u64, failed: &mut u64, two_moves: 
     }
 }
 
-fn layouts(s: usize, state: &mut [u8; S], count: &mut u64, cases: &mut u64, failed: &mut u64, two: &mut u64) {
+fn layouts(
+    s: usize,
+    state: &mut [u8; S],
+    count: &mut u64,
+    cases: &mut u64,
+    failed: &mut u64,
+    two: &mut u64,
+) {
     if s == S {
         *count += 1;
         verify_layout(state, cases, failed, two);
@@ -144,7 +165,9 @@ fn maximum_placed(counts: &[u8; 8], capacity: usize) -> usize {
             // Leaving this record unmatched is permitted.
             let mut next = possible.clone();
             for (state, &yes) in possible.iter().enumerate() {
-                if !yes { continue; }
+                if !yes {
+                    continue;
+                }
                 let mut weight = 1;
                 for r in 0..R {
                     if e & (1 << r) != 0 && (state / weight) % base < capacity {
@@ -156,11 +179,20 @@ fn maximum_placed(counts: &[u8; 8], capacity: usize) -> usize {
             possible = next;
         }
     }
-    possible.into_iter().enumerate().filter(|(_, yes)| *yes).map(|(mut s, _)| {
-        let mut sum = 0;
-        for _ in 0..R { sum += s % base; s /= base; }
-        sum
-    }).max().unwrap()
+    possible
+        .into_iter()
+        .enumerate()
+        .filter(|(_, yes)| *yes)
+        .map(|(mut s, _)| {
+            let mut sum = 0;
+            for _ in 0..R {
+                sum += s % base;
+                s /= base;
+            }
+            sum
+        })
+        .max()
+        .unwrap()
 }
 
 fn verify_counts(counts: &[u8; 8], number: &mut u64) {
@@ -168,10 +200,14 @@ fn verify_counts(counts: &[u8; 8], number: &mut u64) {
     for capacity in [1, 2] {
         let mut deficiency = 0;
         for a in 0..8_usize {
-            let restricted: usize = counts.iter().enumerate()
+            let restricted: usize = counts
+                .iter()
+                .enumerate()
                 .filter(|&(e, _)| e & !a == 0)
-                .map(|(_, &v)| usize::from(v)).sum();
-            deficiency = deficiency.max(restricted.saturating_sub(capacity * a.count_ones() as usize));
+                .map(|(_, &v)| usize::from(v))
+                .sum();
+            deficiency =
+                deficiency.max(restricted.saturating_sub(capacity * a.count_ones() as usize));
         }
         assert_eq!(n - maximum_placed(counts, capacity), deficiency);
         *number += 1;
@@ -179,7 +215,10 @@ fn verify_counts(counts: &[u8; 8], number: &mut u64) {
 }
 
 fn counts(e: usize, remaining: u8, state: &mut [u8; 8], cases: &mut u64) {
-    if e == 8 { verify_counts(state, cases); return; }
+    if e == 8 {
+        verify_counts(state, cases);
+        return;
+    }
     for n in 0..=remaining {
         state[e] = n;
         counts(e + 1, remaining - n, state, cases);
@@ -219,5 +258,7 @@ fn main() {
     counts(1, 8, &mut [0; 8], &mut hall);
     assert_eq!(hall, 12_870);
     let refinement = future_window();
-    println!("{{\"layouts\":{n},\"incoming_requests\":{cases},\"failed_cuts\":{failed},\"tight_two_move_requests\":{two},\"hall_count_capacity_cases\":{hall},\"refinement_routes\":{refinement},\"status\":\"passed\"}}");
+    println!(
+        "{{\"layouts\":{n},\"incoming_requests\":{cases},\"failed_cuts\":{failed},\"tight_two_move_requests\":{two},\"hall_count_capacity_cases\":{hall},\"refinement_routes\":{refinement},\"status\":\"passed\"}}"
+    );
 }

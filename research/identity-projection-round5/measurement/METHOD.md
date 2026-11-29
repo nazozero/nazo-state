@@ -56,6 +56,7 @@ that warmup, not between timed read phases.
 | `grown_hit`, `grown_miss`, `grown_dependent` | The same read contracts applied to the table actually produced by `grow` |
 | `split` | On a freshly preallocated table with `n` residents, one `reserve(n)` call forces expansion; record `ops=1`, unit `reserve_call` |
 | `split_hit`, `split_miss`, `split_dependent` | The same read contracts after that single expansion |
+| `reserved_build` | Construct `M::new(n)` and insert all `n` staged key/value pairs inside the clock; unit `insert_including_reservation` |
 
 The churn trace allocates incoming owned keys and query material outside the
 timed interval. Native node allocation/free and native value destruction
@@ -71,6 +72,16 @@ construction of the already-owned incoming key vectors. After growth the
 query tests expose the retained window's actual remaining filter strength.
 The initial reserved-table reads start with the full window and cannot alone
 test the growth hypothesis.
+
+In the third source snapshot, `reserved_build` times the initial directory
+reservation and all native-node allocations as well as representation
+maintenance. Input owned keys/values are prepared outside that clock. The
+first batch includes reservation; later batches insert into that reserved
+map. Its resulting map then serves the ordinary read and churn phases.
+When this scenario is absent, the original untimed initial construction is
+preserved. Final destruction of the map is outside the build timer. C2's
+split suite did not request this phase, so C2 does not price initial
+preallocated construction.
 
 The single-split experiment charges allocation, initializing the new
 directory, routing and transferring all main owners, overflow handling and
@@ -127,8 +138,11 @@ Requested allocation reporting is explicit:
   u64 keys. Query/trace arrays are not map-owned bytes.
 - `main_records` and `overflow_records`: actual endpoint occupancy; their sum
   must equal the declared live count.
-- `tag_bits_remaining`: the candidate's current filter window strength;
-  Swiss reports zero as not applicable, not zero filtering.
+- `tag_bits_remaining`: the free-family filter window strength. For `joint`
+  and `node_role` it reports twelve dedicated fingerprint bits; comparing
+  their four role classes also supplies two independent hash bits, so the
+  entire tag has fourteen bits of joint discrimination under the uniform
+  model. Swiss reports zero as not applicable, not zero filtering.
 - `hidden_active`: whether the extra first-split routing bit is still
   represented. This is not an extra bit used by normal query filtering.
 
@@ -170,6 +184,23 @@ trace instead consumes the extra bit over the whole live set and measures
 the native-read/decoder tradeoff directly. Its companion churn phase pays
 for ongoing permutation maintenance before that split.
 
+The third snapshot's `--controls compiled` uses five controls:
+`free_eager`, the original `pointer_window`, `pointer_compiled`,
+`explicit_window` and `swiss_lean`. The compiled variant keeps the identical
+quartet family and successor policy while replacing its generic finder with
+static compiled tables. Its tables occupy 2,538 raw read-only bytes shared
+by maps; these are not per-tile heap bytes, nor a measurement of instruction
+cache traffic. The naive inherited family table has 316 raw bytes. Both
+controllers' runtime work is inside the timed build/churn/split paths.
+
+All projection variants in that source also drain old tiles in place during
+rebuild. Actual R2 binary inspection found aggregate stack staging and a
+312-byte `memcpy` in its owned-iterator reserve loop. The new source removes
+that specific implementation artifact uniformly; cross-source results must
+be labeled as such, and the old R2 measurements remain intact. See
+`review/R2_BINARY_REVIEW.md` for the actual binary identity and the boundary
+between static instructions and runtime cost.
+
 The acceptance pass checks the complete size/round/implementation/scenario
 Cartesian product, duplicates, selected-order rotation, operation units,
 checksum equality within and across maps, main-plus-overflow accounting,
@@ -185,6 +216,7 @@ Planned first matrices are:
 | `long` | 64-byte and 256-byte vector keys, 16,384 live entries | Five rounds; 32,768 read/churn operations |
 | `smoke` | u64 and 64-byte vector keys, 256 entries | One round; validation only, never performance evidence |
 | `split` with `--controls split` | u64, 16,384 / 262,144 / 1,048,576 entries | Six rounds; 1,048,576 read/churn operations, one whole-table reserve per round |
+| `compiled` with `--controls compiled` | u64, 16,384 / 262,144 entries | Five rounds; 262,144 read/churn operations; complete reserved build and one whole-table reserve |
 
 `grow` always performs exactly the live-count number of insertions. Batch
 size is 256 except the smoke's 64. The manifests, not this planning table,

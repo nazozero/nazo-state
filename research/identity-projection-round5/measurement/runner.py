@@ -27,6 +27,7 @@ MAPS = ["joint", "node_role", "free_eager", "free_window", "swiss_node"]
 PRESETS = {
     "first": MAPS,
     "split": ["free_eager", "free_window", "pointer_window", "explicit_window", "swiss_node", "swiss_lean"],
+    "compiled": ["free_eager", "pointer_window", "pointer_compiled", "explicit_window", "swiss_lean"],
 }
 
 
@@ -102,9 +103,13 @@ def jobs(suite, maps=MAPS):
         return [{"key": "u64", "sizes": [16384, 262144, 1048576], "ops": 1048576,
                  "rounds": len(maps), "batch": 256,
                  "scenarios": ["hit", "miss", "dependent", "churn", "split"]}]
+    if suite == "compiled":
+        return [{"key": "u64", "sizes": [16384, 262144], "ops": 262144,
+                 "rounds": len(maps), "batch": 256,
+                 "scenarios": ["reserved_build", "hit", "miss", "dependent", "churn", "split"]}]
     if suite == "smoke":
         return [{"key": key, "sizes": [256], "ops": 512,
-                 "rounds": 1, "batch": 64, "scenarios": all_scenarios + ["split"]}
+                 "rounds": 1, "batch": 64, "scenarios": all_scenarios + ["split", "reserved_build"]}
                 for key in ["u64", "bytes64"]]
     raise ValueError(suite)
 
@@ -143,8 +148,8 @@ def verify_timing(path, job, maps=MAPS):
         observed.add(key)
         if row["position"] != (maps.index(row["map"]) - row["round"]) % len(maps):
             raise RuntimeError(f"unbalanced selected-map order {key}")
-        ops = 1 if row["scenario"] == "split" else row["n"] if row["scenario"] == "grow" else math.ceil(job["ops"] / row["n"]) * row["n"]
-        unit = "reserve_call" if row["scenario"] == "split" else "insert" if row["scenario"] == "grow" else "delete_insert_pair" if row["scenario"] == "churn" else "lookup"
+        ops = 1 if row["scenario"] == "split" else row["n"] if row["scenario"] in {"grow", "reserved_build"} else math.ceil(job["ops"] / row["n"]) * row["n"]
+        unit = "reserve_call" if row["scenario"] == "split" else "insert" if row["scenario"] == "grow" else "insert_including_reservation" if row["scenario"] == "reserved_build" else "delete_insert_pair" if row["scenario"] == "churn" else "lookup"
         if row["ops"] != ops or row["unit"] != unit:
             raise RuntimeError(f"wrong operation contract {key}")
         if row["checksum"] != row["expected"]:
@@ -227,7 +232,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--name", required=True)
     parser.add_argument("--source", required=True, help="exact committed source SHA")
-    parser.add_argument("--suite", choices=["small", "large", "long", "split", "smoke"], required=True)
+    parser.add_argument("--suite", choices=["small", "large", "long", "split", "compiled", "smoke"], required=True)
     parser.add_argument("--controls", choices=PRESETS, default="first")
     parser.add_argument("--target", choices=["native", "default"], default="native")
     parser.add_argument("--cpu", type=int)
@@ -271,6 +276,7 @@ def main():
             "Timing uses COUNT=false; structural census uses COUNT=true in separate later processes.",
             "Query candidate census is a separate diagnostic traversal, not a PMU miss counter or production lookup instrumentation.",
             "Split is one reserve(n) call on n preallocated residents; its sample quantiles are not a latency distribution.",
+            "reserved_build includes directory reservation and all native-node allocations; input key/value construction is staged outside its clock.",
             "Batch quantiles are per-batch average time, not individual service latency; per-batch samples are not archived.",
             "Raw rounds retain all outcomes; source-bound checks recompute round summary cells, not archived-free batch quantiles.",
             "Requested node/key bytes exclude allocator metadata and retained RSS/PSS.",
