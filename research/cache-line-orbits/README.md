@@ -3,6 +3,8 @@
 Fourth-round research tracked in [Issue #34](https://github.com/nazozero/nazo-state/issues/34).
 Branch: `research/34-cache-line-orbits`. This directory contains research, not a replacement production engine.
 
+The consolidated Chinese readout is [REPORT.zh_CN.md](REPORT.zh_CN.md).
+
 ## Frozen evidence
 
 - Production baseline: `306d40af3cbf2fa591ddc7735064078ce2000903`.
@@ -37,6 +39,11 @@ All implementations and measurements use Rust 1.100.0 / Edition 2024. Exact full
    on delete. A same-layout side-counter control isolates certificate reading
    from the other layout changes. Pair-order bit encoding is credited as
    prior art; no worldwide novelty or general map superiority is claimed.
+5. A two-owner certificate predicate is proved equivalent on all legal field
+   images and has smaller static wrapper code under both default and native
+   ISA targets. Complete five-round read matrices do not establish a stable
+   whole-map advantage. Its exact logical exposure and the mandatory first
+   directory-line access set guide the next global representation experiment.
 
 ## Reading order
 
@@ -45,6 +52,9 @@ All implementations and measurements use Rust 1.100.0 / Edition 2024. Exact full
 - [Metric transport and finder boundaries](theory/METRIC_MOVES.md).
 - [Inherited family compilation](theory/ORBIT_HARDWARE.md).
 - [Full-key region certificates](theory/REGION_CERTIFICATES.md).
+- [Stable native addresses and page reclamation](theory/ADDRESS_STABILITY.md),
+  including why virtual-address stability alone does not prevent physical meshing.
+- [Exact exposure of the certificate read path](theory/READ_COST_DECOMPOSITION.md).
 - [Hardware feedback and regressions](HARDWARE_LOG.md),
   [counterexamples](COUNTEREXAMPLES.md), [prior art](theory/PRIOR_ART.md).
 - [Measurement contract](measurement/METHOD.md),
@@ -52,8 +62,11 @@ All implementations and measurements use Rust 1.100.0 / Edition 2024. Exact full
   [variable-key memory lifecycle](measurement/MEMORY_LIFECYCLE.md).
 - [Source review](verification/FINAL_REVIEW.md) and
   [independent integration review](verification/ORBIT_REVIEW.md).
+- [Final evidence audit and artifact hashes](verification/C9_AUDIT.json).
 
-Raw CSVs and source/binary/command manifests are in `results/`. C2 dictionary
+Raw CSVs and source/binary/command manifests are in `results/`. The validated
+[all-round summary](results/summary.json) covers 27 datasets and 3,441 rows,
+including 48 memory lifecycle snapshots. C2 dictionary
 timings are explicitly historical: they predate the cyclic-miss correction.
 All retained rounds, including slow results, belong to the evidence. Batch
 timing quantiles are not individual-operation latency percentiles. Process
@@ -61,9 +74,10 @@ RSS/PSS is not a precise live-map or fragmentation measurement.
 
 ## Status
 
-C0–C7 form successive committed research steps. C7 source is frozen at
-`0c6057c428bca5b2f1287e94f9c40e40398bd5cd`; its new region protocol has passed
-29 library tests, all-target Clippy and a five-control smoke. See `RESUME.md`
-for the current result checkpoint and executable recovery steps. Production
+C0–C8 form successive committed research steps. The latest measured source is
+`5d33bd54772429db84bc8147a2b4e120637f46f1`; it has passed 31 library tests,
+all-target Clippy and separate default/native five-control smokes. All planned
+measurements are complete; no background benchmark is running. See `RESUME.md`
+for the result checkpoint, provenance rules and executable recovery steps. Production
 source and main are unchanged; global routing and concurrency remain open
 research problems rather than implied consequences of local theorems.
