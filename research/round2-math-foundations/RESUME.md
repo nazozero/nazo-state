@@ -98,11 +98,27 @@ checked; the incomplete JSON is rejected by the certificate checker. No solver
 is running. The entire unchecked stream is losslessly preserved; do not rerun
 this exact search or infer a negative result from its size.
 
-Next: pursue human structural deductions in the homogeneous permutation layers,
-and review exact direct-context enumeration / duplicate-clause elimination as
-an equivalent representation before considering any further finite search.
-No new solver run is yet declared. Keep possible lower bounds separate from full
-model feasibility, and save every accepted theorem/counterexample with review.
+CP13 proves and independently reviews a stronger structural theorem. Read
+HOMOGENEOUS_CORES.md, HOMOGENEOUS_OBSTRUCTION.md and HOMOGENEOUS_REVIEW.md.
+In any full rank-model family, both homogeneous full homewords0000/1111 must have
+EXACTLY2 layouts. Common-center deletion geometry bounds any homogeneous family
+with a common center by2 full layouts. If either had≥3, its four single-opposite
+words need≥2 each; total≥11+8+6=25 contradicts24 visible full permutations.
+Two edge cores are likewise impossible. Only middle+middle (≥22 total layouts)
+or middle+edge (exactly24 if feasible) remain. This is not a full UNSAT theorem.
+
+Independent standard-onlyRust audits check all23 relative full cores, dual pairs,
+2,304 exact eligibility comparisons,1,104 common-target comparisons and all15
+star subsets. Root rebuilt/reproduced all saved outputs exactly. No new solver
+run was used. reviews/homogeneous/ preserves code, raw tables and identities.
+
+Next: review further collision deductions for the two surviving core types, and
+prove a complete finite case normalization before any restricted search. Earlier
+singleton canonical units must not be silently combined with a new full-layout
+normalization. No new solve is declared. RANK_SEARCH_DIAGNOSTICS.md separately
+records exact direct-context clause-set equality, duplicate removal, native-proof
+byte overhead, and sound/unsound symmetry distinctions; its proposed compact
+witness run is superseded by this theorem-led path and was never started.
 The unrestricted finite model remains open regardless of a restricted negative.
 
 Read ORIGIN_PRIOR_ART.md and sources/origin-prior-art-manifest.json. Implicit
@@ -129,7 +145,7 @@ results/origin/permutation-*.json. It covers128 primitive transitions and is
 only a necessary subsystem, not complete-model feasibility. It is not rank-
 equivariant; the explicit normalization collision is saved with the rank audit.
 
-No long process is running at CP12; no next solver run is yet declared. No concurrent/durable/full-engine candidate
+No long process is running at CP13; no next solver run is yet declared. No concurrent/durable/full-engine candidate
 exists. This guest cannot establish exclusive physical CPU resources: formal
 Baseline/Valkey/Kevy performance comparisons are blocked. Affinity is not
 isolation. Keep the programme open, checkpoint each effective step, and never

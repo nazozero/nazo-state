@@ -262,3 +262,31 @@
 - Next scientific work is structural analysis of homogeneous layers and verified
   direct-context/duplicate-clause representations. No further solve is declared;
   no blind repeat or expanded budget follows from this cap. Both models stay open.
+
+
+## CP13 — homogeneous common-center obstruction and exact search diagnostics
+
+- Classified all three two-full-layout homogeneous cores up to position symmetry:
+  adjacent rank swaps(01),(12),(23). Explicit two-layout cores show the earlier
+  local multiplicity bound is tight; no stronger homogeneous-only bound exists.
+- Derived and independently reviewed the common-center lemma: if all homogeneous
+  partials share an injective radius1center, deleting the record at its unused
+  slot confines the full family tofour completions; extreme deletions eliminate
+  two. Hence≥3 homogeneous full layouts force all4 opposite words toduplicate.
+- Each five-word group costs≥8(middle),≥10(edge),or≥11(nonminimal). Two disjoint
+  groups plus6balanced words would require≥25 if eitherhomogeneous were nonminimal.
+  Therefore both must have exactly2 full layouts; edge+edge needs26 and isexcluded.
+  Only middle+middle and edge+middle remain, with total lowerbounds22/24. No full
+  model verdict or original-priority/performance claim follows.
+- Independent safe standard-onlyRust table audits used literal slots versus
+  position vectors; root rebuilt and reproduced all outputs byte forbyte. All23
+  relative core cases,2,304 eligibility comparisons,1,104 common-target comparisons
+  and15 nonempty star subsets retained, plus the root exploratory center audit.
+- Separately verified exact direct-context clause-set equality:31,579 rank clause
+  occurrences have11,827 distinct clauses; final-cut formula has11,971 distinct.
+  Varisat initial input is NOT serialized as native AddClause records; measured
+  propagation hashes occupy65.90% of the cut-run prefix. Syntax profiling is not
+  proof verification. All diagnostic scripts/formulas/raw summaries are archived.
+- The suggested compact witness-only run was not launched and is superseded by
+  the new structural work. Next: collision proofs and independently proved finite
+  branch normalization, with no unsupported singleton/full simultaneous fixing.

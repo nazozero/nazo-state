@@ -1,0 +1,59 @@
+{
+  "archive": "diagnostics.tar.xz",
+  "bytes": 47200,
+  "sha256": "e133f7515223b7c7444ad5cfcc86b5a0e5062c706f589801e1231097cad6748c",
+  "members": [
+    {
+      "path": "artifact-manifest.json",
+      "bytes": 1829,
+      "sha256": "ebd813f4f446b8a98e4b1add7603a9c727ff475f6611238e5ecc5341b01a6927"
+    },
+    {
+      "path": "automorphism-checks.json",
+      "bytes": 991,
+      "sha256": "7c64d5e00985ff1f5e4d60c88f91aa7e9f5215ca62ca61bef37db96836cac1f4"
+    },
+    {
+      "path": "check_clause_automorphisms.py",
+      "bytes": 2312,
+      "sha256": "479bffb53bbe292edfd2419c305b7caea96031bd8a9e4bdee57d7431e8a7408a"
+    },
+    {
+      "path": "deduplicated-final-cuts.cnf",
+      "bytes": 240813,
+      "sha256": "3415ee3a4f2fc103e01da9b0cd1cef79e98917f9f0dd75b5a284743378f6ee6d"
+    },
+    {
+      "path": "deduplicated-final-summary.json",
+      "bytes": 471,
+      "sha256": "469e49db7a6352d8e4675cd7d71f1dc68e4c77ad2cfd0d191d7d0793889bdc5f"
+    },
+    {
+      "path": "direct-deduplicated-rank.cnf",
+      "bytes": 227629,
+      "sha256": "37b07e84e1c6aeaea02dc95f0f5f5418ca6e3bc84806ef895a20a9050e4a6c03"
+    },
+    {
+      "path": "direct-enumerator-results.json",
+      "bytes": 1953,
+      "sha256": "f7719265256e9f2c878c26990e1138d30fca89a8e075d0769919404c4758592b"
+    },
+    {
+      "path": "direct_rank_enumerator.py",
+      "bytes": 4559,
+      "sha256": "97174d23a0af05d187aa778029d1bb4e316003bee0082df4e78af142fc710a0f"
+    },
+    {
+      "path": "native-proof-profile.json",
+      "bytes": 14221,
+      "sha256": "6cc7ce427accf31594b72b1f7c0e3a2e2e89427a8adae29f212134ab16a27113"
+    },
+    {
+      "path": "profile_native_proofs.py",
+      "bytes": 7010,
+      "sha256": "32c8578140d9a9c5307303234b017167476d3d2282924d72c23de5640abddc22"
+    }
+  ],
+  "restore": "mkdir -p work/search-diagnostics; tar -xJf reviews/search-diagnostics/diagnostics.tar.xz -C work/search-diagnostics",
+  "all_member_roundtrip_hashes_checked": true
+}

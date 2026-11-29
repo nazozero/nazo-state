@@ -1,0 +1,41 @@
+{
+  "frozen_utc": "2026-11-29T03:00:19.566262+00:00",
+  "scope": "independent fixed S4 and homogeneous necessary-subsystem audit; no full SAT search",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "edition": "2024",
+  "build_command": [
+    "/home/agent/.cargo/bin/rustc",
+    "+1.100.0",
+    "--edition=2024",
+    "-O",
+    "rank-star-independent.rs",
+    "-o",
+    "rank-star-independent"
+  ],
+  "build_exit_code": 0,
+  "run_command": [
+    "./rank-star-independent"
+  ],
+  "run_exit_code": 0,
+  "all_assertions_passed": true,
+  "compared_all_23_existing_full_core_rows": true,
+  "existing_comparison_raw_sha256": "1626c6651c1c6837ba41464f443d9669a9093bb3cba6dba1e578bb13fe072f8b",
+  "files": {
+    "rank-star-independent.rs": {
+      "bytes": 9245,
+      "sha256": "8d4cfa219ac5467c486b643443ce066c62d6c3bec1e83cbbd7411e09c78ee646"
+    },
+    "rank-star-independent": {
+      "bytes": 4617128,
+      "sha256": "87adea1b1f274dab4e32f3e249e6e66cc6f5df75f374e5bbbcb35dbcb275fdab"
+    },
+    "rank-star-independent-results.json": {
+      "bytes": 9969,
+      "sha256": "aaeb23a8d328788c75047d463c2dee1ab3f050aaa328f866366b97fcacd9d543"
+    },
+    "HOMOGENEOUS_CORE_INDEPENDENT_REVIEW.md": {
+      "bytes": 15979,
+      "sha256": "f604df1f5ce6e0f8781bd561646031f0c399555feb55e2d7bca1c3dd66587600"
+    }
+  }
+}

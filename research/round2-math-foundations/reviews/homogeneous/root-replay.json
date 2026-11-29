@@ -1,0 +1,70 @@
+{
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "scope": "standalone exact finite audits; no SAT or timing comparison",
+  "runs": [
+    {
+      "source": "homogeneous_core_audit.rs",
+      "source_sha256": "c9a0a160bd55602c1732e2227d5b0715521915afb2f3227c96214f8072fe7d89",
+      "command": [
+        "/home/agent/.cargo/bin/rustc",
+        "+1.100.0",
+        "--edition=2024",
+        "-D",
+        "warnings",
+        "-O",
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/reviews/homogeneous/homogeneous_core_audit.rs",
+        "-o",
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/work/homogeneous-root-replay/homogeneous_core_audit"
+      ],
+      "build_exit_code": 0,
+      "binary_sha256": "84c03f5565db7035d2b3df72482bf09b768cd2cab942137dc3824f724c1f96a1",
+      "expected_output": "homogeneous-core-results.json",
+      "output_sha256": "1626c6651c1c6837ba41464f443d9669a9093bb3cba6dba1e578bb13fe072f8b",
+      "run_exit_code": 0,
+      "stdout_byte_identical_to_author": true
+    },
+    {
+      "source": "rank-star-independent.rs",
+      "source_sha256": "8d4cfa219ac5467c486b643443ce066c62d6c3bec1e83cbbd7411e09c78ee646",
+      "command": [
+        "/home/agent/.cargo/bin/rustc",
+        "+1.100.0",
+        "--edition=2024",
+        "-D",
+        "warnings",
+        "-O",
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/reviews/homogeneous/rank-star-independent.rs",
+        "-o",
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/work/homogeneous-root-replay/rank-star-independent"
+      ],
+      "build_exit_code": 0,
+      "binary_sha256": "a1775a17b674dc5667012b6cdd20249ea2858f0443cbc9422f2fb0ec97c73650",
+      "expected_output": "rank-star-independent-results.json",
+      "output_sha256": "aaeb23a8d328788c75047d463c2dee1ab3f050aaa328f866366b97fcacd9d543",
+      "run_exit_code": 0,
+      "stdout_byte_identical_to_author": true
+    },
+    {
+      "source": "three_full_center_audit.rs",
+      "source_sha256": "bd7d09663cc6a34e8985810875d1a7c554e231e66c29aa2b0e7075895a3aee9f",
+      "command": [
+        "/home/agent/.cargo/bin/rustc",
+        "+1.100.0",
+        "--edition=2024",
+        "-D",
+        "warnings",
+        "-O",
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/reviews/homogeneous/three_full_center_audit.rs",
+        "-o",
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/work/homogeneous-root-replay/three_full_center_audit"
+      ],
+      "build_exit_code": 0,
+      "binary_sha256": "15c89cc65208438a817a78782ff898f3642568def6d1a3e88f57745c60bfa8a6",
+      "expected_output": "three-full-center-results.json",
+      "output_sha256": "b37e79c000c4fd0f87c60eaf20ba0874d4045a5b09397a8bb97d2b1f42ce0b94",
+      "run_exit_code": 0,
+      "stdout_byte_identical_to_author": true
+    }
+  ],
+  "completed_utc": "2026-11-29T03:01:59.384919+00:00"
+}

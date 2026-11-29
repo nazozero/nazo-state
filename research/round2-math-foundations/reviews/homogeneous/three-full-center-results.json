@@ -1,0 +1,31 @@
+{"scope":"homogeneous three-full family with all four single-opposite words unique","sat_used":false,"two_partial_cases":[
+{"second_partial":[0, 1, 3],"eligible_full":[],"closed_three_full_subsets":[]},
+{"second_partial":[0, 2, 1],"eligible_full":[[0, 3, 1, 2], [0, 3, 2, 1]],"closed_three_full_subsets":[]},
+{"second_partial":[0, 2, 3],"eligible_full":[[0, 1, 2, 3]],"closed_three_full_subsets":[]},
+{"second_partial":[0, 3, 1],"eligible_full":[[0, 3, 1, 2]],"closed_three_full_subsets":[]},
+{"second_partial":[0, 3, 2],"eligible_full":[[0, 1, 3, 2], [0, 3, 1, 2]],"closed_three_full_subsets":[]},
+{"second_partial":[1, 0, 2],"eligible_full":[[0, 1, 3, 2], [1, 0, 3, 2]],"closed_three_full_subsets":[]},
+{"second_partial":[1, 0, 3],"eligible_full":[],"closed_three_full_subsets":[]},
+{"second_partial":[1, 2, 0],"eligible_full":[],"closed_three_full_subsets":[]},
+{"second_partial":[1, 2, 3],"eligible_full":[[0, 1, 2, 3]],"closed_three_full_subsets":[]},
+{"second_partial":[1, 3, 0],"eligible_full":[[0, 1, 3, 2]],"closed_three_full_subsets":[]},
+{"second_partial":[1, 3, 2],"eligible_full":[[0, 1, 3, 2]],"closed_three_full_subsets":[]},
+{"second_partial":[2, 0, 1],"eligible_full":[],"closed_three_full_subsets":[]},
+{"second_partial":[2, 0, 3],"eligible_full":[[2, 0, 1, 3]],"closed_three_full_subsets":[]},
+{"second_partial":[2, 1, 0],"eligible_full":[],"closed_three_full_subsets":[]},
+{"second_partial":[2, 1, 3],"eligible_full":[],"closed_three_full_subsets":[]},
+{"second_partial":[2, 3, 0],"eligible_full":[],"closed_three_full_subsets":[]},
+{"second_partial":[2, 3, 1],"eligible_full":[[0, 3, 1, 2]],"closed_three_full_subsets":[]},
+{"second_partial":[3, 0, 1],"eligible_full":[[3, 0, 1, 2]],"closed_three_full_subsets":[]},
+{"second_partial":[3, 0, 2],"eligible_full":[[3, 0, 1, 2]],"closed_three_full_subsets":[]},
+{"second_partial":[3, 1, 0],"eligible_full":[],"closed_three_full_subsets":[]},
+{"second_partial":[3, 1, 2],"eligible_full":[],"closed_three_full_subsets":[]},
+{"second_partial":[3, 2, 0],"eligible_full":[[3, 1, 2, 0]],"closed_three_full_subsets":[]},
+{"second_partial":[3, 2, 1],"eligible_full":[],"closed_three_full_subsets":[]}
+],"max_full_eligible_for_two_partials":2,"three_full_pair_solutions":0,"unique_center_cases":[
+{"omitted_center_neighbor":0,"partials":[[3, 1, 2], [0, 3, 2], [0, 1, 3]],"all_eligible_full":[[0, 1, 3, 2], [0, 3, 1, 2]],"maximal_deletion_family_covers_all_partial_insertions":false,"eligible_avoiding_four_forced_opposites":[],"closed_three_full_subsets":[]},
+{"omitted_center_neighbor":1,"partials":[[0, 1, 2], [0, 3, 2], [0, 1, 3]],"all_eligible_full":[[0, 1, 3, 2], [0, 3, 1, 2]],"maximal_deletion_family_covers_all_partial_insertions":false,"eligible_avoiding_four_forced_opposites":[],"closed_three_full_subsets":[]},
+{"omitted_center_neighbor":2,"partials":[[0, 1, 2], [3, 1, 2], [0, 1, 3]],"all_eligible_full":[],"maximal_deletion_family_covers_all_partial_insertions":false,"eligible_avoiding_four_forced_opposites":[],"closed_three_full_subsets":[]},
+{"omitted_center_neighbor":3,"partials":[[0, 1, 2], [3, 1, 2], [0, 3, 2]],"all_eligible_full":[[0, 1, 3, 2], [0, 3, 1, 2]],"maximal_deletion_family_covers_all_partial_insertions":false,"eligible_avoiding_four_forced_opposites":[],"closed_three_full_subsets":[]},
+{"omitted_center_neighbor":4,"partials":[[0, 1, 2], [3, 1, 2], [0, 3, 2], [0, 1, 3]],"all_eligible_full":[[0, 1, 3, 2], [0, 3, 1, 2]],"maximal_deletion_family_covers_all_partial_insertions":false,"eligible_avoiding_four_forced_opposites":[],"closed_three_full_subsets":[]}
+],"center_three_full_solutions":0,"full_model_decided":false}
