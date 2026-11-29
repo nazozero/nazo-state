@@ -125,6 +125,14 @@ branch heads. Baseline code is in the repository root.
     than weak iteration; Dijkstra's old reference-migration counterexample is
     directly relevant. No originality gap or full upstream verification is
     claimed; inaccessible and unbuilt sources are explicitly listed.
+21. The Chinese `REPORT.md` now includes dynamic-directory results, exact
+    transaction certificates, the independent bitset audit and their runtime
+    limits. Earlier experiment data and the Rust implementation are unchanged.
+    No new formal hardware run, whole-engine superiority or originality claim
+    has been added. `REPORT_EXTENSION_REVIEW.md` independently checked the
+    added sections/tables and confirmed two scope clarifications (reduced
+    graphs, and n=4 versus aggregate rejection counts). The issue remains open
+    and no main merge was requested.
 
 ## Next executable actions
 
