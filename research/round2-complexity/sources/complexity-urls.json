@@ -1,0 +1,318 @@
+{
+  "cutoff": "2026-11-29",
+  "scope": "complexity literature work package; no concurrent Nazo-State candidate access",
+  "local_lean_rebuild": false,
+  "inspected_github_blobs": [
+    {
+      "id": "ANTH-ETH-STMT",
+      "repo": "anthropics/formal-math",
+      "path": "eth/MainResults.lean",
+      "sha": "1c62a550fa1e4cbec65bb7112f92ad67589afddc",
+      "encoding": "utf-8",
+      "url": "https://github.com/anthropics/formal-math/blob/main/eth/MainResults.lean"
+    },
+    {
+      "id": "ANTH-VP-STMT",
+      "repo": "anthropics/formal-math",
+      "path": "vp-vnp/Statement.lean",
+      "sha": "e64db90a929defe35d5b76d6eaa9bc0c87843ad3",
+      "encoding": "utf-8",
+      "url": "https://github.com/anthropics/formal-math/blob/main/vp-vnp/Statement.lean"
+    },
+    {
+      "id": "OAI-ETH-PROOF",
+      "repo": "openai/math",
+      "path": "lean/OAI/Algorithms/SubexponentialSAT/SqrtLogSpace/Final.lean",
+      "sha": "a69635a2492e06a26f2e33d4251edd1e21ba3332",
+      "encoding": "utf-8",
+      "url": "https://github.com/openai/math/blob/main/lean/OAI/Algorithms/SubexponentialSAT/SqrtLogSpace/Final.lean"
+    },
+    {
+      "id": "OAI-ETH-SCOPE",
+      "repo": "openai/math",
+      "path": "lean/docs/378.md",
+      "sha": "223bbe187394bffca8a2c7ba1656538bfba26e3b",
+      "encoding": "utf-8",
+      "url": "https://github.com/openai/math/blob/main/lean/docs/378.md"
+    },
+    {
+      "id": "OAI-ETH-STMT",
+      "repo": "openai/math",
+      "path": "lean/ComparatorChallenges/SubexponentialSAT.lean",
+      "sha": "a8d5ff3a3e80323675b1f2d1ea611560b783e9ca",
+      "encoding": "utf-8",
+      "url": "https://github.com/openai/math/blob/main/lean/ComparatorChallenges/SubexponentialSAT.lean"
+    },
+    {
+      "id": "OAI-VP-PROOF",
+      "repo": "openai/math",
+      "path": "lean/OAI/Computability/VPVNP/Separation.lean",
+      "sha": "351ad0b43638567f067be1e3e0261668f990c205",
+      "encoding": "utf-8",
+      "url": "https://github.com/openai/math/blob/main/lean/OAI/Computability/VPVNP/Separation.lean"
+    },
+    {
+      "id": "THIN-SCOPE",
+      "repo": "anthropics/formal-math",
+      "path": "3sum-apsp/README.md",
+      "sha": "577dd1bcddc310471920a4c51205a975628cb7be",
+      "encoding": "utf-8",
+      "url": "https://github.com/anthropics/formal-math/blob/main/3sum-apsp/README.md"
+    },
+    {
+      "id": "THIN-STMT",
+      "repo": "anthropics/formal-math",
+      "path": "3sum-apsp/EndStatement.lean",
+      "sha": "b2e03ddc7dc78c273aa5a1edda073fd2274d87de",
+      "encoding": "utf-8",
+      "url": "https://github.com/anthropics/formal-math/blob/main/3sum-apsp/EndStatement.lean"
+    },
+    {
+      "id": "OAI-SCOPE-379",
+      "repo": "openai/math",
+      "path": "lean/docs/379.md",
+      "sha": "b1a856319056d10c922672e8dda0bb924355aaa4",
+      "encoding": "utf-8",
+      "url": "https://github.com/openai/math/blob/main/lean/docs/379.md"
+    },
+    {
+      "id": "OAI-HIERARCHY-INTRO",
+      "repo": "openai/math",
+      "path": "preprints/Paths-trees-and-grids-separate-Valiants-hierarchy-November-24-2026/build/intro.tex",
+      "sha": "6a9432e7586f9bf1807ef0a7c8f439ad9ce311b9",
+      "encoding": "utf-8",
+      "url": "https://github.com/openai/math/blob/main/preprints/Paths-trees-and-grids-separate-Valiants-hierarchy-November-24-2026/build/intro.tex"
+    },
+    {
+      "id": "OAI-HIERARCHY-MODELS",
+      "repo": "openai/math",
+      "path": "preprints/Paths-trees-and-grids-separate-Valiants-hierarchy-November-24-2026/build/models.tex",
+      "sha": "1d959466859b877eeb223feb1caa7546868cd497",
+      "encoding": "utf-8",
+      "url": "https://github.com/openai/math/blob/main/preprints/Paths-trees-and-grids-separate-Valiants-hierarchy-November-24-2026/build/models.tex"
+    },
+    {
+      "id": "OAI-HC-INTRO",
+      "repo": "openai/math",
+      "path": "preprints/Circuit-lower-bounds-for-Hamiltonian-cycle-and-the-permanent-November-24-2026/build/intro.tex",
+      "sha": "aaa49120b69783ddff944ded9fffe7cd30ec64d2",
+      "encoding": "utf-8",
+      "url": "https://github.com/openai/math/blob/main/preprints/Circuit-lower-bounds-for-Hamiltonian-cycle-and-the-permanent-November-24-2026/build/intro.tex"
+    },
+    {
+      "id": "OAI-HC-MODEL",
+      "repo": "openai/math",
+      "path": "preprints/Circuit-lower-bounds-for-Hamiltonian-cycle-and-the-permanent-November-24-2026/build/model.tex",
+      "sha": "386fe6f819bfda46dec71f34f2e6cdfb32f9912b",
+      "encoding": "utf-8",
+      "url": "https://github.com/openai/math/blob/main/preprints/Circuit-lower-bounds-for-Hamiltonian-cycle-and-the-permanent-November-24-2026/build/model.tex"
+    },
+    {
+      "id": "OAI-MM-README",
+      "repo": "openai/math",
+      "path": "preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026/README.md",
+      "sha": "c9b902564933531951aac69de94d638f92a723f7",
+      "encoding": "utf-8",
+      "url": "https://github.com/openai/math/blob/main/preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026/README.md"
+    },
+    {
+      "id": "OAI-MM-MAIN",
+      "repo": "openai/math",
+      "path": "preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026/build/main.tex",
+      "sha": "4dc9f5c516b8fef5c179042fa4d6c59762000377",
+      "encoding": "utf-8",
+      "url": "https://github.com/openai/math/blob/main/preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026/build/main.tex"
+    },
+    {
+      "id": "OAI-MM-INTRO",
+      "repo": "openai/math",
+      "path": "preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026/build/intro.tex",
+      "sha": "82b36d928a495e72a27fd6bb666443e802d8fd5b",
+      "encoding": "utf-8",
+      "url": "https://github.com/openai/math/blob/main/preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026/build/intro.tex"
+    },
+    {
+      "id": "OAI-MM-CONSEQUENCES",
+      "repo": "openai/math",
+      "path": "preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026/build/consequences.tex",
+      "sha": "61e5d4c58aafaac610a5b848a5f68dd04cb303c5",
+      "encoding": "utf-8",
+      "url": "https://github.com/openai/math/blob/main/preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026/build/consequences.tex"
+    },
+    {
+      "id": "OAI-MM-SCOPE-107",
+      "repo": "openai/math",
+      "path": "lean/docs/107.md",
+      "sha": "0007f291d081b9c9011cef37a0585778a44e2952",
+      "encoding": "utf-8",
+      "url": "https://github.com/openai/math/blob/main/lean/docs/107.md"
+    },
+    {
+      "id": "OAI-MM-COMPARATOR",
+      "repo": "openai/math",
+      "path": "lean/ComparatorChallenges/MatrixExponent.lean",
+      "sha": "3dad39587df3a08b3904bf258eae27b863553e4b",
+      "encoding": "utf-8",
+      "url": "https://github.com/openai/math/blob/main/lean/ComparatorChallenges/MatrixExponent.lean"
+    },
+    {
+      "id": "OAI-MM-ENDPOINT",
+      "repo": "openai/math",
+      "path": "lean/OAI/LinearAlgebra/SpectralBooks/ExactExponent.lean",
+      "sha": "c0a1bc6519c86e87e9672b3cdf7b8e766acd3a37",
+      "encoding": "utf-8",
+      "url": "https://github.com/openai/math/blob/main/lean/OAI/LinearAlgebra/SpectralBooks/ExactExponent.lean"
+    }
+  ],
+  "primary_documents": [
+    {
+      "id": "OAI-ETH",
+      "url": "https://github.com/openai/math/blob/main/preprints/The-Exponential-Time-Hypothesis-is-False-October-25-2026/build/main_full_version.tex",
+      "date": "2026-10-25",
+      "read_scope": "Theorem 1.1; overview; selected counting, hashes, sparsification and exact-arithmetic arguments"
+    },
+    {
+      "id": "GIR",
+      "url": "https://eccc.weizmann.ac.il/report/2026/347/download/",
+      "date": "2026-11-25",
+      "publication_date": "2026-11-27",
+      "read_scope": "Definition 5, Theorems 6/8, RIR construction, GIR construction, transfer to counting"
+    },
+    {
+      "id": "THIN",
+      "url": "https://arxiv.org/html/2610.06783v1",
+      "date": "2026-10-05",
+      "read_scope": "Sections 1, 2.2, 2.4, 4.1-4.4; conclusion; Lean scope"
+    },
+    {
+      "id": "PPSZ",
+      "url": "https://arxiv.org/abs/2607.10697v2",
+      "date": "2026-10-27",
+      "read_scope": "abstract and revised claim"
+    },
+    {
+      "id": "PIT",
+      "url": "https://eccc.weizmann.ac.il/report/2026/313/download/",
+      "date": "2026-11-05",
+      "read_scope": "result statements and proof overview"
+    },
+    {
+      "id": "NCFACTOR",
+      "url": "https://eccc.weizmann.ac.il/report/2026/300/",
+      "date": "2026-11-02",
+      "read_scope": "abstract triage"
+    },
+    {
+      "id": "ETH-CONSTANTS",
+      "url": "https://arxiv.org/abs/2611.00517",
+      "date": "2026-10-31",
+      "read_scope": "abstract and model context; full proof not audited"
+    },
+    {
+      "id": "UCSD-REVIEW",
+      "url": "https://today.ucsd.edu/story/computer-scientists-facilitating-an-independent-review-of-a-high-profile-open-ai-and-anthropic-resul",
+      "date": "2026-11-19",
+      "read_scope": "full official report"
+    },
+    {
+      "id": "ETH-WORKING-GROUP",
+      "url": "https://ethdiscussion.blog/2026/11/01/announce-your-results/",
+      "date": "2026-11-01",
+      "read_scope": "organizer statement; selected individual comments not treated as group verdict"
+    },
+    {
+      "id": "OAI-VP",
+      "url": "https://github.com/openai/math/blob/main/preprints/VP-and-VNP-are-different-November-23-2026/build/Paper.tex",
+      "date": "2026-11-23",
+      "read_scope": "statement; strategy; geometric cost model; selected formal endpoints"
+    },
+    {
+      "id": "ANTH-VP",
+      "url": "https://hexagonmath.org/2611.00954v1",
+      "date": "2026-11-23",
+      "read_scope": "primary abstract and complete Statement.lean"
+    },
+    {
+      "id": "OAI-HIERARCHY-NOV24",
+      "url": "https://github.com/openai/math/tree/main/preprints/Paths-trees-and-grids-separate-Valiants-hierarchy-November-24-2026",
+      "date": "2026-11-24",
+      "read_scope": "complete intro.tex and models.tex; family scope 379; full proof closure not audited"
+    },
+    {
+      "id": "OAI-HC-NOV24",
+      "url": "https://github.com/openai/math/tree/main/preprints/Circuit-lower-bounds-for-Hamiltonian-cycle-and-the-permanent-November-24-2026",
+      "date": "2026-11-24",
+      "read_scope": "complete intro.tex and model.tex; stronger quantitative degree-component border theorem explicitly unformalized in scope 379"
+    },
+    {
+      "id": "OAI-MM-NOV24",
+      "url": "https://github.com/openai/math/tree/main/preprints/The-matrix-multiplication-exponent-is-nine-fourths-November-24-2026",
+      "date": "2026-11-24",
+      "read_scope": "complete README, main.tex, intro.tex and consequences.tex; Comparator and ExactExponent endpoint; dependency closure not audited"
+    },
+    {
+      "id": "OAI-NOV24-SCOPE",
+      "url": "https://github.com/openai/math/blob/main/lean/docs/379.md",
+      "date": "2026-11-24",
+      "read_scope": "complete scope; Fourier/integer-multiplication conclusions remain scope-only inspection in this work package"
+    }
+  ],
+  "finite_checks": {
+    "basis_pairs": 74176,
+    "parameters": [
+      [
+        2,
+        0
+      ],
+      [
+        2,
+        1
+      ],
+      [
+        3,
+        1
+      ],
+      [
+        3,
+        2
+      ],
+      [
+        4,
+        1
+      ],
+      [
+        4,
+        2
+      ],
+      [
+        5,
+        2
+      ]
+    ],
+    "method": "exact integer coefficients; not hardware benchmark",
+    "all_passed": true
+  },
+  "version_alignment_pending": {
+    "status": "Different manuscript and formal scopes recorded; full cross-version proof alignment remains unresolved, not identified as a contradiction.",
+    "paper_statement": "November 24 matrix paper gives square exponent 9/4 and 1/2 <= alpha <= 2/3.",
+    "formal_statement": "Scopes 107/379 and ExactExponent endpoint additionally give alpha=1/2 and the full rectangular exponent.",
+    "next_files": [
+      "lean/OAI/LinearAlgebra/SpectralBooks/ExactExponent.lean",
+      "lean/OAI/LinearAlgebra/MatrixExponent/Integral/RingFormula.lean",
+      "lean/OAI/LinearAlgebra/SpectralBooks/DualExponent.lean",
+      "lean/OAI/LinearAlgebra/SpectralBooks/RectangularCircuitModel.lean",
+      "lean/OAI/LinearAlgebra/SpectralBooks/SquareRankModel.lean",
+      "preprints/Complex-Matrix-Multiplication-Below-2.258-and-Rectangular-Bounds-September-24-2026",
+      "preprints/Staggered-extraction-for-exact-matrix-multiplication-over-every-field-September-24-2026",
+      "preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026"
+    ],
+    "next_declarations": [
+      "formalOmega_eq_integral",
+      "omega_eq_and_rigidity",
+      "Rectangle.dual_square",
+      "Integral.exponent_eq"
+    ],
+    "repository_commit_pinned": false,
+    "trusted_axiom_closure_checked": false
+  }
+}

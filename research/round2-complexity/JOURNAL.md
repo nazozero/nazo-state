@@ -19,3 +19,13 @@ Hardware admission failed: physical topology/reservation is not exposed, `lscpu`
 Initial shell push failed for absent credentials. The authorized GitHub Git-data connector published content-equivalent checkpoint `60354bba7d865a87e31991e581ca2ae306f295d5`; Issue #19 was corrected to that actual SHA. `PUBLISH.md` is the recovery procedure.
 
 Next discriminator: derive and implement the finite RIR identity from the new GIR/ETH construction, measure explicit dynamic fanout, and test whether compression or lazy maintenance removes cost or only moves it. No whole-engine comparison is admissible until a candidate preserves the complete contract.
+
+## C2 — original sources, scoped model and executable candidate source
+
+Three literature work packages are complete in `sources/`: complexity/ETH/SAT/algebra, all-seven Millennium status and selected mathematical constructions, and dynamic-data-structure/linear-circuit bounds. Their JSON records preserve original URLs, inspected sections, fixed source identities and unverified dependencies. Source inspection is not local rebuilding of large Lean closures. Sharper manuscripts, formal endpoints, independent assessments and administrative prize status are kept separate.
+
+`MODEL.md` derives the finite RIR identity, exact eager dynamic costs, a one-hint-update characterization, and lazy correction. The one-hint lemma has an independent preliminary review; the full review and finite certificate are in progress. It explicitly reduces to established parity clique-cover/index-coding constructions, with no originality claim. A direct point read already uses one word in the resolved-index model.
+
+Safe Rust source for eager, complementary parity and bounded lazy candidates is saved under `prototype/`. It is an unvalidated research source freeze at this checkpoint, not accepted code. It forbids unsafe, uses Edition 2024/Rust 1.100, and declares fixed scalar/sequential scope. Independent Python verification, exact finite partitions and a separate H=5/column-weight<=2 search are next; save the search script before its bounded execution. The two-hint search may return no decision and must not manufacture an impossibility result.
+
+Next exact commands: format and test `prototype/Cargo.toml` with `cargo +1.100.0`; independently check coefficients/partitions; record all failures and fixes. Only after correctness and a published measurement driver may exploratory timing begin.

@@ -1,0 +1,228 @@
+{
+  "cutoff_utc": "2026-11-29",
+  "status": "literature-audit-complete; frozen before candidate-review",
+  "scope": "Existing public results only; no contemporaneous nazo-state candidate research read; no implementation, hardware benchmark, git operation or proof-assistant replay",
+  "sources": [
+    {
+      "id": "D0",
+      "title": "Dynamic Perfect Hashing: Upper and Lower Bounds",
+      "publication": "FOCS 1988 / SIAM J. Comput. 1994",
+      "url": "https://epubs.siam.org/doi/10.1137/S0097539791194094",
+      "evidence": "Publisher abstract; Princeton TR-310-91 catalog. Full institutional download returned 403.",
+      "web_ref": "turn418026197search0"
+    },
+    {
+      "id": "D1",
+      "title": "Optimal Bounds for Open Addressing Without Reordering",
+      "publication": "FOCS 2024; arXiv v2 2025-02-28",
+      "url": "https://arxiv.org/html/2501.02305v2",
+      "evidence": "Theorems 1-2, section 1, selected construction passages",
+      "web_ref": "turn837004616view3"
+    },
+    {
+      "id": "D2",
+      "title": "Optimal Non-Oblivious Open Addressing",
+      "publication": "STOC 2025; arXiv v1 2025-03-17",
+      "url": "https://arxiv.org/html/2503.13628v1",
+      "evidence": "Sections 1,3,5; Theorem 4.1",
+      "web_ref": "turn677612256view3"
+    },
+    {
+      "id": "D3",
+      "title": "Optimal Time-Space Tradeoff for Dynamic Difference-Encoded Dictionaries",
+      "publication": "arXiv v1 2026-08-06; author's page lists SODA 2027",
+      "url": "https://arxiv.org/html/2608.06077v1",
+      "evidence": "Theorems 1.1 and 9.1; sections 5,6,8.4,9; appendix A",
+      "web_ref": "turn595142596view0"
+    },
+    {
+      "id": "D4",
+      "title": "Dynamic Entropy-Encoded Arrays in O(1) Time with Nearly Optimal Space",
+      "publication": "FOCS 2026; arXiv v1 2026-08-06",
+      "url": "https://arxiv.org/html/2608.06066v1",
+      "evidence": "Theorems 1.1-1.2; section 2 Lemma 2.1; construction sections 3,5,6,8",
+      "web_ref": "turn595142596view1"
+    },
+    {
+      "id": "D5",
+      "title": "Resizable Retrieval",
+      "publication": "arXiv v1 2026-06-14",
+      "url": "https://arxiv.org/pdf/2606.15944v1",
+      "evidence": "Definition; Theorem 1.1; midyard construction overview",
+      "web_ref": "turn654765334view0"
+    },
+    {
+      "id": "D6",
+      "title": "Succinct Dynamic Rank/Select: Bypassing the Tree-Structure Bottleneck",
+      "publication": "SODA 2026; arXiv v1 2025-10-22",
+      "url": "https://arxiv.org/html/2510.19175v1",
+      "evidence": "Theorem 1.1, Proposition 1.2; sections 2,4,5",
+      "web_ref": "turn745367086view0"
+    },
+    {
+      "id": "D7",
+      "title": "Optimal Static Fully Indexable Dictionaries",
+      "publication": "ICALP 2025",
+      "url": "https://drops.dagstuhl.de/storage/00lipics/lipics-vol334-icalp2025/html/LIPIcs.ICALP.2025.114/LIPIcs.ICALP.2025.114.html",
+      "evidence": "Main result and static scope, section 1",
+      "web_ref": "turn421297999view3"
+    },
+    {
+      "id": "D8",
+      "title": "Tight Cell-Probe Lower Bounds for Dynamic Succinct Dictionaries",
+      "publication": "FOCS 2023; arXiv v3 2023-09-09",
+      "url": "https://arxiv.org/pdf/2306.02253v3",
+      "evidence": "Theorems 1.1-1.3; proof structure sections 3-6",
+      "web_ref": "turn595142596view2"
+    },
+    {
+      "id": "D9",
+      "title": "Non-Minimal k-Perfect Hashing: Tight Lower Bounds and an Application to Fast Static Hash Tables",
+      "publication": "ESA 2026, 2026-08-25",
+      "url": "https://drops.dagstuhl.de/storage/00lipics/lipics-vol388-esa2026/html/LIPIcs.ESA.2026.20/LIPIcs.ESA.2026.20.html",
+      "evidence": "Theorems 7-10; experiment section; appendix B; software supplement",
+      "web_ref": "turn211840458view1",
+      "code_url": "https://github.com/RagnarGrootKoerkamp/static-hash-sets",
+      "artifact_doi": "10.4230/artifacts.27680",
+      "swhid": "swh:1:dir:d8b8fa726bc8cc741a074c79b7d9bbf0ef0b69e7",
+      "executed": false
+    },
+    {
+      "id": "D10",
+      "title": "Quadratic Probing Insertions Are epsilon^(-(1+o(1))) Time",
+      "publication": "arXiv v2 2026-09-14",
+      "url": "https://arxiv.org/pdf/2608.28512v2",
+      "evidence": "Theorem 1.1 and low-overlap/positive-association overview",
+      "web_ref": "turn924197136view0"
+    },
+    {
+      "id": "D11",
+      "title": "Quadratic Probing Revisited: Smoothed Analysis and the Fall of Robin Hood",
+      "publication": "arXiv v1 2026-07-14",
+      "url": "https://arxiv.org/html/2607.13247v1",
+      "evidence": "Smoothed model and introduction main bounds",
+      "web_ref": "turn924197136view1"
+    },
+    {
+      "id": "O1",
+      "title": "The Cell Probe Complexity of Dynamic Data Structures",
+      "publication": "STOC 1989",
+      "url": "https://doi.org/10.1145/73007.73040",
+      "evidence": "Publisher full theorem extract, Theorem 1",
+      "web_ref": "turn418026197search6"
+    },
+    {
+      "id": "O2",
+      "title": "Time-Space Trade-Offs for Predecessor Search",
+      "publication": "STOC 2006",
+      "url": "https://people.csail.mit.edu/mip/papers/pred/prelim/full.pdf",
+      "evidence": "Abstract and section 1.3 parameter regimes",
+      "web_ref": "turn173674275view1"
+    },
+    {
+      "id": "L1",
+      "title": "Adapt or Die: Polynomial Lower Bounds for Non-Adaptive Dynamic Data Structures",
+      "publication": "Theory of Computing 2015",
+      "url": "https://theoryofcomputing.org/articles/v011a019/v011a019.pdf",
+      "evidence": "Definitions section 1.3; Lemma 1.6 / 3.3, printed page 484",
+      "web_ref": "turn211840458view2"
+    },
+    {
+      "id": "L2",
+      "title": "Efficient Linearization of Data Structures",
+      "publication": "ECCC TR22-122, 2022-08-30",
+      "url": "https://eccc.weizmann.ac.il/report/2022/122/download/",
+      "evidence": "Theorem 3.2; Lemma 3.3; Corollary 3.11; Conjecture 1.5",
+      "web_ref": "turn825652558view3"
+    },
+    {
+      "id": "L3",
+      "title": "On Locally Decodable Index Codes",
+      "publication": "arXiv v1 2018-01-11",
+      "url": "https://arxiv.org/pdf/1801.03895v1",
+      "evidence": "Definitions section II; Lemma 1; Theorem 1; section VI",
+      "web_ref": "turn173674275view0"
+    },
+    {
+      "id": "L4",
+      "title": "An Omega((log n/loglog n)^2) Cell-Probe Lower Bound for Dynamic Boolean Data Structures",
+      "publication": "FOCS 2026; ECCC TR26-047 revision 1, 2026-10-07",
+      "url": "https://eccc.weizmann.ac.il/report/2026/047/revision/1/download/",
+      "evidence": "Theorem 1.1; printed pages 2-3; lifting assumptions; range-parity footnote",
+      "web_ref": "turn837004616view1"
+    },
+    {
+      "id": "C1",
+      "title": "Laws of Order: Expensive Synchronization in Concurrent Algorithms Cannot Be Eliminated",
+      "publication": "POPL 2011",
+      "url": "https://files.sri.inf.ethz.ch/website/papers/popl168gf-attiya.pdf",
+      "evidence": "Definitions 5.1-5.2; Theorem 5.3; PDF page 9",
+      "web_ref": "turn211840458view0"
+    },
+    {
+      "id": "C2",
+      "title": "The ERA Theorem for Safe Memory Reclamation",
+      "publication": "PODC 2023; arXiv v1 2022-11-08",
+      "url": "https://arxiv.org/pdf/2211.04351v1",
+      "evidence": "Section 5 definitions; section 5.6; Theorem 6.1",
+      "web_ref": "turn300118931view1"
+    },
+    {
+      "id": "C3",
+      "title": "Fast Concurrent Primitives Despite Contention",
+      "publication": "SPAA 2026; arXiv v1 2026-04-16",
+      "url": "https://arxiv.org/html/2604.14530v1",
+      "evidence": "Stochastic CRQW model; Theorems 1.1,1.2,7.1; experiment section 9",
+      "web_ref": "turn677612256view0",
+      "doi": "10.1145/3816782.3819207"
+    },
+    {
+      "id": "T1",
+      "title": "Hashed and Hierarchical Timing Wheels",
+      "publication": "SOSP 1987",
+      "url": "https://www.cs.columbia.edu/~nahum/w6998/papers/sosp87-timing-wheels.pdf",
+      "evidence": "Sections 2-3 operation semantics and granularity",
+      "web_ref": "turn924197136view3"
+    },
+    {
+      "id": "F1",
+      "title": "Lean Std HashMap lemmas",
+      "publication": "GitHub source inspected 2026-11-29",
+      "url": "https://github.com/leanprover/lean4/blob/master/src/Std/Data/HashMap/Lemmas.lean",
+      "evidence": "Official GitHub connector fetched 3601-line file; contains_insert, contains_erase, getElem?_insert",
+      "blob_sha": "72c87027fa760927ac87378f20439ac590082bb0",
+      "executed": false
+    },
+    {
+      "id": "F2",
+      "title": "Verified succinct dynamic red-black representation",
+      "publication": "ITP 2019-related Rocq source inspected 2026-11-29",
+      "url": "https://github.com/affeldt-aist/succinct/blob/master/dynamic_redblack.v",
+      "evidence": "Official repository fetched 1449-line file; daccessE, drankE, dinsertE/wf, ddeleteE/wf",
+      "blob_sha": "6bbfb6f9ce318e9eba4f5b4fd2b1482d5d253a26",
+      "executed": false
+    },
+    {
+      "id": "I1",
+      "title": "LLVM technical assessment of elastic-hashing implementations",
+      "publication": "GitHub issue #129384; comments 2026-01-03 and 2026-06-29",
+      "url": "https://github.com/llvm/llvm-project/issues/129384",
+      "evidence": "Independent implementation correspondence and API assessment; not formal proof review",
+      "web_ref": "turn831247525view1"
+    },
+    {
+      "id": "V1",
+      "title": "FOCS 2026 official program",
+      "url": "https://focs.computer.org/2026/main-program/",
+      "evidence": "Publication-program corroboration for D4 and L4",
+      "web_ref": "turn608303146search8"
+    },
+    {
+      "id": "V2",
+      "title": "SPAA 2026 official program",
+      "url": "https://spaa.acm.org/spaa-2026-conference-program/",
+      "evidence": "Publication-program corroboration for C3",
+      "web_ref": "turn608303146search6"
+    }
+  ]
+}

@@ -1,0 +1,418 @@
+{
+  "cutoff": "2026-11-29",
+  "scope": "External mathematical sources only; no other round-2 nazo-state candidates read.",
+  "repository_heads_observed": [
+    {
+      "repo": "leanprover-community/riemann-hypothesis",
+      "sha": "9e0b43a110725ff30f3eeff3be1b0cabab4ea753",
+      "date": "2026-11-29T00:52:12Z"
+    },
+    {
+      "repo": "openai/NavierStokesAndEuler",
+      "sha": "f9e8bc5b38b6e212696e8a30e3e91517af887bbd",
+      "date": "2026-09-10T13:40:53Z"
+    },
+    {
+      "repo": "yang-mills-group/YM",
+      "sha": "319ecd5274241200b27bb5b143a59133fd670ea6",
+      "date": "2026-11-25T14:43:55Z"
+    },
+    {
+      "repo": "openai/math",
+      "sha": "3344da59991ed94f9ba711217b29c1d760badfa6",
+      "date": "2026-11-25T00:18:47Z"
+    },
+    {
+      "repo": "tristanbuckmaster/navier-stokes",
+      "sha": "ad53419de079eb8f95f60313473374624a348546",
+      "date": "2026-11-20T13:33:17Z"
+    }
+  ],
+  "source_register": [
+    {
+      "id": "M01",
+      "urls": [
+        "https://www.claymath.org/millennium-problems/"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M02",
+      "urls": [
+        "https://www.claymath.org/millennium-problems/rules/"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M03",
+      "urls": [
+        "https://leanprover-community.github.io/blog/posts/riemann-hypothesis/"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M04",
+      "urls": [
+        "https://math.mit.edu/~drew/grh/"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M05",
+      "urls": [
+        "https://alpo.ge/remark.pdf"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M06",
+      "urls": [
+        "https://github.com/leanprover-community/riemann-hypothesis/blob/main/src/Main.lean",
+        "https://github.com/leanprover-community/riemann-hypothesis/blob/main/GUIDE.md"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M07",
+      "urls": [
+        "https://raw.githubusercontent.com/leanprover-community/riemann-hypothesis/main/src/New/Reduction/MainInequality.lean"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M08",
+      "urls": [
+        "https://cdn.openai.com/pdf/32d9f210-8b73-45e0-91bc-82a30aef8a9a/navier-stokes.pdf"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M09",
+      "urls": [
+        "https://github.com/openai/NavierStokesAndEuler"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M10",
+      "urls": [
+        "https://github.com/rayman813/navierstokes-lean-independent-rebuild"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M11",
+      "urls": [
+        "https://arxiv.org/html/2610.08144v1"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M12",
+      "urls": [
+        "https://www.kcl.ac.uk/news/openais-navier-stokes-proof-called-into-question"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M13",
+      "urls": [
+        "https://github.com/tristanbuckmaster/navier-stokes",
+        "https://raw.githubusercontent.com/tristanbuckmaster/navier-stokes/main/lean/README.md"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M14",
+      "urls": [
+        "https://terrytao.wordpress.com/2026/11/20/unforced-euler-singularity-unforced-navier-stokes-singularity-and-the-generalized-riemann-hypothesis/"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M15",
+      "urls": [
+        "https://github.com/yang-mills-group/YM"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M16",
+      "urls": [
+        "https://raw.githubusercontent.com/yang-mills-group/YM/main/docs/assessment-1.pdf"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M17",
+      "urls": [
+        "https://www.kitp.ucsb.edu/sites/default/files/3rd-Statement-About-Quantum-YangMills-Theory_Nov-9.pdf"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M18",
+      "urls": [
+        "https://www.kitp.ucsb.edu/sites/default/files/4th-Statement-About-Quantum-YangMills-Theory_Nov-25.pdf"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M19",
+      "urls": [
+        "https://github.com/openai/math/blob/main/history.md"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M20",
+      "urls": [
+        "https://www.claymath.org/millennium/birch-and-swinnerton-dyer-conjecture/"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M21",
+      "urls": [
+        "https://arxiv.org/html/2610.26686v1"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M22",
+      "urls": [
+        "https://github.com/openai/math/blob/main/preprints/An-exponential-bound-for-sunflowers-November-24-2026/README.md"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M23",
+      "urls": [
+        "https://github.com/openai/math/blob/main/lean/OAI/Combinatorics/Sunflower/FixedBase.lean"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M24",
+      "urls": [
+        "https://github.com/openai/math/blob/main/lean/docs/379.md"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M25",
+      "urls": [
+        "https://arxiv.org/html/2605.20579v1"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M26",
+      "urls": [
+        "https://arxiv.org/html/2605.20695v1"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M27",
+      "urls": [
+        "https://devel.isa-afp.org/entries/Jacobian_Counterexample.html"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M28",
+      "urls": [
+        "https://devel.isa-afp.org/browser_info/current/AFP/Jacobian_Counterexample/document.pdf"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M29",
+      "urls": [
+        "https://cdn.openai.com/pdf/ten-proofs-oai.pdf"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M30",
+      "urls": [
+        "https://github.com/openai/ten-proofs"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M31",
+      "urls": [
+        "https://epubs.siam.org/doi/full/10.1137/25M1805965"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M32",
+      "urls": [
+        "https://github.com/openai/math/blob/main/preprints/Hilberts-tenth-problem-over-the-rational-numbers-September-24-2026/build/sections/01-introduction.tex"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "See mathematics.md for exact inspected portions; no claim of full-proof audit."
+    },
+    {
+      "id": "M33",
+      "urls": [
+        "https://raw.githubusercontent.com/yang-mills-group/YM/319ecd5274241200b27bb5b143a59133fd670ea6/submissions/openai-20261028/checks/AcceptanceSpec.lean"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "Entire 178-line source read via urllib at exact commit; imports not transitively audited; not locally compiled. Web fetch returned DisabledError, so not represented as a usable web citation ref."
+    },
+    {
+      "id": "M34",
+      "urls": [
+        "https://raw.githubusercontent.com/yang-mills-group/YM/319ecd5274241200b27bb5b143a59133fd670ea6/submissions/openai-20261028/checks/CombinedAcceptance.lean"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "Entire 122-line source read via urllib at exact commit; imports not transitively audited; not locally compiled. Web fetch returned DisabledError, so not represented as a usable web citation ref."
+    },
+    {
+      "id": "M35",
+      "urls": [
+        "https://raw.githubusercontent.com/yang-mills-group/YM/319ecd5274241200b27bb5b143a59133fd670ea6/submissions/openai-20261028/docs/examples/OctoberChain.lean"
+      ],
+      "retrieved_on": "2026-11-29",
+      "local_formal_proof_replay": false,
+      "inspection_scope": "Entire 298-line source read via urllib at exact commit; imports not transitively audited; not locally compiled. Web fetch returned DisabledError, so not represented as a usable web citation ref."
+    }
+  ],
+  "downloaded_artifact_digests": [
+    {
+      "url": "https://raw.githubusercontent.com/yang-mills-group/YM/319ecd5274241200b27bb5b143a59133fd670ea6/docs/assessment-1.pdf",
+      "bytes": 657626,
+      "sha256": "8e658c00900bf723cbe90436eb1f78fca4f287e008a85c21fdceaf59e61db219",
+      "retention": "Digest and canonical source URL retained; downloaded source remains upstream."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/openai/math/3344da59991ed94f9ba711217b29c1d760badfa6/lean/OAI/Combinatorics/Sunflower/FixedBase.lean",
+      "bytes": 2314,
+      "sha256": "989d293114bb6a8873f8038a4196e515ada94dfac46f06c6a79cffd48ea19a52",
+      "retention": "Digest and canonical source URL retained; downloaded source remains upstream."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/openai/math/3344da59991ed94f9ba711217b29c1d760badfa6/lean/docs/379.md",
+      "bytes": 9679,
+      "sha256": "46db2c1905f4687a732cba2eb11f50777fb5b64aefc99b9f5a3b4824cb7e1a8c",
+      "retention": "Digest and canonical source URL retained; downloaded source remains upstream."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/openai/math/3344da59991ed94f9ba711217b29c1d760badfa6/history.md",
+      "bytes": 5674,
+      "sha256": "badbb8f33483c3ff2b41a062e9cf328d3214a8b38b3af7a3ce8fabce9166155d",
+      "retention": "Digest and canonical source URL retained; downloaded source remains upstream."
+    }
+  ],
+  "symbolic_check": {
+    "computation": "Jacobian determinant of explicit Alpoge map and three rational substitutions",
+    "arithmetic": "exact symbolic and rational SymPy",
+    "result": {
+      "determinant": -2,
+      "inputs": [
+        [
+          "0",
+          "0",
+          "-1/4"
+        ],
+        [
+          "1",
+          "-3/2",
+          "13/2"
+        ],
+        [
+          "-1",
+          "3/2",
+          "13/2"
+        ]
+      ],
+      "outputs": [
+        [
+          "-1/4",
+          "0",
+          "0"
+        ],
+        [
+          "-1/4",
+          "0",
+          "0"
+        ],
+        [
+          "-1/4",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    "scope": "Not a Rust prototype or performance result; not an Isabelle replay."
+  }
+}

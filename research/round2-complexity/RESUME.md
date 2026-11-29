@@ -13,16 +13,16 @@ Read this file, `JOURNAL.md`, `CONTRACT.md`, and all completed source/model/prot
 
 ## Current state
 
-The baseline and frozen first-round findings/failures were read; see `FIRST_ROUND.md` for precise coverage. Three internal source-verification tasks cover complexity/SAT/algebra, mathematical proof status, and dynamic-data-structure bounds. They do not inspect concurrent candidates. The initial checkpoint was published as `60354bba7d865a87e31991e581ca2ae306f295d5` using the GitHub connector; see `PUBLISH.md` for the shell credential limitation and recovery procedure.
+The baseline and frozen first-round findings/failures were read; see `FIRST_ROUND.md` for precise coverage. All three source-verification packages are saved in `sources/`. `MODEL.md` derives concrete candidate costs and a restricted hint-locality lemma. Initial safe Rust candidates are in `prototype/`; validation is next. Internal independent verification is examining the finite lemma and partitions, and a separate sparse-code search is being prepared. None inspects concurrent external candidates. See `PUBLISH.md` for the connector-based publication procedure.
 
 Rust 1.100.0 actually runs and the baseline passed 43 runtime tests plus 2 doctests. Lean/perf/Valkey remain absent from PATH. CPU affinity does not establish exclusive physical hardware, topology/reservation evidence is unavailable, and hardware-cycle perf_event_open failed with errno 2. Formal hardware experiments are blocked. `evidence/environment.json` and `baseline-tests.json` preserve this admission state. Exact proofs, finite checks and explicitly exploratory timing can continue.
 
 ## Next exact actions
 
-1. Finish the source audits and independently inspect the reusable construction/theorem statements. Publish each completed source memo before expensive follow-up.
-2. Derive eager RIR, task-specific compressed hints and lazy-hint candidates with joint update/query/space costs. Prove the exact identity and a restricted one-update locality bound before coding.
-3. Build a safe dependency-free Rust prototype, exhaustive finite coefficient checks and a declared one-update-hint search/certificate; verify against a direct-value oracle.
-4. Count exact operations, test missing data/snapshot/lifetime assumptions, and only then run any explicitly exploratory timing. Formal benchmark admission remains blocked.
+1. Format/test the saved Rust prototype with exact 1.100.0; retain the complete validation outcome and any correction.
+2. Finish independent `scripts/verify_model.py`, finite partition witness and restricted proof review. In particular, verify k=3,d=1 minimum H=6 rather than the weak counting bound 5.
+3. Save the separate H=5, column-weight<=2 finite-search model and script before running it with a bounded timeout. A timeout is unresolved, not UNSAT.
+4. Build and publish a measurement driver charging setup, address support, pending logs and final drain; validate checksums before exploratory timing. Formal benchmark admission remains blocked.
 
 ### Allowed pinned first-round evidence
 
