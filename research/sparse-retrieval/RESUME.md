@@ -4,6 +4,11 @@ Task: https://github.com/nazozero/nazo-state/issues/27
 Branch: `research/27-sparse-retrieval`
 Parent: `e4743a0748e783bebbd7746edddb78c878ee7ef4`
 
+Read [REPORT.zh_CN.md](REPORT.zh_CN.md) for the current scientific synthesis,
+[VERIFY.md](VERIFY.md) for bounded reproduction, and MANIFEST.json for source
+bindings. The consolidated report does not supersede individual hypotheses
+or erase counterexamples. Mathematical evidence is complete through C3.
+
 ## C0 — preparation and inherited controls
 
 Verified remote Issue #27 and the fixed parent's identity. Created a separate

@@ -99,3 +99,20 @@ Next: consolidate the accepted claims, runbook, source bindings and precise
 recovery tasks. The next mathematical frontier is the gap between the linear
 alphabet lower bound Omega(H) and the explicit O(H^2) construction; no large
 search is authorized by a speculative extrapolation of these receipts.
+
+## C4 — consolidated review and portable handoff
+
+Added REPORT.zh_CN.md, an updated navigation index, a portable archive-first
+VERIFY.md and a complete source/receipt manifest. A separate read-only review
+matched the final four-unavailable theorem, Rust code and accepted receipt,
+including the supported H=3..9 versus tested H=3..6 distinction, temporary
+support allocation/sorting, raw-only unavailability and restricted F257 values.
+Documentation does not relabel borrowed slice reads as an allocation-free
+streaming implementation or algebraic growth as physical zero-copy resize.
+
+No additional broad finite batch or hardware benchmark was run merely for
+consolidation. Source bindings, JSON receipts, runbook syntax, local links and
+the branch's changed-path isolation were checked. M/C/P results are accepted
+in the stated scalar models; A/E gates remain open. The next concrete task is
+the field-size gap described in RESUME.md. No experimental process is left
+running, and Issue #27 remains the active research record.

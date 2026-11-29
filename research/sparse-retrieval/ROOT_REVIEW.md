@@ -86,3 +86,25 @@ array theorem. All-hint availability is explicit: the full stored systematic
 vector (x,Gx) has distance at most three under two-hint updates, even when
 every four columns of G are independent. No arbitrary hint-failure tolerance
 has been inferred from the raw-unavailability result.
+
+## C4 report and reproduction review
+
+A separate read-only reviewer checked the Chinese report against proofs,
+source and receipts. Two scope clarifications were applied: the displayed
+capacity inequalities require H>=3, and O(H) support discovery/storage refers
+to the two algebra prototypes. The Whitney prototype instead maintains an
+explicit edge vector and scans O(L) edge descriptors per endpoint query;
+its data-probe improvement is not a claim that this routing work is gone.
+
+The report distinguishes tested H=3..6 from the F257 constructor's supported
+H=3..9, and the actually tested zero-growth transitions 3->4 through 6->7.
+Borrowed slice reads do not imply allocation-free plans or physical zero-copy
+Vec growth. The four-unavailable document's final evidence paragraph was
+corrected to identify the graph checker's current uv receipt, not its
+superseded predecessor. A nontrivial finite alphabet is explicit.
+
+The reproduction runbook archives the selected commit before running scripts
+that write beside their source. It checks bindings first and compares generated
+receipts afterward. Consolidation checks cover source hashes, manifest entries,
+JSON parsing, command syntax, local document links and the changed-path boundary;
+they do not masquerade as another broad experiment or a formal proof kernel.

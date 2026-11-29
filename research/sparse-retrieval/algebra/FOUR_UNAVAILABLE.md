@@ -13,7 +13,7 @@ construction attaining it, and the field-size/representation consequences.
 ## 1. Nonlinear capacity bound
 
 Let `E:A^L -> A^H` be an arbitrary deterministic encoder over a finite
-alphabet A, with one globally fixed dependency footprint `S_i`, `|S_i|<=2`,
+alphabet A of size at least two, with one globally fixed dependency footprint `S_i`, `|S_i|<=2`,
 for every raw coordinate. Equal-size raw and hint cells, independent raw
 inputs, fixed cell addresses and absence of extra value-dependent state are
 essential. Theorem E's injectivity proof now applies to every `|T|<=4`:
@@ -392,7 +392,9 @@ python3 research/sparse-retrieval/algebra/verify_four_unavailable.py \
   /tmp/four-unavailable /tmp/four-receipt.json
 ```
 
-The older independently reviewed `w=v(u+v)` finite receipt in the graph
-subdirectory is historical predecessor evidence. Its source formula differs
-from the simplified Rust batch; the case counts must not be added together
-as independent coverage of one identical construction.
+The graph subdirectory's independent checker and receipt were also updated
+to the final `w=uv` formula before C3 publication. It repeats the same 2,388
+rank configurations with a separate implementation and checks further integer
+identities; repeated configurations must not be added together as broader
+instance coverage. The earlier `v(u+v)` derivation remains historical context,
+not a second current batch.
