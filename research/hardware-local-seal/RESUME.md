@@ -134,3 +134,26 @@ still prohibit a formal causal claim. Do not rerun unrelated benchmark tracks.
 
 Afterward write the final report, source-bound selection tables and a final
 integrity audit; no code changes or optional broad retesting are needed.
+
+## Final recovery state
+
+- Parent source: 35379f847c97405391c0cd38ada2b287a19476a8, unchanged.
+- Measured code: e7817ec3de33b4545d87cc2f4b64adbbe0f83722 (C3).
+- Corrected data checkpoint: 6354ac99f9e03fa70b13af2e8a6de7831d742f91 (C4).
+- Longer follow-up complete: same binary, 3 x 8 cases x 1s, 48 rows.
+- Final report: REPORT.zh_CN.md. Main remains unmerged.
+
+The long-window hot-row paced case has near-200k/s actual writer rate and
+P99.9 medians 130ns versus 246ns for 15-store/3-line versus11-store/4-line
+representatives. P99 reverses (82ns versus 73ns); do not claim all-tail victory.
+Whole-snapshot P99.9 ranges overlap, and the early saturated case reversed.
+These remain exploratory because topology, PMU, arrival bursts and fixed case
+order are not fully controlled. Do not turn them into engine comparisons.
+
+Next research priorities are report section 8: preparation cost, reader physical
+footprint, native acquisition, conflicting writers, online generation reuse,
+and actual persistent-media/weak-memory hardware gates. Each needs its own
+frozen hypothesis. No new timing runs are pending in this session. To review
+this checkpoint, verify artifact hashes via results/final-audit.json and read
+the independent proof/measurement/final review files; avoid rerunning broad
+benchmarks merely to regenerate documentation.

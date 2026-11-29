@@ -1,0 +1,87 @@
+{
+  "complete": true,
+  "measured_source": "e7817ec3de33b4545d87cc2f4b64adbbe0f83722",
+  "parent": "35379f847c97405391c0cd38ada2b287a19476a8",
+  "source_hashes_checked": 30,
+  "raw_numeric_rows_checked": 825,
+  "summary_rows_checked": 275,
+  "summary_numeric_cells_recomputed": 4432,
+  "all_affinity_markers_true": true,
+  "all_algorithm_sources_unchanged_since_measurement": true,
+  "all_parent_files_unchanged": true,
+  "binary_sha256": "6963f9695aa5d03c7da4036b7a7e3171cec595227bcf852a8fbca0fb58a3c8d4",
+  "adversarial_cases": 4,
+  "report_links_checked": true,
+  "main_merge": false,
+  "csv_transport_note": "C4 text upload normalized CRLF to LF in two CSV files. The final checkpoint restores exact original CSV bytes, matching original receipt hashes. No numeric values were changed. Final Git tree equality is verified before moving the remote branch.",
+  "evidence_bytes_excluding_this_receipt": 194348,
+  "evidence_files": {
+    "adversarial.json": {
+      "bytes": 7037,
+      "sha256": "ed3524c81e3e0d1c94a770c541cd7be38e27b07ea65d2ef263fd34157d831eb9"
+    },
+    "atomic-probes.s": {
+      "bytes": 3376,
+      "sha256": "92469a5701bc4257fdd1169ab0b389be1c89d26d8c9563f0e1cfceecce6a16e9"
+    },
+    "benchmark-assembly-audit.json": {
+      "bytes": 4118,
+      "sha256": "3498aca6b5b4936fbdd5be050d4999b9013d2eb373ae0cf4e8301e0e577619a2"
+    },
+    "campaign-receipt.json": {
+      "bytes": 13966,
+      "sha256": "15197d58ea7a5b2b9d28b959d4326ff673552c8e042839e76a38580af164c28f"
+    },
+    "crash-model.json": {
+      "bytes": 2064,
+      "sha256": "b782c0ecbc14f442ddbee0d70d0ccd16d7c6232fa431d11389b9188f7d9aa60f"
+    },
+    "hardware.json": {
+      "bytes": 2328,
+      "sha256": "a3ac9313c77fa3ed85f53a58dbc8ff013cfa257c0d16672d345a2db9b6a1a2b5"
+    },
+    "line-followup-receipt.json": {
+      "bytes": 1792,
+      "sha256": "51adb5d2174caefe667615512d88897fc59d8b3c569b7e5dce20c8c1fc1a8117"
+    },
+    "line-followup-runs.csv": {
+      "bytes": 6742,
+      "sha256": "0dfe774148ca50eb2d383819d5aaec10f959d501e019aec8b0600bc5e70d84b1"
+    },
+    "line-followup-summary.csv": {
+      "bytes": 2694,
+      "sha256": "3d79a3b3fd833c8fbdf17f1ff7e5e7dbb06066ed542704ce414836509af1e93b"
+    },
+    "parent-replay.json": {
+      "bytes": 6678,
+      "sha256": "71921abc2013c0d593a904cb443c6c5c581cef6784a3dea65ebe2983e15c93cd"
+    },
+    "prefix-model.json": {
+      "bytes": 6508,
+      "sha256": "0291aec783260b64b23f527912ad4bcaf3a982d9d1cf10caef1f361c53b29da9"
+    },
+    "rejected-campaign.json": {
+      "bytes": 2927,
+      "sha256": "3b61865322773a78489983d59ecdb79cfaac1e39f1a00de176c2440d67cdf53f"
+    },
+    "runs.csv": {
+      "bytes": 90779,
+      "sha256": "e5fe715107ecd3fbb32625cc31b1bd963f9e260b5511bb6ad7e5cb4d9848ff4b"
+    },
+    "summary.csv": {
+      "bytes": 37405,
+      "sha256": "bd5cebdede8cd1a2c9a638639323e959649477da870d88ec9686869cc2b4e0a7"
+    },
+    "verification.json": {
+      "bytes": 5934,
+      "sha256": "d93ff36bd9630e38f6ec524292cf9cb62a37b917598da6305b17fb627b54c87c"
+    }
+  },
+  "review_files": {
+    "sources/BASELINE_REVIEW.md": "5c589ad62390c60dac7e9c3c5524e251af7078c161e9b3a966ac8f8d49e184e2",
+    "sources/FINAL_THEORY_REVIEW.md": "4aba8fbc4cb71df8cd681b5d34b324c347487106c9de283f9bcc8cc877d4d09a",
+    "sources/MEASUREMENT_REVIEW.md": "9aada95761b55c45530dcf3d64b656f55198c9a2261465954c884c25fac707b1",
+    "sources/PRIOR_ART.md": "012260aab75428d11ee2c5a31bbecb68bcd1cf5444b2e81f9ddea1587a830b84"
+  },
+  "report_sha256": "5745e298eb02a11de8571d8427d580337bcacb6a5c0c4911565af4b58ac3a2bb"
+}

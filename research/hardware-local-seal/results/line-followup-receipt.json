@@ -1,0 +1,38 @@
+{
+  "source_commit": "6354ac99f9e03fa70b13af2e8a6de7831d742f91",
+  "binary_source_commit": "e7817ec3de33b4545d87cc2f4b64adbbe0f83722",
+  "binary_sha256": "6963f9695aa5d03c7da4036b7a7e3171cec595227bcf852a8fbca0fb58a3c8d4",
+  "hypothesis": "Longer windows check whether early line-support hot-row/tail patterns and achieved rate persist. Same fixed binary, layout, requests, and case order; still exploratory.",
+  "repeats": 3,
+  "milliseconds_per_case": 1000,
+  "timeout_per_process_s": 30,
+  "complete": true,
+  "runs": [
+    {
+      "repeat": 0,
+      "returncode": 0,
+      "wall_s": 8.102861716000916,
+      "stdout_sha256": "095bc6daeb0b81b1aa1f3e6bbfc1265ee166ab7468452a6a897f1509043531df",
+      "stderr": "exploratory; mode=lines; amount=1000; cpu0_pin=true; sampling throughput=none sequential latency=1/16 separate pass concurrent latency=1/1024\n"
+    },
+    {
+      "repeat": 1,
+      "returncode": 0,
+      "wall_s": 8.11051628900168,
+      "stdout_sha256": "35530ffc0603193cc2a98ff914f925b00b933a1ca2ec27a24cf844dff4ec49ac",
+      "stderr": "exploratory; mode=lines; amount=1000; cpu0_pin=true; sampling throughput=none sequential latency=1/16 separate pass concurrent latency=1/1024\n"
+    },
+    {
+      "repeat": 2,
+      "returncode": 0,
+      "wall_s": 8.121777852000378,
+      "stdout_sha256": "84c1ec3ed650f172ab5cbd28570ae1e68d2fc775a355e58bda92a294e84c4e9c",
+      "stderr": "exploratory; mode=lines; amount=1000; cpu0_pin=true; sampling throughput=none sequential latency=1/16 separate pass concurrent latency=1/1024\n"
+    }
+  ],
+  "all_pins_pass": true,
+  "raw_rows": 48,
+  "summary_rows": 16,
+  "raw_sha256": "0dfe774148ca50eb2d383819d5aaec10f959d501e019aec8b0600bc5e70d84b1",
+  "summary_sha256": "3d79a3b3fd833c8fbdf17f1ff7e5e7dbb06066ed542704ce414836509af1e93b"
+}

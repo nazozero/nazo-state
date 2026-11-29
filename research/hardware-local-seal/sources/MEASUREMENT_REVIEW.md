@@ -195,3 +195,91 @@ A next experiment should address a concrete uncertainty: independently
 controlled arrival and completed write rates, fixed writer pauses, dedicated
 physical cores with PMU access, or a different working-set and native-lifetime
 regime. Main merge remains outside this review's authorization and verdict.
+
+## Longer-window follow-up and final report cross-check
+
+The root agent subsequently executed a targeted follow-up to examine the
+short-window uncertainty identified above. This subsection audits that
+completed follow-up; it does not replace the 120 ms campaign or remove its
+contrary observations.
+
+| Item | Follow-up identity |
+|---|---|
+| Execution/orchestration checkpoint | `6354ac99f9e03fa70b13af2e8a6de7831d742f91` |
+| Measured binary source | `e7817ec3de33b4545d87cc2f4b64adbbe0f83722` |
+| Binary SHA-256 | `6963f9695aa5d03c7da4036b7a7e3171cec595227bcf852a8fbca0fb58a3c8d4` |
+| `line-followup-runs.csv` SHA-256 | `0dfe774148ca50eb2d383819d5aaec10f959d501e019aec8b0600bc5e70d84b1` |
+| `line-followup-summary.csv` SHA-256 | `3d79a3b3fd833c8fbdf17f1ff7e5e7dbb06066ed542704ce414836509af1e93b` |
+| Runs | Three `lines 1000` invocations, eight physical workload cases each |
+| Result rows | 48 raw rows: 16 reader/writer result rows per invocation; 16 summary rows |
+
+Independent hash recomputation matches both follow-up CSV receipts. The
+binary hash matches the corrected campaign, the actual retained executable
+and the earlier assembly audit. The measured Rust source has no diff between
+the binary-source and follow-up orchestration checkpoints. The newly added
+`run_line_followup.py` script changes orchestration and aggregation, not the
+measured executable. Its binary-hash assertion pins the exact reused binary.
+All three runs returned success; all recorded affinity flags are true.
+
+Every follow-up median/min/max was independently recomputed from the 48 raw
+rows for operation rates, retry rates, sample counts and P95/P99/P99.9. All
+match the 16-row summary. Writer windows span 1.000005–1.004435 seconds. All
+twelve target-200k writer observations lie between 199,203.328/s and
+200,000.923/s, a narrower achieved-rate range than the earlier campaign.
+This does not make the arrival process identical: fixed case ordering,
+busy-wait catch-up bursts and virtualized-host scheduling remain present.
+
+The final Chinese report's sections 5.1 and 5.2 were checked cell by cell:
+all 26 displayed batch-cost median/min/max triples match `summary.csv` after
+the stated two-decimal rounding. All five rows of the section 5.3 concurrent
+table match the reader/writer rates, sampled quantiles and retries. All four
+rows of section 5.5 match the follow-up summary, including achieved writer
+rates, aggregate reader throughput, quantile ranges and sample counts.
+
+The reported improvement and regression are both real observations of the
+recorded data:
+
+* At target 200k, hot-row P99.9 medians are 130 ns for epsilon 1 and 246 ns for
+  epsilon 2, with respective three-run ranges 113–136 ns and 200–250 ns.
+  Hot-row P99 instead has medians 82 ns and 73 ns, so epsilon 1 does not win
+  every quantile. The report explicitly preserves this regression.
+* At target 200k, whole-snapshot P99.9 medians are 566 ns and 919 ns, with
+  ranges 510–1,162 ns and 893–1,040 ns. The ranges overlap; epsilon 1 is not
+  uniformly lower in every run. The report does not present the medians as
+  a confidence interval or as proof of universal superiority.
+* In the longer saturated whole-snapshot case, P99.9 medians are 11,917 ns
+  and 12,627 ns, with overlapping ranges 8,548–12,472 ns and
+  10,052–12,645 ns. The earlier short-window reversal, 6,934 ns versus
+  5,648 ns, remains in the report rather than being discarded.
+
+The minimum nonempty follow-up reader sample set is 14,113, so the sampling
+evidence is materially larger than in the short run. It still consists of
+three runs on one virtualized host with no PMU counters. The report correctly
+accepts a local performance hypothesis, and notes that changed branch
+distribution and installation timing are alternative contributors to a
+parameter's measured effect. No sole attribution to coherence transfers is
+supported.
+
+The native-retention and persistence statements were also checked against
+their sources. `adversarial.json` reports 132, 8, 4 and 0 live objects at the
+specified retention/release milestones, 8,650,752 live payload bytes while
+versions are retained, 67,108,864 additional touched pressure bytes, and
+75,240/74,567 KiB RSS/PSS at the pressure-live observation. After all roots are
+released the dropped count is 132 and live count is zero, while RSS remains
+9,724 KiB. The report accurately distinguishes destroyed objects from prompt
+allocator return of resident pages; it does not infer a leak or reclamation
+performance from either metric alone.
+
+The durable smoke source creates its file under `std::env::temp_dir()`, invokes
+the real file adapter, then closes/reopens and parses the record. During this
+review `TMPDIR` was `/tmp` and `/proc/self/mountinfo` identified `/tmp` as tmpfs.
+The report correctly limits the observation to call/parse/reopen plumbing,
+not power-loss or persistent-device durability. The abstract crash receipt's
+581 positive cases, 22 incomplete-record cases and 176 one-bit corruption
+controls also match the report. The finite prefix model does not acquire
+additional physical durability coverage from the tmpfs smoke.
+
+No numerical mismatch or unqualified scientific performance claim requiring
+rejection was found in the reviewed final report. The earlier restrictions on
+aggregate inverse-throughput, unsampled writer quantiles, native ownership
+scope, physical topology and main-merge status continue to apply.
