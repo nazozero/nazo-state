@@ -79,9 +79,9 @@ impl<K, V> Record<K, V> {
             .is_none_or(|deadline| Instant::now() < deadline)
     }
     #[inline]
-    fn at(&self, now: Instant) -> Option<EntryRef<'_, V>> {
+    fn at(&self, now: &mut Option<Instant>) -> Option<EntryRef<'_, V>> {
         self.expires_at
-            .is_none_or(|deadline| now < deadline)
+            .is_none_or(|deadline| *now.get_or_insert_with(Instant::now) < deadline)
             .then_some(EntryRef {
                 value: &self.value,
                 expires_at: self.expires_at,
@@ -278,6 +278,46 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         .1
     }
 
+    /// Change the deadline of a currently live entry without replacing its value.
+    ///
+    /// `None` cancels expiration. A deadline at or before the current time makes
+    /// the entry immediately invisible. Returns false for absent or expired
+    /// entries; an expired resident is never revived. The existing value is
+    /// neither cloned nor moved, and no timer record is allocated.
+    pub fn set_expiration<Q>(&self, key: &Q, expires_at: Option<Instant>) -> bool
+    where
+        K: Borrow<Q>,
+        Q: Eq + Hash + ?Sized,
+    {
+        self.change_expiration(key, expires_at, |_, _, _| Ok::<_, Infallible>(()))
+            .unwrap()
+    }
+
+    pub(crate) fn change_expiration<Q, E>(
+        &self,
+        key: &Q,
+        expires_at: Option<Instant>,
+        before_publish: impl FnOnce(&K, &V, Option<Instant>) -> Result<(), E>,
+    ) -> Result<bool, E>
+    where
+        K: Borrow<Q>,
+        Q: Eq + Hash + ?Sized,
+    {
+        let hash = self.hash_builder.hash_one(key);
+        let shard = &self.shards[self.shard_for(hash)];
+        let mut table = shard.0.write();
+        let Some(entry) = table.entries.find_mut(hash, |e| e.key.borrow() == key) else {
+            return Ok(false);
+        };
+        if !entry.live() {
+            return Ok(false);
+        }
+        before_publish(&entry.key, &entry.value, expires_at)?;
+        shard.note_expiry(self.expiry_origin, expires_at);
+        entry.expires_at = expires_at;
+        Ok(true)
+    }
+
     /// Invoke the callback exactly once and atomically publish its change.
     /// A callback panic applies no staged change. Interior mutability and external
     /// aliases are outside this guarantee; logical writes must use the store API.
@@ -428,7 +468,9 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         }
         let positions =
             shard_ids.map(|id| locked.binary_search_by_key(&id, |(id, _)| *id).unwrap());
-        let now = Instant::now();
+        // Untimed and absent entries are time-independent. Sample once, only
+        // if a declared resident has a deadline; all TTLs share that observation.
+        let mut now = None;
         let indices: [_; N] = std::array::from_fn(|i| {
             locked[positions[i]]
                 .1
@@ -442,7 +484,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
                     .entries
                     .get_bucket(index)
                     .unwrap()
-                    .at(now)
+                    .at(&mut now)
             })
         });
         let (changes, result) = update(entries);
@@ -517,16 +559,31 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
     /// entries independently.
     pub fn sweep(&self, shard_budget: usize) -> SweepStats {
         let count = shard_budget.min(self.shards.len());
-        let start = self.sweep_cursor.fetch_add(count, Ordering::Relaxed);
-        let now = Instant::now();
-        let tick = expiry_tick(self.expiry_origin, now);
+        if count == 0 {
+            return SweepStats::default();
+        }
+        // A complete pass does not change the cursor modulo the shard count.
+        let start = if count == self.shards.len() {
+            self.sweep_cursor.load(Ordering::Relaxed)
+        } else {
+            self.sweep_cursor.fetch_add(count, Ordering::Relaxed)
+        };
+        let mut observation = None;
         let mut stats = SweepStats {
             shards: count,
             ..SweepStats::default()
         };
         for offset in 0..count {
             let shard = &self.shards[start.wrapping_add(offset) & (self.shards.len() - 1)];
-            if shard.1.load(Ordering::Acquire) > tick {
+            let bound = shard.1.load(Ordering::Acquire);
+            if bound == NO_EXPIRY {
+                continue;
+            }
+            let (now, tick) = *observation.get_or_insert_with(|| {
+                let now = Instant::now();
+                (now, expiry_tick(self.expiry_origin, now))
+            });
+            if bound > tick {
                 continue;
             }
             let mut table = shard.0.write();
@@ -579,10 +636,61 @@ pub(crate) enum TxError<E> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Change, NO_EXPIRY, Store, TxError, expiry_tick};
+    use super::{Change, NO_EXPIRY, Record, Store, TxError, expiry_tick};
     use std::cell::Cell;
     use std::sync::atomic::Ordering;
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn transaction_clock_is_absent_without_ttl_and_shared_when_needed() {
+        let mut record = Record {
+            hash: 0,
+            key: 1,
+            value: 7,
+            expires_at: None,
+        };
+        let mut observation = None;
+        assert_eq!(*record.at(&mut observation).unwrap().value, 7);
+        assert_eq!(observation, None);
+        record.expires_at = Some(Instant::now() + Duration::from_secs(60));
+        assert!(record.at(&mut observation).is_some());
+        let first = observation.unwrap();
+        record.expires_at = Some(first);
+        assert!(record.at(&mut observation).is_none());
+        assert_eq!(observation, Some(first));
+        record.expires_at = Some(first + Duration::from_nanos(1));
+        assert!(record.at(&mut observation).is_some());
+        assert_eq!(observation, Some(first));
+    }
+
+    #[test]
+    fn failed_expiration_commit_preserves_value_deadline_and_gate() {
+        let store = Store::with_shards(0, 1);
+        store.insert(1, vec![7]);
+        let past = Instant::now() - Duration::from_secs(1);
+        let result = store.change_expiration(&1, Some(past), |key, value, deadline| {
+            assert_eq!(*key, 1);
+            assert_eq!(value, &[7]);
+            assert_eq!(deadline, Some(past));
+            Err(())
+        });
+        assert_eq!(result, Err(()));
+        assert_eq!(store.shards[0].1.load(Ordering::Relaxed), NO_EXPIRY);
+        assert_eq!(store.read(&1, |v| v.cloned()), Some(vec![7]));
+        assert_eq!(store.sweep(1).examined, 0);
+    }
+
+    #[test]
+    fn full_and_empty_sweeps_preserve_partial_cursor_progress() {
+        let store = Store::<u64, u64>::with_shards(0, 4);
+        for expected in [1, 2, 3, 4, 5] {
+            assert_eq!(store.sweep(1).shards, 1);
+            assert_eq!(store.sweep_cursor.load(Ordering::Relaxed), expected);
+            assert_eq!(store.sweep(4).shards, 4);
+            assert_eq!(store.sweep(0), super::SweepStats::default());
+            assert_eq!(store.sweep_cursor.load(Ordering::Relaxed), expected);
+        }
+    }
 
     #[test]
     fn expiry_encoding_is_conservative_and_keeps_infinity_distinct() {

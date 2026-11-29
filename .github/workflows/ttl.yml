@@ -1,0 +1,59 @@
+name: TTL minimum-cost research
+
+on:
+  push:
+    paths:
+      - 'src/**'
+      - 'tests/ttl_*'
+      - 'research/ttl-minimum-cost/**'
+      - '.github/workflows/ttl.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/ttl_*'
+      - 'research/ttl-minimum-cost/**'
+      - '.github/workflows/ttl.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  controls:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            research/ttl-minimum-cost/bench
+            research/ttl-minimum-cost/controls
+      - name: Check full-path harness
+        run: |
+          cargo fmt --manifest-path research/ttl-minimum-cost/bench/Cargo.toml -- --check
+          cargo clippy --manifest-path research/ttl-minimum-cost/bench/Cargo.toml --locked --all-targets -- -D warnings
+          cargo test --manifest-path research/ttl-minimum-cost/bench/Cargo.toml --locked
+      - name: Check mature expiration controls
+        run: |
+          cargo fmt --manifest-path research/ttl-minimum-cost/controls/Cargo.toml -- --check
+          cargo clippy --manifest-path research/ttl-minimum-cost/controls/Cargo.toml --locked --all-targets -- -D warnings
+          cargo test --manifest-path research/ttl-minimum-cost/controls/Cargo.toml --locked
+      - name: Verify complete native and byte states
+        shell: bash
+        run: |
+          cargo build --release --manifest-path research/ttl-minimum-cost/bench/Cargo.toml --locked
+          binary=research/ttl-minimum-cost/bench/target/release/nazo-ttl-bench
+          for engine in baseline f7 candidate; do
+            for work in read ttl-read tx2 ttl-tx2 mixed-ttl-tx2 renew no-ttl-sweep no-due-sweep zero-sweep sparse-expire dense-expire; do
+              "$binary" native "$engine" "$work" 128 16 1 32 throughput
+            done
+            for work in renew64 renew4096 cancel-rearm4096; do
+              "$binary" payload "$engine" "$work" 128 16 1 32 throughput
+            done
+          done
+          for engine in f7 candidate kevy; do
+            for work in read ttl-read mixed50; do
+              "$binary" bytes "$engine" "$work" 128 256 4 128 throughput
+            done
