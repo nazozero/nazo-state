@@ -100,9 +100,11 @@ read 的方向相反，所以不能把一个局部快路径当通用字典优势
 反例；exact minimum 本身就是不能扩大成“一切固定摘要都无效”的反控制。
 
 审计发现早期矩阵计入 recorded setup 后，coverage 胜出的格子从 1/33 变为
-2/33；增加的一格是稀疏 65,536 情形，836,773 ns 对最佳其它方案 1,024,796 ns。
+2/33；增加的一格是稀疏 65,536 情形，每轮 setup+active+drain 相加后取中位数，
+836,773 ns 对最佳其它方案 1,024,796 ns。
 这不推翻原 active 窗口报告，说明成本窗口会影响判断。三个更强对照确认格在
-active、active+drain、setup 加总视图中仍全负。不能据一个新胜格声称突破。
+active、active+drain、setup 加总视图中仍全负；该轮只测 n=1,048,576，
+没有重新测试新增的 65,536 setup-inclusive 胜格。不能据一个新胜格声称突破。
 
 ### #5：共享生命周期需要未来更新相容
 
@@ -149,12 +151,14 @@ inventory 都通过了所声明模型的审查。原 inbox 的 `D+R≤N` 与 ada
 field 与 composite ring 的区别、形式多项式与有限域函数的区别，以及 full-key
 比较无法修复发布空隙的反例均须保留。
 
-C7 说明固定可逆二稀疏 square 解码的树结构与 materialized 更新支持；C8 说明
+C7 说明 GF(2)／逐位 XOR 上固定二元系数、每行至多两个非零的可逆 square 解码
+之树结构与 materialized 更新支持；C8 说明
 增添方程、保持旧值时的分量 repair 成本。insert-only small-to-large 摊还界不能
 直接用于删除后分裂。全排列仿射跨度则提供本次二探针／三探针新关系的起点。
 
-C1/C2 测量未产生所声明对照下的优势；它们包含重复 locator 状态、标量 field
-实现和 `O(251m)` 调参等具体费用。没有证据表明这些费用对所有代数表示都必需。
+C1/C2 测量未产生所声明对照下的优势。两者都有当前 field 表示／求值费用；
+重复 locator 状态和 `O(251m)` 调参具体属于 C2，C1 没有该调参步骤。
+没有证据表明这些费用对所有代数表示都必需。
 保留数学自由度，优先研究能否共享或避免重复构造，而不是反复计时同一候选。
 
 ### #19：原始记录一致，仍只有冻结的未完成阶段结论
@@ -181,7 +185,8 @@ H=5、column-weight-two 全局 UNSAT 的可信证书仍未完成，本轮新最�
 
 ### 4.1 二探针的线性修复障碍不是三探针的障碍
 
-令 n≥3，`x=b+Az` 表示全部不同标签排列，rank(A)=n−1。排列交换差张成整个零和
+令 n≥3，标签在 GF(2^w)，二元系数 A∈{0,1}，`x=b+Az` 表示全部不同标签排列，
+rank(A)=n−1。排列交换差张成整个零和
 超平面，使 A 只有一个行依赖。每行最多两个二元系数时，图化后唯一依赖迫使
 活动图为环。grounded 情形最坏交换改变 n−1 个符号；ungrounded 情形有一个
 gauge，最坏仍需 floor(n/2)。
@@ -271,9 +276,12 @@ finding 代价或把 key identity 压成类型计数。现阶段最值得问的�
 | #4 | 3,036 timed rows | setup 窗口差异公开；强对照确认仍失败 |
 | #5 | 1,150 rows | 若原 setup/drop 未单列，无法事后还原 |
 | #16 | 145 RUP cuts、35,161 reasons；完整正锚点 | 不是全 SAT/UNSAT native proof replay |
-| #17 | 651 rows（含 72 smoke）、663,564 raw samples | 完整 quantile 重算；30 measurement-source hashes 核对 |
+| #17 | 651 rows（含 72 smoke）、663,564 raw samples | 完整 quantile 重算；18 measurement-source hashes 核对 |
 | #18 | 4,480 phase rows、40 traces 独立 digest、560 lifecycle cases | 组件八个已计时阶段相加，不是完整 state engine |
 | #19 | 228 rows、36 traces、933,888 samples、456 quantiles | 不等于重新执行候选；未单列 drop 仍未知 |
+
+四条 lifecycle 子审查合计核对 30 个 measurement-source hashes：#2 为 7、
+#4 为 5、#17 为 18；#5 没有额外的该类 hash 条目。不能把 30 全归到 #17。
 
 九份原始 standalone Rust 证书用指定编译器得到 byte-identical stdout，这是
 相同源码重播；独立数学检查另列。新 tree、ordered tree 和 mincut 有源码、argv、

@@ -45,13 +45,14 @@
 树上边存储给出 ≤3 probe／O(log n) 修改；部分写入可用 2 或 4 个残差位置描述。
 
 **第一步。** 固定树、固定 label 集、有限原子 word、无 wrap 的 generation，先定义
-一名写者与读者。并列写出 two-ended 与 ordered 的完整可见状态机：边数组、
+一名写者与读者，初期同一时刻至多一个未完成 repair。读者可暂停并跨越多次
+连续 repair。并列写出 two-ended 与 ordered 的完整可见状态机：边数组、
 活动描述符、pending 单步、phase、局部指针和回收状态全部计入。读者访问一个顶点
 时必须解释它在哪里发现相关修复；不得授予免费全局 descriptor scan。
 
 **M/C 验收。** 给出每一次分离原子写入之后仍可解释的 invariant，或最小失败历史。
 保留三顶点 ghost、n=5 四残差例、metadata-first 与 edge-first 负控；正控至少覆盖
-两个不同标签读、重叠修复、读者暂停、ABA。证明读到的证书与边处于同一个可解释
+两个不同标签读、连续 repair、读者暂停跨越前后 repair、ABA。证明读到的证书与边处于同一个可解释
 阶段。可先接受多字状态或较多读取，只要它是首次正确且成本完整的构造。
 
 **P 验收。** 标量 safe Rust 实现与独立历史检查器；记录每次读取的 raw/hint/
@@ -91,7 +92,8 @@ descriptor、RMW、重试、存储字、临时路径容量和最大未回收描�
 **起点。** `complexity/GRAPHIC_DECODER.md`、Rust 评价器、40,735 case receipt，
 两份不使用该图割代码的 adaptive 检查。
 
-**第一步。** 用参数化生成器给出新的固定 G、目标、禁读集合和非负 cell costs。
+**第一步。** 用参数化生成器给出 GF(2) 上新的固定二元 G（每列权至多二）、非零目标列、
+禁读集合和非负 cell costs。保持独立 raw 输入与无额外未计费值依赖信息的模型。
 评价器输出收缩分量、割、q、实际 raw support 与代价，可由简单 XOR verifier
 检查。对小实例继续用完整 q 枚举和决策树 DP作区别性对照。
 
@@ -147,7 +149,9 @@ local dimension、global dimension、请求模板数、每个矩阵系数与容�
 
 - **过期与迁移：**在已有 #12/#13/#17 中，将固定扫描域的 crossing barrier 与
   installed/dirty/pending 证据组合；分别证明 own-step、等待和保留空间。先测真正
-  避免的 work 上界，不重复整个旧矩阵。
+  避免的 work 上界，不重复整个旧矩阵。现有 [正控](lifecycle/MIGRATION_BARRIER.md)
+  只有单 cleaner、固定 cutoff、受保护 scan 位置、锁内推进 cursor、越界 due 直接
+  消费；若改用通知转移，需重新证明通知容量与有限进度，不能直接继承 N 步界。
 - **代数 selector：**查明 `O(251m)` 工作中哪部分是当前 C2 的重新搜索，能否跨
   相邻状态共享／延迟。须保持完整 key miss、重复 residue、representative expiry
   与发布条件。原型慢不是整个数学路线的下界。

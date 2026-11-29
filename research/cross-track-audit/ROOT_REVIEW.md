@@ -84,3 +84,21 @@ All new code stays in `research/cross-track-audit/`. No production source or mai
 merge is part of this audit. `VERIFY.md` defines independent checks, same-source
 replays and exact toolchain selection without requiring another researcher's
 workspace. Final repository/link/receipt checks are recorded with the handoff.
+
+
+## Final synthesis precision review (C10)
+
+Two reviewers checked REPORT.zh_CN.md and NEXT_RESEARCH.md against the original
+ledgers. Root corrected the assignment of 30 measurement-source checks (7 for
+#2, 5 for #4, 18 for #17), clarified that stronger #4 confirmation did not rerun
+the new 65,536 setup-inclusive winning cell, and attributed overlapping locator
+state/O(251m) tuning specifically to C2. Binary coefficients and the exact field
+were restated in the summary. R1 now explicitly starts with one outstanding
+repair and readers spanning consecutive repairs; multiwriter overlap is a later
+gate. R3 restates binary column-weight-two independent-input assumptions.
+Migration follow-ups cannot inherit the N-scan bound after changing direct
+consumption into a notification protocol without a fresh progress proof.
+
+These refinements change no accepted theorem or numerical receipt. The initial
+Issue #25/#27 bodies and their corrected versions are both retained in followups/;
+no original research Issue was edited.

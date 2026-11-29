@@ -15,9 +15,9 @@ The three independent sub-audits have delivered their mathematical, source and n
 
 ## Next exact actions
 
-1. Create five independent follow-up Issues from NEXT_RESEARCH.md: residual publication, closed exact representations, sparse-code construction, identity-preserving marked recourse, and online frontier reassignment.
-2. Save the exact bodies and returned identifiers, update HANDOFF.md, and push the next checkpoint. Do not take over #19's active global encoding search.
-3. Create a draft review PR, then check all artifact links/receipts and confirm only this research directory changed relative to baseline.
+1. Follow-up Issues #25/#26/#27/#28/#29 are created, explicitly specified/not started. Exact bodies, initial refinements and returned identifiers are saved in followups/; HANDOFF.md links them.
+2. Create the draft review PR using PR_DESCRIPTION.md. Do not take over #19's active global encoding search.
+3. Artifact integrity check passed: JSON parsing, Python syntax, relative links, retained source/output hashes and own-directory scope. Save final PR metadata and check final branch state.
 4. Record final recovery links and exact branch head in Issue #21. No main merge or production integration follows.
 
 ## Recover frozen evidence

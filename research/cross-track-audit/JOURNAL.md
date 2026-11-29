@@ -76,3 +76,14 @@
 - Source reviewer challenged the synthesis. Root added exact successor/output semantics and paid initial/recovery entry to safety closure, and observable-factorization/partial-domain hypotheses to the quotient lemma. Classical ingredients and worldwide-priority limits remain explicit.
 - Made the marked-Graver/safety-game connection precise: in the pure fixed integer RHS model, every feasible representation admits the bounded-support successor for each admitted request; the full feasible family is closed. Exact identity and external admission still require a new reduction.
 - Next: create five independent research Issues from NEXT_RESEARCH.md, save their bodies and identifiers, create the draft review PR, and perform final receipt/link/branch-scope checks. No original benchmark rerun or active #19 inspection is needed.
+
+## C10 — independent follow-up research Issues created
+
+- Created #25 residual publication, #26 exact closed representation families, #27 new graphic retrieval constructions, #28 exact-identity marked recourse, and #29 online frontier reassignment. All are explicitly specified/not started and derive from fixed C9; none takes over #19's active search.
+- Saved exact issue bodies, returned IDs/URLs/times, stage-specific acceptance and next executable action in followups/. HANDOFF.md now links each research entry.
+- Final synthesis reviewers are checking the report against the original ledgers; no further original benchmarks or mathematical experiment expansion is requested.
+- Next: publish a draft research PR, preserve final review/receipt/link checks, update #21 with the final head, and deliver the complete scientific findings and executable handoff.
+
+- Final cross-review tightened summary attribution/model scope and split R1's
+  single-outstanding-repair stage from later multiwriter overlap. Original and
+  corrected #25/#27 task bodies are retained; no theorem or numerical result changed.

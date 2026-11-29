@@ -1,0 +1,10 @@
+{
+  "kind": "artifact integrity and recovery-link check; no benchmark or theorem test rerun",
+  "checkpoint_parent": "e4743a0748e783bebbd7746edddb78c878ee7ef4",
+  "json_files_parsed": 30,
+  "python_scripts_parsed": 15,
+  "relative_markdown_links_checked": 69,
+  "retained_manifest_hash_bindings_checked": 29,
+  "all_tracked_changes_under_own_research_directory": true,
+  "errors": []
+}
