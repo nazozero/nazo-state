@@ -167,8 +167,34 @@ in `FOUNDATIONS.md` is not implemented by this exact-incoming source.
 
 ## Follow-through
 
-After each complete C1 phase, run the independent compact-receipt checker and
-retain all observations. It checks Git source blobs, actual ELF when available,
-exact traces/checksums, widths, operation counts, CPU/throughput arithmetic and
-quantile ordering. It cannot reconstruct original percentile values without the
-unarchived per-operation samples and must not claim that it does.
+Both complete phases have now passed `check_c1.py`: 210 throughput and 75 latency
+rows, all 285 exact read-only trace checksums, 255 warmup coverage checks, 855
+operation CPU/throughput arithmetic checks and 75 percentile ordering checks.
+Each phase's 38 source bindings match the frozen Git objects. A fresh reviewer
+`objdump -d -C` extraction matches all five full operator-recorded wrapper
+disassemblies, including both guard atomics and the builder-call distinction.
+The actual ELF hash is
+`a41a9e8cd41fddfe71f9c11881fc76e2857633fc445f1c56cd0c46fe1b8da639`.
+
+`c1-independent-checks.json` records the audit. The independent JSON/CSV
+summaries retain 95 configuration groups and 1,075 metric triplets, each giving
+the median and complete min/max across the three retained observations. The
+75 original within-run percentile values were not independently reconstructed:
+their underlying per-operation vectors were not archived. The audit verifies
+sample counts, rank-order consistency and summary arithmetic, not hidden samples.
+
+At 65,536 keys, ordinary throughput medians remain Baseline 30.913 ns, Box direct
+55.737 ns and arena direct 57.262 ns. Removing the builders is real code
+simplification, but does not remove the ordinary-path deficit. Arena narrow hot
+reuse is 24.485 ns versus Box narrow 36.603 ns and Baseline 27.002 ns; that result
+remains a prepared-operation result. Tail reversals are retained: arena direct
+negative-query P99.9 median 387 ns versus old 265 ns, and Box narrow hot P99.9
+median 534 ns versus old 423 ns (one narrow run reaches 11,975 ns at P99.9).
+
+Under the user's corrected priority, the selection criterion is minimum
+necessary total cost and performance at equal semantics, not originality.
+Retain simple direct lookup and narrow coordinates as strengthened controls;
+do not preserve a slower ownership/directory layer merely for its research
+lineage. C2 should let the minimal direct-native table and actual Baseline decide
+the ordinary path while continuing to charge sparse-expiry and native-lifecycle
+costs. C1 alone does not justify selecting a new overall engine.

@@ -1,0 +1,50 @@
+{
+  "kind": "independent_source_review_not_runtime_receipt",
+  "fixed_parent": "1913b57fa0e561acf9b83e95c1f75e26e9434886",
+  "sources": [
+    {
+      "path": "research/issue42-paid-location/direct-native/Cargo.toml",
+      "sha256": "94630eb73d42984a4364024cc3a6f2884595989be5c8446bbe36fb45c83bde92"
+    },
+    {
+      "path": "research/issue42-paid-location/direct-native/Cargo.lock",
+      "sha256": "b6e8a74f6a5f8eb5483b393b544dbce8e1ded8dbbb2da326c3bf3ad07fcc3801"
+    },
+    {
+      "path": "research/issue42-paid-location/direct-native/src/lib.rs",
+      "sha256": "5f8665947f071de05098affae6f3b8e1627934b9b0c00067a8cc10b1f9802358"
+    },
+    {
+      "path": "research/issue42-paid-location/direct-native/src/map.rs",
+      "sha256": "988eed2417ab67c04c3c15a6eafc4ccf1e8db0dc2d2d1deee83c7cba2f9e538f"
+    },
+    {
+      "path": "research/issue42-paid-location/direct-native/src/store.rs",
+      "sha256": "9334387b1f7eb2d96b7742b5714f4b7799694fbe7f2aa2901a00d159baaab42d"
+    },
+    {
+      "path": "research/issue42-paid-location/direct-native/src/durable.rs",
+      "sha256": "48cc92b9f8ab6954d4143d3bf0dfee8719893fd2ccc6a0437901cc822f450d7d"
+    },
+    {
+      "path": "research/issue42-paid-location/direct-native/src/inherited_gate_checks.rs",
+      "sha256": "a0ae441afcba09934a7d95393188cdcb0a12c3383e8e33e2dad1d71c4af1a221"
+    },
+    {
+      "path": "research/issue42-paid-location/direct-native/tests/semantic_audit.rs",
+      "sha256": "825f097800edcabb04659755aec1ebe2bd654668660db1c615b43304749ab8cc"
+    },
+    {
+      "path": "research/issue42-paid-location/direct-native/tests/durable_audit.rs",
+      "sha256": "eb182146ad61c9514ab4c848118b56a93e2b515d003c340f8790df623336373c"
+    },
+    {
+      "path": "research/round5-integrated/prototype/src/lifecycle.rs",
+      "sha256": "a7ce03cfbcb8f5f5a9e488743f518fbe4fce860d3978cb2d41b3ff2ced7d373b"
+    },
+    {
+      "path": "src/journal.rs",
+      "sha256": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45"
+    }
+  ]
+}
