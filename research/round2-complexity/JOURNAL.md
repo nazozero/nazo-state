@@ -154,3 +154,56 @@ The current evidence/mathematics stage is sufficiently supported for that synthe
 The final read-only integrity check compared the retained build/manifest/result/sample records, environment/baseline evidence, prototype sources/lockfiles and pinned toolchain byte-for-byte with C6. All matched; production and Rust source changes since C6 are absent. `evidence/continuation-integrity.json` retains exact file hashes and scope. Source-ledger JSON and document whitespace checks pass. This is publication integrity evidence, not a repeat of numerical validation, certificate search or hardware measurement.
 
 The numerical-review work package independently reread the final synthesis and recovery entry and inspected only follow-up Issues #22-#24. It accepted the quantitative counts, theorem boundaries, missing-teardown qualification, historical/current toolchain distinction and recovery actions, and confirmed that all three follow-ups remain open. No checker or experiment was rerun in this final consistency review.
+
+## C14 — #24 remote recovery and ongoing proof program
+
+2026-11-29. GitHub ref, Issue #19 and the clean cloned checkout agreed on C13
+`2b4febf6b64767eca4e4682d3c9323e07433247f`. Issue #24 had no intervening
+checkpoint. Published recovery plan `874867a576e14aadf379306e646221262e107b59`
+on the same research branch and updated both issues. #22/#23, all old timing
+records and the graphic producer remain unchanged. No contemporaneous other
+track was inspected. Internal independent researchers split future semantics,
+sparse compatible constructions and exact transition bounds within #24.
+
+## C15 — new theory and two witness modules, before correctness execution
+
+The written package now includes a future-observation closure and exact
+bilinear future signature, a derivative matrix invariant over compatible
+two-factor orbits, finite-field behavior counts, exact raw supplementation
+and membership costs, and two parameterized positive constructions. The
+square-zero cyclic split retains complete raw state while charging current
+disagreement support. The connected torus frame retains all edge values and
+translated correlations, with sparse compatible generators, arbitrary-edge
+fallback and explicitly charged local frame transfers. The projective-direction
+neighbor theorem gives a matching one-cell-update storage bound, including
+nonlinear and noncanonical encodings in the stated fixed-field-cell model.
+
+The local algebra and proofs are self-contained; their known polynomial,
+observability, finite-difference, chain-complex and coding antecedents are
+credited. No worldwide originality certification, engine claim or hardware
+result is asserted. Independent review found and corrected zero-delta wording,
+accumulator-operation accounting, value-dependent transform storage and
+initialization costs for repeated sparse input entries. The carry and
+nonzero-topological-background counterexamples remain explicit.
+
+Exact Rust 1.100.0 was installed from the official distribution and executed
+with compiler commit `0ef1bc386059596dada8fb65b50425aab2ea637a`, LLVM 23.1.5.
+The new dependency-free Edition 2024 crate forbids unsafe code. Root statically
+reviewed both modules and the independent transition checker; formatting and
+Python syntax checks passed. No candidate tests or mathematical checkers have
+yet been executed at this checkpoint.
+
+After this checkpoint is published, run `issue24/scripts/run_checks.py` exactly
+as recorded in `issue24/VALIDATION.md`. Each command has a 60-second bound.
+The driver verifies source bytes against HEAD, uses the exact pinned compiler,
+tests the two new modules, denies Clippy warnings, and runs the three new
+bounded arithmetic checkers. It exclusively creates `issue24/evidence/checks.json`
+and preserves failures/partial subprocess output; a timeout terminates the
+owned process group and does not imply any mathematical negative. Do not
+rerun an already successful old experiment. No main or production code changes.
+
+The next theoretical discriminators are already in progress: a periodic
+background plus sparse deviations that uses the ideal rank without dense
+querying, explicit online residue-partition transitions, and higher-dimensional
+frame redundancy. They are subsequent checkpoints, not declared completed by
+the first prototype's execution.

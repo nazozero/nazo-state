@@ -3,6 +3,26 @@
 Date: 2026-11-29, Asia/Shanghai. Status: **ACTIVE**. This is a continuation,
 not completion, of the foundational program in #19.
 
+## Current source freeze: C15, before new correctness execution
+
+C14 recovery was published at `874867a576e14aadf379306e646221262e107b59`.
+The next checkpoint freezes the future-observation proofs, exact transition
+costs, square-zero convolution and connected boundary/coboundary constructions,
+their independent static review, two safe Rust witness modules and three
+bounded exact-arithmetic checkers. No test execution is asserted at this source
+freeze. See `VALIDATION.md` for the single command and exact bounds. The actual
+C15 SHA is recorded in Issues #24 and #19 after publication.
+
+The official toolchain is now installed and actually executes as Rust
+1.100.0, commit `0ef1bc386059596dada8fb65b50425aab2ea637a`, LLVM 23.1.5.
+Prototype formatting and Python syntax checks pass. The next action is the
+checkpointed correctness driver, not the historical parent screen.
+
+Further theoretical work has already begun on periodic-background residuals,
+explicit aggregate-basis transitions and higher-dimensional frames. Those
+files are separate from this first source freeze and must not enter its run
+manifest until their own checkpoint is published.
+
 ## Verified starting point
 
 - Main task: https://github.com/nazozero/nazo-state/issues/24

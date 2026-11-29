@@ -5,6 +5,16 @@ ongoing foundational research program. The present evidence/mathematics
 stage has a synthesis report; neither a session boundary nor that report
 closes the program.
 
+## Current #24 continuation
+
+The active continuation is now recorded in `issue24/RESUME.md`. C13 below is
+the inherited immutable starting state; its absent-toolchain description is
+historical. The new continuation independently installed and identified exact
+Rust 1.100.0 and prepared new mathematical/correctness source, without rerunning
+the old screen or graphic producer. Follow the current #24 recovery entry and
+the actual head recorded in Issues #24/#19 before executing any new command.
+The completed C13 results and source files remain valid recovery inputs.
+
 ## Identity and latest state
 
 - Parent: https://github.com/nazozero/nazo-state/issues/19
