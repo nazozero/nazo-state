@@ -1,0 +1,122 @@
+{
+  "schema": 1,
+  "checker_source_sha256": "6cb599631596beee42127327c3dd3430627ca6b65db670fad3c3869f338b71bc",
+  "games": [
+    {
+      "name": "k4_all",
+      "states": 163,
+      "winning": 151,
+      "deletion_histogram": {
+        "0": 151,
+        "1": 12
+      },
+      "winning_requests": 2718,
+      "reachable_by_certified_strategy": 99,
+      "return_contract_sha256": "ca515343704a68b8c61bc1e583bdcf7744534b606ebd59b34b9b1b88feb93c78"
+    },
+    {
+      "name": "k4_closed",
+      "states": 151,
+      "winning": 151,
+      "deletion_histogram": {
+        "0": 151
+      },
+      "winning_requests": 2718,
+      "reachable_by_certified_strategy": 99,
+      "return_contract_sha256": "084c86cb17df9b9ac8843e85b3ed97bfa02652dab4834b8cf3a8bfebd8bb41d7"
+    },
+    {
+      "name": "k4_zero_moves",
+      "states": 163,
+      "winning": 0,
+      "deletion_histogram": {
+        "1": 88,
+        "2": 66,
+        "3": 9
+      },
+      "winning_requests": 0,
+      "reachable_by_certified_strategy": 0,
+      "return_contract_sha256": "ca515343704a68b8c61bc1e583bdcf7744534b606ebd59b34b9b1b88feb93c78"
+    },
+    {
+      "name": "sat_u2_d0",
+      "states": 16,
+      "winning": 16,
+      "deletion_histogram": {
+        "0": 16
+      },
+      "winning_requests": 192,
+      "reachable_by_certified_strategy": 16,
+      "return_contract_sha256": "178f84cdab378c77c4a9775526ca58e6f71ee1b7188a99d9734aa5cf558ed065"
+    },
+    {
+      "name": "sat_u3_d1",
+      "states": 128,
+      "winning": 128,
+      "deletion_histogram": {
+        "0": 128
+      },
+      "winning_requests": 2304,
+      "reachable_by_certified_strategy": 126,
+      "return_contract_sha256": "f42ebb8e5b0da02011131f481572da28e923723ba57f17fe3c3bea08b3f75437"
+    },
+    {
+      "name": "static_failure",
+      "states": 3,
+      "winning": 0,
+      "deletion_histogram": {
+        "1": 1,
+        "2": 1,
+        "3": 1
+      },
+      "winning_requests": 0,
+      "reachable_by_certified_strategy": 0,
+      "return_contract_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "name": "static_repaired",
+      "states": 3,
+      "winning": 3,
+      "deletion_histogram": {
+        "0": 3
+      },
+      "winning_requests": 3,
+      "reachable_by_certified_strategy": 3,
+      "return_contract_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    }
+  ],
+  "k4_invariant_recovered_exactly": true,
+  "last_hole": {
+    "all_prefix_placements": 24,
+    "witness": [
+      [
+        -1,
+        0,
+        1,
+        2
+      ],
+      [
+        4,
+        0,
+        1,
+        2
+      ],
+      [
+        5,
+        0,
+        1,
+        2
+      ]
+    ],
+    "scope": "Any fixed decoder, canonical empties, zero survivor movement, no payload encoding; m=4,U=3. Parameterized proof in README.md."
+  },
+  "corruptions_rejected": [
+    "endpoint_outside_graph",
+    "changed_physical_universe",
+    "nondecreasing_loss_rank",
+    "nonexistent_spoiling_request",
+    "unbound_transition_graph",
+    "omitted_legal_request"
+  ],
+  "proof_assistant_formalization": false
+}

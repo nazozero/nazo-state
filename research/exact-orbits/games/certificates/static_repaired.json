@@ -1,0 +1,1 @@
+{"model":{"name":"static_repaired","type":"static","states":["A","B","C"],"logical":[0,0,1],"requests":[["flip"]],"initial":0,"repaired":true},"graph_sha256":"d702d80e44e72cf1538aac2e29587ef92206cceff9700854b12bd7a573a465a8","proof":{"schema":1,"ranks":[0,0,0],"spoils":[null,null,null],"strategy":[[2],[2],[1]]}}

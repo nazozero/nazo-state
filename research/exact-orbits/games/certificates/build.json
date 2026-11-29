@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "kernel_source_sha256": "e2b116689dd9b9fb53734057788c8dc9adadb242f669cb8dbebbeeb03298c035",
+  "builder_source_sha256": "702a076e58ed00673977eda369256a89ae6dc18413733c3796bd4e5093eeab9f",
+  "games": [
+    {
+      "name": "k4_all",
+      "states": 163,
+      "requests": 2934,
+      "edges": 3960,
+      "winning": 151,
+      "maximum_rank": 1,
+      "bytes": 12655,
+      "sha256": "0ec128b0223f79c60ca8b6915362c53e36731ef4f70524573cde9f8aecf6b8ee"
+    },
+    {
+      "name": "k4_closed",
+      "states": 151,
+      "requests": 2718,
+      "edges": 3600,
+      "winning": 151,
+      "maximum_rank": 0,
+      "bytes": 12301,
+      "sha256": "9e0795a4e909f7a9d3be79eb51bb6df1bb9c0f7dc0717a4dd85936523a810d20"
+    },
+    {
+      "name": "k4_zero_moves",
+      "states": 163,
+      "requests": 2934,
+      "edges": 2904,
+      "winning": 0,
+      "maximum_rank": 3,
+      "bytes": 3882,
+      "sha256": "ee56b0868eea19e48d374700ff0ca993f26440f355fd66635af99669ec55a04d"
+    },
+    {
+      "name": "sat_u2_d0",
+      "states": 16,
+      "requests": 192,
+      "edges": 192,
+      "winning": 16,
+      "maximum_rank": 0,
+      "bytes": 1401,
+      "sha256": "74b0a11f5adf23e4bb60e3db9cd8941217648e9009a3d2c44b4785a566d02fb9"
+    },
+    {
+      "name": "sat_u3_d1",
+      "states": 128,
+      "requests": 2304,
+      "edges": 2556,
+      "winning": 128,
+      "maximum_rank": 0,
+      "bytes": 10433,
+      "sha256": "0f059957828acba4855bd423ebd8eeb088a3018d3563712808575d835996ae21"
+    },
+    {
+      "name": "static_failure",
+      "states": 3,
+      "requests": 3,
+      "edges": 2,
+      "winning": 0,
+      "maximum_rank": 3,
+      "bytes": 308,
+      "sha256": "5b908fe3b5de4a52a1c756d2ed3ffa153ff9705edb2825befe72e462925439e7"
+    },
+    {
+      "name": "static_repaired",
+      "states": 3,
+      "requests": 3,
+      "edges": 3,
+      "winning": 3,
+      "maximum_rank": 0,
+      "bytes": 314,
+      "sha256": "0d014150ce3722f08da3d2475daf84d435875e475996e086a802a7f60362ae06"
+    }
+  ]
+}

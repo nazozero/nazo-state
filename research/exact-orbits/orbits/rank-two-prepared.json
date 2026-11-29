@@ -1,0 +1,12 @@
+{
+  "model": "m4_u4_rank_equivariant_no_origin_endpoint_recourse2",
+  "source_sha256": "725d682060f1690d948407fac284389f471c8216238afa184ee11246bfe596dd",
+  "formula_sha256": "8a42811486a2f1257544605faebc989634217be0fab83a62075a0051de599cba",
+  "variables": 1053,
+  "clauses": 11537,
+  "z3_version": "5.4.1",
+  "timeout_ms": 40000,
+  "status": "prepared_not_solved",
+  "negative_verdict_allowed": false,
+  "wall_seconds_diagnostic_only": 0.708361
+}

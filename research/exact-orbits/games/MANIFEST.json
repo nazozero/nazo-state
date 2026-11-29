@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "rustc_verbose": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "edition": "2024",
+  "compiler_command": "/home/agent/.cargo/bin/rustc --edition=2024 -D warnings -C opt-level=2 research/exact-orbits/games/kernel.rs -o /tmp/nazo-issue26-safety-kernel",
+  "files": [
+    {
+      "path": "PLAN.md",
+      "bytes": 2770,
+      "sha256": "857b3c8f11a7235a4241729ccfc42c3666a5fafa388834a82bd89d9c55de71cf"
+    },
+    {
+      "path": "README.md",
+      "bytes": 11086,
+      "sha256": "c5b3b0a8971720b671f1a4a38450a0abf422ba04239442cd35db94dc98d70c8f"
+    },
+    {
+      "path": "build_games.py",
+      "bytes": 5588,
+      "sha256": "702a076e58ed00673977eda369256a89ae6dc18413733c3796bd4e5093eeab9f"
+    },
+    {
+      "path": "certificates/build.json",
+      "bytes": 2010,
+      "sha256": "890b78e7021b2f303aa5bc2dc792cb881add5a5772d5ec76486944939d5377d0"
+    },
+    {
+      "path": "certificates/k4_all.json",
+      "bytes": 12655,
+      "sha256": "0ec128b0223f79c60ca8b6915362c53e36731ef4f70524573cde9f8aecf6b8ee"
+    },
+    {
+      "path": "certificates/k4_closed.json",
+      "bytes": 12301,
+      "sha256": "9e0795a4e909f7a9d3be79eb51bb6df1bb9c0f7dc0717a4dd85936523a810d20"
+    },
+    {
+      "path": "certificates/k4_zero_moves.json",
+      "bytes": 3882,
+      "sha256": "ee56b0868eea19e48d374700ff0ca993f26440f355fd66635af99669ec55a04d"
+    },
+    {
+      "path": "certificates/sat_u2_d0.json",
+      "bytes": 1401,
+      "sha256": "74b0a11f5adf23e4bb60e3db9cd8941217648e9009a3d2c44b4785a566d02fb9"
+    },
+    {
+      "path": "certificates/sat_u3_d1.json",
+      "bytes": 10433,
+      "sha256": "0f059957828acba4855bd423ebd8eeb088a3018d3563712808575d835996ae21"
+    },
+    {
+      "path": "certificates/static_failure.json",
+      "bytes": 308,
+      "sha256": "5b908fe3b5de4a52a1c756d2ed3ffa153ff9705edb2825befe72e462925439e7"
+    },
+    {
+      "path": "certificates/static_repaired.json",
+      "bytes": 314,
+      "sha256": "0d014150ce3722f08da3d2475daf84d435875e475996e086a802a7f60362ae06"
+    },
+    {
+      "path": "certificates/verification.json",
+      "bytes": 3106,
+      "sha256": "2507ac51351a2a5b972ec6e1622082610d1c2dae867d0a753bc1710267f326fd"
+    },
+    {
+      "path": "check_certificates.py",
+      "bytes": 10988,
+      "sha256": "6cb599631596beee42127327c3dd3430627ca6b65db670fad3c3869f338b71bc"
+    },
+    {
+      "path": "kernel.rs",
+      "bytes": 2973,
+      "sha256": "e2b116689dd9b9fb53734057788c8dc9adadb242f669cb8dbebbeeb03298c035"
+    }
+  ],
+  "scope": "Finite explicit safety games and independent exact endpoint reconstruction; not a proof assistant or general decoder synthesis."
+}
