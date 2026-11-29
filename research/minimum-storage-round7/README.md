@@ -12,7 +12,17 @@ unification are not acceptance criteria. Remove work and structures first.
 This Q package studies specific storage costs; it does not claim that a bare
 dictionary result establishes an end-to-end engine or durable-system win.
 
-## Concrete unresolved decisions
+## Completed decisions
+
+All 403 timing processes and 31 independent count processes are complete and
+audited. Read [the Chinese report](REPORT.zh_CN.md), [the F handoff](HANDOFF_TO_F.md)
+and [the recovery checkpoint](RESUME.md) before continuing. Keep mature inline
+SwissTable, cached resident hashes and Baseline's lazy absent-only mutation.
+The six-predicate full-hash-filter candidate is not adopted as a default:
+conditional miss savings do not dominate mixed-write/transaction/tail results.
+No new structure or production patch is justified by this evidence.
+
+## Questions isolated by this round
 
 1. Separate resident-hash reuse during rebuild from full-hash filtering and
    record footprint. Use the same HashTable API and identical cached layout.

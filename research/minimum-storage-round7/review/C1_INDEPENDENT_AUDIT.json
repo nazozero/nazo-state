@@ -1,0 +1,52 @@
+{
+  "audit_kind": "independent trace, geometry, artifact and numerical audit; no benchmark execution",
+  "audit_script_sha256": "c6d9c168c5ecafd79d284ef127f67c4626dee50daaa90c536f03cc2f2833df41",
+  "binaries": [
+    {
+      "name": "enginebench",
+      "path": "/tmp/nazo-q7-target/release/enginebench",
+      "sha256": "cec938adf4c78620f03fe6b671bfc2762f4a99b3f31474089971f6ea4f43106f"
+    },
+    {
+      "name": "mapbench",
+      "path": "/tmp/nazo-q7-target/release/mapbench",
+      "sha256": "254199c83f39cef20d132d408c0cf058a4e691421b0ba89560c1bfe6c9001257"
+    }
+  ],
+  "campaign": "/workspace/scratch/a7b6c08cd8f1/nazo-state/research/minimum-storage-round7/results/c1-storage-and-engine",
+  "hash_only_cross_control_comparisons": 194,
+  "histogram_bins": 195247,
+  "histogram_samples": 32505856,
+  "jobs": 29,
+  "limits": [
+    "source/ELF hashes establish consistency, not an independent compiler or hardware measurement",
+    "no PMU or physical-core exclusivity is inferred",
+    "RSS/PSS are process snapshots and table_bytes is requested table allocation",
+    "tails include clocks and refer to single-thread native operations, not service latency",
+    "this scoped component/API campaign establishes no global engine superiority or durability result"
+  ],
+  "manifest_sha256": "ea6b0d29564e1f182c3c2b865090f9aaa667f08f633c8ce30bfc241704ed1f0a",
+  "nonempty_stderr_streams": 0,
+  "observations": 6316,
+  "passed": true,
+  "processes": 403,
+  "raw_sha256": "9868000b8e88669be9d193ae6c4562da20c5b1509c792173103e542ccffe74cd",
+  "same_layout_geometry_phase_comparisons": 1512,
+  "schema": 1,
+  "source": "d8d6a885664d5447c167e8bba61d02aa0d710bfa",
+  "source_bindings_verified_against_git_and_worktree": 36,
+  "stdout_stderr_streams": 806,
+  "summary_cells": 1264,
+  "summary_sha256": "b6b59cb22b270ae3070caa6ea62cbb9937756639a057c2ed05063aaf766b8da7",
+  "verified": [
+    "every declared job/round/control exactly once in cyclic balanced order and fixed seed rule",
+    "every original stdout/stderr member hash and entire archive membership/hash",
+    "all operation counts, resident counts and payload checksums from independent mix/trace model",
+    "hash-only result equality across controls, not an independent foldhash implementation",
+    "native record sizes and physical SwissTable bucket/allocation/capacity transitions",
+    "recompute/filtered and cached/filtered exact capacity/table-byte geometry per round",
+    "every integer histogram sample count and nearest-rank P50/P95/P99/P99.9/max",
+    "every summary median/min/max/all-round value with batch/tail strata separated",
+    "frozen Git and current source bindings, declared compiler and actual benchmark ELF hashes"
+  ]
+}

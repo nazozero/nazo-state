@@ -206,16 +206,20 @@ census author's gate. Eq counts are full-key callback entries, not compared
 bytes or hardware memory accesses. Full-collision mode deliberately replaces
 the final hash with zero while preserving exact Key comparison.
 
-The inspected census is a **separate fixture**, not a byte-for-byte reproduction
-of the timing trace. Its byte keys and Owned64 use Box slices (16-byte key /
-24-byte value on this target), while timing uses Vec (24-byte key /32-byte
-value); its Key contents, insertion order and lifecycle sequence also differ.
-These choices are visible in its README and row object sizes. Accordingly,
-its allocation/Hash/Eq counts may establish those scoped mechanisms and
-ownership balances, but cannot reconstruct the timed Owned64 record stride,
-RSS/PSS, per-phase counts or cache behavior. Any final alignment of these
-fixtures requires a new source inspection/binding before transferring exact
-counts between them.
+The first inspected census used Box-backed byte keys and Owned64 while timing
+used Vec. This layout finding was corrected before the campaign. Independent
+re-reading confirms census now uses the same mixed u64 key, Vec byte-key
+size/content and Vec-owning 32-byte Owned64 representation/content as timing.
+The updated census main source SHA-256 is
+`dbcba030f1ead5ec69a03e7cd1ebf77f7ee3d75f08b1223c35f1ed63d9ddc438`.
+
+The census remains a **separate fixture**, not a reproduction of the shuffled
+timing trace: insertion/operation order and lifecycle sequence differ. Its
+inline256 and timing inline256 have equal size/alignment but different checked
+content. Accordingly, its allocation/Hash/Eq counts establish scoped mechanisms
+and ownership balances, not the timing trace's exact per-phase counts, peaks,
+RSS/PSS or cache behavior. This remaining boundary is now explicit in the census
+README; matching object layout does not make different operation traces equal.
 
 ### Follow-up source snapshot
 
@@ -232,3 +236,85 @@ not a statement that a later campaign binary was built from them:
 | `baseline-filter/build.rs` | `67d72a3dad610def8d8f9c1e19cd4ca043cbc99a14b094436f73c5e6ea11f157` |
 | `census/src/count.rs` | `71015dbb4b9eb9da433b37c1c5c38aab7250cb6c38d86445173a422ea3c95fce` |
 | `census/src/main.rs` | `96c8a6cb6d73450cd10f80b48455e944081023a9acf2c67c605a3af99d256316` |
+
+## Completed C1 evidence audit
+
+After the parent confirmed all timing processes had completed, this reviewer
+executed the separately implemented `review/audit_results.py` against
+`results/c1-storage-and-engine`, using the actual executables in
+`/tmp/nazo-q7-target/release`. It **passed on its first execution**. No auditor
+correction, raw result change, rerun or discarded observation was needed.
+The machine-readable result is `review/C1_INDEPENDENT_AUDIT.json`.
+
+| Independently checked item | Result |
+|---|---:|
+| Declared jobs / completed fresh processes | 29 / 403 |
+| Original stdout/stderr streams | 806, all hashes correct; stderr empty |
+| Raw rows / independently recomputed summary cells | 6,316 / 1,264 |
+| Exact histogram bins / individual samples | 195,247 / 32,505,856 |
+| Hash-only result comparisons across matched controls | 194 |
+| Same-layout per-phase geometry comparisons | 1,512 |
+| Measured source files checked against Git and worktree | 36 |
+
+Every planned mode/round occurred exactly once at the declared cyclic position
+and seed. The independent model re-created the mix function and Fisher-Yates
+trace, including non-power-of-two partial cycles, to check all expected
+payload checksums, operation units and resident counts. Hash-only sums were
+checked across controls rather than by reimplementing foldhash. Every tail
+histogram's count and nearest-rank P50/P95/P99/P99.9/max matched. All summary
+median, min, max and complete-round arrays matched independent aggregation.
+
+Native record sizes, physical bucket counts inferred from actual table
+allocation, hit-only growth at full capacity, post-churn reserve requests and
+shrink transformations matched the pinned hashbrown rules. Recompute/filtered
+and cached/filtered matched exact logical capacities and requested table bytes
+in every applicable phase/round; tombstone capacity reductions were allowed
+without inventing a physical allocation change.
+
+The measured source binding remains
+`d8d6a885664d5447c167e8bba61d02aa0d710bfa`, whose locally verified Git tree is
+`6aeb2e3571dfea22f5c47644bb9f7c50caebcc9b`. The audit does not rewrite that
+historical source identity when research is transported to another commit.
+
+| Artifact | Verified SHA-256 |
+|---|---|
+| `raw.tar.gz` | `9868000b8e88669be9d193ae6c4562da20c5b1509c792173103e542ccffe74cd` |
+| Initial pretty-printed `summary.json` | `21ab5867687d9b4da77433c5f0ce9dfc8fc356e3c71b2dc718d2be54677bc3be` |
+| Final whitespace-compacted `summary.json` | `b6b59cb22b270ae3070caa6ea62cbb9937756639a057c2ed05063aaf766b8da7` |
+| Actual `mapbench` ELF | `254199c83f39cef20d132d408c0cf058a4e691421b0ba89560c1bfe6c9001257` |
+| Actual `enginebench` ELF | `cec938adf4c78620f03fe6b671bfc2762f4a99b3f31474089971f6ea4f43106f` |
+
+The parent subsequently removed JSON whitespace only and reran the same audit
+successfully. The final `C1_INDEPENDENT_AUDIT.json` binds the compacted bytes
+above. The raw archive, data values, round ordering, original source identity
+and actual ELF bindings were unchanged; this was not a measurement rerun.
+
+This accepts artifact consistency, semantic trace checks and numerical
+aggregation for the exploratory campaign. It does not convert a shared guest
+into exclusive hardware, process snapshots into isolated table memory, or
+single-thread instrumented native calls into service tails. No global
+Kevy/Redis/Valkey superiority or durable-engine result follows from this audit.
+
+### Numerical interpretation cross-check
+
+The complete-round data also limits the adoption claim. A ratio of two
+separately calculated medians need not agree with the median of matched-round
+ratios. Each matched round shares its seed/trace, so examine both and retain
+every round rather than choosing whichever aggregate is favorable.
+
+For example, in `engine-sip-bytes64-owned64-n65536-batch`, mixed50 has separate
+Baseline/filter medians of 216.781/150.198 ns, suggesting a 30.7% reduction.
+However filter is faster in only one of six matched rounds, and the median
+filter/Baseline round ratio is **1.0278**. In the same job, tx2's separate
+medians are 418.607/267.549 ns, but only two of six round pairs favor filter and
+the paired-ratio median is **1.0073**. These are properties of the retained
+observations, not evidence of a reproducible 30-36% algorithmic gain.
+
+Scoped favorable signals exist: fold bytes256 and bytes1024 misses at n=65,536
+favor filter in all six matched rounds, with paired-ratio medians of 0.9323
+and 0.9151. Conversely, dense fold bytes256 tx2 at n=111,411 favors filter in
+only one of six rounds (paired-ratio median 1.2912), and fold u64 mixed50's
+instrumented P99.9 is higher with filter in all four tail rounds (paired-ratio
+median 1.0659). These selected examples are checks on interpretation, not a
+replacement for the full matrix or a formal statistical significance claim.
+They do not support unconditional adoption of all six predicates.

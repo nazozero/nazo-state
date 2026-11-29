@@ -1,0 +1,9 @@
+{
+  "local_measured_source": "d8d6a885664d5447c167e8bba61d02aa0d710bfa",
+  "published_source": "1d5ba7a773ef1c4c690d31e2d2380175165bccb1",
+  "identical_tree": "6aeb2e3571dfea22f5c47644bb9f7c50caebcc9b",
+  "original_commit_payload": "measurement/LOCAL_SOURCE_COMMIT.txt",
+  "payload_sha256": "8fe5d647c0a288b59df861a170c5aa6bb5125b54e091865c84d4224acceb7206",
+  "reason": "Authenticated publication used the connected GitHub Git-data interface; author/committer metadata and the commit message terminal newline differ, while parent and complete source tree are identical. Original measurement bindings are retained.",
+  "restore_exact_local_object": "git hash-object -t commit -w research/minimum-storage-round7/measurement/LOCAL_SOURCE_COMMIT.txt"
+}

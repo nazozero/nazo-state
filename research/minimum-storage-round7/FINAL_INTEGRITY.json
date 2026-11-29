@@ -1,0 +1,358 @@
+{
+  "schema": 1,
+  "scope": "Q7 research package and its CI workflow; this manifest excludes itself",
+  "restored_q6": "dcd79a70eea2dbd3939fddb242e87d7d79342efc",
+  "original_measured_source": "d8d6a885664d5447c167e8bba61d02aa0d710bfa",
+  "published_equivalent_source": "1d5ba7a773ef1c4c690d31e2d2380175165bccb1",
+  "identical_source_tree": "6aeb2e3571dfea22f5c47644bb9f7c50caebcc9b",
+  "production_sources_unchanged_relative_to": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "source_bindings": 36,
+  "accepted_timing_processes": 403,
+  "accepted_count_processes": 31,
+  "accepted_rows": 6627,
+  "histogram_samples_including_clock_controls": 32505856,
+  "files": 68,
+  "bytes": 3246004,
+  "artifacts": [
+    {
+      "path": ".github/workflows/issue34-minimum-storage.yml",
+      "bytes": 1389,
+      "sha256": "e7c6c5d469bac155515a5ed2af8aae4d15abf4fe43107a8edeb04c4057860407"
+    },
+    {
+      "path": "research/minimum-storage-round7/.gitignore",
+      "bytes": 27,
+      "sha256": "87d9f61d948e51b48f652114d9d303ee0e3a1e1b76a14670d0b2573a6ec3185f"
+    },
+    {
+      "path": "research/minimum-storage-round7/HANDOFF_TO_F.md",
+      "bytes": 3996,
+      "sha256": "5f58a126eacd2f88f84482e846f04d6766c7ddccf00df63683f9f449f354d62d"
+    },
+    {
+      "path": "research/minimum-storage-round7/README.md",
+      "bytes": 3620,
+      "sha256": "ae4d072eee1820c36dee041e234b3c0ecff3258cd73848e859bd6b20399b1714"
+    },
+    {
+      "path": "research/minimum-storage-round7/REPORT.zh_CN.md",
+      "bytes": 17514,
+      "sha256": "f0fd3c5d32b544dcf1ec9c680e67e9406d19864c8cbfb1bd05108f2df05c4505"
+    },
+    {
+      "path": "research/minimum-storage-round7/RESUME.md",
+      "bytes": 6234,
+      "sha256": "3ee38ab66f95b272d7350f367b6e5661a6730cd92f5178ba3a6ef660c27703a1"
+    },
+    {
+      "path": "research/minimum-storage-round7/SOURCE_MAPPING.json",
+      "bytes": 750,
+      "sha256": "31d7c30874495dea55c71c1ba0496b3f2b0ac39c97bc465cc50c185212d40015"
+    },
+    {
+      "path": "research/minimum-storage-round7/baseline-filter/Cargo.lock",
+      "bytes": 2354,
+      "sha256": "07b8ce5079d4d07abf0aecea0b08577a1133a6ef82dc06d463a9ec04ea2a419a"
+    },
+    {
+      "path": "research/minimum-storage-round7/baseline-filter/Cargo.toml",
+      "bytes": 340,
+      "sha256": "80657bf074c0f7b02304f9c5b602523cae8ec657f083f6ad72682fe475aaca1f"
+    },
+    {
+      "path": "research/minimum-storage-round7/baseline-filter/README.md",
+      "bytes": 2831,
+      "sha256": "981f08858e9f9c4667e27b568170c988ab2ba0d72ab4f9374ad483856611b097"
+    },
+    {
+      "path": "research/minimum-storage-round7/baseline-filter/VERIFICATION.json",
+      "bytes": 1631,
+      "sha256": "3082a9aa7ce7c915183381f53243314b0ea678a2de4539e0bb9acf0fbd47bb5e"
+    },
+    {
+      "path": "research/minimum-storage-round7/baseline-filter/baseline-filter.patch",
+      "bytes": 2644,
+      "sha256": "9eb73ca10c42c74432f60ab89463da84f5b645ec67a256a8f648da791df657a4"
+    },
+    {
+      "path": "research/minimum-storage-round7/baseline-filter/build.rs",
+      "bytes": 1600,
+      "sha256": "67d72a3dad610def8d8f9c1e19cd4ca043cbc99a14b094436f73c5e6ea11f157"
+    },
+    {
+      "path": "research/minimum-storage-round7/baseline-filter/rust-toolchain.toml",
+      "bytes": 52,
+      "sha256": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e"
+    },
+    {
+      "path": "research/minimum-storage-round7/baseline-filter/src/lib.rs",
+      "bytes": 431,
+      "sha256": "fa52c695eaac6eecc4ecda4faece9b77444a62d7329791b5c8f25d291e7a34d3"
+    },
+    {
+      "path": "research/minimum-storage-round7/baseline-filter/tests/prefilter.rs",
+      "bytes": 3830,
+      "sha256": "1ad9f43784414df456c47d8243e1b550172a5d3c5b345425b72633359026e9f3"
+    },
+    {
+      "path": "research/minimum-storage-round7/baseline-filter/tests/upstream_state.rs",
+      "bytes": 171,
+      "sha256": "0db17a125b3658ecab94b92e9c1aeddac6c748be7c512c48525206d113db491b"
+    },
+    {
+      "path": "research/minimum-storage-round7/census/Cargo.lock",
+      "bytes": 5403,
+      "sha256": "79f6eb7fd6b70ea5ae3a633e0ca9544613ff0074eb84afcad7c90f952c43ab16"
+    },
+    {
+      "path": "research/minimum-storage-round7/census/Cargo.toml",
+      "bytes": 491,
+      "sha256": "ff2e7bc340d006e47453c39c8c35b04da546393c416201c83819429f2c9b120f"
+    },
+    {
+      "path": "research/minimum-storage-round7/census/PLAN.json",
+      "bytes": 2408,
+      "sha256": "1d64d982c59029526b9accf8624b96dd2a335ce5c3e787a8f3fa482f5037072c"
+    },
+    {
+      "path": "research/minimum-storage-round7/census/README.md",
+      "bytes": 6711,
+      "sha256": "d979839344ca335df016dfb45a4f148c2e1cd78d9d65bb284395ad18a1ecbe95"
+    },
+    {
+      "path": "research/minimum-storage-round7/census/rust-toolchain.toml",
+      "bytes": 52,
+      "sha256": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e"
+    },
+    {
+      "path": "research/minimum-storage-round7/census/src/count.rs",
+      "bytes": 7334,
+      "sha256": "71015dbb4b9eb9da433b37c1c5c38aab7250cb6c38d86445173a422ea3c95fce"
+    },
+    {
+      "path": "research/minimum-storage-round7/census/src/main.rs",
+      "bytes": 14188,
+      "sha256": "dbcba030f1ead5ec69a03e7cd1ebf77f7ee3d75f08b1223c35f1ed63d9ddc438"
+    },
+    {
+      "path": "research/minimum-storage-round7/census/verification/INITIAL_FAILURE.md",
+      "bytes": 1346,
+      "sha256": "8e30371f0e319ba15ca8c66d337c9875644c033c951d33d866f5d0bc33378ffc"
+    },
+    {
+      "path": "research/minimum-storage-round7/census/verification/native-aligned-smoke/receipt.json",
+      "bytes": 10473,
+      "sha256": "125b933a0c2181bf6b02ed4dde66522e45cd0c40c3aac0f55bb0c7fde3a8e5a3"
+    },
+    {
+      "path": "research/minimum-storage-round7/census/verification/native-aligned-smoke/stdout.jsonl.gz",
+      "bytes": 2480,
+      "sha256": "7808cf4e22ceaf578eadf8e9c2261eee9596d64646d79ebbb27c479db4a350d3"
+    },
+    {
+      "path": "research/minimum-storage-round7/census/verify_smoke.py",
+      "bytes": 6476,
+      "sha256": "54dc4b08965d2ea6a73b007b082e82f332cd7f140e2364a2b462fd83ff1cae37"
+    },
+    {
+      "path": "research/minimum-storage-round7/controls/.gitignore",
+      "bytes": 9,
+      "sha256": "306fd52e74fca6746e12acc750f232de15e71da917756a1270d74c91f5eb7368"
+    },
+    {
+      "path": "research/minimum-storage-round7/controls/Cargo.lock",
+      "bytes": 395,
+      "sha256": "a78c75e8cd6185d7cd258b7704f037f7eedfb2f366b55ab885de470d83a89689"
+    },
+    {
+      "path": "research/minimum-storage-round7/controls/Cargo.toml",
+      "bytes": 297,
+      "sha256": "0e5df6c8edc280f69e08aff5a0be94744c6ce24998352e66f378970a02c3b30e"
+    },
+    {
+      "path": "research/minimum-storage-round7/controls/README.md",
+      "bytes": 2465,
+      "sha256": "496a50581264aeca0a59e9834553a792ec30acc0c503e882f204557fa4fcbf95"
+    },
+    {
+      "path": "research/minimum-storage-round7/controls/VERIFICATION.json",
+      "bytes": 2037,
+      "sha256": "9ba145d46355e48d3e15f50e11a58b6539847d9dd502a87854c8d517ef9e740e"
+    },
+    {
+      "path": "research/minimum-storage-round7/controls/rust-toolchain.toml",
+      "bytes": 52,
+      "sha256": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e"
+    },
+    {
+      "path": "research/minimum-storage-round7/controls/src/lib.rs",
+      "bytes": 8868,
+      "sha256": "63da94336d35928fdf46a6deb0b0908d5a69fe14c8b7056a5071ff8f4111cb74"
+    },
+    {
+      "path": "research/minimum-storage-round7/controls/src/tests.rs",
+      "bytes": 5342,
+      "sha256": "1aa95ba529aec7897581892dde44fe40fc01ab2c0a95c2683370c8fcb9fd3344"
+    },
+    {
+      "path": "research/minimum-storage-round7/harness/Cargo.lock",
+      "bytes": 2918,
+      "sha256": "e7bdd0b54cd6ed7f88119f1bee091e615d98f66be386d4ff1c72bcabfcff9ff6"
+    },
+    {
+      "path": "research/minimum-storage-round7/harness/Cargo.toml",
+      "bytes": 386,
+      "sha256": "0978d4bc02a965968a5218a38028ab591fe36b482e352d6961df5fea78d5de19"
+    },
+    {
+      "path": "research/minimum-storage-round7/harness/rust-toolchain.toml",
+      "bytes": 67,
+      "sha256": "a921a3e0e157bbc4e9d73cd384c6fd00250409b08edb739626416140ba2e1463"
+    },
+    {
+      "path": "research/minimum-storage-round7/harness/src/bin/enginebench.rs",
+      "bytes": 13143,
+      "sha256": "daa9264b1746bd26342958b7854fb9678daa7d70bb7b1dc10d6420b14a351326"
+    },
+    {
+      "path": "research/minimum-storage-round7/harness/src/bin/mapbench.rs",
+      "bytes": 10697,
+      "sha256": "276b7be2a00f6b70eff7605c5cda295e37ac6e45925ab0b89cbe6cda514f7788"
+    },
+    {
+      "path": "research/minimum-storage-round7/harness/src/lib.rs",
+      "bytes": 6625,
+      "sha256": "3613dd7f95c0235c16389c0ad640a4e2f2f2f9be6816fa61125e6864f12c3a0d"
+    },
+    {
+      "path": "research/minimum-storage-round7/measurement/BUILD.json",
+      "bytes": 1130,
+      "sha256": "3a28c3dce353d88f1d9a71af04bf177b236ebef93a157c55986f25b675ee9387"
+    },
+    {
+      "path": "research/minimum-storage-round7/measurement/CONTRACT.md",
+      "bytes": 6049,
+      "sha256": "a4cf1d378983fe9d0ffafb92724cb6ffee21b7534bc716b698807042a04e1952"
+    },
+    {
+      "path": "research/minimum-storage-round7/measurement/LOCAL_SOURCE_COMMIT.txt",
+      "bytes": 270,
+      "sha256": "8fe5d647c0a288b59df861a170c5aa6bb5125b54e091865c84d4224acceb7206"
+    },
+    {
+      "path": "research/minimum-storage-round7/measurement/plan.json",
+      "bytes": 12888,
+      "sha256": "00ee860f7d58566de9e77e0be27e9855fb09a4b55c00010de0efd33bde423e6c"
+    },
+    {
+      "path": "research/minimum-storage-round7/measurement/run.py",
+      "bytes": 11171,
+      "sha256": "6adfa70ba5c30e54a8c625237406842d1d21023076eeed2e89089a2f545af49c"
+    },
+    {
+      "path": "research/minimum-storage-round7/measurement/run_census.py",
+      "bytes": 4022,
+      "sha256": "413c55a020f2e90d25e4291ea55a7c8fcb0fdc19f5a632c0790224dac71b3aee"
+    },
+    {
+      "path": "research/minimum-storage-round7/results/c1-storage-and-engine/manifest.json",
+      "bytes": 349741,
+      "sha256": "ea6b0d29564e1f182c3c2b865090f9aaa667f08f633c8ce30bfc241704ed1f0a"
+    },
+    {
+      "path": "research/minimum-storage-round7/results/c1-storage-and-engine/raw.tar.gz",
+      "bytes": 781985,
+      "sha256": "9868000b8e88669be9d193ae6c4562da20c5b1509c792173103e542ccffe74cd"
+    },
+    {
+      "path": "research/minimum-storage-round7/results/c1-storage-and-engine/summary.json",
+      "bytes": 1058443,
+      "sha256": "b6b59cb22b270ae3070caa6ea62cbb9937756639a057c2ed05063aaf766b8da7"
+    },
+    {
+      "path": "research/minimum-storage-round7/results/c2-logical-and-allocation/manifest.json",
+      "bytes": 37965,
+      "sha256": "ebc425b8a54eb998ea027fb8ee5fd6761a940f564b9a44819c2fed393bc727d0"
+    },
+    {
+      "path": "research/minimum-storage-round7/results/c2-logical-and-allocation/observations.json",
+      "bytes": 287934,
+      "sha256": "c6a39d647caabc3d2eeb346f97fa421dd74eb4fcb652576a552afee22e8a9e33"
+    },
+    {
+      "path": "research/minimum-storage-round7/results/c2-logical-and-allocation/raw.tar.gz",
+      "bytes": 9636,
+      "sha256": "84c1164ab99143c6bd7cfa84bf887fae8def51e418b23b32ada25fbee7c38aab"
+    },
+    {
+      "path": "research/minimum-storage-round7/review/C1_INDEPENDENT_AUDIT.json",
+      "bytes": 2704,
+      "sha256": "d630a377646b1a76116dd4dfc16c513f01b2f0a41c7c8f6e7e50ef82f458a413"
+    },
+    {
+      "path": "research/minimum-storage-round7/review/C2_CENSUS_REVIEW.json",
+      "bytes": 24889,
+      "sha256": "8469e1fe5f36247b16903f19fe5750413350ab13355c439b3413c13c658e317c"
+    },
+    {
+      "path": "research/minimum-storage-round7/review/C2_CENSUS_REVIEW.md",
+      "bytes": 10145,
+      "sha256": "d3534b24b06066a585c0e74a26abe0dad3ea01623571f65797795862e47e4768"
+    },
+    {
+      "path": "research/minimum-storage-round7/review/C2_ROOT_AUDIT.json",
+      "bytes": 1256,
+      "sha256": "80a22719d7f5cd8d4e98d33ea29294a4b6876ca643ccfe332135bea3c50dbb06"
+    },
+    {
+      "path": "research/minimum-storage-round7/review/CONTROL_BINARY_REVIEW.md",
+      "bytes": 8474,
+      "sha256": "1319b82f85b40388c74e97fca12c5d41f4a4301fcd68c7a0b0fa840c8a6288af"
+    },
+    {
+      "path": "research/minimum-storage-round7/review/FINAL_DESIGN_REVIEW.md",
+      "bytes": 4871,
+      "sha256": "9289f3551945e29a3ca85b95ee274cf6808288f4968d0827f8ae2a1c66998bfc"
+    },
+    {
+      "path": "research/minimum-storage-round7/review/FINAL_REPORT_REVIEW.md",
+      "bytes": 12042,
+      "sha256": "8eede8eb725299f174e26858b303b31366c4e64b91fdca2d8fd3fcd3e733c9fe"
+    },
+    {
+      "path": "research/minimum-storage-round7/review/HARNESS_REVIEW.md",
+      "bytes": 19420,
+      "sha256": "86be954333694fc920116b836634f2346c39bbf3c37878144ab60ef7b62cdb4a"
+    },
+    {
+      "path": "research/minimum-storage-round7/review/PAIRED_ENGINE.json",
+      "bytes": 368013,
+      "sha256": "e9ebaacd0f5c20e517cac11a3cbc41aa3cba13e36052f94cbd93964630411566"
+    },
+    {
+      "path": "research/minimum-storage-round7/review/PRIOR_AND_COST_AUDIT.md",
+      "bytes": 14561,
+      "sha256": "f2fc38d0eb4ef7427a24b7d72f375e57e85638b5233ce19fa5ec2b5b856fe9da"
+    },
+    {
+      "path": "research/minimum-storage-round7/review/audit_census.py",
+      "bytes": 6450,
+      "sha256": "409107d809eb6d3256586be52fc1dd87b5f16299d8b012f657cd019a384a612d"
+    },
+    {
+      "path": "research/minimum-storage-round7/review/audit_results.py",
+      "bytes": 28442,
+      "sha256": "c6d9c168c5ecafd79d284ef127f67c4626dee50daaa90c536f03cc2f2833df41"
+    },
+    {
+      "path": "research/minimum-storage-round7/review/build_integrity.py",
+      "bytes": 3785,
+      "sha256": "a0db6b8b4b1fd33a73701adda014711a271fbc7cae07ca2afa85d72ec92804d9"
+    },
+    {
+      "path": "research/minimum-storage-round7/review/build_report.py",
+      "bytes": 19641,
+      "sha256": "732b0ed58341d2e6a0a7d3eaa9cd3267de8b933c9f3479369174bf723a10cc40"
+    }
+  ]
+}
