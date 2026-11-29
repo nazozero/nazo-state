@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "fixed_parent": "e4743a0748e783bebbd7746edddb78c878ee7ef4",
+  "scope": "fixed independent-bit encodings; full q enumeration and exact finite decision trees",
+  "cases": 660,
+  "counts": {
+    "feasible": 524,
+    "h1-l1-unit": 1,
+    "h1-l1-weighted": 1,
+    "h1-l2-unit": 4,
+    "h1-l2-weighted": 4,
+    "h1-l3-unit": 16,
+    "h1-l3-weighted": 16,
+    "h2-l1-unit": 3,
+    "h2-l1-weighted": 3,
+    "h2-l2-unit": 24,
+    "h2-l2-weighted": 24,
+    "h2-l3-unit": 192,
+    "h2-l3-weighted": 192,
+    "h3-l1-unit": 6,
+    "h3-l1-weighted": 6,
+    "h3-l2-unit": 84,
+    "h3-l2-weighted": 84,
+    "infeasible": 136
+  },
+  "rust_compared": 660,
+  "controls": {
+    "zero_target": "infeasible",
+    "forbidden_parallel": "infeasible",
+    "allowed_parallel": {
+      "q": 1,
+      "hints": [
+        0
+      ],
+      "raw": [
+        1
+      ],
+      "cost": 5
+    },
+    "restricted_promise": {
+      "domain": [
+        0,
+        3
+      ],
+      "cost": 1,
+      "full_domain_cost": null
+    },
+    "ungrounded_weighted": {
+      "q": 2,
+      "hints": [
+        1
+      ],
+      "raw": [
+        2
+      ],
+      "cost": 1
+    },
+    "corrupted_support": "rejected"
+  },
+  "canonical_case_witness_stream_sha256": "d044650fd3371fc468fa463dec44eb59819c357a80b2f317df825f8b06428183",
+  "rust_input_sha256": "b51a0b09258e4fddbf445dec3cc86571f714abf0013e4fd7238382904196d57a",
+  "rust_stdout_sha256": "4948990b6d9dc21ec1e706f9a2e6e606f0ea4c6a730957722249c0e8bea2c463",
+  "source_sha256": {
+    "acceptance.py": "3e1c6bb5fb620874a7710c41a4c098a897360601d822bbeef1d3b9ea8c48a6a1",
+    "complexity/GRAPHIC_DECODER.md": "b44563571071ff80dcee599940a70c6ab2ee65b5400a656fcdbbd94e15cc7fa5",
+    "complexity/graphic_decoder.rs": "caa5073754f184b3316944f3b856436ca8b84abc8eeff94bf2ccd9fd1e529a63",
+    "complexity/verify_graphic_decoder.py": "4a21ba1aa24109e6cfcbd5c02a6b1484675150bf4700c38ef65ed9df976442d7",
+    "encoding/verify_adaptive_decoder.py": "f2c21ee0c416b7249773790e217745cc1c0ffabb613167f674fec9edac7b6a8c",
+    "encoding/GRAPHIC_DECODER_REVIEW.md": "04a304f63ec66e946c28121b26e8bf334087afb175193eaa13236ceaaedfc8ea",
+    "lifecycle/CROSS_PROOF_REVIEW.md": "d6d3dad45516bb56542ed8479b8465bc2a85ebdad073958a224ad3912e56922a"
+  },
+  "H5_search_executed": false,
+  "hardware_timings": false,
+  "independence": "new tuple-partition truth-table DP and coefficient expansion; no candidate or cut imports"
+}
