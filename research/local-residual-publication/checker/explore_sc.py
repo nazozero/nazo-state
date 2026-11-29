@@ -109,8 +109,10 @@ def writer_program(initial, swaps, ordering, cleanup, mutation):
         if mutation != "early_commit":
             frontier = generation
             action("commit", generation=generation)
-        if cleanup == "eager":
-            for edge in route:
+        if cleanup in ("eager", "boundary"):
+            to_clean = route if cleanup == "eager" else [
+                edge for edge in route if a in edges[edge] or b in edges[edge]]
+            for edge in to_clean:
                 base, old_delta, _ = words[edge]
                 retained = 0 if mutation == "reset_stable_generation" else generation
                 words[edge] = (base ^ old_delta, 0, retained)
@@ -124,8 +126,11 @@ def writer_program(initial, swaps, ordering, cleanup, mutation):
 
 def decode(words, offset, frontier, decoder):
     base = offset ^ folded(word[0] for word in words)
-    if decoder == "maximum":
+    if decoder in ("maximum", "settled"):
         maximum = max(word[2] for word in words)
+        if decoder == "settled" and any(delta == 0 and generation == maximum
+                                        for _, delta, generation in words):
+            return base ^ folded(word[1] for word in words)
         base ^= folded(delta for _, delta, generation in words if generation < maximum)
         residue = folded(delta for _, delta, generation in words if generation == maximum)
         return base ^ (residue if frontier is not None and maximum <= frontier else 0)
@@ -134,8 +139,11 @@ def decode(words, offset, frontier, decoder):
 
 
 def needs_frontier(words, decoder):
-    if decoder == "maximum":
+    if decoder in ("maximum", "settled"):
         maximum = max(word[2] for word in words)
+        if decoder == "settled" and any(delta == 0 and generation == maximum
+                                        for _, delta, generation in words):
+            return False
         return folded(delta for _, delta, generation in words if generation == maximum) != 0
     coefficients = {}
     for _, delta, generation in words:
@@ -291,6 +299,10 @@ def suite():
             cases.append({"name": f"n5_{ordering}_{cleanup}",
                           "initial": [1, 2, 4, 8, 15], "swaps": [(2, 4), (1, 3)],
                           "queries": [0], "ordering": ordering, "cleanup": cleanup})
+        cases.append({"name": f"n5_{ordering}_boundary_settled",
+                      "initial": [1, 2, 4, 8, 15], "swaps": [(2, 4), (1, 3)],
+                      "queries": [0, 1], "ordering": ordering,
+                      "cleanup": "boundary", "decoder": "settled"})
     # Probing a precise surviving variation, not assuming it is a counterexample.
     cases.append({"name": "n3_lazy_maximum_early_frontier_challenger",
                   "initial": [1, 2, 3], "swaps": [(1, 2), (0, 1)],
@@ -323,20 +335,28 @@ def main():
     if not cases:
         raise ValueError("unknown case")
     results = []
+    unexpected = []
     for case in cases:
-        result = explore(case, args.state_cap)
-        assert result["found_counterexample"] == case.get("expect_counterexample", False), case["name"]
+        try:
+            result = explore(case, args.state_cap)
+        except RuntimeError as error:
+            result = {"case": case, "complete_state_space": False,
+                      "found_counterexample": None, "budget_error": str(error)}
+        if result["found_counterexample"] != case.get("expect_counterexample", False):
+            unexpected.append(case["name"])
         results.append(result)
     receipt = {"schema": 1, "scope": "finite SC interleavings, scalar label specification",
                "state_cap_per_case": args.state_cap,
                "source_sha256": {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
                                   for path in (Path(__file__), Path(__file__).with_name("verify_histories.py"))},
-               "results": results}
+               "unexpected": unexpected, "results": results}
     output = json.dumps(receipt, indent=2) + "\n"
     if args.out:
         args.out.write_text(output)
     else:
         print(output, end="")
+    if unexpected:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

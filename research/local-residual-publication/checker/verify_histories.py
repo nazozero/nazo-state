@@ -96,6 +96,8 @@ def main() -> None:
     parser.add_argument("--max-operations", type=int, default=16)
     parser.add_argument("--expect-invalid", action="store_true",
                         help="require every input history to be invalid")
+    parser.add_argument("--summary-only", action="store_true",
+                        help="retain counts, hashes and all failures, omit per-history successes")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     source = args.input.read_bytes()
@@ -115,7 +117,11 @@ def main() -> None:
         "unexpected": failures,
         "max_operations": args.max_operations,
         "searched_states": sum(result["searched_states"] for result in results),
-        "results": results,
+        "linearizable_histories": sum(result["linearizable"] for result in results),
+        "invalid_histories": sum(not result["linearizable"] for result in results),
+        "max_searched_states": max(result["searched_states"] for result in results),
+        "results": [] if args.summary_only else results,
+        "summary_only": args.summary_only,
     }
     output = json.dumps(receipt, indent=2) + "\n"
     if args.out:
