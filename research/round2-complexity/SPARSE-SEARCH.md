@@ -1,6 +1,6 @@
 # Finite sparse linear-code search: k=3, d=1, H=5
 
-Status at preparation: **model and script saved; no solver run yet**. The parent agent must publish this source checkpoint before the first `solve` command. This is a bounded finite exploration within round two; it is not an independent review of the parent agent's candidates or a novelty claim.
+Current status: **one bounded call completed; Z3 reports UNSAT; no independently checked UNSAT certificate**. The preparation state was published in commit `d930cbb82ed8dc4d8a9fb1efe741c20e93fad651` before the call. This is a bounded finite exploration within round two; it is not an independent review of the parent agent's candidates or a novelty claim.
 
 ## 1. Exact question
 
@@ -34,7 +34,7 @@ The checker records per-query hint plus raw-word read counts and each column's u
 
 ## 4. Reproducible execution and interruption status
 
-Python observed: 3.12.14. The environment initially lacked Z3; a normal user-level `python -m pip install z3-solver` installed **z3-solver 5.4.1.0**. No elevated permission was used. The finite source model has not yet been solved at this preparation checkpoint.
+Python observed: 3.12.14. The environment initially lacked Z3; a normal user-level `python -m pip install z3-solver` installed **z3-solver 5.4.1.0**. No elevated permission was used. At the preparation checkpoint the model had not been solved; the one subsequent result is recorded in Section 6.
 
 From the repository root, inspect without solving:
 
@@ -70,6 +70,22 @@ Primary sources inspected on 2026-11-29:
 
 Searches for an exact published optimum for this H=5, column-weight-two instance did not locate one. That is a gap in this bounded literature search, not evidence of originality. The parent's already completed one-update coloring result is a separate finite question and is not recomputed here.
 
-## 6. Next action
+## 6. First bounded result and next action
 
-Publish this source checkpoint, then run the single bounded solve above. If SAT, preserve and independently check the witness before any implementation. If unknown, retain that status and decide whether a different exact encoding or a mathematical obstruction is worthwhile; do not convert timeout into an impossibility claim. If UNSAT, preserve the precise model and solver result and label the remaining certificate/proof gap.
+After the parent published the preparation checkpoint and explicitly authorized one call, the command above was executed once, with no script edits and no retry:
+
+| Item | Recorded value |
+| --- | --- |
+| Started (UTC) | 2026-11-29T01:39:38.362218+00:00 |
+| Solver | Z3 5.4.1; package z3-solver 5.4.1.0 |
+| Seed / requested timeout | 0 / 30,000 ms |
+| Symmetry | First column equals mask 1 or 3, justified by row permutations |
+| Returned status | UNSAT |
+| Time inside solver call | 26.287869596 seconds |
+| Script SHA256 | 599c53be54ca2f0c1dfcb68f8ad32b02839f3485fd34d2bda84ad7418c43fce8 |
+| SMT2 SHA256 | 05a892839b57102b977bb2bffd899e0aea45ff7cb53ef006d9120196bbed0d8b |
+| Independent UNSAT certificate | Not available / not checked |
+
+The complete prepared formula and final statistics/status are saved in `evidence/sparse-code.json`. The process exited normally and was stopped before the parent's performance measurement window. No SAT witness exists in this result, so the pure Python witness-check action is inapplicable; it must not be reported as an independent verification of UNSAT.
+
+The supported statement is that this specific saved solver encoding returned UNSAT. The remaining steps would be an independently checkable UNSAT certificate, a mathematically transparent obstruction, or a separately reviewed exact search. None has been executed for this result. The solver result does not settle unrestricted five-hint encodings, other fields, vector/nonlinear codes, or another sparsity budget. No retry is authorized before the parent reviews this result, and none is planned during hardware measurement.

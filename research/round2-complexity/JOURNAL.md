@@ -41,3 +41,13 @@ After publishing, run exactly one bounded solve:
     python research/round2-complexity/scripts/search_sparse_code.py solve --timeout-ms 30000 --seed 0
 
 The script writes a prepared record including the complete SMT2 before calling Z3. Retain SAT/UNSAT/unknown as observed; only a checked witness establishes existence, and an unverified solver UNSAT is not a new mathematical proof. On interruption, inspect `evidence/sparse-code.json` rather than rerunning blindly. Separate independent coefficient/partition checks and proof review remain in progress.
+
+## C4 — independent mathematical verification and a preserved solver negative
+
+`REVIEW-MODEL.md` and `REVIEW-LOCALITY.md` independently accept the restricted proofs. One checker verifies 338,396 basis coefficients per identity (integer, XOR and lazy correction), 184,820 one-hint matrices and 2,217,840 query rank checks. Five finite partition optima are 1,3,1,6,10 for (k,d)=(2,0),(2,1),(3,0),(3,1),(3,2). A separate implementation rules out five groups at (3,1) with 43 exhaustive nodes and supplies both a six-color witness and a short three-case combinatorial proof. These outcomes are preserved completely in compact JSON.
+
+Novelty review found the exact graph-coloring and matching-parity cases in established index-coding/constant-weight-code literature. These are verified calibrations and restricted deductions, not original algorithm discoveries. The reviews also preserve the mixed data/parity publication counterexample.
+
+The single checkpointed H=5/column-weight<=2 solve returned **UNSAT in 26.287869596 seconds**, Z3 5.4.1, seed 0, timeout 30000 ms. Complete SMT2 and statistics are in `evidence/sparse-code.json`; no independent UNSAT proof certificate has been checked. Therefore this remains a solver-reported negative, not an accepted impossibility theorem. No second solve ran.
+
+All finite mathematical computations have stopped. The next step is independent Rust/measurement review. Before any timing, publish the corrected sampling/failure-recording driver and its runbook. Formal hardware admission remains failed.

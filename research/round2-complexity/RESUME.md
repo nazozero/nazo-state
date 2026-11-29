@@ -13,16 +13,17 @@ Read this file, `JOURNAL.md`, `CONTRACT.md`, and all completed source/model/prot
 
 ## Current state
 
-The baseline and frozen first-round findings/failures were read; see `FIRST_ROUND.md` for precise coverage. All three source-verification packages are saved in `sources/`. `MODEL.md` derives concrete candidate costs and a restricted hint-locality lemma. Initial safe Rust candidates are in `prototype/`; validation is next. Internal independent verification is examining the finite lemma and partitions, and a separate sparse-code search is being prepared. None inspects concurrent external candidates. See `PUBLISH.md` for the connector-based publication procedure.
+The baseline and frozen first-round findings/failures were read; see `FIRST_ROUND.md` for precise coverage. All three source-verification packages are saved in `sources/`. `MODEL.md` has two completed internal independent proof reviews, complete finite coefficient/partition evidence, and a preserved H=5/two-update solver-reported UNSAT without an independently checked proof certificate. Seven safe Rust tests passed. Rust/measurement-method review is in progress before source-frozen exploratory timing. No other second-round candidates were inspected. See `PUBLISH.md` for publication.
 
 Rust 1.100.0 actually runs and the baseline passed 43 runtime tests plus 2 doctests. Lean/perf/Valkey remain absent from PATH. CPU affinity does not establish exclusive physical hardware, topology/reservation evidence is unavailable, and hardware-cycle perf_event_open failed with errno 2. Formal hardware experiments are blocked. `evidence/environment.json` and `baseline-tests.json` preserve this admission state. Exact proofs, finite checks and explicitly exploratory timing can continue.
 
 ## Next exact actions
 
-1. Format/test the saved Rust prototype with exact 1.100.0; retain the complete validation outcome and any correction.
-2. Finish independent `scripts/verify_model.py`, finite partition witness and restricted proof review. In particular, verify k=3,d=1 minimum H=6 rather than the weak counting bound 5.
-3. Save the separate H=5, column-weight<=2 finite-search model and script before running it with a bounded timeout. A timeout is unresolved, not UNSAT.
-4. Build and publish a measurement driver charging setup, address support, pending logs and final drain; validate checksums before exploratory timing. Formal benchmark admission remains blocked.
+1. Finish independent Rust/measurement review and retain its fixes. Fixed-phase sampling was found to alias lazy flushes; the corrected driver uses a shared randomized plan and preserves failed rows before aborting.
+2. Publish the complete driver/runbook source freeze before the 228-row exploratory matrix, with no concurrent computation within this investigation. Do not describe taskset as exclusive hardware.
+3. Validate every returned state/digest, recompute summaries independently, and record accept/reject decisions. None of these fixed-slot scalar candidates currently meets full-engine semantics.
+4. For the H=5 sparse question, obtain a checkable negative certificate or a mathematical proof before strengthening the solver result; no blind repeated solves are queued.
+5. Formal hardware comparison remains blocked by absent exclusive physical resources and usable PMU access; all missing metrics remain missing.
 
 ### Allowed pinned first-round evidence
 
