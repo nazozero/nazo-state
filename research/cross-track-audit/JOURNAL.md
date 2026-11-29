@@ -29,3 +29,10 @@
 - Saved standalone safe Rust 1.100.0 / Edition2024 tree-locator code, exact source/compiler manifest and test receipts. Encoding reviewer reports exhaustive n=3..8 label permutations and swap/undo checks with an independent BFS path oracle. Root independent artifact/code review remains next; no timing matrix was run.
 - Primary-source reviewer saved Dilworth/Felsner scopes and a complete four-event up-growing width-two adversary that requires a third irrevocably assigned chain, plus one-reassignment repair. This prevents confusing static width with zero-cost online stream assignment.
 - Next: root independently verify new receipts and publication semantics; independently audit #19's existing 228 rows / 933,888 latency samples using a newly frozen checker, never rerun its benchmark. Large source data stays referenced at 1b5bcdf.
+
+## C4 — independent numeric-checker freeze and migration model
+
+- Root read #19's MODEL/SPARSE-SEARCH, Rust candidates and screening driver/runner. Saved a new independent arithmetic checker and its plan before execution. It reconstructs all traces and quantiles from frozen evidence, includes support/constructor/final-drain accounting, and explicitly keeps separately unmeasured teardown and allocation costs unknown. It will not rerun any original timing.
+- Lifecycle reviewer saved a fixed-directory scan/migration barrier positive control, plus the unlocked-cursor negative control and independent finite SC checks. These are conditional structural results using known collector-barrier ideas, not a complete dynamic engine or priority claim; root proof/model review is next.
+- Next executable command: python research/cross-track-audit/complexity/verify_screen.py /workspace/scratch/b380895b962a/frozen/19 research/cross-track-audit/complexity/numeric-audit.json. This reads only our own immutable archive, does no benchmark, and writes a compact audit receipt.
+- Further cross-track question: tree path repairs have small logical boundary under connected-prefix scheduling, but raw atomic edge writes can expose ghost labels. Derive a residual certificate and challenge its publication protocol separately.

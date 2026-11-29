@@ -1,6 +1,6 @@
 # Dependency ideals, information, and prefix-stream representations
 
-Status: complete elementary proofs below; finite verification and applications are being added. This is a cross-track deduction from known order theory, not a new theorem claim.
+Status: complete elementary proofs below and independent finite verification. This is a cross-track deduction from known order theory, not a new theorem claim.
 
 ## 1. Model and the exact reachability assumption
 
@@ -38,6 +38,16 @@ Primary source: R. P. Dilworth, *A Decomposition Theorem for Partially Ordered S
 - #2's borrower-release-before-owned-extraction and #5's recovery-retention-before-discard are distinct milestone edges. A single TTL deadline does not establish either edge.
 - Chain-based compression is most plausible when the dependency structure has few chains or repeated predecessor closures. The cost of discovering, maintaining, splitting and retiring this structure must be charged. A total commit queue reduces the reachable frontier family by adding order, which trades away concurrency rather than disproving the bound.
 
-## 6. Research value and limit
+## 6. Offline representation is not an online construction
+
+An offline width-`w` chain cover does not automatically provide an irrevocable online assignment into `w` append streams. Even upward-growing arrival of new maximal events can require a third stream at width two: present `a` and `b` incomparable, then `c` above both. If `c` is assigned to `a`'s stream, present `d` above `a` but incomparable with `b,c`; neither existing stream can append `d`. If `c` used `b`'s stream, interchange `a,b`. The final poset still has width two, and offline reassignment solves it. A durable log cannot silently rewrite already published stream assignments for free.
+
+The mathematical-source audit records the original online-chain literature and its exact arrival/reassignment models. The implication here is narrowly that chain discovery, stream reassignment and old-certificate repair are part of the construction cost.
+
+## 7. Finite verification
+
+`check_connections.py` enumerates every forward-edge DAG through six events, deduplicates transitive closures, and verifies the ideal count/injection and chain-cover equality by separate subset enumeration and partition dynamic programming. It checks **5,231 distinct naturally labelled posets and 101,658 ideals**. Every finite poset admits a natural labelling under some linear extension; this finite check therefore covers the isomorphism types through six events, but the proof for arbitrary size remains the argument above plus Dilworth's theorem.
+
+## 8. Research value and limit
 
 This makes the semantic distinction between true correlations and artificial restrictions explicit. If workload semantics genuinely share a lease (#5), the family of reachable answers shrinks. If an optimizer merely refuses otherwise legal independent schedules or changes returned ownership, it has changed the contract. A useful new research question is whether reachable dependency ideals admit a dynamically maintained compressed certificate cheaper than a full per-stream vector, with all edge discovery, publication, logging and recovery work counted. Existing Taurus/SiloR/Timely methods remain controls; no novelty is established here.
