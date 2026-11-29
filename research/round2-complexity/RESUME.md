@@ -13,20 +13,22 @@ Read this file, `JOURNAL.md`, `CONTRACT.md`, and all completed source/model/prot
 
 ## Current state
 
-The baseline was cloned and its semantic contract inspected. The first-round issue snapshots #2–#5 identify four frozen evidence commits; their full reports still need reading. Three internal source-verification tasks cover complexity/SAT/algebra, mathematical proof status, and dynamic-data-structure bounds. They do not inspect concurrent candidates.
+The baseline and frozen first-round findings/failures were read; see `FIRST_ROUND.md` for precise coverage. Three internal source-verification tasks cover complexity/SAT/algebra, mathematical proof status, and dynamic-data-structure bounds. They do not inspect concurrent candidates. The initial checkpoint was published as `60354bba7d865a87e31991e581ca2ae306f295d5` using the GitHub connector; see `PUBLISH.md` for the shell credential limitation and recovery procedure.
 
-The host initially has no Rust, Lean, perf, Valkey, or Kevy executable. Official Rust 1.100.0 release metadata is accessible. Its distribution manifest and rustup installer have downloaded to scratch, but installation has not run. CPU affinity alone does not establish exclusive physical hardware. Formal hardware experiments are blocked until isolation and PMU capabilities are established.
+Rust 1.100.0 actually runs and the baseline passed 43 runtime tests plus 2 doctests. Lean/perf/Valkey remain absent from PATH. CPU affinity does not establish exclusive physical hardware, topology/reservation evidence is unavailable, and hardware-cycle perf_event_open failed with errno 2. Formal hardware experiments are blocked. `evidence/environment.json` and `baseline-tests.json` preserve this admission state. Exact proofs, finite checks and explicitly exploratory timing can continue.
 
 ## Next exact actions
 
-1. Push this initialization checkpoint and update Issue #19.
-2. Install the official Rust 1.100.0 toolchain, record its complete version and provenance, and compile the immutable baseline with it. Do not label source metadata as a tested compiler.
-3. Fetch only these first-round commits and read the cited reports, failures and proofs:
+1. Finish the source audits and independently inspect the reusable construction/theorem statements. Publish each completed source memo before expensive follow-up.
+2. Derive eager RIR, task-specific compressed hints and lazy-hint candidates with joint update/query/space costs. Prove the exact identity and a restricted one-update locality bound before coding.
+3. Build a safe dependency-free Rust prototype, exhaustive finite coefficient checks and a declared one-update-hint search/certificate; verify against a direct-value oracle.
+4. Count exact operations, test missing data/snapshot/lifetime assumptions, and only then run any explicitly exploratory timing. Formal benchmark admission remains blocked.
+
+### Allowed pinned first-round evidence
+
    - concurrency: `176f2823da04b5c55d5f4d38bcc2077657a9303b`, `research/concurrency/`;
    - data layout: `5fc11dd75f7d51daad150d85bee7c238cb87e671`, `research/data-layout/`;
    - independent state model: `077272bbb76d34bf13019087d81b9240439d0a9b`, `research/independent-state-model/`;
    - space-time: `9353124e2b9ad346e434d823a42eb5c6b073d64f`, `research/spacetime/`.
-4. Independently read original papers/formal theorem statements from the source memos; classify every proof status and computational model.
-5. Derive several falsifiable candidates, charge every preprocessing/update/read/output cost, construct counterexamples, then implement the surviving or diagnostic minimal prototypes.
 
 Before expensive operations, write the expected output, source freeze, command, stop conditions and restart instructions here or in the journal, then commit and push. After each effective step, commit/push and replace the issue body with the current state and next discriminator. A checkpoint, timeout or local result is not research completion. No merge without independent review.

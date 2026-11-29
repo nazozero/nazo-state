@@ -1,0 +1,14 @@
+{
+  "date": "2026-11-29",
+  "baseline": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "command": "cargo +1.100.0 test --all-features --locked",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "compiler_commit": "0ef1bc386059596dada8fb65b50425aab2ea637a",
+  "llvm": "23.1.5",
+  "runtime_passed": 43,
+  "doctests_passed": 2,
+  "ignored_subprocess_entrypoints": 3,
+  "failed": 0,
+  "exit_code": 0,
+  "formal_performance_measurement": false
+}
