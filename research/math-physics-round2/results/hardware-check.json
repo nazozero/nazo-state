@@ -1,0 +1,13 @@
+{
+  "cgroup_controls": false,
+  "cpu_topology_controls": false,
+  "physical_exclusivity_proven": false,
+  "requested_counters": [
+    "cycles",
+    "instructions"
+  ],
+  "perf_attempt": "perf stat -e cycles,instructions -- /bin/true; libraries from first-round tool packages",
+  "perf_result": "exit 0 but output reported Bad event or PMU / unable to find topdown-retiring PMU; only software task-clock/context-switch/page-fault data returned",
+  "hardware_counters_obtained": false,
+  "interpretation": "Do not infer hardware cycles, instructions, cache or coherence events from logical counters or whole-process CPU time."
+}

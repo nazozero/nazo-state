@@ -1,0 +1,1552 @@
+{
+  "schema": 1,
+  "audit_date": "2026-11-29",
+  "model": "sequentially_consistent_atomic_steps_with_explicit_mutexes",
+  "algorithm_status": "control_protocol_and_known_prior_art_not_originality_claim",
+  "invariant": "every node bound <= every currently published record deadline in its subtree",
+  "initial_condition": "all locks free; every parent <= both child bounds; leaf bound <= record",
+  "sentinel": {
+    "infinity": 1000000,
+    "meaning": "absent_or_no_deadline; never arithmetically changed"
+  },
+  "enumeration": "breadth_first_all_enabled_actor_steps; exact_state_deduplication; no random sampling",
+  "limitations": [
+    "Finite 2- and 4-leaf trees with the listed bounded operation programs; not an unbounded proof.",
+    "No allocation, key lookup, generation reuse, transaction commit, WAL, persistence, or reclamation safety model.",
+    "Mutex blocking and atomic load/store are model primitives; no Rust compiler or hardware execution.",
+    "The stale-root negative case permits an old initial atomic value; it is an abstract observation model, not a complete Rust weak-memory model.",
+    "The after-worker query guard is a scheduler relation and adds no memory-order edge in that abstract negative case.",
+    "If clients use join/channel/mutex synchronization to order calls, that adds happens-before and must be included in a weak-memory proof.",
+    "Elapsed times are model-checker diagnostics, not storage performance results."
+  ],
+  "results": [
+    {
+      "case": "two_leaf_shorten_vs_root_repair",
+      "variant": "locked_sc",
+      "property_checked": "all_node_bounds_and_root_samples",
+      "leaves": 2,
+      "operations": [
+        [
+          [
+            "write",
+            0,
+            10
+          ]
+        ],
+        [
+          [
+            "repair_node",
+            0
+          ]
+        ]
+      ],
+      "initial_records": [
+        100,
+        80
+      ],
+      "initial_bounds": [
+        80,
+        100,
+        80
+      ],
+      "instruction_counts": [
+        10,
+        5
+      ],
+      "status": "exhausted_no_violation",
+      "states_reached": 67,
+      "transitions_examined": 95,
+      "terminal_states": 3,
+      "deadlock_states": 0,
+      "maximum_explored_depth": 15,
+      "elapsed_seconds_diagnostic_only": 0.000784
+    },
+    {
+      "case": "two_leaf_stale_parent_shorten_vs_repair",
+      "variant": "locked_sc",
+      "property_checked": "all_node_bounds_and_root_samples",
+      "leaves": 2,
+      "operations": [
+        [
+          [
+            "write",
+            0,
+            10
+          ]
+        ],
+        [
+          [
+            "repair_node",
+            0
+          ]
+        ]
+      ],
+      "initial_records": [
+        100,
+        100
+      ],
+      "initial_bounds": [
+        5,
+        100,
+        100
+      ],
+      "instruction_counts": [
+        10,
+        5
+      ],
+      "status": "exhausted_no_violation",
+      "states_reached": 67,
+      "transitions_examined": 95,
+      "terminal_states": 3,
+      "deadlock_states": 0,
+      "maximum_explored_depth": 15,
+      "elapsed_seconds_diagnostic_only": 0.000371
+    },
+    {
+      "case": "two_leaf_two_writers_and_root_repair",
+      "variant": "locked_sc",
+      "property_checked": "all_node_bounds_and_root_samples",
+      "leaves": 2,
+      "operations": [
+        [
+          [
+            "write",
+            0,
+            10
+          ]
+        ],
+        [
+          [
+            "write",
+            1,
+            20
+          ]
+        ],
+        [
+          [
+            "repair_node",
+            0
+          ]
+        ]
+      ],
+      "initial_records": [
+        100,
+        100
+      ],
+      "initial_bounds": [
+        100,
+        100,
+        100
+      ],
+      "instruction_counts": [
+        10,
+        10,
+        5
+      ],
+      "status": "exhausted_no_violation",
+      "states_reached": 878,
+      "transitions_examined": 1761,
+      "terminal_states": 11,
+      "deadlock_states": 0,
+      "maximum_explored_depth": 25,
+      "elapsed_seconds_diagnostic_only": 0.011998
+    },
+    {
+      "case": "two_leaf_renew_then_shorten_with_repairs",
+      "variant": "locked_sc",
+      "property_checked": "all_node_bounds_and_root_samples",
+      "leaves": 2,
+      "operations": [
+        [
+          [
+            "write",
+            0,
+            150
+          ],
+          [
+            "write",
+            0,
+            10
+          ]
+        ],
+        [
+          [
+            "repair_leaf",
+            0
+          ]
+        ],
+        [
+          [
+            "repair_node",
+            0
+          ]
+        ]
+      ],
+      "initial_records": [
+        50,
+        100
+      ],
+      "initial_bounds": [
+        50,
+        50,
+        100
+      ],
+      "instruction_counts": [
+        20,
+        9,
+        5
+      ],
+      "status": "exhausted_no_violation",
+      "states_reached": 851,
+      "transitions_examined": 1393,
+      "terminal_states": 13,
+      "deadlock_states": 0,
+      "maximum_explored_depth": 29,
+      "elapsed_seconds_diagnostic_only": 0.007489
+    },
+    {
+      "case": "two_leaf_delete_reinsert_with_repairs",
+      "variant": "locked_sc",
+      "property_checked": "all_node_bounds_and_root_samples",
+      "leaves": 2,
+      "operations": [
+        [
+          [
+            "write",
+            0,
+            1000000
+          ],
+          [
+            "write",
+            0,
+            10
+          ]
+        ],
+        [
+          [
+            "repair_leaf",
+            0
+          ]
+        ],
+        [
+          [
+            "repair_node",
+            0
+          ]
+        ]
+      ],
+      "initial_records": [
+        5,
+        100
+      ],
+      "initial_bounds": [
+        5,
+        5,
+        100
+      ],
+      "instruction_counts": [
+        20,
+        9,
+        5
+      ],
+      "status": "exhausted_no_violation",
+      "states_reached": 733,
+      "transitions_examined": 1252,
+      "terminal_states": 11,
+      "deadlock_states": 0,
+      "maximum_explored_depth": 29,
+      "elapsed_seconds_diagnostic_only": 0.005877
+    },
+    {
+      "case": "four_leaf_mixed_time_child_samples",
+      "variant": "locked_sc",
+      "property_checked": "all_node_bounds_and_root_samples",
+      "leaves": 4,
+      "operations": [
+        [
+          [
+            "write",
+            0,
+            10
+          ]
+        ],
+        [
+          [
+            "write",
+            2,
+            20
+          ]
+        ],
+        [
+          [
+            "repair_node",
+            0
+          ]
+        ]
+      ],
+      "initial_records": [
+        100,
+        110,
+        120,
+        130
+      ],
+      "initial_bounds": [
+        100,
+        100,
+        120,
+        100,
+        110,
+        120,
+        130
+      ],
+      "instruction_counts": [
+        14,
+        14,
+        5
+      ],
+      "status": "exhausted_no_violation",
+      "states_reached": 1623,
+      "transitions_examined": 3601,
+      "terminal_states": 11,
+      "deadlock_states": 0,
+      "maximum_explored_depth": 33,
+      "elapsed_seconds_diagnostic_only": 0.027192
+    },
+    {
+      "case": "four_leaf_writer_and_two_repair_levels",
+      "variant": "locked_sc",
+      "property_checked": "all_node_bounds_and_root_samples",
+      "leaves": 4,
+      "operations": [
+        [
+          [
+            "write",
+            0,
+            10
+          ]
+        ],
+        [
+          [
+            "repair_node",
+            1
+          ]
+        ],
+        [
+          [
+            "repair_node",
+            0
+          ]
+        ]
+      ],
+      "initial_records": [
+        100,
+        100,
+        100,
+        100
+      ],
+      "initial_bounds": [
+        5,
+        5,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "instruction_counts": [
+        14,
+        5,
+        5
+      ],
+      "status": "exhausted_no_violation",
+      "states_reached": 624,
+      "transitions_examined": 1286,
+      "terminal_states": 7,
+      "deadlock_states": 0,
+      "maximum_explored_depth": 24,
+      "elapsed_seconds_diagnostic_only": 0.00716
+    },
+    {
+      "case": "four_leaf_two_writers_cascaded_leaf_repair",
+      "variant": "locked_sc",
+      "property_checked": "all_node_bounds_and_root_samples",
+      "leaves": 4,
+      "operations": [
+        [
+          [
+            "write",
+            0,
+            10
+          ]
+        ],
+        [
+          [
+            "write",
+            3,
+            20
+          ]
+        ],
+        [
+          [
+            "repair_leaf",
+            1
+          ]
+        ]
+      ],
+      "initial_records": [
+        100,
+        110,
+        120,
+        130
+      ],
+      "initial_bounds": [
+        100,
+        100,
+        120,
+        100,
+        110,
+        120,
+        130
+      ],
+      "instruction_counts": [
+        14,
+        14,
+        14
+      ],
+      "status": "exhausted_no_violation",
+      "states_reached": 4172,
+      "transitions_examined": 10294,
+      "terminal_states": 11,
+      "deadlock_states": 0,
+      "maximum_explored_depth": 42,
+      "elapsed_seconds_diagnostic_only": 0.079705
+    },
+    {
+      "case": "four_leaf_repeated_deadline_updates",
+      "variant": "locked_sc",
+      "property_checked": "all_node_bounds_and_root_samples",
+      "leaves": 4,
+      "operations": [
+        [
+          [
+            "write",
+            0,
+            200
+          ],
+          [
+            "write",
+            0,
+            70
+          ],
+          [
+            "write",
+            0,
+            5
+          ]
+        ],
+        [
+          [
+            "repair_leaf",
+            0
+          ]
+        ],
+        [
+          [
+            "repair_node",
+            0
+          ]
+        ]
+      ],
+      "initial_records": [
+        50,
+        100,
+        120,
+        130
+      ],
+      "initial_bounds": [
+        50,
+        50,
+        120,
+        50,
+        100,
+        120,
+        130
+      ],
+      "instruction_counts": [
+        42,
+        14,
+        5
+      ],
+      "status": "exhausted_no_violation",
+      "states_reached": 4161,
+      "transitions_examined": 8325,
+      "terminal_states": 21,
+      "deadlock_states": 0,
+      "maximum_explored_depth": 52,
+      "elapsed_seconds_diagnostic_only": 0.05421
+    },
+    {
+      "case": "two_leaf_stale_summary_reachable_from_exact_start",
+      "variant": "locked_sc",
+      "property_checked": "all_node_bounds_and_root_samples",
+      "leaves": 2,
+      "operations": [
+        [
+          [
+            "write",
+            0,
+            100
+          ],
+          [
+            "write",
+            0,
+            10
+          ]
+        ],
+        [
+          [
+            "repair_leaf",
+            0
+          ]
+        ]
+      ],
+      "initial_records": [
+        5,
+        100
+      ],
+      "initial_bounds": [
+        5,
+        5,
+        100
+      ],
+      "instruction_counts": [
+        20,
+        9
+      ],
+      "status": "exhausted_no_violation",
+      "states_reached": 155,
+      "transitions_examined": 234,
+      "terminal_states": 4,
+      "deadlock_states": 0,
+      "maximum_explored_depth": 24,
+      "elapsed_seconds_diagnostic_only": 0.001046
+    },
+    {
+      "case": "two_leaf_root_sample_after_writer_response",
+      "variant": "locked_sc",
+      "property_checked": "all_node_bounds_and_root_samples",
+      "leaves": 2,
+      "operations": [
+        [
+          [
+            "write",
+            0,
+            10
+          ]
+        ],
+        [
+          [
+            "sample_root",
+            20,
+            0
+          ]
+        ]
+      ],
+      "initial_records": [
+        100,
+        100
+      ],
+      "initial_bounds": [
+        100,
+        100,
+        100
+      ],
+      "instruction_counts": [
+        10,
+        1
+      ],
+      "status": "exhausted_no_violation",
+      "states_reached": 12,
+      "transitions_examined": 11,
+      "terminal_states": 1,
+      "deadlock_states": 0,
+      "maximum_explored_depth": 11,
+      "elapsed_seconds_diagnostic_only": 6.1e-05
+    },
+    {
+      "case": "two_leaf_stale_parent_shorten_vs_repair",
+      "variant": "skip_lock_if_no_numeric_decrease",
+      "property_checked": "all_node_bounds_and_root_samples",
+      "leaves": 2,
+      "operations": [
+        [
+          [
+            "write",
+            0,
+            10
+          ]
+        ],
+        [
+          [
+            "repair_node",
+            0
+          ]
+        ]
+      ],
+      "initial_records": [
+        100,
+        100
+      ],
+      "initial_bounds": [
+        5,
+        100,
+        100
+      ],
+      "instruction_counts": [
+        12,
+        5
+      ],
+      "status": "counterexample",
+      "states_reached": 74,
+      "transitions_examined": 116,
+      "terminal_states": 0,
+      "deadlock_states": 0,
+      "maximum_explored_depth": 10,
+      "elapsed_seconds_diagnostic_only": 0.000591,
+      "violation": {
+        "kind": "bound_exceeds_published_deadline",
+        "node": 0,
+        "bound": 100,
+        "leaf": 0,
+        "deadline": 10
+      },
+      "shortest_trace_length": 11,
+      "trace": [
+        {
+          "actor": 0,
+          "pc": 0,
+          "op": "lock",
+          "node": 1
+        },
+        {
+          "actor": 0,
+          "pc": 1,
+          "op": "load_bound_0",
+          "node": 1,
+          "observed": 100
+        },
+        {
+          "actor": 0,
+          "pc": 2,
+          "op": "branch_deadline_ge_reg",
+          "node": 1,
+          "deadline": 10,
+          "observed_bound": 100,
+          "taken": false,
+          "next_pc": 3
+        },
+        {
+          "actor": 1,
+          "pc": 0,
+          "op": "lock",
+          "node": 0
+        },
+        {
+          "actor": 1,
+          "pc": 1,
+          "op": "load_bound_0",
+          "node": 1,
+          "observed": 100
+        },
+        {
+          "actor": 0,
+          "pc": 3,
+          "op": "store_deadline_bound",
+          "node": 1,
+          "previous": 100,
+          "written": 10
+        },
+        {
+          "actor": 0,
+          "pc": 4,
+          "op": "load_bound_0",
+          "node": 0,
+          "observed": 5
+        },
+        {
+          "actor": 0,
+          "pc": 5,
+          "op": "branch_deadline_ge_reg",
+          "node": 0,
+          "deadline": 10,
+          "observed_bound": 5,
+          "taken": true,
+          "next_pc": 10
+        },
+        {
+          "actor": 0,
+          "pc": 10,
+          "op": "publish_record",
+          "leaf": 0,
+          "previous": 100,
+          "written": 10
+        },
+        {
+          "actor": 1,
+          "pc": 2,
+          "op": "load_bound_1",
+          "node": 2,
+          "observed": 100
+        },
+        {
+          "actor": 1,
+          "pc": 3,
+          "op": "store_min_regs",
+          "node": 0,
+          "previous": 5,
+          "written": 100
+        }
+      ],
+      "final_records": [
+        10,
+        100
+      ],
+      "final_bounds": [
+        100,
+        10,
+        100
+      ]
+    },
+    {
+      "case": "two_leaf_stale_summary_reachable_from_exact_start",
+      "variant": "skip_lock_if_no_numeric_decrease",
+      "property_checked": "all_node_bounds_and_root_samples",
+      "leaves": 2,
+      "operations": [
+        [
+          [
+            "write",
+            0,
+            100
+          ],
+          [
+            "write",
+            0,
+            10
+          ]
+        ],
+        [
+          [
+            "repair_leaf",
+            0
+          ]
+        ]
+      ],
+      "initial_records": [
+        5,
+        100
+      ],
+      "initial_bounds": [
+        5,
+        5,
+        100
+      ],
+      "instruction_counts": [
+        24,
+        9
+      ],
+      "status": "counterexample",
+      "states_reached": 164,
+      "transitions_examined": 257,
+      "terminal_states": 1,
+      "deadlock_states": 0,
+      "maximum_explored_depth": 19,
+      "elapsed_seconds_diagnostic_only": 0.001117,
+      "violation": {
+        "kind": "bound_exceeds_published_deadline",
+        "node": 0,
+        "bound": 100,
+        "leaf": 0,
+        "deadline": 10
+      },
+      "shortest_trace_length": 20,
+      "trace": [
+        {
+          "actor": 0,
+          "pc": 0,
+          "op": "lock",
+          "node": 1
+        },
+        {
+          "actor": 0,
+          "pc": 1,
+          "op": "load_bound_0",
+          "node": 1,
+          "observed": 5
+        },
+        {
+          "actor": 0,
+          "pc": 2,
+          "op": "branch_deadline_ge_reg",
+          "node": 1,
+          "deadline": 100,
+          "observed_bound": 5,
+          "taken": true,
+          "next_pc": 10
+        },
+        {
+          "actor": 0,
+          "pc": 10,
+          "op": "publish_record",
+          "leaf": 0,
+          "previous": 5,
+          "written": 100
+        },
+        {
+          "actor": 0,
+          "pc": 11,
+          "op": "unlock",
+          "node": 1
+        },
+        {
+          "actor": 1,
+          "pc": 0,
+          "op": "lock",
+          "node": 1
+        },
+        {
+          "actor": 1,
+          "pc": 1,
+          "op": "load_record_0",
+          "leaf": 0,
+          "observed": 100
+        },
+        {
+          "actor": 1,
+          "pc": 2,
+          "op": "store_reg_0",
+          "node": 1,
+          "previous": 5,
+          "written": 100
+        },
+        {
+          "actor": 1,
+          "pc": 3,
+          "op": "unlock",
+          "node": 1
+        },
+        {
+          "actor": 0,
+          "pc": 12,
+          "op": "lock",
+          "node": 1
+        },
+        {
+          "actor": 0,
+          "pc": 13,
+          "op": "load_bound_0",
+          "node": 1,
+          "observed": 100
+        },
+        {
+          "actor": 0,
+          "pc": 14,
+          "op": "branch_deadline_ge_reg",
+          "node": 1,
+          "deadline": 10,
+          "observed_bound": 100,
+          "taken": false,
+          "next_pc": 15
+        },
+        {
+          "actor": 1,
+          "pc": 4,
+          "op": "lock",
+          "node": 0
+        },
+        {
+          "actor": 1,
+          "pc": 5,
+          "op": "load_bound_0",
+          "node": 1,
+          "observed": 100
+        },
+        {
+          "actor": 0,
+          "pc": 15,
+          "op": "store_deadline_bound",
+          "node": 1,
+          "previous": 100,
+          "written": 10
+        },
+        {
+          "actor": 0,
+          "pc": 16,
+          "op": "load_bound_0",
+          "node": 0,
+          "observed": 5
+        },
+        {
+          "actor": 0,
+          "pc": 17,
+          "op": "branch_deadline_ge_reg",
+          "node": 0,
+          "deadline": 10,
+          "observed_bound": 5,
+          "taken": true,
+          "next_pc": 22
+        },
+        {
+          "actor": 0,
+          "pc": 22,
+          "op": "publish_record",
+          "leaf": 0,
+          "previous": 100,
+          "written": 10
+        },
+        {
+          "actor": 1,
+          "pc": 6,
+          "op": "load_bound_1",
+          "node": 2,
+          "observed": 100
+        },
+        {
+          "actor": 1,
+          "pc": 7,
+          "op": "store_min_regs",
+          "node": 0,
+          "previous": 5,
+          "written": 100
+        }
+      ],
+      "final_records": [
+        10,
+        100
+      ],
+      "final_bounds": [
+        100,
+        10,
+        100
+      ]
+    },
+    {
+      "case": "two_leaf_shorten_vs_root_repair",
+      "variant": "repair_without_node_lock",
+      "property_checked": "all_node_bounds_and_root_samples",
+      "leaves": 2,
+      "operations": [
+        [
+          [
+            "write",
+            0,
+            10
+          ]
+        ],
+        [
+          [
+            "repair_node",
+            0
+          ]
+        ]
+      ],
+      "initial_records": [
+        100,
+        80
+      ],
+      "initial_bounds": [
+        80,
+        100,
+        80
+      ],
+      "instruction_counts": [
+        10,
+        3
+      ],
+      "status": "counterexample",
+      "states_reached": 68,
+      "transitions_examined": 104,
+      "terminal_states": 0,
+      "deadlock_states": 0,
+      "maximum_explored_depth": 11,
+      "elapsed_seconds_diagnostic_only": 0.00045,
+      "violation": {
+        "kind": "bound_exceeds_published_deadline",
+        "node": 0,
+        "bound": 80,
+        "leaf": 0,
+        "deadline": 10
+      },
+      "shortest_trace_length": 12,
+      "trace": [
+        {
+          "actor": 0,
+          "pc": 0,
+          "op": "lock",
+          "node": 1
+        },
+        {
+          "actor": 0,
+          "pc": 1,
+          "op": "load_bound_0",
+          "node": 1,
+          "observed": 100
+        },
+        {
+          "actor": 0,
+          "pc": 2,
+          "op": "branch_deadline_ge_reg",
+          "node": 1,
+          "deadline": 10,
+          "observed_bound": 100,
+          "taken": false,
+          "next_pc": 3
+        },
+        {
+          "actor": 1,
+          "pc": 0,
+          "op": "load_bound_0",
+          "node": 1,
+          "observed": 100
+        },
+        {
+          "actor": 0,
+          "pc": 3,
+          "op": "store_deadline_bound",
+          "node": 1,
+          "previous": 100,
+          "written": 10
+        },
+        {
+          "actor": 0,
+          "pc": 4,
+          "op": "lock",
+          "node": 0
+        },
+        {
+          "actor": 0,
+          "pc": 5,
+          "op": "load_bound_0",
+          "node": 0,
+          "observed": 80
+        },
+        {
+          "actor": 0,
+          "pc": 6,
+          "op": "store_min_deadline",
+          "node": 0,
+          "previous": 80,
+          "written": 10
+        },
+        {
+          "actor": 0,
+          "pc": 7,
+          "op": "unlock",
+          "node": 0
+        },
+        {
+          "actor": 0,
+          "pc": 8,
+          "op": "publish_record",
+          "leaf": 0,
+          "previous": 100,
+          "written": 10
+        },
+        {
+          "actor": 1,
+          "pc": 1,
+          "op": "load_bound_1",
+          "node": 2,
+          "observed": 80
+        },
+        {
+          "actor": 1,
+          "pc": 2,
+          "op": "store_min_regs",
+          "node": 0,
+          "previous": 10,
+          "written": 80
+        }
+      ],
+      "final_records": [
+        10,
+        80
+      ],
+      "final_bounds": [
+        80,
+        10,
+        80
+      ]
+    },
+    {
+      "case": "two_leaf_write_vs_unlocked_leaf_repair",
+      "variant": "leaf_repair_publishes_after_unlock",
+      "property_checked": "all_node_bounds_and_root_samples",
+      "leaves": 2,
+      "operations": [
+        [
+          [
+            "write",
+            0,
+            10
+          ]
+        ],
+        [
+          [
+            "repair_leaf",
+            0
+          ]
+        ]
+      ],
+      "initial_records": [
+        100,
+        100
+      ],
+      "initial_bounds": [
+        100,
+        100,
+        100
+      ],
+      "instruction_counts": [
+        10,
+        9
+      ],
+      "status": "counterexample",
+      "states_reached": 72,
+      "transitions_examined": 97,
+      "terminal_states": 0,
+      "deadlock_states": 0,
+      "maximum_explored_depth": 12,
+      "elapsed_seconds_diagnostic_only": 0.00041,
+      "violation": {
+        "kind": "bound_exceeds_published_deadline",
+        "node": 1,
+        "bound": 100,
+        "leaf": 0,
+        "deadline": 10
+      },
+      "shortest_trace_length": 13,
+      "trace": [
+        {
+          "actor": 1,
+          "pc": 0,
+          "op": "lock",
+          "node": 1
+        },
+        {
+          "actor": 1,
+          "pc": 1,
+          "op": "load_record_0",
+          "leaf": 0,
+          "observed": 100
+        },
+        {
+          "actor": 1,
+          "pc": 2,
+          "op": "unlock",
+          "node": 1
+        },
+        {
+          "actor": 0,
+          "pc": 0,
+          "op": "lock",
+          "node": 1
+        },
+        {
+          "actor": 0,
+          "pc": 1,
+          "op": "load_bound_0",
+          "node": 1,
+          "observed": 100
+        },
+        {
+          "actor": 0,
+          "pc": 2,
+          "op": "branch_deadline_ge_reg",
+          "node": 1,
+          "deadline": 10,
+          "observed_bound": 100,
+          "taken": false,
+          "next_pc": 3
+        },
+        {
+          "actor": 0,
+          "pc": 3,
+          "op": "store_deadline_bound",
+          "node": 1,
+          "previous": 100,
+          "written": 10
+        },
+        {
+          "actor": 0,
+          "pc": 4,
+          "op": "lock",
+          "node": 0
+        },
+        {
+          "actor": 0,
+          "pc": 5,
+          "op": "load_bound_0",
+          "node": 0,
+          "observed": 100
+        },
+        {
+          "actor": 0,
+          "pc": 6,
+          "op": "store_min_deadline",
+          "node": 0,
+          "previous": 100,
+          "written": 10
+        },
+        {
+          "actor": 0,
+          "pc": 7,
+          "op": "unlock",
+          "node": 0
+        },
+        {
+          "actor": 0,
+          "pc": 8,
+          "op": "publish_record",
+          "leaf": 0,
+          "previous": 100,
+          "written": 10
+        },
+        {
+          "actor": 1,
+          "pc": 3,
+          "op": "store_reg_0",
+          "node": 1,
+          "previous": 10,
+          "written": 100
+        }
+      ],
+      "final_records": [
+        10,
+        100
+      ],
+      "final_bounds": [
+        10,
+        100,
+        100
+      ]
+    },
+    {
+      "case": "two_leaf_root_sample_after_writer_response",
+      "variant": "abstract_stale_root_observation",
+      "property_checked": "all_node_bounds_and_root_samples",
+      "leaves": 2,
+      "operations": [
+        [
+          [
+            "write",
+            0,
+            10
+          ]
+        ],
+        [
+          [
+            "sample_root",
+            20,
+            0
+          ]
+        ]
+      ],
+      "initial_records": [
+        100,
+        100
+      ],
+      "initial_bounds": [
+        100,
+        100,
+        100
+      ],
+      "instruction_counts": [
+        10,
+        1
+      ],
+      "status": "counterexample",
+      "states_reached": 12,
+      "transitions_examined": 12,
+      "terminal_states": 0,
+      "deadlock_states": 0,
+      "maximum_explored_depth": 10,
+      "elapsed_seconds_diagnostic_only": 7e-05,
+      "violation": {
+        "kind": "root_skip_misses_currently_published_expiry",
+        "observed_root": 100,
+        "actual_root": 10,
+        "cutoff": 20,
+        "expired_leaves": [
+          0
+        ]
+      },
+      "shortest_trace_length": 11,
+      "trace": [
+        {
+          "actor": 0,
+          "pc": 0,
+          "op": "lock",
+          "node": 1
+        },
+        {
+          "actor": 0,
+          "pc": 1,
+          "op": "load_bound_0",
+          "node": 1,
+          "observed": 100
+        },
+        {
+          "actor": 0,
+          "pc": 2,
+          "op": "branch_deadline_ge_reg",
+          "node": 1,
+          "deadline": 10,
+          "observed_bound": 100,
+          "taken": false,
+          "next_pc": 3
+        },
+        {
+          "actor": 0,
+          "pc": 3,
+          "op": "store_deadline_bound",
+          "node": 1,
+          "previous": 100,
+          "written": 10
+        },
+        {
+          "actor": 0,
+          "pc": 4,
+          "op": "lock",
+          "node": 0
+        },
+        {
+          "actor": 0,
+          "pc": 5,
+          "op": "load_bound_0",
+          "node": 0,
+          "observed": 100
+        },
+        {
+          "actor": 0,
+          "pc": 6,
+          "op": "store_min_deadline",
+          "node": 0,
+          "previous": 100,
+          "written": 10
+        },
+        {
+          "actor": 0,
+          "pc": 7,
+          "op": "unlock",
+          "node": 0
+        },
+        {
+          "actor": 0,
+          "pc": 8,
+          "op": "publish_record",
+          "leaf": 0,
+          "previous": 100,
+          "written": 10
+        },
+        {
+          "actor": 0,
+          "pc": 9,
+          "op": "unlock",
+          "node": 1
+        },
+        {
+          "actor": 1,
+          "pc": 0,
+          "op": "sample_root",
+          "node": 0,
+          "observed": 100,
+          "actual_root": 10,
+          "cutoff": 20,
+          "skipped": true,
+          "after_worker": 0
+        }
+      ],
+      "final_records": [
+        10,
+        100
+      ],
+      "final_bounds": [
+        10,
+        10,
+        100
+      ]
+    },
+    {
+      "case": "root_miss_after_writer_has_released_leaf",
+      "variant": "skip_lock_if_no_numeric_decrease",
+      "property_checked": "root_samples_only",
+      "leaves": 2,
+      "operations": [
+        [
+          [
+            "write",
+            0,
+            10
+          ]
+        ],
+        [
+          [
+            "repair_node",
+            0
+          ]
+        ],
+        [
+          [
+            "sample_root",
+            20,
+            0
+          ]
+        ]
+      ],
+      "initial_records": [
+        100,
+        100
+      ],
+      "initial_bounds": [
+        5,
+        100,
+        100
+      ],
+      "instruction_counts": [
+        12,
+        5,
+        1
+      ],
+      "status": "counterexample",
+      "states_reached": 95,
+      "transitions_examined": 152,
+      "terminal_states": 0,
+      "deadlock_states": 0,
+      "maximum_explored_depth": 12,
+      "elapsed_seconds_diagnostic_only": 0.00059,
+      "violation": {
+        "kind": "root_skip_misses_currently_published_expiry",
+        "observed_root": 100,
+        "actual_root": 100,
+        "cutoff": 20,
+        "expired_leaves": [
+          0
+        ]
+      },
+      "shortest_trace_length": 13,
+      "trace": [
+        {
+          "actor": 0,
+          "pc": 0,
+          "op": "lock",
+          "node": 1
+        },
+        {
+          "actor": 0,
+          "pc": 1,
+          "op": "load_bound_0",
+          "node": 1,
+          "observed": 100
+        },
+        {
+          "actor": 0,
+          "pc": 2,
+          "op": "branch_deadline_ge_reg",
+          "node": 1,
+          "deadline": 10,
+          "observed_bound": 100,
+          "taken": false,
+          "next_pc": 3
+        },
+        {
+          "actor": 1,
+          "pc": 0,
+          "op": "lock",
+          "node": 0
+        },
+        {
+          "actor": 1,
+          "pc": 1,
+          "op": "load_bound_0",
+          "node": 1,
+          "observed": 100
+        },
+        {
+          "actor": 0,
+          "pc": 3,
+          "op": "store_deadline_bound",
+          "node": 1,
+          "previous": 100,
+          "written": 10
+        },
+        {
+          "actor": 0,
+          "pc": 4,
+          "op": "load_bound_0",
+          "node": 0,
+          "observed": 5
+        },
+        {
+          "actor": 0,
+          "pc": 5,
+          "op": "branch_deadline_ge_reg",
+          "node": 0,
+          "deadline": 10,
+          "observed_bound": 5,
+          "taken": true,
+          "next_pc": 10
+        },
+        {
+          "actor": 0,
+          "pc": 10,
+          "op": "publish_record",
+          "leaf": 0,
+          "previous": 100,
+          "written": 10
+        },
+        {
+          "actor": 0,
+          "pc": 11,
+          "op": "unlock",
+          "node": 1
+        },
+        {
+          "actor": 1,
+          "pc": 2,
+          "op": "load_bound_1",
+          "node": 2,
+          "observed": 100
+        },
+        {
+          "actor": 1,
+          "pc": 3,
+          "op": "store_min_regs",
+          "node": 0,
+          "previous": 5,
+          "written": 100
+        },
+        {
+          "actor": 2,
+          "pc": 0,
+          "op": "sample_root",
+          "node": 0,
+          "observed": 100,
+          "actual_root": 100,
+          "cutoff": 20,
+          "skipped": true,
+          "after_worker": 0
+        }
+      ],
+      "final_records": [
+        10,
+        100
+      ],
+      "final_bounds": [
+        100,
+        10,
+        100
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "rust": "1.100.0",
+  "edition": 2024,
+  "prototype_release_tests": {
+    "unit": 4,
+    "equivalence": 11,
+    "inbox_modes": 16,
+    "total": 31,
+    "passed": true
+  },
+  "bounded_model": {
+    "positive_scenarios": 11,
+    "negative_controls": 6,
+    "states": 13828,
+    "transitions": 29085,
+    "all_expected_outcomes": true
+  },
+  "prototype_scope": "fixed slots, explicit integer cutoffs, no persistence or arbitrary-key map",
+  "lean_local_rebuild": false,
+  "baseline": {
+    "commit": "306d40af3cbf2fa591ddc7735064078ce2000903",
+    "command": "cargo test --all-features --locked",
+    "rustc": "1.100.0",
+    "passed": 45,
+    "ignored_subprocess_entrypoints": 3,
+    "failures": 0
+  },
+  "control_review_fixes": [
+    "fixed total operations across thread counts",
+    "separate worker interval and enclosing barrier/join phase",
+    "terminal expiry charges deferred extension cleanup",
+    "record excluded reset duration",
+    "immediate indexed heap uses lock-protected relaxed bound accesses",
+    "no unmeasured full-store warm scan between timed phases"
+  ]
+}

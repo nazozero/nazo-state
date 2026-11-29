@@ -27,26 +27,68 @@ branch heads. Baseline code is in the repository root.
 
 ## Current state
 
-1. Main and first-round reference SHAs verified; independent Issue created.
-2. Public mathematical sources are being audited in parallel (fluids and gauge
-   theory). Exact theorem statements, Lean endpoints, paper-to-code alignment,
-   independent assessment and local rebuild status are separate evidence fields.
-3. An isolated toolchain installation is in progress outside the repository:
-   `/workspace/scratch/d692b3b2d8c8/toolchain`. Do not alter shared toolchains.
-4. Host exposes 9 virtual CPUs and a Xeon Platinum 8573C model string. Sysfs CPU
-   topology and cgroup controls are absent. Exclusive physical resource ownership
-   is **not established**. CPU pinning would not establish it.
+1. All frozen first-round tracks and baseline audited in `FIRST_ROUND_AUDIT.md`.
+2. `sources/FLUIDS.md` and `sources/YANG_MILLS.md` retain original papers,
+   theorem conditions, pinned Lean sources and independent critiques. Source
+   scanning was run; whole third-party Lean developments were not rebuilt.
+3. Exact Rust 1.100.0 is installed and verified in
+   `/workspace/scratch/d692b3b2d8c8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu`.
+   `results/environment.json` records compiler and hardware evidence. Shared
+   stable Rust is 1.100.1; do not substitute it.
+4. C0–C4 frozen in `CANDIDATES.md`. `THEORY.md` gives exact discrete assumptions,
+   conservative-bound proof links, dirty/heap/pending coverage and cost bounds.
+   `PRIOR_ART.md` finds direct precedents for both implemented control protocols.
+   No new foundational algorithm has been established.
+5. `models/repair_interleavings.py` exhaustively checks 11 positive bounded
+   scenarios; 6 negative controls have explicit counterexamples. Raw total:
+   13,828 states / 29,085 transitions. `models/REPAIR_REVIEW.md` gives a separate
+   induction and implementation mapping. This is not a Lean kernel proof.
+6. Safe std-only Rust fixed-slot controls are in `prototype/`: scan, global-flat
+   conservative minimum, binary conservative tree, dirty-inbox private heap.
+   Native values, exact explicit-tick reads, once-only callbacks, ownership,
+   expiry, delete/reuse and callback-panic checks are included. No arbitrary-key,
+   dynamic-growth, transaction or durable implementation is claimed.
+7. Host exposes 9 virtual CPUs; CPU topology/cgroup control are absent. Exclusive
+   physical resource ownership is **not established**. Formal hardware tests
+   remain blocked; CPU affinity only permits clearly labelled diagnostics.
+8. Local HTTPS git push has no credentials. Checkpoints are pushed with the
+   authenticated GitHub Git Data API, then fetched and reconciled locally. Use
+   fast-forward updates with the expected branch SHA; never overwrite others.
 
 ## Next executable actions
 
-1. Verify `rustc -vV` for the new exact 1.100.0 installation and save the manifest.
-2. Audit baseline semantics and all four first-round reports; record failure
-   constraints without treating old hardware measurements as current evidence.
-3. Record mathematical sources, versioned formalization and independent critiques.
-4. Derive multiple discrete candidate models and counterexamples; choose a minimal
-   safe Rust prototype only after stating invariants and comparison semantics.
-5. Commit and push each effective step, updating Issue #17 with commit SHA and
-   next action. Save another checkpoint before long builds or experiments.
+1. Finish independent measurement-harness review and add an immediate indexed
+   heap control. Validate it under the same fixed-slot tests before any timings.
+2. Run randomized diagnostic matrices with complete small raw measurements,
+   separately charging foreground and final maintenance. Include root-quiet,
+   sparse/dense/stale expiry and shortening/extension cases. Strengthen dense
+   heap maintenance against O(n) rebuild when the initial evidence requires it.
+3. Keep exact source/binary/compiler hashes with every measurement. Do not use
+   a later source tree to explain older results. Re-run correctness and Clippy
+   only when a substantive implementation/review change requires it.
+4. Evaluate whether any proposed mathematical transfer remains beyond known
+   techniques. Retain failed originality/performance hypotheses and specific
+   next research questions. No broad-engine speedup or merge is authorized by
+   component results.
+5. Commit and push each effective step and update Issue #17. Leave this research
+   open until originality, full semantics, hardware and independent-review gates
+   appropriate to any claimed contribution are actually met.
+
+## Local commands
+
+The exact compiler bin directory must precede `/usr/bin` in PATH. Use an isolated
+`CARGO_HOME` and run from the repository root:
+
+```sh
+cargo test --manifest-path research/math-physics-round2/prototype/Cargo.toml --locked
+cargo clippy --manifest-path research/math-physics-round2/prototype/Cargo.toml --all-targets --locked -- -D warnings
+python3 research/math-physics-round2/models/repair_interleavings.py
+```
+
+The crate toolchain file pins 1.100.0 for an ordinary rustup installation. The
+local manually installed toolchain works via its direct `bin` PATH. Large
+third-party checkouts, downloaded papers and build products are scratch inputs;
+the repository keeps immutable URLs, source hashes and the evidence ledger.
 
 ## Research gates
 

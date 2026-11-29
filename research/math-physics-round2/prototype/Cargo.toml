@@ -1,0 +1,18 @@
+[package]
+name = "nazo-physics-lab"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[workspace]
+
+[profile.release]
+debug = 1
+lto = "thin"
+codegen-units = 1
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
