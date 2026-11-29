@@ -1,0 +1,95 @@
+{
+  "source_commit": "776823096460a516dda7bf772a87530c858134ce",
+  "source_sha256": {
+    "research/issue24-round5/dynamic/Cargo.lock": "98a3966632402d7838d508500cf09a01ebd33efda1f9c50ac5ddf4d7dcfeb338",
+    "research/issue24-round5/dynamic/Cargo.toml": "6da1be5ee05ecac0e40774a1b2de65cfcdb4c5001c6485c1424970e8adce68d4",
+    "research/issue24-round5/dynamic/rust-toolchain.toml": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+    "research/issue24-round5/dynamic/src/lib.rs": "2044b1509a7bc9df250e5e97db30e5c98b52a92b74c1ef8348265c7da2a9f6de",
+    "research/issue24-round5/dynamic/src/main.rs": "19e1eb4db532d2acea9339c2e0a87e5ca3483dc6c659a05b866e37a4a5eea968",
+    "research/issue24-round5/scripts/run_dynamic_checks.py": "3a13ca5286866581e3971befeecadfc0c1b0ffa04761de102de81e1ef6e1287d"
+  },
+  "scope": "new dynamic-native crate only",
+  "commands": [
+    {
+      "command": [
+        "rustc",
+        "+1.100.0",
+        "--version",
+        "--verbose"
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 24863703,
+      "stdout": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "fmt",
+        "--manifest-path",
+        "research/issue24-round5/dynamic/Cargo.toml",
+        "--check"
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 95090362,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--manifest-path",
+        "research/issue24-round5/dynamic/Cargo.toml",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 854561821,
+      "stdout": "\nrunning 4 tests\ntest tests::parity_cancellation_never_deletes_distinct_native_keys ... ok\ntest tests::empty_map_cancels_base_and_insert_ignores_past_bulk ... ok\ntest tests::native_addresses_and_exact_drops_survive_churn_and_relabel ... ok\ntest tests::dynamic_dense_histories_match_literal_key_map ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+      "stderr": "   Compiling nazo-state-issue24-dynamic v0.0.0 (/workspace/scratch/872c430a4643/nazo-state/research/issue24-round5/dynamic)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.74s\n     Running unittests src/lib.rs (research/issue24-round5/dynamic/target/debug/build/nazo-state-issue24-dynamic/6d932b3c32fec243/out/nazo_state_issue24_dynamic-6d932b3c32fec243)\n     Running unittests src/main.rs (research/issue24-round5/dynamic/target/debug/build/nazo-state-issue24-dynamic/73baaae8d725e4c5/out/nazo_state_issue24_dynamic-73baaae8d725e4c5)\n   Doc-tests nazo_state_issue24_dynamic\n"
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "clippy",
+        "--manifest-path",
+        "research/issue24-round5/dynamic/Cargo.toml",
+        "--offline",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 246995372,
+      "stdout": "",
+      "stderr": "    Checking nazo-state-issue24-dynamic v0.0.0 (/workspace/scratch/872c430a4643/nazo-state/research/issue24-round5/dynamic)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.21s\n"
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "build",
+        "--manifest-path",
+        "research/issue24-round5/dynamic/Cargo.toml",
+        "--offline",
+        "--release"
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 1780686006,
+      "stdout": "",
+      "stderr": "   Compiling nazo-state-issue24-dynamic v0.0.0 (/workspace/scratch/872c430a4643/nazo-state/research/issue24-round5/dynamic)\n    Finished `release` profile [optimized + debuginfo] target(s) in 1.76s\n"
+    }
+  ],
+  "source_unchanged": true,
+  "passed": true,
+  "release_files": {
+    "research/issue24-round5/dynamic/target/release/.cargo-artifact-lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "research/issue24-round5/dynamic/target/release/.cargo-build-lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "research/issue24-round5/dynamic/target/release/.cargo-lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "research/issue24-round5/dynamic/target/release/nazo-state-issue24-dynamic": "efd003f0f3ab7ff550190e04906436e5ecf608883000be1425b5b39dfd393805"
+  }
+}

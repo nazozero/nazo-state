@@ -1,4 +1,26 @@
-# R4a: native borrow type correction
+# R5: native checks passed; finite new matrix frozen
+
+R4a `776823096460a516dda7bf772a87530c858134ce` passed the four new
+dynamic native tests, formatting, strict all-target Clippy and release
+compilation. Exact command output, Rust 1.100.0 and source/binary hashes
+are in `evidence/dynamic-checks.json`. The eligible binary SHA-256 is
+`efd003f0f3ab7ff550190e04906436e5ecf608883000be1425b5b39dfd393805`.
+Independent actual-executable and runner inspection found no blocker;
+read `review/DYNAMIC-CODEGEN.md`.
+
+After this source checkpoint is published, execute only
+`python3 research/issue24-round5/scripts/run_dynamic_matrix.py` once.
+`DYNAMIC-MEASUREMENT.md` freezes 80 throughput and 24 latency rows,
+including native churn, full-degree exceptions and pure-point controls.
+There is no dynamic timing evidence at this freeze. Preserve every result
+and error; do not rerun either completed earlier gate or the scalar matrix.
+The runner refuses to overwrite evidence, checks paired native observations
+and final states, and binds source/binary hashes before and after execution.
+
+Adaptive leaf completion is a separate proof-only continuation. It must be
+independently reviewed before publication and supplies no runtime result.
+
+## Historical R4a: native borrow type correction
 
 R4 source `5ea541e1f539a662b3a74b5e3faacbdf90167472` reached compilation
 and found two identical generic return-type mismatches: inference chose
