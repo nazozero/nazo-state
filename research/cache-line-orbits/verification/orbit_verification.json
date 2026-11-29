@@ -1,0 +1,29 @@
+{
+  "physical_states": 273,
+  "changing_requests": 1704,
+  "direct_decoder_checks": 819,
+  "minimum_survivor_transfer_histogram": {
+    "0": 260,
+    "1": 782,
+    "2": 662
+  },
+  "status": "passed",
+  "fixed_parent": "9ab062fb5cf074a67ec35a49772ce7c636f48e9d",
+  "family_states": 79,
+  "decoder_signatures": 110,
+  "decoder_bytes": 23328,
+  "plan_bytes": 3160,
+  "rejected_controls": [
+    "corrupt home decoder",
+    "missing empty-state insertion plan"
+  ],
+  "evidence_scope": "independent finite reconstruction plus separate parameterized proof; no Lean or external peer review",
+  "hashes": {
+    "verification/orbit_family.json": "73fe0630191ff0762b032cc406eb77d96268ca0044d2742d292912522a0cf685",
+    "verification/orbit_plans.json": "9f28923406fd596d47af5bd104800f428e79e25ca945b0d129536fe8f1d50752",
+    "verification/orbit_generate.py": "2056b3295369939cbf02d27b0f75575e3844c167d46edb83b4cbecde2a0df4d4",
+    "verification/orbit_verify.py": "88ba0c24e2f068bd098fcaf4c9448cfcc6153ef596eccfb6244119801eb64872",
+    "prototype/src/orbit_tables.rs": "34393669bf3154e577894e6fac4d6d6738358d7ec81a40ba242c2f9376bd0697",
+    "prototype/src/orbit_cell.rs": "2a8db0a66223dd5e78b1a6191e5e998a8b9655f3809a988f86b77525f70923fd"
+  }
+}

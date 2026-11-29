@@ -1,0 +1,31 @@
+{
+  "checkpoint": "C2 before first map timings",
+  "rust": "1.100.0",
+  "edition": 2024,
+  "test_gate": "14 tests passed; cargo clippy --all-targets -- -D warnings passed",
+  "sha256": {
+    "prototype/Cargo.toml": "e46a98e0ec89a22431a3c6feed78dc531d2912c75116dabfdf85dba37b70c798",
+    "prototype/Cargo.lock": "a0035d0c7d21c73a9aa6daf6a973f8fc899166478d364f114f623a7f491d4f6f",
+    "prototype/rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+    "prototype/src/lib.rs": "c0b6705afc4ed2a376f06619a0c0759c44a8cc9b3c010fc04afd8041e61b3e84",
+    "prototype/src/tests.rs": "9aec7c9fafd9856ebbf9e4882a82e798031ff33c21db8db43004728eabb9e6b5",
+    "prototype/src/orbit_cell.rs": "49992872f65ff4dca840b3fc44dcabe9bd4cd7c6fecadecece188460ce785480",
+    "prototype/src/orbit_tables.rs": "dbc9c97338d617c5da6b331b47874770638a38be74ffbbcc1e2e856d83f1b958",
+    "prototype/src/bin/bench.rs": "2b33fc19d6138858f27be42d63b22f59543c3ae8fb8bc6789b15fbac59973737",
+    "prototype/src/bin/line_latency.rs": "dc4fa8a105d864956d25c142a78039720ac7317f487a2aeea619dacbe12db1f1",
+    "measurement/run_pinned.py": "f474e8968230d123352a0f3b1b3c8b33320d0275690307a1e488371727b20052",
+    "measurement/METHOD.md": "5c899851936477d92292ad58642c4c18affdf5a5f27c54239b41ade92b52062e",
+    "verification/orbit_family.json": "73fe0630191ff0762b032cc406eb77d96268ca0044d2742d292912522a0cf685",
+    "verification/orbit_generate.py": "2056b3295369939cbf02d27b0f75575e3844c167d46edb83b4cbecde2a0df4d4",
+    "verification/orbit_plans.json": "9f28923406fd596d47af5bd104800f428e79e25ca945b0d129536fe8f1d50752",
+    "verification/orbit_verification.json": "98afeb0bb1b88b34102779b28074ce803dc89d3f476f47d0b85c430f80957d3e",
+    "verification/orbit_verify.py": "88ba0c24e2f068bd098fcaf4c9448cfcc6153ef596eccfb6244119801eb64872"
+  },
+  "commands": [
+    "cargo +1.100.0 build --offline --release --bins",
+    "python3 ../measurement/run_pinned.py --cpu 0 -- target/release/bench --sizes 128,16384,262144 --rounds 3 --ops 262144 --key-len 8",
+    "same benchmark --sizes 128,16384 --key-len 256",
+    "line_latency --bytes 4096,32768,1048576,16777216,536870912 --rounds 3 --loads 4194304"
+  ],
+  "limits": "Exploratory shared VM timings; no PMU. Exact keys/native values checked. Batch quantiles are not single-operation tails."
+}
