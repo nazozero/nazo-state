@@ -85,6 +85,33 @@
       "stage": "after C1",
       "issue": 21,
       "result": "corrected ledger from shared parent e4743a0 to latest C11 4662232; reviewed intervening claim-attribution corrections"
+    },
+    {
+      "stage": "after C2; latest comments supersede stale issue body",
+      "inputs": [
+        {
+          "issue": 24,
+          "commit": "5ea541e1f539a662b3a74b5e3faacbdf90167472",
+          "path": "research/issue24-round5",
+          "status": "dynamic membership source/proof; scalar measurements fixed separately at3fd25503cb614ec2ed64e7c20859d7594a2da523",
+          "comment": 7254259342
+        },
+        {
+          "issue": 33,
+          "commit": "fe55efb4384404f890d3439da1e720752330c47c",
+          "source": "eaf4386f2fa3b5464b5caf9ff39373c3ba1d147b",
+          "path": "research/native-lifetime",
+          "status": "native support-cut source plus corrected byte-bound C1 evidence",
+          "comment": 7254260837
+        },
+        {
+          "issue": 34,
+          "commit": "eebc84266b024631b0f0bb3d098c53e8f38a846f",
+          "path": "research/identity-projection-round5",
+          "status": "pointer route source plus R1 complete negative hardware evidence",
+          "comment": 7254247693
+        }
+      ]
     }
   ]
 }

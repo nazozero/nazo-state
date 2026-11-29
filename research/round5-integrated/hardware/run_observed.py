@@ -151,6 +151,8 @@ def main():
               "process_tree_rss_peak_observed_kib": aggregate_rss if observations else None,
               "process_tree_pss_peak_observed_kib": aggregate_pss if observations else None,
               "memory_note": "Simultaneous process-tree sums at samples, not exact high water. RSS double counts shared pages.",
+              "process_tree_completeness": "unverified; this guest has omitted known server descendants from task-children discovery",
+              "memory_scope": "discovered PIDs only; short executions may only be sampled before steady state; not accepted as total memory",
               "whole_process_wall_seconds": wall, "whole_process_user_cpu_seconds": usage.ru_utime,
               "whole_process_system_cpu_seconds": usage.ru_stime,
               "wait4_maxrss_kib": usage.ru_maxrss, "minor_faults": usage.ru_minflt,

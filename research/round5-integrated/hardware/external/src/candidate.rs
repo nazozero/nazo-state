@@ -5,12 +5,17 @@ use std::collections::hash_map::RandomState;
 use std::sync::Arc;
 use std::time::Instant;
 
-type Native<const F: bool, const C: bool> = Store<Key, Vec<u8>, RandomState, F, C>;
+type Native<const F: bool, const C: bool, const S: bool, const P: bool> =
+    Store<Key, Vec<u8>, RandomState, F, C, S, P>;
 
-pub struct Candidate<const F: bool, const C: bool>(Arc<Native<F, C>>);
-pub struct CandidateWorker<const F: bool, const C: bool>(Arc<Native<F, C>>);
+pub struct Candidate<const F: bool, const C: bool, const S: bool = false, const P: bool = false>(
+    Arc<Native<F, C, S, P>>,
+);
+pub struct CandidateWorker<const F: bool, const C: bool, const S: bool, const P: bool>(
+    Arc<Native<F, C, S, P>>,
+);
 
-impl<const F: bool, const C: bool> Candidate<F, C> {
+impl<const F: bool, const C: bool, const S: bool, const P: bool> Candidate<F, C, S, P> {
     pub fn new(c: &Config, keys: &[Key], payload: &[u8]) -> Self {
         let store = Store::with_shards(c.keys, c.shards);
         for key in keys {
@@ -24,7 +29,9 @@ impl<const F: bool, const C: bool> Candidate<F, C> {
     }
 }
 
-impl<const F: bool, const C: bool> Worker for CandidateWorker<F, C> {
+impl<const F: bool, const C: bool, const S: bool, const P: bool> Worker
+    for CandidateWorker<F, C, S, P>
+{
     #[inline]
     fn apply(&mut self, job: Job<'_>) -> BenchResult<Outcome> {
         let mut out = Outcome::default();
@@ -54,8 +61,8 @@ impl<const F: bool, const C: bool> Worker for CandidateWorker<F, C> {
     }
 }
 
-impl<const F: bool, const C: bool> Backend for Candidate<F, C> {
-    type Worker = CandidateWorker<F, C>;
+impl<const F: bool, const C: bool, const S: bool, const P: bool> Backend for Candidate<F, C, S, P> {
+    type Worker = CandidateWorker<F, C, S, P>;
     fn worker(&self) -> BenchResult<Self::Worker> {
         Ok(CandidateWorker(self.0.clone()))
     }

@@ -6,7 +6,8 @@ use std::hint::black_box;
 use std::time::{Duration, Instant};
 
 type Hash = BuildHasherDefault<DefaultHasher>;
-type Candidate<const F: bool, const C: bool> = Store<u64, u64, Hash, F, C>;
+type Candidate<const F: bool, const C: bool, const ONE: bool, const PACK: bool> =
+    Store<u64, u64, Hash, F, C, ONE, PACK>;
 type Base = nazo_state::Store<u64, u64, Hash>;
 
 struct Input {
@@ -50,8 +51,14 @@ fn measure(input: &Input, mut action: impl FnMut(u64) -> u64) -> serde_json::Val
     let elapsed = start.elapsed().as_nanos();
     json!({"elapsed_ns":elapsed,"ns_per_operation":elapsed as f64/input.ops as f64,"operations":input.ops,"checksum":checksum,"latency":quantiles(samples)})
 }
-fn candidate<const F: bool, const C: bool>(input: &Input) -> serde_json::Value {
-    let store = Candidate::<F, C>::with_hasher_and_shards(input.n, input.shards, Hash::default());
+fn candidate<const F: bool, const C: bool, const ONE: bool, const PACK: bool>(
+    input: &Input,
+) -> serde_json::Value {
+    let store = Candidate::<F, C, ONE, PACK>::with_hasher_and_shards(
+        input.n,
+        input.shards,
+        Hash::default(),
+    );
     let future = Instant::now() + Duration::from_secs(3600);
     for key in 0..input.n as u64 {
         if input.work.starts_with("renew") || input.work == "ttl-read" {
@@ -198,10 +205,12 @@ fn main() {
     };
     assert!(input.n >= 2 && input.ops > 0);
     let result = match input.kind.as_str() {
-        "joint" => candidate::<true, false>(&input),
-        "joint-cached" => candidate::<true, true>(&input),
-        "route-cached" => candidate::<false, true>(&input),
-        "route-scan" => candidate::<false, false>(&input),
+        "joint" => candidate::<true, false, false, false>(&input),
+        "joint-cached" => candidate::<true, true, false, false>(&input),
+        "route-cached" => candidate::<false, true, false, false>(&input),
+        "route-scan" => candidate::<false, false, false, false>(&input),
+        "single" => candidate::<true, false, true, false>(&input),
+        "packed" => candidate::<false, false, false, true>(&input),
         "baseline" => baseline(&input),
         _ => panic!("unknown kind"),
     };

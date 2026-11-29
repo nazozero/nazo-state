@@ -16,6 +16,7 @@ The source evidence read for this construction is:
 | #27 | `ca70bb978bfed51b37d5b40d297453f15a1aa377` | `BATCH_THEOREM.md`, exact shared-support objective and strict 4-to-3 counterexample |
 | #28 | `16a49082ccec43d00c354bae1e640487ecfb5a52` | Fixed issue, exact identity lift, destination-sensitive cost obstruction |
 | #34 | `1778a60935b851e463d02cc05b3a7b50d20b8fd3` | `theory/REGION_CERTIFICATES.md`, current report/recovery and hardware limitations |
+| Q round five R2 | `eebc84266b024631b0f0bb3d098c53e8f38a846f` | `identity-projection-round5/RESUME.md`, projection/future-refinement proofs, `publication/POINTER_INTEGRATION.md`, pointer controller and experiment contract; absorbed at C3 |
 
 These provide complementary tools, not interchangeable state models. #24 can
 remove information that no allowed future observation can distinguish. Ordinary
@@ -37,10 +38,15 @@ transaction descriptor on the execution path.
 ## 2. State, native identity and the shared pair
 
 There are `m >= 2` descriptor slots. A descriptor contains a full stored hash and
-the unique owner of a native record `(hash, key, value, deadline)`. Keys have a
-total order consistent with their identity. The record identity order is
-lexicographic `(hash, key)`, using the inline hash before inspecting the full key
-on a hash collision. Hash equality alone never establishes key identity.
+the unique owner of a native record `(hash, key, value, deadline)`. C1/C2 used
+lexicographic `(hash, key)` order and required an ordered key type. C3 inherits
+Q's live-native-address lift: order exact owners by `(hash, Box address)`.
+The full hash is compared inline and a tie compares the already-held owner
+pointers as opaque addresses, without reading native keys. Keys now need only
+equality and the enclosing store's hashing. Hash or address equality never
+substitutes for full key equality in lookup. All proofs below need only a
+strict total order on simultaneously live exact owners and therefore apply to
+both instantiations. Section 12 states the address/lifetime premise precisely.
 
 Each deadline belongs to the ordered set of instants augmented by infinity;
 `None` means infinity. The logical region is the exact key/value/deadline map
@@ -201,7 +207,8 @@ metadata, array slack and any enclosing locks are additional charged storage.
 In particular, a 64-byte descriptor does not make minimum extraction a
 one-cache-line operation: the two deadlines reside in boxed pointees and may
 require two dependent cold loads. Exact hash collisions can also require full
-key comparisons and their dependent loads. No SIMD or PMU benefit is presumed.
+key comparisons for lookup; C3's routing-bit decoder instead orders the owner
+addresses and does not read those keys. No SIMD or PMU benefit is presumed.
 
 The direct same-layout control is `JointCell<K,V,false>`. It keeps #34's
 route-only ordering, appends ordinary insertions, needs at most two survivors
@@ -310,8 +317,8 @@ Every logical map and bit has a representative: select any earliest owner for
 slot 0, then orient the independent pair when it exists. With a unique minimum
 and `n>=3`, a fixed-bit fiber has `(n-1)!/2` representations, exactly half the
 shared-pair fiber. The minimum can now be read from one boxed owner. The
-route-only query still uses inline hashes at slots 1 and 2, following native
-keys only for a hash tie. Thus fewer physical representatives buy a shorter
+route-only query still uses inline hashes at slots 1 and 2, with C3's opaque
+owner-address comparison on a hash tie. Thus fewer physical representatives buy a shorter
 minimum-observation support; this is a concrete representation/cost relation.
 
 Closed bounds are possible with at most two old-owner moves on insertion,
@@ -504,3 +511,129 @@ owner. These are source-level logical deadline counts, not hardware counters.
 The early-exit invariant was separately checked by the visibility/lifetime
 reviewer before implementation. C2's exact source SHA and physical outcomes
 belong to the root checkpoint and benchmark records.
+
+## 11. A stronger control: spend redundant hash bits on an explicit witness
+
+Before measuring the single-minimum family, the complete engine exposes a
+stronger same-size control than an extra side array. Exact identity is decided
+by the full key in its owner, and the record already retains its full 64-bit
+hash for rehashing. Therefore the four inline words may be fingerprints rather
+than complete hashes without weakening dictionary semantics.
+
+The planned packed control uses 61-bit inline fingerprints, and the top three
+bits of word 0 store a two-bit argmin position plus one continuation bit. All
+four owners occupy a prefix. Lookup checks the fingerprint, then the owner's
+full stored hash and exact key; a fingerprint match alone never returns a
+value. The minimum needs one checked in-range owner deadline. Empty state has
+canonical argmin zero and no dereference, while all-infinite nonempty state
+retains any in-range winner. It still occupies the same 64-byte aligned cell,
+with no side allocation or extra record field.
+
+Insertion appends without survivor movement and compares the incoming deadline
+with the recorded winner. Deletion tail-fills at most once; if the tail was the
+winner its index must follow it into the hole, and if the deleted owner was the
+winner a new winner is selected from the compacted survivors. Renewal moves no
+owners: a non-winner can become the new winner, while extending the chosen
+winner may require a scan. Tied minima allow the same lower-bound early exit
+as C2. Every overwrite of inline word 0 must preserve or restore both metadata
+fields. Full hash collisions and distinct hashes with identical 61-bit
+fingerprints are separate mandatory controls.
+
+This is established fingerprinting/bit packing, included as a competent
+control rather than an originality claim. It relaxes the earlier *complete
+inline hash* representation restriction, but keeps exact keys, native owners,
+deadlines and map behavior. The physical comparison must charge fingerprint
+masks, extra false candidate loads, full-hash verification in the pointee and
+metadata maintenance. It also must retain its zero-owner-movement renewal
+advantage; weakening that control would make an implicit arrangement win
+artificially.
+
+The support theorem in Section 8 explicitly excludes extra value-dependent
+summaries. The argmin is just such a summary, so its one-deadline query does not
+contradict the pair-family lower bound. Conversely, if packed metadata wins,
+the local implicit-family theorem remains valid but cannot support a general
+performance advantage. This comparison is possible only because the complete
+engine makes the duplicated hash and exact native identity visible in the
+cost model.
+
+At the C2 freeze, single-minimum and packed controller sources were staged
+outside the measured crate and were not compiled or executed during its
+measurement. Section 12 records their subsequent native implementation and
+actual tests; the endpoint oracle in Section 8 remains separate evidence.
+
+## 12. C3 implementation and absorption of Q's exact native-address lift
+
+The single-minimum and packed control are now implemented in the same safe
+`JointCell` with compile-time flags. No per-update allocation, runtime variant
+dispatch, trait object or extra side field is added. The direct route-only,
+pair, single and packed cells all remain 64 bytes on the executed target;
+full keys, hashes and values remain in the same native record type.
+
+### Native-address ordering removes an unnecessary key-order contract
+
+Q R2, fixed at `eebc84266b024631b0f0bb3d098c53e8f38a846f`, applies the inherited
+quartet family to live Box addresses so that equal hashes and opaque keys still
+have distinct exact owner identities. We reuse that identity lift only, not
+the quartet decoder, its future-route state machine, or its growth timings.
+[Q's fixed integration proof](https://github.com/nazozero/nazo-state/blob/eebc84266b024631b0f0bb3d098c53e8f38a846f/research/identity-projection-round5/publication/POINTER_INTEGRATION.md)
+and [experiment contract](https://github.com/nazozero/nazo-state/blob/eebc84266b024631b0f0bb3d098c53e8f38a846f/research/identity-projection-round5/EXPERIMENTS.md)
+make the attribution and measurement boundary explicit.
+
+Every `Record` contains at least its u64 hash, so it is nonzero-sized even
+when K and V are zero-sized. Simultaneously live Boxes therefore have distinct
+nonzero addresses. Their pointees do not move when descriptors are swapped,
+compacted, rehashed or transferred. The caller's region guard holds the exact
+owners through each operation. `std::ptr::from_ref(record).addr()` extracts
+an opaque comparison label; no pointer is reconstructed from that integer,
+and no arbitrary memory is read using it.
+
+Consequently `(full inline hash, live owner address)` is a strict total order
+on current owners. The local closure proofs use only that order and so retain
+their move bounds without calling user `K::Ord`. New insertion compares the
+address of the incoming record in its final Box allocation; replacing only
+V/deadline retains the owner. A removed address can later be reused because
+its prior owner has left the family. The coordinate hint still validates the
+current full hash and full key under the current guard and claims no old
+incarnation. Durability does not serialize physical owner order: replay
+reconstructs a valid family from the new live allocations. This is inherited
+identity transport, not a new reclamation/ABA protocol or an originality claim.
+
+### Exact source verification
+
+The address-based source passed nine standalone tests under Rust 1.100.0 /
+Edition 2024, including these complete finite controller scopes:
+
+| Controller | Legal physical states | Tested requests |
+|---|---:|---:|
+| Pair witness, original two hash geometries | 8,844 | 355,476 |
+| Single witness, three hash geometries | 7,890 | 346,290 |
+| Packed metadata, three hash geometries | 39,390 | 1,744,710 |
+
+The latter two scopes include separate full-hash collisions and different full
+hashes that share a 61-bit fingerprint, every insertion order position,
+duplicates/full rejection, every deletion, deadline ties/infinity, all renewal
+classes and route-bit changes. They are overlapping model scopes, not counts
+to add as distinct universal cases. Native non-Clone tests preserve exact
+addresses through both new controllers, return the specified removed owners,
+and count each destructor once. The single family attains its three-owner
+renewal bound in a dedicated test. The old paired-control history remains.
+
+The checker does **not** assume that allocations arrive in increasing address
+order. It allocates the complete owner pool, sorts actual Box addresses, attaches
+abstract identity-rank labels, then enumerates physical permutations. Model
+copies preserve the original relative address order in newly allocated pools.
+For insertion, old and incoming Boxes are allocated together and the incoming
+Box is selected at every possible native-address rank. Scalar labels name the
+abstract exact owners; equality-preserving relabeling does not affect the
+controller, whose generic bound is now `K: Eq`. Whole-store non-Ord key checks
+are a separate independent review gate.
+
+Q's future-route/filter budget is compatible with this experiment's lesson:
+extra observable information must come from explicit tag capacity, physical
+arrangements or a later native read. The packed control spends fingerprint
+bits on a current argmin/route summary; the single family restricts physical
+arrangements to shorten an observation. Neither treatment gives free independent
+future information. Q's own R1 reversal—fewer migration hash reads with slower
+complete growth/misses—also prevents interpreting our one-deadline result as
+a CPU speedup before measuring the complete path. No Q timing is combined with
+this branch's timing matrix.

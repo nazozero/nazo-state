@@ -5,7 +5,7 @@
 A resident is an exact key, one owned native value and optional exclusive
 monotonic deadline. Read returns a borrowed live value only while the affected
 region is protected. Removal/replacement returns ownership only after prior
-borrowers finish. Non-Clone values are supported. Key Hash/Eq/Ord and destructors
+borrowers finish. Non-Clone values are supported. Key Hash/Eq and destructors
 must not panic or re-enter the same store; callbacks may panic before publication
 with no staged store changes. Interior-mutability writes are outside rollback.
 
@@ -64,3 +64,12 @@ Kevy Embedded and Valkey are compared only for matched byte/scalar operations,
 not native ownership, native callbacks or unimplemented transaction contracts.
 Volatile and durable tiers remain separate. No aggregate full-engine winner is
 declared from a restricted tier. Retain reversals and unsuccessful candidates.
+
+## C3 key-domain extension
+
+C1/C2 required Ord for a collision tie-break. C3 inherits Q R2
+`eebc84266b024631b0f0bb3d098c53e8f38a846f`: simultaneously live, stable Box
+addresses provide a strict record order. Complete hash and Key equality remain
+the authority. Key now requires Eq+Hash only. Pointer addresses are compared
+as integers, never reconstructed into pointers, persisted or used as restart
+identity. Region guards retain the native lifetime premise.

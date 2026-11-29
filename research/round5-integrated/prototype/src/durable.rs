@@ -52,7 +52,7 @@ struct Frame<K> {
 /// that codec: it does not deserialize obsolete payloads to detect historical
 /// schema-invalid values. Framing/checksum/operation metadata are always checked.
 /// A wall clock trustworthy across restarts is required, as for the baseline.
-/// Store's no-reentry and nonpanicking Hash/Eq/Ord/destructor rules apply.
+/// Store's no-reentry and nonpanicking Hash/Eq/destructor rules apply.
 /// Serialization must not mutate stored values or re-enter the store.
 pub struct DurableStore<K, V> {
     inner: Store<K, Native<V>>,
@@ -60,7 +60,7 @@ pub struct DurableStore<K, V> {
     failed: AtomicBool,
 }
 
-impl<K: Ord + Hash + Serialize + DeserializeOwned, V: Serialize + DeserializeOwned>
+impl<K: Eq + Hash + Serialize + DeserializeOwned, V: Serialize + DeserializeOwned>
     DurableStore<K, V>
 {
     pub fn open(path: impl AsRef<Path>) -> io::Result<Self> {

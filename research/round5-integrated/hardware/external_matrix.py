@@ -12,7 +12,6 @@ from pathlib import Path
 import random
 import subprocess
 import sys
-import tempfile
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
@@ -42,6 +41,7 @@ def main():
     parser.add_argument("--workloads", default="read,mixed50,write,ttl_read")
     parser.add_argument("--engines", default="baseline,joint,joint-cached,route-cached,kevy,valkey")
     parser.add_argument("--ops", type=int, default=200_000)
+    parser.add_argument("--valkey-ops", type=int, help="explicit deployment-tier count; defaults to --ops")
     parser.add_argument("--warmup-ops", type=int, default=20_000)
     parser.add_argument("--repetitions", type=int, default=3)
     parser.add_argument("--latency", action="store_true")
@@ -52,6 +52,16 @@ def main():
     parser.add_argument("--cargo-home", type=Path, required=True)
     parser.add_argument("--valkey", type=Path, required=True)
     args = parser.parse_args()
+    cpus = [int(value) for value in args.cpus.split(",")]
+    threads = [int(value) for value in args.threads.split(",")]
+    engines = args.engines.split(",")
+    candidates = {"joint", "joint-cached", "route-cached", "single", "packed"}
+    if not set(engines) <= candidates | {"baseline", "kevy", "valkey", "generator"}:
+        raise SystemExit("unknown engine; refusing to mislabel a baseline run")
+    if len(cpus) != len(set(cpus)) or not threads or min(threads) < 1 or max(threads) > len(cpus):
+        raise SystemExit("supply distinct CPUs and enough logical CPUs for each worker-count case")
+    if args.ops <= 0 or (args.valkey_ops is not None and args.valkey_ops <= 0) or args.repetitions < 1:
+        raise SystemExit("operation counts and repetitions must be positive")
     before = source_manifest()
     # A clean exact source checkpoint is necessary before retained measurement.
     status = subprocess.check_output(["git", "status", "--porcelain", "--", *before], cwd=REPO, text=True)
@@ -75,8 +85,10 @@ def main():
     valkey = digest(args.valkey)
     cases = []
     for rep in range(args.repetitions):
-        group = [{"repetition": rep, "engine": engine, "threads": int(threads), "workload": workload}
-                 for engine in args.engines.split(",") for threads in args.threads.split(",")
+        group = [{"repetition": rep, "engine": engine, "threads": workers, "workload": workload,
+                  "ops_per_worker": args.valkey_ops if engine == "valkey" and args.valkey_ops is not None else args.ops,
+                  "logical_cpu_mask": cpus[:workers]}
+                 for engine in engines for workers in threads
                  for workload in args.workloads.split(",")]
         random.Random(args.seed + rep).shuffle(group)
         cases.extend(group)
@@ -85,6 +97,7 @@ def main():
                 "sources": before, "binary_sha256": binary, "valkey_sha256": valkey,
                 "rustc": rust, "build_command": build, "build_cargo_home": str(args.cargo_home),
                 "argv": sys.argv, "run_order": cases,
+                "logical_cpu_budget": "first N supplied logical CPUs for N-worker case; Valkey server shares same budget",
                 "pmu_receipt_sha256": digest(HERE / "admission.json"),
                 "compact_rows_preserve_all_runs": True}
     (args.output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
@@ -92,12 +105,12 @@ def main():
         for ordinal, case in enumerate(cases):
             receipt = args.scratch / f"receipt-{ordinal:04d}.json"
             engine = case["engine"]
-            env["ROUND5_VARIANT"] = engine if engine in {"joint", "joint-cached", "route-cached"} else "baseline"
-            env["ROUND5_OPS"] = str(args.ops)
+            env["ROUND5_VARIANT"] = engine if engine in candidates else "baseline"
+            env["ROUND5_OPS"] = str(case["ops_per_worker"])
             env["ROUND5_WARMUP_OPS"] = str(args.warmup_ops)
             env["ROUND5_LATENCY"] = "1" if args.latency else "0"
             invoked = engine if engine in {"kevy", "valkey", "generator"} else "nazo"
-            command = [sys.executable, str(HERE / "run_observed.py"), "--cpus", args.cpus,
+            command = [sys.executable, str(HERE / "run_observed.py"), "--cpus", ",".join(map(str, case["logical_cpu_mask"])),
                        "--repo", str(REPO), "--output", str(receipt), "--", str(BINARY),
                        "--engine", invoked, "--workload", case["workload"], "--mode", "memory",
                        "--threads", str(case["threads"]), "--keys", str(args.keys),
@@ -123,6 +136,8 @@ def main():
                     "exit_code", "timed_out", "initial_observed_affinity", "resource_samples"]
             rows.write(json.dumps({"order": ordinal, **case, "report": report,
                                    "resources": {key: raw[key] for key in keep},
+                                   "resource_scope": "use report.measurement explicit client+server endpoints; wrapper descendants may be incomplete",
+                                   "wrapper_memory_accepted_as_total": False,
                                    "binary_binding_ok": raw["binary_sha256_before"] == binary == raw["binary_sha256_after"]}) + "\n")
             rows.flush()
             if executed.returncode:

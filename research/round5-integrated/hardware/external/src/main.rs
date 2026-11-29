@@ -210,10 +210,10 @@ fn execute() -> BenchResult<()> {
     let variant = std::env::var("ROUND5_VARIANT").unwrap_or_else(|_| "baseline".into());
     if !matches!(
         variant.as_str(),
-        "baseline" | "joint" | "joint-cached" | "route-cached"
+        "baseline" | "joint" | "joint-cached" | "route-cached" | "single" | "packed"
     ) || (variant != "baseline" && c.engine != Engine::Nazo)
     {
-        return Err("ROUND5_VARIANT is baseline/joint/joint-cached/route-cached; candidate variants require --engine nazo".into());
+        return Err("ROUND5_VARIANT is baseline/joint/joint-cached/route-cached/single/packed; candidate variants require --engine nazo".into());
     }
     if c.mode != Mode::Memory
         || c.pipeline != 1
@@ -245,6 +245,24 @@ fn execute() -> BenchResult<()> {
     let dir = Directory(path);
     let measurement = match c.engine {
         Engine::Nazo => match variant.as_str() {
+            "single" => run(
+                &candidate::Candidate::<true, false, true, false>::new(&c, &keys, &payload),
+                &c,
+                &keys,
+                &payload,
+                ops,
+                warmup,
+                latency,
+            )?,
+            "packed" => run(
+                &candidate::Candidate::<false, false, false, true>::new(&c, &keys, &payload),
+                &c,
+                &keys,
+                &payload,
+                ops,
+                warmup,
+                latency,
+            )?,
             "joint" => run(
                 &candidate::Candidate::<true, false>::new(&c, &keys, &payload),
                 &c,

@@ -72,3 +72,33 @@ Valkey's child process. Use the explicit in-driver client/server RSS/PSS endpoin
 observations for the C1 external resource comparison; they are not peaks.
 CPU values have 10 ms tick quantization and do not support efficiency rankings for
 short phases. Neither unavailable events nor missing peak data are imputed.
+
+
+## C2 measured outcome and C3 response
+
+C2 source is `1c6d5bbc66a0bb1482bedf519e1158a3abc4f5b5`; all 96 rows and
+24 cross-mode checksum groups passed. At 65,536 keys, sparse-expiry medians
+are Baseline27,594.691ns, joint30,434.238ns, route-cached10,918.956ns and
+joint-cached10,924.029ns. The actual optimized loop retains two native
+deadline dependency chains in the pair path and contiguous scalar metadata
+in the cached path. This is code-existence evidence, not measured stalls.
+C1/C2 Baseline times shifted greatly, so no absolute cross-round speedup is
+attributed to the new repair rule. See `hardware/C2_RESULTS.md` for every row
+summary, ranges, units and corrected interpretation of renewal-range names.
+
+C3 implements the single-minimum family and the strong packed argmin control.
+Both keep the 64-byte cell; SINGLE reads one boxed deadline but may move three
+owners on renewal, while PACKED uses 61-bit fingerprints and explicit metadata
+with zero renewal moves. Complete full hash and Eq key remain authoritative.
+Q's latest published Box-address lift removes Key:Ord from all original and
+new families without persisting addresses. Native point and transaction
+semantics remain unchanged. Independent whole-store review includes Eq-only
+non-Clone keys under total hash collision and exact lifetime tests.
+
+The next C3 timing matrix compares baseline/joint/single/packed/route-cached
+within one binary at 4,096 and 65,536 keys: reads, misses, renewal-range updates,
+transactions, churn and sparse expiration, three repetitions. C3 has no
+performance result at its source freeze. The C4 hypothesis in
+`theory/OBSERVATION_GATES.md` is already written: enlarge the admissible family
+from exact minima to sound lower bounds and measure eager/lazy same-layout
+48-bit controls. It explicitly credits ordinary lazy caches and bit packing.

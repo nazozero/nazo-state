@@ -399,3 +399,190 @@ required for the simpler refinement. Old/other deadline loads and identity
 comparison costs must be counted even on paths that skip the complete scan.
 The new rule needs its own source-bound checks and measurements; C1 timings
 must not be attributed to it.
+
+## 10. Fifth-round P support cuts: exact compatibility after fixed publication
+
+This follow-up reads P's actually published fifth-round work, rather than
+treating the earlier issue-body checkpoint as current. Inputs are data commit
+`fe55efb4384404f890d3439da1e720752330c47c` and its measured source
+`eaf4386f2fa3b5464b5caf9ff39373c3ba1d147b`, on
+`research/33-native-lifetime-round5`. The reviewed primary files are
+`research/native-lifetime/theory/{LIFETIME_CUTS,COMPATIBILITY,INDEPENDENT_REVIEW}.md`,
+`research/native-lifetime/RESUME.md`, and the measured `prototype/src/lib.rs`.
+P's own independent source review and measurements remain separately
+attributed; this section neither reruns nor independently certifies its
+hardware campaign.
+
+### What P now supplies
+
+P has progressed beyond the earlier registry-lock bridge. Its current
+prototype publishes an immutable directory with one SC root CAS. The private
+successor contains its predecessor pointer before CAS; success therefore
+transfers retirement-chain ownership in the same event as visibility. A
+writer stopped immediately after success need not enqueue the old root.
+
+A single collector protects a current cut root r, detaches its predecessor
+chain, and owns the resulting retirement inventory. Exact native objects
+have separate unique destruction responsibilities; sharing pointers between
+immutable directory versions does not duplicate these owners. The critical
+inheritance premise is
+
+\[
+S_{i+1}\subseteq S_i\cup B_{i+1},
+\]
+
+where S is exact native allocation support and B consists of fresh births.
+For all old candidate identities born by cut k, future support is contained
+in the cut root's support. That permits the collector to cover unknown later
+roots by marking S_k, without dereferencing an unvalidated announced pointer.
+Old roots known to the collector and exact Entry certificates supply the
+remaining support evidence.
+
+Same-slot Root-to-Entry narrowing is a separate useful result. Its permission
+cover shrinks from all objects accessible through the immutable directory to
+one exact object. A one-pass collector scan sees either a cover including the
+object or the object itself. Moving that protection between independently
+scanned slots would not have this property. Root acquisition, slot ownership,
+SC ordering, no resurrection, single collection ownership, and the confirming
+load's pointer provenance all remain premises.
+
+This supplies a native publication/lifetime path without the earlier registry
+lock. It does not make native lifetime free, provide mutable cell publication,
+or identify the durable winning commit.
+
+### A compatible origin/deadline factorization
+
+P currently stores `(key, value, deadline)` together in one immutable Entry.
+Its Change API has Put, PutUntil, and Remove; there is no payload-preserving
+Renew operation. With a general non-Clone V, renewal cannot be implemented by
+reading `&V` and manufacturing a replacement owned V.
+
+A concrete conditional extension is to make native origins and mutable
+logical deadlines different objects:
+
+\[
+R_i(k)=(o,d),\qquad \operatorname{native}(o)=(k,V).
+\]
+
+The native origin remains immutable and uniquely owned. Each immutable view
+descriptor contains its origin pointer and its deadline. A new view can
+inherit o from the protected predecessor while replacing only d. The native
+support used by P is the set of origins, independent of deadline metadata.
+The lifecycle replay kernel uses the corresponding logical origin and final
+deadline, independent of the payload bytes. Thus the two mechanisms can share
+the **meaning of origin identity**, and renewal need not clone, move, or
+serialize V.
+
+**Conditional preservation lemma.** Suppose an immutable view update inherits
+native origins only from its protected CAS predecessor or fresh births. Moving
+deadline metadata into the view descriptor and changing only that metadata
+preserves P's support-cut premise. If public Renew additionally checks that
+the predecessor's exact key/origin is live at the operation's admitted time,
+expired renewal remains a no-op. Filtering final recovered deadlines only
+after applying the complete accepted log preserves the renewal replay result
+from §3.
+
+Proof. A deadline-only update does not add any native identity to S. Therefore
+it cannot violate the support inclusion or create a previously removed native
+identity. The live-at-admission condition independently excludes reviving an
+expired logical incarnation. Replay follows the last valid residual for that
+same origin, including extensions beyond its original deadline. These three
+claims use different premises; none implies either of the others. QED.
+
+This is a proposed composition, not a claim that P already implements it.
+The public read must consult the descriptor deadline while its view remains
+protected, before narrowing to the native origin. A completed borrow can
+remain usable after its original TTL deadline: the deadline controls whether
+the operation obtains the borrow, while its certificate controls the lifetime
+of the obtained reference. Existing native references cannot be invalidated
+merely because wall time advances.
+
+### Why the TTL minimum is not the support cut
+
+P's actual SnapshotGuard permits physical iteration and `get` without TTL;
+`get_at` uses an explicit caller-provided time. Consequently a Root guard's
+permission cover includes physically resident expired entries. A projected
+Entry guard also remains valid until released. The collector cannot drop
+those objects merely because the current clock exceeds their deadlines.
+
+An expiration minimum answers whether any current descriptor might be due.
+The support cut answers whether a native origin is still reachable by an
+admitted current or historical capability. Equal expiration minima can coexist
+with different protected native supports. Equal native supports can coexist
+with different expiration minima. They are not interchangeable sufficient
+statistics under this API.
+
+Active expiry may publish a successor omitting expired descriptors. The
+support-cut collector then handles the removed origins by its ordinary rule.
+This shares the normal removal path and avoids a second native ownership
+scheme, but old guard evidence remains necessary. A root permission could be
+narrowed further only by narrowing its future API rights and separately proving
+the acquisition/scan transition.
+
+### FnOnce and owned-return boundaries
+
+P's `SnapshotGuard::commit` returns `Result<(), Conflict>`. A losing proposal
+drops its private changes. It does not invoke a callback again, return owned
+old values, or offer the current Store's unconditional update contract.
+
+For an arbitrary state-dependent FnOnce update, evaluating against R and then
+losing the CAS cannot be repaired by applying the already computed result to
+an unrelated successor R'. Re-running the closure is not available, and its
+external effects may already have occurred. An implementation matching the
+current Store therefore needs admission covering snapshot selection, callback,
+and publication, or another independently proved mechanism providing equivalent
+semantics. An explicitly conflicting API is also coherent but is a different
+operation contract.
+
+Even with admitted publication, removing a native origin from new roots is
+weaker than returning unrestricted owned V. An older Root/Entry guard may
+still use `&V`. Immediate ownership would permit movement, mutation, or
+destruction during that borrow. A matching owned-return implementation must
+wait for those rights to end before transferring the unique owner. P's source
+correctly leaves that API absent. The present guarded Store pays that wait
+through the affected region's exclusive lock; the pause test exercises it.
+
+Writer exclusion alone is insufficient if reads are changed to ignore it and
+several region roots are published independently. If a transaction publishes
+A then B, a read of new A can finish before a later read returns old B. There
+is then no common transaction linearization point compatible with both reads.
+A shared root, common commit interpretation, or equivalent complete-read
+validation is still necessary. P's single root supplies this for its own
+directory, at the cost of global publication conflicts and copied metadata.
+
+### Persistence shares an origin, not a physical completion event
+
+Two proposals from the same root can both reach a complete synchronized
+intent log, while only one wins the volatile root CAS. The same prepared-log
+bytes are consistent with opposite winners. Replaying the latest intent
+cannot distinguish them and can install a proposal that reported Conflict.
+P preserves this counterexample explicitly; its current prototype has no WAL.
+
+A serial admitted writer can avoid competing durable proposals: stage the
+logical delta, synchronize its complete frame, then publish the prepared root
+while admission remains held. The collector modifies predecessor links, not
+the current root, and does not itself invalidate that expected-root decision.
+This is one minimal compatible experiment, still requiring actual origin
+encoding, failure poisoning, crash-prefix tests, and an owned-return policy.
+Other concurrent durable decision protocols require their own proofs.
+
+Native addresses must never become recovery identities. The logical origin
+can be an exact `(key, transaction identity)` while recovery constructs fresh
+native allocations. Recreating old logical content after rollback must also
+create fresh native identities; importing an old raw pointer from an arbitrary
+historical guard violates P's no-resurrection premise.
+
+Q's suggested `(hash, stable Box address)` order is compatible as an ephemeral
+cell certificate under the present region guard. It orders simultaneously
+live nonzero-sized Record allocations without requiring K:Ord. It grants no
+lifetime, historical incarnation, or persistence authority. On recovery,
+fresh addresses may induce a different physical order, and ordinary cell
+insertion must rebuild the continuation certificate from logical contents.
+The same caution applies if such a cell becomes a private immutable-view
+builder: old published layouts cannot be mutated by moving their descriptors.
+
+The next integration target is therefore precise: immutable descriptor
+deadlines over native origin owners, with admitted FnOnce publication and
+explicit ownership drain. It remains an experiment to build and measure,
+rather than a reason to add P's hazard machinery on top of the current guarded
+cell without removing an equivalent paid obligation.

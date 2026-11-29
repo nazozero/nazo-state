@@ -4,15 +4,24 @@ use std::time::Instant;
 
 /// FUSED=false,CACHED=true is the route-only matched control. FUSED=true,
 /// CACHED=true is a same-layout read-source ablation (both costs are paid).
-pub(crate) struct RegionMap<K, V, const FUSED: bool, const CACHED: bool> {
-    cells: Vec<JointCell<K, V, FUSED>>,
+pub(crate) struct RegionMap<
+    K,
+    V,
+    const FUSED: bool,
+    const CACHED: bool,
+    const SINGLE: bool = false,
+    const PACKED: bool = false,
+> {
+    cells: Vec<JointCell<K, V, FUSED, SINGLE, PACKED>>,
     overflow: Vec<usize>,
     minima: Vec<Option<Instant>>,
     pub(crate) next_expiry: Option<Instant>,
     len: usize,
 }
 
-impl<K: Ord, V, const FUSED: bool, const CACHED: bool> RegionMap<K, V, FUSED, CACHED> {
+impl<K: Eq, V, const FUSED: bool, const CACHED: bool, const SINGLE: bool, const PACKED: bool>
+    RegionMap<K, V, FUSED, CACHED, SINGLE, PACKED>
+{
     pub(crate) fn new(capacity: usize) -> Self {
         let count = Self::required_cells(capacity);
         Self {

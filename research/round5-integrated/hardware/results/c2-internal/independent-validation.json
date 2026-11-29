@@ -1,0 +1,15 @@
+{
+  "classification": "independent derived check; not a hardware-admission receipt",
+  "source_checkpoint": "1c6d5bbc66a0bb1482bedf519e1158a3abc4f5b5",
+  "binary_sha256": "8fa8d0ec035ce57a223696575ba3799b871d2441d2f8244b407a7bbcd43e5c61",
+  "raw_rows_sha256": "46d9f22d15b84575577f9d94c6f8a1fe15b9370d8b0dd67cb9eab55a28f8a468",
+  "rows": 96,
+  "matching_operation_and_checksum_groups": 24,
+  "all_invocations_exit_zero": true,
+  "all_row_binary_bindings_match_manifest": true,
+  "source_verification_receipt": "verification.json",
+  "source_verification_sha256": "b7a0957301909f30b333df14c45c09839b63ade3f91b9cb947238057d824fa69",
+  "checksum_limit": "same aggregate observed result; does not replace full-state semantic audit",
+  "timing_limit": "within-C2 comparisons only; no causal C1/C2 absolute-time comparison",
+  "resources_limit": "wrapper CPU includes setup/warmup/teardown; wrapper memory sampled and not an allocation census"
+}

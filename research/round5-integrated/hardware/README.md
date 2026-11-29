@@ -28,8 +28,10 @@ baseline adapters. It supports volatile ordinary byte reads, 50/50 mixed access,
 overwrites and live-TTL reads. Root semantic tests and the specialized native
 driver cover exact misses, expiry, native ownership, transactions and recovery.
 
-The driver accepts the baseline CLI. `ROUND5_VARIANT=joint`, `joint-cached`, or
-`route-cached` with `--engine nazo` selects a candidate. Otherwise `--engine
+The driver accepts the baseline CLI. `ROUND5_VARIANT=joint`, `joint-cached`,
+`route-cached`, `single`, or `packed` with `--engine nazo` selects a candidate.
+The last two modes select the one-owner witness and compact explicit witness
+controls respectively. Otherwise `--engine
 nazo|kevy|valkey|generator` chooses the reference. Four environment arguments make
 the finite screen explicit:
 
@@ -54,7 +56,7 @@ An initial discriminator after committing the source is:
 python3 research/round5-integrated/hardware/external_matrix.py \
   --output research/round5-integrated/hardware/results/c1-candidates \
   --scratch /tmp/round5-c1-candidates \
-  --cpus 0,1,2,3,4 --threads 1 \
+  --cpus 0 --threads 1 \
   --engines joint,joint-cached,route-cached \
   --workloads read,mixed50,ttl_read --keys 4096 --shards 16 --payload 64 \
   --repetitions 3 --ops 200000 --warmup-ops 20000 \
@@ -66,6 +68,23 @@ Use a separate empty output/scratch directory with
 `--engines baseline,kevy,valkey --workloads read,mixed50` for the common byte
 reference tier. Add `--latency` for a separate all-operation latency campaign;
 never mix its throughput with the no-timer campaign.
+
+The later matrix supports `--valkey-ops` so the slower deployment tier can use a
+declared shorter request-stream prefix while remaining interleaved with native
+engines. A targeted throughput pass can use `--ops 5000000 --valkey-ops 200000`
+and `--threads 1,4 --cpus 0,1,2,3`. For each case, the first N listed logical CPUs
+are allowed for N workers. The Valkey server and its clients share that same
+budget; there is no extra server CPU. Individual workers are free to migrate
+within the mask. This does not establish physical-core count or host reservation.
+Every compact row records its actual operation count and allowed mask. A separate
+latency pass uses at least 100,000 operations per worker for every engine; it
+retains per-worker and pooled within-run tails without pooling repetitions.
+
+The final engine set is chosen after the native witness/TTL discriminators and
+correctness review. Adding a supported adapter does not imply it has passed that
+selection. C1 used an enum-dispatch Baseline wrapper; the revised driver uses the
+same monomorphic wrapper shape as the candidate. That benchmark change prevents
+interpreting absolute C1/later differences as algorithm gains.
 
 The same seed yields the same request stream prefix per worker across engines.
 Native randomized hash secrets are separate construction choices; exact cell

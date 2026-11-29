@@ -49,8 +49,7 @@ impl BuildHasher for Identity {
     }
 }
 
-#[test]
-fn paused_non_clone_borrow_delays_owned_extraction_and_destruction() {
+fn exercise_paused_native_borrow<const ONE: bool, const PACK: bool>() {
     struct Native {
         bytes: Box<[u8]>,
         borrowing: Arc<AtomicBool>,
@@ -64,7 +63,7 @@ fn paused_non_clone_borrow_delays_owned_extraction_and_destruction() {
     }
     let borrowing = Arc::new(AtomicBool::new(false));
     let drops = Arc::new(AtomicUsize::new(0));
-    let store = Store::<u64, Native>::with_shards(0, 1);
+    let store = Store::<u64, Native, _, true, false, ONE, PACK>::with_shards(0, 1);
     store.insert(
         7,
         Native {
@@ -114,8 +113,16 @@ fn paused_non_clone_borrow_delays_owned_extraction_and_destruction() {
 }
 
 #[test]
-fn callback_panic_stages_nothing_and_duplicate_keys_never_invoke_callback() {
-    let store = Store::<u64, u64, Collisions>::with_hasher_and_shards(0, 1, Collisions);
+fn paused_non_clone_borrow_delays_owned_extraction_and_destruction() {
+    exercise_paused_native_borrow::<false, false>();
+    exercise_paused_native_borrow::<true, false>();
+    exercise_paused_native_borrow::<false, true>();
+}
+
+fn exercise_callback_panic<const ONE: bool, const PACK: bool>() {
+    let store = Store::<u64, u64, Collisions, true, false, ONE, PACK>::with_hasher_and_shards(
+        0, 1, Collisions,
+    );
     store.insert(1, 10);
     store.insert(2, 20);
     let calls = AtomicUsize::new(0);
@@ -155,6 +162,13 @@ fn callback_panic_stages_nothing_and_duplicate_keys_never_invoke_callback() {
     assert_eq!(store.read(&1, |v| v.copied()), Some(11));
     assert_eq!(store.read(&2, |v| v.copied()), None);
     assert_eq!(store.read(&3, |v| v.copied()), Some(31));
+}
+
+#[test]
+fn callback_panic_stages_nothing_and_duplicate_keys_never_invoke_callback() {
+    exercise_callback_panic::<false, false>();
+    exercise_callback_panic::<true, false>();
+    exercise_callback_panic::<false, true>();
 }
 
 #[test]
@@ -290,8 +304,9 @@ fn paused_declared_footprint_does_not_block_an_unrelated_region() {
     });
 }
 
-fn exercise_mixed<const F: bool, const C: bool>() {
-    let store = Store::<u64, u64, Collisions, F, C>::with_hasher_and_shards(0, 1, Collisions);
+fn exercise_mixed<const F: bool, const C: bool, const ONE: bool, const PACK: bool>() {
+    let store =
+        Store::<u64, u64, Collisions, F, C, ONE, PACK>::with_hasher_and_shards(0, 1, Collisions);
     let now = Instant::now();
     let past = now - Duration::from_secs(1);
     let future = now + Duration::from_secs(86_400);
@@ -373,7 +388,229 @@ fn exercise_mixed<const F: bool, const C: bool>() {
 
 #[test]
 fn changing_minima_overflow_and_transactions_match_independent_map() {
-    exercise_mixed::<true, false>();
-    exercise_mixed::<false, true>();
-    exercise_mixed::<true, true>();
+    exercise_mixed::<true, false, false, false>();
+    exercise_mixed::<false, true, false, false>();
+    exercise_mixed::<true, true, false, false>();
+}
+
+#[test]
+fn single_minimum_and_packed_modes_match_independent_map() {
+    exercise_mixed::<true, false, true, false>();
+    exercise_mixed::<true, true, true, false>();
+    exercise_mixed::<false, false, false, true>();
+    exercise_mixed::<false, true, false, true>();
+}
+
+/// Every key has the same low 61 bits, but eight distinct full hashes. Keys
+/// congruent modulo eight also collide in the full hash and need exact Eq.
+#[derive(Clone, Copy)]
+struct UpperBits;
+struct UpperBitsHasher(U64Hasher);
+impl Hasher for UpperBitsHasher {
+    fn finish(&self) -> u64 {
+        ((self.0.finish() & 7) << 61) | 0x55
+    }
+    fn write(&mut self, bytes: &[u8]) {
+        self.0.write(bytes);
+    }
+    fn write_u64(&mut self, value: u64) {
+        self.0.write_u64(value);
+    }
+}
+impl BuildHasher for UpperBits {
+    type Hasher = UpperBitsHasher;
+    fn build_hasher(&self) -> UpperBitsHasher {
+        UpperBitsHasher(U64Hasher(0))
+    }
+}
+
+fn exercise_native_relocation<const ONE: bool, const PACK: bool>() {
+    struct Native {
+        generation: u64,
+        payload: Box<[u8]>,
+        drops: Arc<AtomicUsize>,
+    }
+    impl Drop for Native {
+        fn drop(&mut self) {
+            self.drops.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+    let drops = Arc::new(AtomicUsize::new(0));
+    let native = |generation| Native {
+        generation,
+        payload: vec![generation as u8; 31].into_boxed_slice(),
+        drops: Arc::clone(&drops),
+    };
+    let store = Store::<u64, Native, UpperBits, true, false, ONE, PACK>::with_hasher_and_shards(
+        24, 1, UpperBits,
+    );
+    let keys: Vec<u64> = (0..64).collect();
+    let prepared: Vec<_> = keys.iter().map(|key| store.prepare_read(key)).collect();
+    let future = Instant::now() + Duration::from_secs(86_400);
+    for key in 0..8 {
+        store.insert_until(key, native(key), future + Duration::from_secs(key));
+    }
+    let addresses: Vec<_> = prepared[..8]
+        .iter()
+        .map(|read| {
+            read.read(|value| {
+                let value = value.unwrap();
+                (
+                    value as *const Native as usize,
+                    value.payload.as_ptr() as usize,
+                )
+            })
+        })
+        .collect();
+    assert!(prepared[63].read(|value| value.is_none()));
+    let calls = AtomicUsize::new(0);
+    // All four keys start in one cell. The first renewal may move a minimum
+    // witness, deletion may move another owner, and later changes must resolve
+    // their original coordinates against current exact identities.
+    let seen = store
+        .transaction([0, 1, 2, 3], |entries| {
+            calls.fetch_add(1, Ordering::Relaxed);
+            (
+                [
+                    Change::Renew(Some(future + Duration::from_secs(100))),
+                    Change::Delete,
+                    Change::Renew(Some(Instant::now() - Duration::from_secs(1))),
+                    Change::set(native(103)),
+                ],
+                entries.map(|entry| entry.unwrap().value.generation),
+            )
+        })
+        .unwrap();
+    assert_eq!(seen, [0, 1, 2, 3]);
+    assert_eq!(calls.load(Ordering::Relaxed), 1);
+    assert_eq!(drops.load(Ordering::SeqCst), 2);
+    assert!(prepared[1].read(|value| value.is_none()));
+    assert!(prepared[2].read(|value| value.is_none()));
+    assert_eq!(prepared[3].read(|value| value.unwrap().generation), 103);
+    assert!(!store.renew(2, None));
+    assert_eq!(store.sweep(1).removed, 1);
+    assert_eq!(drops.load(Ordering::SeqCst), 3);
+    store.insert(1, native(101));
+    assert_eq!(prepared[1].read(|value| value.unwrap().generation), 101);
+    for key in 8..64 {
+        store.insert_until(key, native(key), future - Duration::from_secs(key));
+        assert!(store.renew(0, Some(future - Duration::from_secs(key + 100))));
+        assert_eq!(
+            prepared[0].read(|value| value.unwrap() as *const Native as usize),
+            addresses[0].0
+        );
+    }
+    for key in [0, 4, 5, 6, 7] {
+        assert_eq!(
+            prepared[key].read(|value| {
+                let value = value.unwrap();
+                (
+                    value as *const Native as usize,
+                    value.payload.as_ptr() as usize,
+                )
+            }),
+            addresses[key]
+        );
+    }
+    for key in 0..64 {
+        let expected = match key {
+            1 => Some(101),
+            2 => None,
+            3 => Some(103),
+            _ => Some(key),
+        };
+        assert_eq!(
+            prepared[key as usize].read(|value| value.map(|value| value.generation)),
+            expected
+        );
+    }
+    let owned = store.remove(&0).unwrap();
+    assert_eq!(owned.generation, 0);
+    assert_eq!(owned.payload.as_ptr() as usize, addresses[0].1);
+    assert!(prepared[0].read(|value| value.is_none()));
+    drop(owned);
+    assert_eq!(drops.load(Ordering::SeqCst), 4);
+    drop(prepared);
+    drop(store);
+    // Eight initial values, two replacements/reinsertions, 56 later inserts.
+    assert_eq!(drops.load(Ordering::SeqCst), 66);
+}
+
+#[test]
+fn single_and_packed_whole_store_relocation_preserves_native_ownership() {
+    exercise_native_relocation::<true, false>();
+    exercise_native_relocation::<false, true>();
+}
+
+fn exercise_unordered_keys<const ONE: bool, const PACK: bool>() {
+    // Deliberately neither Ord nor Clone. All hashes collide, so a hidden
+    // ordering requirement cannot be bypassed by distinct hash words.
+    #[derive(Debug, Eq, PartialEq, Hash)]
+    struct Key(u64);
+    struct Native {
+        value: u64,
+        bytes: Box<[u8]>,
+    }
+    let native = |value| Native {
+        value,
+        bytes: vec![value as u8; 17].into_boxed_slice(),
+    };
+    let store = Store::<Key, Native, Collisions, true, false, ONE, PACK>::with_hasher_and_shards(
+        0, 1, Collisions,
+    );
+    let future = Instant::now() + Duration::from_secs(86_400);
+    let past = Instant::now() - Duration::from_secs(1);
+    for key in 0..24 {
+        store.insert_until(Key(key), native(key), future + Duration::from_secs(key));
+    }
+    let query = Key(20);
+    let prepared = store.prepare_read(&query);
+    let address = prepared.read(|v| v.unwrap() as *const Native as usize);
+    let original_bytes = store.read(&Key(0), |v| v.unwrap().bytes.as_ptr() as usize);
+    let snapshot = store
+        .transaction([Key(0), Key(1), Key(2), Key(25)], |entries| {
+            (
+                [
+                    Change::Renew(Some(future - Duration::from_secs(100))),
+                    Change::Delete,
+                    Change::until(native(202), past),
+                    Change::set(native(25)),
+                ],
+                entries.map(|entry| entry.map(|e| e.value.value)),
+            )
+        })
+        .unwrap();
+    assert_eq!(snapshot, [Some(0), Some(1), Some(2), None]);
+    assert!(!store.renew(Key(2), None));
+    assert_eq!(store.sweep(1).removed, 1);
+    assert!(store.insert_if_absent(Key(1), native(101), None));
+    assert_eq!(store.read(&Key(1), |v| v.unwrap().value), 101);
+    assert!(
+        store
+            .transaction::<2, ()>([Key(1), Key(1)], |_| {
+                panic!("duplicate unordered keys must reject before callback")
+            })
+            .is_err()
+    );
+    for key in 24..100 {
+        store.insert_until(Key(key), native(key), future - Duration::from_secs(key));
+        assert_eq!(prepared.read(|v| v.unwrap().value), 20);
+        assert_eq!(
+            prepared.read(|v| v.unwrap() as *const Native as usize),
+            address
+        );
+    }
+    let owned = store.remove(&Key(0)).unwrap();
+    assert_eq!(owned.value, 0);
+    assert_eq!(owned.bytes.as_ptr() as usize, original_bytes);
+    assert!(store.read(&Key(0), |v| v.is_none()));
+    assert!(store.read(&Key(2), |v| v.is_none()));
+    assert_eq!(store.read(&Key(25), |v| v.unwrap().value), 25);
+}
+
+#[test]
+fn eq_hash_only_non_clone_keys_work_through_all_new_representations() {
+    exercise_unordered_keys::<false, false>();
+    exercise_unordered_keys::<true, false>();
+    exercise_unordered_keys::<false, true>();
 }

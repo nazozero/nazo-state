@@ -12,7 +12,7 @@ ownership costs. Pair-order bits, hash routing, locks and WAL framing are credit
 existing techniques. A new-to-project combined invariant is not proof of global
 originality or a full-engine advantage.
 
-The prototype provides arbitrary exact ordered/hashable keys, native non-Clone
+The prototype provides arbitrary exact Eq+Hash keys, native non-Clone
 values, callback-scoped borrowing, owned removal, TTL-only renewal, declared-key
 atomic transactions and optional synchronous persistence. Region locks are the
 explicit publication/lifetime witness; Local Seal is not layered inside them and

@@ -1,39 +1,46 @@
-# Resume checkpoint C2 — first measurements retained, selective repair frozen
+# Resume checkpoint C3 — one-owner witnesses and exact opaque keys
 
 Issue #37; branch `research/round5-integrated-state`; baseline `306d40a`.
+C2 measured source: `1c6d5bbc66a0bb1482bedf519e1158a3abc4f5b5`.
+All 129 C1 and 96 C2 rows remain retained with unchanged source/binary gates.
+C2 corroborates the shared pair's negative sparse-expiry result at65,536keys:
+30.434us/cycle vs10.924us with same-layout cached minimum. Cross-round absolute
+performance is not causal evidence because guest Baseline timing shifted.
 
-C1 engine source `ab9e82515015ee72a8666e3de815ec739bd75397`; internal runner
-`d386cc4e1c3e10f3c5dc1ff1e0e9d17c93b6021a`. All 84 internal and 45 external
-rows, source/binary bindings and essential summaries are retained. Independent
-review checked arithmetic, checksums, source hashes and actual-loop instruction
-bindings. `FEEDBACK.md` records the negative complete-path result: shared pair
-alone did not beat Baseline on any internal workload median, and same-layout
-cached minima improve sparse expiry. No global engine advantage is claimed.
+C3 complete source now has original pair, single-minimum family, packed61-bit
+argmin control, and route-only/cached controls. The first two have proved
+scoped transition/movement bounds; bitpacking/argmin is a strong classical
+control. All retain exact native keys and stable non-Clone pointees. Q R2's
+stable Boxaddress order removes Key:Ord, including full collisions. Full Eq+
+Hash, guarded native borrows, owned extraction, exact TTL, FnOnce atomic
+transactions and payload-origin persistence remain; no API semantic downgrade.
 
-C2 implements invalidation-aware repair in BOTH the implicit pair and explicit
-cached-minimum controls. It removes redundant sweep minimum reads. The external
-Baseline adapter is now monomorphic; final external work must identify this
-benchmark change and cannot use C1 absolute timing as an algorithm attribution.
-Current core: fmt, strict all-target/all-feature Clippy and 40 tests pass (28 unit,
-5 durable, 7 independent semantic); ignored crash-child entrypoint is invoked by
-its passing parent. Full native borrow/ownership, TTL, callback-once transactions
-and real-file recovery paths are exercised. Durable I/O still lacks device/power
-loss admission and no complete persistent-performance win is claimed.
+Correctness:47tests pass (32unit,5durable,10independent semantic), one ignored
+crash-child entrypoint is invoked by its passing parent. Strict all-target/
+all-feature Clippy passes. The first combined gate's rustdoc dependency lookup
+failed E0463 forserde after all47tests passed; isolated unchanged-source
+`cargo test --all-features --doc` subsequently passed (0examples). This was
+not hidden or fixed by disabling docs. Preserve `audit/c3-validation.json`.
+Controller finite scopes and independent source hashes are documented in
+`representation-review.md` and `audit/independent-c3.md`.
 
-Immediate next action: serialize source-bound C2 internal renewal/transaction/
-sparse-expiry measurements at 4,096 and 65,536 keys, three repetitions, using
-`hardware/internal_matrix.py`. Then integrate the staged single-minimum family
-and a strong ordinary packed-selector control, verify native closure/collisions,
-and measure the exact dependent-load/movement tradeoff. Scratch draft is not a
-fixed checkpoint and must be tested before any performance claim.
+Next executable action: source-bound C3 internal matrix using
+`hardware/internal_matrix.py`, five modes, two sizes, six workloads, three
+repeats. One million operations per ordinary case,20,000 sparse-expiry cycles.
+Hold all builds/source edits during measurement. Then audit result and integrate
+C4 only after proof and source review: a conservative packed expiry gate plus
+same-layout eager control. `theory/OBSERVATION_GATES.md` is proof/hypothesis,
+not executed implementation atC3. No global novelty or engine-win claim.
 
-Review P/Q/I remote heads between stages. #35 remains physically blocked:
-software CPU clocks and RSS/PSS work; hardware PMU probes return ENOENT and
-exclusive physical resources are not established. C1 external process-tree
-sampling did not include all known children and short phases have coarse CPU
-ticks; use only the explicitly scoped endpoint observations. Never impute peaks.
+Latest published P/Q/I comments supersede their stale issue bodies: P source
+eaf4386f/datafe55efb4; Qeebc8426; I5ea541e1. Read-only compatibility review is
+in SOURCE_SNAPSHOT, representation-review and visibility-review§10; never edit
+those branches or import their measurements as this prototype's performance.
+#35 formal hardware admission still blocked. No hardware PMU, exclusive
+physical allocation or real-device power-loss evidence. Final external byte
+comparison will use monomorphic baseline, matched logicalCPU budgets, separate
+throughput and tails, and explicit client/server endpoint resource scopes.
 
-Only root commits/pushes. Worker files are owned separately. No main merge;
-independent review and draft PR remain gates. Rust toolchain is 1.100.0,
-Edition 2024; toolchain path `/home/agent/.cargo/bin`. Dependency cache is
-`/workspace/scratch/f24e11454917/toolchain/cargo` (task CARGO_HOME only).
+Only root publishes commits. No main merge. Rust1.100.0/Edition2024;
+CARGO_HOME=/workspace/scratch/f24e11454917/toolchain/cargo. All necessary
+source is in this branch; staged C4 scratch is not a fixed checkpoint.

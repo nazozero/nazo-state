@@ -63,15 +63,23 @@ pub struct SweepStats {
 }
 
 #[repr(align(128))]
-pub(crate) struct Shard<K, V, const F: bool, const C: bool>(
-    pub(crate) RwLock<RegionMap<K, V, F, C>>,
+pub(crate) struct Shard<K, V, const F: bool, const C: bool, const ONE: bool, const PACK: bool>(
+    pub(crate) RwLock<RegionMap<K, V, F, C, ONE, PACK>>,
 );
 
-/// A guarded native store. Callbacks, Hash/Eq/Ord and destructors must not
-/// re-enter this store. Hash/Eq/Ord/destructors must not panic. Callback panic
+/// A guarded native store. Callbacks, Hash/Eq and destructors must not
+/// re-enter this store. Hash/Eq/destructors must not panic. Callback panic
 /// before publication leaves all staged state unapplied. Values need not Clone.
-pub struct Store<K, V, S = RandomState, const FUSED: bool = true, const CACHED: bool = false> {
-    pub(crate) shards: Box<[Shard<K, V, FUSED, CACHED>]>,
+pub struct Store<
+    K,
+    V,
+    S = RandomState,
+    const FUSED: bool = true,
+    const CACHED: bool = false,
+    const SINGLE: bool = false,
+    const PACKED: bool = false,
+> {
+    pub(crate) shards: Box<[Shard<K, V, FUSED, CACHED, SINGLE, PACKED>]>,
     hash_builder: S,
     sweep_cursor: AtomicUsize,
 }
@@ -80,15 +88,31 @@ pub struct Store<K, V, S = RandomState, const FUSED: bool = true, const CACHED: 
 /// each read holds the current region guard and verifies full exact identity.
 /// Misses are not cached. Cell makes this handle !Sync; create one per worker.
 /// The query's Hash/Eq identity must remain stable for the handle's lifetime.
-pub struct PreparedRead<'a, K, V, Q: ?Sized, const FUSED: bool = true, const CACHED: bool = false> {
-    shard: &'a RwLock<RegionMap<K, V, FUSED, CACHED>>,
+pub struct PreparedRead<
+    'a,
+    K,
+    V,
+    Q: ?Sized,
+    const FUSED: bool = true,
+    const CACHED: bool = false,
+    const SINGLE: bool = false,
+    const PACKED: bool = false,
+> {
+    shard: &'a RwLock<RegionMap<K, V, FUSED, CACHED, SINGLE, PACKED>>,
     key: &'a Q,
     hash: u64,
     hint: Cell<Option<(usize, usize)>>,
 }
 
-impl<K: Ord + Borrow<Q>, V, Q: Eq + ?Sized, const F: bool, const C: bool>
-    PreparedRead<'_, K, V, Q, F, C>
+impl<
+    K: Eq + Borrow<Q>,
+    V,
+    Q: Eq + ?Sized,
+    const F: bool,
+    const C: bool,
+    const ONE: bool,
+    const PACK: bool,
+> PreparedRead<'_, K, V, Q, F, C, ONE, PACK>
 {
     #[inline]
     pub fn read<R>(&self, read: impl FnOnce(Option<&V>) -> R) -> R {
@@ -104,7 +128,9 @@ impl<K: Ord + Borrow<Q>, V, Q: Eq + ?Sized, const F: bool, const C: bool>
     }
 }
 
-impl<K: Ord + Hash, V, const F: bool, const C: bool> Store<K, V, RandomState, F, C> {
+impl<K: Eq + Hash, V, const F: bool, const C: bool, const ONE: bool, const PACK: bool>
+    Store<K, V, RandomState, F, C, ONE, PACK>
+{
     pub fn new() -> Self {
         Self::with_capacity(0)
     }
@@ -115,13 +141,24 @@ impl<K: Ord + Hash, V, const F: bool, const C: bool> Store<K, V, RandomState, F,
         Self::with_hasher_and_shards(capacity, shards, RandomState::new())
     }
 }
-impl<K: Ord + Hash, V, const F: bool, const C: bool> Default for Store<K, V, RandomState, F, C> {
+impl<K: Eq + Hash, V, const F: bool, const C: bool, const ONE: bool, const PACK: bool> Default
+    for Store<K, V, RandomState, F, C, ONE, PACK>
+{
     fn default() -> Self {
         Self::new()
     }
 }
 
-impl<K: Ord + Hash, V, S: BuildHasher, const F: bool, const C: bool> Store<K, V, S, F, C> {
+impl<
+    K: Eq + Hash,
+    V,
+    S: BuildHasher,
+    const F: bool,
+    const C: bool,
+    const ONE: bool,
+    const PACK: bool,
+> Store<K, V, S, F, C, ONE, PACK>
+{
     pub fn with_hasher_and_shards(capacity: usize, shards: usize, hash_builder: S) -> Self {
         assert!(shards.is_power_of_two() && shards <= 65536);
         let per = capacity.div_ceil(shards);
@@ -141,7 +178,7 @@ impl<K: Ord + Hash, V, S: BuildHasher, const F: bool, const C: bool> Store<K, V,
     pub fn prepare_read<'a, Q: Eq + Hash + ?Sized>(
         &'a self,
         key: &'a Q,
-    ) -> PreparedRead<'a, K, V, Q, F, C>
+    ) -> PreparedRead<'a, K, V, Q, F, C, ONE, PACK>
     where
         K: Borrow<Q>,
     {
@@ -295,8 +332,10 @@ impl<K: Ord + Hash, V, S: BuildHasher, const F: bool, const C: bool> Store<K, V,
         let ids = hashes.map(|h| self.shard_for(h));
         let mut order = ids;
         order.sort_unstable();
-        let mut locked: Vec<(usize, RwLockWriteGuard<'_, RegionMap<K, V, F, C>>)> =
-            Vec::with_capacity(N);
+        let mut locked: Vec<(
+            usize,
+            RwLockWriteGuard<'_, RegionMap<K, V, F, C, ONE, PACK>>,
+        )> = Vec::with_capacity(N);
         for id in order {
             if locked.last().is_none_or(|(last, _)| *last != id) {
                 locked.push((id, self.shards[id].0.write()));

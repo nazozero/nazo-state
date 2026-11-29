@@ -1,17 +1,25 @@
-//! A shared witness pair for routing and exact expiration minima.
+//! Matched local families for routing and exact expiration minima.
 //!
-//! At occupancy >= 2, the first pair both encodes continuation by exact identity
-//! order and contains an owner attaining the cell's earliest deadline. The
-//! cell stores no independent length, continuation bit or minimum. Owners are
+//! In the default pair family at occupancy >= 2, the first pair both encodes
+//! continuation by exact identity order and contains an owner attaining the
+//! cell's earliest deadline, with no independent length, bit or minimum. Owners are
 //! boxed so moving a descriptor does not move its native record. Mutation and
 //! borrowing require the caller's exclusion; this module is not a publication
 //! protocol. See representation-review.md for the proof and cost boundary.
+//!
+//! SINGLE instead fixes a minimum at slot 0 and places the routing pair at
+//! slots 1,2; low occupancies store the bit in an inactive hash word. PACKED
+//! is an explicit same-size control: 61-bit fingerprints plus an argmin index
+//! and continuation in word 0. It always validates the full hash and key in
+//! the owner. With neither flag, FUSED chooses the shared pair or a route-only
+//! control. These are compile-time experimental variants, not runtime modes.
 
 use std::borrow::Borrow;
 use std::cmp::Ordering;
 use std::time::Instant;
 
 pub const CELL_CAPACITY: usize = 4;
+const FINGERPRINT_MASK: u64 = (1u64 << 61) - 1;
 
 #[derive(Debug)]
 pub struct Record<K, V> {
@@ -31,7 +39,13 @@ pub struct Work {
 /// Exactly 64 bytes on a target with eight-byte pointers and u64 alignment.
 /// The alignment is explicit; native pointee allocations are additional.
 #[repr(align(64))]
-pub struct JointCell<K, V, const FUSED: bool = true> {
+pub struct JointCell<
+    K,
+    V,
+    const FUSED: bool = true,
+    const SINGLE: bool = false,
+    const PACKED: bool = false,
+> {
     words: [u64; CELL_CAPACITY],
     owners: [Option<Box<Record<K, V>>>; CELL_CAPACITY],
 }
@@ -44,10 +58,16 @@ fn earlier(a: Option<Instant>, b: Option<Instant>) -> bool {
     }
 }
 
-impl<K: Ord, V, const FUSED: bool> JointCell<K, V, FUSED> {
+impl<K: Eq, V, const FUSED: bool, const SINGLE: bool, const PACKED: bool>
+    JointCell<K, V, FUSED, SINGLE, PACKED>
+{
     pub fn new(continuation: bool) -> Self {
         let mut words = [0; CELL_CAPACITY];
-        words[0] = u64::from(continuation);
+        words[0] = if PACKED {
+            u64::from(continuation) << 63
+        } else {
+            u64::from(continuation)
+        };
         Self {
             words,
             owners: std::array::from_fn(|_| None),
@@ -81,11 +101,16 @@ impl<K: Ord, V, const FUSED: bool> JointCell<K, V, FUSED> {
     where
         K: Borrow<Q>,
     {
-        index < CELL_CAPACITY
-            && self.words[index] == hash
-            && self.owners[index]
-                .as_ref()
-                .is_some_and(|record| record.key.borrow() == key)
+        let fingerprint_matches = index < CELL_CAPACITY
+            && if PACKED {
+                self.words[index] & FINGERPRINT_MASK == hash & FINGERPRINT_MASK
+            } else {
+                self.words[index] == hash
+            };
+        fingerprint_matches
+            && self.owners[index].as_ref().is_some_and(|record| {
+                (!PACKED || record.hash == hash) && record.key.borrow() == key
+            })
     }
 
     #[inline]
@@ -98,23 +123,36 @@ impl<K: Ord, V, const FUSED: bool> JointCell<K, V, FUSED> {
 
     fn identity_cmp(&self, left: usize, right: usize) -> Ordering {
         self.words[left].cmp(&self.words[right]).then_with(|| {
-            self.owners[left]
-                .as_ref()
-                .unwrap()
-                .key
-                .cmp(&self.owners[right].as_ref().unwrap().key)
+            std::ptr::from_ref(self.owners[left].as_deref().unwrap())
+                .addr()
+                .cmp(&std::ptr::from_ref(self.owners[right].as_deref().unwrap()).addr())
         })
     }
 
     fn incoming_cmp(&self, incoming: &Record<K, V>, right: usize) -> Ordering {
-        incoming
-            .hash
-            .cmp(&self.words[right])
-            .then_with(|| incoming.key.cmp(&self.owners[right].as_ref().unwrap().key))
+        incoming.hash.cmp(&self.words[right]).then_with(|| {
+            std::ptr::from_ref(incoming)
+                .addr()
+                .cmp(&std::ptr::from_ref(self.owners[right].as_deref().unwrap()).addr())
+        })
     }
 
     #[inline]
     pub fn continuation(&self) -> bool {
+        if PACKED {
+            return self.words[0] >> 63 != 0;
+        }
+        if SINGLE {
+            return if self.owners[2].is_some() {
+                self.identity_cmp(1, 2).is_lt()
+            } else if self.owners[1].is_some() {
+                self.words[2] != 0
+            } else if self.owners[0].is_some() {
+                self.words[1] != 0
+            } else {
+                self.words[0] != 0
+            };
+        }
         match (self.owners[0].is_some(), self.owners[1].is_some()) {
             (true, true) => self.identity_cmp(0, 1).is_lt(),
             (true, false) => false,
@@ -123,10 +161,19 @@ impl<K: Ord, V, const FUSED: bool> JointCell<K, V, FUSED> {
         }
     }
 
-    /// Reads at most two boxed deadlines. None means no finite deadline.
+    /// The pair reads two boxed deadlines; SINGLE/PACKED read one and the
+    /// route-only control scans its owners. None means no finite deadline.
     /// This is a current exact minimum, not a prediction after future changes.
     #[inline]
     pub fn minimum(&self) -> Option<Instant> {
+        if PACKED {
+            return self.owners[self.packed_minimum()]
+                .as_ref()
+                .and_then(|r| r.expires_at);
+        }
+        if SINGLE {
+            return self.owners[0].as_ref().and_then(|r| r.expires_at);
+        }
         if !FUSED {
             return self
                 .entries()
@@ -154,6 +201,22 @@ impl<K: Ord, V, const FUSED: bool> JointCell<K, V, FUSED> {
         if self.continuation() == continuation {
             return Work::default();
         }
+        if PACKED {
+            self.set_packed_metadata(self.packed_minimum(), continuation);
+            return Work::default();
+        }
+        if SINGLE {
+            let n = self.len();
+            if n < 3 {
+                self.words[n] = u64::from(continuation);
+                return Work::default();
+            }
+            self.swap_descriptors(1, 2);
+            return Work {
+                survivor_moves: 2,
+                deadline_reads: 0,
+            };
+        }
         let moves = match self.len() {
             0 => {
                 self.words[0] = u64::from(continuation);
@@ -175,10 +238,17 @@ impl<K: Ord, V, const FUSED: bool> JointCell<K, V, FUSED> {
     }
 
     /// Rejects an existing exact key or a full cell and returns the incoming
-    /// owner unchanged. At most one old descriptor moves on acceptance.
+    /// owner unchanged. The pair moves at most one old descriptor, SINGLE at
+    /// most two, and PACKED none.
     pub fn insert(&mut self, record: Box<Record<K, V>>) -> Result<Work, Box<Record<K, V>>> {
         if self.is_full() || self.find_index(record.hash, &record.key).is_some() {
             return Err(record);
+        }
+        if PACKED {
+            return Ok(self.insert_packed(record));
+        }
+        if SINGLE {
+            return Ok(self.insert_single(record));
         }
         let n = self.len();
         let bit = self.continuation();
@@ -241,6 +311,12 @@ impl<K: Ord, V, const FUSED: bool> JointCell<K, V, FUSED> {
     /// Removing a tail or a non-witness descriptor does not scan deadlines.
     pub fn remove_index(&mut self, index: usize) -> Option<(Box<Record<K, V>>, Work)> {
         self.get(index)?;
+        if PACKED {
+            return Some(self.remove_packed(index));
+        }
+        if SINGLE {
+            return Some(self.remove_single(index));
+        }
         let n = self.len();
         let bit = self.continuation();
         let removed = self.owners[index].take().unwrap();
@@ -305,6 +381,12 @@ impl<K: Ord, V, const FUSED: bool> JointCell<K, V, FUSED> {
     /// A scan is needed only when the update invalidates every old pair witness.
     /// Each resident deadline loaded by this source path is charged once.
     fn renew_existing(&mut self, index: usize, deadline: Option<Instant>) -> Work {
+        if PACKED {
+            return self.renew_packed(index, deadline);
+        }
+        if SINGLE {
+            return self.renew_single(index, deadline);
+        }
         if !FUSED || self.len() <= 2 {
             self.owners[index].as_mut().unwrap().expires_at = deadline;
             return Work::default();
@@ -384,6 +466,317 @@ impl<K: Ord, V, const FUSED: bool> JointCell<K, V, FUSED> {
         Some((old, self.renew_existing(index, deadline)))
     }
 
+    fn packed_minimum(&self) -> usize {
+        ((self.words[0] >> 61) & 3) as usize
+    }
+
+    fn set_packed_metadata(&mut self, minimum: usize, bit: bool) {
+        self.words[0] =
+            (self.words[0] & FINGERPRINT_MASK) | ((minimum as u64) << 61) | (u64::from(bit) << 63);
+    }
+
+    fn insert_packed(&mut self, record: Box<Record<K, V>>) -> Work {
+        let n = self.len();
+        let bit = self.continuation();
+        let old_minimum = self.packed_minimum();
+        let minimum = if n == 0 || earlier(record.expires_at, self.minimum()) {
+            n
+        } else {
+            old_minimum
+        };
+        self.words[n] = record.hash & FINGERPRINT_MASK;
+        self.owners[n] = Some(record);
+        self.set_packed_metadata(minimum, bit);
+        Work {
+            survivor_moves: 0,
+            deadline_reads: usize::from(n != 0),
+        }
+    }
+
+    fn remove_packed(&mut self, index: usize) -> (Box<Record<K, V>>, Work) {
+        let n = self.len();
+        let bit = self.continuation();
+        let old_minimum = self.packed_minimum();
+        let removed = self.owners[index].take().unwrap();
+        let mut work = Work::default();
+        let tail = n - 1;
+        if index != tail {
+            self.move_into_hole(tail, index);
+            work.survivor_moves = 1;
+        }
+        let minimum = if n == 1 {
+            0
+        } else if index == old_minimum {
+            let (minimum, reads) = self.minimum_index(&[0]);
+            work.deadline_reads = reads;
+            minimum
+        } else if old_minimum == tail {
+            index
+        } else {
+            old_minimum
+        };
+        self.set_packed_metadata(minimum, bit);
+        (removed, work)
+    }
+
+    fn renew_packed(&mut self, index: usize, deadline: Option<Instant>) -> Work {
+        if self.len() <= 1 {
+            self.owners[index].as_mut().unwrap().expires_at = deadline;
+            return Work::default();
+        }
+        let old_minimum = self.packed_minimum();
+        let bit = self.continuation();
+        if index != old_minimum {
+            let best = self.owners[old_minimum].as_ref().unwrap().expires_at;
+            self.owners[index].as_mut().unwrap().expires_at = deadline;
+            if earlier(deadline, best) {
+                self.set_packed_metadata(index, bit);
+            }
+            return Work {
+                survivor_moves: 0,
+                deadline_reads: 1,
+            };
+        }
+        let old = self.owners[index].as_ref().unwrap().expires_at;
+        self.owners[index].as_mut().unwrap().expires_at = deadline;
+        if !earlier(old, deadline) {
+            return Work {
+                survivor_moves: 0,
+                deadline_reads: 1,
+            };
+        }
+        let mut minimum = index;
+        let mut best = deadline;
+        let mut reads = 1;
+        for (candidate, owner) in self.owners.iter().enumerate() {
+            if candidate == index {
+                continue;
+            }
+            let Some(record) = owner.as_ref() else {
+                continue;
+            };
+            let current = record.expires_at;
+            reads += 1;
+            if earlier(current, best) {
+                minimum = candidate;
+                best = current;
+            }
+            if current == old {
+                break;
+            }
+        }
+        if minimum != old_minimum {
+            self.set_packed_metadata(minimum, bit);
+        }
+        Work {
+            survivor_moves: 0,
+            deadline_reads: reads,
+        }
+    }
+
+    fn insert_single(&mut self, record: Box<Record<K, V>>) -> Work {
+        let n = self.len();
+        let bit = self.continuation();
+        let mut work = Work {
+            survivor_moves: 0,
+            deadline_reads: usize::from(n != 0),
+        };
+        let new_minimum = n == 0 || earlier(record.expires_at, self.minimum());
+        let destination = match n {
+            0 => 0,
+            1 if new_minimum => {
+                self.move_into_hole(0, 1);
+                work.survivor_moves = 1;
+                0
+            }
+            1 => 1,
+            2 if new_minimum => {
+                if self.identity_cmp(0, 1).is_lt() == bit {
+                    self.move_into_hole(1, 2);
+                    self.move_into_hole(0, 1);
+                    work.survivor_moves = 2;
+                } else {
+                    self.move_into_hole(0, 2);
+                    work.survivor_moves = 1;
+                }
+                0
+            }
+            2 => {
+                if self.incoming_cmp(&record, 1).is_lt() == bit {
+                    self.move_into_hole(1, 2);
+                    work.survivor_moves = 1;
+                    1
+                } else {
+                    2
+                }
+            }
+            _ if new_minimum => {
+                self.move_into_hole(0, n);
+                work.survivor_moves = 1;
+                0
+            }
+            _ => n,
+        };
+        self.words[destination] = record.hash;
+        self.owners[destination] = Some(record);
+        if n < 2 {
+            self.words[n + 1] = u64::from(bit);
+        }
+        work
+    }
+
+    fn fill_single_pair_hole(&mut self, hole: usize, donor: usize, bit: bool) -> usize {
+        let other = 3 - hole;
+        let direct = if hole == 1 {
+            self.identity_cmp(donor, other).is_lt() == bit
+        } else {
+            self.identity_cmp(other, donor).is_lt() == bit
+        };
+        if direct {
+            self.move_into_hole(donor, hole);
+            1
+        } else {
+            self.move_into_hole(other, hole);
+            self.move_into_hole(donor, other);
+            2
+        }
+    }
+
+    fn remove_single(&mut self, index: usize) -> (Box<Record<K, V>>, Work) {
+        let n = self.len();
+        let bit = self.continuation();
+        let removed = self.owners[index].take().unwrap();
+        let mut work = Work::default();
+        match n {
+            1 => self.words[0] = u64::from(bit),
+            2 => {
+                if index == 0 {
+                    self.move_into_hole(1, 0);
+                    work.survivor_moves = 1;
+                }
+                self.words[1] = u64::from(bit);
+            }
+            3 => {
+                if index == 0 {
+                    let (minimum, reads) = self.minimum_index(&[2, 1]);
+                    work.deadline_reads = reads;
+                    self.move_into_hole(minimum, 0);
+                    work.survivor_moves = 1;
+                    if minimum == 1 {
+                        self.move_into_hole(2, 1);
+                        work.survivor_moves += 1;
+                    }
+                } else if index == 1 {
+                    self.move_into_hole(2, 1);
+                    work.survivor_moves = 1;
+                }
+                self.words[2] = u64::from(bit);
+            }
+            _ if index >= 3 => {
+                if index != n - 1 {
+                    self.move_into_hole(n - 1, index);
+                    work.survivor_moves = 1;
+                }
+            }
+            _ if index != 0 => {
+                work.survivor_moves = self.fill_single_pair_hole(index, n - 1, bit);
+            }
+            _ => {
+                let tail = n - 1;
+                let (minimum, reads) = self.minimum_index(&[tail, 1, 2]);
+                work.deadline_reads = reads;
+                self.move_into_hole(minimum, 0);
+                work.survivor_moves = 1;
+                if minimum >= 3 {
+                    if minimum != tail {
+                        self.move_into_hole(tail, minimum);
+                        work.survivor_moves += 1;
+                    }
+                } else {
+                    work.survivor_moves += self.fill_single_pair_hole(minimum, tail, bit);
+                }
+            }
+        }
+        (removed, work)
+    }
+
+    fn promote_single(&mut self, minimum: usize) -> usize {
+        if minimum == 0 {
+            return 0;
+        }
+        if self.len() < 3 || minimum >= 3 {
+            self.swap_descriptors(0, minimum);
+            return 2;
+        }
+        let bit = self.continuation();
+        let other = 3 - minimum;
+        let direct = if minimum == 1 {
+            self.identity_cmp(0, other).is_lt() == bit
+        } else {
+            self.identity_cmp(other, 0).is_lt() == bit
+        };
+        if direct {
+            self.swap_descriptors(0, minimum);
+            2
+        } else {
+            let old_word = self.words[0];
+            let old_owner = self.owners[0].take();
+            self.move_into_hole(minimum, 0);
+            self.move_into_hole(other, minimum);
+            self.words[other] = old_word;
+            self.owners[other] = old_owner;
+            3
+        }
+    }
+
+    fn renew_single(&mut self, index: usize, deadline: Option<Instant>) -> Work {
+        if self.len() <= 1 {
+            self.owners[index].as_mut().unwrap().expires_at = deadline;
+            return Work::default();
+        }
+        if index != 0 {
+            let old_minimum = self.owners[0].as_ref().unwrap().expires_at;
+            self.owners[index].as_mut().unwrap().expires_at = deadline;
+            return Work {
+                survivor_moves: if earlier(deadline, old_minimum) {
+                    self.promote_single(index)
+                } else {
+                    0
+                },
+                deadline_reads: 1,
+            };
+        }
+        let old = self.owners[0].as_ref().unwrap().expires_at;
+        self.owners[0].as_mut().unwrap().expires_at = deadline;
+        if !earlier(old, deadline) {
+            return Work {
+                survivor_moves: 0,
+                deadline_reads: 1,
+            };
+        }
+        let mut minimum = 0;
+        let mut best = deadline;
+        let mut reads = 1;
+        for (candidate, owner) in self.owners.iter().enumerate().skip(1) {
+            let Some(record) = owner.as_ref() else {
+                continue;
+            };
+            let current = record.expires_at;
+            reads += 1;
+            if earlier(current, best) {
+                minimum = candidate;
+                best = current;
+            }
+            if current == old {
+                break;
+            }
+        }
+        Work {
+            survivor_moves: self.promote_single(minimum),
+            deadline_reads: reads,
+        }
+    }
+
     pub fn entries(&self) -> impl Iterator<Item = (usize, &Record<K, V>)> {
         self.owners
             .iter()
@@ -398,20 +791,38 @@ impl<K: Ord, V, const FUSED: bool> JointCell<K, V, FUSED> {
     #[cfg(test)]
     pub(crate) fn validate(&self) {
         let n = self.len();
-        match n {
-            0 => assert!(self.words[0] <= 1),
-            1 => {
-                assert!(self.owners[2..].iter().all(Option::is_none));
-                assert!(self.owners[usize::from(self.continuation())].is_some());
+        if PACKED || SINGLE {
+            for (i, owner) in self.owners.iter().enumerate() {
+                assert_eq!(owner.is_some(), i < n);
             }
-            _ => {
-                for (i, owner) in self.owners.iter().enumerate() {
-                    assert_eq!(owner.is_some(), i < n);
+            if PACKED {
+                assert!(self.packed_minimum() < n.max(1));
+            } else if n < 3 {
+                assert!(self.words[n] <= 1);
+            }
+        } else {
+            match n {
+                0 => assert!(self.words[0] <= 1),
+                1 => {
+                    assert!(self.owners[2..].iter().all(Option::is_none));
+                    assert!(self.owners[usize::from(self.continuation())].is_some());
+                }
+                _ => {
+                    for (i, owner) in self.owners.iter().enumerate() {
+                        assert_eq!(owner.is_some(), i < n);
+                    }
                 }
             }
         }
         for (i, record) in self.entries() {
-            assert_eq!(self.words[i], record.hash);
+            if PACKED {
+                assert_eq!(
+                    self.words[i] & FINGERPRINT_MASK,
+                    record.hash & FINGERPRINT_MASK
+                );
+            } else {
+                assert_eq!(self.words[i], record.hash);
+            }
             for (_, other) in self.entries().filter(|(j, _)| *j > i) {
                 assert!(record.key != other.key);
             }
@@ -432,13 +843,17 @@ mod tests {
         (rank < 3).then(|| base + Duration::from_secs(rank as u64))
     }
 
-    fn check(cell: &JointCell<u64, u64>, expected_bit: bool) {
+    fn check<const FUSED: bool, const SINGLE: bool, const PACKED: bool>(
+        cell: &JointCell<u64, u64, FUSED, SINGLE, PACKED>,
+        expected_bit: bool,
+    ) {
+        cell.validate();
         assert_eq!(cell.continuation(), expected_bit);
         let entries: Vec<_> = cell.entries().collect();
         let n = entries.len();
-        if n == 1 {
+        if n == 1 && !SINGLE && !PACKED {
             assert_eq!(entries[0].0, usize::from(expected_bit));
-        } else if n >= 2 {
+        } else if n >= 1 {
             assert_eq!(
                 entries.iter().map(|(i, _)| *i).collect::<Vec<_>>(),
                 (0..n).collect::<Vec<_>>()
@@ -447,27 +862,101 @@ mod tests {
         let actual = entries.iter().filter_map(|(_, r)| r.expires_at).min();
         assert_eq!(cell.minimum(), actual);
         for (index, record) in entries {
-            assert_eq!(cell.words[index], record.hash);
+            if PACKED {
+                assert_eq!(
+                    cell.words[index] & FINGERPRINT_MASK,
+                    record.hash & FINGERPRINT_MASK
+                );
+            } else {
+                assert_eq!(cell.words[index], record.hash);
+            }
             assert_eq!(record.key, record.value);
             assert_eq!(cell.find_index(record.hash, &record.key), Some(index));
         }
         assert!(cell.find_index(0, &u64::MAX).is_none());
     }
 
-    fn copy_model(cell: &JointCell<u64, u64>) -> JointCell<u64, u64> {
+    fn copy_model<const FUSED: bool, const SINGLE: bool, const PACKED: bool>(
+        cell: &JointCell<u64, u64, FUSED, SINGLE, PACKED>,
+    ) -> JointCell<u64, u64, FUSED, SINGLE, PACKED> {
+        let mut placements = cell.entries().collect::<Vec<_>>();
+        placements.sort_unstable_by_key(|(_, r)| std::ptr::from_ref(*r).addr());
         JointCell {
             words: cell.words,
-            owners: std::array::from_fn(|i| {
-                cell.owners[i].as_ref().map(|r| {
-                    Box::new(Record {
-                        hash: r.hash,
-                        key: r.key,
-                        value: r.value,
-                        expires_at: r.expires_at,
-                    })
-                })
-            }),
+            owners: assign_model_owners(
+                placements
+                    .into_iter()
+                    .map(|(i, r)| (i, copy_record(r)))
+                    .collect(),
+            ),
         }
+    }
+
+    fn copy_record(r: &Record<u64, u64>) -> Record<u64, u64> {
+        Record {
+            hash: r.hash,
+            key: r.key,
+            value: r.value,
+            expires_at: r.expires_at,
+        }
+    }
+
+    #[allow(clippy::vec_box)] // Real stable Box addresses are the model identities.
+    fn fresh_model_owners(n: usize) -> Vec<Box<Record<u64, u64>>> {
+        let mut owners = (0..n)
+            .map(|_| {
+                Box::new(Record {
+                    hash: 0,
+                    key: 0,
+                    value: 0,
+                    expires_at: None,
+                })
+            })
+            .collect::<Vec<_>>();
+        owners.sort_unstable_by_key(|r| std::ptr::from_ref(r.as_ref()).addr());
+        owners
+    }
+
+    // Placements are supplied in desired native-address order. Allocate the
+    // complete pool first, sort actual addresses, then attach logical owners.
+    // No monotone allocator-return assumption or scalar-key tie break is used.
+    fn assign_model_owners(
+        placements: Vec<(usize, Record<u64, u64>)>,
+    ) -> [Option<Box<Record<u64, u64>>>; CELL_CAPACITY] {
+        let fresh = fresh_model_owners(placements.len());
+        let mut owners = std::array::from_fn(|_| None);
+        for ((index, record), mut owner) in placements.into_iter().zip(fresh) {
+            *owner = record;
+            owners[index] = Some(owner);
+        }
+        owners
+    }
+
+    fn copy_with_incoming<const FUSED: bool, const SINGLE: bool, const PACKED: bool>(
+        cell: &JointCell<u64, u64, FUSED, SINGLE, PACKED>,
+        record: Record<u64, u64>,
+        incoming_rank: usize,
+    ) -> (
+        JointCell<u64, u64, FUSED, SINGLE, PACKED>,
+        Box<Record<u64, u64>>,
+    ) {
+        let mut placements = cell.entries().collect::<Vec<_>>();
+        placements.sort_unstable_by_key(|(_, r)| std::ptr::from_ref(*r).addr());
+        let mut fresh = fresh_model_owners(placements.len() + 1);
+        let mut incoming = fresh.remove(incoming_rank);
+        *incoming = record;
+        let mut owners = std::array::from_fn(|_| None);
+        for ((index, record), mut owner) in placements.into_iter().zip(fresh) {
+            *owner = copy_record(record);
+            owners[index] = Some(owner);
+        }
+        (
+            JointCell {
+                words: cell.words,
+                owners,
+            },
+            incoming,
+        )
     }
 
     fn permutations(values: &mut [u64], index: usize, out: &mut Vec<Vec<u64>>) {
@@ -496,18 +985,24 @@ mod tests {
                 for order in &orders {
                     for encoded in 0..4usize.pow(n as u32) {
                         for bit in [false, true] {
-                            let mut cell = JointCell::new(bit);
+                            let mut cell = JointCell::<u64, u64>::new(bit);
+                            let mut placements = Vec::new();
                             for (position, &key) in order.iter().enumerate() {
                                 let index = if n == 1 { usize::from(bit) } else { position };
                                 let hash = if colliding { 0 } else { key };
                                 cell.words[index] = hash;
-                                cell.owners[index] = Some(Box::new(Record {
-                                    hash,
-                                    key,
-                                    value: key,
-                                    expires_at: deadline(base, (encoded >> (2 * key)) & 3),
-                                }));
+                                placements.push((
+                                    index,
+                                    Record {
+                                        hash,
+                                        key,
+                                        value: key,
+                                        expires_at: deadline(base, (encoded >> (2 * key)) & 3),
+                                    },
+                                ));
                             }
+                            placements.sort_unstable_by_key(|(_, r)| r.key);
+                            cell.owners = assign_model_owners(placements);
                             if cell.continuation() != bit {
                                 continue;
                             }
@@ -556,12 +1051,17 @@ mod tests {
                                         }
                                     }
                                     let key = (2 * insertion_rank) as u64;
-                                    let result = inserted.insert(Box::new(Record {
-                                        hash: if colliding { 0 } else { key },
-                                        key,
-                                        value: key,
-                                        expires_at: deadline(base, rank),
-                                    }));
+                                    let (mut inserted, incoming) = copy_with_incoming(
+                                        &inserted,
+                                        Record {
+                                            hash: if colliding { 0 } else { key },
+                                            key,
+                                            value: key,
+                                            expires_at: deadline(base, rank),
+                                        },
+                                        insertion_rank,
+                                    );
+                                    let result = inserted.insert(incoming);
                                     assert_eq!(result.is_ok(), n < CELL_CAPACITY);
                                     if let Ok(work) = result {
                                         assert!(work.survivor_moves <= 1);
@@ -582,7 +1082,7 @@ mod tests {
     #[test]
     fn three_transfer_deletion_is_necessary_in_family() {
         let base = Instant::now();
-        let mut cell = JointCell::new(true);
+        let mut cell = JointCell::<u64, u64>::new(true);
         for (key, seconds) in [0, 5, 1, 6].into_iter().enumerate() {
             cell.insert(Box::new(Record {
                 hash: key as u64,
@@ -785,5 +1285,233 @@ mod tests {
         );
         assert_eq!(cell.minimum(), Some(base));
         cell.validate();
+    }
+
+    fn added_families<const FUSED: bool, const SINGLE: bool, const PACKED: bool>() {
+        let base = Instant::now();
+        let mut states = 0usize;
+        let mut requests = 0usize;
+        let hash_of = |geometry: usize, key: u64| match geometry {
+            0 => key,
+            1 => 0,
+            _ => key << 61,
+        };
+        for geometry in 0..3 {
+            for n in 0..=CELL_CAPACITY {
+                let mut orders = Vec::new();
+                permutations(&mut (0..n as u64).collect::<Vec<_>>(), 0, &mut orders);
+                for order in &orders {
+                    for encoded in 0..4usize.pow(n as u32) {
+                        for bit in [false, true] {
+                            let mut cell = JointCell::<u64, u64, FUSED, SINGLE, PACKED>::new(bit);
+                            let mut placements = Vec::new();
+                            for (position, &key) in order.iter().enumerate() {
+                                let hash = hash_of(geometry, key);
+                                cell.words[position] = if PACKED {
+                                    hash & FINGERPRINT_MASK
+                                } else {
+                                    hash
+                                };
+                                placements.push((
+                                    position,
+                                    Record {
+                                        hash,
+                                        key,
+                                        value: key,
+                                        expires_at: deadline(base, (encoded >> (2 * key)) & 3),
+                                    },
+                                ));
+                            }
+                            placements.sort_unstable_by_key(|(_, r)| r.key);
+                            cell.owners = assign_model_owners(placements);
+                            if PACKED {
+                                let winner = cell
+                                    .entries()
+                                    .min_by_key(|(_, r)| (encoded >> (2 * r.key)) & 3)
+                                    .map_or(0, |(i, _)| i);
+                                cell.set_packed_metadata(winner, bit);
+                            } else if n < 3 {
+                                cell.words[n] = u64::from(bit);
+                            }
+                            if cell.continuation() != bit
+                                || cell.minimum()
+                                    != cell.entries().filter_map(|(_, r)| r.expires_at).min()
+                            {
+                                continue;
+                            }
+                            states += 1;
+                            check(&cell, bit);
+                            let mut flipped = copy_model(&cell);
+                            let work = flipped.set_continuation(!bit);
+                            assert!(work.survivor_moves <= if PACKED { 0 } else { 2 });
+                            check(&flipped, !bit);
+                            requests += 1;
+                            for (index, record) in cell.entries() {
+                                let mut deleted = copy_model(&cell);
+                                let (old, work) = deleted.remove_index(index).unwrap();
+                                assert_eq!(old.key, record.key);
+                                assert!(work.survivor_moves <= if PACKED { 1 } else { 3 });
+                                check(&deleted, bit);
+                                assert!(deleted.find_index(record.hash, &record.key).is_none());
+                                requests += 1;
+                                let mut duplicate = copy_model(&cell);
+                                assert!(
+                                    duplicate
+                                        .insert(Box::new(Record {
+                                            hash: record.hash,
+                                            key: record.key,
+                                            value: u64::MAX,
+                                            expires_at: None,
+                                        }))
+                                        .is_err()
+                                );
+                                check(&duplicate, bit);
+                                requests += 1;
+                                for rank in 0..4 {
+                                    let mut renewed = copy_model(&cell);
+                                    let work =
+                                        renewed.renew_index(index, deadline(base, rank)).unwrap();
+                                    assert!(work.survivor_moves <= if PACKED { 0 } else { 3 });
+                                    check(&renewed, bit);
+                                    requests += 1;
+                                }
+                            }
+                            for rank in 0..4 {
+                                for insertion_rank in 0..=n {
+                                    let mut inserted = copy_model(&cell);
+                                    let metadata = inserted.words[0] & !FINGERPRINT_MASK;
+                                    for owner in inserted.owners.iter_mut().flatten() {
+                                        owner.key = 2 * owner.key + 1;
+                                        owner.value = owner.key;
+                                        owner.hash = hash_of(geometry, owner.key);
+                                    }
+                                    for i in 0..CELL_CAPACITY {
+                                        if let Some(owner) = &inserted.owners[i] {
+                                            inserted.words[i] = if PACKED {
+                                                owner.hash & FINGERPRINT_MASK
+                                            } else {
+                                                owner.hash
+                                            };
+                                        }
+                                    }
+                                    if PACKED {
+                                        inserted.words[0] =
+                                            (inserted.words[0] & FINGERPRINT_MASK) | metadata;
+                                    }
+                                    let key = (2 * insertion_rank) as u64;
+                                    let (mut inserted, incoming) = copy_with_incoming(
+                                        &inserted,
+                                        Record {
+                                            hash: hash_of(geometry, key),
+                                            key,
+                                            value: key,
+                                            expires_at: deadline(base, rank),
+                                        },
+                                        insertion_rank,
+                                    );
+                                    let result = inserted.insert(incoming);
+                                    assert_eq!(result.is_ok(), n < CELL_CAPACITY);
+                                    if let Ok(work) = result {
+                                        assert!(work.survivor_moves <= if PACKED { 0 } else { 2 });
+                                    }
+                                    check(&inserted, bit);
+                                    requests += 1;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        eprintln!("single={SINGLE} packed={PACKED} states={states} requests={requests}");
+        assert!(states > 1_000 && requests > 20_000);
+        assert_eq!(
+            std::mem::size_of::<JointCell<u64, u64, FUSED, SINGLE, PACKED>>(),
+            64
+        );
+    }
+
+    #[test]
+    fn exhaustive_single_witness_transitions() {
+        added_families::<true, true, false>();
+    }
+
+    #[test]
+    fn exhaustive_packed_metadata_transitions() {
+        added_families::<false, false, true>();
+    }
+
+    #[test]
+    fn single_witness_renewal_requires_three_changed_owners() {
+        let base = Instant::now();
+        let mut cell = JointCell::<u64, u64, true, true, false>::new(false);
+        for (key, rank) in [(0, 0), (2, 0), (1, 1)] {
+            cell.insert(Box::new(Record {
+                hash: key,
+                key,
+                value: key,
+                expires_at: deadline(base, rank),
+            }))
+            .unwrap();
+        }
+        let index = cell.find_index(0, &0).unwrap();
+        assert_eq!(
+            cell.renew_index(index, deadline(base, 1))
+                .unwrap()
+                .survivor_moves,
+            3
+        );
+        check(&cell, false);
+    }
+
+    fn added_native_owners<const FUSED: bool, const SINGLE: bool, const PACKED: bool>() {
+        struct Native(Arc<AtomicUsize>);
+        impl Drop for Native {
+            fn drop(&mut self) {
+                self.0.fetch_add(1, AtomicOrdering::Relaxed);
+            }
+        }
+        let drops = Arc::new(AtomicUsize::new(0));
+        let base = Instant::now();
+        let mut cell = JointCell::<u64, Native, FUSED, SINGLE, PACKED>::new(false);
+        let mut addresses = Vec::new();
+        for key in 0..4u64 {
+            let record = Box::new(Record {
+                hash: key << 61,
+                key,
+                value: Native(drops.clone()),
+                expires_at: Some(base + Duration::from_secs(10 - key)),
+            });
+            addresses.push((&*record as *const Record<u64, Native>) as usize);
+            assert!(cell.insert(record).is_ok());
+        }
+        cell.set_continuation(true);
+        let at = cell.find_index(0, &0).unwrap();
+        cell.renew_index(at, Some(base));
+        for (_, record) in cell.entries() {
+            assert_eq!(
+                (record as *const Record<u64, Native>) as usize,
+                addresses[record.key as usize]
+            );
+        }
+        for key in [2, 0, 3, 1] {
+            let at = cell.find_index(key << 61, &key).unwrap();
+            let (owner, _) = cell.remove_index(at).unwrap();
+            assert_eq!(
+                (&*owner as *const Record<u64, Native>) as usize,
+                addresses[key as usize]
+            );
+            drop(owner);
+            cell.validate();
+        }
+        assert_eq!(drops.load(AtomicOrdering::Relaxed), 4);
+        assert!(cell.minimum().is_none());
+        assert!(cell.continuation());
+    }
+
+    #[test]
+    fn single_and_packed_native_owners_keep_exact_identity() {
+        added_native_owners::<true, true, false>();
+        added_native_owners::<false, false, true>();
     }
 }
