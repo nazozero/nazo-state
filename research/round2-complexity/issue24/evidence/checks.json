@@ -1,0 +1,362 @@
+{
+  "command_timeout_seconds": 60,
+  "commands": [
+    {
+      "argv": [
+        "/workspace/scratch/2e9d55551e95/toolchain/cargo/bin/rustc",
+        "+1.100.0",
+        "-Vv"
+      ],
+      "exit_code": 0,
+      "name": "compiler",
+      "output": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+      "status": "pass"
+    },
+    {
+      "argv": [
+        "/workspace/scratch/2e9d55551e95/toolchain/cargo/bin/cargo",
+        "+1.100.0",
+        "fmt",
+        "--manifest-path",
+        "/workspace/scratch/2e9d55551e95/nazo-state/research/round2-complexity/issue24/prototype/Cargo.toml",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "name": "format",
+      "output": "",
+      "status": "pass"
+    },
+    {
+      "argv": [
+        "/workspace/scratch/2e9d55551e95/toolchain/cargo/bin/cargo",
+        "+1.100.0",
+        "test",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "/workspace/scratch/2e9d55551e95/nazo-state/research/round2-complexity/issue24/prototype/Cargo.toml"
+      ],
+      "exit_code": 0,
+      "name": "rust-tests",
+      "output": "   Compiling nazo-state-issue24-witnesses v0.0.0 (/workspace/scratch/2e9d55551e95/nazo-state/research/round2-complexity/issue24/prototype)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.26s\n     Running unittests src/lib.rs (research/round2-complexity/issue24/prototype/target/debug/build/nazo-state-issue24-witnesses/20a7fb47995e3625/out/nazo_state_issue24_witnesses-20a7fb47995e3625)\n\nrunning 9 tests\ntest cyclic::tests::ordinary_base_carry_is_not_folded ... ok\ntest cyclic::tests::cancellation_erases_support_and_equal_pairs_do_not_grow_it ... ok\ntest hodge::tests::cancelled_background_events_leave_no_defect_history ... ok\ntest hodge::tests::zero_local_defects_do_not_erase_topological_background_pairing ... ok\ntest hodge::tests::exact_quotient_neighbors_force_one_write_redundancy ... ok\ntest hodge::tests::local_frame_transfers_preserve_all_original_observations ... ok\ntest hodge::tests::all_observations_survive_both_fast_paths_and_general_fallbacks ... ok\ntest cyclic::tests::exhaustive_binary_states_and_every_single_coordinate_update ... ok\ntest cyclic::tests::unrestricted_and_compatible_word_histories ... ok\n\ntest result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.18s\n\n   Doc-tests nazo_state_issue24_witnesses\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+      "status": "pass"
+    },
+    {
+      "argv": [
+        "/workspace/scratch/2e9d55551e95/toolchain/cargo/bin/cargo",
+        "+1.100.0",
+        "clippy",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "/workspace/scratch/2e9d55551e95/nazo-state/research/round2-complexity/issue24/prototype/Cargo.toml",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "name": "rust-clippy",
+      "output": "    Checking nazo-state-issue24-witnesses v0.0.0 (/workspace/scratch/2e9d55551e95/nazo-state/research/round2-complexity/issue24/prototype)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.23s\n",
+      "status": "pass"
+    },
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/workspace/scratch/2e9d55551e95/nazo-state/research/round2-complexity/issue24/scripts/verify_transition_bounds.py"
+      ],
+      "exit_code": 0,
+      "name": "transition-bounds",
+      "result": {
+        "dimensions": [
+          {
+            "all_subspaces": 2,
+            "n": 1
+          },
+          {
+            "all_subspaces": 5,
+            "n": 2
+          },
+          {
+            "all_subspaces": 16,
+            "n": 3
+          },
+          {
+            "all_subspaces": 67,
+            "n": 4
+          }
+        ],
+        "field": "GF(2)",
+        "hardware_performance_claim": false,
+        "joint_cases": 4774,
+        "membership_cases": 90,
+        "scalar_cases": 1224,
+        "scope": "all row spaces and raw vectors for each n=1,2,3,4",
+        "source_sha256": "99190fa71ab16ff6e3ee9afaa35a19fdbcb639b22b215467c6127ba9ab2355dc",
+        "status": "pass"
+      },
+      "status": "pass"
+    },
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/workspace/scratch/2e9d55551e95/nazo-state/research/round2-complexity/issue24/scripts/verify_cyclic_rank.py"
+      ],
+      "exit_code": 0,
+      "name": "cyclic-rank",
+      "result": {
+        "dimensions": [
+          {
+            "all_fixed_support_value_pairs": 4,
+            "q": 1
+          },
+          {
+            "all_fixed_support_value_pairs": 16,
+            "q": 2
+          },
+          {
+            "all_fixed_support_value_pairs": 64,
+            "q": 3
+          },
+          {
+            "all_fixed_support_value_pairs": 256,
+            "q": 4
+          },
+          {
+            "all_fixed_support_value_pairs": 1024,
+            "q": 5
+          },
+          {
+            "all_fixed_support_value_pairs": 4096,
+            "q": 6
+          },
+          {
+            "all_fixed_support_value_pairs": 16384,
+            "q": 7
+          }
+        ],
+        "field": "GF(2)",
+        "hardware_performance_claim": false,
+        "ordinary_carry_counterexample": {
+          "product_bits": 4,
+          "q": 2,
+          "x_bits": 2,
+          "y_bits": 2
+        },
+        "rank_cases": 21844,
+        "scope": "Finite corroboration of self-contained proofs, not a proof by sampling.",
+        "source_sha256": "35906052bfd2ab91ea68bb6df983a4539a5abd5b2edaa113c81abda578a3b758",
+        "status": "pass",
+        "zero_product_basis_pairs": 1496
+      },
+      "status": "pass"
+    },
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/workspace/scratch/2e9d55551e95/nazo-state/research/round2-complexity/issue24/scripts/verify_future_observability.py"
+      ],
+      "exit_code": 0,
+      "name": "future-observability",
+      "result": {
+        "all_checks_passed": true,
+        "bilinear_signatures": {
+          "all_configurations": 6400,
+          "all_initial_states_across_configurations": 102400,
+          "compatible_configurations": 2977,
+          "field": 2,
+          "forms_per_configuration": 2,
+          "matrix_shape": [
+            2,
+            2
+          ],
+          "one_step_transitions": 495616,
+          "persistent_derivative_checks": 135424,
+          "signature_and_future_behavior_partitions_agree": true
+        },
+        "future_class_counts": {
+          "binary_classes_sum": 787,
+          "binary_compatible_cases": 241,
+          "ternary_rank_three_cases": [
+            {
+              "a": 0,
+              "b": 0,
+              "classes": 3,
+              "transitions": 729
+            },
+            {
+              "a": 0,
+              "b": 1,
+              "classes": 9,
+              "transitions": 2187
+            },
+            {
+              "a": 0,
+              "b": 2,
+              "classes": 27,
+              "transitions": 6561
+            },
+            {
+              "a": 0,
+              "b": 3,
+              "classes": 79,
+              "transitions": 19683
+            },
+            {
+              "a": 1,
+              "b": 0,
+              "classes": 9,
+              "transitions": 2187
+            },
+            {
+              "a": 1,
+              "b": 1,
+              "classes": 27,
+              "transitions": 6561
+            },
+            {
+              "a": 1,
+              "b": 2,
+              "classes": 79,
+              "transitions": 19683
+            },
+            {
+              "a": 2,
+              "b": 0,
+              "classes": 27,
+              "transitions": 6561
+            },
+            {
+              "a": 2,
+              "b": 1,
+              "classes": 79,
+              "transitions": 19683
+            },
+            {
+              "a": 3,
+              "b": 0,
+              "classes": 79,
+              "transitions": 19683
+            }
+          ]
+        },
+        "ideal_dimensions": [
+          {
+            "all_residue_pairs": 4,
+            "length": 1
+          },
+          {
+            "all_residue_pairs": 16,
+            "length": 2
+          },
+          {
+            "all_residue_pairs": 64,
+            "length": 3
+          },
+          {
+            "all_residue_pairs": 256,
+            "length": 4
+          },
+          {
+            "all_residue_pairs": 1024,
+            "length": 5
+          },
+          {
+            "all_residue_pairs": 4096,
+            "length": 6
+          }
+        ],
+        "kind": "bounded_exact_arithmetic_checks_not_a_benchmark",
+        "mode_closures": [
+          {
+            "n": 1,
+            "reset_new_rank": 1,
+            "reset_old_rank": 0,
+            "rotation_future_rank": 1,
+            "rotation_growth_rounds": 0
+          },
+          {
+            "n": 2,
+            "reset_new_rank": 2,
+            "reset_old_rank": 0,
+            "rotation_future_rank": 2,
+            "rotation_growth_rounds": 1
+          },
+          {
+            "n": 3,
+            "reset_new_rank": 3,
+            "reset_old_rank": 0,
+            "rotation_future_rank": 3,
+            "rotation_growth_rounds": 2
+          },
+          {
+            "n": 4,
+            "reset_new_rank": 4,
+            "reset_old_rank": 0,
+            "rotation_future_rank": 4,
+            "rotation_growth_rounds": 3
+          },
+          {
+            "n": 5,
+            "reset_new_rank": 5,
+            "reset_old_rank": 0,
+            "rotation_future_rank": 5,
+            "rotation_growth_rounds": 4
+          },
+          {
+            "n": 6,
+            "reset_new_rank": 6,
+            "reset_old_rank": 0,
+            "rotation_future_rank": 6,
+            "rotation_growth_rounds": 5
+          },
+          {
+            "n": 7,
+            "reset_new_rank": 7,
+            "reset_old_rank": 0,
+            "rotation_future_rank": 7,
+            "rotation_growth_rounds": 6
+          },
+          {
+            "n": 8,
+            "reset_new_rank": 8,
+            "reset_old_rank": 0,
+            "rotation_future_rank": 8,
+            "rotation_growth_rounds": 7
+          },
+          {
+            "n": 9,
+            "reset_new_rank": 9,
+            "reset_old_rank": 0,
+            "rotation_future_rank": 9,
+            "rotation_growth_rounds": 8
+          }
+        ],
+        "parent_checkpoint": "2b4febf6b64767eca4e4682d3c9323e07433247f",
+        "source_sha256": "3ed0b592bcb42b39b965bd2e09c6d7f9d8a52f6d344c06c921a434787b9321df",
+        "status": "pass"
+      },
+      "status": "pass"
+    }
+  ],
+  "ended_at_utc": "2026-11-29T05:51:13.648206+00:00",
+  "git_head": "544862f8652e6e9621567d6999e9c80831fbe036",
+  "hardware_performance_claim": false,
+  "historical_experiments_repeated": false,
+  "purpose": "Exact arithmetic and safe sequential correctness; no performance measurement.",
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "source_sha256": {
+    "research/round2-complexity/issue24/prototype/Cargo.lock": "83f3b7fed23942a5a5c6b2b0270276a0220e14ae6e190bf577aee44f734697cd",
+    "research/round2-complexity/issue24/prototype/Cargo.toml": "491fa4fb63b3faee12915fe6cd83d8fcd815fb6b0393fc61c5321027e4a6ada8",
+    "research/round2-complexity/issue24/prototype/src/cyclic.rs": "0c226c03da2cb74c0e754a9289e389494b172384fcfc55b5fa57194b4de46f28",
+    "research/round2-complexity/issue24/prototype/src/hodge.rs": "f4cc71c5c3eba7e53b57060b22e80b757ad73b1c7ff2c735e514d352363ba6e7",
+    "research/round2-complexity/issue24/prototype/src/lib.rs": "fa3a5bd9981af00f7d355e6ffa0e9ad12c58cc91f55c9d7f4ab66faf209b2ec1",
+    "research/round2-complexity/issue24/scripts/run_checks.py": "9dca0c698d1b51568912b9e65e0f714fac93427da0667ab42f9e98acddf209bd",
+    "research/round2-complexity/issue24/scripts/verify_cyclic_rank.py": "35906052bfd2ab91ea68bb6df983a4539a5abd5b2edaa113c81abda578a3b758",
+    "research/round2-complexity/issue24/scripts/verify_future_observability.py": "3ed0b592bcb42b39b965bd2e09c6d7f9d8a52f6d344c06c921a434787b9321df",
+    "research/round2-complexity/issue24/scripts/verify_transition_bounds.py": "99190fa71ab16ff6e3ee9afaa35a19fdbcb639b22b215467c6127ba9ab2355dc"
+  },
+  "started_at_utc": "2026-11-29T05:51:01.799526+00:00",
+  "status": "pass"
+}

@@ -5,6 +5,16 @@ These checks concern the new mathematical constructions only. The completed
 is no timer-based performance experiment, solver call, engine comparison,
 or claim of exclusive hardware here.
 
+## Completed first execution
+
+The C15 source `544862f8652e6e9621567d6999e9c80831fbe036` was executed once.
+All seven commands passed, including all nine Rust tests and warnings-denied
+Clippy. The three bounded mathematical checkers passed their declared scopes.
+See `evidence/checks.json` for exact results and source hashes, and
+`REVIEW-ROOT.md` for interpretation. Do not rerun the completed source-freeze
+matrix merely because a session resumes. The commands below are the historical
+run specification, not a new pending instruction.
+
 ## First source freeze
 
 After the C15 source checkpoint is actually published and checked out, run:

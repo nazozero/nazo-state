@@ -3,7 +3,23 @@
 Date: 2026-11-29, Asia/Shanghai. Status: **ACTIVE**. This is a continuation,
 not completion, of the foundational program in #19.
 
-## Current source freeze: C15, before new correctness execution
+## Latest completed evidence: C15 source, C16 results
+
+Source checkpoint C15 is `544862f8652e6e9621567d6999e9c80831fbe036`.
+The one declared run of `scripts/run_checks.py` completed successfully: all
+seven commands, nine Rust tests, warnings-denied Clippy and all three bounded
+mathematical checkers passed. `evidence/checks.json` retains full provenance
+and compact counters; `REVIEW-ROOT.md` gives the independent review and
+interpretation. Do not repeat that successful run on recovery. The result
+checkpoint's actual SHA is recorded in Issues #24/#19 after publication.
+
+Current work continues on `PERIODIC-QUOTIENT.md`, `PERIODIC-TRANSITIONS.md`
+and `HIGHER-DIMENSIONAL-FRAMES.md`. Those proof drafts and new source are a
+separate checkpoint. No periodic witness or higher-dimensional finite check
+has executed at C16. Read their eventual validation instructions only after
+their source freeze is published. Do not treat C16 as program completion.
+
+## Historical source freeze: C15, before its execution
 
 C14 recovery was published at `874867a576e14aadf379306e646221262e107b59`.
 The next checkpoint freezes the future-observation proofs, exact transition

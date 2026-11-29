@@ -207,3 +207,30 @@ background plus sparse deviations that uses the ideal rank without dense
 querying, explicit online residue-partition transitions, and higher-dimensional
 frame redundancy. They are subsequent checkpoints, not declared completed by
 the first prototype's execution.
+
+## C16 — first new exact checks passed; further constructions continue
+
+C15 source was published at `544862f8652e6e9621567d6999e9c80831fbe036` and
+both issues were updated before execution. The declared driver executed once
+with that exact HEAD and verified all candidate/checker source hashes.
+All seven commands passed: format, exact compiler identity, nine Rust tests,
+Clippy with warnings denied, transition bounds, direct-output cyclic ideal
+rank and future-observability checks. No timeout, candidate failure or
+historical experiment rerun occurred. `issue24/evidence/checks.json` retains
+the complete compact result; `issue24/REVIEW-ROOT.md` records root's independent
+review of the other authors' proofs/checker and the actual finite scopes.
+
+The independent-bounds reviewer read the result without rerunning it and
+confirmed 4,774 joint / 1,224 scalar / 90 membership cases, matching script
+and manifest hashes and all eight inspected review-file identities. The
+remaining exact counts and important generalization limits are retained in
+the result and root review. Passing establishes finite correctness evidence,
+not a full engine or hardware result.
+
+Research proceeds beyond the first local prototypes: a periodic dense
+background plus current sparse deviations admits a rank-sized aggregate core;
+partition overlap gives an explicit optimal online supplementary-read plan;
+and higher-dimensional frames sharpen the locality-redundancy gap. These
+are under separate proof development and have not been included silently in
+the C15 executed source. They will be frozen and checked at their next
+checkpoint. #19/#24 remain active; #22/#23 retain their state.
