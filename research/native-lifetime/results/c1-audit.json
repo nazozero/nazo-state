@@ -1,0 +1,14 @@
+{
+  "complete": true,
+  "binary_sha256": "7ff6057f87f34bddf057d818881c235873270de5f907153d72f3626e4c4abb78",
+  "source_commit": "eaf4386f2fa3b5464b5caf9ff39373c3ba1d147b",
+  "raw_rows": 1728,
+  "summary_rows": 576,
+  "processes": 576,
+  "independently_recomputed_numeric_cells": 24120,
+  "cut_lifecycle_conservation_runs": 192,
+  "raw_sha256": "157b1d03e986643bfc9ea32307da852cb9f9a64124d05f14321944b93bd71129",
+  "summary_sha256": "eda1ce02c20e0e88c22b4bed39671e7615b58d8e7e106c30b215a28d1a5c1c6e",
+  "all_affinity_and_semantic_checks": true,
+  "all_subprocesses_success": true
+}

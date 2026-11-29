@@ -88,3 +88,30 @@ and latency processes, three balanced repetitions, 180ms windows. It includes
 collection and final drain. Maximum subprocess timeout is 30s. Preserve all
 admitted observations and reversals. PMU probe in this guest returned ENOENT;
 no cache-coherence counter or physically exclusive-host claim is permitted.
+
+## C1 data checkpoint — full-path benefits and serious counter-results
+
+Measured source: `eaf4386f2fa3b5464b5caf9ff39373c3ba1d147b`.
+Campaign finished in 129.114s: 576 processes, 1,728 raw rows, 576 summary
+rows. All frozen source/binary hashes matched. Independent audit recomputed
+24,120 numeric summary cells and all 192 candidate lifecycle balances.
+Every candidate run reclaimed one old View and one replaced Entry per
+successful update, ended with zero protected retired Views, and retained
+exactly N-1 shared current Entries whose birth Views were retired.
+
+The first results are deliberately mixed. With 64-byte payloads and one
+writer/no readers, candidate/ArcSwap medians were about 633/381ns at 8 keys,
+2,457/1,933ns at 64 keys, and 15,718/30,040ns at 1,024 keys. With 4KiB
+payloads, the small-table candidate regressed severely: about 18,734ns/update
+at 8 keys and 21,429ns at 64 keys. Native collection/allocation placement and
+deferred cleanup are actual complete-path costs, not mathematical necessities
+established by the support theorem. In one 8-key/64B case final drain alone
+was 55.42ms (median), so measured writer-window throughput is not end-to-end
+completion cost. See all data and the independent audit for exact numbers.
+
+Multi-reader workloads often favor the candidate's aggregate rates, but the
+achieved write rates differ and some tails reverse. No universal tail or
+engine performance claim follows. Next steps: prove/test Release narrowing,
+test explicit owned-value return, and isolate collector placement with a
+same-protocol writer-inline versus background control. Preserve C1 results;
+do not silently replace the negative cases with an improved variant.
