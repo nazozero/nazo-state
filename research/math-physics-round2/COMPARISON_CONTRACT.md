@@ -137,3 +137,26 @@ establish, not a boolean command-line override that certifies the environment.
 
 No numerical acceptance threshold or expected speedup is asserted before an
 original candidate and its comparable semantics exist.
+
+## Stronger controls identified after the component measurements
+
+The new dynamic-directory audit identifies Ctrie linearizable structural
+snapshots as an inventory-construction control, alongside split-ordered lists,
+ordinary segmented stable storage and forwarding traversal. A weak iterator
+alone is not a sufficient comparison if a candidate promises a finite exact
+initial membership set. Charge snapshot-induced later path copying, retained
+roots, identity protection and eventual retirement. Reference-sharing JVM
+implementations do not automatically match arbitrary native Rust ownership.
+
+For multi-state coordination, SSN/ESSN are direct controls for compact
+serializability certificates. The branch's 4,165-graph experiment checks only
+their static sufficient criterion and a deliberately unsound simplification.
+It neither builds these engines nor establishes equal opacity, once-only
+callback semantics or sync-before-publication durability. Their source-level
+and runtime assumptions must be admitted separately before any timing ratio.
+
+See `sources/DYNAMIC_DIRECTORY_PRIOR_ART.md`,
+`sources/TRANSACTION_CERTIFICATES.md` and
+`models/TRANSACTION_CERTIFICATES_REVIEW.md`. Do not use these theoretical
+controls to fill a whole-engine performance table without implementations and
+the already stated semantic/hardware evidence.

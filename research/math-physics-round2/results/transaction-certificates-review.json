@@ -1,0 +1,156 @@
+{
+  "audit_date": "2026-11-29",
+  "status": "all_independent_comparisons_passed",
+  "python": "3.12.14",
+  "reviewer_source_sha256": "128848ce7d11e1ef51cb78da1c6ff1591188caa1be27cbf401f39c5edb653290",
+  "author_source_sha256": "a9e916ecf01605e0c68eb28495c594344e9a31b0b5710d05df7c0d6128e3e6c5",
+  "author_result_sha256": "8dadb1167191f659831aca2a654c1b74e20554d8fdc847b6f12d633c0b6c5d94",
+  "author_note_sha256": "154c8a26d475dd310d193e725342d3367628449d6ad26283d05e06f11526c152",
+  "independent_methods": [
+    "Floyd-Warshall reachability",
+    "per-vertex backward-edge BFS",
+    "edgewise acceptance tests",
+    "integer-to-little-endian verdict packing"
+  ],
+  "total_graphs": 4165,
+  "boolean_verdicts_compared": 16660,
+  "minimal_witnesses_fully_checked": 5,
+  "combined_verdict_bytes_sha256": "ef2b612b5f48d39524a4dbabf5b484d1869139679e7936f1799de31187e49270",
+  "cases": [
+    {
+      "n": 1,
+      "graphs": 1,
+      "counts": {
+        "acyclic": 1,
+        "ssn": 1,
+        "essn": 1,
+        "one_hop": 1
+      },
+      "observations": {
+        "ssn_accepts_cycle": 0,
+        "essn_accepts_cycle": 0,
+        "ssn_not_essn": 0,
+        "essn_not_ssn": 0,
+        "essn_rejects_acyclic": 0,
+        "one_hop_accepts_cycle": 0,
+        "exact_backward_inequality_failure": 0
+      },
+      "all_four_verdict_bitsets_match": true,
+      "verdict_bitset_sha256": {
+        "acyclic": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a",
+        "ssn": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a",
+        "essn": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a",
+        "one_hop": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"
+      },
+      "minimum_witness_scores": {}
+    },
+    {
+      "n": 2,
+      "graphs": 4,
+      "counts": {
+        "acyclic": 3,
+        "ssn": 3,
+        "essn": 3,
+        "one_hop": 3
+      },
+      "observations": {
+        "ssn_accepts_cycle": 0,
+        "essn_accepts_cycle": 0,
+        "ssn_not_essn": 0,
+        "essn_not_ssn": 0,
+        "essn_rejects_acyclic": 0,
+        "one_hop_accepts_cycle": 0,
+        "exact_backward_inequality_failure": 0
+      },
+      "all_four_verdict_bitsets_match": true,
+      "verdict_bitset_sha256": {
+        "acyclic": "ca358758f6d27e6cf45272937977a748fd88391db679ceda7dc7bf1f005ee879",
+        "ssn": "ca358758f6d27e6cf45272937977a748fd88391db679ceda7dc7bf1f005ee879",
+        "essn": "ca358758f6d27e6cf45272937977a748fd88391db679ceda7dc7bf1f005ee879",
+        "one_hop": "ca358758f6d27e6cf45272937977a748fd88391db679ceda7dc7bf1f005ee879"
+      },
+      "minimum_witness_scores": {}
+    },
+    {
+      "n": 3,
+      "graphs": 64,
+      "counts": {
+        "acyclic": 25,
+        "ssn": 23,
+        "essn": 23,
+        "one_hop": 26
+      },
+      "observations": {
+        "ssn_accepts_cycle": 0,
+        "essn_accepts_cycle": 0,
+        "ssn_not_essn": 0,
+        "essn_not_ssn": 0,
+        "essn_rejects_acyclic": 2,
+        "one_hop_accepts_cycle": 3,
+        "exact_backward_inequality_failure": 0
+      },
+      "all_four_verdict_bitsets_match": true,
+      "verdict_bitset_sha256": {
+        "acyclic": "05bb489955500cdaf4e9189f636c628c6c649831672c586cc07c9458d4348966",
+        "ssn": "405325cf60e3b6f49c041a2cdbadee1e84f63bc1cbfea1321db251ebd3c80c3c",
+        "essn": "405325cf60e3b6f49c041a2cdbadee1e84f63bc1cbfea1321db251ebd3c80c3c",
+        "one_hop": "2ed0e58c1db91afbea9ec4d87800b0efdb1c9236b28e6e4ef425d2cef0c8c5e8"
+      },
+      "minimum_witness_scores": {
+        "essn_rejects_acyclic": [
+          2,
+          24
+        ],
+        "one_hop_accepts_cycle": [
+          3,
+          38
+        ]
+      }
+    },
+    {
+      "n": 4,
+      "graphs": 4096,
+      "counts": {
+        "acyclic": 543,
+        "ssn": 413,
+        "essn": 421,
+        "one_hop": 648
+      },
+      "observations": {
+        "ssn_accepts_cycle": 0,
+        "essn_accepts_cycle": 0,
+        "ssn_not_essn": 0,
+        "essn_not_ssn": 8,
+        "essn_rejects_acyclic": 122,
+        "one_hop_accepts_cycle": 223,
+        "exact_backward_inequality_failure": 0
+      },
+      "all_four_verdict_bitsets_match": true,
+      "verdict_bitset_sha256": {
+        "acyclic": "ceaa61046d8ea7e2dd7cae900b3914afb8fede072c6d4db01235975e57fed612",
+        "ssn": "72e8de0cd4959593cbb9d3f4c87e49f3e84cdf473f20a9deaf5c0511ccc59d60",
+        "essn": "97ae0734379de311f362a118019d4d088ec1ef04d44b5c9809b183fa54527328",
+        "one_hop": "456aebcf352fc28634ce3d770c6e05c9576e42bd246b10749edc6f483459ac0b"
+      },
+      "minimum_witness_scores": {
+        "essn_rejects_acyclic": [
+          2,
+          80
+        ],
+        "one_hop_accepts_cycle": [
+          3,
+          138
+        ],
+        "essn_not_ssn": [
+          3,
+          1344
+        ]
+      }
+    }
+  ],
+  "limitations": [
+    "Static immutable graph only",
+    "No concurrent publication, transaction runtime, opacity, callback, native ownership, persistence, or hardware claim",
+    "Independent executable check, not a proof-kernel verification"
+  ]
+}

@@ -104,8 +104,11 @@ branch heads. Baseline code is in the repository root.
     all 4,165 directed simple graphs on 1..4 vertices. Exact static SSN/ESSN
     accepted no cycles; the one-hop approximation accepts 3 cyclic n=3 and
     223 cyclic n=4 graphs. This is a known graph certificate, not a concurrent
-    transaction protocol. Its separate independent review remains in progress
-    at this checkpoint; do not infer results from unfinished review files.
+    transaction protocol. `models/transaction_certificates_audit.py` separately
+    uses Floyd closure, backward BFS and edgewise inequalities. All 16,660
+    boolean verdicts, 16 complete bitsets and 5 minimal separating examples
+    match. The root reran this independent checker with an identical receipt.
+    See `models/TRANSACTION_CERTIFICATES_REVIEW.md` for proof and runtime limits.
 19. `models/dynamic_directory.py` and `results/dynamic-directory.json` complete
     13 reduced ideal-atomic graphs: 136 states / 170 transitions. They separate
     a repeated bidirectional relocation lasso, bounded growth versus an
@@ -115,14 +118,21 @@ branch heads. Baseline code is in the repository root.
     separate transition audit agreed. See author, critique and root-review
     documents under `models/DYNAMIC_DIRECTORY_*`. General dynamic growth,
     protected lookup and reclamation are not thereby implemented or proved.
+20. `sources/DYNAMIC_DIRECTORY_PRIOR_ART.md` completes a focused source audit:
+    split-ordered lists, forwarding/traversal, Ctrie snapshots, incremental and
+    moving GC, hazard/epoch/RCU reclamation, and generational handles. Eight
+    versioned source blobs are identified. Ctrie is a stronger inventory control
+    than weak iteration; Dijkstra's old reference-migration counterexample is
+    directly relevant. No originality gap or full upstream verification is
+    claimed; inaccessible and unbuilt sources are explicitly listed.
 
 ## Next executable actions
 
 1. Keep the original and strengthened evidence immutable; no further broad
    diagnostic matrix is justified before a concrete new hypothesis.
-2. The initial dynamic-directory models are now complete. Finish the separate
-   primary-source prior-art audit, then decide whether a concrete coordination
-   advantage remains before writing new Rust. A successor model must split
+2. The initial dynamic-directory models and primary-source prior-art audit are
+   now complete. Decide whether a concrete coordination advantage remains
+   before writing new Rust. A successor model must split
    handle load, location protection, migration publication and validation;
    fixed inventory with ideal atomic resolution is not a solution to these
    implementation obligations. Do not extend the fixed-N/identity bounds to
@@ -131,9 +141,11 @@ branch heads. Baseline code is in the repository root.
 3. Keep exact source/binary/compiler hashes with every measurement. Do not use
    a later source tree to explain older results. Re-run correctness and Clippy
    only when a substantive implementation/review change requires it.
-   For the graph question, independently recompute the saved verdict bitsets
-   with a different reachability/acyclicity algorithm and review the scope
-   before treating this known certificate as a validated static control.
+   The graph control and its separate reachability audit are complete. Any
+   runtime successor must model dependency publication, validation and commit
+   as different steps, and check simultaneous local-view certification before
+   drawing a concurrency conclusion. Two individually passing graphs can have
+   a cyclic union; committed-graph acyclicity does not establish opacity.
 4. Evaluate whether any proposed mathematical transfer remains beyond known
    techniques. Retain failed originality/performance hypotheses and specific
    next research questions. No broad-engine speedup or merge is authorized by

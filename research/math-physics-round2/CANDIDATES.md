@@ -191,3 +191,36 @@ must not be advertised as immediate reclamation or faster total work.
    algorithm and preserve the failing trace instead of hiding it with a timeout.
 7. Keep all failed claims and raw small measurements. No production replacement
    or first-of-its-kind label follows from a component advantage.
+
+## Follow-on questions after the strengthened measurements
+
+These were added after the original C0–C4 freeze; they were not retroactively
+claimed as preregistered performance hypotheses.
+
+- **Per-record fairness and fixed phases:** exact-earliest selection can starve
+  a stable due record when new earlier work is admitted between budget calls.
+  Fixed private inventory/cursors restore restricted progress. See
+  `NEXT_QUESTIONS.md` and `models/PHASE_INDEPENDENT_REVIEW.md`. Both the failure
+  pattern and cooperative finite-work methods have direct scheduling/GC prior
+  art; no originality claim follows.
+- **Dynamic directories:** physical scan progress is not logical incarnation
+  progress under arbitrary bidirectional relocation. Thirteen complete small
+  graphs (136 states / 170 transitions) separate this failure, growth, exact
+  TTL rechecking and identity-sensitive deletion. A fixed logical inventory is
+  only a conditional control when capture and atomic resolution are assumed.
+  Ctrie snapshots, split ordering, forwarding and GC supply strong known
+  controls; `sources/DYNAMIC_DIRECTORY_PRIOR_ART.md` records their actual costs.
+- **Transaction graph certificates:** exact backward summaries plus forward
+  inequalities can certify global acyclicity, as in SSN/ESSN. All 4,165 graphs
+  on up to four vertices were checked and independently recomputed. Removing
+  transitive information to retain only one-hop minima accepts a three-vertex
+  cycle. This is a refutation of the proposed simplification, not a defect in
+  the published protocols and not a new potential-based concurrency algorithm.
+  Static complete-graph correctness leaves publication, opacity, once-only
+  callbacks, native ownership and durability unproved. See
+  `sources/TRANSACTION_CERTIFICATES.md` and its independent review.
+
+None of these follow-on controls justifies another production container or a
+claim of original improvement. The next gate is a concrete new guarantee with
+all coordination, retained storage and lifecycle work charged against the
+stronger known alternatives.

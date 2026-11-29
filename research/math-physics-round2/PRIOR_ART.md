@@ -239,3 +239,23 @@ bitmap 本身是 O(M/W) 字，heap、位置表和 cell 元数据是 O(M)。每�
 3. 对本轮具体 Rust 状态机完成归纳证明或可复核的模型对应；本报告的反例和骨架不替代该工作。
 4. 对所有优化保留失败 schedule，尤其是跳过锁、提前停止上行和不正确初始化。
 5. 无原创性结论、无新性能结论、无主分支合并建议；继续以可证伪研究对象推进。
+
+## 9. 后续检查点的状态与新增先例
+
+上节是本文初次冻结时的工作清单；具体原型、覆盖归纳、反例与审查后来已
+完成，见 `THEORY.md`、`models/REPAIR_REVIEW.md`、`ADAPTIVE_REVIEW.md`
+及 `REPORT.md`。本文简式不变量的量词限定于相关叶操作完成发布的边界；
+不能把持叶锁 writer 的中间赋值当成已经发布的记录状态。pending 捕获键
+仍是清位到 heap 安装窗口的必要证明见证。
+
+新增的直接先例审查保存于：
+
+- `sources/DYNAMIC_DIRECTORY_PRIOR_ART.md`：分段容量、split ordering、
+  forwarding、Ctrie 一致快照、GC 有限阶段、hazard/epoch/RCU 与身份复用。
+  逻辑清单的有限性没有免除捕获、保护、解析与回收成本。
+- `sources/TRANSACTION_CERTIFICATES.md`：原始 SSN、ESSN 及事务读者下界。
+  精确传递证书是已有方法；静态图枚举与独立重算保留在相应 `models/`
+  和 `results/` 文件，不构成并发事务实现或原创性认证。
+
+这些新来源加强了对照，而非替本轮补造原创性。新增失败简化与限定正对照
+见 `CANDIDATES.md` 的后续问题部分。
