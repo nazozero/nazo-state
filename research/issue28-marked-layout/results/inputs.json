@@ -1,0 +1,43 @@
+{
+  "parent": "e4743a0748e783bebbd7746edddb78c878ee7ef4",
+  "inputs": [
+    {
+      "path": "research/cross-track-audit/sources/MARKED_GRAVER_RECOURSE.md",
+      "sha256": "0e6c57cba87e74b937a26464e4dd0ac63dee02665e95d9767a0a3a42991449ec"
+    },
+    {
+      "path": "research/cross-track-audit/sources/verify_marked_graver.py",
+      "sha256": "0f08a443b5966aa315ad4347566c61aa31206205fb78ec5ef01915ef7c3e335c"
+    },
+    {
+      "path": "research/cross-track-audit/sources/marked-graver.json",
+      "sha256": "9a3a3f43e3961832dcb3914d9e74d8ed1628f7e939f9ea5eb1ad2c8942d64bfb"
+    },
+    {
+      "path": "research/cross-track-audit/CONNECTIONS.md",
+      "sha256": "16ee849759bf55fd5b89efed3e99b6fb3b41867f1362a3287c3d5dcb98b033f2"
+    },
+    {
+      "path": "research/cross-track-audit/REPORT.zh_CN.md",
+      "sha256": "e309e4ed22e46260b1514e3a6893c3c5953209120a55d842cf8cc8032c7ebbe9"
+    },
+    {
+      "path": "research/cross-track-audit/NEXT_RESEARCH.md",
+      "sha256": "f9f12b77def438ed2895f039ef3b111d3d4b9d69e42e8c7ff01db6008316b6e2"
+    },
+    {
+      "path": "research/cross-track-audit/CONTRACT.md",
+      "sha256": "7b8d71a570ef865a67372872c35269b7515e0bce0e6c9f3b878b1878de7deb83"
+    },
+    {
+      "path": "research/cross-track-audit/VERIFY.md",
+      "sha256": "50043d209ea2717f7f398f7231803761550e8c2938900931f34bc713ed79418b"
+    },
+    {
+      "path": "research/cross-track-audit/evidence/frozen.json",
+      "sha256": "bb49018ee21bdf4d37e86ff98a3cc2be107e9908d606eb267c22fa11897bb32e"
+    }
+  ],
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "parent_replay": "byte-identical; same source, not independent"
+}
