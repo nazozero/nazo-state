@@ -1,0 +1,325 @@
+{
+  "source_commit": "3735ee5edc9f3f38eb509809f3f60a2baf134159",
+  "binary_sha256": "da5e80e93bb1bb52deebe33d2f8cb9efbae57e34434d1c37c4df3e7d04e6e5fd",
+  "feature": "release-narrowing",
+  "scope": "real touched memory and exact native drops; allocator RSS is distinct from live objects; no throughput claim",
+  "source_sha256": {
+    "research/native-lifetime/prototype/src/lib.rs": "e556332fc5198599cb94ea6c3ea7db794a922803de5147c36c4caab03d18c522",
+    "research/native-lifetime/prototype/src/bin/lifecycle.rs": "0f6a939a34a359abec37ce2c34447d912eaaa6a0cbf335200c1944365b9f7360"
+  },
+  "runs": [
+    {
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/lifecycle",
+        "cut",
+        "point"
+      ],
+      "status": 0,
+      "wall_s": 0.07928420099779032,
+      "stderr": "",
+      "rows": [
+        {
+          "backend": "cut",
+          "mode": "point",
+          "phase": "initial",
+          "created": 64,
+          "dropped": 0,
+          "live": 64,
+          "live_payload_bytes": 1048576,
+          "rss_kib": 2104,
+          "pss_kib": 1484
+        },
+        {
+          "backend": "cut",
+          "mode": "point",
+          "phase": "held_after_updates",
+          "created": 2112,
+          "dropped": 2044,
+          "live": 68,
+          "live_payload_bytes": 1114112,
+          "rss_kib": 3272,
+          "pss_kib": 2648
+        },
+        {
+          "backend": "cut",
+          "mode": "point",
+          "phase": "touched_64MiB_pressure",
+          "created": 2112,
+          "dropped": 2044,
+          "live": 68,
+          "live_payload_bytes": 1114112,
+          "rss_kib": 68812,
+          "pss_kib": 68188
+        },
+        {
+          "backend": "cut",
+          "mode": "point",
+          "phase": "released_guards",
+          "created": 2112,
+          "dropped": 2048,
+          "live": 64,
+          "live_payload_bytes": 1048576,
+          "rss_kib": 68812,
+          "pss_kib": 68188
+        },
+        {
+          "backend": "cut",
+          "mode": "point",
+          "phase": "dropped_domain_pressure_live",
+          "created": 2112,
+          "dropped": 2112,
+          "live": 0,
+          "live_payload_bytes": 0,
+          "rss_kib": 68812,
+          "pss_kib": 68188
+        },
+        {
+          "backend": "cut",
+          "mode": "point",
+          "phase": "all_released",
+          "created": 2112,
+          "dropped": 2112,
+          "live": 0,
+          "live_payload_bytes": 0,
+          "rss_kib": 3272,
+          "pss_kib": 2648
+        }
+      ]
+    },
+    {
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/lifecycle",
+        "cut",
+        "root"
+      ],
+      "status": 0,
+      "wall_s": 0.2453926570015028,
+      "stderr": "",
+      "rows": [
+        {
+          "backend": "cut",
+          "mode": "root",
+          "phase": "initial",
+          "created": 64,
+          "dropped": 0,
+          "live": 64,
+          "live_payload_bytes": 1048576,
+          "rss_kib": 2040,
+          "pss_kib": 1420
+        },
+        {
+          "backend": "cut",
+          "mode": "root",
+          "phase": "held_after_updates",
+          "created": 2112,
+          "dropped": 1984,
+          "live": 128,
+          "live_payload_bytes": 2097152,
+          "rss_kib": 4208,
+          "pss_kib": 3584
+        },
+        {
+          "backend": "cut",
+          "mode": "root",
+          "phase": "touched_64MiB_pressure",
+          "created": 2112,
+          "dropped": 1984,
+          "live": 128,
+          "live_payload_bytes": 2097152,
+          "rss_kib": 69748,
+          "pss_kib": 69124
+        },
+        {
+          "backend": "cut",
+          "mode": "root",
+          "phase": "released_guards",
+          "created": 2112,
+          "dropped": 2048,
+          "live": 64,
+          "live_payload_bytes": 1048576,
+          "rss_kib": 69748,
+          "pss_kib": 69124
+        },
+        {
+          "backend": "cut",
+          "mode": "root",
+          "phase": "dropped_domain_pressure_live",
+          "created": 2112,
+          "dropped": 2112,
+          "live": 0,
+          "live_payload_bytes": 0,
+          "rss_kib": 69748,
+          "pss_kib": 69124
+        },
+        {
+          "backend": "cut",
+          "mode": "root",
+          "phase": "all_released",
+          "created": 2112,
+          "dropped": 2112,
+          "live": 0,
+          "live_payload_bytes": 0,
+          "rss_kib": 4208,
+          "pss_kib": 3584
+        }
+      ]
+    },
+    {
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/lifecycle",
+        "arc_swap",
+        "point"
+      ],
+      "status": 0,
+      "wall_s": 0.16216558199812425,
+      "stderr": "",
+      "rows": [
+        {
+          "backend": "arc_swap",
+          "mode": "point",
+          "phase": "initial",
+          "created": 64,
+          "dropped": 0,
+          "live": 64,
+          "live_payload_bytes": 1048576,
+          "rss_kib": 2036,
+          "pss_kib": 1419
+        },
+        {
+          "backend": "arc_swap",
+          "mode": "point",
+          "phase": "held_after_updates",
+          "created": 2112,
+          "dropped": 2044,
+          "live": 68,
+          "live_payload_bytes": 1114112,
+          "rss_kib": 3240,
+          "pss_kib": 2620
+        },
+        {
+          "backend": "arc_swap",
+          "mode": "point",
+          "phase": "touched_64MiB_pressure",
+          "created": 2112,
+          "dropped": 2044,
+          "live": 68,
+          "live_payload_bytes": 1114112,
+          "rss_kib": 68780,
+          "pss_kib": 68160
+        },
+        {
+          "backend": "arc_swap",
+          "mode": "point",
+          "phase": "released_guards",
+          "created": 2112,
+          "dropped": 2048,
+          "live": 64,
+          "live_payload_bytes": 1048576,
+          "rss_kib": 68780,
+          "pss_kib": 68160
+        },
+        {
+          "backend": "arc_swap",
+          "mode": "point",
+          "phase": "dropped_domain_pressure_live",
+          "created": 2112,
+          "dropped": 2112,
+          "live": 0,
+          "live_payload_bytes": 0,
+          "rss_kib": 68780,
+          "pss_kib": 68160
+        },
+        {
+          "backend": "arc_swap",
+          "mode": "point",
+          "phase": "all_released",
+          "created": 2112,
+          "dropped": 2112,
+          "live": 0,
+          "live_payload_bytes": 0,
+          "rss_kib": 3240,
+          "pss_kib": 2620
+        }
+      ]
+    },
+    {
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/lifecycle",
+        "arc_swap",
+        "root"
+      ],
+      "status": 0,
+      "wall_s": 0.04674477300432045,
+      "stderr": "",
+      "rows": [
+        {
+          "backend": "arc_swap",
+          "mode": "root",
+          "phase": "initial",
+          "created": 64,
+          "dropped": 0,
+          "live": 64,
+          "live_payload_bytes": 1048576,
+          "rss_kib": 2100,
+          "pss_kib": 1483
+        },
+        {
+          "backend": "arc_swap",
+          "mode": "root",
+          "phase": "held_after_updates",
+          "created": 2112,
+          "dropped": 1984,
+          "live": 128,
+          "live_payload_bytes": 2097152,
+          "rss_kib": 4164,
+          "pss_kib": 3544
+        },
+        {
+          "backend": "arc_swap",
+          "mode": "root",
+          "phase": "touched_64MiB_pressure",
+          "created": 2112,
+          "dropped": 1984,
+          "live": 128,
+          "live_payload_bytes": 2097152,
+          "rss_kib": 69704,
+          "pss_kib": 69084
+        },
+        {
+          "backend": "arc_swap",
+          "mode": "root",
+          "phase": "released_guards",
+          "created": 2112,
+          "dropped": 2048,
+          "live": 64,
+          "live_payload_bytes": 1048576,
+          "rss_kib": 69704,
+          "pss_kib": 69084
+        },
+        {
+          "backend": "arc_swap",
+          "mode": "root",
+          "phase": "dropped_domain_pressure_live",
+          "created": 2112,
+          "dropped": 2112,
+          "live": 0,
+          "live_payload_bytes": 0,
+          "rss_kib": 69704,
+          "pss_kib": 69084
+        },
+        {
+          "backend": "arc_swap",
+          "mode": "root",
+          "phase": "all_released",
+          "created": 2112,
+          "dropped": 2112,
+          "live": 0,
+          "live_payload_bytes": 0,
+          "rss_kib": 4164,
+          "pss_kib": 3544
+        }
+      ]
+    }
+  ],
+  "complete": true
+}

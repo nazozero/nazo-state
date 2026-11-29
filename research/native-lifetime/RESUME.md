@@ -168,3 +168,41 @@ Follow-up: 24 build/workload/placement combinations, three rounds, separate
 throughput and latency passes, 1s windows: 144 processes. Native ownership
 counts, final drains and process CPU are reported alongside throughput. Keep
 C1 evidence unchanged. No main merge or general engine victory is authorized.
+
+## C2 data — measurements finished, next cost question isolated
+
+Measured source: `3735ee5edc9f3f38eb509809f3f60a2baf134159`.
+All 144 follow-up processes completed in 150.107s, producing 432 raw rows
+and 144 summary rows. The runtime source/binary checks passed. Independent
+numeric audit is being prepared; raw evidence is saved before the next code
+change. No benchmark is currently running.
+
+Read-only point throughput medians rise from 27.499 to 34.831 million/s at
+8 keys and 25.206 to 28.849 million/s at 64 keys with Release narrowing.
+These are actual native query paths, not isolated atomic timings. The 64-key
+whole-snapshot change is much smaller (6.986 to 7.107 million/s).
+
+The collection-placement experiment rules out treating the earlier severe
+small-table cost as an established mathematical lower bound. At 64 keys /
+4KiB payload / one writer, completed writes divided by the full lifecycle
+interval are 60,919/s for background collection and 975,139/s for inline64;
+matched ArcSwap is 623,363/s. At 8 keys, inline64 is still below ArcSwap
+(1.755 vs 2.464 million/s). Both batching and execution location change,
+so this does not isolate allocator remote-free cost. The nominal 100k/s
+pacing actually achieves about 86–88k/s for SC/Release/ArcSwap and 71k/s
+for RwLock; this is not an exactly matched actual-load tail comparison.
+
+Four separate lifetime/pressure processes each created and eventually
+destroyed 2,112 non-Clone objects. With 64 current objects, four paused point
+guards retain 68 live objects; one full old snapshot retains 128. The matched
+ArcSwap controls have the same bounds. Logical destruction and allocator RSS
+release are distinct; all touched 64MiB pressure and stages are preserved.
+
+The next mathematical discriminator is `theory/EDGE_SUPPORT.md`: record the
+exact support removed by each successful publication edge, consume that
+evidence once with the predecessor cut, and use it to avoid whole-current
+support marking and whole-live-owner scans. This is theory/finite-model only
+at this checkpoint. It adds death descriptors, a collector owner index and
+pending-death bookkeeping. Address reuse, delayed owner arrival and the
+mass-death/long-held-Root reverse regime must remain explicit. Independent
+review precedes a Rust variant; any new timing needs another source freeze.
