@@ -1,5 +1,30 @@
 # Recovery
 
+## R5 — targeted data complete, final synthesis next
+
+The only inline followup is complete: 108 processes / 324 role rows in 48.449 s,
+with no discarded or repeated run. Its source is fixed at
+`64a6e84822312dd063ddc85bf4a1267eb6d156f1`; the binary remains
+`d9fdc5d7e46efe30789135849bfeac8056955e60f23af876bda839bcd990dd71`.
+All raw stdout, metadata, summary and author audit are in
+`inline-harness/results/campaign/`. Independent arithmetic review passed:
+`review/inline_measurement_audit.json` checks 29 source hashes, 108 stdout
+hashes, 648 rate equations, 108 final-version equations and 8,532 summary cells.
+
+No general replacement is supported. Inline preserves the hot-read benefit
+and improves disjoint pure writes, but ordinary mixed readers still regress
+while writers improve. Hot-write wall throughput is not a compute-cost win:
+CPU cost per completed write rises and the observed throughput ranges overlap.
+The older Node-based Scoped is also faster on the hot-pair reader result.
+Keep these negative outcomes. Pair reads are exclusive transactions; the
+Baseline's three pair-reader runs have fewer than 1,000 latency samples.
+
+No more benchmark, tuning or matrix expansion is planned for this round.
+Next: finish the two measurement reports, independently review the final
+Chinese decision report, verify artifact integrity and preserved parent/main,
+push the final recovery checkpoint and update Issue #33. The complete prior
+campaign and its source remain unchanged. No main merge.
+
 ## R4 — minimal inline followup source gate
 
 The governing objective remains minimum necessary cost and actual performance,

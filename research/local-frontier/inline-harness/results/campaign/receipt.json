@@ -1,0 +1,144 @@
+{
+  "backends": [
+    "baseline",
+    "scoped",
+    "inline"
+  ],
+  "binary": "/workspace/scratch/468200abd996/nazo-state/research/local-frontier/inline-harness/target/release/bench-inline",
+  "binary_sha256": "d9fdc5d7e46efe30789135849bfeac8056955e60f23af876bda839bcd990dd71",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "complete": true,
+  "completed_processes": 108,
+  "conditions": [
+    [
+      "mixed3r4w_disjoint",
+      1024,
+      64,
+      3,
+      4,
+      "disjoint",
+      "point"
+    ],
+    [
+      "pair_hot",
+      1024,
+      64,
+      3,
+      4,
+      "hot",
+      "pair"
+    ],
+    [
+      "disjoint4_1024",
+      1024,
+      64,
+      0,
+      4,
+      "disjoint",
+      "point"
+    ],
+    [
+      "read1024",
+      1024,
+      64,
+      3,
+      0,
+      "disjoint",
+      "point"
+    ],
+    [
+      "read7_hot1024",
+      1024,
+      64,
+      7,
+      0,
+      "hot",
+      "point"
+    ],
+    [
+      "hot4_1024",
+      1024,
+      64,
+      0,
+      4,
+      "hot",
+      "point"
+    ]
+  ],
+  "elapsed_s": 48.44944447599846,
+  "hardware": {
+    "affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "cpu_max": null,
+    "cpuinfo_first": "processor\t: 0\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 207\nmodel name\t: INTEL(R) XEON(R) PLATINUM 8573C\nstepping\t: 2\nmicrocode\t: 0x1\ncpu MHz\t\t: 2300.000\ncache size\t: 266240 KB\nphysical id\t: 0\nsiblings\t: 9\ncore id\t\t: 0\ncpu cores\t: 9\napicid\t\t: 0\ninitial apicid\t: 0\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 28\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 arat avx512vbmi umip waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid cldemote movdiri movdir64b fsrm serialize tsxldtrk avx512_fp16 arch_capabilities\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs retbleed bhi spectre_v2_user its\nbogomips\t: 4600.00\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 46 bits physical, 57 bits virtual\npower management:",
+    "kernel": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "numa_placement_verified": false,
+    "physical_exclusivity_verified": false,
+    "pmu": {
+      "available": false,
+      "errno": 2,
+      "event": "cycles/self/exclude_kernel+hv",
+      "reason": "No such file or directory"
+    },
+    "recorded_utc": "2026-11-29T13:00:10Z",
+    "sysfs_topology_present": false
+  },
+  "quantiles": "pool workers within each run only; median/min/max across runs",
+  "raw_format": "one process per JSONL line including exact stdout and process metadata; parsed rows are derived",
+  "raw_sha256": "bc88be668ec8e79a42716d8f5abe3c3ce22c267a2fc0a46c0b950721d27d1833",
+  "scope": "round-six targeted inline scoped permission followup",
+  "settings": {
+    "binary": "research/local-frontier/inline-harness/target/release/bench-inline",
+    "budget": 90,
+    "milliseconds": 400,
+    "out": "research/local-frontier/inline-harness/results/campaign",
+    "repeats": 3,
+    "rustc": "/workspace/scratch/2e9d55551e95/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "seed": 330602,
+    "smoke": false
+  },
+  "source_commit": "64a6e84822312dd063ddc85bf4a1267eb6d156f1",
+  "source_sha256": {
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "Cargo.toml": "6dce571e7f406e3ad5849ea703b86a967045af688f28852fd11557c364b98f39",
+    "research/local-frontier/EXPERIMENTS.md": "2af4cc0fcb17227e07d90db5d2184157dc7b80546aa5ffcf6a835c21cb9e0a34",
+    "research/local-frontier/inline-harness/.gitignore": "306fd52e74fca6746e12acc750f232de15e71da917756a1270d74c91f5eb7368",
+    "research/local-frontier/inline-harness/Cargo.lock": "22567458891d84c09df8dfafe3578121ffdd56a6835354f1cdd47432b89a856c",
+    "research/local-frontier/inline-harness/Cargo.toml": "64785a6897128a9514df89dbc560095df2939ede052736d9160e3a46c6ab882a",
+    "research/local-frontier/inline-harness/ELF_REVIEW.json": "d0caf614c279739d15f468dc7c09f1a36167741a7c5fff089826f4d5c7b11488",
+    "research/local-frontier/inline-harness/ELF_REVIEW.md": "97ae45c7c3a9875cc6bf33438a28164812688407b8ec1747748c8498eee0742a",
+    "research/local-frontier/inline-harness/README.md": "7270cba11e38ce3edc9b53dabc5565975778db899ae7467d6e2fa183f2cf1726",
+    "research/local-frontier/inline-harness/audit_inline.py": "81e030761133ea090a3e5c24ccc0a9054c1e9603388d331dbe4794b1ac0835a6",
+    "research/local-frontier/inline-harness/run_inline.py": "2826a1d6198f74554248608cb02872442efbdeca58b6c62b4f56a152d2ec4121",
+    "research/local-frontier/inline-harness/src/main.rs": "7bb02af4fda8035eb7044995a91f3355fe3c9bb5635cae6f12eaf9877eff050e",
+    "research/local-frontier/inline-prototype/.gitignore": "306fd52e74fca6746e12acc750f232de15e71da917756a1270d74c91f5eb7368",
+    "research/local-frontier/inline-prototype/Cargo.lock": "77fa719d66733d479af044074f0ce4661a72a33059e2c09e2e7b46ab388e21a5",
+    "research/local-frontier/inline-prototype/Cargo.toml": "8a8bbcae4b06a9a06c5efb2a7f5191d80c5d285e5130bcb3ad9e6f15f186c300",
+    "research/local-frontier/inline-prototype/README.md": "e6d000a3e14b03e0cb23ece87fe8341bba02919e17126e6a8dad664307a3d826",
+    "research/local-frontier/inline-prototype/VERIFICATION.json": "74062ef26d6c4c1415ddc33874daf6ecfb1ccb281613582e1142c831d658e684",
+    "research/local-frontier/inline-prototype/src/lib.rs": "7f7eaddd1c91aacff4751f0ae60166d63df5efa18f43a63096182404d01d7fbd",
+    "research/local-frontier/inline-prototype/tests/contracts.rs": "eeac924e375ddf3d79938301d905fd66d439fb5214ea15329024fcca464e5de8",
+    "research/local-frontier/prototype/Cargo.lock": "c4aedc2102a36ede915c6f445d80a7dcdbc475ec01b6e7220e63c4c0d2d578d1",
+    "research/local-frontier/prototype/Cargo.toml": "ec1a6b691e779313f478c08e8e92903846dc4c2783f627c88006c69f699f12d1",
+    "research/local-frontier/prototype/src/bin/bench.rs": "a279895e34ed6dd3e25db91511f29731643cfea15f3c364b01b2e73528f3f2da",
+    "research/local-frontier/prototype/src/lib.rs": "f9bad4eee54bd74f2201d5ea180335f433ed3d5247ac3494f0936623c418be27",
+    "research/local-frontier/scripts/run_campaign.py": "3491d4c6eaa5bb7cda988bb1b692ab9af7c782b7bf965aa35b3b8b8b5214593b",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4"
+  },
+  "source_status": "",
+  "summary_rows": 108,
+  "summary_sha256": "5c14c3b4819c50a4b14b3efa53cb5f7a8b1289d2390f5f911ba21adc87589462"
+}

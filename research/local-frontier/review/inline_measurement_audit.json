@@ -1,0 +1,1161 @@
+{
+  "aggregate_values_sha256": "5e86859e692719324b36be347ab2967c16f2e2905fc4ae1582c3ad0f920a3066",
+  "audit_source_sha256": "91e14a4f08a07d2b023fb7082780750caaf13dffe290d0c54eb8c1cfe37f8f90",
+  "binary_sha256_verified": "d9fdc5d7e46efe30789135849bfeac8056955e60f23af876bda839bcd990dd71",
+  "comparisons_from_raw_stdout": [
+    {
+      "backend": "baseline",
+      "completed_writes_per_lifecycle_s": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "condition": "read7_hot1024",
+      "reader_max_ns": {
+        "max": 7378960,
+        "median": 2444060,
+        "min": 1252278
+      },
+      "reader_ops_per_s": {
+        "max": 9195106.761923,
+        "median": 8586691.87322,
+        "min": 8210279.582254
+      },
+      "reader_p999_ns": {
+        "max": 26475,
+        "median": 25129,
+        "min": 25108
+      },
+      "reader_p99_ns": {
+        "max": 3675,
+        "median": 3572,
+        "min": 3498
+      },
+      "reader_samples": {
+        "max": 232968,
+        "median": 229911,
+        "min": 210447
+      },
+      "writer_max_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "writer_ops_per_s": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "writer_p999_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "writer_p99_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "writer_samples": {
+        "max": 0,
+        "median": 0,
+        "min": 0
+      }
+    },
+    {
+      "backend": "scoped",
+      "completed_writes_per_lifecycle_s": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "condition": "read7_hot1024",
+      "reader_max_ns": {
+        "max": 3504370,
+        "median": 2873074,
+        "min": 934498
+      },
+      "reader_ops_per_s": {
+        "max": 329983755.601414,
+        "median": 324768955.384913,
+        "min": 324477607.818601
+      },
+      "reader_p999_ns": {
+        "max": 71,
+        "median": 66,
+        "min": 66
+      },
+      "reader_p99_ns": {
+        "max": 62,
+        "median": 61,
+        "min": 61
+      },
+      "reader_samples": {
+        "max": 6281909,
+        "median": 6159289,
+        "min": 5830101
+      },
+      "writer_max_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "writer_ops_per_s": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "writer_p999_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "writer_p99_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "writer_samples": {
+        "max": 0,
+        "median": 0,
+        "min": 0
+      }
+    },
+    {
+      "backend": "inline",
+      "completed_writes_per_lifecycle_s": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "condition": "read7_hot1024",
+      "reader_max_ns": {
+        "max": 3605318,
+        "median": 1417000,
+        "min": 796540
+      },
+      "reader_ops_per_s": {
+        "max": 363334524.98494,
+        "median": 358433091.62075,
+        "min": 356472582.683439
+      },
+      "reader_p999_ns": {
+        "max": 67,
+        "median": 64,
+        "min": 61
+      },
+      "reader_p99_ns": {
+        "max": 59,
+        "median": 59,
+        "min": 59
+      },
+      "reader_samples": {
+        "max": 6802791,
+        "median": 6382144,
+        "min": 6079936
+      },
+      "writer_max_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "writer_ops_per_s": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "writer_p999_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "writer_p99_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "writer_samples": {
+        "max": 0,
+        "median": 0,
+        "min": 0
+      }
+    },
+    {
+      "backend": "baseline",
+      "completed_writes_per_lifecycle_s": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "condition": "read1024",
+      "reader_max_ns": {
+        "max": 3484361,
+        "median": 1752117,
+        "min": 457593
+      },
+      "reader_ops_per_s": {
+        "max": 47141796.842056,
+        "median": 45357314.589098,
+        "min": 41414948.611262
+      },
+      "reader_p999_ns": {
+        "max": 498,
+        "median": 462,
+        "min": 445
+      },
+      "reader_p99_ns": {
+        "max": 319,
+        "median": 317,
+        "min": 309
+      },
+      "reader_samples": {
+        "max": 1033682,
+        "median": 1014440,
+        "min": 1010916
+      },
+      "writer_max_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "writer_ops_per_s": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "writer_p999_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "writer_p99_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "writer_samples": {
+        "max": 0,
+        "median": 0,
+        "min": 0
+      }
+    },
+    {
+      "backend": "scoped",
+      "completed_writes_per_lifecycle_s": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "condition": "read1024",
+      "reader_max_ns": {
+        "max": 2175351,
+        "median": 1783771,
+        "min": 408427
+      },
+      "reader_ops_per_s": {
+        "max": 123291205.299198,
+        "median": 120299921.807259,
+        "min": 116248743.486715
+      },
+      "reader_p999_ns": {
+        "max": 164,
+        "median": 149,
+        "min": 144
+      },
+      "reader_p99_ns": {
+        "max": 88,
+        "median": 82,
+        "min": 82
+      },
+      "reader_samples": {
+        "max": 2427524,
+        "median": 2324411,
+        "min": 2311211
+      },
+      "writer_max_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "writer_ops_per_s": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "writer_p999_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "writer_p99_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "writer_samples": {
+        "max": 0,
+        "median": 0,
+        "min": 0
+      }
+    },
+    {
+      "backend": "inline",
+      "completed_writes_per_lifecycle_s": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "condition": "read1024",
+      "reader_max_ns": {
+        "max": 1570621,
+        "median": 602924,
+        "min": 600844
+      },
+      "reader_ops_per_s": {
+        "max": 146731809.740132,
+        "median": 145605152.429824,
+        "min": 144532331.715245
+      },
+      "reader_p999_ns": {
+        "max": 167,
+        "median": 134,
+        "min": 127
+      },
+      "reader_p99_ns": {
+        "max": 76,
+        "median": 74,
+        "min": 74
+      },
+      "reader_samples": {
+        "max": 2733051,
+        "median": 2642456,
+        "min": 2517313
+      },
+      "writer_max_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "writer_ops_per_s": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "writer_p999_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "writer_p99_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "writer_samples": {
+        "max": 0,
+        "median": 0,
+        "min": 0
+      }
+    },
+    {
+      "backend": "baseline",
+      "completed_writes_per_lifecycle_s": {
+        "max": 82855699.034294,
+        "median": 82142617.28598,
+        "min": 81461203.319893
+      },
+      "condition": "disjoint4_1024",
+      "reader_max_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "reader_ops_per_s": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "reader_p999_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "reader_p99_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "reader_samples": {
+        "max": 0,
+        "median": 0,
+        "min": 0
+      },
+      "writer_max_ns": {
+        "max": 8002230,
+        "median": 1954594,
+        "min": 1583831
+      },
+      "writer_ops_per_s": {
+        "max": 83055112.71804,
+        "median": 82234289.10008,
+        "min": 81539407.373758
+      },
+      "writer_p999_ns": {
+        "max": 143,
+        "median": 128,
+        "min": 120
+      },
+      "writer_p99_ns": {
+        "max": 96,
+        "median": 95,
+        "min": 95
+      },
+      "writer_samples": {
+        "max": 13707936,
+        "median": 13707376,
+        "min": 13054560
+      }
+    },
+    {
+      "backend": "scoped",
+      "completed_writes_per_lifecycle_s": {
+        "max": 60991477.896978,
+        "median": 60463661.032257,
+        "min": 59724096.627944
+      },
+      "condition": "disjoint4_1024",
+      "reader_max_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "reader_ops_per_s": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "reader_p999_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "reader_p99_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "reader_samples": {
+        "max": 0,
+        "median": 0,
+        "min": 0
+      },
+      "writer_max_ns": {
+        "max": 1316047,
+        "median": 938024,
+        "min": 600618
+      },
+      "writer_ops_per_s": {
+        "max": 61052761.099748,
+        "median": 60514150.802288,
+        "min": 59794797.570152
+      },
+      "writer_p999_ns": {
+        "max": 160,
+        "median": 160,
+        "min": 150
+      },
+      "writer_p99_ns": {
+        "max": 115,
+        "median": 114,
+        "min": 114
+      },
+      "writer_samples": {
+        "max": 12193904,
+        "median": 12135760,
+        "min": 12035280
+      }
+    },
+    {
+      "backend": "inline",
+      "completed_writes_per_lifecycle_s": {
+        "max": 93023967.478603,
+        "median": 90592049.004582,
+        "min": 89646741.196789
+      },
+      "condition": "disjoint4_1024",
+      "reader_max_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "reader_ops_per_s": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "reader_p999_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "reader_p99_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "reader_samples": {
+        "max": 0,
+        "median": 0,
+        "min": 0
+      },
+      "writer_max_ns": {
+        "max": 7184662,
+        "median": 1928721,
+        "min": 1559379
+      },
+      "writer_ops_per_s": {
+        "max": 93110218.472468,
+        "median": 90690646.506081,
+        "min": 89768235.895414
+      },
+      "writer_p999_ns": {
+        "max": 129,
+        "median": 128,
+        "min": 127
+      },
+      "writer_p99_ns": {
+        "max": 91,
+        "median": 89,
+        "min": 87
+      },
+      "writer_samples": {
+        "max": 14168560,
+        "median": 14140432,
+        "min": 13823120
+      }
+    },
+    {
+      "backend": "baseline",
+      "completed_writes_per_lifecycle_s": {
+        "max": 36472433.830611,
+        "median": 34959399.189853,
+        "min": 34676205.078532
+      },
+      "condition": "mixed3r4w_disjoint",
+      "reader_max_ns": {
+        "max": 3225327,
+        "median": 1232421,
+        "min": 872769
+      },
+      "reader_ops_per_s": {
+        "max": 9743064.584804,
+        "median": 9540371.883736,
+        "min": 8513690.358013
+      },
+      "reader_p999_ns": {
+        "max": 18330,
+        "median": 18164,
+        "min": 3192
+      },
+      "reader_p99_ns": {
+        "max": 2183,
+        "median": 2132,
+        "min": 1174
+      },
+      "reader_samples": {
+        "max": 435116,
+        "median": 313557,
+        "min": 312364
+      },
+      "writer_max_ns": {
+        "max": 4394653,
+        "median": 2960061,
+        "min": 1140983
+      },
+      "writer_ops_per_s": {
+        "max": 36536388.28632,
+        "median": 35094674.863696,
+        "min": 34884983.970497
+      },
+      "writer_p999_ns": {
+        "max": 2191,
+        "median": 2167,
+        "min": 1883
+      },
+      "writer_p99_ns": {
+        "max": 1093,
+        "median": 1053,
+        "min": 935
+      },
+      "writer_samples": {
+        "max": 7308464,
+        "median": 7264304,
+        "min": 7195488
+      }
+    },
+    {
+      "backend": "scoped",
+      "completed_writes_per_lifecycle_s": {
+        "max": 30873698.121877,
+        "median": 29696859.17807,
+        "min": 29592287.777525
+      },
+      "condition": "mixed3r4w_disjoint",
+      "reader_max_ns": {
+        "max": 1128273,
+        "median": 918155,
+        "min": 796995
+      },
+      "reader_ops_per_s": {
+        "max": 2644555.279466,
+        "median": 2534693.518789,
+        "min": 2171326.192451
+      },
+      "reader_p999_ns": {
+        "max": 39526,
+        "median": 39515,
+        "min": 39470
+      },
+      "reader_p99_ns": {
+        "max": 10076,
+        "median": 9251,
+        "min": 8787
+      },
+      "reader_samples": {
+        "max": 152802,
+        "median": 149375,
+        "min": 144030
+      },
+      "writer_max_ns": {
+        "max": 5681345,
+        "median": 4169529,
+        "min": 3907088
+      },
+      "writer_ops_per_s": {
+        "max": 30936385.194702,
+        "median": 29749693.429409,
+        "min": 29669278.100563
+      },
+      "writer_p999_ns": {
+        "max": 1736,
+        "median": 1704,
+        "min": 1684
+      },
+      "writer_p99_ns": {
+        "max": 1183,
+        "median": 1120,
+        "min": 1111
+      },
+      "writer_samples": {
+        "max": 7089760,
+        "median": 6808000,
+        "min": 6709872
+      }
+    },
+    {
+      "backend": "inline",
+      "completed_writes_per_lifecycle_s": {
+        "max": 42900251.846141,
+        "median": 42275532.861064,
+        "min": 41479023.959138
+      },
+      "condition": "mixed3r4w_disjoint",
+      "reader_max_ns": {
+        "max": 14173706,
+        "median": 3099450,
+        "min": 398605
+      },
+      "reader_ops_per_s": {
+        "max": 2692622.221962,
+        "median": 2675495.432263,
+        "min": 2666143.626405
+      },
+      "reader_p999_ns": {
+        "max": 31785,
+        "median": 30252,
+        "min": 27003
+      },
+      "reader_p99_ns": {
+        "max": 8322,
+        "median": 7836,
+        "min": 7176
+      },
+      "reader_samples": {
+        "max": 169947,
+        "median": 157696,
+        "min": 149607
+      },
+      "writer_max_ns": {
+        "max": 14169403,
+        "median": 6962514,
+        "min": 1677770
+      },
+      "writer_ops_per_s": {
+        "max": 42990528.995767,
+        "median": 42322936.920233,
+        "min": 41805290.261113
+      },
+      "writer_p999_ns": {
+        "max": 1540,
+        "median": 1379,
+        "min": 1370
+      },
+      "writer_p99_ns": {
+        "max": 1196,
+        "median": 1078,
+        "min": 1061
+      },
+      "writer_samples": {
+        "max": 8198464,
+        "median": 7843792,
+        "min": 7698640
+      }
+    },
+    {
+      "backend": "baseline",
+      "completed_writes_per_lifecycle_s": {
+        "max": 6895447.956152,
+        "median": 6728957.664582,
+        "min": 6447494.955858
+      },
+      "condition": "hot4_1024",
+      "reader_max_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "reader_ops_per_s": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "reader_p999_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "reader_p99_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "reader_samples": {
+        "max": 0,
+        "median": 0,
+        "min": 0
+      },
+      "writer_max_ns": {
+        "max": 7790363,
+        "median": 3268322,
+        "min": 2805921
+      },
+      "writer_ops_per_s": {
+        "max": 6903093.71316,
+        "median": 6736304.552948,
+        "min": 6451581.690667
+      },
+      "writer_p999_ns": {
+        "max": 51523,
+        "median": 47713,
+        "min": 47689
+      },
+      "writer_p99_ns": {
+        "max": 17115,
+        "median": 17083,
+        "min": 16941
+      },
+      "writer_samples": {
+        "max": 1536496,
+        "median": 1513904,
+        "min": 1478272
+      }
+    },
+    {
+      "backend": "scoped",
+      "completed_writes_per_lifecycle_s": {
+        "max": 4690727.00499,
+        "median": 4534524.816882,
+        "min": 4214099.67984
+      },
+      "condition": "hot4_1024",
+      "reader_max_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "reader_ops_per_s": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "reader_p999_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "reader_p99_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "reader_samples": {
+        "max": 0,
+        "median": 0,
+        "min": 0
+      },
+      "writer_max_ns": {
+        "max": 7032302,
+        "median": 2133004,
+        "min": 1379612
+      },
+      "writer_ops_per_s": {
+        "max": 4695017.248001,
+        "median": 4539819.313965,
+        "min": 4218649.819413
+      },
+      "writer_p999_ns": {
+        "max": 60800,
+        "median": 52807,
+        "min": 49387
+      },
+      "writer_p99_ns": {
+        "max": 13880,
+        "median": 13169,
+        "min": 11925
+      },
+      "writer_samples": {
+        "max": 1235504,
+        "median": 1144496,
+        "min": 1120784
+      }
+    },
+    {
+      "backend": "inline",
+      "completed_writes_per_lifecycle_s": {
+        "max": 7353671.26893,
+        "median": 7191122.121398,
+        "min": 6854056.372786
+      },
+      "condition": "hot4_1024",
+      "reader_max_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "reader_ops_per_s": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "reader_p999_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "reader_p99_ns": {
+        "max": null,
+        "median": null,
+        "min": null
+      },
+      "reader_samples": {
+        "max": 0,
+        "median": 0,
+        "min": 0
+      },
+      "writer_max_ns": {
+        "max": 4196821,
+        "median": 2895183,
+        "min": 702411
+      },
+      "writer_ops_per_s": {
+        "max": 7364887.234914,
+        "median": 7199199.83691,
+        "min": 6861751.487417
+      },
+      "writer_p999_ns": {
+        "max": 48871,
+        "median": 39312,
+        "min": 31177
+      },
+      "writer_p99_ns": {
+        "max": 13012,
+        "median": 10431,
+        "min": 8289
+      },
+      "writer_samples": {
+        "max": 1707008,
+        "median": 1556160,
+        "min": 1544016
+      }
+    },
+    {
+      "backend": "baseline",
+      "completed_writes_per_lifecycle_s": {
+        "max": 36216.127035,
+        "median": 35898.993246,
+        "min": 35604.385883
+      },
+      "condition": "pair_hot",
+      "reader_max_ns": {
+        "max": 1682679,
+        "median": 1244311,
+        "min": 772580
+      },
+      "reader_ops_per_s": {
+        "max": 34967.084537,
+        "median": 33992.508552,
+        "min": 33989.550553
+      },
+      "reader_p999_ns": {
+        "max": 1118087,
+        "median": 1024836,
+        "min": 701034
+      },
+      "reader_p99_ns": {
+        "max": 607061,
+        "median": 499839,
+        "min": 458018
+      },
+      "reader_samples": {
+        "max": 932,
+        "median": 895,
+        "min": 846
+      },
+      "writer_max_ns": {
+        "max": 4143951,
+        "median": 2197117,
+        "min": 1592005
+      },
+      "writer_ops_per_s": {
+        "max": 36392.465566,
+        "median": 35979.740363,
+        "min": 35644.457809
+      },
+      "writer_p999_ns": {
+        "max": 1395130,
+        "median": 1003752,
+        "min": 983893
+      },
+      "writer_p99_ns": {
+        "max": 681282,
+        "median": 611714,
+        "min": 568496
+      },
+      "writer_samples": {
+        "max": 15680,
+        "median": 15472,
+        "min": 15312
+      }
+    },
+    {
+      "backend": "scoped",
+      "completed_writes_per_lifecycle_s": {
+        "max": 364896.456775,
+        "median": 214753.606168,
+        "min": 143407.685689
+      },
+      "condition": "pair_hot",
+      "reader_max_ns": {
+        "max": 1151761,
+        "median": 1112410,
+        "min": 772676
+      },
+      "reader_ops_per_s": {
+        "max": 2921497.814351,
+        "median": 2416987.790768,
+        "min": 2392928.741612
+      },
+      "reader_p999_ns": {
+        "max": 176956,
+        "median": 129764,
+        "min": 127177
+      },
+      "reader_p99_ns": {
+        "max": 79914,
+        "median": 59151,
+        "min": 53656
+      },
+      "reader_samples": {
+        "max": 27776,
+        "median": 27446,
+        "min": 26574
+      },
+      "writer_max_ns": {
+        "max": 3742658,
+        "median": 1063337,
+        "min": 915834
+      },
+      "writer_ops_per_s": {
+        "max": 365410.182739,
+        "median": 215198.419361,
+        "min": 143790.033913
+      },
+      "writer_p999_ns": {
+        "max": 169509,
+        "median": 159246,
+        "min": 158875
+      },
+      "writer_p99_ns": {
+        "max": 67557,
+        "median": 65640,
+        "min": 58591
+      },
+      "writer_samples": {
+        "max": 336608,
+        "median": 278800,
+        "min": 271488
+      }
+    },
+    {
+      "backend": "inline",
+      "completed_writes_per_lifecycle_s": {
+        "max": 212258.913492,
+        "median": 184960.770922,
+        "min": 183311.615969
+      },
+      "condition": "pair_hot",
+      "reader_max_ns": {
+        "max": 5812775,
+        "median": 2827518,
+        "min": 731768
+      },
+      "reader_ops_per_s": {
+        "max": 1893209.350305,
+        "median": 1800706.233208,
+        "min": 1458814.06532
+      },
+      "reader_p999_ns": {
+        "max": 170867,
+        "median": 138399,
+        "min": 129775
+      },
+      "reader_p99_ns": {
+        "max": 47086,
+        "median": 43956,
+        "min": 42820
+      },
+      "reader_samples": {
+        "max": 35243,
+        "median": 31513,
+        "min": 29532
+      },
+      "writer_max_ns": {
+        "max": 5896622,
+        "median": 3339771,
+        "min": 2574878
+      },
+      "writer_ops_per_s": {
+        "max": 213184.406627,
+        "median": 186291.835469,
+        "min": 185342.194639
+      },
+      "writer_p999_ns": {
+        "max": 393420,
+        "median": 301635,
+        "min": 231391
+      },
+      "writer_p99_ns": {
+        "max": 120012,
+        "median": 98515,
+        "min": 85002
+      },
+      "writer_samples": {
+        "max": 156832,
+        "median": 152848,
+        "min": 114832
+      }
+    }
+  ],
+  "lifecycle_timestamp_gap_ns": {
+    "max": 441,
+    "min": 116
+  },
+  "manifest_files_verified_against_git_and_current_tree": 29,
+  "maximum_observed_service": {
+    "reader": {
+      "backend": "inline",
+      "condition": "mixed3r4w_disjoint",
+      "index": 73,
+      "max_ns": 14173706,
+      "repeat": 2,
+      "role": "reader",
+      "samples": 149607
+    },
+    "writer": {
+      "backend": "inline",
+      "condition": "mixed3r4w_disjoint",
+      "index": 73,
+      "max_ns": 14169403,
+      "repeat": 2,
+      "role": "writer",
+      "samples": 8198464
+    }
+  },
+  "maximum_role_deadline_overrun_ns": {
+    "reader": 18010823,
+    "writer": 18013022
+  },
+  "maximum_role_start_lag_ns": {
+    "reader": 1850752,
+    "writer": 472301
+  },
+  "processes": 108,
+  "production_baseline_commit": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "raw_rate_equations_checked": 648,
+  "raw_sha256": "bc88be668ec8e79a42716d8f5abe3c3ce22c267a2fc0a46c0b950721d27d1833",
+  "reader_runs_below_1000_samples": [
+    {
+      "backend": "baseline",
+      "condition": "pair_hot",
+      "index": 6,
+      "max_ns": 1244311,
+      "repeat": 0,
+      "role": "reader",
+      "samples": 932
+    },
+    {
+      "backend": "baseline",
+      "condition": "pair_hot",
+      "index": 45,
+      "max_ns": 1682679,
+      "repeat": 1,
+      "role": "reader",
+      "samples": 846
+    },
+    {
+      "backend": "baseline",
+      "condition": "pair_hot",
+      "index": 82,
+      "max_ns": 772580,
+      "repeat": 2,
+      "role": "reader",
+      "samples": 895
+    }
+  ],
+  "reader_sample_count_limit": "No per-worker operation counts retained; the exact xorshift acceptance stream cannot be regenerated from the pooled count.",
+  "receipt_sha256": "b21e198e4c526fc79fa99eafe79a77f4f5bc3f7c90c0bf247cec65e0e543966f",
+  "role_rows": 324,
+  "sample_count_bounds": {
+    "reader": {
+      "max": 6802791,
+      "min": 846
+    },
+    "writer": {
+      "max": 14168560,
+      "min": 15312
+    }
+  },
+  "samples_total": {
+    "reader": 58389751,
+    "writer": 199278224
+  },
+  "scope": "independent inline source/endpoint/retained-aggregate arithmetic audit; not a performance rerun",
+  "source_commit": "64a6e84822312dd063ddc85bf4a1267eb6d156f1",
+  "status": "pass",
+  "summary_groups": 108,
+  "summary_numeric_cells_checked": 8532,
+  "summary_sha256": "5c14c3b4819c50a4b14b3efa53cb5f7a8b1289d2390f5f911ba21adc87589462",
+  "version_equations_checked": 108,
+  "within_process_quantiles_limit": "No individual samples in compact raw stdout; only ordering/count/endpoint checks are possible.",
+  "within_process_quantiles_recomputed": false
+}
