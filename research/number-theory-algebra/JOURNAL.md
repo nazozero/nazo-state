@@ -58,3 +58,11 @@
 - Next: controlled release build, then 560-case/4,480-row diagnostic matrix under
   one vCPU and cooperative lock. Exclusive hardware is unverified: this does not
   satisfy the formal isolated-experiment gate and will not be reported as such.
+
+## C3 — final experiment review accepted
+
+Final independent harness review found no remaining blocker for the explicitly
+labelled diagnostic screen. It verified the lifecycle aggregation uses one
+consistent backend and the build/row provenance gates. Review and hashes are
+saved under review/. C2 executable source is unchanged. Publish this checkpoint,
+refresh the controlled build manifest, then run the predeclared full matrix.
