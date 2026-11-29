@@ -4,8 +4,8 @@
   "files": [
     {
       "path": "AUDIT.md",
-      "bytes": 38179,
-      "sha256": "070e8526bd37362e48c94610dcabbf38c5a231c3fb147fee754d68f8b4bf9c5c"
+      "bytes": 38297,
+      "sha256": "85e76a49a945b83c46d4a4f50a4dcb4fe520f1fe830a3949e03b648bd9978e40"
     },
     {
       "path": "README.md",
@@ -14,8 +14,8 @@
     },
     {
       "path": "RESULT_LEDGER.csv",
-      "bytes": 10961,
-      "sha256": "f894d5b806f0ac637ff3cd0cda080036011dd4d8b0884983c4396692b2d6e00d"
+      "bytes": 10982,
+      "sha256": "383b769c55ce12724604df8853027467bcd293dbe82cb24d98797e225b9a0fe8"
     },
     {
       "path": "input-manifest.json",
@@ -136,5 +136,14 @@
     "Same-source Rust replay separated from independent new checkers",
     "No isolated hardware benchmark",
     "No global novelty claim"
-  ]
+  ],
+  "final_consistency_checks": {
+    "json_parse": "all JSON artifacts parsed",
+    "source_receipt_binding": "all independent checker, original construction, ordered construction and certificate replay hashes agree",
+    "frozen_input_bindings": 52,
+    "ledger_unique_ids": 37,
+    "cross_agent_review_path_exists": true,
+    "original_tree_source_unchanged": true,
+    "research_hardware_matrix_repeated": false
+  }
 }

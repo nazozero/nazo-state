@@ -405,9 +405,10 @@ then reconstructs 896 phase cells, 256 comparisons, 560 lifecycle sums,
 112 lifecycle cells, and 32 lifecycle comparisons. Every recorded value and
 derived number agrees.
 
-C1 and C2 have zero phase-median wins in this diagnostic screen. Their lifecycle
-ratios against the scan control range respectively from 1.3987 to 6.5890 and
-1.5799 to 10.9518. Each lifecycle sums eight actually timed phases: construction,
+C1 and C2 have zero phase-median wins against the strongest recorded control
+for each phase in this diagnostic screen. Their lifecycle ratios against the
+best single consistent control per case (scalar or SWAR in the saved matrix)
+range respectively from 1.3987 to 6.5890 and 1.5799 to 10.9518. Each lifecycle sums eight actually timed phases: construction,
 hit, miss, mixed, dependent hit, overwrite, rotate, and drop. Oracle/trace
 generation and warmup remain outside that timed sum. It is an artificial
 diagnostic workload, not the total lifecycle of a state-store request.

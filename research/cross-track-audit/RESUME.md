@@ -7,7 +7,7 @@ The exact latest pushed SHA is maintained in the Issue body (a file cannot embed
 
 ## Current state
 
-C8 results, original-track claim ledgers, source provenance and independent cross-reviews are saved. Read complexity/CLAIM_LEDGER.md, encoding/AUDIT.md, lifecycle/CLAIM_LEDGER.md and sources/MATHEMATICAL_SOURCE_AUDIT.md. The new two/three-probe theorems, both tree traversal variants, fixed-code minimum-cut decoder, bounded-support residuals, marked-request Graver corollary and online-frontier counterexample are complete within their stated models. Integrated reporting and executable follow-up Issues are next.
+C9 integrated assessment, connection/assumption graph, staged task specifications, coverage closure and portable verification runbook are saved. Start with README.md, REPORT.zh_CN.md, CONNECTIONS.md and HANDOFF.md, then the detailed claim ledgers. The new two/three-probe theorems, both tree traversal variants, fixed-code minimum-cut decoder, bounded-support residuals, marked-request Graver corollary and online-frontier counterexample are complete within their stated models. Independent follow-up Issues and a draft review PR are next.
 
 #19 is frozen at 1b5bcdf. Its 228 rows and 933,888 samples passed our independent numerical audit; this does not finish or alter its active research. All other frozen evidence remains unchanged. No original timing matrix has been rerun. New Rust construction is exact 1.100.0 / Edition2024 and finite-only.
 
@@ -15,10 +15,10 @@ The three independent sub-audits have delivered their mathematical, source and n
 
 ## Next exact actions
 
-1. Finish the integrated report, mathematical connection graph, challenged assumptions and prioritized stage-specific task descriptions.
-2. Create independent follow-up Issues for residual publication, exact dynamic representation families, fixed-code construction and online frontier recourse. Do not take over #19's active global encoding search.
-3. Cross-review the synthesis against the claim ledgers and preserve unknowns, scope restrictions and failed attempts.
-4. Commit/push each effective step, update Issue #21, then create a draft review PR and record final recovery links.
+1. Create five independent follow-up Issues from NEXT_RESEARCH.md: residual publication, closed exact representations, sparse-code construction, identity-preserving marked recourse, and online frontier reassignment.
+2. Save the exact bodies and returned identifiers, update HANDOFF.md, and push the next checkpoint. Do not take over #19's active global encoding search.
+3. Create a draft review PR, then check all artifact links/receipts and confirm only this research directory changed relative to baseline.
+4. Record final recovery links and exact branch head in Issue #21. No main merge or production integration follows.
 
 ## Recover frozen evidence
 

@@ -1,0 +1,4190 @@
+{
+  "schema": 1,
+  "repository": "nazozero/nazo-state",
+  "audit_date_utc": "2026-11-29",
+  "scope": "Closure of explicit repository task URLs, context-confirmed shorthand and exact pinned-checkpoint references within the eight frozen research trees and saved GitHub records/comments. No live refresh.",
+  "inputs": [
+    {
+      "path": "frozen.json",
+      "bytes": 1966,
+      "sha256": "bb49018ee21bdf4d37e86ff98a3cc2be107e9908d606eb267c22fa11897bb32e"
+    },
+    {
+      "path": "github-snapshot.json",
+      "bytes": 109217,
+      "sha256": "95e2fefc46f1d774ee54ec4f3cc9355f608662499f28ae3ea8e4f5f6bd5f87b2"
+    },
+    {
+      "path": "issue-comments.json",
+      "bytes": 136301,
+      "sha256": "de4a7efdbec5b9ae56d9bf6cd8b2383de38c86ad149ff01c20c593eafbc6ca15"
+    },
+    {
+      "path": "pr-comments.json",
+      "bytes": 5409,
+      "sha256": "951bc998bdb3d6c8d3cce4868ba928957ead83e22942c478a278d4942467d615"
+    }
+  ],
+  "frozen_archives": [
+    {
+      "issue": 2,
+      "name": "concurrency",
+      "sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b",
+      "path": "research/concurrency",
+      "research_files": 34,
+      "archive_root": "/workspace/scratch/b380895b962a/frozen/2",
+      "actual_files": 34,
+      "bytes": 375065,
+      "direct_utf8_text_files_scanned": 34,
+      "compressed_or_binary_files": [],
+      "archive_text_members_scanned": 0,
+      "archive_binary_members_not_text": 0
+    },
+    {
+      "issue": 3,
+      "name": "data-layout",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671",
+      "path": "research/data-layout",
+      "research_files": 55,
+      "archive_root": "/workspace/scratch/b380895b962a/frozen/3",
+      "actual_files": 55,
+      "bytes": 676204,
+      "direct_utf8_text_files_scanned": 55,
+      "compressed_or_binary_files": [],
+      "archive_text_members_scanned": 0,
+      "archive_binary_members_not_text": 0
+    },
+    {
+      "issue": 4,
+      "name": "independent-state-model",
+      "sha": "077272bbb76d34bf13019087d81b9240439d0a9b",
+      "path": "research/independent-state-model",
+      "research_files": 44,
+      "archive_root": "/workspace/scratch/b380895b962a/frozen/4",
+      "actual_files": 44,
+      "bytes": 624390,
+      "direct_utf8_text_files_scanned": 44,
+      "compressed_or_binary_files": [],
+      "archive_text_members_scanned": 0,
+      "archive_binary_members_not_text": 0
+    },
+    {
+      "issue": 5,
+      "name": "spacetime-model",
+      "sha": "9353124e2b9ad346e434d823a42eb5c6b073d64f",
+      "path": "research/spacetime",
+      "research_files": 48,
+      "archive_root": "/workspace/scratch/b380895b962a/frozen/5",
+      "actual_files": 48,
+      "bytes": 584702,
+      "direct_utf8_text_files_scanned": 48,
+      "compressed_or_binary_files": [],
+      "archive_text_members_scanned": 0,
+      "archive_binary_members_not_text": 0
+    },
+    {
+      "issue": 16,
+      "name": "round2-math-foundations",
+      "sha": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "path": "research/round2-math-foundations",
+      "research_files": 244,
+      "archive_root": "/workspace/scratch/b380895b962a/frozen/16",
+      "actual_files": 244,
+      "bytes": 36553836,
+      "direct_utf8_text_files_scanned": 226,
+      "compressed_or_binary_files": [
+        "research/round2-math-foundations/results/origin/anchors/m2-u3-d0.proof",
+        "research/round2-math-foundations/results/origin/anchors/m2-u3-d1.proof",
+        "research/round2-math-foundations/results/origin/anchors/m4-u3-d0.proof",
+        "research/round2-math-foundations/results/origin/open-case/m4-u4-d1.proof.xz",
+        "research/round2-math-foundations/results/origin/rank-cuts/m4-u4-d1.cnf.xz",
+        "research/round2-math-foundations/results/origin/rank-cuts/m4-u4-d1.proof.xz",
+        "research/round2-math-foundations/results/origin/rank-cuts-preflight/target.cnf.xz",
+        "research/round2-math-foundations/results/origin/rank-open/m4-u4-d1.cnf.xz",
+        "research/round2-math-foundations/results/origin/rank-open/m4-u4-d1.proof.xz",
+        "research/round2-math-foundations/results/origin/witness-open/m4-u4-d1.cnf.xz",
+        "research/round2-math-foundations/reviews/rank/preflight/original-m4.cnf.xz",
+        "research/round2-math-foundations/reviews/rank/preflight/rank-m4-1.cnf.xz",
+        "research/round2-math-foundations/reviews/rank/preflight/rank-m4-2.cnf.xz",
+        "research/round2-math-foundations/reviews/rank/preflight/rank-negative-proved.proof",
+        "research/round2-math-foundations/reviews/rank-cuts/preflight-raw.tar.xz",
+        "research/round2-math-foundations/reviews/rank-theorem/case-normalization.tar.xz",
+        "research/round2-math-foundations/reviews/rank-theorem/coordinate-results.json.xz",
+        "research/round2-math-foundations/reviews/search-diagnostics/diagnostics.tar.xz"
+      ],
+      "archive_text_members_scanned": 151,
+      "archive_binary_members_not_text": 5
+    },
+    {
+      "issue": 17,
+      "name": "math-physics-round2",
+      "sha": "1a39d0574fcad0a918adee4995b790296e4b6292",
+      "path": "research/math-physics-round2",
+      "research_files": 73,
+      "archive_root": "/workspace/scratch/b380895b962a/frozen/17",
+      "actual_files": 73,
+      "bytes": 1777529,
+      "direct_utf8_text_files_scanned": 69,
+      "compressed_or_binary_files": [
+        "research/math-physics-round2/results/adaptive-smoke/raw.jsonl.gz",
+        "research/math-physics-round2/results/initial/raw.jsonl.gz",
+        "research/math-physics-round2/results/smoke/raw.jsonl.gz",
+        "research/math-physics-round2/results/strengthened/raw.jsonl.gz"
+      ],
+      "archive_text_members_scanned": 4,
+      "archive_binary_members_not_text": 0
+    },
+    {
+      "issue": 18,
+      "name": "number-theory-algebra",
+      "sha": "ab9326a93272ba72ffbbf5184d9ee17a2ba768be",
+      "path": "research/number-theory-algebra",
+      "research_files": 56,
+      "archive_root": "/workspace/scratch/b380895b962a/frozen/18",
+      "actual_files": 56,
+      "bytes": 1572938,
+      "direct_utf8_text_files_scanned": 56,
+      "compressed_or_binary_files": [],
+      "archive_text_members_scanned": 0,
+      "archive_binary_members_not_text": 0
+    },
+    {
+      "issue": 19,
+      "name": "round2-complexity",
+      "sha": "1b5bcdfc0eb781f31b51ea8292c8fd1b339af120",
+      "path": "research/round2-complexity",
+      "research_files": 39,
+      "archive_root": "/workspace/scratch/b380895b962a/frozen/19",
+      "actual_files": 39,
+      "bytes": 2751996,
+      "direct_utf8_text_files_scanned": 39,
+      "compressed_or_binary_files": [],
+      "archive_text_members_scanned": 0,
+      "archive_binary_members_not_text": 0
+    }
+  ],
+  "scan_totals": {
+    "files": 593,
+    "direct_utf8_text_files": 571,
+    "archive_text_members": 155,
+    "archive_binary_members_not_text": 5,
+    "xz_streams": 11,
+    "decoded_text_bytes": 13879471,
+    "tar_xz_archives": 3,
+    "gz_streams": 4,
+    "saved_issue_records": 15,
+    "saved_pr_records": 5,
+    "saved_issue_comments": 39,
+    "saved_pr_comments": 1,
+    "observations": 297
+  },
+  "extraction": {
+    "repository_url_pattern": "https?://(?:www\\.)?github\\.com/([^/\\s)\"<>]+/[^/\\s)\"<>]+)/(issues|pull)/(\\d+)\\b",
+    "shorthand_pattern": "(?<![A-Za-z0-9_])#(\\d+)\\b",
+    "pinned_sha_pattern": "(?<![0-9a-f])(?:176f2823da04b5c55d5f4d38bcc2077657a9303b|5fc11dd75f7d51daad150d85bee7c238cb87e671|077272bbb76d34bf13019087d81b9240439d0a9b|9353124e2b9ad346e434d823a42eb5c6b073d64f|01e9e2854fe21bc0289307db580907ab8b51921b|1a39d0574fcad0a918adee4995b790296e4b6292|ab9326a93272ba72ffbbf5184d9ee17a2ba768be|1b5bcdfc0eb781f31b51ea8292c8fd1b339af120)(?![0-9a-f])",
+    "archive_policy": "Read tar.xz member bytes and standalone xz/gz streams in memory; do not extract or mutate frozen files. Non-UTF8/NUL binary proofs are not text-link sources.",
+    "github_policy": "Read saved title/body and comment body, not duplicated body_html. Record metadata supplies known task identities.",
+    "manual_namespace_controls": "Exclude Linux #1 SMP; local #6 section fragment; Erdos problem #728; LLVM issue #129384."
+  },
+  "tasks": [
+    {
+      "kind": "issue",
+      "number": 2,
+      "title": "Research: concurrency control, atomic transactions and visibility costs",
+      "url": "https://github.com/nazozero/nazo-state/issues/2",
+      "snapshot_state": null,
+      "snapshot_file": "github-snapshot.json",
+      "snapshot_json_path": "issues[issue_number=2]",
+      "primary_route": true,
+      "incoming_observation_count": 41,
+      "independent_acquisition_reason": "primary user task"
+    },
+    {
+      "kind": "issue",
+      "number": 3,
+      "title": "Research: original data structures and memory layout from first principles",
+      "url": "https://github.com/nazozero/nazo-state/issues/3",
+      "snapshot_state": null,
+      "snapshot_file": "github-snapshot.json",
+      "snapshot_json_path": "issues[issue_number=3]",
+      "primary_route": true,
+      "incoming_observation_count": 39,
+      "independent_acquisition_reason": "primary user task"
+    },
+    {
+      "kind": "issue",
+      "number": 4,
+      "title": "[Independent research] Unconstrained state-store algorithms and computational models",
+      "url": "https://github.com/nazozero/nazo-state/issues/4",
+      "snapshot_state": null,
+      "snapshot_file": "github-snapshot.json",
+      "snapshot_json_path": "issues[issue_number=4]",
+      "primary_route": true,
+      "incoming_observation_count": 35,
+      "independent_acquisition_reason": "primary user task"
+    },
+    {
+      "kind": "issue",
+      "number": 5,
+      "title": "Research: unified space–time state model / 时空统一状态存储模型",
+      "url": "https://github.com/nazozero/nazo-state/issues/5",
+      "snapshot_state": null,
+      "snapshot_file": "github-snapshot.json",
+      "snapshot_json_path": "issues[issue_number=5]",
+      "primary_route": true,
+      "incoming_observation_count": 37,
+      "independent_acquisition_reason": "primary user task"
+    },
+    {
+      "kind": "issue",
+      "number": 6,
+      "title": "Research: owned-value return and bounded read-side lifetime coordination",
+      "url": "https://github.com/nazozero/nazo-state/issues/6",
+      "snapshot_state": null,
+      "snapshot_file": "github-snapshot.json",
+      "snapshot_json_path": "issues[issue_number=6]",
+      "primary_route": false,
+      "incoming_observation_count": 8,
+      "independent_acquisition_reason": "linked child/research PR resolved in frozen text and saved bodies/comments"
+    },
+    {
+      "kind": "issue",
+      "number": 7,
+      "title": "Research: dependency-scoped durable publication and recoverable commit certificates",
+      "url": "https://github.com/nazozero/nazo-state/issues/7",
+      "snapshot_state": null,
+      "snapshot_file": "github-snapshot.json",
+      "snapshot_json_path": "issues[issue_number=7]",
+      "primary_route": false,
+      "incoming_observation_count": 8,
+      "independent_acquisition_reason": "linked child/research PR resolved in frozen text and saved bodies/comments"
+    },
+    {
+      "kind": "issue",
+      "number": 8,
+      "title": "Research subproblem: exact origin information versus payload movement in full local pages",
+      "url": "https://github.com/nazozero/nazo-state/issues/8",
+      "snapshot_state": null,
+      "snapshot_file": "github-snapshot.json",
+      "snapshot_json_path": "issues[issue_number=8]",
+      "primary_route": false,
+      "incoming_observation_count": 25,
+      "independent_acquisition_reason": "linked child/research PR resolved in frozen text and saved bodies/comments"
+    },
+    {
+      "kind": "issue",
+      "number": 11,
+      "title": "Research follow-up: metadata-only TTL renewal without reconstructing native values",
+      "url": "https://github.com/nazozero/nazo-state/issues/11",
+      "snapshot_state": null,
+      "snapshot_file": "github-snapshot.json",
+      "snapshot_json_path": "issues[issue_number=11]",
+      "primary_route": false,
+      "incoming_observation_count": 10,
+      "independent_acquisition_reason": "linked child/research PR resolved in frozen text and saved bodies/comments"
+    },
+    {
+      "kind": "issue",
+      "number": 12,
+      "title": "Research follow-up: safe concurrent repair of shared expiration certificates",
+      "url": "https://github.com/nazozero/nazo-state/issues/12",
+      "snapshot_state": null,
+      "snapshot_file": "github-snapshot.json",
+      "snapshot_json_path": "issues[issue_number=12]",
+      "primary_route": false,
+      "incoming_observation_count": 10,
+      "independent_acquisition_reason": "linked child/research PR resolved in frozen text and saved bodies/comments"
+    },
+    {
+      "kind": "issue",
+      "number": 13,
+      "title": "[Independent research follow-up] Fixed-metadata certificates for advancing exact expiry horizons",
+      "url": "https://github.com/nazozero/nazo-state/issues/13",
+      "snapshot_state": null,
+      "snapshot_file": "github-snapshot.json",
+      "snapshot_json_path": "issues[issue_number=13]",
+      "primary_route": false,
+      "incoming_observation_count": 15,
+      "independent_acquisition_reason": "linked child/research PR resolved in frozen text and saved bodies/comments"
+    },
+    {
+      "kind": "issue",
+      "number": 14,
+      "title": "Research: history-dependent space amplification and bounded overflow repair",
+      "url": "https://github.com/nazozero/nazo-state/issues/14",
+      "snapshot_state": null,
+      "snapshot_file": "github-snapshot.json",
+      "snapshot_json_path": "issues[issue_number=14]",
+      "primary_route": false,
+      "incoming_observation_count": 14,
+      "independent_acquisition_reason": "linked child/research PR resolved in frozen text and saved bodies/comments"
+    },
+    {
+      "kind": "issue",
+      "number": 16,
+      "title": "Research round 2: independent interdisciplinary mathematical foundations",
+      "url": "https://github.com/nazozero/nazo-state/issues/16",
+      "snapshot_state": null,
+      "snapshot_file": "github-snapshot.json",
+      "snapshot_json_path": "issues[issue_number=16]",
+      "primary_route": true,
+      "incoming_observation_count": 2,
+      "independent_acquisition_reason": "primary user task"
+    },
+    {
+      "kind": "issue",
+      "number": 17,
+      "title": "Research round 2: mathematical physics, discrete dynamics and lifecycle certificates",
+      "url": "https://github.com/nazozero/nazo-state/issues/17",
+      "snapshot_state": null,
+      "snapshot_file": "github-snapshot.json",
+      "snapshot_json_path": "issues[issue_number=17]",
+      "primary_route": true,
+      "incoming_observation_count": 3,
+      "independent_acquisition_reason": "primary user task"
+    },
+    {
+      "kind": "issue",
+      "number": 18,
+      "title": "Research round 2: independent number theory and algebra for exact state storage",
+      "url": "https://github.com/nazozero/nazo-state/issues/18",
+      "snapshot_state": null,
+      "snapshot_file": "github-snapshot.json",
+      "snapshot_json_path": "issues[issue_number=18]",
+      "primary_route": true,
+      "incoming_observation_count": 17,
+      "independent_acquisition_reason": "primary user task"
+    },
+    {
+      "kind": "issue",
+      "number": 19,
+      "title": "Research round 2: independent computational complexity and original algorithms",
+      "url": "https://github.com/nazozero/nazo-state/issues/19",
+      "snapshot_state": null,
+      "snapshot_file": "github-snapshot.json",
+      "snapshot_json_path": "issues[issue_number=19]",
+      "primary_route": true,
+      "incoming_observation_count": 5,
+      "independent_acquisition_reason": "primary user task"
+    },
+    {
+      "kind": "pr",
+      "number": 20,
+      "title": "Research round 2: mathematical audit, negative experiments and sparse repair bounds",
+      "url": "https://github.com/nazozero/nazo-state/pull/20",
+      "snapshot_state": "open",
+      "snapshot_file": "github-snapshot.json",
+      "snapshot_json_path": "prs[number=20]",
+      "primary_route": false,
+      "snapshot_draft": true,
+      "snapshot_merged": false,
+      "snapshot_head_sha": "ab9326a93272ba72ffbbf5184d9ee17a2ba768be",
+      "snapshot_merge_commit_sha": null,
+      "incoming_observation_count": 3,
+      "independent_acquisition_reason": "linked child/research PR resolved in frozen text and saved bodies/comments"
+    },
+    {
+      "kind": "pr",
+      "number": 15,
+      "title": "Research: exact layouts, physical costs, and origin/movement bounds",
+      "url": "https://github.com/nazozero/nazo-state/pull/15",
+      "snapshot_state": "open",
+      "snapshot_file": "github-snapshot.json",
+      "snapshot_json_path": "prs[number=15]",
+      "primary_route": false,
+      "snapshot_draft": true,
+      "snapshot_merged": false,
+      "snapshot_head_sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671",
+      "snapshot_merge_commit_sha": null,
+      "incoming_observation_count": 7,
+      "independent_acquisition_reason": "linked child/research PR resolved in frozen text and saved bodies/comments"
+    },
+    {
+      "kind": "pr",
+      "number": 10,
+      "title": "research: space-time model findings, counterexamples and reproducible evidence",
+      "url": "https://github.com/nazozero/nazo-state/pull/10",
+      "snapshot_state": "open",
+      "snapshot_file": "github-snapshot.json",
+      "snapshot_json_path": "prs[number=10]",
+      "primary_route": false,
+      "snapshot_draft": true,
+      "snapshot_merged": false,
+      "snapshot_head_sha": "9353124e2b9ad346e434d823a42eb5c6b073d64f",
+      "snapshot_merge_commit_sha": null,
+      "incoming_observation_count": 7,
+      "independent_acquisition_reason": "linked child/research PR resolved in frozen text and saved bodies/comments"
+    },
+    {
+      "kind": "pr",
+      "number": 9,
+      "title": "Research: concurrency costs, atomic visibility and reproducible counterexamples",
+      "url": "https://github.com/nazozero/nazo-state/pull/9",
+      "snapshot_state": "open",
+      "snapshot_file": "github-snapshot.json",
+      "snapshot_json_path": "prs[number=9]",
+      "primary_route": false,
+      "snapshot_draft": true,
+      "snapshot_merged": false,
+      "snapshot_head_sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b",
+      "snapshot_merge_commit_sha": null,
+      "incoming_observation_count": 11,
+      "independent_acquisition_reason": "linked child/research PR resolved in frozen text and saved bodies/comments"
+    },
+    {
+      "kind": "pr",
+      "number": 1,
+      "title": "Build a native Rust state engine with reproducible comparative research",
+      "url": "https://github.com/nazozero/nazo-state/pull/1",
+      "snapshot_state": "closed",
+      "snapshot_file": "github-snapshot.json",
+      "snapshot_json_path": "prs[number=1]",
+      "primary_route": false,
+      "snapshot_draft": false,
+      "snapshot_merged": true,
+      "snapshot_head_sha": "a7cfb147d166b4eba87a1c45707a429857d46d86",
+      "snapshot_merge_commit_sha": null,
+      "incoming_observation_count": 0,
+      "independent_acquisition_reason": "baseline engine PR present in the saved acquisition set; not inferred from Linux #1 tokens"
+    }
+  ],
+  "edges": [
+    {
+      "source_task": "issue:11",
+      "target_task": "issue:5",
+      "relation": "context_confirmed_shorthand",
+      "observations": 1
+    },
+    {
+      "source_task": "issue:12",
+      "target_task": "issue:5",
+      "relation": "context_confirmed_shorthand",
+      "observations": 2
+    },
+    {
+      "source_task": "issue:13",
+      "target_task": "issue:4",
+      "relation": "context_confirmed_shorthand",
+      "observations": 4
+    },
+    {
+      "source_task": "issue:13",
+      "target_task": "issue:4",
+      "relation": "exact_pinned_checkpoint_reference",
+      "observations": 10
+    },
+    {
+      "source_task": "issue:14",
+      "target_task": "issue:3",
+      "relation": "context_confirmed_shorthand",
+      "observations": 1
+    },
+    {
+      "source_task": "issue:14",
+      "target_task": "issue:8",
+      "relation": "context_confirmed_shorthand",
+      "observations": 1
+    },
+    {
+      "source_task": "issue:16",
+      "target_task": "issue:2",
+      "relation": "exact_pinned_checkpoint_reference",
+      "observations": 1
+    },
+    {
+      "source_task": "issue:16",
+      "target_task": "issue:3",
+      "relation": "exact_pinned_checkpoint_reference",
+      "observations": 6
+    },
+    {
+      "source_task": "issue:16",
+      "target_task": "issue:4",
+      "relation": "exact_pinned_checkpoint_reference",
+      "observations": 1
+    },
+    {
+      "source_task": "issue:16",
+      "target_task": "issue:5",
+      "relation": "exact_pinned_checkpoint_reference",
+      "observations": 1
+    },
+    {
+      "source_task": "issue:17",
+      "target_task": "issue:2",
+      "relation": "context_confirmed_shorthand",
+      "observations": 3
+    },
+    {
+      "source_task": "issue:17",
+      "target_task": "issue:2",
+      "relation": "exact_pinned_checkpoint_reference",
+      "observations": 5
+    },
+    {
+      "source_task": "issue:17",
+      "target_task": "issue:3",
+      "relation": "context_confirmed_shorthand",
+      "observations": 3
+    },
+    {
+      "source_task": "issue:17",
+      "target_task": "issue:3",
+      "relation": "exact_pinned_checkpoint_reference",
+      "observations": 4
+    },
+    {
+      "source_task": "issue:17",
+      "target_task": "issue:4",
+      "relation": "context_confirmed_shorthand",
+      "observations": 3
+    },
+    {
+      "source_task": "issue:17",
+      "target_task": "issue:4",
+      "relation": "exact_pinned_checkpoint_reference",
+      "observations": 6
+    },
+    {
+      "source_task": "issue:17",
+      "target_task": "issue:5",
+      "relation": "context_confirmed_shorthand",
+      "observations": 3
+    },
+    {
+      "source_task": "issue:17",
+      "target_task": "issue:5",
+      "relation": "exact_pinned_checkpoint_reference",
+      "observations": 4
+    },
+    {
+      "source_task": "issue:18",
+      "target_task": "issue:2",
+      "relation": "context_confirmed_shorthand",
+      "observations": 5
+    },
+    {
+      "source_task": "issue:18",
+      "target_task": "issue:2",
+      "relation": "exact_pinned_checkpoint_reference",
+      "observations": 1
+    },
+    {
+      "source_task": "issue:18",
+      "target_task": "issue:3",
+      "relation": "context_confirmed_shorthand",
+      "observations": 2
+    },
+    {
+      "source_task": "issue:18",
+      "target_task": "issue:3",
+      "relation": "exact_pinned_checkpoint_reference",
+      "observations": 1
+    },
+    {
+      "source_task": "issue:18",
+      "target_task": "issue:4",
+      "relation": "context_confirmed_shorthand",
+      "observations": 2
+    },
+    {
+      "source_task": "issue:18",
+      "target_task": "issue:4",
+      "relation": "exact_pinned_checkpoint_reference",
+      "observations": 1
+    },
+    {
+      "source_task": "issue:18",
+      "target_task": "issue:5",
+      "relation": "context_confirmed_shorthand",
+      "observations": 5
+    },
+    {
+      "source_task": "issue:18",
+      "target_task": "issue:5",
+      "relation": "exact_pinned_checkpoint_reference",
+      "observations": 1
+    },
+    {
+      "source_task": "issue:18",
+      "target_task": "pr:20",
+      "relation": "context_confirmed_shorthand",
+      "observations": 2
+    },
+    {
+      "source_task": "issue:18",
+      "target_task": "pr:20",
+      "relation": "explicit_repository_url",
+      "observations": 1
+    },
+    {
+      "source_task": "issue:19",
+      "target_task": "issue:2",
+      "relation": "context_confirmed_shorthand",
+      "observations": 1
+    },
+    {
+      "source_task": "issue:19",
+      "target_task": "issue:2",
+      "relation": "exact_pinned_checkpoint_reference",
+      "observations": 2
+    },
+    {
+      "source_task": "issue:19",
+      "target_task": "issue:3",
+      "relation": "context_confirmed_shorthand",
+      "observations": 1
+    },
+    {
+      "source_task": "issue:19",
+      "target_task": "issue:3",
+      "relation": "exact_pinned_checkpoint_reference",
+      "observations": 2
+    },
+    {
+      "source_task": "issue:19",
+      "target_task": "issue:4",
+      "relation": "context_confirmed_shorthand",
+      "observations": 1
+    },
+    {
+      "source_task": "issue:19",
+      "target_task": "issue:4",
+      "relation": "exact_pinned_checkpoint_reference",
+      "observations": 2
+    },
+    {
+      "source_task": "issue:19",
+      "target_task": "issue:5",
+      "relation": "context_confirmed_shorthand",
+      "observations": 1
+    },
+    {
+      "source_task": "issue:19",
+      "target_task": "issue:5",
+      "relation": "exact_pinned_checkpoint_reference",
+      "observations": 2
+    },
+    {
+      "source_task": "issue:2",
+      "target_task": "issue:6",
+      "relation": "context_confirmed_shorthand",
+      "observations": 6
+    },
+    {
+      "source_task": "issue:2",
+      "target_task": "issue:6",
+      "relation": "explicit_repository_url",
+      "observations": 1
+    },
+    {
+      "source_task": "issue:2",
+      "target_task": "issue:7",
+      "relation": "context_confirmed_shorthand",
+      "observations": 6
+    },
+    {
+      "source_task": "issue:2",
+      "target_task": "issue:7",
+      "relation": "explicit_repository_url",
+      "observations": 1
+    },
+    {
+      "source_task": "issue:2",
+      "target_task": "pr:9",
+      "relation": "context_confirmed_shorthand",
+      "observations": 7
+    },
+    {
+      "source_task": "issue:2",
+      "target_task": "pr:9",
+      "relation": "explicit_repository_url",
+      "observations": 4
+    },
+    {
+      "source_task": "issue:3",
+      "target_task": "issue:14",
+      "relation": "context_confirmed_shorthand",
+      "observations": 9
+    },
+    {
+      "source_task": "issue:3",
+      "target_task": "issue:14",
+      "relation": "explicit_repository_url",
+      "observations": 3
+    },
+    {
+      "source_task": "issue:3",
+      "target_task": "issue:8",
+      "relation": "context_confirmed_shorthand",
+      "observations": 17
+    },
+    {
+      "source_task": "issue:3",
+      "target_task": "issue:8",
+      "relation": "explicit_repository_url",
+      "observations": 6
+    },
+    {
+      "source_task": "issue:3",
+      "target_task": "pr:15",
+      "relation": "context_confirmed_shorthand",
+      "observations": 2
+    },
+    {
+      "source_task": "issue:3",
+      "target_task": "pr:15",
+      "relation": "explicit_repository_url",
+      "observations": 2
+    },
+    {
+      "source_task": "issue:4",
+      "target_task": "issue:13",
+      "relation": "context_confirmed_shorthand",
+      "observations": 13
+    },
+    {
+      "source_task": "issue:4",
+      "target_task": "issue:13",
+      "relation": "explicit_repository_url",
+      "observations": 2
+    },
+    {
+      "source_task": "issue:5",
+      "target_task": "issue:11",
+      "relation": "context_confirmed_shorthand",
+      "observations": 7
+    },
+    {
+      "source_task": "issue:5",
+      "target_task": "issue:11",
+      "relation": "explicit_repository_url",
+      "observations": 2
+    },
+    {
+      "source_task": "issue:5",
+      "target_task": "issue:12",
+      "relation": "context_confirmed_shorthand",
+      "observations": 7
+    },
+    {
+      "source_task": "issue:5",
+      "target_task": "issue:12",
+      "relation": "explicit_repository_url",
+      "observations": 2
+    },
+    {
+      "source_task": "issue:5",
+      "target_task": "pr:10",
+      "relation": "context_confirmed_shorthand",
+      "observations": 5
+    },
+    {
+      "source_task": "issue:5",
+      "target_task": "pr:10",
+      "relation": "explicit_repository_url",
+      "observations": 2
+    },
+    {
+      "source_task": "issue:6",
+      "target_task": "issue:2",
+      "relation": "context_confirmed_shorthand",
+      "observations": 1
+    },
+    {
+      "source_task": "issue:6",
+      "target_task": "issue:2",
+      "relation": "exact_pinned_checkpoint_reference",
+      "observations": 3
+    },
+    {
+      "source_task": "issue:7",
+      "target_task": "issue:2",
+      "relation": "context_confirmed_shorthand",
+      "observations": 2
+    },
+    {
+      "source_task": "issue:7",
+      "target_task": "issue:2",
+      "relation": "exact_pinned_checkpoint_reference",
+      "observations": 4
+    },
+    {
+      "source_task": "issue:8",
+      "target_task": "issue:14",
+      "relation": "context_confirmed_shorthand",
+      "observations": 1
+    },
+    {
+      "source_task": "issue:8",
+      "target_task": "issue:3",
+      "relation": "context_confirmed_shorthand",
+      "observations": 1
+    },
+    {
+      "source_task": "issue:8",
+      "target_task": "issue:3",
+      "relation": "exact_pinned_checkpoint_reference",
+      "observations": 9
+    },
+    {
+      "source_task": "issue:8",
+      "target_task": "pr:15",
+      "relation": "context_confirmed_shorthand",
+      "observations": 2
+    },
+    {
+      "source_task": "issue:8",
+      "target_task": "pr:15",
+      "relation": "explicit_repository_url",
+      "observations": 1
+    },
+    {
+      "source_task": "pr:10",
+      "target_task": "issue:11",
+      "relation": "context_confirmed_shorthand",
+      "observations": 1
+    },
+    {
+      "source_task": "pr:10",
+      "target_task": "issue:12",
+      "relation": "context_confirmed_shorthand",
+      "observations": 1
+    },
+    {
+      "source_task": "pr:10",
+      "target_task": "issue:5",
+      "relation": "context_confirmed_shorthand",
+      "observations": 2
+    },
+    {
+      "source_task": "pr:10",
+      "target_task": "issue:5",
+      "relation": "exact_pinned_checkpoint_reference",
+      "observations": 2
+    },
+    {
+      "source_task": "pr:15",
+      "target_task": "issue:14",
+      "relation": "context_confirmed_shorthand",
+      "observations": 1
+    },
+    {
+      "source_task": "pr:15",
+      "target_task": "issue:3",
+      "relation": "context_confirmed_shorthand",
+      "observations": 1
+    },
+    {
+      "source_task": "pr:15",
+      "target_task": "issue:3",
+      "relation": "exact_pinned_checkpoint_reference",
+      "observations": 4
+    },
+    {
+      "source_task": "pr:15",
+      "target_task": "issue:8",
+      "relation": "context_confirmed_shorthand",
+      "observations": 1
+    },
+    {
+      "source_task": "pr:20",
+      "target_task": "issue:18",
+      "relation": "context_confirmed_shorthand",
+      "observations": 3
+    },
+    {
+      "source_task": "pr:20",
+      "target_task": "issue:18",
+      "relation": "exact_pinned_checkpoint_reference",
+      "observations": 3
+    },
+    {
+      "source_task": "pr:9",
+      "target_task": "issue:2",
+      "relation": "context_confirmed_shorthand",
+      "observations": 1
+    },
+    {
+      "source_task": "pr:9",
+      "target_task": "issue:2",
+      "relation": "exact_pinned_checkpoint_reference",
+      "observations": 6
+    },
+    {
+      "source_task": "pr:9",
+      "target_task": "issue:6",
+      "relation": "context_confirmed_shorthand",
+      "observations": 1
+    },
+    {
+      "source_task": "pr:9",
+      "target_task": "issue:7",
+      "relation": "context_confirmed_shorthand",
+      "observations": 1
+    }
+  ],
+  "observations": [
+    {
+      "origin": "frozen/2/research/concurrency/README.md",
+      "line": 3,
+      "source_task": "issue:2",
+      "category": "frozen_direct_text",
+      "context": "Tracking issue: <https://github.com/nazozero/nazo-state/issues/2>.",
+      "url": "https://github.com/nazozero/nazo-state/issues/2",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:2"
+    },
+    {
+      "origin": "frozen/2/research/concurrency/README.md",
+      "line": 14,
+      "source_task": "issue:2",
+      "category": "frozen_direct_text",
+      "context": "durable publication. [Draft PR #9](https://github.com/nazozero/nazo-state/pull/9)",
+      "url": "https://github.com/nazozero/nazo-state/pull/9",
+      "match_type": "explicit_repository_url",
+      "target_task": "pr:9"
+    },
+    {
+      "origin": "frozen/2/research/concurrency/README.md",
+      "line": 14,
+      "source_task": "issue:2",
+      "category": "frozen_direct_text",
+      "context": "durable publication. [Draft PR #9](https://github.com/nazozero/nazo-state/pull/9)",
+      "token": "#9",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "pr:9"
+    },
+    {
+      "origin": "frozen/2/research/concurrency/RESULTS.md",
+      "line": 8,
+      "source_task": "issue:2",
+      "category": "frozen_direct_text",
+      "context": "Tracking: [issue #2](https://github.com/nazozero/nazo-state/issues/2),",
+      "url": "https://github.com/nazozero/nazo-state/issues/2",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:2"
+    },
+    {
+      "origin": "frozen/2/research/concurrency/RESULTS.md",
+      "line": 8,
+      "source_task": "issue:2",
+      "category": "frozen_direct_text",
+      "context": "Tracking: [issue #2](https://github.com/nazozero/nazo-state/issues/2),",
+      "token": "#2",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:2"
+    },
+    {
+      "origin": "frozen/2/research/concurrency/RESULTS.md",
+      "line": 9,
+      "source_task": "issue:2",
+      "category": "frozen_direct_text",
+      "context": "[draft PR #9](https://github.com/nazozero/nazo-state/pull/9).",
+      "url": "https://github.com/nazozero/nazo-state/pull/9",
+      "match_type": "explicit_repository_url",
+      "target_task": "pr:9"
+    },
+    {
+      "origin": "frozen/2/research/concurrency/RESULTS.md",
+      "line": 9,
+      "source_task": "issue:2",
+      "category": "frozen_direct_text",
+      "context": "[draft PR #9](https://github.com/nazozero/nazo-state/pull/9).",
+      "token": "#9",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "pr:9"
+    },
+    {
+      "origin": "frozen/2/research/concurrency/RESULTS.md",
+      "line": 199,
+      "source_task": "issue:2",
+      "category": "frozen_direct_text",
+      "context": "1. **Generic ownership and read-side coordination (#6).** Can per-read shared",
+      "token": "#6",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:6"
+    },
+    {
+      "origin": "frozen/2/research/concurrency/RESULTS.md",
+      "line": 204,
+      "source_task": "issue:2",
+      "category": "frozen_direct_text",
+      "context": "2. **Durable publication (#7).** Define the log format and recovery dependency",
+      "token": "#7",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:7"
+    },
+    {
+      "origin": "frozen/2/research/concurrency/STATUS.md",
+      "line": 19,
+      "source_task": "issue:2",
+      "category": "frozen_direct_text",
+      "context": "- Parent issue: <https://github.com/nazozero/nazo-state/issues/2> (open).",
+      "url": "https://github.com/nazozero/nazo-state/issues/2",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:2"
+    },
+    {
+      "origin": "frozen/2/research/concurrency/STATUS.md",
+      "line": 20,
+      "source_task": "issue:2",
+      "category": "frozen_direct_text",
+      "context": "- Draft PR: <https://github.com/nazozero/nazo-state/pull/9> (unmerged).",
+      "url": "https://github.com/nazozero/nazo-state/pull/9",
+      "match_type": "explicit_repository_url",
+      "target_task": "pr:9"
+    },
+    {
+      "origin": "frozen/2/research/concurrency/STATUS.md",
+      "line": 35,
+      "source_task": "issue:2",
+      "category": "frozen_direct_text",
+      "context": "| 4 | This final phase-evidence checkpoint; exact SHA is recorded in issue #2 | Both matrices, numeric/claim reviews, final decision and next-phase gates |",
+      "token": "#2",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:2"
+    },
+    {
+      "origin": "frozen/2/research/concurrency/STATUS.md",
+      "line": 38,
+      "source_task": "issue:2",
+      "category": "frozen_direct_text",
+      "context": "Final published-head CI results and their run links are recorded in issue #2",
+      "token": "#2",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:2"
+    },
+    {
+      "origin": "frozen/2/research/concurrency/STATUS.md",
+      "line": 39,
+      "source_task": "issue:2",
+      "category": "frozen_direct_text",
+      "context": "and PR #9; verify the exact head when resuming rather than treating an older",
+      "token": "#9",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "pr:9"
+    },
+    {
+      "origin": "frozen/2/research/concurrency/STATUS.md",
+      "line": 121,
+      "source_task": "issue:2",
+      "category": "frozen_direct_text",
+      "context": "1. Resume [owned-value lifetime coordination #6](https://github.com/nazozero/nazo-state/issues/6).",
+      "url": "https://github.com/nazozero/nazo-state/issues/6",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:6"
+    },
+    {
+      "origin": "frozen/2/research/concurrency/STATUS.md",
+      "line": 121,
+      "source_task": "issue:2",
+      "category": "frozen_direct_text",
+      "context": "1. Resume [owned-value lifetime coordination #6](https://github.com/nazozero/nazo-state/issues/6).",
+      "token": "#6",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:6"
+    },
+    {
+      "origin": "frozen/2/research/concurrency/STATUS.md",
+      "line": 134,
+      "source_task": "issue:2",
+      "category": "frozen_direct_text",
+      "context": "3. Independently resume [durable publication #7](https://github.com/nazozero/nazo-state/issues/7).",
+      "url": "https://github.com/nazozero/nazo-state/issues/7",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:7"
+    },
+    {
+      "origin": "frozen/2/research/concurrency/STATUS.md",
+      "line": 134,
+      "source_task": "issue:2",
+      "category": "frozen_direct_text",
+      "context": "3. Independently resume [durable publication #7](https://github.com/nazozero/nazo-state/issues/7).",
+      "token": "#7",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:7"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/ORIGIN_MOVEMENT.md",
+      "line": 3,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "Research tracker: https://github.com/nazozero/nazo-state/issues/8",
+      "url": "https://github.com/nazozero/nazo-state/issues/8",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/README.md",
+      "line": 19,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "| Parent Issue | [#3](https://github.com/nazozero/nazo-state/issues/3) |",
+      "url": "https://github.com/nazozero/nazo-state/issues/3",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:3"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/README.md",
+      "line": 19,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "| Parent Issue | [#3](https://github.com/nazozero/nazo-state/issues/3) |",
+      "token": "#3",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:3"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/README.md",
+      "line": 20,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "| Origin information versus movement | [#8](https://github.com/nazozero/nazo-state/issues/8) |",
+      "url": "https://github.com/nazozero/nazo-state/issues/8",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/README.md",
+      "line": 20,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "| Origin information versus movement | [#8](https://github.com/nazozero/nazo-state/issues/8) |",
+      "token": "#8",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/README.md",
+      "line": 21,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "| History-dependent space and repair | [#14](https://github.com/nazozero/nazo-state/issues/14) |",
+      "url": "https://github.com/nazozero/nazo-state/issues/14",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:14"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/README.md",
+      "line": 21,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "| History-dependent space and repair | [#14](https://github.com/nazozero/nazo-state/issues/14) |",
+      "token": "#14",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:14"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/README.md",
+      "line": 110,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "The independent follow-up [#14](https://github.com/nazozero/nazo-state/issues/14)",
+      "url": "https://github.com/nazozero/nazo-state/issues/14",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:14"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/README.md",
+      "line": 110,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "The independent follow-up [#14](https://github.com/nazozero/nazo-state/issues/14)",
+      "token": "#14",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:14"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/README.md",
+      "line": 234,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "1. **#8:** derive stronger structural restrictions or use a proof-producing",
+      "token": "#8",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/README.md",
+      "line": 238,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "2. **#14:** derive a charged repair potential and test identical final maps",
+      "token": "#14",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:14"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/SECOND_ROUND.md",
+      "line": 3,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "Tracker: https://github.com/nazozero/nazo-state/issues/8",
+      "url": "https://github.com/nazozero/nazo-state/issues/8",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/STATUS.md",
+      "line": 3,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "- Issue: https://github.com/nazozero/nazo-state/issues/3",
+      "url": "https://github.com/nazozero/nazo-state/issues/3",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:3"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/STATUS.md",
+      "line": 38,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": " action after this stage: read `README.md` for accepted findings and gates, then continue #8 (contextual origin decoding) or #14 (history-dependent space and bounded repair) from their precise open questions. The existing frozen tim",
+      "token": "#8",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/STATUS.md",
+      "line": 38,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "DME.md` for accepted findings and gates, then continue #8 (contextual origin decoding) or #14 (history-dependent space and bounded repair) from their precise open questions. The existing frozen timing phases and bounded searches are ",
+      "token": "#14",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:14"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/STATUS.md",
+      "line": 50,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "Related active subproblem: #8, origin-information versus movement. `ORIGIN_MOVEMENT.md` proves a restricted zero-origin-state / zero-relocation capacity bound and suppli",
+      "token": "#8",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/STATUS.md",
+      "line": 62,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "arity candidate and specifies the exact finite information/movement synthesis problem for #8. A small finite solver is being prepared outside frozen inputs and has not been run.",
+      "token": "#8",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/STATUS.md",
+      "line": 94,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "New related Issue #14: https://github.com/nazozero/nazo-state/issues/14. It retains the measured same-final-map space amplification and defines charged repair experiments, without claiming a new repair algorithm",
+      "url": "https://github.com/nazozero/nazo-state/issues/14",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:14"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/STATUS.md",
+      "line": 94,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "d defines charged repair experiments, without claiming a new repair algorithm. #8 remains https://github.com/nazozero/nazo-state/issues/8.",
+      "url": "https://github.com/nazozero/nazo-state/issues/8",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/STATUS.md",
+      "line": 94,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "New related Issue #14: https://github.com/nazozero/nazo-state/issues/14. It retains the measured same-final-map space amplification and defines charged repair ex",
+      "token": "#14",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:14"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/STATUS.md",
+      "line": 94,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "fication and defines charged repair experiments, without claiming a new repair algorithm. #8 remains https://github.com/nazozero/nazo-state/issues/8.",
+      "token": "#8",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/STATUS.md",
+      "line": 102,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "Resume by reading this file, `README.md`, and the latest #3 body/comment. Choose the first explicit discriminator in #8 or #14; preserve the already accepted evidence, use a new source freeze for new",
+      "token": "#3",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:3"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/STATUS.md",
+      "line": 102,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": ", `README.md`, and the latest #3 body/comment. Choose the first explicit discriminator in #8 or #14; preserve the already accepted evidence, use a new source freeze for new experiments and retain any negative outcome. Do not reinter",
+      "token": "#8",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/STATUS.md",
+      "line": 102,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "DME.md`, and the latest #3 body/comment. Choose the first explicit discriminator in #8 or #14; preserve the already accepted evidence, use a new source freeze for new experiments and retain any negative outcome. Do not reinterpret th",
+      "token": "#14",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:14"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/theory/FINITE_K4.md",
+      "line": 3,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "Tracker: https://github.com/nazozero/nazo-state/issues/8",
+      "url": "https://github.com/nazozero/nazo-state/issues/8",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/theory/README.md",
+      "line": 3,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "Tracker: https://github.com/nazozero/nazo-state/issues/8",
+      "url": "https://github.com/nazozero/nazo-state/issues/8",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "frozen/3/research/data-layout/theory/RESULTS.md",
+      "line": 113,
+      "source_task": "issue:3",
+      "category": "frozen_direct_text",
+      "context": "bound remains open on #8. The next useful step is to derive stronger structural",
+      "token": "#8",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "frozen/4/research/independent-state-model/COST_BUDGET.md",
+      "line": 111,
+      "source_task": "issue:4",
+      "category": "frozen_direct_text",
+      "context": "The first continuation step for issue #13 separates two logical counts without",
+      "token": "#13",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:13"
+    },
+    {
+      "origin": "frozen/4/research/independent-state-model/HORIZON_LIMIT.md",
+      "line": 7,
+      "source_task": "issue:4",
+      "category": "frozen_direct_text",
+      "context": "for linked issue #13, following [NEXT_QUESTION.md](NEXT_QUESTION.md).",
+      "token": "#13",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:13"
+    },
+    {
+      "origin": "frozen/4/research/independent-state-model/JOURNAL.md",
+      "line": 5,
+      "source_task": "issue:4",
+      "category": "frozen_direct_text",
+      "context": "- Created issue #4 and branch `research/independent-state-model-20261129` from",
+      "token": "#4",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:4"
+    },
+    {
+      "origin": "frozen/4/research/independent-state-model/JOURNAL.md",
+      "line": 112,
+      "source_task": "issue:4",
+      "category": "frozen_direct_text",
+      "context": "- Created linked issue #13 for the independent fixed-metadata horizon-advance",
+      "token": "#13",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:13"
+    },
+    {
+      "origin": "frozen/4/research/independent-state-model/JOURNAL.md",
+      "line": 144,
+      "source_task": "issue:4",
+      "category": "frozen_direct_text",
+      "context": "- Continued #13 by separating mixed-trace required emissions (1,891,319) from",
+      "token": "#13",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:13"
+    },
+    {
+      "origin": "frozen/4/research/independent-state-model/JOURNAL.md",
+      "line": 147,
+      "source_task": "issue:4",
+      "category": "frozen_direct_text",
+      "context": "- First theory step for #13: `HORIZON_LIMIT.md` formalizes count-only information",
+      "token": "#13",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:13"
+    },
+    {
+      "origin": "frozen/4/research/independent-state-model/JOURNAL.md",
+      "line": 152,
+      "source_task": "issue:4",
+      "category": "frozen_direct_text",
+      "context": "Next: continue #13 by separating required output cost from avoidable inspections",
+      "token": "#13",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:13"
+    },
+    {
+      "origin": "frozen/4/research/independent-state-model/NEXT_QUESTION.md",
+      "line": 3,
+      "source_task": "issue:4",
+      "category": "frozen_direct_text",
+      "context": "Tracking: <https://github.com/nazozero/nazo-state/issues/13>, linked to parent #4.",
+      "url": "https://github.com/nazozero/nazo-state/issues/13",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:13"
+    },
+    {
+      "origin": "frozen/4/research/independent-state-model/NEXT_QUESTION.md",
+      "line": 3,
+      "source_task": "issue:4",
+      "category": "frozen_direct_text",
+      "context": "Tracking: <https://github.com/nazozero/nazo-state/issues/13>, linked to parent #4.",
+      "token": "#4",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:4"
+    },
+    {
+      "origin": "frozen/4/research/independent-state-model/RESUME.md",
+      "line": 3,
+      "source_task": "issue:4",
+      "category": "frozen_direct_text",
+      "context": "- Parent issue: <https://github.com/nazozero/nazo-state/issues/4>",
+      "url": "https://github.com/nazozero/nazo-state/issues/4",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:4"
+    },
+    {
+      "origin": "frozen/4/research/independent-state-model/RESUME.md",
+      "line": 4,
+      "source_task": "issue:4",
+      "category": "frozen_direct_text",
+      "context": "- Follow-up question: <https://github.com/nazozero/nazo-state/issues/13>",
+      "url": "https://github.com/nazozero/nazo-state/issues/13",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:13"
+    },
+    {
+      "origin": "frozen/4/research/independent-state-model/RESUME.md",
+      "line": 52,
+      "source_task": "issue:4",
+      "category": "frozen_direct_text",
+      "context": "2. Continue issue #13's operation/space model: exact deadlines, monotone horizons,",
+      "token": "#13",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:13"
+    },
+    {
+      "origin": "frozen/4/research/independent-state-model/ROUND2.md",
+      "line": 13,
+      "source_task": "issue:4",
+      "category": "frozen_direct_text",
+      "context": "- Fixed before timing: `CONFIRMATION_PLAN.md`, pushed and issue #4 updated.",
+      "token": "#4",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:4"
+    },
+    {
+      "origin": "frozen/4/research/independent-state-model/ROUND2.md",
+      "line": 122,
+      "source_task": "issue:4",
+      "category": "frozen_direct_text",
+      "context": "Research remains open through parent issue #4 and follow-up issue #13. The next",
+      "token": "#4",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:4"
+    },
+    {
+      "origin": "frozen/4/research/independent-state-model/ROUND2.md",
+      "line": 122,
+      "source_task": "issue:4",
+      "category": "frozen_direct_text",
+      "context": "Research remains open through parent issue #4 and follow-up issue #13. The next",
+      "token": "#13",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:13"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/README.md",
+      "line": 3,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "This is an exploratory research track for nazo-state, tracked in [issue #5](https://github.com/nazozero/nazo-state/issues/5).",
+      "url": "https://github.com/nazozero/nazo-state/issues/5",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/README.md",
+      "line": 3,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "This is an exploratory research track for nazo-state, tracked in [issue #5](https://github.com/nazozero/nazo-state/issues/5).",
+      "token": "#5",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/REPORT.md",
+      "line": 3,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "Date: 2026-11-29 (Asia/Shanghai). Research issue: [#5](https://github.com/nazozero/nazo-state/issues/5).",
+      "url": "https://github.com/nazozero/nazo-state/issues/5",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/REPORT.md",
+      "line": 3,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "Date: 2026-11-29 (Asia/Shanghai). Research issue: [#5](https://github.com/nazozero/nazo-state/issues/5).",
+      "token": "#5",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/REPORT.md",
+      "line": 4,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "Research record: [draft PR #10](https://github.com/nazozero/nazo-state/pull/10).",
+      "url": "https://github.com/nazozero/nazo-state/pull/10",
+      "match_type": "explicit_repository_url",
+      "target_task": "pr:10"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/REPORT.md",
+      "line": 4,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "Research record: [draft PR #10](https://github.com/nazozero/nazo-state/pull/10).",
+      "token": "#10",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "pr:10"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/REPORT.md",
+      "line": 18,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "research question remains open in #5.",
+      "token": "#5",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/REPORT.md",
+      "line": 95,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "question is [#11](https://github.com/nazozero/nazo-state/issues/11).",
+      "url": "https://github.com/nazozero/nazo-state/issues/11",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:11"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/REPORT.md",
+      "line": 95,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "question is [#11](https://github.com/nazozero/nazo-state/issues/11).",
+      "token": "#11",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:11"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/REPORT.md",
+      "line": 152,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "protocol is tracked in [#12](https://github.com/nazozero/nazo-state/issues/12).",
+      "url": "https://github.com/nazozero/nazo-state/issues/12",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:12"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/REPORT.md",
+      "line": 152,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "protocol is tracked in [#12](https://github.com/nazozero/nazo-state/issues/12).",
+      "token": "#12",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:12"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/REPORT.md",
+      "line": 388,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "1. **Concurrent repair (#12):** can a certificate be raised without missing a",
+      "token": "#12",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:12"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/REPORT.md",
+      "line": 391,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "2. **Bounded spatial work (continuation of #5):** can a physical record layout",
+      "token": "#5",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/REPORT.md",
+      "line": 395,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "3. **Renewal API and recovery (#11):** preserve an arbitrary native V during a",
+      "token": "#11",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:11"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/STATUS.md",
+      "line": 5,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "- Research issue: <https://github.com/nazozero/nazo-state/issues/5>",
+      "url": "https://github.com/nazozero/nazo-state/issues/5",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/STATUS.md",
+      "line": 6,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "- Draft research PR: <https://github.com/nazozero/nazo-state/pull/10>",
+      "url": "https://github.com/nazozero/nazo-state/pull/10",
+      "match_type": "explicit_repository_url",
+      "target_task": "pr:10"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/STATUS.md",
+      "line": 18,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "program remains open in #5.",
+      "token": "#5",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/STATUS.md",
+      "line": 65,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "checkpoint comment in #5. Earlier timing drift means cross-round wall-time",
+      "token": "#5",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/STATUS.md",
+      "line": 72,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "2. Continue **#12** (<https://github.com/nazozero/nazo-state/issues/12>): first",
+      "url": "https://github.com/nazozero/nazo-state/issues/12",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:12"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/STATUS.md",
+      "line": 72,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "2. Continue **#12** (<https://github.com/nazozero/nazo-state/issues/12>): first",
+      "token": "#12",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:12"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/STATUS.md",
+      "line": 78,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "3. In #5, investigate bounded physical cells only if their overflow/split/movement",
+      "token": "#5",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/STATUS.md",
+      "line": 82,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "4. Continue **#11** (<https://github.com/nazozero/nazo-state/issues/11>): define",
+      "url": "https://github.com/nazozero/nazo-state/issues/11",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:11"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/STATUS.md",
+      "line": 82,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "4. Continue **#11** (<https://github.com/nazozero/nazo-state/issues/11>): define",
+      "token": "#11",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:11"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/STATUS.md",
+      "line": 88,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "6. Each independently useful step must be committed/published and linked in #5;",
+      "token": "#5",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/factorization.md",
+      "line": 102,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "past at recovery time. The independent API follow-up is issue #11.",
+      "token": "#11",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:11"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/prototype/README.md",
+      "line": 3,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "This crate implements the falsifiable part of candidate B from issue #5. It is",
+      "token": "#5",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "frozen/16/research/round2-math-foundations/JOURNAL.md",
+      "line": 5,
+      "source_task": "issue:16",
+      "category": "frozen_direct_text",
+      "context": "- Created issue #16 and independent branch from verified baseline",
+      "token": "#16",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:16"
+    },
+    {
+      "origin": "frozen/16/research/round2-math-foundations/ORIGIN_PRIOR_ART.md",
+      "line": 3,
+      "source_task": "issue:16",
+      "category": "frozen_direct_text",
+      "context": "e production mapping also checks only the expressly authorized frozen first-round commit `5fc11dd75f7d51daad150d85bee7c238cb87e671`, `src/lib.rs` and selected declarations/read paths of `src/store.rs`. No other Nazo round-two branch, issue, or candidate was read. No imp",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "frozen/16/research/round2-math-foundations/ORIGIN_PRIOR_ART.md",
+      "line": 178,
+      "source_task": "issue:16",
+      "category": "frozen_direct_text",
+      "context": "Frozen source check: [`src/store.rs` at `5fc11dd75f7d51daad150d85bee7c238cb87e671`](https://github.com/nazozero/nazo-state/blob/5fc11dd75f7d51daad150d85bee7c238cb87e671/src/store.rs) stores `Record<K,V> { hash: u64, key: ",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "frozen/16/research/round2-math-foundations/ORIGIN_PRIOR_ART.md",
+      "line": 178,
+      "source_task": "issue:16",
+      "category": "frozen_direct_text",
+      "context": "t `5fc11dd75f7d51daad150d85bee7c238cb87e671`](https://github.com/nazozero/nazo-state/blob/5fc11dd75f7d51daad150d85bee7c238cb87e671/src/store.rs) stores `Record<K,V> { hash: u64, key: K, value: V, expires_at: Option<Instant> }`. Its `Store` methods require `K: Eq + Hash`",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "frozen/16/research/round2-math-foundations/RESUME.md",
+      "line": 4,
+      "source_task": "issue:16",
+      "category": "frozen_direct_text",
+      "context": "Issue: https://github.com/nazozero/nazo-state/issues/16",
+      "url": "https://github.com/nazozero/nazo-state/issues/16",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:16"
+    },
+    {
+      "origin": "frozen/16/research/round2-math-foundations/RESUME.md",
+      "line": 26,
+      "source_task": "issue:16",
+      "category": "frozen_direct_text",
+      "context": "| Independent model | `077272bbb76d34bf13019087d81b9240439d0a9b` | `research/independent-state-model/RESUME.md`, `JOURNAL.md`, `LIMITS.md`, `NEXT_QUESTION.md` |",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:4",
+      "sha": "077272bbb76d34bf13019087d81b9240439d0a9b"
+    },
+    {
+      "origin": "frozen/16/research/round2-math-foundations/RESUME.md",
+      "line": 27,
+      "source_task": "issue:16",
+      "category": "frozen_direct_text",
+      "context": "| Data layout | `5fc11dd75f7d51daad150d85bee7c238cb87e671` | `research/data-layout/README.md`, `STATUS.md`, `theory/RESULTS.md` |",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "frozen/16/research/round2-math-foundations/RESUME.md",
+      "line": 28,
+      "source_task": "issue:16",
+      "category": "frozen_direct_text",
+      "context": "| Concurrency | `176f2823da04b5c55d5f4d38bcc2077657a9303b` | `research/concurrency/RESULTS.md`, `STATUS.md` |",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:2",
+      "sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b"
+    },
+    {
+      "origin": "frozen/16/research/round2-math-foundations/RESUME.md",
+      "line": 29,
+      "source_task": "issue:16",
+      "category": "frozen_direct_text",
+      "context": "| Space/time | `9353124e2b9ad346e434d823a42eb5c6b073d64f` | `research/spacetime/REPORT.md`, `STATUS.md` |",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:5",
+      "sha": "9353124e2b9ad346e434d823a42eb5c6b073d64f"
+    },
+    {
+      "origin": "frozen/16/research/round2-math-foundations/results/origin/anchor-crosschecks.json",
+      "line": 2,
+      "source_task": "issue:16",
+      "category": "frozen_direct_text",
+      "context": "  \"frozen_checker\": \"5fc11dd75f7d51daad150d85bee7c238cb87e671:research/data-layout/theory/origin_solver.py\",",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "frozen/16/research/round2-math-foundations/results/origin/prior-k4-crosscheck.json",
+      "line": 2,
+      "source_task": "issue:16",
+      "category": "frozen_direct_text",
+      "context": "  \"source_ref\": \"5fc11dd75f7d51daad150d85bee7c238cb87e671:research/data-layout/results/theory/origin-k4-construction.json\",",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/FIRST_ROUND_AUDIT.md",
+      "line": 18,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "| Concurrency, Issue #2 | `176f2823da04b5c55d5f4d38bcc2077657a9303b` | [STATUS](https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a9303",
+      "token": "#2",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:2"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/FIRST_ROUND_AUDIT.md",
+      "line": 18,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "| Concurrency, Issue #2 | `176f2823da04b5c55d5f4d38bcc2077657a9303b` | [STATUS](https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a9303b/research/concurrency/STATUS.md), [claim re",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:2",
+      "sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/FIRST_ROUND_AUDIT.md",
+      "line": 18,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "3da04b5c55d5f4d38bcc2077657a9303b` | [STATUS](https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a9303b/research/concurrency/STATUS.md), [claim review](https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a9303b/resear",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:2",
+      "sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/FIRST_ROUND_AUDIT.md",
+      "line": 18,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "search/concurrency/STATUS.md), [claim review](https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a9303b/research/concurrency/claim-review.md) |",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:2",
+      "sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/FIRST_ROUND_AUDIT.md",
+      "line": 19,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "| Data layout, Issue #3 | `5fc11dd75f7d51daad150d85bee7c238cb87e671` | [README](https://github.com/nazozero/nazo-state/blob/5fc11dd75f7d51daad150d85bee7c238cb87e67",
+      "token": "#3",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:3"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/FIRST_ROUND_AUDIT.md",
+      "line": 19,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "| Data layout, Issue #3 | `5fc11dd75f7d51daad150d85bee7c238cb87e671` | [README](https://github.com/nazozero/nazo-state/blob/5fc11dd75f7d51daad150d85bee7c238cb87e671/research/data-layout/README.md), [STATUS](",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/FIRST_ROUND_AUDIT.md",
+      "line": 19,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "75f7d51daad150d85bee7c238cb87e671` | [README](https://github.com/nazozero/nazo-state/blob/5fc11dd75f7d51daad150d85bee7c238cb87e671/research/data-layout/README.md), [STATUS](https://github.com/nazozero/nazo-state/blob/5fc11dd75f7d51daad150d85bee7c238cb87e671/research/dat",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/FIRST_ROUND_AUDIT.md",
+      "line": 19,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "671/research/data-layout/README.md), [STATUS](https://github.com/nazozero/nazo-state/blob/5fc11dd75f7d51daad150d85bee7c238cb87e671/research/data-layout/STATUS.md) |",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/FIRST_ROUND_AUDIT.md",
+      "line": 20,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "| Independent models, Issue #4 | `077272bbb76d34bf13019087d81b9240439d0a9b` | [RESUME](https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9",
+      "token": "#4",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:4"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/FIRST_ROUND_AUDIT.md",
+      "line": 20,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "| Independent models, Issue #4 | `077272bbb76d34bf13019087d81b9240439d0a9b` | [RESUME](https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/RESUME.md",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:4",
+      "sha": "077272bbb76d34bf13019087d81b9240439d0a9b"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/FIRST_ROUND_AUDIT.md",
+      "line": 20,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "bb76d34bf13019087d81b9240439d0a9b` | [RESUME](https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/RESUME.md), [final confirmation](https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:4",
+      "sha": "077272bbb76d34bf13019087d81b9240439d0a9b"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/FIRST_ROUND_AUDIT.md",
+      "line": 20,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "-state-model/RESUME.md), [final confirmation](https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/ROUND2.md) |",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:4",
+      "sha": "077272bbb76d34bf13019087d81b9240439d0a9b"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/FIRST_ROUND_AUDIT.md",
+      "line": 21,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "| Spacetime, Issue #5 | `9353124e2b9ad346e434d823a42eb5c6b073d64f` | [REPORT](https://github.com/nazozero/nazo-state/blob/9353124e2b9ad346e434d823a42eb5c6b073d64",
+      "token": "#5",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/FIRST_ROUND_AUDIT.md",
+      "line": 21,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "| Spacetime, Issue #5 | `9353124e2b9ad346e434d823a42eb5c6b073d64f` | [REPORT](https://github.com/nazozero/nazo-state/blob/9353124e2b9ad346e434d823a42eb5c6b073d64f/research/spacetime/REPORT.md), [model](htt",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:5",
+      "sha": "9353124e2b9ad346e434d823a42eb5c6b073d64f"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/FIRST_ROUND_AUDIT.md",
+      "line": 21,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "e2b9ad346e434d823a42eb5c6b073d64f` | [REPORT](https://github.com/nazozero/nazo-state/blob/9353124e2b9ad346e434d823a42eb5c6b073d64f/research/spacetime/REPORT.md), [model](https://github.com/nazozero/nazo-state/blob/9353124e2b9ad346e434d823a42eb5c6b073d64f/research/spacet",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:5",
+      "sha": "9353124e2b9ad346e434d823a42eb5c6b073d64f"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/FIRST_ROUND_AUDIT.md",
+      "line": 21,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "73d64f/research/spacetime/REPORT.md), [model](https://github.com/nazozero/nazo-state/blob/9353124e2b9ad346e434d823a42eb5c6b073d64f/research/spacetime/model.md) |",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:5",
+      "sha": "9353124e2b9ad346e434d823a42eb5c6b073d64f"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/FIRST_ROUND_AUDIT.md",
+      "line": 151,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "The [theory](https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a9303b/research/concurrency/theory.md)",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:2",
+      "sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/FIRST_ROUND_AUDIT.md",
+      "line": 244,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "The [limits](https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/LIMITS.md)",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:4",
+      "sha": "077272bbb76d34bf13019087d81b9240439d0a9b"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/FIRST_ROUND_AUDIT.md",
+      "line": 252,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "The [horizon lemma](https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/HORIZON_LIMIT.md)",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:4",
+      "sha": "077272bbb76d34bf13019087d81b9240439d0a9b"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/REPORT.md",
+      "line": 6,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "- 研究 Issue：<https://github.com/nazozero/nazo-state/issues/17>。",
+      "url": "https://github.com/nazozero/nazo-state/issues/17",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:17"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/RESUME.md",
+      "line": 5,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "- Issue: <https://github.com/nazozero/nazo-state/issues/17>",
+      "url": "https://github.com/nazozero/nazo-state/issues/17",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:17"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/RESUME.md",
+      "line": 19,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "| Concurrency | #2 | `176f2823da04b5c55d5f4d38bcc2077657a9303b` |",
+      "token": "#2",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:2"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/RESUME.md",
+      "line": 19,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "| Concurrency | #2 | `176f2823da04b5c55d5f4d38bcc2077657a9303b` |",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:2",
+      "sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/RESUME.md",
+      "line": 20,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "| Data layout | #3 | `5fc11dd75f7d51daad150d85bee7c238cb87e671` |",
+      "token": "#3",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:3"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/RESUME.md",
+      "line": 20,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "| Data layout | #3 | `5fc11dd75f7d51daad150d85bee7c238cb87e671` |",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/RESUME.md",
+      "line": 21,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "| Independent models | #4 | `077272bbb76d34bf13019087d81b9240439d0a9b` |",
+      "token": "#4",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:4"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/RESUME.md",
+      "line": 21,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "| Independent models | #4 | `077272bbb76d34bf13019087d81b9240439d0a9b` |",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:4",
+      "sha": "077272bbb76d34bf13019087d81b9240439d0a9b"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/RESUME.md",
+      "line": 22,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "| Spacetime | #5 | `9353124e2b9ad346e434d823a42eb5c6b073d64f` |",
+      "token": "#5",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/RESUME.md",
+      "line": 22,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "| Spacetime | #5 | `9353124e2b9ad346e434d823a42eb5c6b073d64f` |",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:5",
+      "sha": "9353124e2b9ad346e434d823a42eb5c6b073d64f"
+    },
+    {
+      "origin": "frozen/17/research/math-physics-round2/RESUME.md",
+      "line": 161,
+      "source_task": "issue:17",
+      "category": "frozen_direct_text",
+      "context": "5. Commit and push each effective step and update Issue #17. Leave this research",
+      "token": "#17",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:17"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/BASELINE_AND_SCOPE.md",
+      "line": 27,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "| #2, `176f2823…`, concurrency `theory.md` and `kernel-review.md` | Orthogonality/commutativity do not prove atomic observation. Borrowing and o",
+      "token": "#2",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:2"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/BASELINE_AND_SCOPE.md",
+      "line": 28,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "| #3, `5fc11dd7…`, data-layout `README.md` | Word-paired layout won dependent reads but lost independent reads and mutations. Equal final maps r",
+      "token": "#3",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:3"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/BASELINE_AND_SCOPE.md",
+      "line": 29,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "| #4, `077272bb…`, `ROUND2.md` and `HORIZON_LIMIT.md` | Avoiding leaf reads did not repay maintenance; a simpler occupancy control removed the e",
+      "token": "#4",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:4"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/BASELINE_AND_SCOPE.md",
+      "line": 30,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "| #5, `9353124e…`, `factorization.md` | Equal deadlines now do not imply shared future updates. A stale scalar minimum does not reveal a concurr",
+      "token": "#5",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/BASELINE_AND_SCOPE.md",
+      "line": 32,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "Full commit IDs and source links are in RESUME.md and Issues #2–#5. First-round",
+      "token": "#2",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:2"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/BASELINE_AND_SCOPE.md",
+      "line": 32,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "Full commit IDs and source links are in RESUME.md and Issues #2–#5. First-round",
+      "token": "#5",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/JOURNAL.md",
+      "line": 7,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "- Fixed baseline `306d40a`; created Issue #18 and independent branch.",
+      "token": "#18",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:18"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/JOURNAL.md",
+      "line": 12,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "- Read first-round Issues #2–#5 summaries. No first-round general original",
+      "token": "#2",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:2"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/JOURNAL.md",
+      "line": 12,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "- Read first-round Issues #2–#5 summaries. No first-round general original",
+      "token": "#5",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/README.md",
+      "line": 5,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "[Issue #18](https://github.com/nazozero/nazo-state/issues/18), branch",
+      "url": "https://github.com/nazozero/nazo-state/issues/18",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:18"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/README.md",
+      "line": 5,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "[Issue #18](https://github.com/nazozero/nazo-state/issues/18), branch",
+      "token": "#18",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:18"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/RESULTS.md",
+      "line": 3,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "Research cutoff: **2026-11-29, Asia/Shanghai**. Issue [#18](https://github.com/nazozero/nazo-state/issues/18).",
+      "url": "https://github.com/nazozero/nazo-state/issues/18",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:18"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/RESULTS.md",
+      "line": 3,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "Research cutoff: **2026-11-29, Asia/Shanghai**. Issue [#18](https://github.com/nazozero/nazo-state/issues/18).",
+      "token": "#18",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:18"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/RESULTS.md",
+      "line": 335,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "gate is discharged by this negative diagnostic screen, and Issue #18 remains",
+      "token": "#18",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:18"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/RESUME.md",
+      "line": 3,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "Issue: <https://github.com/nazozero/nazo-state/issues/18>",
+      "url": "https://github.com/nazozero/nazo-state/issues/18",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:18"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/RESUME.md",
+      "line": 10,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "1. Read this file, `JOURNAL.md`, and Issue #18. The most recent pushed commit",
+      "token": "#18",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:18"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/RESUME.md",
+      "line": 19,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "5. Commit and push every effective research step and update Issue #18. Before",
+      "token": "#18",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:18"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/RESUME.md",
+      "line": 75,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "| #2 | `176f2823da04b5c55d5f4d38bcc2077657a9303b` | `research/concurrency/RESULTS.md`, `theory.md`, `kernel-review.md` |",
+      "token": "#2",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:2"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/RESUME.md",
+      "line": 75,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "| #2 | `176f2823da04b5c55d5f4d38bcc2077657a9303b` | `research/concurrency/RESULTS.md`, `theory.md`, `kernel-review.md` |",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:2",
+      "sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/RESUME.md",
+      "line": 76,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "| #3 | `5fc11dd75f7d51daad150d85bee7c238cb87e671` | `research/data-layout/README.md`, `INDEPENDENT_REVIEW.md` |",
+      "token": "#3",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:3"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/RESUME.md",
+      "line": 76,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "| #3 | `5fc11dd75f7d51daad150d85bee7c238cb87e671` | `research/data-layout/README.md`, `INDEPENDENT_REVIEW.md` |",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/RESUME.md",
+      "line": 77,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "| #4 | `077272bbb76d34bf13019087d81b9240439d0a9b` | `research/independent-state-model/ROUND1.md`, `ROUND2.md`, `HORIZON_LIMIT.md` |",
+      "token": "#4",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:4"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/RESUME.md",
+      "line": 77,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "| #4 | `077272bbb76d34bf13019087d81b9240439d0a9b` | `research/independent-state-model/ROUND1.md`, `ROUND2.md`, `HORIZON_LIMIT.md` |",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:4",
+      "sha": "077272bbb76d34bf13019087d81b9240439d0a9b"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/RESUME.md",
+      "line": 78,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "| #5 | `9353124e2b9ad346e434d823a42eb5c6b073d64f` | `research/spacetime/REPORT.md`, `model.md`, `factorization.md` |",
+      "token": "#5",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/RESUME.md",
+      "line": 78,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "| #5 | `9353124e2b9ad346e434d823a42eb5c6b073d64f` | `research/spacetime/REPORT.md`, `model.md`, `factorization.md` |",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:5",
+      "sha": "9353124e2b9ad346e434d823a42eb5c6b073d64f"
+    },
+    {
+      "origin": "frozen/18/research/number-theory-algebra/review/author-claims-review.md",
+      "line": 3,
+      "source_task": "issue:18",
+      "category": "frozen_direct_text",
+      "context": "Date: 2026-11-29. Research track: `research/number-theory-algebra-round2-20261129`, Issue #18. Timing source identified by the retained manifest: `974df0170de3a79ea8e5baac74979a7ceb2394f1`.",
+      "token": "#18",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:18"
+    },
+    {
+      "origin": "frozen/19/research/round2-complexity/CONTRACT.md",
+      "line": 27,
+      "source_task": "issue:19",
+      "category": "frozen_direct_text",
+      "context": "Issue #19 and this branch are the independent research record. Only pinned first-round results and published external prior art may be read from othe",
+      "token": "#19",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:19"
+    },
+    {
+      "origin": "frozen/19/research/round2-complexity/FIRST_ROUND.md",
+      "line": 7,
+      "source_task": "issue:19",
+      "category": "frozen_direct_text",
+      "context": "| Concurrency, #2 | `176f2823da04b5c55d5f4d38bcc2077657a9303b` | `research/concurrency/theory.md` (model/constraints/counterexamples), `kernel-review.md` (SC",
+      "token": "#2",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:2"
+    },
+    {
+      "origin": "frozen/19/research/round2-complexity/FIRST_ROUND.md",
+      "line": 7,
+      "source_task": "issue:19",
+      "category": "frozen_direct_text",
+      "context": "| Concurrency, #2 | `176f2823da04b5c55d5f4d38bcc2077657a9303b` | `research/concurrency/theory.md` (model/constraints/counterexamples), `kernel-review.md` (SC proof and AR IRIW rejection), issue phase d",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:2",
+      "sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b"
+    },
+    {
+      "origin": "frozen/19/research/round2-complexity/FIRST_ROUND.md",
+      "line": 8,
+      "source_task": "issue:19",
+      "category": "frozen_direct_text",
+      "context": "| Layout, #3 | `5fc11dd75f7d51daad150d85bee7c238cb87e671` | `research/data-layout/README.md`, issue checkpoint/evidence index | Dependent reads and inde",
+      "token": "#3",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:3"
+    },
+    {
+      "origin": "frozen/19/research/round2-complexity/FIRST_ROUND.md",
+      "line": 8,
+      "source_task": "issue:19",
+      "category": "frozen_direct_text",
+      "context": "| Layout, #3 | `5fc11dd75f7d51daad150d85bee7c238cb87e671` | `research/data-layout/README.md`, issue checkpoint/evidence index | Dependent reads and independent throughput can rank oppositely. Orig",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "frozen/19/research/round2-complexity/FIRST_ROUND.md",
+      "line": 9,
+      "source_task": "issue:19",
+      "category": "frozen_direct_text",
+      "context": "| Independent model, #4 | `077272bbb76d34bf13019087d81b9240439d0a9b` | `research/independent-state-model/HORIZON_LIMIT.md`, cost-budget sections and issue experime",
+      "token": "#4",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:4"
+    },
+    {
+      "origin": "frozen/19/research/round2-complexity/FIRST_ROUND.md",
+      "line": 9,
+      "source_task": "issue:19",
+      "category": "frozen_direct_text",
+      "context": "| Independent model, #4 | `077272bbb76d34bf13019087d81b9240439d0a9b` | `research/independent-state-model/HORIZON_LIMIT.md`, cost-budget sections and issue experiment decision | An old-horizon count has a pre",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:4",
+      "sha": "077272bbb76d34bf13019087d81b9240439d0a9b"
+    },
+    {
+      "origin": "frozen/19/research/round2-complexity/FIRST_ROUND.md",
+      "line": 10,
+      "source_task": "issue:19",
+      "category": "frozen_direct_text",
+      "context": "| Space-time, #5 | `9353124e2b9ad346e434d823a42eb5c6b073d64f` | `research/spacetime/model.md` (model/failure examples), `factorization.md`, issue experiment",
+      "token": "#5",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "frozen/19/research/round2-complexity/FIRST_ROUND.md",
+      "line": 10,
+      "source_task": "issue:19",
+      "category": "frozen_direct_text",
+      "context": "| Space-time, #5 | `9353124e2b9ad346e434d823a42eb5c6b073d64f` | `research/spacetime/model.md` (model/failure examples), `factorization.md`, issue experiment decision | Independent cuts do not become o",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:5",
+      "sha": "9353124e2b9ad346e434d823a42eb5c6b073d64f"
+    },
+    {
+      "origin": "frozen/19/research/round2-complexity/JOURNAL.md",
+      "line": 5,
+      "source_task": "issue:19",
+      "category": "frozen_direct_text",
+      "context": "2026-11-29. Created Issue #19 and local isolated branch from `306d40af3cbf2fa591ddc7735064078ce2000903`. Read baseline semantic/design records and first-round issue summ",
+      "token": "#19",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:19"
+    },
+    {
+      "origin": "frozen/19/research/round2-complexity/JOURNAL.md",
+      "line": 19,
+      "source_task": "issue:19",
+      "category": "frozen_direct_text",
+      "context": "published content-equivalent checkpoint `60354bba7d865a87e31991e581ca2ae306f295d5`; Issue #19 was corrected to that actual SHA. `PUBLISH.md` is the recovery procedure.",
+      "token": "#19",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:19"
+    },
+    {
+      "origin": "frozen/19/research/round2-complexity/PUBLISH.md",
+      "line": 11,
+      "source_task": "issue:19",
+      "category": "frozen_direct_text",
+      "context": "5. Update Issue #19 with the actual published SHA, findings, failures and the next exact action. Inspect returned success; an attempted write is not a publishe",
+      "token": "#19",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:19"
+    },
+    {
+      "origin": "frozen/19/research/round2-complexity/RESUME.md",
+      "line": 5,
+      "source_task": "issue:19",
+      "category": "frozen_direct_text",
+      "context": "- Issue: https://github.com/nazozero/nazo-state/issues/19",
+      "url": "https://github.com/nazozero/nazo-state/issues/19",
+      "match_type": "explicit_repository_url",
+      "target_task": "issue:19"
+    },
+    {
+      "origin": "frozen/19/research/round2-complexity/RESUME.md",
+      "line": 30,
+      "source_task": "issue:19",
+      "category": "frozen_direct_text",
+      "context": "   - concurrency: `176f2823da04b5c55d5f4d38bcc2077657a9303b`, `research/concurrency/`;",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:2",
+      "sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b"
+    },
+    {
+      "origin": "frozen/19/research/round2-complexity/RESUME.md",
+      "line": 31,
+      "source_task": "issue:19",
+      "category": "frozen_direct_text",
+      "context": "   - data layout: `5fc11dd75f7d51daad150d85bee7c238cb87e671`, `research/data-layout/`;",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "frozen/19/research/round2-complexity/RESUME.md",
+      "line": 32,
+      "source_task": "issue:19",
+      "category": "frozen_direct_text",
+      "context": "   - independent state model: `077272bbb76d34bf13019087d81b9240439d0a9b`, `research/independent-state-model/`;",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:4",
+      "sha": "077272bbb76d34bf13019087d81b9240439d0a9b"
+    },
+    {
+      "origin": "frozen/19/research/round2-complexity/RESUME.md",
+      "line": 33,
+      "source_task": "issue:19",
+      "category": "frozen_direct_text",
+      "context": "   - space-time: `9353124e2b9ad346e434d823a42eb5c6b073d64f`, `research/spacetime/`.",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:5",
+      "sha": "9353124e2b9ad346e434d823a42eb5c6b073d64f"
+    },
+    {
+      "origin": "github-snapshot.json/issues/2/body",
+      "line": 9,
+      "source_task": "issue:2",
+      "category": "saved_github_record",
+      "context": "- Main and production source are unchanged. [PR #9](https://github.com/nazozero/nazo-state/pull/9) remains **draft and unmerged**; no main merge without independent review.",
+      "url": "https://github.com/nazozero/nazo-state/pull/9",
+      "match_type": "explicit_repository_url",
+      "target_task": "pr:9"
+    },
+    {
+      "origin": "github-snapshot.json/issues/2/body",
+      "line": 9,
+      "source_task": "issue:2",
+      "category": "saved_github_record",
+      "context": "- Main and production source are unchanged. [PR #9](https://github.com/nazozero/nazo-state/pull/9) remains **draft and unmerged**; no main merge without independent review.",
+      "token": "#9",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "pr:9"
+    },
+    {
+      "origin": "github-snapshot.json/issues/2/body",
+      "line": 47,
+      "source_task": "issue:2",
+      "category": "saved_github_record",
+      "context": "- [ ] **#6: borrowed-value lifetime and owned extraction.** Specify the full observable contract; use a non-Clone value and a paused borrower; prove w",
+      "token": "#6",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:6"
+    },
+    {
+      "origin": "github-snapshot.json/issues/2/body",
+      "line": 49,
+      "source_task": "issue:2",
+      "category": "saved_github_record",
+      "context": "- [ ] **#7: dependency-scoped durable publication.** Define record/certificate format and crash recovery first. Complete atomic effects and required r",
+      "token": "#7",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:7"
+    },
+    {
+      "origin": "github-snapshot.json/issues/3/body",
+      "line": 7,
+      "source_task": "issue:3",
+      "category": "saved_github_record",
+      "context": "Review artifact: **[Draft PR #15](https://github.com/nazozero/nazo-state/pull/15)**. No main-branch merge and no production-source change.",
+      "url": "https://github.com/nazozero/nazo-state/pull/15",
+      "match_type": "explicit_repository_url",
+      "target_task": "pr:15"
+    },
+    {
+      "origin": "github-snapshot.json/issues/3/body",
+      "line": 7,
+      "source_task": "issue:3",
+      "category": "saved_github_record",
+      "context": "Review artifact: **[Draft PR #15](https://github.com/nazozero/nazo-state/pull/15)**. No main-branch merge and no production-source change.",
+      "token": "#15",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "pr:15"
+    },
+    {
+      "origin": "github-snapshot.json/issues/3/body",
+      "line": 14,
+      "source_task": "issue:3",
+      "category": "saved_github_record",
+      "context": "tion. Fresh-fill space estimates are insufficient; this independent problem is tracked in #14.",
+      "token": "#14",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:14"
+    },
+    {
+      "origin": "github-snapshot.json/issues/3/body",
+      "line": 15,
+      "source_task": "issue:3",
+      "category": "saved_github_record",
+      "context": " pairs has an allowed successor. The four-residue contextual case remains unresolved. See #8.",
+      "token": "#8",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "github-snapshot.json/issues/3/body",
+      "line": 36,
+      "source_task": "issue:3",
+      "category": "saved_github_record",
+      "context": "1. **#8:** derive structural constraints or a proof-producing finite formulation for four-slot/four-residue contextual origin decoding, keeping the",
+      "token": "#8",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "github-snapshot.json/issues/3/body",
+      "line": 37,
+      "source_task": "issue:3",
+      "category": "saved_github_record",
+      "context": "2. **#14:** derive a repair potential that charges reverse-index state, overflow scans, movement, retained capacity and growth peaks; test identical",
+      "token": "#14",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:14"
+    },
+    {
+      "origin": "github-snapshot.json/issues/4/body",
+      "line": 9,
+      "source_task": "issue:4",
+      "category": "saved_github_record",
+      "context": "- **Active follow-up problem:** #13 (fixed-metadata exact expiry horizon evidence).",
+      "token": "#13",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:13"
+    },
+    {
+      "origin": "github-snapshot.json/issues/4/body",
+      "line": 25,
+      "source_task": "issue:4",
+      "category": "saved_github_record",
+      "context": "#13 investigates joint metadata/update/probe costs as exact expiry horizons advance. [COST_BUDGET.md](https://github.com/nazozero/nazo-state/bl",
+      "token": "#13",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:13"
+    },
+    {
+      "origin": "github-snapshot.json/issues/5/body",
+      "line": 3,
+      "source_task": "issue:5",
+      "category": "saved_github_record",
+      "context": "`9353124e2b9ad346e434d823a42eb5c6b073d64f`。研究分支：`research/spacetime-model-20261129`。草稿 PR：#10。固定 Baseline：`306d40af3cbf2fa591ddc7735064078ce2000903`。研究工具链：**Rust 1.100.0**。",
+      "token": "#10",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "pr:10"
+    },
+    {
+      "origin": "github-snapshot.json/issues/5/body",
+      "line": 34,
+      "source_task": "issue:5",
+      "category": "saved_github_record",
+      "context": "1. **#12：并发共享摘要修复。** 先定义 sweep 的观察点与线性化保证，覆盖 stale=3、writer=5、cleaner=100 的反例，建立变化证据或排除协议并模型检查，再测量同步成本。",
+      "token": "#12",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:12"
+    },
+    {
+      "origin": "github-snapshot.json/issues/5/body",
+      "line": 36,
+      "source_task": "issue:5",
+      "category": "saved_github_record",
+      "context": "3. **#11：原生值的 TTL-only 更新与持久化恢复。** 保持 V 所有权、精确 TTL 和同步持久化等价，证明 renewal delta 不会因旧期限而丢失原值。",
+      "token": "#11",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:11"
+    },
+    {
+      "origin": "github-snapshot.json/issues/6/body",
+      "line": 1,
+      "source_task": "issue:6",
+      "category": "saved_github_record",
+      "context": "Parent: #2. Fixed baseline: `306d40af3cbf2fa591ddc7735064078ce2000903`.",
+      "token": "#2",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:2"
+    },
+    {
+      "origin": "github-snapshot.json/issues/6/body",
+      "line": 18,
+      "source_task": "issue:6",
+      "category": "saved_github_record",
+      "context": "The scalar phase is complete at `176f2823da04b5c55d5f4d38bcc2077657a9303b`; [results](https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a9303b/research/concurrency/RESULTS.md) and [reco",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:2",
+      "sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b"
+    },
+    {
+      "origin": "github-snapshot.json/issues/6/body",
+      "line": 18,
+      "source_task": "issue:6",
+      "category": "saved_github_record",
+      "context": "3da04b5c55d5f4d38bcc2077657a9303b`; [results](https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a9303b/research/concurrency/RESULTS.md) and [recovery state](https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a9303b/",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:2",
+      "sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b"
+    },
+    {
+      "origin": "github-snapshot.json/issues/6/body",
+      "line": 18,
+      "source_task": "issue:6",
+      "category": "saved_github_record",
+      "context": "/concurrency/RESULTS.md) and [recovery state](https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a9303b/research/concurrency/STATUS.md). Strong read-only throughput survived competent controls, but the candidates lost on writes and did not imp",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:2",
+      "sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b"
+    },
+    {
+      "origin": "github-snapshot.json/issues/7/body",
+      "line": 1,
+      "source_task": "issue:7",
+      "category": "saved_github_record",
+      "context": "Parent: #2. Fixed baseline: `306d40af3cbf2fa591ddc7735064078ce2000903`.",
+      "token": "#2",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:2"
+    },
+    {
+      "origin": "github-snapshot.json/issues/7/body",
+      "line": 17,
+      "source_task": "issue:7",
+      "category": "saved_github_record",
+      "context": "Recovery references: parent #2; `research/concurrency/STATUS.md`, `theory.md`, `baseline-audit.md`, `models/README.md` on branch `research/concurrency-transactions-202611",
+      "token": "#2",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:2"
+    },
+    {
+      "origin": "github-snapshot.json/issues/7/body",
+      "line": 22,
+      "source_task": "issue:7",
+      "category": "saved_github_record",
+      "context": "Evidence checkpoint: `176f2823da04b5c55d5f4d38bcc2077657a9303b`. See [claim review](https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a9303b/research/concurrency/claim-review",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:2",
+      "sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b"
+    },
+    {
+      "origin": "github-snapshot.json/issues/7/body",
+      "line": 22,
+      "source_task": "issue:7",
+      "category": "saved_github_record",
+      "context": "5d5f4d38bcc2077657a9303b`. See [claim review](https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a9303b/research/concurrency/claim-review.md), [phase report](https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a9303b/",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:2",
+      "sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b"
+    },
+    {
+      "origin": "github-snapshot.json/issues/7/body",
+      "line": 22,
+      "source_task": "issue:7",
+      "category": "saved_github_record",
+      "context": "/concurrency/claim-review.md), [phase report](https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a9303b/research/concurrency/RESULTS.md) and [exact recovery plan](https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a9",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:2",
+      "sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b"
+    },
+    {
+      "origin": "github-snapshot.json/issues/7/body",
+      "line": 22,
+      "source_task": "issue:7",
+      "category": "saved_github_record",
+      "context": "urrency/RESULTS.md) and [exact recovery plan](https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a9303b/research/concurrency/STATUS.md).",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:2",
+      "sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b"
+    },
+    {
+      "origin": "github-snapshot.json/issues/8/body",
+      "line": 1,
+      "source_task": "issue:8",
+      "category": "saved_github_record",
+      "context": "Parent research: #3. Related space-maintenance research: #14. Fixed baseline: `306d40af3cbf2fa591ddc7735064078ce2000903`. Evidence branch: `research/data-layou",
+      "token": "#3",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:3"
+    },
+    {
+      "origin": "github-snapshot.json/issues/8/body",
+      "line": 1,
+      "source_task": "issue:8",
+      "category": "saved_github_record",
+      "context": "Parent research: #3. Related space-maintenance research: #14. Fixed baseline: `306d40af3cbf2fa591ddc7735064078ce2000903`. Evidence branch: `research/data-layout-20261129`.",
+      "token": "#14",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:14"
+    },
+    {
+      "origin": "github-snapshot.json/issues/8/body",
+      "line": 9,
+      "source_task": "issue:8",
+      "category": "saved_github_record",
+      "context": ".com/nazozero/nazo-state/commit/5fc11dd75f7d51daad150d85bee7c238cb87e671); [Draft PR #15](https://github.com/nazozero/nazo-state/pull/15). See [origin bounds](https://github.com/nazozero/nazo-state/blob/5fc11dd75f7d51daad150d85bee7c238cb87e671/research/data-layout/ORIGIN_MOVE",
+      "url": "https://github.com/nazozero/nazo-state/pull/15",
+      "match_type": "explicit_repository_url",
+      "target_task": "pr:15"
+    },
+    {
+      "origin": "github-snapshot.json/issues/8/body",
+      "line": 9,
+      "source_task": "issue:8",
+      "category": "saved_github_record",
+      "context": "ithub.com/nazozero/nazo-state/commit/5fc11dd75f7d51daad150d85bee7c238cb87e671); [Draft PR #15](https://github.com/nazozero/nazo-state/pull/15). See [origin bounds](https://github.com/nazozero/nazo-state/blob/5fc11dd75f7d51daad150d85b",
+      "token": "#15",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "pr:15"
+    },
+    {
+      "origin": "github-snapshot.json/issues/8/body",
+      "line": 9,
+      "source_task": "issue:8",
+      "category": "saved_github_record",
+      "context": "Checkpoint [`5fc11dd75f7d51daad150d85bee7c238cb87e671`](https://github.com/nazozero/nazo-state/commit/5fc11dd75f7d51daad150d85bee7c238cb87e671); [Draft PR #15](https://github.com/nazozero/nazo-",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "github-snapshot.json/issues/8/body",
+      "line": 9,
+      "source_task": "issue:8",
+      "category": "saved_github_record",
+      "context": "`5fc11dd75f7d51daad150d85bee7c238cb87e671`](https://github.com/nazozero/nazo-state/commit/5fc11dd75f7d51daad150d85bee7c238cb87e671); [Draft PR #15](https://github.com/nazozero/nazo-state/pull/15). See [origin bounds](https://github.com/nazozero/nazo-state/blob/5fc11dd75",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "github-snapshot.json/issues/8/body",
+      "line": 9,
+      "source_task": "issue:8",
+      "category": "saved_github_record",
+      "context": "zero/nazo-state/pull/15). See [origin bounds](https://github.com/nazozero/nazo-state/blob/5fc11dd75f7d51daad150d85bee7c238cb87e671/research/data-layout/ORIGIN_MOVEMENT.md), [finite proof](https://github.com/nazozero/nazo-state/blob/5fc11dd75f7d51daad150d85bee7c238cb87e6",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "github-snapshot.json/issues/8/body",
+      "line": 9,
+      "source_task": "issue:8",
+      "category": "saved_github_record",
+      "context": "ta-layout/ORIGIN_MOVEMENT.md), [finite proof](https://github.com/nazozero/nazo-state/blob/5fc11dd75f7d51daad150d85bee7c238cb87e671/research/data-layout/theory/FINITE_K4.md), [finite results](https://github.com/nazozero/nazo-state/blob/5fc11dd75f7d51daad150d85bee7c238cb8",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "github-snapshot.json/issues/8/body",
+      "line": 9,
+      "source_task": "issue:8",
+      "category": "saved_github_record",
+      "context": "layout/theory/FINITE_K4.md), [finite results](https://github.com/nazozero/nazo-state/blob/5fc11dd75f7d51daad150d85bee7c238cb87e671/research/data-layout/theory/RESULTS.md), [solver/recovery specification](https://github.com/nazozero/nazo-state/blob/5fc11dd75f7d51daad150d",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "github-snapshot.json/issues/8/body",
+      "line": 9,
+      "source_task": "issue:8",
+      "category": "saved_github_record",
+      "context": "/RESULTS.md), [solver/recovery specification](https://github.com/nazozero/nazo-state/blob/5fc11dd75f7d51daad150d85bee7c238cb87e671/research/data-layout/theory/README.md) and [independent review](https://github.com/nazozero/nazo-state/blob/5fc11dd75f7d51daad150d85bee7c23",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "github-snapshot.json/issues/8/body",
+      "line": 9,
+      "source_task": "issue:8",
+      "category": "saved_github_record",
+      "context": "ut/theory/README.md) and [independent review](https://github.com/nazozero/nazo-state/blob/5fc11dd75f7d51daad150d85bee7c238cb87e671/research/data-layout/INDEPENDENT_REVIEW.md).",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "github-snapshot.json/issues/8/body",
+      "line": 28,
+      "source_task": "issue:8",
+      "category": "saved_github_record",
+      "context": "ected-state witnesses are in [results/theory](https://github.com/nazozero/nazo-state/tree/5fc11dd75f7d51daad150d85bee7c238cb87e671/research/data-layout/results/theory). No search was retried with a larger budget. A timeout is not a negative theorem. No literature-origin",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "github-snapshot.json/issues/11/body",
+      "line": 2,
+      "source_task": "issue:11",
+      "category": "saved_github_record",
+      "context": "Discovered during the fixed-baseline source audit in #5. Baseline `306d40af3cbf2fa591ddc7735064078ce2000903`, `src/store.rs`: `Change` exposes Keep/Put/Delete but no TTL-only change; EntryRef onl",
+      "token": "#5",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "github-snapshot.json/issues/12/body",
+      "line": 2,
+      "source_task": "issue:12",
+      "category": "saved_github_record",
+      "context": "Independent question exposed by #5, fixed baseline `306d40af3cbf2fa591ddc7735064078ce2000903`. The sequential space-time prototypes and executable counterexample are on `rese",
+      "token": "#5",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "github-snapshot.json/issues/12/body",
+      "line": 24,
+      "source_task": "issue:12",
+      "category": "saved_github_record",
+      "context": "Status: open; sequential benefits in #5 do not establish concurrent benefits.",
+      "token": "#5",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "github-snapshot.json/issues/13/body",
+      "line": 3,
+      "source_task": "issue:13",
+      "category": "saved_github_record",
+      "context": "Follow-up to this track's #4; same fixed baseline `306d40af3cbf2fa591ddc7735064078ce2000903` and branch `research/independent-state-model-20261129`. Do not read other p",
+      "token": "#4",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:4"
+    },
+    {
+      "origin": "github-snapshot.json/issues/13/body",
+      "line": 13,
+      "source_task": "issue:13",
+      "category": "saved_github_record",
+      "context": "//github.com/nazozero/nazo-state/commit/077272bbb76d34bf13019087d81b9240439d0a9b). Parent #4's stronger-control confirmation is complete; coverage loses all three selected observed-median comparisons. The occupancy-only tree removes",
+      "token": "#4",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:4"
+    },
+    {
+      "origin": "github-snapshot.json/issues/13/body",
+      "line": 13,
+      "source_task": "issue:13",
+      "category": "saved_github_record",
+      "context": "Verified checkpoint: [`077272bbb76d34bf13019087d81b9240439d0a9b`](https://github.com/nazozero/nazo-state/commit/077272bbb76d34bf13019087d81b9240439d0a9b). Parent #4's stronger-control confirmation is com",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:4",
+      "sha": "077272bbb76d34bf13019087d81b9240439d0a9b"
+    },
+    {
+      "origin": "github-snapshot.json/issues/13/body",
+      "line": 13,
+      "source_task": "issue:13",
+      "category": "saved_github_record",
+      "context": "`077272bbb76d34bf13019087d81b9240439d0a9b`](https://github.com/nazozero/nazo-state/commit/077272bbb76d34bf13019087d81b9240439d0a9b). Parent #4's stronger-control confirmation is complete; coverage loses all three selected observed-median comparisons. The occupancy-only ",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:4",
+      "sha": "077272bbb76d34bf13019087d81b9240439d0a9b"
+    },
+    {
+      "origin": "github-snapshot.json/issues/13/body",
+      "line": 17,
+      "source_task": "issue:13",
+      "category": "saved_github_record",
+      "context": "- [HORIZON_LIMIT.md](https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/HORIZON_LIMIT.md) gives a count-only same-summary counterexample and scoped deterministic/zero-error probe",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:4",
+      "sha": "077272bbb76d34bf13019087d81b9240439d0a9b"
+    },
+    {
+      "origin": "github-snapshot.json/issues/13/body",
+      "line": 18,
+      "source_task": "issue:13",
+      "category": "saved_github_record",
+      "context": "- [COST_BUDGET.md](https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/COST_BUDGET.md) computes paired-run optimistic accounting budgets and separates mandatory mixed-trace outp",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:4",
+      "sha": "077272bbb76d34bf13019087d81b9240439d0a9b"
+    },
+    {
+      "origin": "github-snapshot.json/issues/13/body",
+      "line": 19,
+      "source_task": "issue:13",
+      "category": "saved_github_record",
+      "context": "- [RESUME.md](https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/RESUME.md) records the exact next analysis: joint update/space/probe/output cost, known-structure comparis",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:4",
+      "sha": "077272bbb76d34bf13019087d81b9240439d0a9b"
+    },
+    {
+      "origin": "github-snapshot.json/issues/13/body",
+      "line": 23,
+      "source_task": "issue:13",
+      "category": "saved_github_record",
+      "context": "The first matrix in #4 contains 2,673 timed rows. Coverage removes dense-renewal record rereads but loses to a measured control in 32/33 cells; the sole low-occup",
+      "token": "#4",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:4"
+    },
+    {
+      "origin": "github-snapshot.json/issues/13/body",
+      "line": 29,
+      "source_task": "issue:13",
+      "category": "saved_github_record",
+      "context": "1. Read `research/independent-state-model/NEXT_QUESTION.md` at checkpoint `077272bbb76d34bf13019087d81b9240439d0a9b` on the named branch. It records coupon-collector/epoch-age assumptions, a cost budget, precedents and falsifiers.",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:4",
+      "sha": "077272bbb76d34bf13019087d81b9240439d0a9b"
+    },
+    {
+      "origin": "github-snapshot.json/issues/14/body",
+      "line": 4,
+      "source_task": "issue:14",
+      "category": "saved_github_record",
+      "context": "Parent research: #3. Related information/movement model: #8. Fixed baseline: `306d40af3cbf2fa591ddc7735064078ce2000903`. Evidence branch: `research/data-layout",
+      "token": "#3",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:3"
+    },
+    {
+      "origin": "github-snapshot.json/issues/14/body",
+      "line": 4,
+      "source_task": "issue:14",
+      "category": "saved_github_record",
+      "context": "Parent research: #3. Related information/movement model: #8. Fixed baseline: `306d40af3cbf2fa591ddc7735064078ce2000903`. Evidence branch: `research/data-layout-20261129`, checkpoint `9192d8ea62082072",
+      "token": "#8",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "github-snapshot.json/issues/17/body",
+      "line": 19,
+      "source_task": "issue:17",
+      "category": "saved_github_record",
+      "context": "只读取已冻结的第一轮 #2/#3/#4/#5 提交及 Baseline。未读取其他同期第二轮候选。内部协作者仅参与本分支的来源审计、实现及独立检查；这不替代外部独立科学审查。",
+      "token": "#2",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:2"
+    },
+    {
+      "origin": "github-snapshot.json/issues/17/body",
+      "line": 19,
+      "source_task": "issue:17",
+      "category": "saved_github_record",
+      "context": "只读取已冻结的第一轮 #2/#3/#4/#5 提交及 Baseline。未读取其他同期第二轮候选。内部协作者仅参与本分支的来源审计、实现及独立检查；这不替代外部独立科学审查。",
+      "token": "#3",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:3"
+    },
+    {
+      "origin": "github-snapshot.json/issues/17/body",
+      "line": 19,
+      "source_task": "issue:17",
+      "category": "saved_github_record",
+      "context": "只读取已冻结的第一轮 #2/#3/#4/#5 提交及 Baseline。未读取其他同期第二轮候选。内部协作者仅参与本分支的来源审计、实现及独立检查；这不替代外部独立科学审查。",
+      "token": "#4",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:4"
+    },
+    {
+      "origin": "github-snapshot.json/issues/17/body",
+      "line": 19,
+      "source_task": "issue:17",
+      "category": "saved_github_record",
+      "context": "只读取已冻结的第一轮 #2/#3/#4/#5 提交及 Baseline。未读取其他同期第二轮候选。内部协作者仅参与本分支的来源审计、实现及独立检查；这不替代外部独立科学审查。",
+      "token": "#5",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "github-snapshot.json/issues/18/body",
+      "line": 8,
+      "source_task": "issue:18",
+      "category": "saved_github_record",
+      "context": "- Read first-round Issues #2–#5 and their **pinned first-round checkpoints only**. The issue list was viewed as metadata to distinguish rounds; no other round-2 candida",
+      "token": "#2",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:2"
+    },
+    {
+      "origin": "github-snapshot.json/issues/18/body",
+      "line": 8,
+      "source_task": "issue:18",
+      "category": "saved_github_record",
+      "context": "- Read first-round Issues #2–#5 and their **pinned first-round checkpoints only**. The issue list was viewed as metadata to distinguish rounds; no other round-2 candidate ",
+      "token": "#5",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "github-snapshot.json/issues/18/body",
+      "line": 13,
+      "source_task": "issue:18",
+      "category": "saved_github_record",
+      "context": "Draft review PR: **[#20](https://github.com/nazozero/nazo-state/pull/20)**, open and unmerged. Issue #18 remains open.",
+      "url": "https://github.com/nazozero/nazo-state/pull/20",
+      "match_type": "explicit_repository_url",
+      "target_task": "pr:20"
+    },
+    {
+      "origin": "github-snapshot.json/issues/18/body",
+      "line": 13,
+      "source_task": "issue:18",
+      "category": "saved_github_record",
+      "context": "Draft review PR: **[#20](https://github.com/nazozero/nazo-state/pull/20)**, open and unmerged. Issue #18 remains open.",
+      "token": "#20",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "pr:20"
+    },
+    {
+      "origin": "github-snapshot.json/issues/18/body",
+      "line": 13,
+      "source_task": "issue:18",
+      "category": "saved_github_record",
+      "context": "w PR: **[#20](https://github.com/nazozero/nazo-state/pull/20)**, open and unmerged. Issue #18 remains open.",
+      "token": "#18",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:18"
+    },
+    {
+      "origin": "github-snapshot.json/issues/18/body",
+      "line": 38,
+      "source_task": "issue:18",
+      "category": "saved_github_record",
+      "context": "1. Independently review draft PR #20 and the persisted source/proof/raw-data package; keep this Issue open and do not merge without review. Exact-head push and PR-triggered res",
+      "token": "#20",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "pr:20"
+    },
+    {
+      "origin": "github-snapshot.json/prs/20/body",
+      "line": 2,
+      "source_task": "pr:20",
+      "category": "saved_github_record",
+      "context": "ve a reviewable checkpoint of the independent second-round number-theory/algebra study in #18. The current candidates did not produce the requested original state-engine breakthrough. This draft records valid mathematics, failed tran",
+      "token": "#18",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:18"
+    },
+    {
+      "origin": "github-snapshot.json/prs/20/body",
+      "line": 4,
+      "source_task": "pr:20",
+      "category": "saved_github_record",
+      "context": "This is a research draft, not a production integration or a request to close #18. No main-branch merge is authorized without independent review.",
+      "token": "#18",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:18"
+    },
+    {
+      "origin": "github-snapshot.json/prs/20/body",
+      "line": 33,
+      "source_task": "pr:20",
+      "category": "saved_github_record",
+      "context": "Start with [research README](https://github.com/nazozero/nazo-state/blob/ab9326a93272ba72ffbbf5184d9ee17a2ba768be/research/number-theory-algebra/README.md), [results](https://github.com/nazozero/nazo-state/blob/ab9326a93272ba72ffbbf5184d9ee17a2ba768be/r",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:18",
+      "sha": "ab9326a93272ba72ffbbf5184d9ee17a2ba768be"
+    },
+    {
+      "origin": "github-snapshot.json/prs/20/body",
+      "line": 33,
+      "source_task": "pr:20",
+      "category": "saved_github_record",
+      "context": "h/number-theory-algebra/README.md), [results](https://github.com/nazozero/nazo-state/blob/ab9326a93272ba72ffbbf5184d9ee17a2ba768be/research/number-theory-algebra/RESULTS.md), and [recovery instructions](https://github.com/nazozero/nazo-state/blob/ab9326a93272ba72ffbbf51",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:18",
+      "sha": "ab9326a93272ba72ffbbf5184d9ee17a2ba768be"
+    },
+    {
+      "origin": "github-snapshot.json/prs/20/body",
+      "line": 33,
+      "source_task": "pr:20",
+      "category": "saved_github_record",
+      "context": "ebra/RESULTS.md), and [recovery instructions](https://github.com/nazozero/nazo-state/blob/ab9326a93272ba72ffbbf5184d9ee17a2ba768be/research/number-theory-algebra/RESUME.md). The next candidate must solve actual arbitrary-key row selection with exact membership and a cha",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:18",
+      "sha": "ab9326a93272ba72ffbbf5184d9ee17a2ba768be"
+    },
+    {
+      "origin": "github-snapshot.json/prs/20/body",
+      "line": 37,
+      "source_task": "pr:20",
+      "category": "saved_github_record",
+      "context": "Refs #18.",
+      "token": "#18",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:18"
+    },
+    {
+      "origin": "github-snapshot.json/prs/15/body",
+      "line": 5,
+      "source_task": "pr:15",
+      "category": "saved_github_record",
+      "context": "Final stage checkpoint: `5fc11dd75f7d51daad150d85bee7c238cb87e671`.",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "github-snapshot.json/prs/15/body",
+      "line": 29,
+      "source_task": "pr:15",
+      "category": "saved_github_record",
+      "context": "Start with [the stage report](https://github.com/nazozero/nazo-state/blob/5fc11dd75f7d51daad150d85bee7c238cb87e671/research/data-layout/README.md), [recovery state](https://github.com/nazozero/nazo-state/blob/5fc11dd75f7d51daad150d85bee7c238cb87e671/rese",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "github-snapshot.json/prs/15/body",
+      "line": 29,
+      "source_task": "pr:15",
+      "category": "saved_github_record",
+      "context": "arch/data-layout/README.md), [recovery state](https://github.com/nazozero/nazo-state/blob/5fc11dd75f7d51daad150d85bee7c238cb87e671/research/data-layout/STATUS.md), and [independent review](https://github.com/nazozero/nazo-state/blob/5fc11dd75f7d51daad150d85bee7c238cb87e",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "github-snapshot.json/prs/15/body",
+      "line": 29,
+      "source_task": "pr:15",
+      "category": "saved_github_record",
+      "context": "a-layout/STATUS.md), and [independent review](https://github.com/nazozero/nazo-state/blob/5fc11dd75f7d51daad150d85bee7c238cb87e671/research/data-layout/INDEPENDENT_REVIEW.md).",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "github-snapshot.json/prs/15/body",
+      "line": 32,
+      "source_task": "pr:15",
+      "category": "saved_github_record",
+      "context": "Refs #3, #8, #14. These Issues remain open. Next discriminators are contextual origin decoding, charged repair under identical-final-map churn, and",
+      "token": "#3",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:3"
+    },
+    {
+      "origin": "github-snapshot.json/prs/15/body",
+      "line": 32,
+      "source_task": "pr:15",
+      "category": "saved_github_record",
+      "context": "Refs #3, #8, #14. These Issues remain open. Next discriminators are contextual origin decoding, charged repair under identical-final-map churn, and mat",
+      "token": "#8",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "github-snapshot.json/prs/15/body",
+      "line": 32,
+      "source_task": "pr:15",
+      "category": "saved_github_record",
+      "context": "Refs #3, #8, #14. These Issues remain open. Next discriminators are contextual origin decoding, charged repair under identical-final-map churn, and matched ",
+      "token": "#14",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:14"
+    },
+    {
+      "origin": "github-snapshot.json/prs/10/body",
+      "line": 5,
+      "source_task": "pr:10",
+      "category": "saved_github_record",
+      "context": "pportunities and explicit counterexamples, not a novel general storage engine.** Related: #5. Production baseline: `306d40af3cbf2fa591ddc7735064078ce2000903`. The independent first round did not read other parallel research candidat",
+      "token": "#5",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "github-snapshot.json/prs/10/body",
+      "line": 9,
+      "source_task": "pr:10",
+      "category": "saved_github_record",
+      "context": "- [Full stage report](https://github.com/nazozero/nazo-state/blob/9353124e2b9ad346e434d823a42eb5c6b073d64f/research/spacetime/REPORT.md), mathematical derivations, counterexamples, primary-source and baseline audits.",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:5",
+      "sha": "9353124e2b9ad346e434d823a42eb5c6b073d64f"
+    },
+    {
+      "origin": "github-snapshot.json/prs/10/body",
+      "line": 12,
+      "source_task": "pr:10",
+      "category": "saved_github_record",
+      "context": "d final-report review; [recovery entry point](https://github.com/nazozero/nazo-state/blob/9353124e2b9ad346e434d823a42eb5c6b073d64f/research/spacetime/STATUS.md).",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:5",
+      "sha": "9353124e2b9ad346e434d823a42eb5c6b073d64f"
+    },
+    {
+      "origin": "github-snapshot.json/prs/10/body",
+      "line": 21,
+      "source_task": "pr:10",
+      "category": "saved_github_record",
+      "context": "t-deadline counterexample. Concurrent integration remains a separate research question in #12.",
+      "token": "#12",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:12"
+    },
+    {
+      "origin": "github-snapshot.json/prs/10/body",
+      "line": 22,
+      "source_task": "pr:10",
+      "category": "saved_github_record",
+      "context": "- TTL-only native-value mutation and durable replay are tracked separately in #11.",
+      "token": "#11",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:11"
+    },
+    {
+      "origin": "github-snapshot.json/prs/10/body",
+      "line": 32,
+      "source_task": "pr:10",
+      "category": "saved_github_record",
+      "context": "Keep this PR as a **draft research record**. The broader issue #5 remains open with exact continuation actions. There is no production merge or full-engine concurrency/durability performance claim.",
+      "token": "#5",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "github-snapshot.json/prs/9/body",
+      "line": 4,
+      "source_task": "pr:9",
+      "category": "saved_github_record",
+      "context": "Tracks #2. Fixed baseline: `306d40af3cbf2fa591ddc7735064078ce2000903`. Research toolchain: **Rust 1.100.0**. Latest evidence commit: `176f2823da04b5c",
+      "token": "#2",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:2"
+    },
+    {
+      "origin": "github-snapshot.json/prs/9/body",
+      "line": 4,
+      "source_task": "pr:9",
+      "category": "saved_github_record",
+      "context": "91ddc7735064078ce2000903`. Research toolchain: **Rust 1.100.0**. Latest evidence commit: `176f2823da04b5c55d5f4d38bcc2077657a9303b`.",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:2",
+      "sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b"
+    },
+    {
+      "origin": "github-snapshot.json/prs/9/body",
+      "line": 11,
+      "source_task": "pr:9",
+      "category": "saved_github_record",
+      "context": "- A final [phase report](https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a9303b/research/concurrency/RESULTS.md), [recovery instructions](https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a93",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:2",
+      "sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b"
+    },
+    {
+      "origin": "github-snapshot.json/prs/9/body",
+      "line": 11,
+      "source_task": "pr:9",
+      "category": "saved_github_record",
+      "context": "currency/RESULTS.md), [recovery instructions](https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a9303b/research/concurrency/STATUS.md) and Rust 1.100.0 research CI.",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:2",
+      "sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b"
+    },
+    {
+      "origin": "github-snapshot.json/prs/9/body",
+      "line": 18,
+      "source_task": "pr:9",
+      "category": "saved_github_record",
+      "context": "l general-algorithm or full-engine superiority claim**. The overall program remains open: #6 addresses generic borrowing/owned extraction; #7 addresses stable-before-publication and recovery dependencies. Generation reuse, TTL and f",
+      "token": "#6",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:6"
+    },
+    {
+      "origin": "github-snapshot.json/prs/9/body",
+      "line": 18,
+      "source_task": "pr:9",
+      "category": "saved_github_record",
+      "context": "aim**. The overall program remains open: #6 addresses generic borrowing/owned extraction; #7 addresses stable-before-publication and recovery dependencies. Generation reuse, TTL and full semantic integration remain unresolved.",
+      "token": "#7",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:7"
+    },
+    {
+      "origin": "github-snapshot.json/prs/9/body",
+      "line": 25,
+      "source_task": "pr:9",
+      "category": "saved_github_record",
+      "context": "- Independent [correctness/claim review](https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a9303b/research/concurrency/kernel-review.md) and [final numeric review](https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc20",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:2",
+      "sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b"
+    },
+    {
+      "origin": "github-snapshot.json/prs/9/body",
+      "line": 25,
+      "source_task": "pr:9",
+      "category": "saved_github_record",
+      "context": "/kernel-review.md) and [final numeric review](https://github.com/nazozero/nazo-state/blob/176f2823da04b5c55d5f4d38bcc2077657a9303b/research/concurrency/results-matrix-2-review.md); requested wording and continuity corrections resolved.",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:2",
+      "sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b"
+    },
+    {
+      "origin": "github-snapshot.json/prs/9/body",
+      "line": 26,
+      "source_task": "pr:9",
+      "category": "saved_github_record",
+      "context": ") and [existing CI](https://github.com/nazozero/nazo-state/actions/runs/46172454774), at `176f2823da04b5c55d5f4d38bcc2077657a9303b`.",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:2",
+      "sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b"
+    },
+    {
+      "origin": "issue-comments.json/2/comment/7242937864/body",
+      "line": 7,
+      "source_task": "issue:2",
+      "category": "saved_github_comment",
+      "context": "y compact aggregate rows. No competing local CPU experiments will run. Linked follow-ups: #6 (ownership/reclamation), #7 (durable publication). No production source changed; no merge is planned.",
+      "token": "#6",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:6"
+    },
+    {
+      "origin": "issue-comments.json/2/comment/7242937864/body",
+      "line": 7,
+      "source_task": "issue:2",
+      "category": "saved_github_comment",
+      "context": " competing local CPU experiments will run. Linked follow-ups: #6 (ownership/reclamation), #7 (durable publication). No production source changed; no merge is planned.",
+      "token": "#7",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:7"
+    },
+    {
+      "origin": "issue-comments.json/2/comment/7243085294/body",
+      "line": 1,
+      "source_task": "issue:2",
+      "category": "saved_github_comment",
+      "context": "Checkpoint 3: 087b3227e839d79943a42fedcbf7c4706c5dc147; reviewable in draft PR #9.",
+      "token": "#9",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "pr:9"
+    },
+    {
+      "origin": "issue-comments.json/2/comment/7243310108/body",
+      "line": 11,
+      "source_task": "issue:2",
+      "category": "saved_github_comment",
+      "context": "iewed evidence. The overall research program remains **open**, with exact next actions in #6 and #7. No benchmark remains running. Main and production source are unchanged; #9 remains draft and unmerged.",
+      "token": "#6",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:6"
+    },
+    {
+      "origin": "issue-comments.json/2/comment/7243310108/body",
+      "line": 11,
+      "source_task": "issue:2",
+      "category": "saved_github_comment",
+      "context": "vidence. The overall research program remains **open**, with exact next actions in #6 and #7. No benchmark remains running. Main and production source are unchanged; #9 remains draft and unmerged.",
+      "token": "#7",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:7"
+    },
+    {
+      "origin": "issue-comments.json/2/comment/7243310108/body",
+      "line": 11,
+      "source_task": "issue:2",
+      "category": "saved_github_comment",
+      "context": "ons in #6 and #7. No benchmark remains running. Main and production source are unchanged; #9 remains draft and unmerged.",
+      "token": "#9",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "pr:9"
+    },
+    {
+      "origin": "issue-comments.json/2/comment/7243326689/body",
+      "line": 10,
+      "source_task": "issue:2",
+      "category": "saved_github_comment",
+      "context": "Main remains `306d40af3cbf2fa591ddc7735064078ce2000903`; PR #9 is draft and unmerged. Phase 1's findings, failures, independent reviews, source manifests, 336 aggregate runs and next actions are in the ",
+      "token": "#9",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "pr:9"
+    },
+    {
+      "origin": "issue-comments.json/2/comment/7243326689/body",
+      "line": 10,
+      "source_task": "issue:2",
+      "category": "saved_github_comment",
+      "context": "sts, 336 aggregate runs and next actions are in the repository. The next research gate is #6's generic borrow/owned-extraction contract, with #7's stable-before-publication protocol as an independent problem. The parent and both fol",
+      "token": "#6",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:6"
+    },
+    {
+      "origin": "issue-comments.json/2/comment/7243326689/body",
+      "line": 10,
+      "source_task": "issue:2",
+      "category": "saved_github_comment",
+      "context": "repository. The next research gate is #6's generic borrow/owned-extraction contract, with #7's stable-before-publication protocol as an independent problem. The parent and both follow-ups remain open.",
+      "token": "#7",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:7"
+    },
+    {
+      "origin": "issue-comments.json/3/comment/7243039754/body",
+      "line": 1,
+      "source_task": "issue:3",
+      "category": "saved_github_comment",
+      "context": "ynced for recovery. No production source changes or merge. Linked mathematical subproblem #8 has a strict-model lower-bound proof and executable finite checks, with general tradeoff/novelty still open.",
+      "token": "#8",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "issue-comments.json/3/comment/7243085318/body",
+      "line": 1,
+      "source_task": "issue:3",
+      "category": "saved_github_comment",
+      "context": "ormance conclusions yet. This checkpoint changes documentation only, not measured inputs. #8 records the precise restricted capacity bound and the next open information/movement question.",
+      "token": "#8",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "issue-comments.json/3/comment/7243359272/body",
+      "line": 7,
+      "source_task": "issue:3",
+      "category": "saved_github_comment",
+      "context": "ources/binaries will remain fixed during timing. The finite origin/movement synthesis for #8 follows after hardware timing, avoiding concurrent compute.",
+      "token": "#8",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "issue-comments.json/3/comment/7243425461/body",
+      "line": 5,
+      "source_task": "issue:3",
+      "category": "saved_github_comment",
+      "context": "example and a prospective six-key/four-slot K4 construction are under separate review for #8.",
+      "token": "#8",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "issue-comments.json/3/comment/7243487778/body",
+      "line": 1,
+      "source_task": "issue:3",
+      "category": "saved_github_comment",
+      "context": " and standard-library CI verification are now saved before solving; detailed status is on #8. All 1,368 hardware trials are already retained in separate semantic/configuration tiers. Independent engine arithmetic/invariant review pa",
+      "token": "#8",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "issue-comments.json/3/comment/7243539529/body",
+      "line": 5,
+      "source_task": "issue:3",
+      "category": "saved_github_comment",
+      "context": "The independent theoretical step on #8 now has a human-readable finite zero-versus-one-relocation separation plus exactly verified witnesses. The numerical solver's 30-second fai",
+      "token": "#8",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "issue-comments.json/3/comment/7243711702/body",
+      "line": 1,
+      "source_task": "issue:3",
+      "category": "saved_github_comment",
+      "context": "zero/nazo-state/commit/5fc11dd75f7d51daad150d85bee7c238cb87e671). [Draft research PR #15](https://github.com/nazozero/nazo-state/pull/15) is open and unmerged.",
+      "url": "https://github.com/nazozero/nazo-state/pull/15",
+      "match_type": "explicit_repository_url",
+      "target_task": "pr:15"
+    },
+    {
+      "origin": "issue-comments.json/3/comment/7243711702/body",
+      "line": 1,
+      "source_task": "issue:3",
+      "category": "saved_github_comment",
+      "context": "/nazozero/nazo-state/commit/5fc11dd75f7d51daad150d85bee7c238cb87e671). [Draft research PR #15](https://github.com/nazozero/nazo-state/pull/15) is open and unmerged.",
+      "token": "#15",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "pr:15"
+    },
+    {
+      "origin": "issue-comments.json/3/comment/7243711702/body",
+      "line": 9,
+      "source_task": "issue:3",
+      "category": "saved_github_comment",
+      "context": "ng. The original research objective stays open, with concrete next actions in this Issue, #8 and #14. This conclusion closes the evidential first-stage screen, not the broader objective. Recovery starts at research/data-layout/READM",
+      "token": "#8",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:8"
+    },
+    {
+      "origin": "issue-comments.json/3/comment/7243711702/body",
+      "line": 9,
+      "source_task": "issue:3",
+      "category": "saved_github_comment",
+      "context": " original research objective stays open, with concrete next actions in this Issue, #8 and #14. This conclusion closes the evidential first-stage screen, not the broader objective. Recovery starts at research/data-layout/README.md and",
+      "token": "#14",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:14"
+    },
+    {
+      "origin": "issue-comments.json/4/comment/7243369962/body",
+      "line": 9,
+      "source_task": "issue:4",
+      "category": "saved_github_comment",
+      "context": "- Created our linked follow-up **#13**, with primary-source constraints and an optimistic cost budget in `NEXT_QUESTION.md`.",
+      "token": "#13",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:13"
+    },
+    {
+      "origin": "issue-comments.json/4/comment/7243497449/body",
+      "line": 11,
+      "source_task": "issue:4",
+      "category": "saved_github_comment",
+      "context": "- First next-question work is already complete for **#13**: [cost budget](https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/COST",
+      "token": "#13",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:13"
+    },
+    {
+      "origin": "issue-comments.json/4/comment/7243497449/body",
+      "line": 16,
+      "source_task": "issue:4",
+      "category": "saved_github_comment",
+      "context": "**Next concrete action:** pursue #13's joint update/probe/space tradeoff in a regime with a real cost budget, compare known extrema/tournament/wheel/integer structures under th",
+      "token": "#13",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:13"
+    },
+    {
+      "origin": "issue-comments.json/5/comment/7243107875/body",
+      "line": 1,
+      "source_task": "issue:5",
+      "category": "saved_github_comment",
+      "context": "rovenance total about 124 KiB; no generated datasets or build artifacts are committed. PR #10 and its Rust 1.100.0 research CI pass at that source.",
+      "token": "#10",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "pr:10"
+    },
+    {
+      "origin": "issue-comments.json/5/comment/7243256799/body",
+      "line": 7,
+      "source_task": "issue:5",
+      "category": "saved_github_comment",
+      "context": "h reviews, write the stage report, verify final PR CI, and save explicit restart actions. #11 tracks TTL-only API work; #12 tracks safe concurrent certificate repair. The main branch is unchanged.",
+      "token": "#11",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:11"
+    },
+    {
+      "origin": "issue-comments.json/5/comment/7243256799/body",
+      "line": 7,
+      "source_task": "issue:5",
+      "category": "saved_github_comment",
+      "context": "ort, verify final PR CI, and save explicit restart actions. #11 tracks TTL-only API work; #12 tracks safe concurrent certificate repair. The main branch is unchanged.",
+      "token": "#12",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:12"
+    },
+    {
+      "origin": "issue-comments.json/5/comment/7243421173/body",
+      "line": 7,
+      "source_task": "issue:5",
+      "category": "saved_github_comment",
+      "context": "spacetime/STATUS.md` for exact recovery actions. Main/production source are unchanged. PR #10 stays draft as a research record. #5 remains open for the broader objective, with #11 (metadata-only renewal) and #12 (concurrent certifica",
+      "token": "#10",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "pr:10"
+    },
+    {
+      "origin": "issue-comments.json/5/comment/7243421173/body",
+      "line": 7,
+      "source_task": "issue:5",
+      "category": "saved_github_comment",
+      "context": "y actions. Main/production source are unchanged. PR #10 stays draft as a research record. #5 remains open for the broader objective, with #11 (metadata-only renewal) and #12 (concurrent certificate repair) linked. No further timing ",
+      "token": "#5",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:5"
+    },
+    {
+      "origin": "issue-comments.json/5/comment/7243421173/body",
+      "line": 7,
+      "source_task": "issue:5",
+      "category": "saved_github_comment",
+      "context": " PR #10 stays draft as a research record. #5 remains open for the broader objective, with #11 (metadata-only renewal) and #12 (concurrent certificate repair) linked. No further timing is running; this phase ended on evidence, not a p",
+      "token": "#11",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:11"
+    },
+    {
+      "origin": "issue-comments.json/5/comment/7243421173/body",
+      "line": 7,
+      "source_task": "issue:5",
+      "category": "saved_github_comment",
+      "context": "h record. #5 remains open for the broader objective, with #11 (metadata-only renewal) and #12 (concurrent certificate repair) linked. No further timing is running; this phase ended on evidence, not a partial implementation or a sessi",
+      "token": "#12",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:12"
+    },
+    {
+      "origin": "issue-comments.json/5/comment/7243466181/body",
+      "line": 8,
+      "source_task": "issue:5",
+      "category": "saved_github_comment",
+      "context": "本地工作区干净，研究分支与远程一致。PR #10 保持 draft、open、未合并。第一阶段结束依据为已审查的数学边界、反例和 1,150 次实验，而非会话或实现时间限制；整体研究仍保持开放。",
+      "token": "#10",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "pr:10"
+    },
+    {
+      "origin": "issue-comments.json/5/comment/7243466181/body",
+      "line": 10,
+      "source_task": "issue:5",
+      "category": "saved_github_comment",
+      "context": "ate/blob/9353124e2b9ad346e434d823a42eb5c6b073d64f/research/spacetime/STATUS.md)。下一独立步骤优先按 #12 明确并发 sweep 观察语义并验证摘要修复协议，不能直接把顺序原型外推为并发/持久化性能结论。",
+      "token": "#12",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:12"
+    },
+    {
+      "origin": "issue-comments.json/8/comment/7243712000/body",
+      "line": 1,
+      "source_task": "issue:8",
+      "category": "saved_github_comment",
+      "context": "tage evidence is pushed at 5fc11dd75f7d51daad150d85bee7c238cb87e671, reviewed in draft PR #15, and its exact witnesses pass the final research CI. The m4/U4/d1 contextual probe reached 30.082 seconds without a witness; its source ide",
+      "token": "#15",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "pr:15"
+    },
+    {
+      "origin": "issue-comments.json/8/comment/7243712000/body",
+      "line": 1,
+      "source_task": "issue:8",
+      "category": "saved_github_comment",
+      "context": "Final bounded-stage evidence is pushed at 5fc11dd75f7d51daad150d85bee7c238cb87e671, reviewed in draft PR #15, and its exact witnesses pass the final research CI. The m4/U4/d1 contextual probe reached 30.082 seconds without",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:3",
+      "sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671"
+    },
+    {
+      "origin": "issue-comments.json/13/comment/7243498012/body",
+      "line": 3,
+      "source_task": "issue:13",
+      "category": "saved_github_comment",
+      "context": "//github.com/nazozero/nazo-state/commit/077272bbb76d34bf13019087d81b9240439d0a9b). Parent #4's coverage candidate has now failed the stronger-control confirmation; the research question remains open.",
+      "token": "#4",
+      "match_type": "context_confirmed_shorthand",
+      "target_task": "issue:4"
+    },
+    {
+      "origin": "issue-comments.json/13/comment/7243498012/body",
+      "line": 3,
+      "source_task": "issue:13",
+      "category": "saved_github_comment",
+      "context": "Verified commit: [`077272bbb76d34bf13019087d81b9240439d0a9b`](https://github.com/nazozero/nazo-state/commit/077272bbb76d34bf13019087d81b9240439d0a9b). Parent #4's coverage candidate has now failed th",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:4",
+      "sha": "077272bbb76d34bf13019087d81b9240439d0a9b"
+    },
+    {
+      "origin": "issue-comments.json/13/comment/7243498012/body",
+      "line": 3,
+      "source_task": "issue:13",
+      "category": "saved_github_comment",
+      "context": "`077272bbb76d34bf13019087d81b9240439d0a9b`](https://github.com/nazozero/nazo-state/commit/077272bbb76d34bf13019087d81b9240439d0a9b). Parent #4's coverage candidate has now failed the stronger-control confirmation; the research question remains open.",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:4",
+      "sha": "077272bbb76d34bf13019087d81b9240439d0a9b"
+    },
+    {
+      "origin": "issue-comments.json/13/comment/7243498012/body",
+      "line": 5,
+      "source_task": "issue:13",
+      "category": "saved_github_comment",
+      "context": "- [HORIZON_LIMIT.md](https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/HORIZON_LIMIT.md): one-slot same-count/different-answer counterexample and W-slot indistinguishability pro",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:4",
+      "sha": "077272bbb76d34bf13019087d81b9240439d0a9b"
+    },
+    {
+      "origin": "issue-comments.json/13/comment/7243498012/body",
+      "line": 6,
+      "source_task": "issue:13",
+      "category": "saved_github_comment",
+      "context": "- [COST_BUDGET.md](https://github.com/nazozero/nazo-state/blob/077272bbb76d34bf13019087d81b9240439d0a9b/research/independent-state-model/COST_BUDGET.md): paired-run frozen-other-cost calculation. Entire-cleanup-free modeled speedup is only1.00",
+      "match_type": "exact_pinned_checkpoint_reference",
+      "target_task": "issue:4",
+      "sha": "077272bbb76d34bf13019087d81b9240439d0a9b"
+    }
+  ],
+  "excluded_non_task_matches": [
+    {
+      "origin": "frozen/2/research/concurrency/results/matrix-1/environment.json",
+      "line": 16,
+      "source_task": "issue:2",
+      "category": "frozen_direct_text",
+      "context": "    \"version\": \"#1 SMP Tue Oct 20 21:56:04 UTC 2026\",",
+      "token": "#1",
+      "reason": "Linux build ordinal, not PR1"
+    },
+    {
+      "origin": "frozen/2/research/concurrency/results/matrix-2/environment.json",
+      "line": 17,
+      "source_task": "issue:2",
+      "category": "frozen_direct_text",
+      "context": "    \"version\": \"#1 SMP Tue Oct 20 21:56:04 UTC 2026\",",
+      "token": "#1",
+      "reason": "Linux build ordinal, not PR1"
+    },
+    {
+      "origin": "frozen/4/research/independent-state-model/results/round1/environment.json",
+      "line": 6,
+      "source_task": "issue:4",
+      "category": "frozen_direct_text",
+      "context": "    \"version\": \"#1 SMP Tue Oct 20 21:56:04 UTC 2026\",",
+      "token": "#1",
+      "reason": "Linux build ordinal, not PR1"
+    },
+    {
+      "origin": "frozen/4/research/independent-state-model/results/round2/environment.json",
+      "line": 6,
+      "source_task": "issue:4",
+      "category": "frozen_direct_text",
+      "context": "    \"version\": \"#1 SMP Tue Oct 20 21:56:04 UTC 2026\",",
+      "token": "#1",
+      "reason": "Linux build ordinal, not PR1"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/results/cohorts/manifest.json",
+      "line": 31,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "      \"version\": \"#1 SMP Tue Oct 20 21:56:04 UTC 2026\",",
+      "token": "#1",
+      "reason": "Linux build ordinal, not PR1"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/results/components/manifest.json",
+      "line": 32,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "      \"version\": \"#1 SMP Tue Oct 20 21:56:04 UTC 2026\",",
+      "token": "#1",
+      "reason": "Linux build ordinal, not PR1"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/results/environment.json",
+      "line": 8,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "    \"version\": \"#1 SMP Tue Oct 20 21:56:04 UTC 2026\",",
+      "token": "#1",
+      "reason": "Linux build ordinal, not PR1"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/results/minimal-cohorts/manifest.json",
+      "line": 32,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "      \"version\": \"#1 SMP Tue Oct 20 21:56:04 UTC 2026\",",
+      "token": "#1",
+      "reason": "Linux build ordinal, not PR1"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/results/strengthened/manifest.json",
+      "line": 33,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "      \"version\": \"#1 SMP Tue Oct 20 21:56:04 UTC 2026\",",
+      "token": "#1",
+      "reason": "Linux build ordinal, not PR1"
+    },
+    {
+      "origin": "frozen/5/research/spacetime/results/strengthened-cohorts/manifest.json",
+      "line": 32,
+      "source_task": "issue:5",
+      "category": "frozen_direct_text",
+      "context": "      \"version\": \"#1 SMP Tue Oct 20 21:56:04 UTC 2026\",",
+      "token": "#1",
+      "reason": "Linux build ordinal, not PR1"
+    },
+    {
+      "origin": "frozen/16/research/round2-math-foundations/results/environment.json",
+      "line": 39,
+      "source_task": "issue:16",
+      "category": "frozen_direct_text",
+      "context": "    \"stdout\": \"Linux d22354f82ffc 6.18.57 #1 SMP Tue Oct 20 21:56:04 UTC 2026 x86_64 GNU/Linux\\n\",",
+      "token": "#1",
+      "reason": "Linux build ordinal, not PR1"
+    },
+    {
+      "origin": "frozen/16/research/round2-math-foundations/sources/other-mathematics.md",
+      "line": 21,
+      "source_task": "issue:16",
+      "category": "frozen_direct_text",
+      "context": "### 2.1 Erdős #728: divisibility through digit carries",
+      "token": "#728",
+      "reason": "Erdos problem number, not repository Issue"
+    },
+    {
+      "origin": "frozen/16/research/round2-math-foundations/sources/other-mathematics.md",
+      "line": 23,
+      "source_task": "issue:16",
+      "category": "frozen_direct_text",
+      "context": "**Original:** Nat Sothanaphan, *Resolution of Erdős Problem #728: a writeup of Aristotle's Lean proof*, arXiv:2601.07421v1, January 12, 2026. [Paper](https://arxiv.org/html/2601.07421v1). [Problem editor'",
+      "token": "#728",
+      "reason": "Erdos problem number, not repository Issue"
+    },
+    {
+      "origin": "frozen/19/research/round2-complexity/sources/dynamic-bounds.md",
+      "line": 9,
+      "source_task": "issue:19",
+      "category": "frozen_direct_text",
+      "context": "eval、rank/select 压缩表示、非最小 k-perfect hashing，以及二次探测的新的概率/数论分析；它们解决的空间、语义和概率问题各不相同。[D3–D11](#3-20252026-年直接相关结果)",
+      "token": "#3",
+      "reason": "local Markdown section fragment"
+    },
+    {
+      "origin": "frozen/19/research/round2-complexity/sources/dynamic-bounds.md",
+      "line": 10,
+      "source_task": "issue:19",
+      "category": "frozen_direct_text",
+      "context": "表示必须同时计算编码矩阵的列支撑与解码矩阵的行支撑；index coding 的免费接收端 side information 不能悄悄变成存储系统中的免费内存读取。[L1–L4](#5-线性表示index-coding-与动态局部性)",
+      "token": "#5",
+      "reason": "local Markdown section fragment"
+    },
+    {
+      "origin": "frozen/19/research/round2-complexity/sources/dynamic-bounds.md",
+      "line": 11,
+      "source_task": "issue:19",
+      "category": "frozen_direct_text",
+      "context": "AR 的存在性结论不是每次查询必须 CAS；ERA 不排除针对特定结构的安全回收；2026 年 CRQW 并发延迟结果有随机调度条件，不是任意对抗调度下的墙钟上界。[C1–C3](#6-并发原语回收与时间语义)",
+      "token": "#6",
+      "reason": "local Markdown section fragment"
+    },
+    {
+      "origin": "frozen/19/research/round2-complexity/sources/dynamic-bounds.md",
+      "line": 250,
+      "source_task": "issue:19",
+      "category": "frozen_direct_text",
+      "context": "LLVM [issue #129384](https://github.com/llvm/llvm-project/issues/129384) 有可核查的独立技术评估：2026-01-03，LLVM 成员 oToToT 逐个查看若干所谓 elastic-hashing 实现，指出它们可能未实现论文中插入与查询序列不",
+      "token": "#129384",
+      "reason": "LLVM external Issue number, namespace confirmed by linked original source"
+    },
+    {
+      "origin": "frozen/19/research/round2-complexity/sources/dynamic-urls.json",
+      "line": 208,
+      "source_task": "issue:19",
+      "category": "frozen_direct_text",
+      "context": "      \"publication\": \"GitHub issue #129384; comments 2026-01-03 and 2026-06-29\",",
+      "token": "#129384",
+      "reason": "LLVM external Issue number, namespace confirmed by linked original source"
+    }
+  ],
+  "external_repository_references": [
+    {
+      "origin": "frozen/19/research/round2-complexity/sources/dynamic-bounds.md",
+      "line": 250,
+      "source_task": "issue:19",
+      "category": "frozen_direct_text",
+      "context": "LLVM [issue #129384](https://github.com/llvm/llvm-project/issues/129384) 有可核查的独立技术评估：2026-01-03，LLVM 成员 oToToT 逐个查看若干所谓 elastic-hashing 实现，指出它们可能未实现论文中插入与查询序列不同的关键条件，另有层大小次序错误；2026-06-29，MaskRay 讨论标准容器引用/迭代器及节点布",
+      "url": "https://github.com/llvm/llvm-project/issues/129384",
+      "reason": "external_repository",
+      "repository": "llvm/llvm-project"
+    },
+    {
+      "origin": "frozen/19/research/round2-complexity/sources/dynamic-urls.json",
+      "line": 209,
+      "source_task": "issue:19",
+      "category": "frozen_direct_text",
+      "context": "      \"url\": \"https://github.com/llvm/llvm-project/issues/129384\",",
+      "url": "https://github.com/llvm/llvm-project/issues/129384",
+      "reason": "external_repository",
+      "repository": "llvm/llvm-project"
+    }
+  ],
+  "unresolved_matches": [],
+  "closure": {
+    "expected_primary_issues": [
+      2,
+      3,
+      4,
+      5,
+      16,
+      17,
+      18,
+      19
+    ],
+    "expected_linked_issues": [
+      6,
+      7,
+      8,
+      11,
+      12,
+      13,
+      14
+    ],
+    "expected_prs": [
+      1,
+      9,
+      10,
+      15,
+      20
+    ],
+    "new_missing_tasks": [],
+    "missing_saved_records": [],
+    "complete_within_frozen_evidence": true,
+    "pr1_boundary": "PR1 is included as an acquired baseline engine record; no text edge from the eight routes is fabricated, and its null merge_commit_sha does not prove an exact ancestry edge.",
+    "temporal_limit": "No claim about issues, PRs, comments or checkpoints created/changed after the saved snapshot. Audit Issue21 and new follow-ups are outside the original-research closure."
+  },
+  "verification_scope_by_issue": {
+    "2": {
+      "scope": "SC fixed scalar kernel/split, AR IRIW, descriptor/OCC counterexamples, borrow/durability baseline; complete mathematical and targeted implementation review",
+      "independent_original_numeric_rows": 336,
+      "original_quantiles": "only stored summaries available; ordering/arithmetic checked, not reconstructed from raw samples",
+      "original_benchmark_rerun": false,
+      "primary_receipt": "lifecycle/CLAIM_LEDGER.md; lifecycle/numerical-audit.json"
+    },
+    "3": {
+      "scope": "Origin movement and K4 full proofs; page implementation and rank critical paths; independent complete K4 witness",
+      "independent_original_numeric_rows": 1368,
+      "new_checks": "151 K4 states /846 requests; arithmetic and stored expected digests, not all original trace digests regenerated",
+      "primary_receipt": "encoding/AUDIT.md; encoding/input-manifest.json; encoding/frozen-verification.json"
+    },
+    "4": {
+      "scope": "COVERAGE_MODEL, DEADLINE_MODEL, HORIZON_LIMIT; Covered/collect source, workload/timing review",
+      "independent_original_numeric_rows": 3036,
+      "original_benchmark_rerun": false,
+      "primary_receipt": "lifecycle/CLAIM_LEDGER.md; lifecycle/MEASUREMENT_AUDIT.md"
+    },
+    "5": {
+      "scope": "Model, factorization, cohort and singleton proofs/counterexamples and timing scope",
+      "independent_original_numeric_rows": 1150,
+      "original_benchmark_rerun": false,
+      "primary_receipt": "lifecycle/CLAIM_LEDGER.md; lifecycle/MEASUREMENT_AUDIT.md"
+    },
+    "16": {
+      "scope": "Complete final analytic rank proof, finite model, S4 subsystem, moments/reserve mathematics; encoder/checker/guard critical code",
+      "new_checks": "276 partial pairs/576 terminal pairs;2 positive SAT anchors;145 RUP cuts and35161 reasons;7 original std-only Rust certificate replays",
+      "native_varisat_proof_replay": false,
+      "primary_receipt": "encoding/AUDIT.md; encoding/input-manifest.json; encoding/certificate-replay.json; encoding/anchor-verification.json"
+    },
+    "17": {
+      "scope": "THEORY, repair/phase/fairness/adaptive/transaction/dynamic-directory reviews; tree/inbox, graphs/lasso source and outputs",
+      "independent_original_numeric_rows": 651,
+      "included_smoke_rows": 72,
+      "independently_recomputed_raw_latency_samples": 663564,
+      "original_benchmark_rerun": false,
+      "primary_receipt": "lifecycle/CLAIM_LEDGER.md; lifecycle/MEASUREMENT_AUDIT.md"
+    },
+    "18": {
+      "scope": "Complete interpolation, C7,C8,label-span proofs; complete critical kernel/harness/summary implementation",
+      "new_checks": "4948 independent Vandermonde states;13923 adds,13923 removals,1734 representative changes,84116 tuning coefficients;2 original Rust certificate replays",
+      "independently_regenerated_original_digests": 4480,
+      "primary_receipt": "encoding/AUDIT.md; encoding/input-manifest.json; encoding/frozen-verification.json; encoding/certificate-replay.json"
+    },
+    "19": {
+      "scope": "Fixed1b5bcdf MODEL, SPARSE-SEARCH, screen cost/results/recovery; proof-related RIR/pending Rust and screen runner/aggregation code",
+      "new_checks": "36 traces/228 rows/933888 latency samples/456 quantile objects/14 source fingerprints;338396 basis cases and338396 pending coefficient cases;30 Johnson quadruples and5-cover failure",
+      "original_solver_unsat_verified": false,
+      "original_solver_or_benchmark_rerun": false,
+      "status": "unfinished frozen checkpoint only",
+      "primary_receipt": "complexity/ audit and verifier receipts; parent review confirmation"
+    }
+  },
+  "global_limits": [
+    "Link extraction is not semantic proof verification of every line",
+    "Repeated historical documents were not all read word-for-word again",
+    "No original hardware benchmark matrix rerun",
+    "Native Varisat full proof chain not rebuilt by this independent encoding audit",
+    "No complete local rebuild of external Lean/Mathlib dependencies or comparator/kernel closure",
+    "Published code blobs and external check reports are not local end-to-end proof verification",
+    "Issue19 remains unfinished and was not refreshed or modified"
+  ],
+  "external_mathematics_scope": {
+    "receipt": "sources/SOURCE_PROVENANCE.json; sources/MATHEMATICAL_SOURCE_AUDIT.md",
+    "reported_sources_or_endpoints": 40,
+    "recorded_retrieval_failures": 8,
+    "actual_reading": "Fixed RH Main.lean and partial MainInequality; ETH Final.lean endpoint with limited ECCC347 text;379/380 full scope; selected Hirsch/CM-Hodge sections; expert BSD review but not92-page late CM manuscript;conditional NS;YM committee statement;selected Jin theorem/section6;CMZ26 abstract/cited theorem only;classical original sections as listed in source audit.",
+    "local_full_external_lean_rebuild": false
+  }
+}
