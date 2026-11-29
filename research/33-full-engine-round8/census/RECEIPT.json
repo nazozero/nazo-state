@@ -1,0 +1,45 @@
+{
+  "created_at_utc": "2026-11-29T16:21:21.371987+00:00",
+  "scope": "single-thread allocation census, not a performance benchmark",
+  "git_head": "7c2802aebe1bcf31624efa8fe5c3c1c4b9e3f811",
+  "candidate_worktree_is_dirty": true,
+  "baseline_commit": "ac8f72426d1563c524b933df5c50b9980f461033",
+  "baseline_file_matches_fixed_commit": true,
+  "source_sha256": {
+    "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "df582df8ad5d5e9d7067ce7f709736d3406cef93131e7239bc74002b01f9613b",
+    "research/33-full-engine-round8/harness/src/baseline.rs": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+    "research/33-full-engine-round8/census/Cargo.toml": "69a6e34848ee79cc57f9dcd3885921e1be9d4d0bb93a2084e28a4c1e306c1ccd",
+    "research/33-full-engine-round8/census/Cargo.lock": "a65f2fda1373a6a49cde98821af03799637155df280cc566e1f593c2309ea94a",
+    "research/33-full-engine-round8/census/src/main.rs": "51d28d26018a8e197998fe7cb5301d359c36f9392ff6fe86e8a2bc7835a58dbc"
+  },
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "profile": "release; lto=thin; codegen-units=1; debug=1; CARGO_INCREMENTAL=0; offline",
+  "elf_sha256": "2c5c0b40669dfdaaa904992ffa684d65342c99a1aa7dedd80b670f7bffb31e8b",
+  "elf_committed": false,
+  "raw_csv_sha256": "cfd5082674547edd6bb0a152507aa12c17af58258391467c9d548cf8733a78e4",
+  "raw_csv_bytes": 9910,
+  "formal_rows": 144,
+  "warmup_cases": 48,
+  "formal_payloads_created": 342,
+  "formal_payloads_dropped": 342,
+  "all_formal_rows_live_final_zero": true,
+  "all_exact_counts_match_three_repeats": true,
+  "all_reallocations_zero": true,
+  "key_shards": [
+    0,
+    1
+  ],
+  "store_shards": 16,
+  "store_requested_capacity": 128,
+  "method": "thread-local GlobalAlloc counts; reset/enabled immediately around one complete public operation; new payloads inside callback; final ownership validation and Store Drop outside allocation-counted scope",
+  "source_stability": "candidate SHA after release build and after census matched; baseline is byte-identical to fixed F commit",
+  "checks": {
+    "release_build": "passed",
+    "formal_census_execution": "passed",
+    "three_repeats_independently_grouped_from_csv": "equal",
+    "strict_clippy": "passed"
+  }
+}

@@ -1,0 +1,19 @@
+   Compiling parking_lot_core v0.10.0
+   Compiling parking_lot v0.13.0
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling nazo-state v0.1.0 (/workspace/scratch/9a14c82de1a3/nazo-state)
+    Finished `release` profile [optimized + debuginfo] target(s) in 13.50s
+     Running tests/round8_retirement.rs (/tmp/nazo-state-p8-retirement-9a14c82de1a3/release/build/nazo-state/df2fda7e48d4165c/out/round8_retirement-df2fda7e48d4165c)
+
+running 4 tests
+test keep_panic_duplicate_and_expired_paths_preserve_ownership ... ok
+test replaced_and_deleted_values_drop_after_all_shards_unlock_before_return ... ok
+test opposite_order_native_transactions_never_publish_a_fractured_pair ... ok
+test colliding_growth_delete_and_replacement_keep_every_native_owner ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+

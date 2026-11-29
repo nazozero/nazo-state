@@ -1,0 +1,192 @@
+{
+  "scope": "diagnostic phase admission only, not performance evidence",
+  "binary_sha256": "3e54d3db9bbefe6b5651980644516088c6f196d6e366f37141c8133f0e6e4e67",
+  "source_hashes_at_receipt": {
+    "src/baseline.rs": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+    "src/main.rs": "1a4e3b57fafed56da4cde1348e95e6f5f7880c9fb28e1ec850510414f6e9e962",
+    "src/phases.rs": "de1be5532bfe10a7e5999a4a56c66538a1fb7f7804566de16add0ffda257cec4"
+  },
+  "processes": 9,
+  "checks": [
+    {
+      "args": [
+        "native",
+        "baseline",
+        "point",
+        "shard",
+        "4",
+        "4100",
+        "50",
+        "64",
+        "throughput",
+        "256",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "sampled_read": 10,
+      "sampled_write": 10,
+      "stages_sum_to_operation_wall": true
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "pair",
+        "shard",
+        "4",
+        "4100",
+        "50",
+        "64",
+        "throughput",
+        "256",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "sampled_read": 10,
+      "sampled_write": 10,
+      "stages_sum_to_operation_wall": true
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "txchurn",
+        "shard",
+        "4",
+        "4100",
+        "50",
+        "64",
+        "throughput",
+        "256",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "sampled_read": 10,
+      "sampled_write": 10,
+      "stages_sum_to_operation_wall": true
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "point",
+        "shard",
+        "4",
+        "4100",
+        "50",
+        "64",
+        "throughput",
+        "256",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "sampled_read": 10,
+      "sampled_write": 10,
+      "stages_sum_to_operation_wall": true
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "pair",
+        "shard",
+        "4",
+        "4100",
+        "50",
+        "64",
+        "throughput",
+        "256",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "sampled_read": 10,
+      "sampled_write": 10,
+      "stages_sum_to_operation_wall": true
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "txchurn",
+        "shard",
+        "4",
+        "4100",
+        "50",
+        "64",
+        "throughput",
+        "256",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "sampled_read": 10,
+      "sampled_write": 10,
+      "stages_sum_to_operation_wall": true
+    },
+    {
+      "args": [
+        "bytes",
+        "baseline",
+        "point",
+        "hot",
+        "4",
+        "4100",
+        "50",
+        "64",
+        "throughput",
+        "256",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "sampled_read": 10,
+      "sampled_write": 10,
+      "byte_set_stages_missing": true
+    },
+    {
+      "args": [
+        "bytes",
+        "candidate",
+        "point",
+        "hot",
+        "4",
+        "4100",
+        "50",
+        "64",
+        "throughput",
+        "256",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "sampled_read": 10,
+      "sampled_write": 10,
+      "byte_set_stages_missing": true
+    },
+    {
+      "args": [
+        "bytes",
+        "kevy",
+        "point",
+        "hot",
+        "4",
+        "4100",
+        "50",
+        "64",
+        "throughput",
+        "256",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "sampled_read": 10,
+      "sampled_write": 10,
+      "byte_set_stages_missing": true
+    }
+  ]
+}

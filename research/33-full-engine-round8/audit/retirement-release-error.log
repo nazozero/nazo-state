@@ -1,0 +1,9 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 8.98s
+     Running unittests src/lib.rs (/tmp/nazo-state-p8-retirement-9a14c82de1a3/release/build/nazo-state/83397a9dbf6ece07/out/nazo_state-83397a9dbf6ece07)
+
+running 1 test
+test store::tests::failed_transaction_drops_staged_native_owners_without_publication ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.00s
+
+

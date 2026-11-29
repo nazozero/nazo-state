@@ -1,0 +1,1523 @@
+{
+  "scope": "debug semantic admission only, not performance evidence",
+  "binary_sha256": "038b28694711f97b54e7eab2fc18f967d0692fb340eced05ee9761549784d91e",
+  "source_sha256": "831b1008382d00488e3dd8aab676d1fcc2d54f8e705d1ba2ce3ddf2092c6d463",
+  "baseline_sha256": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+  "processes": 84,
+  "checks": [
+    {
+      "args": [
+        "native",
+        "baseline",
+        "point",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "dde5df5f242951be23ae213a6af75357d8568a3731d6fd18e14cdc579b180078"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "point",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "dd91ac61bc6718b608909b4b61fb1f3bc99724baa6faf1eed7a9d50cdb37320a"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "point",
+        "disjoint",
+        "4",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "d161000a9019411cf070914d0faa27dd0f927a16573e571830c5d09df040cda6"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "pair",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "ed659b3856033b8aeaf9cd581236b88bf48c51eab65bd949d1483018618fc7fb"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "pair",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "0ed3dfedf3c5d122e445dd5bd573e1c04ad78b11b12a8fa3a276ef8a989f2437"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "pair",
+        "disjoint",
+        "4",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "4177af356baa439345624cf814a21ec38b49b938a92f4e6c2e36a2f6cd64ce74"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "txchurn",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "e1d27b4a7c92080c3c303ef78ff97d9917bd9598dc225bc60e867a384ee0bb92"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "txchurn",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "5ced88df1d69767faea0df8edbceb309ce9c0c464af32ec12f8e7acf35894ea4"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "txchurn",
+        "disjoint",
+        "4",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "8c1418ecf6c3b1ebe354aeb4f5fb7e9af689d645964b741868bb4aee09e80250"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "point",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "d3a696bd3be4374023f8437e1f1b95ae084813be056c485db52bdad08710cfcb"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "point",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "8341b15e8db2029a8cd632c05685f78074aebef3cbadafc498fdcfa1e4abc366"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "point",
+        "disjoint",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "8de0ee4844352dd7ac5639e56614c1027cd92117fd1b7223eeded3dcda2df00a"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "pair",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "4e58889f619d59a46fe1cfa9afb5b83b425b4b2ec803c5a160399cad7e486950"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "pair",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "a85a61eaf6bfeef57e5a162477e6cb7b073d08eecae01f994e611c6cc7ef2067"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "pair",
+        "disjoint",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "b0d8270512651a768aac78799393a0dbc9c7c18d1fdad0e7033ae704caf1cdc2"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "txchurn",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "c6ab4a51b6992b029873ebb35d3e34c93d65c9caa41556220fb1b5ee24cf0c68"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "txchurn",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "183b2c5c7ebd3e3613f3730ac7af180a59044bc82687e000948cc44ff5b51706"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "txchurn",
+        "disjoint",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "a99a7e6891cee2a88405e01125f3e702f46c646c070c9d235c5de12b06bd314f"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "point",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "inline"
+      ],
+      "correct": true,
+      "stdout_sha256": "0f653f07283186907635aa7e8fec0dfd444155d51cf611fb1f1dfdaa472a1555"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "point",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "inline"
+      ],
+      "correct": true,
+      "stdout_sha256": "72afad23ea32d763d3feba2c48d4d96713ecc912c978053a7d437eee791843bb"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "point",
+        "disjoint",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "inline"
+      ],
+      "correct": true,
+      "stdout_sha256": "f9886dfdf63053430daf29c351da713f1ec4d5bf9c41b63cf26c5c326cfd0067"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "pair",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "inline"
+      ],
+      "correct": true,
+      "stdout_sha256": "b307404445cf5241014c63ded398818444334671a7b939d590d8b67abffbbe9d"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "pair",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "inline"
+      ],
+      "correct": true,
+      "stdout_sha256": "d1d90e7d921a4082b416a7210f423d6a19d44788f9c3f9aca5e5dec86263f569"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "pair",
+        "disjoint",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "inline"
+      ],
+      "correct": true,
+      "stdout_sha256": "73079b2bd90df1c37d0c75e3a2cdb1b24a79e5fb816d3981eb9db8b492466a44"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "txchurn",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "inline"
+      ],
+      "correct": true,
+      "stdout_sha256": "a718d3346b1962a6d24771dc787ac6648085ac36a99c50ef84c71f6c6c5a8ead"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "txchurn",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "inline"
+      ],
+      "correct": true,
+      "stdout_sha256": "f954f31eae523294743d4d82bd9576fb8c9a62acea4cdbe34f8aae3967632965"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "txchurn",
+        "disjoint",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "inline"
+      ],
+      "correct": true,
+      "stdout_sha256": "3a8b873e50b904ea71513e9e4cd6e62a6f3ee460f692429ff9859917f66f69b5"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "point",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "8",
+        "latency",
+        "64",
+        "16",
+        "scalar"
+      ],
+      "correct": true,
+      "stdout_sha256": "876220cdf22b3eb1659d3b4a1aea45131562fc1adddb60fa684811ccd41d7878"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "point",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "8",
+        "latency",
+        "64",
+        "16",
+        "scalar"
+      ],
+      "correct": true,
+      "stdout_sha256": "4a4e59e77041e8874f14224395b7e64f69bc7cd2c0945c7e4aa995b36ca11ad5"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "point",
+        "disjoint",
+        "4",
+        "100",
+        "50",
+        "8",
+        "latency",
+        "64",
+        "16",
+        "scalar"
+      ],
+      "correct": true,
+      "stdout_sha256": "8b47ee77319a974e632d2a69d069c600817ce9a089afd330a951425736746055"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "pair",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "8",
+        "latency",
+        "64",
+        "16",
+        "scalar"
+      ],
+      "correct": true,
+      "stdout_sha256": "3d710e7f11ed445da29ab2ae2fb3d85bf2d2e54b8420cd62f5b35a27ad83bd02"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "pair",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "8",
+        "latency",
+        "64",
+        "16",
+        "scalar"
+      ],
+      "correct": true,
+      "stdout_sha256": "f0e490570e1afcf4799269ff1c4dbed10d8d8f0f11de0c546e86e929a5793f2d"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "pair",
+        "disjoint",
+        "4",
+        "100",
+        "50",
+        "8",
+        "latency",
+        "64",
+        "16",
+        "scalar"
+      ],
+      "correct": true,
+      "stdout_sha256": "9ac8e31bdcff4dba1e919cb24a6de69db69ce4b5cbe667b03f1566bb8858d855"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "txchurn",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "8",
+        "latency",
+        "64",
+        "16",
+        "scalar"
+      ],
+      "correct": true,
+      "stdout_sha256": "5e0bef0363a349745fd5f9746dcf96fe68dd706b823665e2731233ccef49f381"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "txchurn",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "8",
+        "latency",
+        "64",
+        "16",
+        "scalar"
+      ],
+      "correct": true,
+      "stdout_sha256": "6168fdc963962d42e76dc051bb2644a5ff394d89b63cc3627db56ad49ea612bd"
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "txchurn",
+        "disjoint",
+        "4",
+        "100",
+        "50",
+        "8",
+        "latency",
+        "64",
+        "16",
+        "scalar"
+      ],
+      "correct": true,
+      "stdout_sha256": "a8c5eb666265240aec954cf555e78a48ed65f63976a0aa1b4e760c64abb97c78"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "point",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "8cf11a04a1bab86a1fd68ef711e22eff29645af7071b10a81244b5b5c0ab512c"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "point",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "b2e28859095cd915df637398ddf43f671d5b4e96debae560fbfcc45af84216e7"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "point",
+        "disjoint",
+        "4",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "ec443470bb5baf5031eb68f7faceea17e402c29cc67914555e9947164ae31be0"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "pair",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "ab590032e8926d7162daf1911a466bec2f1ca1690c8e480615eeb20bc641d250"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "pair",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "8d44cad989aee67fa0db30b465f96d9ff7cafee5e26473a51601e4a6ee8e1268"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "pair",
+        "disjoint",
+        "4",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "b1b319158f73c1c7ba06f2ce6aaccc7ed08f77c0a1f55ac52e0045987459e0d9"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "txchurn",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "149c97c69ba62761c2bc31260d96151e8a044a04677deef1e8083584e9771973"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "txchurn",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "47763a1c4e6761126ffa0793dcecea273aa07e34c362fce699cdde92ceb8dd47"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "txchurn",
+        "disjoint",
+        "4",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "157353ebe4e7dc701785b443c9b880b87f2b889ae6efb53c826b00a04dbcff6d"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "point",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "cb8cbea683809caa90cf531e6458a5412183c3304243312b0a703322a7fc597d"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "point",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "e9f657a3d262bc80fe152dbccf2f1329bb946a5e62d400836b2c2937d9d34778"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "point",
+        "disjoint",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "f2e8ada215c1069544fd4c8c597bae37e4a20f13165986245e354d86f089b50e"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "pair",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "58dc87a9c237be29d5110833d8cbc3b5808bf7e34e8aea6edbeb1a5a7c24049b"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "pair",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "a7b22a38bb63faaf6b0991f4da7d92ccd2b8da9d89f0ebdb0b3e9e5062f78fcb"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "pair",
+        "disjoint",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "134643ff4c9c987a7ba26d7b28d12389a980ba3cd7916c538f2fc96152a9837e"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "txchurn",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "939d10daa00dbbdd57118f881d7a8247d8a11d43b5777390f0bdac3f2d2c208f"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "txchurn",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "43bf5df69a7b4fedf91c61806f0ba02582dd96a9f45d54c027d25edeadda1ec7"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "txchurn",
+        "disjoint",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "6722537b07836162ca6dd608a53cc391b4c49852ec2364a22784522eaa5cba75"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "point",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "inline"
+      ],
+      "correct": true,
+      "stdout_sha256": "d22399efa1550418f8e3e9d696b60981fba7ad6239dff3fdcf2ab3e8f3d7a14e"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "point",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "inline"
+      ],
+      "correct": true,
+      "stdout_sha256": "83950bc27824cb994afd2c2159e7457ad684bf7d16c5fd6fa4561d33b3d8655e"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "point",
+        "disjoint",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "inline"
+      ],
+      "correct": true,
+      "stdout_sha256": "6d3e621a35e0fd1f556a217872b17d99415a93fcc410fcb255fa8110b40417a8"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "pair",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "inline"
+      ],
+      "correct": true,
+      "stdout_sha256": "acfae7d0b8daff8bc949a0ab8a6d43876359f4d6bfc649b4f54f2dad8f0a5104"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "pair",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "inline"
+      ],
+      "correct": true,
+      "stdout_sha256": "c524d760d2b9eaa24c65014acd75f436a2e47d165b307ed9ff6c953253019f94"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "pair",
+        "disjoint",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "inline"
+      ],
+      "correct": true,
+      "stdout_sha256": "c50fa4149a8d6e52e5870af20bf589e7284b7bf2a02c69c9e35f7b0ea81c289a"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "txchurn",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "inline"
+      ],
+      "correct": true,
+      "stdout_sha256": "f942882073ea2eaedd550a55470e289d9089f9125c7b2821b3ea6a2321f2d1f8"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "txchurn",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "inline"
+      ],
+      "correct": true,
+      "stdout_sha256": "88fc36a5d9c29bd63b2c5ca315fdeb3eac1d74f61b016d75be8e667c8b987258"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "txchurn",
+        "disjoint",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "inline"
+      ],
+      "correct": true,
+      "stdout_sha256": "2174303837eb35db5140846c1477dc838a245ceaebc73a280213015cd5ed1398"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "point",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "8",
+        "latency",
+        "64",
+        "16",
+        "scalar"
+      ],
+      "correct": true,
+      "stdout_sha256": "017b6983f4c64243e3776ca52c05307a780e14982c6d16823183147952a6323a"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "point",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "8",
+        "latency",
+        "64",
+        "16",
+        "scalar"
+      ],
+      "correct": true,
+      "stdout_sha256": "6fe233e2101f96c200db53737d18a2354e001c4653f76fef1d305630a1a3bfc7"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "point",
+        "disjoint",
+        "4",
+        "100",
+        "50",
+        "8",
+        "latency",
+        "64",
+        "16",
+        "scalar"
+      ],
+      "correct": true,
+      "stdout_sha256": "b6b0e2ba5f086edb2044d0e7ee3f54b0b28f910bba95c9379e4bc217ad53999b"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "pair",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "8",
+        "latency",
+        "64",
+        "16",
+        "scalar"
+      ],
+      "correct": true,
+      "stdout_sha256": "3f8bdb4aa6007ce45ee002e4dbfe646ed1807c896d72a7c6244b7ec68324fe39"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "pair",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "8",
+        "latency",
+        "64",
+        "16",
+        "scalar"
+      ],
+      "correct": true,
+      "stdout_sha256": "3b47dcd89482bf8367606ef6b3cf3488f018a56fb1e0d757dc3dc4115b0fb3e5"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "pair",
+        "disjoint",
+        "4",
+        "100",
+        "50",
+        "8",
+        "latency",
+        "64",
+        "16",
+        "scalar"
+      ],
+      "correct": true,
+      "stdout_sha256": "280196a9a6e764f50fab7a69ebc7661088c825a4fdd340ad342ba13650d37e32"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "txchurn",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "8",
+        "latency",
+        "64",
+        "16",
+        "scalar"
+      ],
+      "correct": true,
+      "stdout_sha256": "b277ad2e2315c09fadde34367d224352cd5d0573ec1e5bdaae939714b9ea4d2b"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "txchurn",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "8",
+        "latency",
+        "64",
+        "16",
+        "scalar"
+      ],
+      "correct": true,
+      "stdout_sha256": "8f92dcc6597631940f492d2611a5df2b651ea5bd57bf8d360652de45e7dddadd"
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "txchurn",
+        "disjoint",
+        "4",
+        "100",
+        "50",
+        "8",
+        "latency",
+        "64",
+        "16",
+        "scalar"
+      ],
+      "correct": true,
+      "stdout_sha256": "eebd726c444638a1f3262fe7885a826b965186fc136585c1cb7e6905ba55a9e3"
+    },
+    {
+      "args": [
+        "bytes",
+        "baseline",
+        "point",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "e3c0834c8199823aa616029e81cdbe1319dd57ec325eb485cd4eaccfb6515b1d"
+    },
+    {
+      "args": [
+        "bytes",
+        "baseline",
+        "point",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "246fa58ac0f6500a0baa2f8d3de7b25c2f13f69d4be9891779048a5f4e8e2640"
+    },
+    {
+      "args": [
+        "bytes",
+        "baseline",
+        "point",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "b628272f55196158efe50dbe5ff80d1c318b812c32fd22d4dfc0295eae06a72e"
+    },
+    {
+      "args": [
+        "bytes",
+        "baseline",
+        "point",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "9ce644e4aa8c0dda6fccc2a16ae989954c49a1ee24425e1ef92c1593da563e95"
+    },
+    {
+      "args": [
+        "bytes",
+        "candidate",
+        "point",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "4f39349f15e0e071ff0a8316f641efabc1a0508901d78aa1e33b488cee995661"
+    },
+    {
+      "args": [
+        "bytes",
+        "candidate",
+        "point",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "f279bf49f4d817071f9da3340cd7c00f325d8d2740d748d34e512df0dcbe6e29"
+    },
+    {
+      "args": [
+        "bytes",
+        "candidate",
+        "point",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "96971ad215c7cfa40e3a07c1589d01b0fcd3eded779cc0f281763080b90b733c"
+    },
+    {
+      "args": [
+        "bytes",
+        "candidate",
+        "point",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "d96493170c677a210e6aefeb24f96ff482260863d6fcbbdf4add5e0b27a9311a"
+    },
+    {
+      "args": [
+        "bytes",
+        "kevy",
+        "point",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "c4fffeacd8ae609f088e3d2949ebfb872d7fc784a08930adff836a8e68509ddd"
+    },
+    {
+      "args": [
+        "bytes",
+        "kevy",
+        "point",
+        "uniform",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "24e7eafa200bab763cfa9cf1c4c787790703d346e5b4a83972aee5dd541e148b"
+    },
+    {
+      "args": [
+        "bytes",
+        "kevy",
+        "point",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "64",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "3e72e36dc68cf4990b6e4e8e8a3f97256589bf32687dbd7b1f4593eb964e9af5"
+    },
+    {
+      "args": [
+        "bytes",
+        "kevy",
+        "point",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "latency",
+        "64",
+        "16",
+        "vec"
+      ],
+      "correct": true,
+      "stdout_sha256": "925f414558da62c386091e4b8395c64b6fec92278bb1360437a45ddce431c6e5"
+    }
+  ],
+  "candidate_store_sha256_at_receipt": "df582df8ad5d5e9d7067ce7f709736d3406cef93131e7239bc74002b01f9613b",
+  "source_binding_note": "Development admission only: source hashes are snapshots at receipt, not before/after compilation proof. Formal campaign must bind compiled inputs separately."
+}

@@ -1,0 +1,537 @@
+{
+  "scope": "instrumented lifetime conservation admission, timing inadmissible",
+  "binary_sha256": "b7fd3c8f28549549d89673a53626439d8a55ac7418a5e14f0e66d27bd4747a10",
+  "source_sha256_at_receipt": "b06f528ce47138027fcf35fd6f43b48d3fda6717f0cab678bb0b7fb1902116d5",
+  "candidate_sha256_at_receipt": "df582df8ad5d5e9d7067ce7f709736d3406cef93131e7239bc74002b01f9613b",
+  "processes": 24,
+  "checks": [
+    {
+      "args": [
+        "native",
+        "baseline",
+        "point",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "64",
+        "throughput",
+        "64",
+        "16",
+        "vec"
+      ],
+      "census": {
+        "created": 264,
+        "dropped": 264,
+        "timing_admissible": false
+      },
+      "correct": true
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "pair",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "64",
+        "throughput",
+        "64",
+        "16",
+        "vec"
+      ],
+      "census": {
+        "created": 464,
+        "dropped": 464,
+        "timing_admissible": false
+      },
+      "correct": true
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "txchurn",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "64",
+        "throughput",
+        "64",
+        "16",
+        "vec"
+      ],
+      "census": {
+        "created": 232,
+        "dropped": 232,
+        "timing_admissible": false
+      },
+      "correct": true
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "point",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "throughput",
+        "64",
+        "16",
+        "vec"
+      ],
+      "census": {
+        "created": 264,
+        "dropped": 264,
+        "timing_admissible": false
+      },
+      "correct": true
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "pair",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "throughput",
+        "64",
+        "16",
+        "vec"
+      ],
+      "census": {
+        "created": 464,
+        "dropped": 464,
+        "timing_admissible": false
+      },
+      "correct": true
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "txchurn",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "throughput",
+        "64",
+        "16",
+        "vec"
+      ],
+      "census": {
+        "created": 232,
+        "dropped": 232,
+        "timing_admissible": false
+      },
+      "correct": true
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "point",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "throughput",
+        "64",
+        "16",
+        "inline"
+      ],
+      "census": {
+        "created": 264,
+        "dropped": 264,
+        "timing_admissible": false
+      },
+      "correct": true
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "pair",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "throughput",
+        "64",
+        "16",
+        "inline"
+      ],
+      "census": {
+        "created": 464,
+        "dropped": 464,
+        "timing_admissible": false
+      },
+      "correct": true
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "txchurn",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "throughput",
+        "64",
+        "16",
+        "inline"
+      ],
+      "census": {
+        "created": 232,
+        "dropped": 232,
+        "timing_admissible": false
+      },
+      "correct": true
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "point",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "8",
+        "throughput",
+        "64",
+        "16",
+        "scalar"
+      ],
+      "census": {
+        "created": 264,
+        "dropped": 264,
+        "timing_admissible": false
+      },
+      "correct": true
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "pair",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "8",
+        "throughput",
+        "64",
+        "16",
+        "scalar"
+      ],
+      "census": {
+        "created": 464,
+        "dropped": 464,
+        "timing_admissible": false
+      },
+      "correct": true
+    },
+    {
+      "args": [
+        "native",
+        "baseline",
+        "txchurn",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "8",
+        "throughput",
+        "64",
+        "16",
+        "scalar"
+      ],
+      "census": {
+        "created": 232,
+        "dropped": 232,
+        "timing_admissible": false
+      },
+      "correct": true
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "point",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "64",
+        "throughput",
+        "64",
+        "16",
+        "vec"
+      ],
+      "census": {
+        "created": 264,
+        "dropped": 264,
+        "timing_admissible": false
+      },
+      "correct": true
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "pair",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "64",
+        "throughput",
+        "64",
+        "16",
+        "vec"
+      ],
+      "census": {
+        "created": 464,
+        "dropped": 464,
+        "timing_admissible": false
+      },
+      "correct": true
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "txchurn",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "64",
+        "throughput",
+        "64",
+        "16",
+        "vec"
+      ],
+      "census": {
+        "created": 232,
+        "dropped": 232,
+        "timing_admissible": false
+      },
+      "correct": true
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "point",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "throughput",
+        "64",
+        "16",
+        "vec"
+      ],
+      "census": {
+        "created": 264,
+        "dropped": 264,
+        "timing_admissible": false
+      },
+      "correct": true
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "pair",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "throughput",
+        "64",
+        "16",
+        "vec"
+      ],
+      "census": {
+        "created": 464,
+        "dropped": 464,
+        "timing_admissible": false
+      },
+      "correct": true
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "txchurn",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "throughput",
+        "64",
+        "16",
+        "vec"
+      ],
+      "census": {
+        "created": 232,
+        "dropped": 232,
+        "timing_admissible": false
+      },
+      "correct": true
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "point",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "throughput",
+        "64",
+        "16",
+        "inline"
+      ],
+      "census": {
+        "created": 264,
+        "dropped": 264,
+        "timing_admissible": false
+      },
+      "correct": true
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "pair",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "throughput",
+        "64",
+        "16",
+        "inline"
+      ],
+      "census": {
+        "created": 464,
+        "dropped": 464,
+        "timing_admissible": false
+      },
+      "correct": true
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "txchurn",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "4096",
+        "throughput",
+        "64",
+        "16",
+        "inline"
+      ],
+      "census": {
+        "created": 232,
+        "dropped": 232,
+        "timing_admissible": false
+      },
+      "correct": true
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "point",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "8",
+        "throughput",
+        "64",
+        "16",
+        "scalar"
+      ],
+      "census": {
+        "created": 264,
+        "dropped": 264,
+        "timing_admissible": false
+      },
+      "correct": true
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "pair",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "8",
+        "throughput",
+        "64",
+        "16",
+        "scalar"
+      ],
+      "census": {
+        "created": 464,
+        "dropped": 464,
+        "timing_admissible": false
+      },
+      "correct": true
+    },
+    {
+      "args": [
+        "native",
+        "candidate",
+        "txchurn",
+        "hot",
+        "4",
+        "100",
+        "50",
+        "8",
+        "throughput",
+        "64",
+        "16",
+        "scalar"
+      ],
+      "census": {
+        "created": 232,
+        "dropped": 232,
+        "timing_admissible": false
+      },
+      "correct": true
+    }
+  ]
+}
