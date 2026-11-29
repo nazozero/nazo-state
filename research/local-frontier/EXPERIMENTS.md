@@ -42,6 +42,12 @@ inputs are pure, but the implementation must not infer permission to replay a
 user callback. Dynamic insert/delete, borrowed keys, complete collisions,
 panicking callbacks and owned return are also correctness gates.
 
+The accepted payload fill is `(version as u8) | 1`, always nonzero, so the
+optimized constructor must retain the whole-buffer write instead of using a
+lazy zeroed allocation. This corrects the early development smoke, which used
+`version as u8` and permitted a `calloc` path for zero low bytes. The early
+smoke does not establish that every payload page was physically touched.
+
 No global allocation/drop atomic counter belongs in timed payload operations:
 such instrumentation would create exactly the global contention under study.
 Exact per-object ownership/destruction ledgers run in a separate correctness
@@ -72,6 +78,31 @@ Use targeted conditions before an expensive Cartesian product:
 | Dependence on store size | small and larger maps with the same update footprint |
 | Paused borrow | barrier-controlled pause inside one callback while unrelated operations progress |
 
+The runner specifies 14 conditions, four variants, three repeats and separate
+throughput/latency passes: 336 child processes at 400 ms requested windows.
+Deliberately paused borrowers belong to the deterministic tests; the timing
+campaign does not silently add a parked-reader delay. All variants use 16
+shards and the same mixed-u64 experimental hash. Exact keys populate each
+shard equally. Disjoint writer `w` addresses shard `2w`; its paired transaction
+also addresses `2w+1`. A hot operation uses shard 0 (or pair 0/1). The mixed
+pattern performs nine hot operations and one private operation per ten. Its
+private group is `writer+1`, so writer zero's private key is distinct from the
+hot key. Disjoint-only workloads retain group `writer`.
+Point readers sweep all keys in disjoint runs, use the hot key in hot runs,
+and choose the hot key nine times followed by one uniform selection in mixed
+runs; that uniform selection can itself land on the hot key. Paired readers use the ordinary
+transaction API with `Keep` changes; exclusive footprint acquisition is paid
+equally by all variants.
+
+One targeted condition has seven readers on the same hot key and no writer,
+to test the cost of shared reader-count updates directly. Ordinary read
+callbacks consume one indexed payload byte and the String's first byte. All
+buffers and table sizes are powers of two, so experimental routing and byte
+selection use masks instead of adding unrelated integer division to the
+measured service path. All four variants use the same callback. This does not
+alter the previous development smoke's callback or assign its timings to the
+new source.
+
 Disjoint means measured operations route to verified disjoint partitions, not
 merely different keys. A constant-hash adversary necessarily violates that
 distribution. Hot and mixed runs retain actual achieved reader and writer
@@ -91,6 +122,14 @@ Its seed depends on the participant, and sampling occurs outside the service
 timestamp. P95/P99/P99.9 and maximum are
 operation-service observations with clock overhead included. No service SLO,
 external-arrival queue, or open-loop claim follows from saturated worker loops.
+
+Each worker completes 32 warmup operations, then waits at a readiness barrier.
+The coordinator validates the initial sum, sets one `OnceLock<Instant>`, and
+releases the start barrier. All worker deadlines and throughput denominators
+refer to that common Instant. Delayed worker admission therefore consumes the
+same window; `start_lag_ns` reports the maximum observed worker start lag for
+each role. The original development smoke used per-worker start Instants and
+retains that historical definition at its own source checkpoint.
 
 Use three repetitions and rotate the four variants through three of four
 positions per condition; this is partial order balance, not a complete Latin

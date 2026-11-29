@@ -1,0 +1,53 @@
+{
+  "benchmark_sha256": "a279895e34ed6dd3e25db91511f29731643cfea15f3c364b01b2e73528f3f2da",
+  "binary_path": "research/local-frontier/prototype/target/release/bench-final",
+  "binary_sha256": "66f9b6ea96909a8e859904441d9beea75f978a6da4c4d9468482a3b8a2134608",
+  "build_command": "cargo build --release --offline --manifest-path research/local-frontier/prototype/Cargo.toml --bin bench",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "environment": {
+    "CARGO_BUILD_TARGET": null,
+    "CARGO_ENCODED_RUSTFLAGS": null,
+    "CARGO_TARGET_DIR": null,
+    "RUSTFLAGS": null
+  },
+  "lib_sha256": "f9bad4eee54bd74f2201d5ea180335f433ed3d5247ac3494f0936623c418be27",
+  "note": "Symbol counts are static mentions in actual measured functions, not dynamic instruction or allocator event counts.",
+  "symbols": {
+    "<bench::Args>::read": {
+      "address_hex": "0x28000",
+      "assembly_sha256": "0172f6f25e5f14713524dd096ae373c7c3e8e414aa81a2fd2d6a3e8bee339963",
+      "calloc_mentions": 0,
+      "free_mentions": 9,
+      "malloc_mentions": 8,
+      "memset_mentions": 0,
+      "size_bytes": 10917
+    },
+    "<bench::Args>::write": {
+      "address_hex": "0x2aab0",
+      "assembly_sha256": "bc148ab839ae9e1aab201e57e9e38056255fa478c725df25046a6e378a73ebce",
+      "calloc_mentions": 0,
+      "free_mentions": 23,
+      "malloc_mentions": 21,
+      "memset_mentions": 6,
+      "size_bytes": 12542
+    },
+    "bench::worker": {
+      "address_hex": "0x268c0",
+      "assembly_sha256": "30dfd0d5cf51681259e55ef72a03a276fed57e9a9062a8fdebffb414e105f1c8",
+      "calloc_mentions": 0,
+      "free_mentions": 1,
+      "malloc_mentions": 0,
+      "memset_mentions": 0,
+      "size_bytes": 3671
+    },
+    "core::ptr::drop_glue::<bench::Payload>": {
+      "address_hex": "0x1da60",
+      "assembly_sha256": "cdaf77f19a870468490787322a915419e64e28d0433a8e92cce75c5820905748",
+      "calloc_mentions": 0,
+      "free_mentions": 2,
+      "malloc_mentions": 0,
+      "memset_mentions": 0,
+      "size_bytes": 40
+    }
+  }
+}

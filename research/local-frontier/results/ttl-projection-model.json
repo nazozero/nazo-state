@@ -1,0 +1,30 @@
+{
+  "scope": "one already admitted reader, one replacement, discrete monotonic times 0/1/2, old deadline 2",
+  "source_sha256": "c17ee0973271ec287796695fdf256e02d26702e675429c53eef2b2fcd4a863df",
+  "positive": {
+    "variant": "clock_during_lookup",
+    "states": 28,
+    "transitions": 33,
+    "terminal_states": 9,
+    "violations": 0
+  },
+  "negative": {
+    "variant": "clock_after_projection",
+    "states_until_witness": 33,
+    "violation": "returned result never existed during invocation",
+    "result": "absent",
+    "visible_history": [
+      "A",
+      "B"
+    ],
+    "witness": [
+      "clock advances to 1",
+      "reader selects A under LOOKUP",
+      "reader projects, ending directory permission",
+      "writer replaces A with non-expiring B at time 1",
+      "clock advances to 2",
+      "reader tests selected deadline at time 2: absent",
+      "reader returns absent"
+    ]
+  }
+}

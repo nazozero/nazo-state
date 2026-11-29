@@ -3,7 +3,7 @@ use local_frontier_research::{Change, Client as LocalClient, Mode, Store as Loca
 use nazo_state::Store as BaselineStore;
 use std::hash::{BuildHasher, Hasher};
 use std::hint::black_box;
-use std::sync::Barrier;
+use std::sync::{Barrier, OnceLock};
 use std::time::{Duration, Instant};
 
 const SHARDS: usize = 16;
@@ -52,24 +52,25 @@ impl Payload {
     fn new(version: u64, bytes: usize) -> Self {
         Self {
             version,
-            bytes: vec![version as u8; bytes],
+            // Always nonzero: the complete payload is physically written by
+            // memset, including initial values and every 256th update.
+            bytes: vec![(version as u8) | 1; bytes],
             label: String::from("native-state-payload"),
         }
     }
     #[inline]
     fn sample(&self, probe: usize) -> u64 {
-        let selected = self.bytes[probe % self.bytes.len()];
+        let selected = self.bytes[probe & (self.bytes.len() - 1)];
         assert_eq!(
-            selected, self.version as u8,
+            selected,
+            (self.version as u8) | 1,
             "native bytes/version mismatch"
         );
-        assert_eq!(
-            self.label.as_bytes()[probe % self.label.len()],
-            b"native-state-payload"[probe % self.label.len()]
-        );
+        let label_byte = self.label.as_bytes()[0];
+        assert_eq!(label_byte, b'n');
         self.version
             .wrapping_add(u64::from(selected))
-            .wrapping_add(u64::from(self.label.as_bytes()[probe % self.label.len()]))
+            .wrapping_add(u64::from(label_byte))
     }
 }
 
@@ -243,7 +244,8 @@ impl Args {
         let group = match self.pattern.as_str() {
             "hot" => 0,
             "mixed" if !op.is_multiple_of(10) => 0,
-            "disjoint" | "mixed" => writer,
+            "mixed" => writer + 1,
+            "disjoint" => writer,
             _ => unreachable!(),
         };
         let per = self.n / SHARDS;
@@ -257,7 +259,7 @@ impl Args {
             let index = match self.pattern.as_str() {
                 "hot" => 0,
                 "mixed" if !op.is_multiple_of(10) => 0,
-                _ => (op as usize).wrapping_mul(104729).wrapping_add(tid * 17) % self.n,
+                _ => (op as usize).wrapping_mul(104729).wrapping_add(tid * 17) & (self.n - 1),
             };
             client.point(black_box(&keys[index]), black_box(op as usize))
         }
@@ -286,6 +288,7 @@ struct Stats {
     before_versions: u64,
     after_versions: u64,
     completed_writes: u64,
+    start_lag_ns: u64,
 }
 
 impl Stats {
@@ -294,6 +297,7 @@ impl Stats {
         self.elapsed_ns = self.elapsed_ns.max(other.elapsed_ns);
         self.checksum = self.checksum.wrapping_add(other.checksum);
         self.pin_ok &= other.pin_ok;
+        self.start_lag_ns = self.start_lag_ns.max(other.start_lag_ns);
         self.samples.append(&mut other.samples);
     }
     fn print(&mut self, args: &Args, role: &str, correct: bool) {
@@ -322,7 +326,7 @@ impl Stats {
                 "\"samples\":{},\"p50_ns\":{},\"p95_ns\":{},\"p99_ns\":{},\"p999_ns\":{},\"max_ns\":{},",
                 "\"phase_ns\":{},\"validation_ns\":{},\"drop_ns\":{},\"lifecycle_ns\":{},",
                 "\"before_versions\":{},\"after_versions\":{},\"completed_writes\":{},",
-                "\"completed_writes_per_lifecycle_s\":{:.6},\"pin_ok\":{},\"correct\":{}}}"
+                "\"completed_writes_per_lifecycle_s\":{:.6},\"start_lag_ns\":{},\"pin_ok\":{},\"correct\":{}}}"
             ),
             args.backend,
             args.mode,
@@ -352,10 +356,17 @@ impl Stats {
             self.after_versions,
             self.completed_writes,
             completed_rate,
+            self.start_lag_ns,
             self.pin_ok,
             correct
         );
     }
+}
+
+struct Start {
+    ready: Barrier,
+    go: Barrier,
+    epoch: OnceLock<Instant>,
 }
 
 fn worker(
@@ -364,8 +375,7 @@ fn worker(
     keys: &[u64],
     role: &str,
     worker: usize,
-    ready: &Barrier,
-    start: &Barrier,
+    start: &Start,
 ) -> Stats {
     let participant = if role == "reader" {
         worker + 1
@@ -381,11 +391,15 @@ fn worker(
             args.write(&mut client, keys, worker, op)
         });
     }
-    ready.wait();
-    start.wait();
-    let began = Instant::now();
+    start.ready.wait();
+    start.go.wait();
+    let began = *start
+        .epoch
+        .get()
+        .expect("coordinator establishes the common window");
     let mut stats = Stats {
         pin_ok,
+        start_lag_ns: began.elapsed().as_nanos() as u64,
         ..Stats::default()
     };
     let latency = args.mode == "latency";
@@ -432,27 +446,27 @@ fn run(args: &Args) {
             client.insert(*key, Payload::new(0, args.bytes));
         }
     }
-    let ready = Barrier::new(args.readers + args.writers + 1);
-    let start = Barrier::new(args.readers + args.writers + 1);
+    let start = Start {
+        ready: Barrier::new(args.readers + args.writers + 1),
+        go: Barrier::new(args.readers + args.writers + 1),
+        epoch: OnceLock::new(),
+    };
     let (mut reads, mut writes, before_versions, began) = std::thread::scope(|scope| {
         let mut readers = Vec::new();
         let mut writers = Vec::new();
         for tid in 0..args.readers {
-            let (backend, keys, ready, start) = (&backend, &keys, &ready, &start);
-            readers.push(
-                scope.spawn(move || worker(backend, args, keys, "reader", tid, ready, start)),
-            );
+            let (backend, keys, start) = (&backend, &keys, &start);
+            readers.push(scope.spawn(move || worker(backend, args, keys, "reader", tid, start)));
         }
         for tid in 0..args.writers {
-            let (backend, keys, ready, start) = (&backend, &keys, &ready, &start);
-            writers.push(
-                scope.spawn(move || worker(backend, args, keys, "writer", tid, ready, start)),
-            );
+            let (backend, keys, start) = (&backend, &keys, &start);
+            writers.push(scope.spawn(move || worker(backend, args, keys, "writer", tid, start)));
         }
-        ready.wait();
+        start.ready.wait();
         let before = backend.client(0).total(&keys);
         let began = Instant::now();
-        start.wait();
+        start.epoch.set(began).unwrap();
+        start.go.wait();
         let mut reads = Stats {
             pin_ok: main_pin,
             ..Stats::default()
@@ -516,7 +530,8 @@ fn main() {
         mode: input[8].clone(),
         duration: Duration::from_millis(input[9].parse().unwrap()),
     };
-    assert!(args.bytes != 0 && args.writers <= 4 && args.readers + args.writers <= 8);
+    assert!(args.bytes.is_power_of_two() && args.n.is_power_of_two());
+    assert!(args.writers <= 4 && args.readers + args.writers <= 8);
     assert!(matches!(
         args.pattern.as_str(),
         "disjoint" | "hot" | "mixed"

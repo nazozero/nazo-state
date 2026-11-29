@@ -58,6 +58,10 @@ impl Ledger {
     fn is_dead(&self, id: usize) -> bool {
         self.deaths.lock().unwrap().contains(&id)
     }
+
+    fn live(&self) -> usize {
+        self.created.load(Ordering::SeqCst) - self.deaths.lock().unwrap().len()
+    }
 }
 
 // Deliberately non-Clone, with an owned buffer whose real bytes are inspected.
@@ -263,7 +267,9 @@ fn projected_replacement_publishes_but_waits_for_exact_borrow_before_owned_retur
         let initial = Native::new(&ledger);
         let old_id = initial.id;
         {
-            store.participant(0).insert(1u64, initial);
+            let mut client = store.participant(0);
+            client.insert(1u64, initial);
+            client.insert(2, Native::new(&ledger));
         }
         let (entered_tx, entered_rx) = mpsc::channel();
         let (release_tx, release_rx) = mpsc::channel();
@@ -302,6 +308,24 @@ fn projected_replacement_publishes_but_waits_for_exact_borrow_before_owned_retur
             let publication = observed_rx.recv_timeout(TIMEOUT);
             let premature_return = returned_rx.try_recv();
             let prematurely_dead = ledger.is_dead(old_id);
+            // The old projected reader and its replacement's pending death stay
+            // alive throughout 4,096 complete same-shard unrelated updates.
+            // Retained native state must be two current values plus exactly
+            // that one old value, independent of update history length.
+            let history_counts_valid = if publication.is_ok() {
+                let mut client = store.participant(3);
+                let mut valid = ledger.live() == 3;
+                for _ in 0..4_096 {
+                    client.update(2, |entry| {
+                        entry.unwrap().value.check();
+                        (Change::set(Native::new(&ledger)), ())
+                    });
+                    valid &= ledger.live() == 3;
+                }
+                valid
+            } else {
+                false
+            };
             // Release even on assertion failure so the negative witness does
             // not leave the test's own reader parked forever.
             release_tx.send(()).unwrap();
@@ -311,10 +335,15 @@ fn projected_replacement_publishes_but_waits_for_exact_borrow_before_owned_retur
             );
             assert!(matches!(premature_return, Err(mpsc::TryRecvError::Empty)));
             assert!(!prematurely_dead);
+            assert!(
+                history_counts_valid,
+                "native retention grew with unrelated history"
+            );
             let old = returned_rx.recv_timeout(TIMEOUT).unwrap();
             assert_eq!(old.check(), old_id);
             drop(old);
             assert!(ledger.is_dead(old_id));
+            assert_eq!(ledger.live(), 2);
         });
     }
     ledger.assert_all_dead();

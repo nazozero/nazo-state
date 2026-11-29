@@ -4,6 +4,23 @@ Independent continuation from `94f52885509d9a7ae08798ee3c8f7d790ca2bac7`.
 Branch: `research/33-local-frontier-round6`. Rust 1.100.0, Edition 2024.
 All parent evidence and production code remain unchanged. No main merge.
 
+## Governing priority correction
+
+The user explicitly corrected the objective during this round: minimize necessary
+computation and achieve the best actual performance. Originality is optional,
+not an acceptance criterion. Keep a well optimized existing method when it wins;
+do not preserve a prior construction, snapshot capability, or unifying theory
+at the expense of the shortest correct ordinary path. The actual Baseline and
+simple competent controls govern selection. Descriptor research is restricted
+to already useful proofs/counterexamples unless a concrete need justifies more.
+
+The early native prototype is preserved at
+`59ad097fcabea3370b0388837f209240be795371`. Its 24-process, 30 ms development
+smoke is an execution/measurement check, not a performance result: one repeat,
+low tail sample counts and separate worker start times forbid a winner claim.
+It exposed costs that motivate the final experiment, not a requirement to keep
+the candidate. Final measurements use a common coordinator start instant.
+
 ## R0 research questions (no result claimed here)
 
 1. Baseline ordinary reads are callback-scoped; update/transaction callbacks run

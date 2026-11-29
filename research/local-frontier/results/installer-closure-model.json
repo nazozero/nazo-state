@@ -1,0 +1,55 @@
+{
+  "scope": "one descriptor, two targets, three prevalidated helper permissions, SC actions, no address reuse; not a full MCAS/native/HP model",
+  "source_sha256": "9d906f85f98b89ec9606fb6887a931850c35e936d30dfb7e56392f4b6d4360da",
+  "positive": {
+    "variant": "fresh_all",
+    "states": 1653,
+    "transitions": 6330,
+    "reclaimed_terminal_states": 8,
+    "violations": 0
+  },
+  "negative": [
+    {
+      "variant": "installed_only",
+      "error": "freed descriptor remains reachable from a target",
+      "words_after_free": [
+        "D0",
+        "X1"
+      ],
+      "visited_before_witness": 2166,
+      "witness": [
+        "H0 reads decision undecided",
+        "descriptor aborts",
+        "H1 reads decision aborted",
+        "H2 reads decision aborted",
+        "cleanup/certify target 0: X0->X0",
+        "H0 delayed CAS X0->D0 succeeds",
+        "H0 releases descriptor permission",
+        "cleanup/certify target 1: X1->X1",
+        "reclaimer frees descriptor after helper permissions end"
+      ]
+    },
+    {
+      "variant": "restore_expected",
+      "error": "freed descriptor remains reachable from a target",
+      "words_after_free": [
+        "D0",
+        "C1"
+      ],
+      "visited_before_witness": 2099,
+      "witness": [
+        "H0 reads decision undecided",
+        "H0 delayed CAS X0->D0 succeeds",
+        "H0 releases descriptor permission",
+        "H2 reads decision undecided",
+        "descriptor aborts",
+        "H1 reads decision aborted",
+        "cleanup/certify target 0: D0->X0",
+        "H2 delayed CAS X0->D0 succeeds",
+        "H2 releases descriptor permission",
+        "cleanup/certify target 1: X1->C1",
+        "reclaimer frees descriptor after helper permissions end"
+      ]
+    }
+  ]
+}

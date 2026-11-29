@@ -1,0 +1,134 @@
+{
+  "scope": "finite SC instructions; fresh exact identities; no allocator reuse or Rust weak-memory model",
+  "source_sha256": "9b41bb59e9981af5e09bd7a089d53f66941936b8a9add68dea27e2b36c169249",
+  "positive": [
+    {
+      "name": "disjoint_shards",
+      "variant": "correct",
+      "read_calls_per_slot": 1,
+      "states": 1313,
+      "transitions": 3279,
+      "terminal_states": 3,
+      "maximum_inflight_deaths": 2,
+      "violations": 0,
+      "empty_drain_shortcut": true
+    },
+    {
+      "name": "same_shard_disjoint_keys",
+      "variant": "correct",
+      "read_calls_per_slot": 1,
+      "states": 1359,
+      "transitions": 3081,
+      "terminal_states": 6,
+      "maximum_inflight_deaths": 2,
+      "violations": 0,
+      "empty_drain_shortcut": true
+    },
+    {
+      "name": "same_key_writers",
+      "variant": "correct",
+      "read_calls_per_slot": 1,
+      "states": 1635,
+      "transitions": 3564,
+      "terminal_states": 12,
+      "maximum_inflight_deaths": 2,
+      "violations": 0,
+      "empty_drain_shortcut": true
+    },
+    {
+      "name": "cross_shard_atomic_read_transaction",
+      "variant": "correct",
+      "read_calls_per_slot": 1,
+      "states": 1923,
+      "transitions": 4350,
+      "terminal_states": 10,
+      "maximum_inflight_deaths": 2,
+      "violations": 0,
+      "empty_drain_shortcut": true
+    },
+    {
+      "name": "two_reader_slot_scans",
+      "variant": "correct",
+      "read_calls_per_slot": 1,
+      "states": 14415,
+      "transitions": 43505,
+      "terminal_states": 15,
+      "maximum_inflight_deaths": 2,
+      "violations": 0,
+      "empty_drain_shortcut": true
+    },
+    {
+      "name": "same_key_writers_with_sequential_slot_reuse",
+      "variant": "correct",
+      "read_calls_per_slot": 2,
+      "states": 5646,
+      "transitions": 13757,
+      "terminal_states": 22,
+      "maximum_inflight_deaths": 2,
+      "violations": 0,
+      "empty_drain_shortcut": true
+    }
+  ],
+  "negative": [
+    {
+      "name": "same_key_writers",
+      "variant": "no_lookup_drain",
+      "error": "directory mutation overlaps an admitted lookup",
+      "witness": [
+        "R0 announce LOOKUP",
+        "R0 confirm open",
+        "W0 close shard 0",
+        "W0 all gates held",
+        "W0 lookup drain completed",
+        "W0 once-only callback"
+      ],
+      "visited_before_witness": 57
+    },
+    {
+      "name": "same_key_writers",
+      "variant": "no_death_wait",
+      "error": "reader 0 can use destroyed native 0",
+      "witness": [
+        "R0 announce LOOKUP",
+        "R0 confirm open",
+        "R0 lookup native 0",
+        "R0 project native 0",
+        "W0 close shard 0",
+        "W0 all gates held",
+        "W0 scan shard 0 R0: 0",
+        "W0 lookup drain completed",
+        "W0 once-only callback",
+        "W0 replace key 0: 0->2",
+        "W0 all changes installed",
+        "W0 reopen shard 0",
+        "W0 all gates reopened",
+        "W0 exact permissions closed (or empty-drain certificate)",
+        "W0 destroy or return unique native 0"
+      ],
+      "visited_before_witness": 359
+    },
+    {
+      "name": "same_key_writers",
+      "variant": "narrowing_gap",
+      "error": "reader 0 can use destroyed native 0",
+      "witness": [
+        "R0 announce LOOKUP",
+        "R0 confirm open",
+        "R0 lookup native 0",
+        "R0 incorrect clear before projection",
+        "W0 close shard 0",
+        "W0 all gates held",
+        "W0 scan shard 0 R0: -1",
+        "W0 lookup drain completed",
+        "W0 once-only callback",
+        "W0 replace key 0: 0->2",
+        "W0 all changes installed",
+        "W0 reopen shard 0",
+        "W0 all gates reopened",
+        "W0 exact permissions closed (or empty-drain certificate)",
+        "W0 destroy or return unique native 0"
+      ],
+      "visited_before_witness": 413
+    }
+  ]
+}

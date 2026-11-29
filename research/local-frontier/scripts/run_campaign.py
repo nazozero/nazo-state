@@ -119,6 +119,7 @@ def main():
     conditions = [
         ('read64', 64, 64, 1, 0, 'disjoint', 'point'),
         ('read1024', 1024, 64, 3, 0, 'disjoint', 'point'),
+        ('read7_hot1024', 1024, 64, 7, 0, 'hot', 'point'),
         ('write1_1024', 1024, 64, 0, 1, 'disjoint', 'point'),
         ('disjoint4_64', 64, 64, 0, 4, 'disjoint', 'point'),
         ('disjoint4_1024', 1024, 64, 0, 4, 'disjoint', 'point'),
@@ -154,7 +155,7 @@ def main():
         'settings': {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
         'complete': False, 'completed_processes': 0,
         'quantiles': 'pool workers within each run only; median/min/max across runs',
-        'raw_format': 'one process per JSONL line including exact stdout and parsed rows',
+        'raw_format': 'one process per JSONL line including exact stdout and process metadata; parsed rows are derived',
     }
     write_json(args.out / 'receipt.json', receipt)
     started = time.monotonic()
@@ -192,7 +193,8 @@ def main():
                                       'stdout_sha256': hashlib.sha256(child.stdout.encode()).hexdigest()}
                             record['rows'] = [json.loads(line) for line in child.stdout.splitlines()
                                               if line.strip()] if child.returncode == 0 else []
-                            raw.write(json.dumps(record, sort_keys=True, separators=(',', ':')) + '\n')
+                            stored = {key: value for key, value in record.items() if key != 'rows'}
+                            raw.write(json.dumps(stored, sort_keys=True, separators=(',', ':')) + '\n')
                             raw.flush()
                             records.append(record)
                             receipt['completed_processes'] = len(records)

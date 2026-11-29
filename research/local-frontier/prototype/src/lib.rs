@@ -153,8 +153,17 @@ struct WritePermit<'a, K, V> {
     shard: &'a Shard<K, V>,
     _locked: Option<RwLockWriteGuard<'a, ()>>,
     announced: bool,
+    may_projected: bool,
 }
-impl<K, V> WritePermit<'_, K, V> {
+impl<'a, K, V> WritePermit<'a, K, V> {
+    fn death_slots(&self) -> &'a [Slot] {
+        if self.may_projected {
+            &self.shard.slots
+        } else {
+            &[]
+        }
+    }
+
     fn table(&mut self) -> &mut Table<K, V> {
         // SAFETY: Unique writer gate/lock is held, all prior directory users
         // have departed, and new users cannot validate until release.
@@ -170,14 +179,6 @@ impl<K, V> Drop for WritePermit<'_, K, V> {
 }
 
 impl<K, V> Shard<K, V> {
-    fn death_slots(&self, mode: Mode) -> &[Slot] {
-        if mode == Mode::Projected {
-            &self.slots
-        } else {
-            &[]
-        }
-    }
-
     #[inline]
     fn read_permit(&self, participant: usize, mode: Mode) -> ReadPermit<'_> {
         if mode == Mode::Locked {
@@ -212,25 +213,42 @@ impl<K, V> Shard<K, V> {
                 shard: self,
                 _locked: Some(self.lock.write()),
                 announced: false,
+                may_projected: false,
             };
         }
         let mut spin = Spin(0);
-        while self
-            .gate
-            .compare_exchange(false, true, Ordering::SeqCst, Ordering::Relaxed)
-            .is_err()
-        {
+        loop {
+            // Test before attempting ownership. A known-closed gate does not
+            // require another failing read-modify-write/coherence request.
+            while self.gate.load(Ordering::Relaxed) {
+                spin.wait();
+            }
+            if self
+                .gate
+                .compare_exchange(false, true, Ordering::SeqCst, Ordering::Relaxed)
+                .is_ok()
+            {
+                break;
+            }
             spin.wait();
         }
-        let guard = WritePermit {
+        let mut guard = WritePermit {
             shard: self,
             _locked: None,
             announced: true,
+            may_projected: false,
         };
         for slot in &self.slots {
-            while slot.0.load(Ordering::SeqCst) == LOOKUP {
+            let observed = loop {
+                let observed = slot.0.load(Ordering::SeqCst);
+                if observed != LOOKUP {
+                    break observed;
+                }
                 spin.wait();
-            }
+            };
+            // Reuse the mandatory admission observation. All-empty grants
+            // cannot resurrect while this same gate stays continuously closed.
+            guard.may_projected |= observed != EMPTY;
         }
         guard
     }
@@ -471,7 +489,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Client<'_, K, V, S> {
         };
         let death = old.map(|native| Death {
             native: Some(native),
-            slots: shard.death_slots(self.store.mode),
+            slots: permit.death_slots(),
         });
         drop(permit);
         drop(retired_key);
@@ -510,7 +528,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Client<'_, K, V, S> {
                 record.key,
                 Death {
                     native: Some(record.native),
-                    slots: shard.death_slots(self.store.mode),
+                    slots: permit.death_slots(),
                 },
             )
         });
@@ -617,7 +635,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Client<'_, K, V, S> {
             if let Some(native) = old {
                 deaths.push(Death {
                     native: Some(native),
-                    slots: self.store.shards[shard_ids[i]].death_slots(self.store.mode),
+                    slots: permits[positions[i]].1.death_slots(),
                 });
             }
         }
@@ -652,6 +670,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Client<'_, K, V, S> {
             let shard =
                 &self.store.shards[start.wrapping_add(offset) & (self.store.shards.len() - 1)];
             let mut permit = shard.write_permit(self.store.mode);
+            let death_slots = permit.death_slots();
             let table = permit.table();
             if table.next_expiry.is_none_or(|d| now < d) {
                 continue;
@@ -674,7 +693,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Client<'_, K, V, S> {
                         record.key,
                         Death {
                             native: Some(record.native),
-                            slots: shard.death_slots(self.store.mode),
+                            slots: death_slots,
                         },
                     )
                 })
