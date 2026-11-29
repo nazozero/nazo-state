@@ -111,7 +111,55 @@ and immutable checksum was verified; no new native concurrency protocol is
 claimed. Coarse CPU ticks and optional lock samples have their own caveats
 in `measurement/CONTENTION.md`.
 
-## Next representation, chosen from these failures
+## C7: change the encoded information, then isolate its cost
+
+Source `0c6057c428bca5b2f1287e94f9c40e40398bd5cd` replaces per-record
+omitted-key-bit decoding with complete-key descriptors plus one regional
+continuation certificate. It preserves stable native owners and the same
+routing/capacity control. Its side-counter mode maintains identical encoded
+layouts and update work but reads the side counter on a miss. The ordinary
+explicit map is still required to price the complete representation.
+
+`results/c7-runs.json` binds all 567 small rows and 150 large rows. At
+8,388,608 keys, five selected structures rotate through five rounds so each
+occupies every order position once. Median wall ns/op:
+
+| Scenario | Query-local identity | Region certificate | Same layout, side read | Ordinary explicit | Boxed hashbrown |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Successful query | 283.210 | 272.129 | 276.650 | 271.980 | 253.135 |
+| Negative query | 180.527 | 189.142 | 182.299 | 188.056 | 83.074 |
+| Dependent successful query | 241.339 | 228.976 | 225.810 | 228.321 | 302.213 |
+| Replace | 284.500 | 273.370 | 271.431 | 265.979 | 300.063 |
+| Delete/reinsert | 312.603 | 226.942 | 234.777 | 204.458 | 215.589 |
+| Grow after eight keys | 404.345 | 349.838 | 368.915 | 314.743 | 236.094 |
+
+Relative to the query-local identity family, the new protocol removes much
+of the churn penalty (about 27% lower median). It retains full keys without
+a decoder table and has a proved closed local controller. Those are useful
+results even though the complete dictionary still does not win overall.
+
+The side-read control is decisive: embedding the certificate does not show
+a consistent advantage. Its negative-query median is slightly worse than
+the same-layout side control; ranges overlap. The full-word layouts have a
+clear narrow dependent-read advantage over boxed Swiss in this run, but the
+ordinary explicit layout has essentially the same benefit. It would be
+incorrect to credit that benefit specifically to the implicit certificate.
+
+Across all five rounds, certificate dependent reads range 212.35–240.04 ns,
+while boxed Swiss ranges 283.50–411.32 ns. In contrast, certificate churn
+ranges 210.25–312.08 ns and growth 339.71–460.70 ns. These observed ranges,
+not a confidence interval, show why a single median cannot stand in for a
+general advantage. Negative queries and growth remain serious weaknesses.
+
+One concrete remaining implementation cost is certificate decoding: the
+first getter constructs the complete four-owner occupancy and switches over
+six admitted masks, although the mathematical family determines the bit from
+only the first two owners and words. A focused subsequent experiment may
+test that exact cheaper predicate without changing the physical family,
+mutation plan, routing or owner layout. It must retain this getter and the
+side-read control; no new whole-map claim follows from merely shortening it.
+
+## Representation decisions prompted by the failures
 
 1. Preserve the exact full-width word in each descriptor and encode the one
    necessary region continuation certificate by legal local arrangement.
