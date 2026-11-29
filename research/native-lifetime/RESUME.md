@@ -364,3 +364,12 @@ the six exact binary hashes and all source bytes, including the3-way inventory
 counter distinction. Independent final report review has also tightened the
 prefix premise to identities already successfully published by the cut root,
 not every allocation whose physical allocation happened before the cut.
+
+C4 fixed-count campaign completed from gate checkpoint
+`788f2c587357c3a50db4fd7ca2322d5f4e1a2538`:108 processes /108 raw rows /36
+summaries. All run-level source, binary, native identity/checksum and exact
+final destruction gates passed. The source bytes remain identical to the C4
+implementation freeze. Raw data are in `results/partition/`, saved before the
+longer concurrent campaign. Independent arithmetic audit and comparative
+interpretation remain pending; do not label an inventory counter zero as no
+live native support. Next run the frozen180-process concurrent command above.
