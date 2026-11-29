@@ -1,0 +1,18 @@
+{
+  "command": "cargo +1.100.0 test --manifest-path research/round2-complexity/prototype/Cargo.toml --features engine-control --locked",
+  "rust_release": "1.100.0",
+  "passed": 7,
+  "failed": 0,
+  "ignored": 0,
+  "exit_code": 0,
+  "test_names": [
+    "uncorrected_stale_hint_is_wrong_and_lazy_correction_repairs_it",
+    "mixed_hint_publication_returns_a_value_that_never_existed",
+    "lucas_matches_independent_integer_binomials",
+    "six_group_witness_recovers_each_word_through_mutations",
+    "support_sizes_match_combinatorial_costs_and_forbidden_slots_are_absent",
+    "all_small_basis_vectors_recover_exactly",
+    "eager_lazy_and_parity_match_independent_mutation_oracle"
+  ],
+  "scope": "sequential fixed-slot XOR u64 component; not full state-engine equivalence"
+}

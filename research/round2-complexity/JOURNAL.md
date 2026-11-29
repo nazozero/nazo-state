@@ -29,3 +29,15 @@ Three literature work packages are complete in `sources/`: complexity/ETH/SAT/al
 Safe Rust source for eager, complementary parity and bounded lazy candidates is saved under `prototype/`. It is an unvalidated research source freeze at this checkpoint, not accepted code. It forbids unsafe, uses Edition 2024/Rust 1.100, and declares fixed scalar/sequential scope. Independent Python verification, exact finite partitions and a separate H=5/column-weight<=2 search are next; save the search script before its bounded execution. The two-hint search may return no decision and must not manufacture an impossibility result.
 
 Next exact commands: format and test `prototype/Cargo.toml` with `cargo +1.100.0`; independently check coefficients/partitions; record all failures and fixes. Only after correctness and a published measurement driver may exploratory timing begin.
+
+## C3 — executable identity validated; sparse search prepared, not run
+
+The formatted safe prototype passed seven Rust tests under exact 1.100.0 with the unchanged Nazo baseline linked as an optional control. Tests check all small basis vectors, an independent integer-binomial parity oracle, mutable eager/lazy/parity histories, support sizes and forbidden-address exclusion, the six-group witness, and two retained incorrect-publication/stale-hint counterexamples. No hardware timing has run.
+
+`scripts/search_sparse_code.py` and `SPARSE-SEARCH.md` now specify H=5, maximum column weight 2 for k=3,d=1. The necessary/sufficient GF(2) recovery constraints, safe row-permutation symmetry and independent witness checker are saved. Z3 5.4.1.0 was installed normally; no solver call has occurred at this preparation checkpoint.
+
+After publishing, run exactly one bounded solve:
+
+    python research/round2-complexity/scripts/search_sparse_code.py solve --timeout-ms 30000 --seed 0
+
+The script writes a prepared record including the complete SMT2 before calling Z3. Retain SAT/UNSAT/unknown as observed; only a checked witness establishes existence, and an unverified solver UNSAT is not a new mathematical proof. On interruption, inspect `evidence/sparse-code.json` rather than rerunning blindly. Separate independent coefficient/partition checks and proof review remain in progress.
