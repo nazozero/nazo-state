@@ -72,7 +72,11 @@ pub type ResidueMap<K, V, S> = LineMap<K, V, S, false, true>;
 
 impl<K, V, S, const ORBIT: bool, const RESIDUE: bool> LineMap<K, V, S, ORBIT, RESIDUE> {
     pub fn with_capacity_and_hasher(capacity: usize, hash_builder: S) -> Self {
-        let cells = capacity.div_ceil(3).max(1).next_power_of_two();
+        let cells = capacity
+            .div_ceil(3)
+            .max(1)
+            .checked_next_power_of_two()
+            .expect("capacity overflow");
         Self {
             cells: (0..cells).map(|_| OrbitCell::new()).collect(),
             overflow: vec![0; cells],
@@ -232,10 +236,14 @@ impl<K, V, S, const ORBIT: bool, const RESIDUE: bool> LineMap<K, V, S, ORBIT, RE
     }
 
     pub fn reserve(&mut self, additional: usize) {
-        let needed = (self.fibres + additional)
+        let needed = self
+            .fibres
+            .checked_add(additional)
+            .expect("capacity overflow")
             .div_ceil(3)
             .max(1)
-            .next_power_of_two();
+            .checked_next_power_of_two()
+            .expect("capacity overflow");
         if needed > self.cells.len() {
             self.rebuild(needed);
         }

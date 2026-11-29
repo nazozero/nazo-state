@@ -1,0 +1,28 @@
+{
+  "checkpoint": "C5 before compact/query and contention measurement",
+  "rust": "1.100.0",
+  "edition": 2024,
+  "source_sha256": {
+    "measurement/run_pinned.py": "f474e8968230d123352a0f3b1b3c8b33320d0275690307a1e488371727b20052",
+    "measurement/probe_environment.py": "43efd68bf7a310a7848e7b109183eed49a1035ff3155ed4bcf77d59051c0f33b",
+    "verification/metric_oracle.rs": "50cfab1abe4ce849618cc54b7d0be86c499005c65c82271c2221764e1eb32bba",
+    "verification/orbit_generate.py": "fce9db3577c1415e17cdcedd07b782395ac5fb0c13d7e41835ffef7e7a5391f9",
+    "verification/orbit_verify.py": "e0521ab124ddfecd2a96d9cd598fb58b973cee39ac4fcc45978efa5f5a6e89ca",
+    "verification/metric_run.py": "cac391f08486b855e633976ffdb471ca9d53c9b507651b6f19f6864916ba08d4",
+    "prototype/Cargo.lock": "a0035d0c7d21c73a9aa6daf6a973f8fc899166478d364f114f623a7f491d4f6f",
+    "prototype/Cargo.toml": "e46a98e0ec89a22431a3c6feed78dc531d2912c75116dabfdf85dba37b70c798",
+    "prototype/rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+    "prototype/src/orbit_cell.rs": "e51f17db70e83ff53381a92e8543ce3b30595a60c3f0fd7d1f251ba3f14fe1df",
+    "prototype/src/word_map.rs": "05478374ef26ad7fe40f8f2e0d0f78c7bae7bfa6adc4aef502c8211e476d4a00",
+    "prototype/src/tests.rs": "1e1d9572ada22943e2e54d7cc52f18ae2ed996266d843aba933f866fc7d5fac9",
+    "prototype/src/orbit_tables.rs": "89a93bc0447dff36f11493f5ccc2f93cf835f1e4408d6a1490f32d113a0a5564",
+    "prototype/src/lib.rs": "79360b6993abc5494aa75ffc8a21f1516fca106483bcc61b16914e5edd6baa35",
+    "prototype/src/bin/contention.rs": "e15e4532d1d1f1d4f81f26735d62f037d93d66eb42c2745e8e567b6d6ee1fe0f",
+    "prototype/src/bin/word_bench.rs": "0d3ae2c42a035f0a90d77ba9f7b345ac56d4531c905632d6d9b2ce1f268bfbc4",
+    "prototype/src/bin/line_latency.rs": "dc4fa8a105d864956d25c142a78039720ac7317f487a2aeea619dacbe12db1f1",
+    "prototype/src/bin/bench.rs": "2b33fc19d6138858f27be42d63b22f59543c3ae8fb8bc6789b15fbac59973737",
+    "prototype/src/bin/cell_bench.rs": "560dcf4a23cc3c729334674fc721a73ae2891a0acb286e5c516b1526332664b8"
+  },
+  "test_scope": "All local decoders, exact word variants 0/1/2, native lifetime and address tests; full-cycle miss guard and reserve overflow regression; Hash panic across variants; all-target clippy warning clean. See command log.",
+  "planned": "Rotated 3-round word small/large, local decoder ablation, same RwLock adapter and immutable Arc at 1/4/8 threads. Source-bound before performance runs."
+}

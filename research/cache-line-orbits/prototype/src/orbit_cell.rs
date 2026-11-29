@@ -144,6 +144,152 @@ impl<T, const PACKED: bool> OrbitCell<T, PACKED> {
         (self.decode() >> 8) as u8
     }
 
+    /// Compact live-pair decoder. Comparisons involving empty slots are omitted.
+    /// The 16 occupancy strata use 860 u16 entries in total (1,720 bytes).
+    #[inline]
+    fn decode_compact(&self) -> u16 {
+        let q = [
+            self.residue(0),
+            self.residue(1),
+            self.residue(2),
+            self.residue(3),
+        ];
+        let occupied = self.occupancy();
+        // Constant offsets avoid a dependent offset-table load. A full cell
+        // shares one common arm; partial occupancy pays the dispatch explicitly.
+        let index = if occupied == 15 {
+            131 + Self::comparison(q[0], q[1])
+                + 3 * Self::comparison(q[0], q[2])
+                + 9 * Self::comparison(q[0], q[3])
+                + 27 * Self::comparison(q[1], q[2])
+                + 81 * Self::comparison(q[1], q[3])
+                + 243 * Self::comparison(q[2], q[3])
+        } else {
+            match occupied {
+                0 => 0,
+                1 => 1,
+                2 => 2,
+                3 => 3 + Self::comparison(q[0], q[1]),
+                4 => 6,
+                5 => 7 + Self::comparison(q[0], q[2]),
+                6 => 10 + Self::comparison(q[1], q[2]),
+                7 => {
+                    13 + Self::comparison(q[0], q[1])
+                        + 3 * Self::comparison(q[0], q[2])
+                        + 9 * Self::comparison(q[1], q[2])
+                }
+                8 => 40,
+                9 => 41 + Self::comparison(q[0], q[3]),
+                10 => 44 + Self::comparison(q[1], q[3]),
+                11 => {
+                    47 + Self::comparison(q[0], q[1])
+                        + 3 * Self::comparison(q[0], q[3])
+                        + 9 * Self::comparison(q[1], q[3])
+                }
+                12 => 74 + Self::comparison(q[2], q[3]),
+                13 => {
+                    77 + Self::comparison(q[0], q[2])
+                        + 3 * Self::comparison(q[0], q[3])
+                        + 9 * Self::comparison(q[2], q[3])
+                }
+                14 => {
+                    104 + Self::comparison(q[1], q[2])
+                        + 3 * Self::comparison(q[1], q[3])
+                        + 9 * Self::comparison(q[2], q[3])
+                }
+                _ => unreachable!(),
+            }
+        };
+        let word = tables::COMPACT_DECODER[index];
+        assert_ne!(word, u16::MAX, "cell is outside the certified family");
+        word
+    }
+
+    #[inline]
+    pub fn decoded_homes_compact(&self) -> u8 {
+        (self.decode_compact() >> 8) as u8
+    }
+
+    #[inline]
+    pub fn find_index_compact(&self, residue: u64, home: u8) -> Option<usize> {
+        assert!(home < 2);
+        let matches = self.matching_mask(residue);
+        if matches == 0 {
+            return None;
+        }
+        let matches = Self::home_matches(matches, self.decoded_homes_compact(), home);
+        (matches != 0).then(|| matches.trailing_zeros() as usize)
+    }
+
+    #[inline]
+    pub fn find_compact(&self, residue: u64, home: u8) -> Option<&T> {
+        self.find_index_compact(residue, home)
+            .and_then(|slot| self.slots[slot].as_ref())
+    }
+
+    #[inline]
+    fn distinct_except(&self, others: u8) -> bool {
+        let q = [
+            self.residue(0),
+            self.residue(1),
+            self.residue(2),
+            self.residue(3),
+        ];
+        match others {
+            0 | 1 | 2 | 4 | 8 => true,
+            3 => q[0] != q[1],
+            5 => q[0] != q[2],
+            6 => q[1] != q[2],
+            9 => q[0] != q[3],
+            10 => q[1] != q[3],
+            12 => q[2] != q[3],
+            7 => (q[0] != q[1]) & (q[0] != q[2]) & (q[1] != q[2]),
+            11 => (q[0] != q[1]) & (q[0] != q[3]) & (q[1] != q[3]),
+            13 => (q[0] != q[2]) & (q[0] != q[3]) & (q[2] != q[3]),
+            14 => (q[1] != q[2]) & (q[1] != q[3]) & (q[2] != q[3]),
+            _ => unreachable!("the query removes at least one occupied slot"),
+        }
+    }
+
+    /// Query-local home recovery. Distinct live residues use a 512-byte bit-plane
+    /// table whose address depends on occupancy/query slot, not comparison order.
+    /// Repeated residues use the compact, fully general decoder above.
+    #[inline]
+    pub fn find_index_query_local(&self, residue: u64, home: u8) -> Option<usize> {
+        assert!(home < 2);
+        let matches = self.matching_mask(residue);
+        if matches == 0 {
+            return None;
+        }
+        let occupied = self.occupancy();
+        if matches.is_power_of_two() && self.distinct_except(occupied & !matches) {
+            let slot = matches.trailing_zeros() as usize;
+            let plane = tables::QUERY_PLANES[usize::from(occupied) * 4 + slot];
+            let q = [
+                self.residue(0),
+                self.residue(1),
+                self.residue(2),
+                self.residue(3),
+            ];
+            let bits = u32::from(q[0] < q[1])
+                | (u32::from(q[0] < q[2]) << 1)
+                | (u32::from(q[0] < q[3]) << 2)
+                | (u32::from(q[1] < q[2]) << 3)
+                | (u32::from(q[1] < q[3]) << 4)
+                | (u32::from(q[2] < q[3]) << 5);
+            (((plane >> bits) & 1) as u8 == home).then_some(slot)
+        } else {
+            let matches = Self::home_matches(matches, self.decoded_homes_compact(), home);
+            (matches != 0).then(|| matches.trailing_zeros() as usize)
+        }
+    }
+
+    #[inline]
+    pub fn find_query_local(&self, residue: u64, home: u8) -> Option<&T> {
+        self.find_index_query_local(residue, home)
+            .and_then(|slot| self.slots[slot].as_ref())
+    }
+
     /// The exact inherited rank-and-linear-table algorithm, kept as a control.
     /// This uses the same physical cell; layout changes are not hidden in timing.
     pub fn decoded_homes_legacy(&self) -> u8 {
@@ -245,7 +391,22 @@ impl<T, const PACKED: bool> OrbitCell<T, PACKED> {
 
     /// Inserts an absent exact `(residue, home)`. Full and duplicate requests
     /// return the unchanged incoming value. Neither failure mutates the cell.
+    #[inline]
     pub fn insert(&mut self, residue: u64, home: u8, value: T) -> Result<Work, T> {
+        self.insert_with_decoder::<false>(residue, home, value)
+    }
+
+    #[inline]
+    pub fn insert_compact(&mut self, residue: u64, home: u8, value: T) -> Result<Work, T> {
+        self.insert_with_decoder::<true>(residue, home, value)
+    }
+
+    fn insert_with_decoder<const COMPACT: bool>(
+        &mut self,
+        residue: u64,
+        home: u8,
+        value: T,
+    ) -> Result<Work, T> {
         assert!(home < 2);
         assert!(
             !PACKED || residue < Self::FLAG,
@@ -255,7 +416,11 @@ impl<T, const PACKED: bool> OrbitCell<T, PACKED> {
         if occupied == 15 {
             return Err(value);
         }
-        let decoded = self.decode();
+        let decoded = if COMPACT {
+            self.decode_compact()
+        } else {
+            self.decode()
+        };
         let matches = Self::home_matches(self.matching_mask(residue), (decoded >> 8) as u8, home);
         if matches != 0 {
             return Err(value);
@@ -281,13 +446,31 @@ impl<T, const PACKED: bool> OrbitCell<T, PACKED> {
     }
 
     /// Removes the exact key, returning the original native T without Clone.
+    #[inline]
     pub fn remove(&mut self, residue: u64, home: u8) -> (Option<T>, Work) {
+        self.remove_with_decoder::<false>(residue, home)
+    }
+
+    #[inline]
+    pub fn remove_compact(&mut self, residue: u64, home: u8) -> (Option<T>, Work) {
+        self.remove_with_decoder::<true>(residue, home)
+    }
+
+    fn remove_with_decoder<const COMPACT: bool>(
+        &mut self,
+        residue: u64,
+        home: u8,
+    ) -> (Option<T>, Work) {
         assert!(home < 2);
         let matches = self.matching_mask(residue);
         if matches == 0 {
             return (None, Work::default());
         }
-        let decoded = self.decode();
+        let decoded = if COMPACT {
+            self.decode_compact()
+        } else {
+            self.decode()
+        };
         let matches = Self::home_matches(matches, (decoded >> 8) as u8, home);
         if matches == 0 {
             return (None, Work::default());
@@ -308,7 +491,19 @@ impl<T, const PACKED: bool> OrbitCell<T, PACKED> {
     }
 
     pub fn entries(&self) -> [Option<(u64, u8, &T)>; 4] {
-        let homes = self.decoded_homes();
+        self.entries_with_decoder::<false>()
+    }
+
+    pub fn entries_compact(&self) -> [Option<(u64, u8, &T)>; 4] {
+        self.entries_with_decoder::<true>()
+    }
+
+    fn entries_with_decoder<const COMPACT: bool>(&self) -> [Option<(u64, u8, &T)>; 4] {
+        let homes = if COMPACT {
+            self.decoded_homes_compact()
+        } else {
+            self.decoded_homes()
+        };
         std::array::from_fn(|i| {
             self.slots[i]
                 .as_ref()
@@ -316,8 +511,20 @@ impl<T, const PACKED: bool> OrbitCell<T, PACKED> {
         })
     }
 
-    pub fn into_entries(mut self) -> [Option<(u64, u8, T)>; 4] {
-        let homes = self.decoded_homes();
+    pub fn into_entries(self) -> [Option<(u64, u8, T)>; 4] {
+        self.into_entries_with_decoder::<false>()
+    }
+
+    pub fn into_entries_compact(self) -> [Option<(u64, u8, T)>; 4] {
+        self.into_entries_with_decoder::<true>()
+    }
+
+    fn into_entries_with_decoder<const COMPACT: bool>(mut self) -> [Option<(u64, u8, T)>; 4] {
+        let homes = if COMPACT {
+            self.decoded_homes_compact()
+        } else {
+            self.decoded_homes()
+        };
         std::array::from_fn(|i| {
             let residue = self.residue(i);
             self.slots[i]
@@ -375,12 +582,21 @@ mod tests {
             for labels in alphabets {
                 let cell = make_cell(row, &labels);
                 assert_eq!(cell.decoded_homes(), cell.decoded_homes_legacy());
+                assert_eq!(cell.decoded_homes(), cell.decoded_homes_compact());
                 let expected = snapshot(&cell);
                 for residue in labels {
                     for home in 0..2 {
                         let key = (residue, home);
                         assert_eq!(
                             cell.find(residue, home).map(|v| **v),
+                            expected.get(&key).map(|x| x.0)
+                        );
+                        assert_eq!(
+                            cell.find_compact(residue, home).map(|v| **v),
+                            expected.get(&key).map(|x| x.0)
+                        );
+                        assert_eq!(
+                            cell.find_query_local(residue, home).map(|v| **v),
                             expected.get(&key).map(|x| x.0)
                         );
                         assert_eq!(
@@ -452,14 +668,22 @@ mod tests {
                 let address = &*value as *const NonClone as usize;
                 made += 1;
                 let accepted = oracle.len() < 4 && !oracle.contains_key(&key);
-                let result = cell.insert(key.0, key.1, value);
+                let result = if step & 1 == 0 {
+                    cell.insert_compact(key.0, key.1, value)
+                } else {
+                    cell.insert(key.0, key.1, value)
+                };
                 assert_eq!(result.is_ok(), accepted);
                 if accepted {
                     oracle.insert(key, (step, address));
                 }
             } else {
                 let expected = oracle.remove(&key);
-                let (actual, work) = cell.remove(key.0, key.1);
+                let (actual, work) = if step & 1 == 0 {
+                    cell.remove_compact(key.0, key.1)
+                } else {
+                    cell.remove(key.0, key.1)
+                };
                 assert!(work.survivor_transfers <= 2);
                 assert_eq!(
                     actual
@@ -495,6 +719,7 @@ mod tests {
                         cell.set_continuation(flag);
                         assert_eq!(cell.continuation(), flag);
                         assert_eq!(cell.decoded_homes(), cell.decoded_homes_legacy());
+                        assert_eq!(cell.decoded_homes(), cell.decoded_homes_compact());
                         assert_eq!(
                             cell.find(residue, home).map(|v| **v),
                             expected.get(&(residue, home)).map(|x| x.0)
@@ -510,10 +735,106 @@ mod tests {
                         assert_eq!(cell.decoded_homes(), cell.decoded_homes_legacy());
                         assert!(cell.residues[1..].iter().all(|q| *q < 1_u64 << 63));
                         assert!(cell.find(1_u64 << 63, home).is_none());
+                        assert!(cell.find_compact(1_u64 << 63, home).is_none());
+                        assert!(cell.find_query_local(1_u64 << 63, home).is_none());
                     }
                 }
             }
         }
         assert_eq!(std::mem::size_of::<OrbitCell<Box<u64>, true>>(), 64);
+    }
+
+    #[test]
+    fn read_candidates_ignore_empty_residue_bytes() {
+        for row in &tables::FAMILY {
+            for labels in [[0, 1, 2, 3], [0, 17, 1_u64 << 63, u64::MAX]] {
+                let cell = make_cell(row, &labels);
+                let expected = snapshot(&cell);
+                let homes = cell.decoded_homes();
+                for garbage in [[0; 4], [u64::MAX; 4], [1, 0xdead_beef, 0, u64::MAX - 1]] {
+                    let mut candidate = make_cell(row, &labels);
+                    for (slot, value) in garbage.into_iter().enumerate() {
+                        if candidate.slots[slot].is_none() {
+                            candidate.residues[slot] = value;
+                        }
+                    }
+                    assert_eq!(candidate.decoded_homes_compact(), homes);
+                    for residue in labels.into_iter().chain([999, u64::MAX - 7]) {
+                        for home in 0..2 {
+                            let wanted = expected.get(&(residue, home)).map(|value| value.0);
+                            assert_eq!(
+                                candidate.find_compact(residue, home).map(|value| **value),
+                                wanted
+                            );
+                            assert_eq!(
+                                candidate
+                                    .find_query_local(residue, home)
+                                    .map(|value| **value),
+                                wanted
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn compact_mutation_and_owned_iteration_cover_every_family_row() {
+        let mut requests = 0;
+        for row in &tables::FAMILY {
+            for labels in [
+                [0, 1, 2, 3, 4],
+                [0, 17, 1_u64 << 32, (1_u64 << 63) - 1, u64::MAX],
+            ] {
+                for residue in labels {
+                    for home in 0..2 {
+                        let key = (residue, home);
+                        let mut inserted = make_cell(row, &labels);
+                        let mut wanted = snapshot(&inserted);
+                        let incoming = Box::new(999);
+                        let address = &*incoming as *const u64 as usize;
+                        let accepted = wanted.len() < 4 && !wanted.contains_key(&key);
+                        let result = inserted.insert_compact(residue, home, incoming);
+                        if accepted {
+                            assert!(result.unwrap().survivor_transfers <= 2);
+                            wanted.insert(key, (999, address));
+                        } else {
+                            assert_eq!(*result.unwrap_err(), 999);
+                        }
+                        assert_eq!(snapshot(&inserted), wanted);
+                        let borrowed: BTreeMap<_, _> = inserted
+                            .entries_compact()
+                            .into_iter()
+                            .flatten()
+                            .map(|(q, h, value)| {
+                                ((q, h), (**value, &**value as *const u64 as usize))
+                            })
+                            .collect();
+                        assert_eq!(borrowed, wanted);
+                        let consumed: BTreeMap<_, _> = inserted
+                            .into_entries_compact()
+                            .into_iter()
+                            .flatten()
+                            .map(|(q, h, value)| ((q, h), (*value, &*value as *const u64 as usize)))
+                            .collect();
+                        assert_eq!(consumed, wanted);
+                        let mut removed = make_cell(row, &labels);
+                        let mut wanted = snapshot(&removed);
+                        let expected = wanted.remove(&key);
+                        let (old, work) = removed.remove_compact(residue, home);
+                        assert_eq!(
+                            old.as_ref()
+                                .map(|value| (**value, &**value as *const u64 as usize)),
+                            expected
+                        );
+                        assert!(work.survivor_transfers <= 2);
+                        assert_eq!(snapshot(&removed), wanted);
+                        requests += 2;
+                    }
+                }
+            }
+        }
+        assert_eq!(requests, 79 * 2 * 5 * 2 * 2);
     }
 }

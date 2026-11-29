@@ -53,8 +53,17 @@ trait Map: Sized {
     }
 }
 
-impl<const ORBIT: bool> Map for WordMap<Value, Builder, ORBIT> {
-    const NAME: &'static str = if ORBIT { "word_orbit" } else { "word_explicit" };
+impl<const ORBIT: bool, const DECODER: u8> Map for WordMap<Value, Builder, ORBIT, DECODER> {
+    const NAME: &'static str = if ORBIT {
+        match DECODER {
+            0 => "word_orbit",
+            1 => "word_compact",
+            2 => "word_query",
+            _ => "word_unsupported_decoder",
+        }
+    } else {
+        "word_explicit"
+    };
     const STABLE: bool = true;
     fn new(n: usize) -> Self {
         Self::with_capacity_and_hasher(n, Builder::default())
@@ -278,7 +287,7 @@ impl Options {
         while let Some(name) = args.next() {
             if name == "--help" {
                 eprintln!(
-                    "word_bench --sizes 128,16384,262144 --rounds 3 --ops 262144 --batch 256 --filter word_orbit,word_explicit,hashbrown_boxed,hashbrown_inline,btree_boxed --scenarios hit,miss,hot,dependent,replace,churn,grow"
+                    "word_bench --sizes 128,16384,262144 --rounds 3 --ops 262144 --batch 256 --filter word_orbit,word_compact,word_query,word_explicit,hashbrown_boxed,hashbrown_inline,btree_boxed --scenarios hit,miss,hot,dependent,replace,churn,grow"
                 );
                 std::process::exit(0);
             }
@@ -509,13 +518,15 @@ fn main() {
     for &n in &o.sizes {
         let input = Input::new(n);
         for round in 0..o.rounds {
-            for offset in 0..5 {
-                match (round + offset) % 5 {
+            for offset in 0..7 {
+                match (round + offset) % 7 {
                     0 => run::<WordMap<Value, Builder, true>>(&o, &input, round),
-                    1 => run::<WordMap<Value, Builder, false>>(&o, &input, round),
-                    2 => run::<Boxed>(&o, &input, round),
-                    3 => run::<Inline>(&o, &input, round),
-                    4 => run::<Tree>(&o, &input, round),
+                    1 => run::<WordMap<Value, Builder, true, 1>>(&o, &input, round),
+                    2 => run::<WordMap<Value, Builder, true, 2>>(&o, &input, round),
+                    3 => run::<WordMap<Value, Builder, false>>(&o, &input, round),
+                    4 => run::<Boxed>(&o, &input, round),
+                    5 => run::<Inline>(&o, &input, round),
+                    6 => run::<Tree>(&o, &input, round),
                     _ => unreachable!(),
                 }
             }

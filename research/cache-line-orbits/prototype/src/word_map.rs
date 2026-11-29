@@ -8,7 +8,7 @@ use crate::orbit_cell::{OrbitCell, Work};
 use crate::{Footprint, WriteWork};
 use std::hash::BuildHasher;
 
-pub struct WordMap<V, S, const ORBIT: bool> {
+pub struct WordMap<V, S, const ORBIT: bool, const DECODER: u8 = 0> {
     cells: Vec<OrbitCell<Box<V>, ORBIT>>,
     overflow: Vec<usize>,
     records: usize,
@@ -16,8 +16,9 @@ pub struct WordMap<V, S, const ORBIT: bool> {
     work: WriteWork,
 }
 
-impl<V, S, const ORBIT: bool> WordMap<V, S, ORBIT> {
+impl<V, S, const ORBIT: bool, const DECODER: u8> WordMap<V, S, ORBIT, DECODER> {
     pub fn with_capacity_and_hasher(capacity: usize, hash_builder: S) -> Self {
+        assert!(DECODER <= 2, "unknown decoder");
         let cells = Self::required_cells(capacity);
         Self {
             cells: (0..cells).map(|_| OrbitCell::new()).collect(),
@@ -100,7 +101,11 @@ impl<V, S, const ORBIT: bool> WordMap<V, S, ORBIT> {
         loop {
             let cell = &self.cells[index];
             let slot = if ORBIT {
-                cell.find_index(key >> 1, (key & 1) as u8)
+                match DECODER {
+                    0 => cell.find_index(key >> 1, (key & 1) as u8),
+                    1 => cell.find_index_compact(key >> 1, (key & 1) as u8),
+                    _ => cell.find_index_query_local(key >> 1, (key & 1) as u8),
+                }
             } else {
                 let matches = cell.matching_mask(key);
                 (matches != 0).then(|| matches.trailing_zeros() as usize)
@@ -123,7 +128,12 @@ impl<V, S, const ORBIT: bool> WordMap<V, S, ORBIT> {
         loop {
             if self.cells[index].len() < 4 {
                 if ORBIT {
-                    let work = match self.cells[index].insert(key >> 1, (key & 1) as u8, value) {
+                    let insertion = if DECODER == 0 {
+                        self.cells[index].insert(key >> 1, (key & 1) as u8, value)
+                    } else {
+                        self.cells[index].insert_compact(key >> 1, (key & 1) as u8, value)
+                    };
+                    let work = match insertion {
                         Ok(work) => work,
                         Err(_) => panic!("internal duplicate exact word key"),
                     };
@@ -147,7 +157,15 @@ impl<V, S, const ORBIT: bool> WordMap<V, S, ORBIT> {
 
     fn keys(&self) -> impl Iterator<Item = u64> + '_ {
         self.cells.iter().flat_map(|cell| {
-            let homes = if ORBIT { cell.decoded_homes() } else { 0 };
+            let homes = if ORBIT {
+                if DECODER == 0 {
+                    cell.decoded_homes()
+                } else {
+                    cell.decoded_homes_compact()
+                }
+            } else {
+                0
+            };
             (0..4).filter_map(move |slot| {
                 cell.slots[slot].as_ref().map(|_| {
                     if ORBIT {
@@ -161,7 +179,7 @@ impl<V, S, const ORBIT: bool> WordMap<V, S, ORBIT> {
     }
 }
 
-impl<V, S: BuildHasher, const ORBIT: bool> WordMap<V, S, ORBIT> {
+impl<V, S: BuildHasher, const ORBIT: bool, const DECODER: u8> WordMap<V, S, ORBIT, DECODER> {
     #[inline]
     pub fn get(&self, key: &u64) -> Option<&V> {
         let hash = self.hash_builder.hash_one(key);
@@ -188,7 +206,11 @@ impl<V, S: BuildHasher, const ORBIT: bool> WordMap<V, S, ORBIT> {
         let hash = self.hash_builder.hash_one(key);
         let (index, slot) = self.key_slot(*key, hash)?;
         let value = if ORBIT {
-            let (value, work) = self.cells[index].remove(key >> 1, (key & 1) as u8);
+            let (value, work) = if DECODER == 0 {
+                self.cells[index].remove(key >> 1, (key & 1) as u8)
+            } else {
+                self.cells[index].remove_compact(key >> 1, (key & 1) as u8)
+            };
             self.account(work);
             value.unwrap()
         } else {
@@ -226,7 +248,12 @@ impl<V, S: BuildHasher, const ORBIT: bool> WordMap<V, S, ORBIT> {
         let mut hashes = hashes.into_iter();
         for mut cell in old {
             if ORBIT {
-                for (q, h, value) in cell.into_entries().into_iter().flatten() {
+                let entries = if DECODER == 0 {
+                    cell.into_entries()
+                } else {
+                    cell.into_entries_compact()
+                };
+                for (q, h, value) in entries.into_iter().flatten() {
                     self.place_absent((q << 1) | u64::from(h), hashes.next().unwrap(), value);
                 }
             } else {
@@ -265,7 +292,15 @@ impl<V, S: BuildHasher, const ORBIT: bool> WordMap<V, S, ORBIT> {
         let mut expected = vec![0_usize; self.cells.len()];
         let mut keys = std::collections::BTreeSet::new();
         for (index, cell) in self.cells.iter().enumerate() {
-            let homes = if ORBIT { cell.decoded_homes() } else { 0 };
+            let homes = if ORBIT {
+                if DECODER == 0 {
+                    cell.decoded_homes()
+                } else {
+                    cell.decoded_homes_compact()
+                }
+            } else {
+                0
+            };
             for slot in 0..4 {
                 if cell.slots[slot].is_none() {
                     continue;
@@ -338,10 +373,11 @@ mod tests {
         }
     }
 
-    fn exercise<S: BuildHasher + Default, const ORBIT: bool>() {
+    fn exercise<S: BuildHasher + Default, const ORBIT: bool, const DECODER: u8>() {
         let dropped = Arc::new(AtomicUsize::new(0));
         let mut constructed = 0;
-        let mut map = WordMap::<Native, S, ORBIT>::with_capacity_and_hasher(0, S::default());
+        let mut map =
+            WordMap::<Native, S, ORBIT, DECODER>::with_capacity_and_hasher(0, S::default());
         let mut expected = BTreeMap::new();
         let mut addresses = BTreeMap::new();
         for key in [0, 1, 2, 3, u64::MAX - 1, u64::MAX, 1 << 63, (1 << 63) + 1] {
@@ -416,10 +452,18 @@ mod tests {
     fn differential_exact_words_and_stable_native_addresses() {
         assert_eq!(std::mem::size_of::<OrbitCell<Box<Native>, true>>(), 64);
         assert_eq!(std::mem::size_of::<OrbitCell<Box<Native>, false>>(), 64);
-        exercise::<BuildHasherDefault<Mixing>, true>();
-        exercise::<BuildHasherDefault<Mixing>, false>();
-        exercise::<BuildHasherDefault<Collision>, true>();
-        exercise::<BuildHasherDefault<Collision>, false>();
+        exercise::<BuildHasherDefault<Mixing>, true, 0>();
+        exercise::<BuildHasherDefault<Mixing>, false, 0>();
+        exercise::<BuildHasherDefault<Collision>, true, 0>();
+        exercise::<BuildHasherDefault<Collision>, false, 0>();
+    }
+
+    #[test]
+    fn compact_and_query_decoders_preserve_all_word_map_semantics() {
+        exercise::<BuildHasherDefault<Mixing>, true, 1>();
+        exercise::<BuildHasherDefault<Mixing>, true, 2>();
+        exercise::<BuildHasherDefault<Collision>, true, 1>();
+        exercise::<BuildHasherDefault<Collision>, true, 2>();
     }
 
     #[derive(Clone)]
@@ -447,10 +491,12 @@ mod tests {
         }
     }
 
-    fn panic_case<const ORBIT: bool>() {
+    fn panic_case<const ORBIT: bool, const DECODER: u8>() {
         let panic = Arc::new(AtomicUsize::new(usize::MAX));
-        let mut map =
-            WordMap::<u64, _, ORBIT>::with_capacity_and_hasher(30, PanicBuilder(panic.clone()));
+        let mut map = WordMap::<u64, _, ORBIT, DECODER>::with_capacity_and_hasher(
+            30,
+            PanicBuilder(panic.clone()),
+        );
         for key in 0..9 {
             map.insert(key, key + 1);
         }
@@ -483,7 +529,9 @@ mod tests {
 
     #[test]
     fn hashing_panics_before_rebuild_leaves_owners_and_layout_unchanged() {
-        panic_case::<true>();
-        panic_case::<false>();
+        panic_case::<true, 0>();
+        panic_case::<true, 1>();
+        panic_case::<true, 2>();
+        panic_case::<false, 0>();
     }
 }

@@ -311,3 +311,17 @@ fn word_directory_also_terminates_with_no_zero_overflow_flag() {
     run::<true>();
     run::<false>();
 }
+
+#[test]
+fn reserve_overflow_is_rejected_without_mutation() {
+    let mut map =
+        OrbitMap::<u64, u64, Deterministic>::with_capacity_and_hasher(0, Default::default());
+    map.insert(1, 9);
+    let capacity = map.capacity();
+    assert!(
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| map.reserve(usize::MAX))).is_err()
+    );
+    assert_eq!(map.capacity(), capacity);
+    assert_eq!(map.get(&1), Some(&9));
+    map.validate();
+}

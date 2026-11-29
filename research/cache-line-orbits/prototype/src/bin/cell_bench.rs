@@ -69,6 +69,7 @@ fn read(cells: &[OrbitCell<NonZeroU64>], query: Query, workload: &str, variant: 
     match (workload, variant) {
         ("decode", "parent_scan") => u64::from(cell.decoded_homes_legacy()),
         ("decode", "compiled_lut") => u64::from(cell.decoded_homes()),
+        ("decode", "compact_lut") => u64::from(cell.decoded_homes_compact()),
         (_, "parent_eager") => cell
             .find_legacy_eager(query.residue, query.home)
             .map_or(0, |value| value.get()),
@@ -77,6 +78,12 @@ fn read(cells: &[OrbitCell<NonZeroU64>], query: Query, workload: &str, variant: 
             .map_or(0, |value| value.get()),
         (_, "compiled_lazy") => cell
             .find(query.residue, query.home)
+            .map_or(0, |value| value.get()),
+        (_, "compact_lazy") => cell
+            .find_compact(query.residue, query.home)
+            .map_or(0, |value| value.get()),
+        (_, "query_local") => cell
+            .find_query_local(query.residue, query.home)
             .map_or(0, |value| value.get()),
         _ => unreachable!(),
     }
@@ -98,15 +105,31 @@ fn main() {
         })
         .collect();
     let suites: [(&str, &[&str], &[Query]); 3] = [
-        ("decode", &["parent_scan", "compiled_lut"], &queries),
+        (
+            "decode",
+            &["parent_scan", "compiled_lut", "compact_lut"],
+            &queries,
+        ),
         (
             "hit",
-            &["parent_eager", "parent_lazy", "compiled_lazy"],
+            &[
+                "parent_eager",
+                "parent_lazy",
+                "compiled_lazy",
+                "compact_lazy",
+                "query_local",
+            ],
             &queries,
         ),
         (
             "miss",
-            &["parent_eager", "parent_lazy", "compiled_lazy"],
+            &[
+                "parent_eager",
+                "parent_lazy",
+                "compiled_lazy",
+                "compact_lazy",
+                "query_local",
+            ],
             &misses,
         ),
     ];

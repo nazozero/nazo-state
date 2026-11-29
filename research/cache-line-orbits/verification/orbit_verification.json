@@ -13,18 +13,52 @@
   "decoder_signatures": 110,
   "decoder_bytes": 23328,
   "plan_bytes": 3160,
-  "rust_literal_binding": "family, 110 decoder assignments, and all 1580 plans checked independently",
+  "rust_literal_binding": "family, both decoders, all 64 query-plane words, and all 1580 plans checked independently",
+  "read_candidates": {
+    "physical_states": 273,
+    "native_tuples_with_empty_garbage": 2457,
+    "query_checks_per_candidate": 24570,
+    "query_local_fast_cases": 5976,
+    "query_local_fallback_cases": 6840,
+    "zero_match_cases": 11754,
+    "compact_decoder_bytes": 1720,
+    "query_plane_bytes": 512,
+    "less_only_counterexample": {
+      "state_a": [
+        0,
+        5,
+        3,
+        -1
+      ],
+      "state_b": [
+        1,
+        3,
+        2,
+        -1
+      ],
+      "occupancy_less_query_match": [
+        7,
+        3,
+        1
+      ],
+      "queried_residue": 0,
+      "home_a": 0,
+      "home_b": 1
+    }
+  },
   "rejected_controls": [
     "corrupt home decoder",
-    "missing empty-state insertion plan"
+    "missing empty-state insertion plan",
+    "corrupt singleton query plane",
+    "corrupt compact empty-state decoder"
   ],
   "evidence_scope": "independent finite reconstruction plus separate parameterized proof; no Lean or external peer review",
   "hashes": {
     "verification/orbit_family.json": "73fe0630191ff0762b032cc406eb77d96268ca0044d2742d292912522a0cf685",
-    "verification/orbit_plans.json": "9f28923406fd596d47af5bd104800f428e79e25ca945b0d129536fe8f1d50752",
-    "verification/orbit_generate.py": "2056b3295369939cbf02d27b0f75575e3844c167d46edb83b4cbecde2a0df4d4",
-    "verification/orbit_verify.py": "677ac114d297ae216fc7f9b3785b925bd6e68857db8a8d56acb384c5604bfff5",
-    "prototype/src/orbit_tables.rs": "dbc9c97338d617c5da6b331b47874770638a38be74ffbbcc1e2e856d83f1b958",
-    "prototype/src/orbit_cell.rs": "49992872f65ff4dca840b3fc44dcabe9bd4cd7c6fecadecece188460ce785480"
+    "verification/orbit_plans.json": "0ea5e689411b970f078ccc98e4c8e8b1320852e02fc926b591561c5ae49e0ab3",
+    "verification/orbit_generate.py": "fce9db3577c1415e17cdcedd07b782395ac5fb0c13d7e41835ffef7e7a5391f9",
+    "verification/orbit_verify.py": "e0521ab124ddfecd2a96d9cd598fb58b973cee39ac4fcc45978efa5f5a6e89ca",
+    "prototype/src/orbit_tables.rs": "89a93bc0447dff36f11493f5ccc2f93cf835f1e4408d6a1490f32d113a0a5564",
+    "prototype/src/orbit_cell.rs": "e51f17db70e83ff53381a92e8543ce3b30595a60c3f0fd7d1f251ba3f14fe1df"
   }
 }

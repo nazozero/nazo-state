@@ -142,6 +142,82 @@ def verify(family, decoder, plans):
             "minimum_survivor_transfer_histogram": dict(sorted(histogram.items()))}
 
 
+def verify_read_candidates(family, compact, planes, domains):
+    selected = set(map(tuple, family))
+    offsets = [sum(3 ** (m.bit_count() * (m.bit_count() - 1) // 2) for m in range(mask)) for mask in range(16)]
+    states = 0
+    tuple_checks = 0
+    queries = 0
+    fast_hits = 0
+    fallback_hits = 0
+    no_match_queries = 0
+    for old in itertools.product(range(-1, 8), repeat=4):
+        keys = [key for key in old if key >= 0]
+        if len(set(keys)) != len(keys) or norm(old) not in selected:
+            continue
+        states += 1
+        occupied = sum((key >= 0) << slot for slot, key in enumerate(old))
+        live_slots = [slot for slot in range(4) if old[slot] >= 0]
+        for labels in [(0, 1, 2, 3), (1, 17, 1 << 40, 2**64 - 1), (0, 7, 2**63 - 1, 2**64 - 1)]:
+            for empty in [(0,) * 4, (2**64 - 1,) * 4, (0, 2**64 - 1, 0xDEADBEEF, 3)]:
+                residues = [empty[slot] if key < 0 else labels[key // 2] for slot, key in enumerate(old)]
+                compressed = offsets[occupied]
+                weight = 1
+                for left, right in itertools.combinations(live_slots, 2):
+                    relation = 1 if residues[left] < residues[right] else 2 if residues[left] > residues[right] else 0
+                    compressed += relation * weight
+                    weight *= 3
+                word = compact[compressed]
+                assert tuple(family[word & 255]) == norm(old)
+                homes = word >> 8
+                assert all(((homes >> slot) & 1) == (key & 1) for slot, key in enumerate(old) if key >= 0)
+                tuple_checks += 1
+                fresh = next(value for value in [5, 999, 2**64 - 42] if value not in labels)
+                for residue in (*labels, fresh):
+                    matched = [slot for slot in live_slots if residues[slot] == residue]
+                    for home in (0, 1):
+                        expected = next((slot for slot in matched if old[slot] & 1 == home), None)
+                        actual_compact = next((slot for slot in matched if (homes >> slot) & 1 == home), None)
+                        assert actual_compact == expected
+                        if not matched:
+                            actual_query = None
+                            no_match_queries += 1
+                        elif len(matched) == 1 and len({residues[slot] for slot in live_slots}) == len(live_slots):
+                            slot = matched[0]
+                            bits = sum((residues[i] < residues[j]) << p for p, (i, j) in enumerate(itertools.combinations(range(4), 2)))
+                            index = occupied * 4 + slot
+                            assert (domains[index] >> bits) & 1
+                            decoded = (planes[index] >> bits) & 1
+                            actual_query = slot if decoded == home else None
+                            fast_hits += 1
+                        else:
+                            actual_query = actual_compact
+                            fallback_hits += 1
+                        assert actual_query == expected
+                        queries += 1
+    assert states == 273
+    # A full counterexample to using less-than bits alone, even when the query's
+    # own equality mask is available. Equality among the other two live records
+    # changes the exact home of the queried residue zero.
+    a, b = (0, 5, 3, -1), (1, 3, 2, -1)
+    assert a in selected and b in selected
+    def insufficient_features(row):
+        q = [0 if key < 0 else key // 2 for key in row]
+        occupied = sum((key >= 0) << i for i, key in enumerate(row))
+        less = sum((q[i] < q[j]) << p for p, (i, j) in enumerate(itertools.combinations(range(4), 2)))
+        matched = sum((key >= 0 and q[i] == 0) << i for i, key in enumerate(row))
+        return occupied, less, matched
+    assert insufficient_features(a) == insufficient_features(b) == (7, 3, 1)
+    assert a[0] & 1 != b[0] & 1
+    return {"physical_states": states, "native_tuples_with_empty_garbage": tuple_checks,
+            "query_checks_per_candidate": queries, "query_local_fast_cases": fast_hits,
+            "query_local_fallback_cases": fallback_hits, "zero_match_cases": no_match_queries,
+            "compact_decoder_bytes": 1720, "query_plane_bytes": 512,
+            "less_only_counterexample": {"state_a": a, "state_b": b,
+                "occupancy_less_query_match": [7, 3, 1], "queried_residue": 0,
+                "home_a": 0, "home_b": 1}}
+
+
 def main():
     origin = json.loads((HERE / "orbit_family.json").read_text())
     family = origin["family"]
@@ -157,9 +233,16 @@ def main():
         return ast.literal_eval(match.group(1))
     assert rust_array("FAMILY") == family
     assert rust_array("PLANS") == data["plans"]
-    rust_decoder = {int(i): int(v) for i, v in re.findall(r"out\[(\d+)\]\s*=\s*(\d+);", rust)}
+    original_body = re.search(r"const fn decoder\(\).*?\n\}", rust, re.S).group(0)
+    rust_decoder = {int(i): int(v) for i, v in re.findall(r"out\[(\d+)\]\s*=\s*(\d+);", original_body)}
     assert rust_decoder == decoder
+    compact = dict(data["compact_decoder"])
+    compact_body = re.search(r"const fn compact_decoder\(\).*?\n\}", rust, re.S).group(0)
+    rust_compact = {int(i): int(v) for i, v in re.findall(r"out\[(\d+)\]\s*=\s*(\d+);", compact_body)}
+    assert rust_compact == compact
+    assert rust_array("QUERY_PLANES") == data["query_planes"]
     receipt = verify(family, decoder, data["plans"])
+    read_receipt = verify_read_candidates(family, compact, data["query_planes"], data["query_plane_domain"])
     rejected = []
     bad_decoder = dict(decoder)
     bad_decoder[index_of(tuple(family[1]))] ^= 1 << 11
@@ -174,11 +257,25 @@ def main():
     except AssertionError:
         rejected.append("missing empty-state insertion plan")
     assert len(rejected) == 2
+    bad_planes = list(data["query_planes"])
+    bad_planes[8 * 4 + 3] ^= 1
+    try:
+        verify_read_candidates(family, compact, bad_planes, data["query_plane_domain"])
+    except AssertionError:
+        rejected.append("corrupt singleton query plane")
+    bad_compact = dict(compact)
+    bad_compact[0] ^= 1
+    try:
+        verify_read_candidates(family, bad_compact, data["query_planes"], data["query_plane_domain"])
+    except AssertionError:
+        rejected.append("corrupt compact empty-state decoder")
+    assert len(rejected) == 4
     receipt.update({
         "status": "passed", "fixed_parent": origin["source_commit"],
         "family_states": len(family), "decoder_signatures": len(decoder),
         "decoder_bytes": 23328, "plan_bytes": 3160,
-        "rust_literal_binding": "family, 110 decoder assignments, and all 1580 plans checked independently",
+        "rust_literal_binding": "family, both decoders, all 64 query-plane words, and all 1580 plans checked independently",
+        "read_candidates": read_receipt,
         "rejected_controls": rejected,
         "evidence_scope": "independent finite reconstruction plus separate parameterized proof; no Lean or external peer review",
         "hashes": {str(path.relative_to(ROOT)): digest(path) for path in [

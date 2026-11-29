@@ -101,12 +101,65 @@ def compile_tables():
     return decoder, plans
 
 
+def compile_read_candidates():
+    offsets = []
+    total = 0
+    for mask in range(16):
+        offsets.append(total)
+        count = mask.bit_count()
+        total += 3 ** (count * (count - 1) // 2)
+    assert total == 860
+    compact = {}
+    planes = [0] * 64
+    plane_domain = [0] * 64
+    assignments = {}
+    for state, row in enumerate(FAMILY):
+        occupied = sum((x >= 0) << i for i, x in enumerate(row))
+        q = [0 if x < 0 else x // 2 for x in row]
+        homes = sum((x & 1) << i for i, x in enumerate(row) if x >= 0)
+        live_pairs = [(i, j) for i, j in PAIRS if row[i] >= 0 and row[j] >= 0]
+        signature = offsets[occupied] + sum(
+            ((q[i] < q[j]) + 2 * (q[i] > q[j])) * 3**p
+            for p, (i, j) in enumerate(live_pairs)
+        )
+        word = state | (homes << 8)
+        assert signature not in compact or compact[signature] == word
+        compact[signature] = word
+        live_residues = [q[i] for i in range(4) if row[i] >= 0]
+        if len(set(live_residues)) != len(live_residues):
+            continue
+        meaningful = sum((row[i] >= 0 and row[j] >= 0) << p for p, (i, j) in enumerate(PAIRS))
+        bits = sum((q[i] < q[j]) << p for p, (i, j) in enumerate(PAIRS)) & meaningful
+        # Don't-care completion: comparisons involving empty slots cannot affect
+        # a live owner's home. This works even if empty residue bytes are stale.
+        for completion in range(64):
+            if completion & meaningful != bits:
+                continue
+            for slot in range(4):
+                if row[slot] < 0:
+                    continue
+                index = occupied * 4 + slot
+                home = (homes >> slot) & 1
+                key = (index, completion)
+                assert key not in assignments or assignments[key] == home
+                assignments[key] = home
+                plane_domain[index] |= 1 << completion
+                if home:
+                    planes[index] |= 1 << completion
+    return offsets, compact, planes, plane_domain
+
+
 def main():
     decoder, plans = compile_tables()
+    offsets, compact, planes, plane_domain = compile_read_candidates()
     data = {
         "family_sha256": hashlib.sha256(SOURCE.read_bytes()).hexdigest(),
         "decoder": sorted(decoder.items()),
         "plans": plans,
+        "compact_offsets": offsets,
+        "compact_decoder": sorted(compact.items()),
+        "query_planes": planes,
+        "query_plane_domain": plane_domain,
     }
     (HERE / "orbit_plans.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
     lines = [
@@ -124,12 +177,22 @@ def main():
         "pub(super) static PLANS: [[u16; 20]; 79] = [",
         *[f"    {row}," for row in plans],
         "];",
+        "const fn compact_decoder() -> [u16; 860] {",
+        "    let mut out = [u16::MAX; 860];",
+        *[f"    out[{index}] = {value};" for index, value in sorted(compact.items())],
+        "    out",
+        "}",
+        "pub(super) static COMPACT_DECODER: [u16; 860] = compact_decoder();",
+        "pub(super) static QUERY_PLANES: [u64; 64] = [",
+        *[f"    {word}," for word in planes],
+        "];",
     ]
     target = ROOT / "prototype/src/orbit_tables.rs"
     target.write_text("\n".join(lines) + "\n")
     print(json.dumps({
         "family_states": len(FAMILY), "decoder_signatures": len(decoder),
         "decoder_bytes": 16 * 729 * 2, "plan_bytes": 79 * 20 * 2,
+        "compact_decoder_bytes": 1720, "query_plane_bytes": 512,
         "rust_sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
     }))
 
