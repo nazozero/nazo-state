@@ -1,0 +1,289 @@
+{
+  "reviewer": "lookup_controls; non-author of the root report; census and strengthened lookup API author disclosed",
+  "scope": "Raw numerical report audit only; no benchmark, oracle replay, compilation or historical current-source checker executed.",
+  "report_sha256": "584cec4e2368664c130d1178a9e4c76ead33e0781a62c2e01178e23162bff95f",
+  "checker_sha256": "188f2a48279f7d0dd134655d152121727ec464e0d0230df62e4d2c6b1a57b6c4",
+  "all_numeric_checks_passed": true,
+  "counts": {
+    "completed_matrices": 12,
+    "raw_rows": 1687,
+    "range_values_checked": 1083,
+    "formatted_table_cells": 276,
+    "printed_table_numbers": 340,
+    "counted_balances_back_to_baseline": 25,
+    "c1_prose_time_numbers": 19,
+    "c1_measured_width_cases": 4,
+    "adverse_tail_prose_values": 2
+  },
+  "failures": [],
+  "table_numeric_values": [
+    42,
+    42,
+    24,
+    96,
+    60,
+    16,
+    60
+  ],
+  "input_matrices": [
+    {
+      "campaign": "c1-throughput",
+      "rows": 210,
+      "runs_sha256": "f902bd5ee1293469d2ecb28710c5578270981b1bf5a79ad6ba038b1057331d5c",
+      "completion_sha256": "ee46bb7362d5a4e467abdbfb44af78b4e14f08245e2c427296e2236b4f54fa12"
+    },
+    {
+      "campaign": "c1-latency",
+      "rows": 75,
+      "runs_sha256": "74407f65ab8c680a9718392473dec80f8f330aea01c9504edbed7caaf2e81abb",
+      "completion_sha256": "cc2695d62322c92c6f7380a7157423fea9f1ff27da55f5300f6ed1213f073630"
+    },
+    {
+      "campaign": "c2-native-throughput",
+      "rows": 294,
+      "runs_sha256": "075076db0f39c797c6edfd356005e31de071184596465d9f7db9e7bddaa32777",
+      "completion_sha256": "25467d65ddffbb736daa991596c95a5f3a81283a00485abb12d76ac4675a2384"
+    },
+    {
+      "campaign": "c2-native-latency",
+      "rows": 147,
+      "runs_sha256": "ac9044047b42f3b55438d1e9755106989f76b5bd35dcabe0b0085e9f7a42bf3c",
+      "completion_sha256": "a8b44602c36d00d6d655e80d022cfb47892ff12e2cf5b7d5af5017a80e5d531d"
+    },
+    {
+      "campaign": "c2-external-throughput",
+      "rows": 288,
+      "runs_sha256": "8e9a1c9e9ca5178cc8420a1c79e3c21174e0885893ccb93a71b28780cc00bf28",
+      "completion_sha256": "f8d386658e3bd868d13526b76189bccc377d9dc087147782865765d1b954b127"
+    },
+    {
+      "campaign": "c2-external-latency",
+      "rows": 288,
+      "runs_sha256": "2b9e5ab9db6131d5544fe0d39290c222993471fb2152b84c228f4a3442852718",
+      "completion_sha256": "0af85afc3728516aecacb4a3f25c7a9fcc4c8f182367edcca160828066d0c40c"
+    },
+    {
+      "campaign": "c2-census-plain",
+      "rows": 75,
+      "runs_sha256": "9d3557492204675c3d260119df4e53e5c7081bb994547fa06813721900bfcdca",
+      "completion_sha256": "059d90499838121fa955113b6c3ae74f3efa72c450bded34f05798de15a975fb"
+    },
+    {
+      "campaign": "c2-census-counted",
+      "rows": 25,
+      "runs_sha256": "a410d9db8a0df1922dce79d84f6afebcb98bc689fe9a2808d07c59abdb60999b",
+      "completion_sha256": "372c40c175e5322c2bd8c0ec4879c8904090149a9b38b845d9256e5ec6605918"
+    },
+    {
+      "campaign": "c3-baseline-shards-throughput",
+      "rows": 126,
+      "runs_sha256": "a374e36e1eea1a439aedf2ff541043f16ce5a1de8fc66f677eeb73e4f7d483f7",
+      "completion_sha256": "7bf5c39e7da4d6fddb04959c9a82c0bdd6a5e038730c7794d782ef1161af9410"
+    },
+    {
+      "campaign": "c3-baseline-shards-latency",
+      "rows": 63,
+      "runs_sha256": "7bc1e7c8672ae3552bc1c90fe9eed0d09670cfdcf95e6f54fa3ef426f2edf1d9",
+      "completion_sha256": "915faee8a93f1f56c36dea1ba53ee0bb956a7b795ced4c238eb22f00b34f5720"
+    },
+    {
+      "campaign": "c3-baseline-default-external-throughput",
+      "rows": 48,
+      "runs_sha256": "45e7badfbb99280b8c1c3fd4e511c0355eafd4b7914b8f3e3db8890215e3b3fb",
+      "completion_sha256": "2d7584c3f9a64787715ae38d356062482325f0580c96134faec75a558d33480b"
+    },
+    {
+      "campaign": "c3-baseline-default-external-latency",
+      "rows": 48,
+      "runs_sha256": "d3fa3e1d2e52a996ba298f6b096f984e35d091852c030fa5a4a114aef14fcf96",
+      "completion_sha256": "2ca93a307d1cd887334ddd31acf0baf2e5f7319f76621e475a34e6fc54ac9bfb"
+    }
+  ],
+  "range_files": {
+    "c1-independent-summary.json": "37840abe12ff3a845f97ed5eaad6a8a453f046a939ab47b95686a4ee65d9e3ea",
+    "c2-native-independent-summary.json": "28eeef61d59ff20e5221b12ce142e22f06b12e88ba9cf41a55560ceb7bb710ed",
+    "c3-baseline-shards-independent-summary.json": "ee8ab7a2784266e68ff8af9490b7a17c1415798147cce784e9f4ceb1899c797c",
+    "c2-external-independent-summary.json": "6625392e5a36f40f6940e9028f352fd5caa39e26ed187ca7256c15ff52360e1c",
+    "c2-census-independent-summary.json": "638443df7528a479ff2f7c8d2b22998ff6c3b51607101a7e61426f24ad42cc9a"
+  },
+  "lifecycle_method": "sum the five paid phases within each plain run, then median of three sums; exclude no-store timer baseline",
+  "lifecycle_recomputed": [
+    {
+      "shape": "scalar",
+      "kind": "baseline",
+      "initial_keys": 65536,
+      "repeat_paid_phase_sums_ns": [
+        24554141,
+        39106494,
+        74770775
+      ],
+      "median_ms": 39.106494
+    },
+    {
+      "shape": "scalar",
+      "kind": "box",
+      "initial_keys": 65536,
+      "repeat_paid_phase_sums_ns": [
+        81920235,
+        29371817,
+        32481896
+      ],
+      "median_ms": 32.481896
+    },
+    {
+      "shape": "scalar",
+      "kind": "arena",
+      "initial_keys": 65536,
+      "repeat_paid_phase_sums_ns": [
+        24586329,
+        34873513,
+        29743689
+      ],
+      "median_ms": 29.743689
+    },
+    {
+      "shape": "scalar",
+      "kind": "direct",
+      "initial_keys": 65536,
+      "repeat_paid_phase_sums_ns": [
+        38551891,
+        47048946,
+        41327422
+      ],
+      "median_ms": 41.327422
+    },
+    {
+      "shape": "scalar",
+      "kind": "grouped-swiss",
+      "initial_keys": 65536,
+      "repeat_paid_phase_sums_ns": [
+        42159606,
+        39816089,
+        36931675
+      ],
+      "median_ms": 39.816089
+    },
+    {
+      "shape": "owned64",
+      "kind": "baseline",
+      "initial_keys": 65536,
+      "repeat_paid_phase_sums_ns": [
+        107754413,
+        33931436,
+        52826055
+      ],
+      "median_ms": 52.826055
+    },
+    {
+      "shape": "owned64",
+      "kind": "box",
+      "initial_keys": 65536,
+      "repeat_paid_phase_sums_ns": [
+        52042610,
+        44222275,
+        48975924
+      ],
+      "median_ms": 48.975924
+    },
+    {
+      "shape": "owned64",
+      "kind": "arena",
+      "initial_keys": 65536,
+      "repeat_paid_phase_sums_ns": [
+        38771483,
+        37677641,
+        38566230
+      ],
+      "median_ms": 38.56623
+    },
+    {
+      "shape": "owned64",
+      "kind": "direct",
+      "initial_keys": 65536,
+      "repeat_paid_phase_sums_ns": [
+        58937948,
+        65881599,
+        66976322
+      ],
+      "median_ms": 65.881599
+    },
+    {
+      "shape": "owned64",
+      "kind": "grouped-swiss",
+      "initial_keys": 65536,
+      "repeat_paid_phase_sums_ns": [
+        76628278,
+        102188004,
+        95516657
+      ],
+      "median_ms": 95.516657
+    },
+    {
+      "shape": "inline4096",
+      "kind": "baseline",
+      "initial_keys": 4096,
+      "repeat_paid_phase_sums_ns": [
+        59487274,
+        54162328,
+        69622974
+      ],
+      "median_ms": 59.487274
+    },
+    {
+      "shape": "inline4096",
+      "kind": "box",
+      "initial_keys": 4096,
+      "repeat_paid_phase_sums_ns": [
+        18346964,
+        16269682,
+        23705805
+      ],
+      "median_ms": 18.346964
+    },
+    {
+      "shape": "inline4096",
+      "kind": "arena",
+      "initial_keys": 4096,
+      "repeat_paid_phase_sums_ns": [
+        24094454,
+        25488282,
+        25512870
+      ],
+      "median_ms": 25.488282
+    },
+    {
+      "shape": "inline4096",
+      "kind": "direct",
+      "initial_keys": 4096,
+      "repeat_paid_phase_sums_ns": [
+        77321494,
+        105012539,
+        80036975
+      ],
+      "median_ms": 80.036975
+    },
+    {
+      "shape": "inline4096",
+      "kind": "grouped-swiss",
+      "initial_keys": 4096,
+      "repeat_paid_phase_sums_ns": [
+        97800765,
+        83991051,
+        48311313
+      ],
+      "median_ms": 83.991051
+    }
+  ],
+  "units": {
+    "MiB": 1048576,
+    "M_completed_ops_per_second": 1000000,
+    "ns_per_ms": 1000000
+  },
+  "oracle_steps_from_configs_plus_frozen_smoke": 94203200,
+  "limitations": [
+    "Raw duration vectors absent: percentile values checked against stored per-run quantiles, not reconstructed.",
+    "Inherited historical #37 count and source/proof/CI/novelty assertions are outside this numerical-table audit.",
+    "The fat-str 40B claim is a frozen implementation/layout-test statement, not a u64 hardware raw-row measurement."
+  ],
+  "navigation_note": "External range references in the report are prose-only; direct links to the existing external summary JSON/CSV would improve reviewability."
+}

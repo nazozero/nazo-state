@@ -1,0 +1,85 @@
+{
+  "reviewer": "direct_native; census and runner non-author/non-operator; direct engine author",
+  "script_sha256": "7ad2256afead938fa31d38ffb24bc013b3f6b80fe692bfad92e11bc3c2b13f0e",
+  "general_audit_helper_sha256": "96cc1cd41beb2c2c04400f771db83f445fa4ca5e434b6ed15b5e6ce2c1bcdde0",
+  "runs": [
+    {
+      "mode": "plain",
+      "directory": "research/issue42-paid-location/hardware/results/c2-census-plain",
+      "head": "572289e8c6df01c376f8f953f8bb6a5403bb7272",
+      "manifest_sha256": "f329c3ab4d77c096b1f238234e7d285a4cac736175eb9cd53fc7fd2c9b74da41",
+      "build_sha256": "9b4ee6c16d88b5e9a08d121a154e26c9a3a48b01cc4e0c07d34deea33724b3f1",
+      "verification_sha256": "059d90499838121fa955113b6c3ae74f3efa72c450bded34f05798de15a975fb",
+      "runs_sha256": "9d3557492204675c3d260119df4e53e5c7081bb994547fa06813721900bfcdca",
+      "actual_binary_sha256": "ae29fc1d2872dcbc61dd50f67c746df353d3fdda608bf0122c24de844743d2ea",
+      "counts": {
+        "rows": 75,
+        "phases": 450,
+        "committed_source_bindings": 60,
+        "current_source_bindings": 60,
+        "independent_phase_state_checks": 450
+      },
+      "all_checks_passed": true,
+      "author_validation_used_as_oracle": false
+    },
+    {
+      "mode": "counted",
+      "directory": "research/issue42-paid-location/hardware/results/c2-census-counted",
+      "head": "572289e8c6df01c376f8f953f8bb6a5403bb7272",
+      "manifest_sha256": "6a737270fb7cbc30e75543de9805470cc6a09fa8180cc235047735398aece9c1",
+      "build_sha256": "81be6a81fbbcb02d7ca93ca028fa6518f63e6bd14a6b235bee7e3621b3d77b12",
+      "verification_sha256": "372c40c175e5322c2bd8c0ec4879c8904090149a9b38b845d9256e5ec6605918",
+      "runs_sha256": "a410d9db8a0df1922dce79d84f6afebcb98bc689fe9a2808d07c59abdb60999b",
+      "actual_binary_sha256": "fca916ceebf0be3122d854cfe5411f91734480201d26983fc3479e0cfcd15355",
+      "counts": {
+        "rows": 25,
+        "phases": 150,
+        "committed_source_bindings": 60,
+        "current_source_bindings": 60,
+        "requested_phase_conservation_checks": 150,
+        "usable_bound_and_peak_checks": 150,
+        "independent_phase_state_checks": 150
+      },
+      "all_checks_passed": true,
+      "author_validation_used_as_oracle": false
+    }
+  ],
+  "codegen": {
+    "receipt_sha256": "4c0142b66082ab26025b5e77da3a8dabbc1d33a678ae4752b70931ea5cd15399",
+    "binaries": [
+      {
+        "mode": "plain",
+        "actual_binary_sha256": "ae29fc1d2872dcbc61dd50f67c746df353d3fdda608bf0122c24de844743d2ea",
+        "archived_paths_checked": 1,
+        "recorded_calls_and_lifetime_instructions_present": true,
+        "usable_instrumentation_present": false
+      },
+      {
+        "mode": "counted",
+        "actual_binary_sha256": "fca916ceebf0be3122d854cfe5411f91734480201d26983fc3479e0cfcd15355",
+        "archived_paths_checked": 4,
+        "recorded_calls_and_lifetime_instructions_present": true,
+        "usable_instrumentation_present": true
+      }
+    ],
+    "scope": "Static actual linked paths; no retired-instruction or bytes-moved counter claim."
+  },
+  "all_checks_passed": true,
+  "author_validation_used_as_oracle": false,
+  "latency_percentiles_estimated": false,
+  "counted_baseline_returns": {
+    "requested": 25,
+    "usable": 25
+  },
+  "counted_action_balances": {
+    "requested": 25,
+    "usable": 25
+  },
+  "summary": {
+    "phase_groups": 300,
+    "lifecycle_groups": 50,
+    "json_sha256": "638443df7528a479ff2f7c8d2b22998ff6c3b51607101a7e61426f24ad42cc9a",
+    "csv_sha256": "34d842d701290a0f056c22ab4a9b919f876ac27b0760f9cf720ace3d5407c128",
+    "review_sha256": "55f2ca51ddbc526b2eb37c20643ba7ee63e721ce455690efea4f110c7559c75d"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "source_commit": "578108ef5a2008dea6d6f98b6b4678d80290cb2b",
+  "scope": "post-measurement formatting and exact Rust 1.100.0 CI; not a rerun of hardware campaigns",
+  "workflow_runs": [
+    {
+      "id": 46266531189,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 289,
+      "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46266531189/jobs",
+      "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46266531189/logs",
+      "workflow_id": 433746654
+    },
+    {
+      "id": 46266531186,
+      "name": "Issue 42 minimum-cost controls",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 2,
+      "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46266531186/jobs",
+      "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46266531186/logs",
+      "workflow_id": 434631441
+    },
+    {
+      "id": 46266531274,
+      "name": "Round 5 integrated research",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 16,
+      "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46266531274/jobs",
+      "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46266531274/logs",
+      "workflow_id": 434512895
+    }
+  ]
+}

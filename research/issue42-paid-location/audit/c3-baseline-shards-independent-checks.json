@@ -1,0 +1,77 @@
+{
+  "reviewer": "lookup_controls; C3/native harness/Baseline non-author and non-operator",
+  "script_sha256": "b9a399f71afb1a682876898e23277177f86a8b7acab8a5f523dc8e6a5087e4aa",
+  "runs": [
+    {
+      "directory": "research/issue42-paid-location/hardware/results/c3-baseline-shards-throughput",
+      "head": "572289e8c6df01c376f8f953f8bb6a5403bb7272",
+      "manifest_sha256": "c7984d76c42dc066f858653bcf54468df66ba5eb6b1146529fe37cf2200622c6",
+      "verification_sha256": "7bf5c39e7da4d6fddb04959c9a82c0bdd6a5e038730c7794d782ef1161af9410",
+      "runs_sha256": "a374e36e1eea1a439aedf2ff541043f16ce5a1de8fc66f677eeb73e4f7d483f7",
+      "actual_binary_sha256": "be914efa3aec810ff274908a0534b8a6360e209082222fa1c57e0d9527f67857",
+      "counts": {
+        "rows": 126,
+        "committed_source_checks": 60,
+        "current_source_checks": 60,
+        "trace_checksum_checks": 126,
+        "final_digest_checks": 126,
+        "warmup_distinct_checks": 126,
+        "arithmetic_checks": 378
+      },
+      "all_checks_passed": true
+    },
+    {
+      "directory": "research/issue42-paid-location/hardware/results/c3-baseline-shards-latency",
+      "head": "572289e8c6df01c376f8f953f8bb6a5403bb7272",
+      "manifest_sha256": "7303d276ac9a38073f5723ada85219d3f9a6ffaec916a620190a6162bfc31170",
+      "verification_sha256": "915faee8a93f1f56c36dea1ba53ee0bb956a7b795ced4c238eb22f00b34f5720",
+      "runs_sha256": "7bc1e7c8672ae3552bc1c90fe9eed0d09670cfdcf95e6f54fa3ef426f2edf1d9",
+      "actual_binary_sha256": "be914efa3aec810ff274908a0534b8a6360e209082222fa1c57e0d9527f67857",
+      "counts": {
+        "rows": 63,
+        "committed_source_checks": 60,
+        "current_source_checks": 60,
+        "trace_checksum_checks": 63,
+        "final_digest_checks": 63,
+        "warmup_distinct_checks": 63,
+        "arithmetic_checks": 189,
+        "quantile_order_checks": 63,
+        "reported_latency_samples": 6300000
+      },
+      "all_checks_passed": true
+    }
+  ],
+  "inherited_evidence": {
+    "audit_sha256": "a89875f050a19a98daff11d0ad228f9997ca79495560ea8aa14f73c13e442a8f",
+    "oracle_sha256": "96cc1cd41beb2c2c04400f771db83f445fa4ca5e434b6ed15b5e6ce2c1bcdde0",
+    "c2_campaigns": [
+      {
+        "directory": "research/issue42-paid-location/hardware/results/c2-native-throughput",
+        "head": "a3afa0c9bb227fd829f8ea0b6c16d76f01847163",
+        "manifest_sha256": "ee3da3d7ca2351f4b3363237f9ea164f6cde842424c55f0a872e02046f3c491e",
+        "verification_sha256": "25467d65ddffbb736daa991596c95a5f3a81283a00485abb12d76ac4675a2384",
+        "runs_sha256": "075076db0f39c797c6edfd356005e31de071184596465d9f7db9e7bddaa32777",
+        "binary_sha256": "be914efa3aec810ff274908a0534b8a6360e209082222fa1c57e0d9527f67857"
+      },
+      {
+        "directory": "research/issue42-paid-location/hardware/results/c2-native-latency",
+        "head": "a3afa0c9bb227fd829f8ea0b6c16d76f01847163",
+        "manifest_sha256": "a544f8cc4af67fb0e6b85b4765c11c0f3123db1a8aeada12c649f977a0433bdf",
+        "verification_sha256": "a8b44602c36d00d6d655e80d022cfb47892ff12e2cf5b7d5af5017a80e5d531d",
+        "runs_sha256": "ac9044047b42f3b55438d1e9755106989f76b5bd35dcabe0b0085e9f7a42bf3c",
+        "binary_sha256": "be914efa3aec810ff274908a0534b8a6360e209082222fa1c57e0d9527f67857"
+      }
+    ]
+  },
+  "independent_trace_configurations": 6,
+  "all_checks_passed": true,
+  "individual_latency_quantiles_reconstructed": false,
+  "c3_groups": 63,
+  "c2_reference_groups": 42,
+  "c3_metric_triplets": 1365,
+  "artifacts": {
+    "c3-baseline-shards-independent-summary.json": "ee8ab7a2784266e68ff8af9490b7a17c1415798147cce784e9f4ceb1899c797c",
+    "c3-baseline-shards-independent-summary.csv": "476fefc6f26b8f74904f9ef267f51910655358c8725636b7ab8016d20a44ff2c",
+    "C3_BASELINE_SHARDS_NUMERICAL_REVIEW.md": "69d3439f52a27307234a4b08d96dbcce840be5aa820b476180818298b6a71f6c"
+  }
+}

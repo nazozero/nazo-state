@@ -1,0 +1,77 @@
+{
+  "kind": "non_author_source_review_not_runtime_receipt",
+  "reviewer_participated_in_design": true,
+  "fixed_parent": "1913b57fa0e561acf9b83e95c1f75e26e9434886",
+  "sources": [
+    {
+      "path": "research/issue42-paid-location/grouped-swiss/Cargo.toml",
+      "sha256": "16eef67e7b912550bef5d35a5c94fe20b90da40ade0c238418a0b9b8fa91f562"
+    },
+    {
+      "path": "research/issue42-paid-location/grouped-swiss/Cargo.lock",
+      "sha256": "2c9a52f92ff600db21d007bba67c6bd847561c9df7e5ed3db6a4f508bb46bcc6"
+    },
+    {
+      "path": "research/issue42-paid-location/grouped-swiss/rust-toolchain.toml",
+      "sha256": "d4580150cd6aec323fffc3d1b193cbbf262855081a3e1fb330c18b7ba8a98dff"
+    },
+    {
+      "path": "research/issue42-paid-location/grouped-swiss/src/durable.rs",
+      "sha256": "bf605d0ba95aa073ceeb38bccc239762a4245c6ba13fe4144c40757f77191f69"
+    },
+    {
+      "path": "research/issue42-paid-location/grouped-swiss/src/lib.rs",
+      "sha256": "2de486093c9453afcf9d5ad2c9338cdeb57389f7e00c1e3a35f2864b43918ca3"
+    },
+    {
+      "path": "research/issue42-paid-location/grouped-swiss/src/map.rs",
+      "sha256": "bc5fcf24aed6810a36acb3bfd035bd62e8c4f85c3355527d36bdcf31783ca2e2"
+    },
+    {
+      "path": "research/issue42-paid-location/grouped-swiss/src/store.rs",
+      "sha256": "b505f5d60bcd5f6dc3ec041c0878d2c35aaf6831138ba1bdb89128fcd2394510"
+    },
+    {
+      "path": "research/issue42-paid-location/grouped-swiss/tests/durable_audit.rs",
+      "sha256": "6c17a16c139e08cf1948c22b0a4296d043e4a46fbd07b315c4f66d11bbd978cd"
+    },
+    {
+      "path": "research/issue42-paid-location/grouped-swiss/tests/semantic_audit.rs",
+      "sha256": "9d052799f32529623a8822df2ef89c50e05f4f5fb826fd7dd96de079d18d8bda"
+    },
+    {
+      "path": "research/round5-integrated/prototype/src/lifecycle.rs",
+      "sha256": "a7ce03cfbcb8f5f5a9e488743f518fbe4fce860d3978cb2d41b3ff2ced7d373b"
+    },
+    {
+      "path": "src/journal.rs",
+      "sha256": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45"
+    }
+  ],
+  "dependency_source": [
+    {
+      "package": "hashbrown",
+      "version": "0.17.2",
+      "path": "src/table.rs",
+      "sha256": "b26ec8acb9c14d01167b114db25e1457e3f0a7f223d773108cf1a0f2ae1eb2c1"
+    },
+    {
+      "package": "hashbrown",
+      "version": "0.17.2",
+      "path": "src/raw.rs",
+      "sha256": "fc20094ab11331b6d53b1a077ffe86d2bc459d1f99f71364d4d0c0101228b424"
+    },
+    {
+      "package": "hashbrown",
+      "version": "0.17.2",
+      "path": "src/control/tag.rs",
+      "sha256": "497ba44e1b8097f3807bfcf2d03af4a027c055e9b6131bc28c9bca7519c81684"
+    },
+    {
+      "package": "hashbrown",
+      "version": "0.17.2",
+      "path": "Cargo.toml",
+      "sha256": "9a0455dd00e68c6dc1d9e9acd3af92ee9e544d550c82a45c29dd8e087c1bf11f"
+    }
+  ]
+}

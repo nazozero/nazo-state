@@ -1,0 +1,80 @@
+{
+  "reviewer": "lookup_controls; non-author/non-operator of C1 harness",
+  "scope": "Independent integer trace, Git source, ELF and aggregate arithmetic validation",
+  "runs": [
+    {
+      "directory": "research/issue42-paid-location/hardware/results/c1-throughput",
+      "head": "4a1eaea9987341888b497be5aafbee671c5c1381",
+      "counts": {
+        "rows": 210,
+        "git_source_bindings": 38,
+        "checksum_checks": 210,
+        "warmup_trace_checks": 180,
+        "metric_checks": 630,
+        "quantile_order_checks": 0
+      },
+      "all_checks_passed": true,
+      "individual_latency_quantiles_reconstructed": false,
+      "note": "Widths checked for the declared 64-bit target; checksum is an exact read-only trace check."
+    },
+    {
+      "directory": "research/issue42-paid-location/hardware/results/c1-latency",
+      "head": "4a1eaea9987341888b497be5aafbee671c5c1381",
+      "counts": {
+        "rows": 75,
+        "git_source_bindings": 38,
+        "checksum_checks": 75,
+        "warmup_trace_checks": 75,
+        "metric_checks": 225,
+        "quantile_order_checks": 75
+      },
+      "all_checks_passed": true,
+      "individual_latency_quantiles_reconstructed": false,
+      "note": "Widths checked for the declared 64-bit target; checksum is an exact read-only trace check."
+    }
+  ],
+  "script_sha256": "196d0795caac68070a7d404d41c8a301b59dc95ec2bc8166337962a6e45f2414",
+  "codegen": {
+    "binary_sha256": "a41a9e8cd41fddfe71f9c11881fc76e2857633fc445f1c56cd0c46fe1b8da639",
+    "codegen_receipt_sha256": "e89540455e40658dd7324c0b6b114be3b28c9befa2c1665d9ccd7ded58b7eb2b",
+    "ordinary_wrappers": [
+      {
+        "symbol": "boxed_old",
+        "prepare_builder_calls": 1,
+        "linked_disassembly_matches": true,
+        "shared_guard_atomics_present": true
+      },
+      {
+        "symbol": "boxed_direct",
+        "prepare_builder_calls": 0,
+        "linked_disassembly_matches": true,
+        "shared_guard_atomics_present": true
+      },
+      {
+        "symbol": "arena_old",
+        "prepare_builder_calls": 1,
+        "linked_disassembly_matches": true,
+        "shared_guard_atomics_present": true
+      },
+      {
+        "symbol": "arena_direct",
+        "prepare_builder_calls": 0,
+        "linked_disassembly_matches": true,
+        "shared_guard_atomics_present": true
+      },
+      {
+        "symbol": "baseline_read",
+        "prepare_builder_calls": 1,
+        "linked_disassembly_matches": true,
+        "shared_guard_atomics_present": true
+      }
+    ],
+    "scope": "Freshly disassembled linked ELF; static instructions, not PMU counts."
+  },
+  "summary": {
+    "groups": 95,
+    "metric_triplets": 1075,
+    "json_sha256": "37840abe12ff3a845f97ed5eaad6a8a453f046a939ab47b95686a4ee65d9e3ea",
+    "csv_sha256": "83cffeaf5f37f295cd3e142359edee38a8a3afeda3524c008faa3c159e30c923"
+  }
+}

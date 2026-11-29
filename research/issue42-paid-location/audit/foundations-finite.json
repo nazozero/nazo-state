@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "kind": "finite_semantic_check_not_benchmark",
+  "checker_sha256": "bde82fc0c6ec1b954a4be23d6c07bcc5eb2752d114c215f1c79ff29e37356e07",
+  "time_encoding": {
+    "M": 7,
+    "anchors": [
+      -2,
+      2
+    ],
+    "finite_deadlines": [
+      -8,
+      16
+    ],
+    "also_infinity": true
+  },
+  "transport_domain": {
+    "identities": 3,
+    "sources": 2,
+    "destinations": 2,
+    "codes": [
+      0,
+      4
+    ],
+    "empty_min": 4
+  },
+  "counts": {
+    "anchor_transfer_states": 200,
+    "compatible_deadline_checks": 2850,
+    "transport_concrete_states": 57600,
+    "transport_observation_fibers": 1600,
+    "coordinate_boundary_checks": 116
+  },
+  "unread_deadline_counterexample": {
+    "observed_key": "a",
+    "now": 5,
+    "states": [
+      [
+        [
+          "a",
+          9
+        ],
+        [
+          "b",
+          4
+        ]
+      ],
+      [
+        [
+          "a",
+          9
+        ],
+        [
+          "b",
+          8
+        ]
+      ]
+    ],
+    "shared_gate": 3
+  },
+  "transport_debt_counterexample": {
+    "now": 5,
+    "gates": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "native_deadlines": [
+      [
+        9,
+        9
+      ],
+      [
+        9
+      ],
+      [
+        9
+      ],
+      [
+        9
+      ]
+    ],
+    "false_scans": 4
+  },
+  "all_checks_passed": true
+}

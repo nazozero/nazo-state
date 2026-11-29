@@ -6,6 +6,7 @@ use std::collections::hash_map::RandomState;
 use std::convert::Infallible;
 use std::fmt;
 use std::hash::{BuildHasher, Hash};
+use std::num::NonZeroUsize;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
@@ -101,6 +102,34 @@ impl<K: Eq + Borrow<Q>, V, Q: Eq + ?Sized, const H: u8> PreparedRead<'_, K, V, Q
     }
 }
 
+/// The same current-key contract as PreparedRead, with one-word coordinates.
+/// The ID is revalidated against occupied slot, full hash and exact key under
+/// the current guard. It confers neither incarnation identity nor borrow rights.
+/// Query Hash/Eq identity must remain stable; Cell makes the handle !Sync.
+pub struct NarrowPreparedRead<'a, K, V, Q: ?Sized, const HORIZON: u8 = 4> {
+    shard: &'a RwLock<RegionMap<K, V, HORIZON>>,
+    key: &'a Q,
+    hash: u64,
+    hint: Cell<Option<NonZeroUsize>>,
+}
+
+impl<K: Eq + Borrow<Q>, V, Q: Eq + ?Sized, const H: u8> NarrowPreparedRead<'_, K, V, Q, H> {
+    #[inline]
+    pub fn read<R>(&self, read: impl FnOnce(Option<&V>) -> R) -> R {
+        let table = self.shard.read();
+        let id = table.resolve_owner(self.hint.get().map(|id| id.get() - 1), self.hash, self.key);
+        // Slot<K,V> is nonzero-sized. Vec's isize::MAX byte allocation bound
+        // gives id < isize::MAX, so id+1 is nonzero and cannot overflow usize.
+        self.hint.set(id.and_then(|id| NonZeroUsize::new(id + 1)));
+        let record = id.and_then(|id| table.owner(id));
+        read(
+            record
+                .filter(|r| r.expires_at.is_none_or(|d| Instant::now() < d))
+                .map(|r| &r.value),
+        )
+    }
+}
+
 impl<K: Eq + Hash, V, const H: u8> Store<K, V, RandomState, H> {
     pub fn new() -> Self {
         Self::with_capacity(0)
@@ -156,6 +185,43 @@ impl<K: Eq + Hash, V, S: BuildHasher, const H: u8> Store<K, V, S, H> {
         K: Borrow<Q>,
     {
         self.prepare_read(key).read(read)
+    }
+    /// Fresh-key lookup without constructing an ephemeral prepared handle.
+    /// Hashing, locking, exact identity and native TTL checks match read().
+    #[inline]
+    pub fn read_direct<Q: Eq + Hash + ?Sized, R>(
+        &self,
+        key: &Q,
+        read: impl FnOnce(Option<&V>) -> R,
+    ) -> R
+    where
+        K: Borrow<Q>,
+    {
+        let hash = self.hash_builder.hash_one(key);
+        let table = self.shards[self.shard_for(hash)].0.read();
+        let record = table.find(hash, key).and_then(|at| table.get(at));
+        read(
+            record
+                .filter(|r| r.expires_at.is_none_or(|d| Instant::now() < d))
+                .map(|r| &r.value),
+        )
+    }
+
+    #[inline]
+    pub fn prepare_narrow_read<'a, Q: Eq + Hash + ?Sized>(
+        &'a self,
+        key: &'a Q,
+    ) -> NarrowPreparedRead<'a, K, V, Q, H>
+    where
+        K: Borrow<Q>,
+    {
+        let hash = self.hash_builder.hash_one(key);
+        NarrowPreparedRead {
+            shard: &self.shards[self.shard_for(hash)].0,
+            key,
+            hash,
+            hint: Cell::new(None),
+        }
     }
     pub fn insert(&self, key: K, value: V) -> Option<V> {
         self.mutate(

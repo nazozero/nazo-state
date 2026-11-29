@@ -1,0 +1,447 @@
+{
+  "scope": "short author semantic smoke; all timing discarded",
+  "binary_sha256": "be914efa3aec810ff274908a0534b8a6360e209082222fa1c57e0d9527f67857",
+  "cases": [
+    {
+      "kind": "baseline",
+      "workload": "read",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "baseline",
+      "workload": "miss",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "baseline",
+      "workload": "ttl-read",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "baseline",
+      "workload": "renew",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "baseline",
+      "workload": "churn",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "baseline",
+      "workload": "tx2",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 11310986813415065317,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "baseline",
+      "workload": "sparse-expire",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "box-direct",
+      "workload": "read",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "box-direct",
+      "workload": "miss",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "box-direct",
+      "workload": "ttl-read",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "box-direct",
+      "workload": "renew",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "box-direct",
+      "workload": "churn",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "box-direct",
+      "workload": "tx2",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 11310986813415065317,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "box-direct",
+      "workload": "sparse-expire",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "arena-direct",
+      "workload": "read",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "arena-direct",
+      "workload": "miss",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "arena-direct",
+      "workload": "ttl-read",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "arena-direct",
+      "workload": "renew",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "arena-direct",
+      "workload": "churn",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "arena-direct",
+      "workload": "tx2",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 11310986813415065317,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "arena-direct",
+      "workload": "sparse-expire",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "direct-native",
+      "workload": "read",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "direct-native",
+      "workload": "miss",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "direct-native",
+      "workload": "ttl-read",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "direct-native",
+      "workload": "renew",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "direct-native",
+      "workload": "churn",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "direct-native",
+      "workload": "tx2",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 11310986813415065317,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "direct-native",
+      "workload": "sparse-expire",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "grouped-16",
+      "workload": "read",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "grouped-16",
+      "workload": "miss",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "grouped-16",
+      "workload": "ttl-read",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "grouped-16",
+      "workload": "renew",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "grouped-16",
+      "workload": "churn",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "grouped-16",
+      "workload": "tx2",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 11310986813415065317,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "grouped-16",
+      "workload": "sparse-expire",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "grouped-64",
+      "workload": "read",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "grouped-64",
+      "workload": "miss",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "grouped-64",
+      "workload": "ttl-read",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "grouped-64",
+      "workload": "renew",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "grouped-64",
+      "workload": "churn",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "grouped-64",
+      "workload": "tx2",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 11310986813415065317,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "grouped-64",
+      "workload": "sparse-expire",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "grouped-256",
+      "workload": "read",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "grouped-256",
+      "workload": "miss",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "grouped-256",
+      "workload": "ttl-read",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "grouped-256",
+      "workload": "renew",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "grouped-256",
+      "workload": "churn",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "grouped-256",
+      "workload": "tx2",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 11310986813415065317,
+      "all_final_keys_verified": true
+    },
+    {
+      "kind": "grouped-256",
+      "workload": "sparse-expire",
+      "keys": 64,
+      "ops": 128,
+      "final_sum": 2080,
+      "final_digest": 16407712230993874149,
+      "all_final_keys_verified": true
+    }
+  ]
+}

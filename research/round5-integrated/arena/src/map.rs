@@ -25,6 +25,19 @@ pub(crate) struct Record<K, V> {
 mod owner_tests {
     use super::*;
 
+    #[test]
+    fn native_slot_niche_encoding_is_bounded_by_allocatable_storage() {
+        let slot_bytes = size_of::<Slot<(), ()>>();
+        assert!(slot_bytes > 0);
+        let maximum_slots = isize::MAX as usize / slot_bytes;
+        assert_eq!(size_of::<Option<NonZeroUsize>>(), size_of::<usize>());
+        for id in [0, 1, maximum_slots - 1] {
+            let encoded = NonZeroUsize::new(id + 1).unwrap();
+            assert_eq!(encoded.get() - 1, id);
+            assert!(encoded.get() <= isize::MAX as usize);
+        }
+    }
+
     fn stable_ids<const H: u8>() {
         let mut map = RegionMap::<u64, u64, H>::new(0);
         for key in 0..12 {

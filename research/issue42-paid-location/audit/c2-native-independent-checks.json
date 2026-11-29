@@ -1,0 +1,92 @@
+{
+  "reviewer": "direct_native; native harness/matrix non-author and non-operator; direct engine author",
+  "script_sha256": "96cc1cd41beb2c2c04400f771db83f445fa4ca5e434b6ed15b5e6ce2c1bcdde0",
+  "runs": [
+    {
+      "directory": "research/issue42-paid-location/hardware/results/c2-native-throughput",
+      "head": "a3afa0c9bb227fd829f8ea0b6c16d76f01847163",
+      "manifest_sha256": "ee3da3d7ca2351f4b3363237f9ea164f6cde842424c55f0a872e02046f3c491e",
+      "verification_sha256": "25467d65ddffbb736daa991596c95a5f3a81283a00485abb12d76ac4675a2384",
+      "runs_sha256": "075076db0f39c797c6edfd356005e31de071184596465d9f7db9e7bddaa32777",
+      "actual_binary_sha256": "be914efa3aec810ff274908a0534b8a6360e209082222fa1c57e0d9527f67857",
+      "source_manifest_sha256": "9350d63c80757b14d0db5ad43a811e64d6fcef4042a6228c19438cb4a71c8f79",
+      "counts": {
+        "rows": 294,
+        "git_source_bindings": 58,
+        "current_source_bindings": 58,
+        "independent_checksum_checks": 294,
+        "independent_final_digest_checks": 294,
+        "warmup_trace_checks": 294,
+        "arithmetic_checks": 882
+      },
+      "all_checks_passed": true
+    },
+    {
+      "directory": "research/issue42-paid-location/hardware/results/c2-native-latency",
+      "head": "a3afa0c9bb227fd829f8ea0b6c16d76f01847163",
+      "manifest_sha256": "a544f8cc4af67fb0e6b85b4765c11c0f3123db1a8aeada12c649f977a0433bdf",
+      "verification_sha256": "a8b44602c36d00d6d655e80d022cfb47892ff12e2cf5b7d5af5017a80e5d531d",
+      "runs_sha256": "ac9044047b42f3b55438d1e9755106989f76b5bd35dcabe0b0085e9f7a42bf3c",
+      "actual_binary_sha256": "be914efa3aec810ff274908a0534b8a6360e209082222fa1c57e0d9527f67857",
+      "source_manifest_sha256": "9350d63c80757b14d0db5ad43a811e64d6fcef4042a6228c19438cb4a71c8f79",
+      "counts": {
+        "rows": 147,
+        "git_source_bindings": 58,
+        "current_source_bindings": 58,
+        "independent_checksum_checks": 147,
+        "independent_final_digest_checks": 147,
+        "warmup_trace_checks": 147,
+        "arithmetic_checks": 441,
+        "quantile_order_checks": 147,
+        "latency_samples": 14700000
+      },
+      "all_checks_passed": true
+    }
+  ],
+  "codegen": {
+    "receipt_sha256": "d14a812a09fa202dbf7559114303e716ee14c9ffb8d3d595e436c5f1998da16e",
+    "wrappers": [
+      {
+        "label": "boxed_direct",
+        "header": "000000000009c3d0 <paid_native_controls::boxed_direct>:",
+        "disassembly_matches": true,
+        "guard_instructions_present": true
+      },
+      {
+        "label": "arena_direct",
+        "header": "000000000009c140 <paid_native_controls::arena_direct>:",
+        "disassembly_matches": true,
+        "guard_instructions_present": true
+      },
+      {
+        "label": "baseline_read",
+        "header": "000000000009c650 <paid_native_controls::baseline_read>:",
+        "disassembly_matches": true,
+        "guard_instructions_present": true
+      },
+      {
+        "label": "direct_read",
+        "header": "000000000009beb0 <paid_native_controls::direct_read>:",
+        "disassembly_matches": true,
+        "guard_instructions_present": true
+      },
+      {
+        "label": "grouped_read",
+        "header": "000000000003d5e0 <paid_native_controls::grouped_read::<256>>:",
+        "disassembly_matches": true,
+        "guard_instructions_present": true
+      }
+    ],
+    "scope": "Freshly disassembled archived wrappers; static code, not retired instructions."
+  },
+  "independent_trace_configurations": 6,
+  "all_checks_passed": true,
+  "individual_latency_quantiles_reconstructed": false,
+  "summary": {
+    "groups": 147,
+    "metric_triplets": 3185,
+    "json_sha256": "28eeef61d59ff20e5221b12ce142e22f06b12e88ba9cf41a55560ceb7bb710ed",
+    "csv_sha256": "b8c57bae7b6f74384bc482e94c85271e6bd82dd2a2fda33abcfd69297e9ff75d",
+    "review_sha256": "6aa1e33968a9c21cdff4b3a12fe682b51fbad13ffe22047dda927535cf3af050"
+  }
+}

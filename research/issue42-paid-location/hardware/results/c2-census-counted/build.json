@@ -1,0 +1,20 @@
+{
+  "command": [
+    "/home/agent/.cargo/bin/cargo",
+    "+1.100.0",
+    "build",
+    "--release",
+    "--offline",
+    "--locked",
+    "--manifest-path",
+    "/workspace/scratch/0c5f1e7d4f1d/nazo-state/research/issue42-paid-location/hardware/census/Cargo.toml",
+    "--target-dir",
+    "/workspace/scratch/0c5f1e7d4f1d/nazo-state/research/issue42-paid-location/hardware/census/target/counted",
+    "--features",
+    "glibc-usable"
+  ],
+  "returncode": 0,
+  "stdout": "",
+  "stderr": "    Finished `release` profile [optimized + debuginfo] target(s) in 0.11s\n",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n"
+}

@@ -1,0 +1,1333 @@
+{
+  "head": "4a1eaea9987341888b497be5aafbee671c5c1381",
+  "sources": {
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "Cargo.toml": "6dce571e7f406e3ad5849ea703b86a967045af688f28852fd11557c364b98f39",
+    "benchmarks/src/resources.rs": "ae7275299d1846bbeb00bbc772f321bfa347a5eda836e0f4089b8ce8c33360ae",
+    "research/issue42-paid-location/hardware/controls/Cargo.lock": "b2634976185335549e86304265d0c81754634f364ed5206a917a642a2b2907f5",
+    "research/issue42-paid-location/hardware/controls/Cargo.toml": "9103662c040b5397c6053ffcc66fbf06bad1864396770787c22f49f0f8b5bbe2",
+    "research/issue42-paid-location/hardware/controls/rust-toolchain.toml": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+    "research/issue42-paid-location/hardware/controls/src/main.rs": "cdd904f7a1857ed41b26220a54e88651ab4ac1c2a707cdc2d161ceba4271f0dc",
+    "research/issue42-paid-location/hardware/matrix.py": "a83a90f792e1641e42e6dec1cfa9c09b8b94ca2200a8c043c9c98999ad74f109",
+    "research/round5-integrated/arena/Cargo.lock": "c0bbacc466880f3904664e2572eea42aefbe91ff95468760d6045c2173b4fd46",
+    "research/round5-integrated/arena/Cargo.toml": "402e8ddb55aa8c038d8c11b2e15a209d041b357873dc06c669816958a0e9f82a",
+    "research/round5-integrated/arena/examples/arena_bench.rs": "5b6068ec818a1d5e48fdd8ae1973bd3ffd90ff788e0f946110ab59e07d9e1bc0",
+    "research/round5-integrated/arena/src/durable.rs": "c58bcdaa6500f8603d1c98580a756231b0ab81289c50359d147d83a5c0861286",
+    "research/round5-integrated/arena/src/lib.rs": "c0f6fbda3e1ef06a7ba08ac6d89afb8d9418ecb10ea791567bac37152be70438",
+    "research/round5-integrated/arena/src/map.rs": "20b50c7d029d1f2e37d414ae2ba032ea7e7f3c5ebdb93ae73c986ea4a3f54a58",
+    "research/round5-integrated/arena/src/store.rs": "363d388cf0d7a52ebd8f193289512365d1f61aa86a681b60677c534bc2d3c7c4",
+    "research/round5-integrated/arena/tests/durable_audit.rs": "004f7b5b30acb5c53427e11543b11d1026dff43896b52c5c421a06384ba56171",
+    "research/round5-integrated/arena/tests/lookup_controls.rs": "af44ed1103b821db04cfceb8c4621916b9f1aab00fa22d6d80ad0ec2b15a236f",
+    "research/round5-integrated/arena/tests/semantic_audit.rs": "944860fd5700c645a15c97ff36ff88fdc90122f606b81ff3f64425561d2d50de",
+    "research/round5-integrated/hardware/run_observed.py": "e826d69e8f6855b19c9ea391c0570915556bdece5417df39bb0e189c650d80a7",
+    "research/round5-integrated/prototype/Cargo.lock": "4e22b2d0378cdb4df63946b53dd76901edac22adb0fead0fb6f3c5f65e1484f5",
+    "research/round5-integrated/prototype/Cargo.toml": "9890e4ee088f68dc118fe5140dc2cc50e5313a1fd18ffd81d79b956c640f01f1",
+    "research/round5-integrated/prototype/examples/integrated_bench.rs": "e574a466565996e8b2c5c9add19b323b6e788140f3f20200c5b9cc4aaafa1d39",
+    "research/round5-integrated/prototype/rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+    "research/round5-integrated/prototype/src/durable.rs": "0a3c047748e3cdf087090f08facf379aa3dbb3af13f3f2b77639988d29443339",
+    "research/round5-integrated/prototype/src/joint_cell.rs": "5c05cd21dbdc03dc6a83f026615260615f6a0424e7526fcd8c1493a72bf37498",
+    "research/round5-integrated/prototype/src/lib.rs": "fc9b4950eb5794e94776fae1526a28e0716dda7c394a3e318e583cc4934026ef",
+    "research/round5-integrated/prototype/src/lifecycle.rs": "a7ce03cfbcb8f5f5a9e488743f518fbe4fce860d3978cb2d41b3ff2ced7d373b",
+    "research/round5-integrated/prototype/src/map.rs": "2e5907f14cd9f4fc315c146bf377cefef0083a59a76c94475ebe6af43da3beed",
+    "research/round5-integrated/prototype/src/store.rs": "5b55838e3ee5a394bbae7b4e1b69b40da81b1720e640bd6d0a61ba5bc02cdd50",
+    "research/round5-integrated/prototype/tests/durable_audit.rs": "9b9b15376259ac856a38ddfecaab02e28a49cd60beda15efb98406cd58c3a427",
+    "research/round5-integrated/prototype/tests/gate_audit.rs": "f02427ce60a2067c205662910e7baf07bf377c43edc8f350c8b6f95002827d51",
+    "research/round5-integrated/prototype/tests/semantic_audit.rs": "40982e1a96a259fb1a11e51b2dc7f86327d972a472292cc1f9994be71b2400b6",
+    "research/round5-integrated/prototype/tests/support/gate_map_checks.rs": "8433ea3bb51a0f4a31e6c011d9d1ca79bd379a4bdf36d68dc2122623b476dddb",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4"
+  },
+  "binary_sha256": "a41a9e8cd41fddfe71f9c11881fc76e2857633fc445f1c56cd0c46fe1b8da639",
+  "runner_sha256": "a83a90f792e1641e42e6dec1cfa9c09b8b94ca2200a8c043c9c98999ad74f109",
+  "build_command": [
+    "/home/agent/.cargo/bin/cargo",
+    "+1.100.0",
+    "build",
+    "--release",
+    "--offline",
+    "--locked",
+    "--manifest-path",
+    "/workspace/scratch/0c5f1e7d4f1d/nazo-state/research/issue42-paid-location/hardware/controls/Cargo.toml"
+  ],
+  "argv": [
+    "research/issue42-paid-location/hardware/matrix.py",
+    "--output",
+    "research/issue42-paid-location/hardware/results/c1-throughput",
+    "--scratch",
+    "/workspace/scratch/0c5f1e7d4f1d/c1-throughput-receipts",
+    "--cargo-home",
+    "/workspace/scratch/f24e11454917/toolchain/cargo",
+    "--ops",
+    "2000000",
+    "--cpus",
+    "0"
+  ],
+  "order": [
+    {
+      "rep": 0,
+      "kind": "arena-old",
+      "workload": "hot",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "arena-direct",
+      "workload": "ttl-read",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "box-old",
+      "workload": "partial",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "partial",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "box-direct",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "arena-direct",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "ttl-read",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "arena-direct",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "arena-narrow",
+      "workload": "resolve",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "arena-direct",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "ttl-read",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "arena-old",
+      "workload": "build",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "box-old",
+      "workload": "build",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "arena-direct",
+      "workload": "ttl-read",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "arena-narrow",
+      "workload": "partial",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "box-direct",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "arena-narrow",
+      "workload": "build",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "arena-old",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "arena-narrow",
+      "workload": "hot",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "box-old",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "resolve",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "box-old",
+      "workload": "partial",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "box-old",
+      "workload": "build",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "arena-old",
+      "workload": "resolve",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "box-old",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "arena-old",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "box-narrow",
+      "workload": "partial",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "box-old",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "box-old",
+      "workload": "hot",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "arena-old",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "box-narrow",
+      "workload": "build",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "partial",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "box-narrow",
+      "workload": "resolve",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "arena-old",
+      "workload": "hot",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "box-direct",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "box-direct",
+      "workload": "ttl-read",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "arena-narrow",
+      "workload": "build",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "box-direct",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "box-narrow",
+      "workload": "build",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "box-old",
+      "workload": "resolve",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "resolve",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "arena-old",
+      "workload": "ttl-read",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "hot",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "box-narrow",
+      "workload": "resolve",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "arena-old",
+      "workload": "resolve",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "box-old",
+      "workload": "ttl-read",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "box-old",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "box-direct",
+      "workload": "ttl-read",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "arena-direct",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "box-old",
+      "workload": "ttl-read",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "arena-old",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "box-old",
+      "workload": "hot",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "box-old",
+      "workload": "resolve",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "build",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "arena-narrow",
+      "workload": "hot",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "box-narrow",
+      "workload": "hot",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "arena-old",
+      "workload": "partial",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "box-narrow",
+      "workload": "partial",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "box-narrow",
+      "workload": "hot",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "hot",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "build",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "arena-old",
+      "workload": "ttl-read",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "arena-old",
+      "workload": "partial",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "arena-old",
+      "workload": "build",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "arena-narrow",
+      "workload": "resolve",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "arena-narrow",
+      "workload": "partial",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "arena-narrow",
+      "workload": "partial",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "box-narrow",
+      "workload": "hot",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "arena-old",
+      "workload": "build",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "box-old",
+      "workload": "partial",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "arena-direct",
+      "workload": "ttl-read",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "arena-old",
+      "workload": "hot",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "box-narrow",
+      "workload": "partial",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "box-narrow",
+      "workload": "partial",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "arena-old",
+      "workload": "partial",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "box-narrow",
+      "workload": "hot",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "box-old",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "box-old",
+      "workload": "build",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "arena-narrow",
+      "workload": "partial",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "box-direct",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "ttl-read",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "ttl-read",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "arena-narrow",
+      "workload": "build",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "arena-direct",
+      "workload": "ttl-read",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "resolve",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "box-old",
+      "workload": "ttl-read",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "hot",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "box-old",
+      "workload": "hot",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "build",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "arena-old",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "partial",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "arena-old",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "box-old",
+      "workload": "resolve",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "box-direct",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "arena-old",
+      "workload": "resolve",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "arena-old",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "hot",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "box-direct",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "box-narrow",
+      "workload": "build",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "arena-narrow",
+      "workload": "build",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "arena-direct",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "arena-narrow",
+      "workload": "resolve",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "box-old",
+      "workload": "hot",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "box-old",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "box-old",
+      "workload": "build",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "box-narrow",
+      "workload": "build",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "arena-old",
+      "workload": "hot",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "arena-direct",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "box-direct",
+      "workload": "ttl-read",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "arena-old",
+      "workload": "partial",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "arena-old",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "arena-direct",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "build",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "arena-direct",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "box-narrow",
+      "workload": "resolve",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "arena-old",
+      "workload": "ttl-read",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "box-direct",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "box-old",
+      "workload": "partial",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "arena-narrow",
+      "workload": "resolve",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "arena-old",
+      "workload": "build",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "box-old",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "box-narrow",
+      "workload": "resolve",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "resolve",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "box-old",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "arena-narrow",
+      "workload": "hot",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "box-direct",
+      "workload": "ttl-read",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "box-old",
+      "workload": "resolve",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "arena-old",
+      "workload": "ttl-read",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "arena-old",
+      "workload": "resolve",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "arena-narrow",
+      "workload": "hot",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "partial",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "box-old",
+      "workload": "ttl-read",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "box-old",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "arena-old",
+      "workload": "partial",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "box-narrow",
+      "workload": "build",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "arena-old",
+      "workload": "partial",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "box-old",
+      "workload": "partial",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "ttl-read",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "build",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "box-direct",
+      "workload": "ttl-read",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "arena-direct",
+      "workload": "ttl-read",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "box-narrow",
+      "workload": "resolve",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "arena-narrow",
+      "workload": "build",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "arena-old",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "hot",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "box-narrow",
+      "workload": "build",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "hot",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "arena-narrow",
+      "workload": "hot",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "box-old",
+      "workload": "resolve",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "arena-narrow",
+      "workload": "build",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "box-old",
+      "workload": "build",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "box-narrow",
+      "workload": "resolve",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "box-narrow",
+      "workload": "partial",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "box-narrow",
+      "workload": "partial",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "partial",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "arena-narrow",
+      "workload": "partial",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "resolve",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "box-direct",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "box-old",
+      "workload": "partial",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "box-old",
+      "workload": "build",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "box-old",
+      "workload": "hot",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "arena-old",
+      "workload": "ttl-read",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "arena-old",
+      "workload": "resolve",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "box-narrow",
+      "workload": "hot",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "ttl-read",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "arena-old",
+      "workload": "build",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "arena-narrow",
+      "workload": "resolve",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "box-old",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "arena-direct",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "arena-old",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "arena-old",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "arena-old",
+      "workload": "resolve",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "arena-old",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "resolve",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "arena-old",
+      "workload": "hot",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "box-direct",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "arena-direct",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "box-old",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "arena-narrow",
+      "workload": "resolve",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "box-old",
+      "workload": "ttl-read",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "box-direct",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "arena-direct",
+      "workload": "ttl-read",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "box-direct",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "arena-old",
+      "workload": "ttl-read",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "box-old",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "arena-old",
+      "workload": "build",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "arena-narrow",
+      "workload": "partial",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "box-old",
+      "workload": "ttl-read",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "arena-direct",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "build",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "arena-old",
+      "workload": "hot",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "box-narrow",
+      "workload": "hot",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "box-old",
+      "workload": "resolve",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "box-direct",
+      "workload": "ttl-read",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "partial",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "arena-narrow",
+      "workload": "hot",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "arena-direct",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "box-old",
+      "workload": "hot",
+      "keys": 65536
+    }
+  ],
+  "latency_pass": false,
+  "measurement_operations": 2000000,
+  "classification": "exploratory; #35 physical admission blocked"
+}

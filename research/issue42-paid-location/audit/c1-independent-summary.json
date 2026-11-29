@@ -1,0 +1,6235 @@
+{
+  "groups": [
+    {
+      "phase": "throughput",
+      "kind": "arena-direct",
+      "workload": "miss",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 21.7313105,
+          "median": 22.239387,
+          "max": 23.858671
+        },
+        "operations_per_second": {
+          "min": 41913482.94295185,
+          "median": 44965268.15240006,
+          "max": 46016552.936372615
+        },
+        "cpu_ns_per_operation": {
+          "min": 21.733204,
+          "median": 22.238201,
+          "max": 23.8609605
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9999466711919712,
+          "median": 1.000087132342985,
+          "max": 1.000095960919198
+        },
+        "before_rss_kib": {
+          "min": 1892,
+          "median": 1892,
+          "max": 1896
+        },
+        "before_pss_kib": {
+          "min": 1242,
+          "median": 1244,
+          "max": 1248
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1892,
+          "median": 1892,
+          "max": 1896
+        },
+        "after_rss_kib": {
+          "min": 1896,
+          "median": 1896,
+          "max": 1900
+        },
+        "after_pss_kib": {
+          "min": 1242,
+          "median": 1244,
+          "max": 1248
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 1896,
+          "median": 1896,
+          "max": 1900
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-direct",
+      "workload": "miss",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 23.5110255,
+          "median": 24.4089705,
+          "max": 24.5525675
+        },
+        "operations_per_second": {
+          "min": 40728938.02246954,
+          "median": 40968544.74054938,
+          "max": 42533236.161901996
+        },
+        "cpu_ns_per_operation": {
+          "min": 23.5062405,
+          "median": 24.411616,
+          "max": 24.554884
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9997964784649653,
+          "median": 1.000094348584929,
+          "max": 1.0001083822851111
+        },
+        "before_rss_kib": {
+          "min": 7232,
+          "median": 7240,
+          "max": 7240
+        },
+        "before_pss_kib": {
+          "min": 6584,
+          "median": 6596,
+          "max": 6596
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7232,
+          "median": 7240,
+          "max": 7240
+        },
+        "after_rss_kib": {
+          "min": 7240,
+          "median": 7248,
+          "max": 7248
+        },
+        "after_pss_kib": {
+          "min": 6588,
+          "median": 6600,
+          "max": 6600
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 7240,
+          "median": 7248,
+          "max": 7248
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-direct",
+      "workload": "read",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 39.4411455,
+          "median": 40.650603,
+          "max": 42.0509105
+        },
+        "operations_per_second": {
+          "min": 23780697.92329467,
+          "median": 24599881.08909479,
+          "max": 25354233.1827051
+        },
+        "cpu_ns_per_operation": {
+          "min": 39.4359855,
+          "median": 40.6534165,
+          "max": 42.054313
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9998691721567773,
+          "median": 1.0000692117654442,
+          "max": 1.000080913824684
+        },
+        "before_rss_kib": {
+          "min": 1832,
+          "median": 1880,
+          "max": 1892
+        },
+        "before_pss_kib": {
+          "min": 1184,
+          "median": 1228,
+          "max": 1244
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1832,
+          "median": 1880,
+          "max": 1892
+        },
+        "after_rss_kib": {
+          "min": 1836,
+          "median": 1884,
+          "max": 1896
+        },
+        "after_pss_kib": {
+          "min": 1184,
+          "median": 1228,
+          "max": 1244
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 1836,
+          "median": 1884,
+          "max": 1896
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-direct",
+      "workload": "read",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 57.0504005,
+          "median": 57.261649,
+          "max": 59.938823
+        },
+        "operations_per_second": {
+          "min": 16683677.622431792,
+          "median": 17463695.465703405,
+          "max": 17528360.734294932
+        },
+        "cpu_ns_per_operation": {
+          "min": 57.0512375,
+          "median": 57.257042,
+          "max": 59.9396855
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9999195447549895,
+          "median": 1.0000143896719493,
+          "max": 1.0000146712379345
+        },
+        "before_rss_kib": {
+          "min": 7172,
+          "median": 7176,
+          "max": 7224
+        },
+        "before_pss_kib": {
+          "min": 6528,
+          "median": 6532,
+          "max": 6576
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7172,
+          "median": 7176,
+          "max": 7224
+        },
+        "after_rss_kib": {
+          "min": 7180,
+          "median": 7184,
+          "max": 7232
+        },
+        "after_pss_kib": {
+          "min": 6532,
+          "median": 6536,
+          "max": 6580
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 7180,
+          "median": 7184,
+          "max": 7232
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-direct",
+      "workload": "ttl-read",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 66.026196,
+          "median": 67.632347,
+          "max": 67.88282
+        },
+        "operations_per_second": {
+          "min": 14731267.793530086,
+          "median": 14785824.30386454,
+          "max": 15145503.763385067
+        },
+        "cpu_ns_per_operation": {
+          "min": 65.761772,
+          "median": 67.6310245,
+          "max": 67.8295455
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9959951653128707,
+          "median": 0.9992151990739336,
+          "max": 0.9999804457473581
+        },
+        "before_rss_kib": {
+          "min": 1828,
+          "median": 1832,
+          "max": 1892
+        },
+        "before_pss_kib": {
+          "min": 1180,
+          "median": 1184,
+          "max": 1244
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1828,
+          "median": 1832,
+          "max": 1892
+        },
+        "after_rss_kib": {
+          "min": 1832,
+          "median": 1836,
+          "max": 1896
+        },
+        "after_pss_kib": {
+          "min": 1180,
+          "median": 1184,
+          "max": 1244
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 1832,
+          "median": 1836,
+          "max": 1896
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-direct",
+      "workload": "ttl-read",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 109.919638,
+          "median": 110.456373,
+          "max": 114.377057
+        },
+        "operations_per_second": {
+          "min": 8743012.158461114,
+          "median": 9053348.148594378,
+          "max": 9097555.434089039
+        },
+        "cpu_ns_per_operation": {
+          "min": 109.9257675,
+          "median": 110.462487,
+          "max": 114.3779345
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.000007671993169,
+          "median": 1.0000553521705806,
+          "max": 1.0000557634660332
+        },
+        "before_rss_kib": {
+          "min": 7172,
+          "median": 7236,
+          "max": 7240
+        },
+        "before_pss_kib": {
+          "min": 6528,
+          "median": 6588,
+          "max": 6596
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7172,
+          "median": 7236,
+          "max": 7240
+        },
+        "after_rss_kib": {
+          "min": 7180,
+          "median": 7244,
+          "max": 7248
+        },
+        "after_pss_kib": {
+          "min": 6532,
+          "median": 6592,
+          "max": 6600
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 7180,
+          "median": 7244,
+          "max": 7248
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-narrow",
+      "workload": "build",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 19.43798828125,
+          "median": 22.814697265625,
+          "max": 27.623779296875
+        },
+        "operations_per_second": {
+          "min": 36200694.671533495,
+          "median": 43831394.66446939,
+          "max": 51445652.993041776
+        },
+        "cpu_ns_per_operation": {
+          "min": 19.5634765625,
+          "median": 22.95458984375,
+          "max": 27.79150390625
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0060717473728866,
+          "median": 1.006131686802427,
+          "max": 1.0064558265718808
+        },
+        "before_rss_kib": {
+          "min": 1884,
+          "median": 1888,
+          "max": 1892
+        },
+        "before_pss_kib": {
+          "min": 1232,
+          "median": 1236,
+          "max": 1244
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1884,
+          "median": 1888,
+          "max": 1892
+        },
+        "after_rss_kib": {
+          "min": 2020,
+          "median": 2024,
+          "max": 2028
+        },
+        "after_pss_kib": {
+          "min": 1364,
+          "median": 1368,
+          "max": 1376
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 2020,
+          "median": 2024,
+          "max": 2028
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-narrow",
+      "workload": "build",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 19.999008178710938,
+          "median": 30.945343017578125,
+          "max": 43.31126403808594
+        },
+        "operations_per_second": {
+          "min": 23088681.944739502,
+          "median": 32315040.083154425,
+          "max": 50002479.67619244
+        },
+        "cpu_ns_per_operation": {
+          "min": 20.024154663085938,
+          "median": 30.97686767578125,
+          "max": 43.352569580078125
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0009536905216128,
+          "median": 1.0010187205934418,
+          "max": 1.0012573865738885
+        },
+        "before_rss_kib": {
+          "min": 7172,
+          "median": 7172,
+          "max": 7236
+        },
+        "before_pss_kib": {
+          "min": 6528,
+          "median": 6528,
+          "max": 6592
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7172,
+          "median": 7172,
+          "max": 7236
+        },
+        "after_rss_kib": {
+          "min": 9232,
+          "median": 9232,
+          "max": 9296
+        },
+        "after_pss_kib": {
+          "min": 8584,
+          "median": 8584,
+          "max": 8648
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 9232,
+          "median": 9232,
+          "max": 9296
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-narrow",
+      "workload": "hot",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 17.958502,
+          "median": 18.352125,
+          "max": 21.0936765
+        },
+        "operations_per_second": {
+          "min": 47407572.596460365,
+          "median": 54489602.70268429,
+          "max": 55683931.7666919
+        },
+        "cpu_ns_per_operation": {
+          "min": 17.9601755,
+          "median": 18.3538935,
+          "max": 21.0958815
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0000931870598115,
+          "median": 1.0000963648623797,
+          "max": 1.0001045336975751
+        },
+        "before_rss_kib": {
+          "min": 2028,
+          "median": 2028,
+          "max": 2080
+        },
+        "before_pss_kib": {
+          "min": 1376,
+          "median": 1376,
+          "max": 1424
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 2028,
+          "median": 2028,
+          "max": 2080
+        },
+        "after_rss_kib": {
+          "min": 2028,
+          "median": 2028,
+          "max": 2080
+        },
+        "after_pss_kib": {
+          "min": 1376,
+          "median": 1376,
+          "max": 1424
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 2028,
+          "median": 2028,
+          "max": 2080
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-narrow",
+      "workload": "hot",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 23.2694155,
+          "median": 24.484546,
+          "max": 24.7527945
+        },
+        "operations_per_second": {
+          "min": 40399478.935600586,
+          "median": 40842088.71996238,
+          "max": 42974865.440861635
+        },
+        "cpu_ns_per_operation": {
+          "min": 23.269207,
+          "median": 24.487122,
+          "max": 24.755532
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9999910397405556,
+          "median": 1.0001052092205427,
+          "max": 1.0001105935735861
+        },
+        "before_rss_kib": {
+          "min": 9300,
+          "median": 9304,
+          "max": 9304
+        },
+        "before_pss_kib": {
+          "min": 8648,
+          "median": 8656,
+          "max": 8656
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 9300,
+          "median": 9304,
+          "max": 9304
+        },
+        "after_rss_kib": {
+          "min": 9304,
+          "median": 9308,
+          "max": 9308
+        },
+        "after_pss_kib": {
+          "min": 8652,
+          "median": 8660,
+          "max": 8660
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 9304,
+          "median": 9308,
+          "max": 9308
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-narrow",
+      "workload": "partial",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 17.166141,
+          "median": 17.557113,
+          "max": 18.2521725
+        },
+        "operations_per_second": {
+          "min": 54787998.5245592,
+          "median": 56956972.36783747,
+          "max": 58254211.00758755
+        },
+        "cpu_ns_per_operation": {
+          "min": 17.167894,
+          "median": 17.556363,
+          "max": 18.2421855
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9994528322587353,
+          "median": 0.9999572822707241,
+          "max": 1.0001021196318962
+        },
+        "before_rss_kib": {
+          "min": 2028,
+          "median": 2028,
+          "max": 2028
+        },
+        "before_pss_kib": {
+          "min": 1376,
+          "median": 1376,
+          "max": 1376
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 2028,
+          "median": 2028,
+          "max": 2028
+        },
+        "after_rss_kib": {
+          "min": 2028,
+          "median": 2028,
+          "max": 2028
+        },
+        "after_pss_kib": {
+          "min": 1376,
+          "median": 1376,
+          "max": 1376
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 2028,
+          "median": 2028,
+          "max": 2028
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-narrow",
+      "workload": "partial",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 25.1266845,
+          "median": 25.740557,
+          "max": 26.66339
+        },
+        "operations_per_second": {
+          "min": 37504608.37875454,
+          "median": 38849198.17391675,
+          "max": 39798326.754968405
+        },
+        "cpu_ns_per_operation": {
+          "min": 25.126157,
+          "median": 25.743596,
+          "max": 26.5032805
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9939951559047818,
+          "median": 0.9999790063826367,
+          "max": 1.0001180627132504
+        },
+        "before_rss_kib": {
+          "min": 9300,
+          "median": 9300,
+          "max": 9352
+        },
+        "before_pss_kib": {
+          "min": 8648,
+          "median": 8652,
+          "max": 8700
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 9300,
+          "median": 9300,
+          "max": 9352
+        },
+        "after_rss_kib": {
+          "min": 9304,
+          "median": 9304,
+          "max": 9356
+        },
+        "after_pss_kib": {
+          "min": 8652,
+          "median": 8656,
+          "max": 8704
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 9304,
+          "median": 9304,
+          "max": 9356
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-narrow",
+      "workload": "resolve",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 25.43701171875,
+          "median": 26.215087890625,
+          "max": 32.111328125
+        },
+        "operations_per_second": {
+          "min": 31141658.049996957,
+          "median": 38145971.66991069,
+          "max": 39312793.93415875
+        },
+        "cpu_ns_per_operation": {
+          "min": 25.52197265625,
+          "median": 26.297607421875,
+          "max": 32.237548828125
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0031477877012769,
+          "median": 1.0033400518283904,
+          "max": 1.003930721975549
+        },
+        "before_rss_kib": {
+          "min": 2028,
+          "median": 2032,
+          "max": 2096
+        },
+        "before_pss_kib": {
+          "min": 1376,
+          "median": 1380,
+          "max": 1444
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 2028,
+          "median": 2032,
+          "max": 2096
+        },
+        "after_rss_kib": {
+          "min": 2028,
+          "median": 2032,
+          "max": 2096
+        },
+        "after_pss_kib": {
+          "min": 1376,
+          "median": 1380,
+          "max": 1444
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 2028,
+          "median": 2032,
+          "max": 2096
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-narrow",
+      "workload": "resolve",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 40.80387878417969,
+          "median": 43.710479736328125,
+          "max": 52.58934020996094
+        },
+        "operations_per_second": {
+          "min": 19015260.43124972,
+          "median": 22877808.846579466,
+          "max": 24507474.039152276
+        },
+        "cpu_ns_per_operation": {
+          "min": 40.84129333496094,
+          "median": 43.746307373046875,
+          "max": 52.68254089355469
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0008196578242763,
+          "median": 1.000916936131958,
+          "max": 1.0017722352709058
+        },
+        "before_rss_kib": {
+          "min": 9300,
+          "median": 9304,
+          "max": 9364
+        },
+        "before_pss_kib": {
+          "min": 8652,
+          "median": 8652,
+          "max": 8716
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 9300,
+          "median": 9304,
+          "max": 9364
+        },
+        "after_rss_kib": {
+          "min": 9304,
+          "median": 9308,
+          "max": 9368
+        },
+        "after_pss_kib": {
+          "min": 8656,
+          "median": 8656,
+          "max": 8720
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 9304,
+          "median": 9308,
+          "max": 9368
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-old",
+      "workload": "build",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 21.665771484375,
+          "median": 24.720703125,
+          "max": 31.488037109375
+        },
+        "operations_per_second": {
+          "min": 31758092.653615043,
+          "median": 40451923.83661215,
+          "max": 46155753.129824325
+        },
+        "cpu_ns_per_operation": {
+          "min": 21.780029296875,
+          "median": 24.84375,
+          "max": 31.65869140625
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.004977482815833,
+          "median": 1.0052736553869037,
+          "max": 1.0054196549718937
+        },
+        "before_rss_kib": {
+          "min": 1804,
+          "median": 1828,
+          "max": 1896
+        },
+        "before_pss_kib": {
+          "min": 1152,
+          "median": 1180,
+          "max": 1248
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1804,
+          "median": 1828,
+          "max": 1896
+        },
+        "after_rss_kib": {
+          "min": 1972,
+          "median": 1996,
+          "max": 2064
+        },
+        "after_pss_kib": {
+          "min": 1316,
+          "median": 1344,
+          "max": 1412
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 1972,
+          "median": 1996,
+          "max": 2064
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-old",
+      "workload": "build",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 23.8382568359375,
+          "median": 24.792312622070312,
+          "max": 25.157211303710938
+        },
+        "operations_per_second": {
+          "min": 39750033.814459,
+          "median": 40335083.5093049,
+          "max": 41949376.03375614
+        },
+        "cpu_ns_per_operation": {
+          "min": 23.86248779296875,
+          "median": 24.816848754882812,
+          "max": 25.188629150390625
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0009896669659877,
+          "median": 1.0010164735281617,
+          "max": 1.001248860467895
+        },
+        "before_rss_kib": {
+          "min": 7092,
+          "median": 7108,
+          "max": 7108
+        },
+        "before_pss_kib": {
+          "min": 6448,
+          "median": 6464,
+          "max": 6464
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7092,
+          "median": 7108,
+          "max": 7108
+        },
+        "after_rss_kib": {
+          "min": 9664,
+          "median": 9680,
+          "max": 9680
+        },
+        "after_pss_kib": {
+          "min": 9016,
+          "median": 9032,
+          "max": 9032
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 9664,
+          "median": 9680,
+          "max": 9680
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-old",
+      "workload": "hot",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 17.5281125,
+          "median": 18.3101565,
+          "max": 20.5340135
+        },
+        "operations_per_second": {
+          "min": 48699685.52421571,
+          "median": 54614497.69694759,
+          "max": 57051208.45156602
+        },
+        "cpu_ns_per_operation": {
+          "min": 17.529716,
+          "median": 18.311963,
+          "max": 20.532902
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9999458702995399,
+          "median": 1.0000914816127522,
+          "max": 1.0000986610900895
+        },
+        "before_rss_kib": {
+          "min": 1988,
+          "median": 1996,
+          "max": 2064
+        },
+        "before_pss_kib": {
+          "min": 1336,
+          "median": 1344,
+          "max": 1412
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1988,
+          "median": 1996,
+          "max": 2064
+        },
+        "after_rss_kib": {
+          "min": 1988,
+          "median": 1996,
+          "max": 2064
+        },
+        "after_pss_kib": {
+          "min": 1336,
+          "median": 1344,
+          "max": 1412
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 1988,
+          "median": 1996,
+          "max": 2064
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-old",
+      "workload": "hot",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 24.5340775,
+          "median": 25.490157,
+          "max": 35.021902
+        },
+        "operations_per_second": {
+          "min": 28553560.56904048,
+          "median": 39230829.374648415,
+          "max": 40759633.20813672
+        },
+        "cpu_ns_per_operation": {
+          "min": 24.518853,
+          "median": 25.4929315,
+          "max": 31.9306195
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9117328779002352,
+          "median": 0.9993794549642228,
+          "max": 1.0001088459361
+        },
+        "before_rss_kib": {
+          "min": 9752,
+          "median": 9752,
+          "max": 9804
+        },
+        "before_pss_kib": {
+          "min": 9104,
+          "median": 9104,
+          "max": 9152
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 9752,
+          "median": 9752,
+          "max": 9804
+        },
+        "after_rss_kib": {
+          "min": 9756,
+          "median": 9756,
+          "max": 9808
+        },
+        "after_pss_kib": {
+          "min": 9108,
+          "median": 9108,
+          "max": 9156
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 9756,
+          "median": 9756,
+          "max": 9808
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-old",
+      "workload": "miss",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 23.4493215,
+          "median": 24.017657,
+          "max": 24.2134665
+        },
+        "operations_per_second": {
+          "min": 41299332.33640875,
+          "median": 41636034.68897903,
+          "max": 42645157.131731935
+        },
+        "cpu_ns_per_operation": {
+          "min": 23.44864,
+          "median": 24.019707,
+          "max": 24.2129545
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9999709373254148,
+          "median": 0.9999788547418438,
+          "max": 1.0000853538711123
+        },
+        "before_rss_kib": {
+          "min": 1892,
+          "median": 1948,
+          "max": 2008
+        },
+        "before_pss_kib": {
+          "min": 1244,
+          "median": 1296,
+          "max": 1356
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1892,
+          "median": 1948,
+          "max": 2008
+        },
+        "after_rss_kib": {
+          "min": 1896,
+          "median": 1952,
+          "max": 2012
+        },
+        "after_pss_kib": {
+          "min": 1244,
+          "median": 1296,
+          "max": 1356
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 1896,
+          "median": 1952,
+          "max": 2012
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-old",
+      "workload": "miss",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 24.682209,
+          "median": 26.5597945,
+          "max": 32.4325735
+        },
+        "operations_per_second": {
+          "min": 30833199.221763887,
+          "median": 37650893.7220881,
+          "max": 40515012.25032168
+        },
+        "cpu_ns_per_operation": {
+          "min": 24.684917,
+          "median": 26.5625265,
+          "max": 32.435648
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0000947966710072,
+          "median": 1.0001028622416488,
+          "max": 1.0001097146531739
+        },
+        "before_rss_kib": {
+          "min": 7236,
+          "median": 7240,
+          "max": 7300
+        },
+        "before_pss_kib": {
+          "min": 6590,
+          "median": 6596,
+          "max": 6656
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7236,
+          "median": 7240,
+          "max": 7300
+        },
+        "after_rss_kib": {
+          "min": 7244,
+          "median": 7248,
+          "max": 7308
+        },
+        "after_pss_kib": {
+          "min": 6594,
+          "median": 6600,
+          "max": 6660
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 7244,
+          "median": 7248,
+          "max": 7308
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-old",
+      "workload": "partial",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 17.086333,
+          "median": 17.751379,
+          "max": 18.656729
+        },
+        "operations_per_second": {
+          "min": 53599963.85218438,
+          "median": 56333651.59968699,
+          "max": 58526308.71703132
+        },
+        "cpu_ns_per_operation": {
+          "min": 17.088168,
+          "median": 17.753106,
+          "max": 18.6533895
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9998210029207156,
+          "median": 1.0000972882163126,
+          "max": 1.0001073957764957
+        },
+        "before_rss_kib": {
+          "min": 2000,
+          "median": 2060,
+          "max": 2064
+        },
+        "before_pss_kib": {
+          "min": 1348,
+          "median": 1408,
+          "max": 1412
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 2000,
+          "median": 2060,
+          "max": 2064
+        },
+        "after_rss_kib": {
+          "min": 2000,
+          "median": 2060,
+          "max": 2064
+        },
+        "after_pss_kib": {
+          "min": 1348,
+          "median": 1408,
+          "max": 1412
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 2000,
+          "median": 2060,
+          "max": 2064
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-old",
+      "workload": "partial",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 24.999254,
+          "median": 26.311832,
+          "max": 28.24517
+        },
+        "operations_per_second": {
+          "min": 35404283.2809999,
+          "median": 38005715.45151246,
+          "max": 40001193.63561808
+        },
+        "cpu_ns_per_operation": {
+          "min": 25.002151,
+          "median": 26.3141155,
+          "max": 28.248018
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0000867860512335,
+          "median": 1.0001008313987843,
+          "max": 1.0001158834579624
+        },
+        "before_rss_kib": {
+          "min": 9748,
+          "median": 9752,
+          "max": 9752
+        },
+        "before_pss_kib": {
+          "min": 9100,
+          "median": 9104,
+          "max": 9104
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 9748,
+          "median": 9752,
+          "max": 9752
+        },
+        "after_rss_kib": {
+          "min": 9752,
+          "median": 9756,
+          "max": 9756
+        },
+        "after_pss_kib": {
+          "min": 9104,
+          "median": 9108,
+          "max": 9108
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 9752,
+          "median": 9756,
+          "max": 9756
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-old",
+      "workload": "read",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 38.2262655,
+          "median": 38.430376,
+          "max": 39.57428
+        },
+        "operations_per_second": {
+          "min": 25268937.2996805,
+          "median": 26021082.90587633,
+          "max": 26160023.400664132
+        },
+        "cpu_ns_per_operation": {
+          "min": 38.2290775,
+          "median": 38.4333535,
+          "max": 39.541821
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9991797955641897,
+          "median": 1.0000735619858028,
+          "max": 1.0000774777743522
+        },
+        "before_rss_kib": {
+          "min": 1892,
+          "median": 1960,
+          "max": 1960
+        },
+        "before_pss_kib": {
+          "min": 1244,
+          "median": 1306,
+          "max": 1312
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1892,
+          "median": 1960,
+          "max": 1960
+        },
+        "after_rss_kib": {
+          "min": 1896,
+          "median": 1964,
+          "max": 1964
+        },
+        "after_pss_kib": {
+          "min": 1244,
+          "median": 1306,
+          "max": 1312
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 1896,
+          "median": 1964,
+          "max": 1964
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-old",
+      "workload": "read",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 54.438029,
+          "median": 55.971411,
+          "max": 64.017205
+        },
+        "operations_per_second": {
+          "min": 15620800.68943966,
+          "median": 17866263.90390623,
+          "max": 18369511.504540328
+        },
+        "cpu_ns_per_operation": {
+          "min": 54.4419185,
+          "median": 55.975456,
+          "max": 63.6542455
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9943302819921613,
+          "median": 1.0000714482149968,
+          "max": 1.0000722690374912
+        },
+        "before_rss_kib": {
+          "min": 7236,
+          "median": 7236,
+          "max": 7240
+        },
+        "before_pss_kib": {
+          "min": 6590,
+          "median": 6592,
+          "max": 6596
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7236,
+          "median": 7236,
+          "max": 7240
+        },
+        "after_rss_kib": {
+          "min": 7244,
+          "median": 7244,
+          "max": 7248
+        },
+        "after_pss_kib": {
+          "min": 6594,
+          "median": 6596,
+          "max": 6600
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 7244,
+          "median": 7244,
+          "max": 7248
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-old",
+      "workload": "resolve",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 24.009521484375,
+          "median": 26.03125,
+          "max": 47.640625
+        },
+        "operations_per_second": {
+          "min": 20990488.68481469,
+          "median": 38415366.14645858,
+          "max": 41650142.86731135
+        },
+        "cpu_ns_per_operation": {
+          "min": 24.086669921875,
+          "median": 26.128662109375,
+          "max": 47.850341796875
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0032132434438648,
+          "median": 1.0037421218487395,
+          "max": 1.0044020580518203
+        },
+        "before_rss_kib": {
+          "min": 1996,
+          "median": 1996,
+          "max": 2000
+        },
+        "before_pss_kib": {
+          "min": 1344,
+          "median": 1344,
+          "max": 1346
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1996,
+          "median": 1996,
+          "max": 2000
+        },
+        "after_rss_kib": {
+          "min": 1996,
+          "median": 1996,
+          "max": 2000
+        },
+        "after_pss_kib": {
+          "min": 1344,
+          "median": 1344,
+          "max": 1346
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 1996,
+          "median": 1996,
+          "max": 2000
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-old",
+      "workload": "resolve",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 44.80888366699219,
+          "median": 45.31501770019531,
+          "max": 46.15092468261719
+        },
+        "operations_per_second": {
+          "min": 21668038.22192216,
+          "median": 22067739.366582878,
+          "max": 22317003.19587822
+        },
+        "cpu_ns_per_operation": {
+          "min": 44.83905029296875,
+          "median": 45.360443115234375,
+          "max": 46.18049621582031
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0006407571117262,
+          "median": 1.0006732286883278,
+          "max": 1.001002436219701
+        },
+        "before_rss_kib": {
+          "min": 9748,
+          "median": 9752,
+          "max": 9752
+        },
+        "before_pss_kib": {
+          "min": 9100,
+          "median": 9102,
+          "max": 9104
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 9748,
+          "median": 9752,
+          "max": 9752
+        },
+        "after_rss_kib": {
+          "min": 9752,
+          "median": 9756,
+          "max": 9756
+        },
+        "after_pss_kib": {
+          "min": 9104,
+          "median": 9106,
+          "max": 9108
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 9752,
+          "median": 9756,
+          "max": 9756
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-old",
+      "workload": "ttl-read",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 64.7392915,
+          "median": 65.930182,
+          "max": 67.8024685
+        },
+        "operations_per_second": {
+          "min": 14748725.55709384,
+          "median": 15167560.132019658,
+          "max": 15446570.03235817
+        },
+        "cpu_ns_per_operation": {
+          "min": 64.325992,
+          "median": 65.9091165,
+          "max": 67.8066815
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9936159403289114,
+          "median": 0.999680487762039,
+          "max": 1.000062136380772
+        },
+        "before_rss_kib": {
+          "min": 1892,
+          "median": 1952,
+          "max": 1960
+        },
+        "before_pss_kib": {
+          "min": 1242,
+          "median": 1300,
+          "max": 1312
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1892,
+          "median": 1952,
+          "max": 1960
+        },
+        "after_rss_kib": {
+          "min": 1896,
+          "median": 1956,
+          "max": 1964
+        },
+        "after_pss_kib": {
+          "min": 1242,
+          "median": 1300,
+          "max": 1312
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 1896,
+          "median": 1956,
+          "max": 1964
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "arena-old",
+      "workload": "ttl-read",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 112.430663,
+          "median": 117.1839125,
+          "max": 122.688276
+        },
+        "operations_per_second": {
+          "min": 8150738.054221253,
+          "median": 8533594.575108593,
+          "max": 8894370.746528463
+        },
+        "cpu_ns_per_operation": {
+          "min": 112.399087,
+          "median": 116.4994705,
+          "max": 120.393165
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9812931514336382,
+          "median": 0.9941592494618235,
+          "max": 0.9997191513493077
+        },
+        "before_rss_kib": {
+          "min": 7240,
+          "median": 7300,
+          "max": 7304
+        },
+        "before_pss_kib": {
+          "min": 6596,
+          "median": 6652,
+          "max": 6656
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7240,
+          "median": 7300,
+          "max": 7304
+        },
+        "after_rss_kib": {
+          "min": 7248,
+          "median": 7308,
+          "max": 7312
+        },
+        "after_pss_kib": {
+          "min": 6600,
+          "median": 6656,
+          "max": 6660
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 7248,
+          "median": 7308,
+          "max": 7312
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "baseline",
+      "workload": "build",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 17.70361328125,
+          "median": 29.494873046875,
+          "max": 43.20654296875
+        },
+        "operations_per_second": {
+          "min": 23144642.71587917,
+          "median": 33904197.46546258,
+          "max": 56485644.1514742
+        },
+        "cpu_ns_per_operation": {
+          "min": 17.831298828125,
+          "median": 29.64697265625,
+          "max": 43.4892578125
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0051568151906698,
+          "median": 1.0065433340490693,
+          "max": 1.0072124003640677
+        },
+        "before_rss_kib": {
+          "min": 1816,
+          "median": 1820,
+          "max": 1820
+        },
+        "before_pss_kib": {
+          "min": 1168,
+          "median": 1172,
+          "max": 1172
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1816,
+          "median": 1820,
+          "max": 1820
+        },
+        "after_rss_kib": {
+          "min": 1920,
+          "median": 1924,
+          "max": 1924
+        },
+        "after_pss_kib": {
+          "min": 1268,
+          "median": 1272,
+          "max": 1272
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 1920,
+          "median": 1924,
+          "max": 1924
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "baseline",
+      "workload": "build",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 17.791839599609375,
+          "median": 20.661346435546875,
+          "max": 31.425888061523438
+        },
+        "operations_per_second": {
+          "min": 31820898.68207603,
+          "median": 48399556.29801294,
+          "max": 56205542.68159855
+        },
+        "cpu_ns_per_operation": {
+          "min": 17.817062377929688,
+          "median": 20.687637329101562,
+          "max": 31.458770751953125
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0010463567605572,
+          "median": 1.0012724675827251,
+          "max": 1.0014176599434308
+        },
+        "before_rss_kib": {
+          "min": 7220,
+          "median": 7220,
+          "max": 7284
+        },
+        "before_pss_kib": {
+          "min": 6572,
+          "median": 6572,
+          "max": 6636
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7220,
+          "median": 7220,
+          "max": 7284
+        },
+        "after_rss_kib": {
+          "min": 8768,
+          "median": 8768,
+          "max": 8832
+        },
+        "after_pss_kib": {
+          "min": 8116,
+          "median": 8116,
+          "max": 8180
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 8768,
+          "median": 8768,
+          "max": 8832
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "baseline",
+      "workload": "hot",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 18.0599085,
+          "median": 18.7378905,
+          "max": 22.257103
+        },
+        "operations_per_second": {
+          "min": 44929477.120180465,
+          "median": 53367800.393539496,
+          "max": 55371266.13902833
+        },
+        "cpu_ns_per_operation": {
+          "min": 18.057559,
+          "median": 18.7333695,
+          "max": 22.2522825
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9997587241744208,
+          "median": 0.9997834174555422,
+          "max": 0.9998699052102064
+        },
+        "before_rss_kib": {
+          "min": 1864,
+          "median": 1932,
+          "max": 1992
+        },
+        "before_pss_kib": {
+          "min": 1212,
+          "median": 1280,
+          "max": 1340
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1864,
+          "median": 1932,
+          "max": 1992
+        },
+        "after_rss_kib": {
+          "min": 1868,
+          "median": 1936,
+          "max": 1996
+        },
+        "after_pss_kib": {
+          "min": 1216,
+          "median": 1284,
+          "max": 1344
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 1868,
+          "median": 1936,
+          "max": 1996
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "baseline",
+      "workload": "hot",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 26.5549185,
+          "median": 27.001998,
+          "max": 35.9554695
+        },
+        "operations_per_second": {
+          "min": 27812180.285950653,
+          "median": 37034296.4990961,
+          "max": 37657807.15915208
+        },
+        "cpu_ns_per_operation": {
+          "min": 26.5578285,
+          "median": 27.004737,
+          "max": 35.9521365
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.999907302003107,
+          "median": 1.000101436938111,
+          "max": 1.0001095842188332
+        },
+        "before_rss_kib": {
+          "min": 8900,
+          "median": 8900,
+          "max": 8900
+        },
+        "before_pss_kib": {
+          "min": 8248,
+          "median": 8248,
+          "max": 8248
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 8900,
+          "median": 8900,
+          "max": 8900
+        },
+        "after_rss_kib": {
+          "min": 8904,
+          "median": 8904,
+          "max": 8904
+        },
+        "after_pss_kib": {
+          "min": 8252,
+          "median": 8252,
+          "max": 8252
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 8904,
+          "median": 8904,
+          "max": 8904
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "baseline",
+      "workload": "miss",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 21.558493,
+          "median": 21.695739,
+          "max": 22.18813
+        },
+        "operations_per_second": {
+          "min": 45069142.82546569,
+          "median": 46091999.9083691,
+          "max": 46385431.48632885
+        },
+        "cpu_ns_per_operation": {
+          "min": 21.554495,
+          "median": 21.6975185,
+          "max": 22.1874455
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9998145510449177,
+          "median": 0.9999691501717359,
+          "max": 1.000082020713837
+        },
+        "before_rss_kib": {
+          "min": 1820,
+          "median": 1824,
+          "max": 1884
+        },
+        "before_pss_kib": {
+          "min": 1168,
+          "median": 1175,
+          "max": 1236
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1820,
+          "median": 1824,
+          "max": 1884
+        },
+        "after_rss_kib": {
+          "min": 1828,
+          "median": 1832,
+          "max": 1892
+        },
+        "after_pss_kib": {
+          "min": 1172,
+          "median": 1178,
+          "max": 1240
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 1828,
+          "median": 1832,
+          "max": 1892
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "baseline",
+      "workload": "miss",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 22.367381,
+          "median": 23.2369,
+          "max": 34.9955325
+        },
+        "operations_per_second": {
+          "min": 28575075.975769192,
+          "median": 43035000.365797505,
+          "max": 44707961.11534023
+        },
+        "cpu_ns_per_operation": {
+          "min": 22.36955,
+          "median": 23.2393825,
+          "max": 34.8880405
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9969284079332126,
+          "median": 1.000096971567659,
+          "max": 1.000106834388408
+        },
+        "before_rss_kib": {
+          "min": 7348,
+          "median": 7352,
+          "max": 7412
+        },
+        "before_pss_kib": {
+          "min": 6700,
+          "median": 6704,
+          "max": 6764
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7348,
+          "median": 7352,
+          "max": 7412
+        },
+        "after_rss_kib": {
+          "min": 7356,
+          "median": 7360,
+          "max": 7420
+        },
+        "after_pss_kib": {
+          "min": 6704,
+          "median": 6708,
+          "max": 6768
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 7356,
+          "median": 7360,
+          "max": 7420
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "baseline",
+      "workload": "partial",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 17.2008035,
+          "median": 17.4454795,
+          "max": 20.242169
+        },
+        "operations_per_second": {
+          "min": 49401820.52624894,
+          "median": 57321439.63139563,
+          "max": 58136819.01546053
+        },
+        "cpu_ns_per_operation": {
+          "min": 17.1996475,
+          "median": 17.4412,
+          "max": 20.2418565
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9997546928990975,
+          "median": 0.9999327938372181,
+          "max": 0.9999845619310855
+        },
+        "before_rss_kib": {
+          "min": 1864,
+          "median": 1868,
+          "max": 1996
+        },
+        "before_pss_kib": {
+          "min": 1208,
+          "median": 1216,
+          "max": 1344
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1864,
+          "median": 1868,
+          "max": 1996
+        },
+        "after_rss_kib": {
+          "min": 1868,
+          "median": 1872,
+          "max": 2000
+        },
+        "after_pss_kib": {
+          "min": 1212,
+          "median": 1220,
+          "max": 1348
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 1868,
+          "median": 1872,
+          "max": 2000
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "baseline",
+      "workload": "partial",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 27.1430185,
+          "median": 28.5816175,
+          "max": 29.2818055
+        },
+        "operations_per_second": {
+          "min": 34150899.608973905,
+          "median": 34987523.011949904,
+          "max": 36841886.247839384
+        },
+        "cpu_ns_per_operation": {
+          "min": 27.145895,
+          "median": 28.5845415,
+          "max": 29.2848435
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.000102303517287,
+          "median": 1.0001037504330121,
+          "max": 1.000105975685792
+        },
+        "before_rss_kib": {
+          "min": 8900,
+          "median": 8900,
+          "max": 8904
+        },
+        "before_pss_kib": {
+          "min": 8248,
+          "median": 8248,
+          "max": 8252
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 8900,
+          "median": 8900,
+          "max": 8904
+        },
+        "after_rss_kib": {
+          "min": 8904,
+          "median": 8904,
+          "max": 8908
+        },
+        "after_pss_kib": {
+          "min": 8252,
+          "median": 8252,
+          "max": 8256
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 8904,
+          "median": 8904,
+          "max": 8908
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "baseline",
+      "workload": "read",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 20.8354135,
+          "median": 22.574962,
+          "max": 25.415994
+        },
+        "operations_per_second": {
+          "min": 39345303.59111668,
+          "median": 44296863.04676836,
+          "max": 47995207.774494134
+        },
+        "cpu_ns_per_operation": {
+          "min": 20.837524,
+          "median": 22.5687675,
+          "max": 25.414265
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9997256030818568,
+          "median": 0.999931971970091,
+          "max": 1.000101293886008
+        },
+        "before_rss_kib": {
+          "min": 1756,
+          "median": 1820,
+          "max": 1824
+        },
+        "before_pss_kib": {
+          "min": 1108,
+          "median": 1172,
+          "max": 1176
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1756,
+          "median": 1820,
+          "max": 1824
+        },
+        "after_rss_kib": {
+          "min": 1764,
+          "median": 1828,
+          "max": 1832
+        },
+        "after_pss_kib": {
+          "min": 1112,
+          "median": 1176,
+          "max": 1180
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 1764,
+          "median": 1828,
+          "max": 1832
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "baseline",
+      "workload": "read",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 30.4667665,
+          "median": 30.913491,
+          "max": 34.853745
+        },
+        "operations_per_second": {
+          "min": 28691321.40606411,
+          "median": 32348336.20052811,
+          "max": 32822649.55816693
+        },
+        "cpu_ns_per_operation": {
+          "min": 30.4698335,
+          "median": 30.8442155,
+          "max": 34.8573605
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9977590528355403,
+          "median": 1.000100667066195,
+          "max": 1.0001037334725436
+        },
+        "before_rss_kib": {
+          "min": 7348,
+          "median": 7400,
+          "max": 7412
+        },
+        "before_pss_kib": {
+          "min": 6700,
+          "median": 6748,
+          "max": 6764
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7348,
+          "median": 7400,
+          "max": 7412
+        },
+        "after_rss_kib": {
+          "min": 7356,
+          "median": 7408,
+          "max": 7420
+        },
+        "after_pss_kib": {
+          "min": 6704,
+          "median": 6752,
+          "max": 6768
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 7356,
+          "median": 7408,
+          "max": 7420
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "baseline",
+      "workload": "resolve",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 15.716064453125,
+          "median": 17.398193359375,
+          "max": 69.170166015625
+        },
+        "operations_per_second": {
+          "min": 14457099.897289647,
+          "median": 57477232.22429592,
+          "max": 63629161.294331476
+        },
+        "cpu_ns_per_operation": {
+          "min": 15.787353515625,
+          "median": 17.493896484375,
+          "max": 69.418701171875
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0035930975818947,
+          "median": 1.0045360632563343,
+          "max": 1.0055007507402158
+        },
+        "before_rss_kib": {
+          "min": 1864,
+          "median": 1932,
+          "max": 1932
+        },
+        "before_pss_kib": {
+          "min": 1212,
+          "median": 1280,
+          "max": 1280
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1864,
+          "median": 1932,
+          "max": 1932
+        },
+        "after_rss_kib": {
+          "min": 1868,
+          "median": 1936,
+          "max": 1936
+        },
+        "after_pss_kib": {
+          "min": 1216,
+          "median": 1284,
+          "max": 1284
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 1868,
+          "median": 1936,
+          "max": 1936
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "baseline",
+      "workload": "resolve",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 20.658660888671875,
+          "median": 23.026321411132812,
+          "max": 29.989501953125
+        },
+        "operations_per_second": {
+          "min": 33345001.91310436,
+          "median": 43428560.82589544,
+          "max": 48405848.05515383
+        },
+        "cpu_ns_per_operation": {
+          "min": 20.69451904296875,
+          "median": 23.063552856445312,
+          "max": 30.034805297851562
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0015106401165772,
+          "median": 1.00161690808739,
+          "max": 1.0017357443684327
+        },
+        "before_rss_kib": {
+          "min": 8840,
+          "median": 8872,
+          "max": 8904
+        },
+        "before_pss_kib": {
+          "min": 8187,
+          "median": 8220,
+          "max": 8252
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 8840,
+          "median": 8872,
+          "max": 8904
+        },
+        "after_rss_kib": {
+          "min": 8844,
+          "median": 8876,
+          "max": 8908
+        },
+        "after_pss_kib": {
+          "min": 8191,
+          "median": 8224,
+          "max": 8256
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 8844,
+          "median": 8876,
+          "max": 8908
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "baseline",
+      "workload": "ttl-read",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 53.86839,
+          "median": 54.175362,
+          "max": 55.87645
+        },
+        "operations_per_second": {
+          "min": 17896627.291103855,
+          "median": 18458575.32064114,
+          "max": 18563762.533092227
+        },
+        "cpu_ns_per_operation": {
+          "min": 53.872511,
+          "median": 54.136246,
+          "max": 55.8727895
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9992779743677578,
+          "median": 0.9999344893958009,
+          "max": 1.000076501265399
+        },
+        "before_rss_kib": {
+          "min": 1752,
+          "median": 1824,
+          "max": 1884
+        },
+        "before_pss_kib": {
+          "min": 1100,
+          "median": 1176,
+          "max": 1236
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1752,
+          "median": 1824,
+          "max": 1884
+        },
+        "after_rss_kib": {
+          "min": 1760,
+          "median": 1832,
+          "max": 1892
+        },
+        "after_pss_kib": {
+          "min": 1104,
+          "median": 1180,
+          "max": 1240
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 1760,
+          "median": 1832,
+          "max": 1892
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "baseline",
+      "workload": "ttl-read",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 82.5039855,
+          "median": 87.884015,
+          "max": 93.445459
+        },
+        "operations_per_second": {
+          "min": 10701429.59006708,
+          "median": 11378633.531934107,
+          "max": 12120626.584760563
+        },
+        "cpu_ns_per_operation": {
+          "min": 82.4880555,
+          "median": 87.8891955,
+          "max": 90.4965145
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9684420780682345,
+          "median": 0.9998069184185048,
+          "max": 1.0000589470110122
+        },
+        "before_rss_kib": {
+          "min": 7348,
+          "median": 7348,
+          "max": 7400
+        },
+        "before_pss_kib": {
+          "min": 6696,
+          "median": 6700,
+          "max": 6748
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7348,
+          "median": 7348,
+          "max": 7400
+        },
+        "after_rss_kib": {
+          "min": 7356,
+          "median": 7356,
+          "max": 7408
+        },
+        "after_pss_kib": {
+          "min": 6698,
+          "median": 6704,
+          "max": 6752
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 7356,
+          "median": 7356,
+          "max": 7408
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-direct",
+      "workload": "miss",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 21.652056,
+          "median": 23.6161105,
+          "max": 24.7820875
+        },
+        "operations_per_second": {
+          "min": 40351725.81809341,
+          "median": 42343975.31295426,
+          "max": 46184990.469265364
+        },
+        "cpu_ns_per_operation": {
+          "min": 21.6541985,
+          "median": 23.599095,
+          "max": 24.784534
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9992794960880624,
+          "median": 1.000098720497214,
+          "max": 1.0000989513420804
+        },
+        "before_rss_kib": {
+          "min": 1844,
+          "median": 1868,
+          "max": 1896
+        },
+        "before_pss_kib": {
+          "min": 1198,
+          "median": 1224,
+          "max": 1248
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1844,
+          "median": 1868,
+          "max": 1896
+        },
+        "after_rss_kib": {
+          "min": 1852,
+          "median": 1876,
+          "max": 1904
+        },
+        "after_pss_kib": {
+          "min": 1202,
+          "median": 1228,
+          "max": 1252
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 1852,
+          "median": 1876,
+          "max": 1904
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-direct",
+      "workload": "miss",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 24.8145205,
+          "median": 24.8507385,
+          "max": 26.1938245
+        },
+        "operations_per_second": {
+          "min": 38176937.46860066,
+          "median": 40240252.81985081,
+          "max": 40298985.42669805
+        },
+        "cpu_ns_per_operation": {
+          "min": 24.77141,
+          "median": 24.8499385,
+          "max": 26.191581
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9982626905887624,
+          "median": 0.9999143500407892,
+          "max": 0.9999678077977441
+        },
+        "before_rss_kib": {
+          "min": 7688,
+          "median": 7720,
+          "max": 7784
+        },
+        "before_pss_kib": {
+          "min": 7044,
+          "median": 7076,
+          "max": 7140
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7688,
+          "median": 7720,
+          "max": 7784
+        },
+        "after_rss_kib": {
+          "min": 7696,
+          "median": 7728,
+          "max": 7792
+        },
+        "after_pss_kib": {
+          "min": 7044,
+          "median": 7076,
+          "max": 7140
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 7696,
+          "median": 7728,
+          "max": 7792
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-direct",
+      "workload": "read",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 38.3760285,
+          "median": 38.4065595,
+          "max": 38.5838195
+        },
+        "operations_per_second": {
+          "min": 25917599.99291931,
+          "median": 26037218.98078374,
+          "max": 26057933.535253655
+        },
+        "cpu_ns_per_operation": {
+          "min": 38.358886,
+          "median": 38.406561,
+          "max": 38.5865265
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.999553301874372,
+          "median": 1.0000000390558286,
+          "max": 1.0000701589431809
+        },
+        "before_rss_kib": {
+          "min": 1844,
+          "median": 1844,
+          "max": 1848
+        },
+        "before_pss_kib": {
+          "min": 1200,
+          "median": 1200,
+          "max": 1204
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1844,
+          "median": 1844,
+          "max": 1848
+        },
+        "after_rss_kib": {
+          "min": 1852,
+          "median": 1852,
+          "max": 1856
+        },
+        "after_pss_kib": {
+          "min": 1204,
+          "median": 1204,
+          "max": 1208
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 1852,
+          "median": 1852,
+          "max": 1856
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-direct",
+      "workload": "read",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 55.548303,
+          "median": 55.73747,
+          "max": 55.811471
+        },
+        "operations_per_second": {
+          "min": 17917463.59811946,
+          "median": 17941252.087688945,
+          "max": 18002350.1348007
+        },
+        "cpu_ns_per_operation": {
+          "min": 55.547073,
+          "median": 55.741702,
+          "max": 55.79586
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9997202904757697,
+          "median": 0.9999778571093342,
+          "max": 1.000075927378835
+        },
+        "before_rss_kib": {
+          "min": 7720,
+          "median": 7720,
+          "max": 7724
+        },
+        "before_pss_kib": {
+          "min": 7076,
+          "median": 7076,
+          "max": 7080
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7720,
+          "median": 7720,
+          "max": 7724
+        },
+        "after_rss_kib": {
+          "min": 7728,
+          "median": 7728,
+          "max": 7732
+        },
+        "after_pss_kib": {
+          "min": 7076,
+          "median": 7076,
+          "max": 7080
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 7728,
+          "median": 7728,
+          "max": 7732
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-direct",
+      "workload": "ttl-read",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 63.445828,
+          "median": 64.4598505,
+          "max": 65.491974
+        },
+        "operations_per_second": {
+          "min": 15269046.555231333,
+          "median": 15513532.722202016,
+          "max": 15761477.64987794
+        },
+        "cpu_ns_per_operation": {
+          "min": 63.4471385,
+          "median": 64.463918,
+          "max": 65.4956925
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0000206554164601,
+          "median": 1.0000567779496157,
+          "max": 1.0000631012943475
+        },
+        "before_rss_kib": {
+          "min": 1844,
+          "median": 1896,
+          "max": 1896
+        },
+        "before_pss_kib": {
+          "min": 1200,
+          "median": 1248,
+          "max": 1248
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1844,
+          "median": 1896,
+          "max": 1896
+        },
+        "after_rss_kib": {
+          "min": 1852,
+          "median": 1904,
+          "max": 1904
+        },
+        "after_pss_kib": {
+          "min": 1204,
+          "median": 1252,
+          "max": 1252
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 1852,
+          "median": 1904,
+          "max": 1904
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-direct",
+      "workload": "ttl-read",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 111.817206,
+          "median": 112.1842015,
+          "max": 121.450051
+        },
+        "operations_per_second": {
+          "min": 8233837.629265384,
+          "median": 8913911.108954143,
+          "max": 8943167.476389993
+        },
+        "cpu_ns_per_operation": {
+          "min": 111.817109,
+          "median": 112.1733395,
+          "max": 121.429714
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9998325484441336,
+          "median": 0.9999031770975345,
+          "max": 0.9999991325127547
+        },
+        "before_rss_kib": {
+          "min": 7720,
+          "median": 7724,
+          "max": 7788
+        },
+        "before_pss_kib": {
+          "min": 7076,
+          "median": 7080,
+          "max": 7144
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7720,
+          "median": 7724,
+          "max": 7788
+        },
+        "after_rss_kib": {
+          "min": 7728,
+          "median": 7732,
+          "max": 7796
+        },
+        "after_pss_kib": {
+          "min": 7076,
+          "median": 7080,
+          "max": 7144
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 7728,
+          "median": 7732,
+          "max": 7796
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-narrow",
+      "workload": "build",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 18.39501953125,
+          "median": 19.853515625,
+          "max": 21.327880859375
+        },
+        "operations_per_second": {
+          "min": 46886983.596423954,
+          "median": 50368912.936546974,
+          "max": 54362540.81172192
+        },
+        "cpu_ns_per_operation": {
+          "min": 18.510986328125,
+          "median": 19.984619140625,
+          "max": 21.445556640625
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.005517462425165,
+          "median": 1.0063042497279218,
+          "max": 1.0066035415641907
+        },
+        "before_rss_kib": {
+          "min": 1840,
+          "median": 1904,
+          "max": 1904
+        },
+        "before_pss_kib": {
+          "min": 1196,
+          "median": 1260,
+          "max": 1260
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1840,
+          "median": 1904,
+          "max": 1904
+        },
+        "after_rss_kib": {
+          "min": 1980,
+          "median": 2044,
+          "max": 2044
+        },
+        "after_pss_kib": {
+          "min": 1328,
+          "median": 1392,
+          "max": 1392
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 1980,
+          "median": 2044,
+          "max": 2044
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-narrow",
+      "workload": "build",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 22.036666870117188,
+          "median": 23.32879638671875,
+          "max": 27.869094848632812
+        },
+        "operations_per_second": {
+          "min": 35882040.85677571,
+          "median": 42865477.64501503,
+          "max": 45378913.51237194
+        },
+        "cpu_ns_per_operation": {
+          "min": 22.066986083984375,
+          "median": 23.357208251953125,
+          "max": 27.90313720703125
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0012178881740572,
+          "median": 1.0012215092949137,
+          "max": 1.0013758529838421
+        },
+        "before_rss_kib": {
+          "min": 7656,
+          "median": 7656,
+          "max": 7660
+        },
+        "before_pss_kib": {
+          "min": 7012,
+          "median": 7012,
+          "max": 7012
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7656,
+          "median": 7656,
+          "max": 7660
+        },
+        "after_rss_kib": {
+          "min": 9716,
+          "median": 9716,
+          "max": 9720
+        },
+        "after_pss_kib": {
+          "min": 9064,
+          "median": 9064,
+          "max": 9064
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 9716,
+          "median": 9716,
+          "max": 9720
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-narrow",
+      "workload": "hot",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 17.895321,
+          "median": 18.625497,
+          "max": 19.663009
+        },
+        "operations_per_second": {
+          "min": 50856916.1515412,
+          "median": 53689842.47776046,
+          "max": 55880528.770621106
+        },
+        "cpu_ns_per_operation": {
+          "min": 17.897327,
+          "median": 18.627293,
+          "max": 19.659881
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.999840919566278,
+          "median": 1.00009642695709,
+          "max": 1.000112096340714
+        },
+        "before_rss_kib": {
+          "min": 2048,
+          "median": 2100,
+          "max": 2116
+        },
+        "before_pss_kib": {
+          "min": 1396,
+          "median": 1448,
+          "max": 1462
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 2048,
+          "median": 2100,
+          "max": 2116
+        },
+        "after_rss_kib": {
+          "min": 2052,
+          "median": 2104,
+          "max": 2120
+        },
+        "after_pss_kib": {
+          "min": 1400,
+          "median": 1452,
+          "max": 1466
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 2052,
+          "median": 2104,
+          "max": 2120
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-narrow",
+      "workload": "hot",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 34.6718965,
+          "median": 36.6032855,
+          "max": 37.4472975
+        },
+        "operations_per_second": {
+          "min": 26704196.744771767,
+          "median": 27319951.920709413,
+          "max": 28841802.7551507
+        },
+        "cpu_ns_per_operation": {
+          "min": 34.669637,
+          "median": 36.5849045,
+          "max": 37.4479065
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9994978319637454,
+          "median": 0.9999348319466748,
+          "max": 1.0000162628558176
+        },
+        "before_rss_kib": {
+          "min": 9848,
+          "median": 9892,
+          "max": 9892
+        },
+        "before_pss_kib": {
+          "min": 9196,
+          "median": 9240,
+          "max": 9240
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 9848,
+          "median": 9892,
+          "max": 9892
+        },
+        "after_rss_kib": {
+          "min": 9852,
+          "median": 9896,
+          "max": 9896
+        },
+        "after_pss_kib": {
+          "min": 9200,
+          "median": 9244,
+          "max": 9244
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 9852,
+          "median": 9896,
+          "max": 9896
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-narrow",
+      "workload": "partial",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 18.042287,
+          "median": 19.7770625,
+          "max": 24.3357495
+        },
+        "operations_per_second": {
+          "min": 41091810.219364725,
+          "median": 50563626.42328708,
+          "max": 55425346.02182085
+        },
+        "cpu_ns_per_operation": {
+          "min": 18.0342635,
+          "median": 19.7791235,
+          "max": 22.114951
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9087433695025502,
+          "median": 0.9995552947361939,
+          "max": 1.0001042116340584
+        },
+        "before_rss_kib": {
+          "min": 2044,
+          "median": 2052,
+          "max": 2172
+        },
+        "before_pss_kib": {
+          "min": 1388,
+          "median": 1400,
+          "max": 1516
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 2044,
+          "median": 2052,
+          "max": 2172
+        },
+        "after_rss_kib": {
+          "min": 2048,
+          "median": 2056,
+          "max": 2176
+        },
+        "after_pss_kib": {
+          "min": 1392,
+          "median": 1404,
+          "max": 1520
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 2048,
+          "median": 2056,
+          "max": 2176
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-narrow",
+      "workload": "partial",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 37.0016545,
+          "median": 37.433139,
+          "max": 38.8523775
+        },
+        "operations_per_second": {
+          "min": 25738450.626348414,
+          "median": 26714297.189984523,
+          "max": 27025818.53468201
+        },
+        "cpu_ns_per_operation": {
+          "min": 37.004989,
+          "median": 37.3733835,
+          "max": 38.8560895
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9984036738142639,
+          "median": 1.000090117591904,
+          "max": 1.000095541128725
+        },
+        "before_rss_kib": {
+          "min": 9848,
+          "median": 9848,
+          "max": 9964
+        },
+        "before_pss_kib": {
+          "min": 9192,
+          "median": 9196,
+          "max": 9308
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 9848,
+          "median": 9848,
+          "max": 9964
+        },
+        "after_rss_kib": {
+          "min": 9852,
+          "median": 9852,
+          "max": 9968
+        },
+        "after_pss_kib": {
+          "min": 9196,
+          "median": 9200,
+          "max": 9312
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 9852,
+          "median": 9852,
+          "max": 9968
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-narrow",
+      "workload": "resolve",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 24.581298828125,
+          "median": 25.998291015625,
+          "max": 29.864501953125
+        },
+        "operations_per_second": {
+          "min": 33484569.79358267,
+          "median": 38464066.7111157,
+          "max": 40681332.86984158
+        },
+        "cpu_ns_per_operation": {
+          "min": 24.66064453125,
+          "median": 26.14404296875,
+          "max": 30.034912109375
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0032278889606197,
+          "median": 1.0056062128482754,
+          "max": 1.0057061107704885
+        },
+        "before_rss_kib": {
+          "min": 2048,
+          "median": 2056,
+          "max": 2120
+        },
+        "before_pss_kib": {
+          "min": 1392,
+          "median": 1404,
+          "max": 1468
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 2048,
+          "median": 2056,
+          "max": 2120
+        },
+        "after_rss_kib": {
+          "min": 2052,
+          "median": 2060,
+          "max": 2124
+        },
+        "after_pss_kib": {
+          "min": 1396,
+          "median": 1408,
+          "max": 1472
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 2052,
+          "median": 2060,
+          "max": 2124
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-narrow",
+      "workload": "resolve",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 31.540313720703125,
+          "median": 32.4390869140625,
+          "max": 34.723846435546875
+        },
+        "operations_per_second": {
+          "min": 28798652.875514906,
+          "median": 30827008.25239613,
+          "max": 31705455.083777368
+        },
+        "cpu_ns_per_operation": {
+          "min": 31.573135375976562,
+          "median": 32.475433349609375,
+          "max": 34.76190185546875
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0010406255170472,
+          "median": 1.001095944828362,
+          "max": 1.0011204518685486
+        },
+        "before_rss_kib": {
+          "min": 9816,
+          "median": 9824,
+          "max": 9832
+        },
+        "before_pss_kib": {
+          "min": 9164,
+          "median": 9168,
+          "max": 9180
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 9816,
+          "median": 9824,
+          "max": 9832
+        },
+        "after_rss_kib": {
+          "min": 9820,
+          "median": 9828,
+          "max": 9836
+        },
+        "after_pss_kib": {
+          "min": 9168,
+          "median": 9172,
+          "max": 9184
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 9820,
+          "median": 9828,
+          "max": 9836
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-old",
+      "workload": "build",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 25.47802734375,
+          "median": 34.306396484375,
+          "max": 36.069091796875
+        },
+        "operations_per_second": {
+          "min": 27724568.32657592,
+          "median": 29149083.042150885,
+          "max": 39249506.506448954
+        },
+        "cpu_ns_per_operation": {
+          "min": 25.5849609375,
+          "median": 34.468994140625,
+          "max": 36.26318359375
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0041970907836486,
+          "median": 1.0047395725844903,
+          "max": 1.005381111284089
+        },
+        "before_rss_kib": {
+          "min": 1780,
+          "median": 1780,
+          "max": 1840
+        },
+        "before_pss_kib": {
+          "min": 1136,
+          "median": 1136,
+          "max": 1192
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1780,
+          "median": 1780,
+          "max": 1840
+        },
+        "after_rss_kib": {
+          "min": 1984,
+          "median": 1984,
+          "max": 2044
+        },
+        "after_pss_kib": {
+          "min": 1332,
+          "median": 1332,
+          "max": 1388
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 1984,
+          "median": 1984,
+          "max": 2044
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-old",
+      "workload": "build",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 22.519073486328125,
+          "median": 25.31744384765625,
+          "max": 149.98448181152344
+        },
+        "operations_per_second": {
+          "min": 6667356.435292022,
+          "median": 39498458.29687007,
+          "max": 44406800.33337625
+        },
+        "cpu_ns_per_operation": {
+          "min": 22.543792724609375,
+          "median": 25.340087890625,
+          "max": 150.0268096923828
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.00028221506884,
+          "median": 1.0008944047868737,
+          "max": 1.0010977022787486
+        },
+        "before_rss_kib": {
+          "min": 7596,
+          "median": 7648,
+          "max": 7684
+        },
+        "before_pss_kib": {
+          "min": 6952,
+          "median": 7000,
+          "max": 7038
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7596,
+          "median": 7648,
+          "max": 7684
+        },
+        "after_rss_kib": {
+          "min": 10732,
+          "median": 10744,
+          "max": 10768
+        },
+        "after_pss_kib": {
+          "min": 10076,
+          "median": 10092,
+          "max": 10114
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 10732,
+          "median": 10744,
+          "max": 10768
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-old",
+      "workload": "hot",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 20.6671805,
+          "median": 21.7533765,
+          "max": 23.7081885
+        },
+        "operations_per_second": {
+          "min": 42179519.53604553,
+          "median": 45969875.06744068,
+          "max": 48385893.76039949
+        },
+        "cpu_ns_per_operation": {
+          "min": 20.6845625,
+          "median": 21.755165,
+          "max": 23.6652975
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9981908782275795,
+          "median": 1.0000822171215582,
+          "max": 1.0008410436053432
+        },
+        "before_rss_kib": {
+          "min": 2052,
+          "median": 2052,
+          "max": 2056
+        },
+        "before_pss_kib": {
+          "min": 1398,
+          "median": 1400,
+          "max": 1404
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 2052,
+          "median": 2052,
+          "max": 2056
+        },
+        "after_rss_kib": {
+          "min": 2056,
+          "median": 2056,
+          "max": 2060
+        },
+        "after_pss_kib": {
+          "min": 1401,
+          "median": 1404,
+          "max": 1408
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 2056,
+          "median": 2056,
+          "max": 2060
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-old",
+      "workload": "hot",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 41.8131,
+          "median": 41.8326385,
+          "max": 44.118574
+        },
+        "operations_per_second": {
+          "min": 22666190.434894837,
+          "median": 23904779.518031117,
+          "max": 23915949.78607183
+        },
+        "cpu_ns_per_operation": {
+          "min": 41.8012375,
+          "median": 41.836075,
+          "max": 44.1153875
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9997162970456627,
+          "median": 0.9999277741841792,
+          "max": 1.0000821487748137
+        },
+        "before_rss_kib": {
+          "min": 10808,
+          "median": 10808,
+          "max": 10868
+        },
+        "before_pss_kib": {
+          "min": 10156,
+          "median": 10156,
+          "max": 10212
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 10808,
+          "median": 10808,
+          "max": 10868
+        },
+        "after_rss_kib": {
+          "min": 10812,
+          "median": 10812,
+          "max": 10872
+        },
+        "after_pss_kib": {
+          "min": 10158,
+          "median": 10160,
+          "max": 10216
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 10812,
+          "median": 10812,
+          "max": 10872
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-old",
+      "workload": "miss",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 22.3248255,
+          "median": 25.361192,
+          "max": 29.0274335
+        },
+        "operations_per_second": {
+          "min": 34450169.35444878,
+          "median": 39430323.306570135,
+          "max": 44793183.26586696
+        },
+        "cpu_ns_per_operation": {
+          "min": 22.3269425,
+          "median": 25.2780175,
+          "max": 25.357809
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.87083198381972,
+          "median": 0.9998666072162539,
+          "max": 1.0000948271689738
+        },
+        "before_rss_kib": {
+          "min": 1844,
+          "median": 1908,
+          "max": 1912
+        },
+        "before_pss_kib": {
+          "min": 1200,
+          "median": 1264,
+          "max": 1265
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1844,
+          "median": 1908,
+          "max": 1912
+        },
+        "after_rss_kib": {
+          "min": 1852,
+          "median": 1916,
+          "max": 1920
+        },
+        "after_pss_kib": {
+          "min": 1204,
+          "median": 1268,
+          "max": 1269
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 1852,
+          "median": 1916,
+          "max": 1920
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-old",
+      "workload": "miss",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 25.9740255,
+          "median": 27.719121,
+          "max": 29.038457
+        },
+        "operations_per_second": {
+          "min": 34437091.47493615,
+          "median": 36076180.049143694,
+          "max": 38500000.702625014
+        },
+        "cpu_ns_per_operation": {
+          "min": 25.97196,
+          "median": 27.709883,
+          "max": 29.025225
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9995443284056037,
+          "median": 0.9996667282487061,
+          "max": 0.9999204782485487
+        },
+        "before_rss_kib": {
+          "min": 7720,
+          "median": 7780,
+          "max": 7784
+        },
+        "before_pss_kib": {
+          "min": 7076,
+          "median": 7132,
+          "max": 7140
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7720,
+          "median": 7780,
+          "max": 7784
+        },
+        "after_rss_kib": {
+          "min": 7728,
+          "median": 7788,
+          "max": 7792
+        },
+        "after_pss_kib": {
+          "min": 7076,
+          "median": 7132,
+          "max": 7140
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 7728,
+          "median": 7788,
+          "max": 7792
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-old",
+      "workload": "partial",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 17.110721,
+          "median": 18.9800665,
+          "max": 19.49602
+        },
+        "operations_per_second": {
+          "min": 51292520.21694684,
+          "median": 52686854.39010448,
+          "max": 58442890.86357027
+        },
+        "cpu_ns_per_operation": {
+          "min": 17.1097215,
+          "median": 18.9788565,
+          "max": 19.492727
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9998310937309256,
+          "median": 0.9999362489061879,
+          "max": 0.9999415863305818
+        },
+        "before_rss_kib": {
+          "min": 2052,
+          "median": 2052,
+          "max": 2112
+        },
+        "before_pss_kib": {
+          "min": 1400,
+          "median": 1400,
+          "max": 1456
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 2052,
+          "median": 2052,
+          "max": 2112
+        },
+        "after_rss_kib": {
+          "min": 2056,
+          "median": 2056,
+          "max": 2116
+        },
+        "after_pss_kib": {
+          "min": 1404,
+          "median": 1404,
+          "max": 1460
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 2056,
+          "median": 2056,
+          "max": 2116
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-old",
+      "workload": "partial",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 42.3177355,
+          "median": 43.278503,
+          "max": 60.8450955
+        },
+        "operations_per_second": {
+          "min": 16435178.41138075,
+          "median": 23106159.656215467,
+          "max": 23630754.060552225
+        },
+        "cpu_ns_per_operation": {
+          "min": 42.3184265,
+          "median": 43.2608105,
+          "max": 57.2888525
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.941552511820776,
+          "median": 0.9995911942702824,
+          "max": 1.0000163288510557
+        },
+        "before_rss_kib": {
+          "min": 10808,
+          "median": 10808,
+          "max": 10864
+        },
+        "before_pss_kib": {
+          "min": 10154,
+          "median": 10156,
+          "max": 10208
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 10808,
+          "median": 10808,
+          "max": 10864
+        },
+        "after_rss_kib": {
+          "min": 10812,
+          "median": 10812,
+          "max": 10868
+        },
+        "after_pss_kib": {
+          "min": 10158,
+          "median": 10160,
+          "max": 10211
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 10812,
+          "median": 10812,
+          "max": 10868
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-old",
+      "workload": "read",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 37.4775165,
+          "median": 37.5299865,
+          "max": 38.94442
+        },
+        "operations_per_second": {
+          "min": 25677619.540873893,
+          "median": 26645359.97101944,
+          "max": 26682664.525009282
+        },
+        "cpu_ns_per_operation": {
+          "min": 37.480182,
+          "median": 37.5245945,
+          "max": 38.9470525
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9998563282190363,
+          "median": 1.0000675963334413,
+          "max": 1.0000711226422914
+        },
+        "before_rss_kib": {
+          "min": 1844,
+          "median": 1848,
+          "max": 1960
+        },
+        "before_pss_kib": {
+          "min": 1200,
+          "median": 1204,
+          "max": 1312
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1844,
+          "median": 1848,
+          "max": 1960
+        },
+        "after_rss_kib": {
+          "min": 1852,
+          "median": 1856,
+          "max": 1968
+        },
+        "after_pss_kib": {
+          "min": 1204,
+          "median": 1208,
+          "max": 1316
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 1852,
+          "median": 1856,
+          "max": 1968
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-old",
+      "workload": "read",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 55.5302565,
+          "median": 57.4812345,
+          "max": 60.771253
+        },
+        "operations_per_second": {
+          "min": 16455148.621010004,
+          "median": 17396981.966349382,
+          "max": 18008200.628426775
+        },
+        "cpu_ns_per_operation": {
+          "min": 55.5170835,
+          "median": 57.5052,
+          "max": 60.395099
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9938103300256126,
+          "median": 0.9997627779731217,
+          "max": 1.0004169273713146
+        },
+        "before_rss_kib": {
+          "min": 7780,
+          "median": 7784,
+          "max": 7784
+        },
+        "before_pss_kib": {
+          "min": 7132,
+          "median": 7140,
+          "max": 7140
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7780,
+          "median": 7784,
+          "max": 7784
+        },
+        "after_rss_kib": {
+          "min": 7788,
+          "median": 7792,
+          "max": 7792
+        },
+        "after_pss_kib": {
+          "min": 7132,
+          "median": 7140,
+          "max": 7140
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 7788,
+          "median": 7792,
+          "max": 7792
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-old",
+      "workload": "resolve",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 24.554443359375,
+          "median": 24.564453125,
+          "max": 27.840087890625
+        },
+        "operations_per_second": {
+          "min": 35919426.832583554,
+          "median": 40709231.136201,
+          "max": 40725826.497638576
+        },
+        "cpu_ns_per_operation": {
+          "min": 24.6328125,
+          "median": 24.636962890625,
+          "max": 27.953125
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.00295181680846,
+          "median": 1.0031916480238627,
+          "max": 1.004060228179562
+        },
+        "before_rss_kib": {
+          "min": 2052,
+          "median": 2120,
+          "max": 2120
+        },
+        "before_pss_kib": {
+          "min": 1400,
+          "median": 1468,
+          "max": 1468
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 2052,
+          "median": 2120,
+          "max": 2120
+        },
+        "after_rss_kib": {
+          "min": 2056,
+          "median": 2124,
+          "max": 2124
+        },
+        "after_pss_kib": {
+          "min": 1404,
+          "median": 1472,
+          "max": 1472
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 2056,
+          "median": 2124,
+          "max": 2124
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-old",
+      "workload": "resolve",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 34.55690002441406,
+          "median": 34.79833984375,
+          "max": 41.99403381347656
+        },
+        "operations_per_second": {
+          "min": 23812906.481946107,
+          "median": 28737003.101014495,
+          "max": 28937780.856891423
+        },
+        "cpu_ns_per_operation": {
+          "min": 34.599884033203125,
+          "median": 34.838409423828125,
+          "max": 42.03434753417969
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0009599868610428,
+          "median": 1.0011514796469614,
+          "max": 1.0012438618266886
+        },
+        "before_rss_kib": {
+          "min": 10788,
+          "median": 10788,
+          "max": 10792
+        },
+        "before_pss_kib": {
+          "min": 10136,
+          "median": 10136,
+          "max": 10140
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 10788,
+          "median": 10788,
+          "max": 10792
+        },
+        "after_rss_kib": {
+          "min": 10792,
+          "median": 10792,
+          "max": 10796
+        },
+        "after_pss_kib": {
+          "min": 10140,
+          "median": 10140,
+          "max": 10144
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 10792,
+          "median": 10792,
+          "max": 10796
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-old",
+      "workload": "ttl-read",
+      "keys": 4096,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 63.9213985,
+          "median": 64.0626455,
+          "max": 67.4908235
+        },
+        "operations_per_second": {
+          "min": 14816829.135297187,
+          "median": 15609720.644458868,
+          "max": 15644213.4162631
+        },
+        "cpu_ns_per_operation": {
+          "min": 63.9205885,
+          "median": 64.066664,
+          "max": 67.4951405
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9999873281871329,
+          "median": 1.0000627276624097,
+          "max": 1.0000639642513771
+        },
+        "before_rss_kib": {
+          "min": 1908,
+          "median": 1908,
+          "max": 1908
+        },
+        "before_pss_kib": {
+          "min": 1264,
+          "median": 1264,
+          "max": 1264
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 1908,
+          "median": 1908,
+          "max": 1908
+        },
+        "after_rss_kib": {
+          "min": 1916,
+          "median": 1916,
+          "max": 1916
+        },
+        "after_pss_kib": {
+          "min": 1268,
+          "median": 1268,
+          "max": 1268
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 1916,
+          "median": 1916,
+          "max": 1916
+        }
+      }
+    },
+    {
+      "phase": "throughput",
+      "kind": "box-old",
+      "workload": "ttl-read",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 117.0448865,
+          "median": 117.1934,
+          "max": 126.2136335
+        },
+        "operations_per_second": {
+          "min": 7923074.33253635,
+          "median": 8532903.730073536,
+          "max": 8543730.784855774
+        },
+        "cpu_ns_per_operation": {
+          "min": 117.0480425,
+          "median": 117.190849,
+          "max": 123.7994085
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9808719158695325,
+          "median": 0.9999782325625846,
+          "max": 1.000026964014357
+        },
+        "before_rss_kib": {
+          "min": 7720,
+          "median": 7724,
+          "max": 7724
+        },
+        "before_pss_kib": {
+          "min": 7076,
+          "median": 7080,
+          "max": 7080
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7720,
+          "median": 7724,
+          "max": 7724
+        },
+        "after_rss_kib": {
+          "min": 7728,
+          "median": 7732,
+          "max": 7732
+        },
+        "after_pss_kib": {
+          "min": 7076,
+          "median": 7080,
+          "max": 7080
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 7728,
+          "median": 7732,
+          "max": 7732
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "arena-direct",
+      "workload": "miss",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 100.74929,
+          "median": 163.91294,
+          "max": 222.06473
+        },
+        "operations_per_second": {
+          "min": 4503191.479349287,
+          "median": 6100799.607401344,
+          "max": 9925628.260010567
+        },
+        "cpu_ns_per_operation": {
+          "min": 100.77524,
+          "median": 163.94619,
+          "max": 221.94269
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9994504305118602,
+          "median": 1.000202851586946,
+          "max": 1.0002575700533474
+        },
+        "before_rss_kib": {
+          "min": 7176,
+          "median": 7180,
+          "max": 7180
+        },
+        "before_pss_kib": {
+          "min": 6532,
+          "median": 6536,
+          "max": 6536
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7176,
+          "median": 7180,
+          "max": 7180
+        },
+        "after_rss_kib": {
+          "min": 7964,
+          "median": 7968,
+          "max": 7968
+        },
+        "after_pss_kib": {
+          "min": 7316,
+          "median": 7320,
+          "max": 7320
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 7964,
+          "median": 7968,
+          "max": 7968
+        },
+        "p50_ns": {
+          "min": 53,
+          "median": 69,
+          "max": 73
+        },
+        "p95_ns": {
+          "min": 90,
+          "median": 106,
+          "max": 164
+        },
+        "p99_ns": {
+          "min": 137,
+          "median": 241,
+          "max": 257
+        },
+        "p999_ns": {
+          "min": 281,
+          "median": 387,
+          "max": 391
+        },
+        "max_ns": {
+          "min": 83000,
+          "median": 2155246,
+          "max": 2384297
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "arena-direct",
+      "workload": "read",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 144.78192,
+          "median": 152.78187,
+          "max": 198.59362
+        },
+        "operations_per_second": {
+          "min": 5035408.488953472,
+          "median": 6545279.227175319,
+          "max": 6906939.761539286
+        },
+        "cpu_ns_per_operation": {
+          "min": 144.81224,
+          "median": 152.7683,
+          "max": 198.52417
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9996502908804422,
+          "median": 0.9999111805608872,
+          "max": 1.00020941841357
+        },
+        "before_rss_kib": {
+          "min": 7240,
+          "median": 7240,
+          "max": 7240
+        },
+        "before_pss_kib": {
+          "min": 6596,
+          "median": 6596,
+          "max": 6596
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7240,
+          "median": 7240,
+          "max": 7240
+        },
+        "after_rss_kib": {
+          "min": 8028,
+          "median": 8028,
+          "max": 8028
+        },
+        "after_pss_kib": {
+          "min": 7380,
+          "median": 7380,
+          "max": 7380
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 8028,
+          "median": 8028,
+          "max": 8028
+        },
+        "p50_ns": {
+          "min": 107,
+          "median": 109,
+          "max": 119
+        },
+        "p95_ns": {
+          "min": 179,
+          "median": 181,
+          "max": 292
+        },
+        "p99_ns": {
+          "min": 284,
+          "median": 286,
+          "max": 382
+        },
+        "p999_ns": {
+          "min": 409,
+          "median": 414,
+          "max": 533
+        },
+        "max_ns": {
+          "min": 120197,
+          "median": 136965,
+          "max": 174729
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "arena-direct",
+      "workload": "ttl-read",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 164.00272,
+          "median": 169.98797,
+          "max": 179.78126
+        },
+        "operations_per_second": {
+          "min": 5562315.004355849,
+          "median": 5882769.233611061,
+          "max": 6097459.847007415
+        },
+        "cpu_ns_per_operation": {
+          "min": 164.03395,
+          "median": 169.96081,
+          "max": 179.81194
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9998402239876151,
+          "median": 1.0001706518243336,
+          "max": 1.000190423671022
+        },
+        "before_rss_kib": {
+          "min": 7176,
+          "median": 7232,
+          "max": 7236
+        },
+        "before_pss_kib": {
+          "min": 6532,
+          "median": 6584,
+          "max": 6588
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7176,
+          "median": 7232,
+          "max": 7236
+        },
+        "after_rss_kib": {
+          "min": 7964,
+          "median": 8020,
+          "max": 8024
+        },
+        "after_pss_kib": {
+          "min": 7316,
+          "median": 7368,
+          "max": 7372
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 7964,
+          "median": 8020,
+          "max": 8024
+        },
+        "p50_ns": {
+          "min": 126,
+          "median": 127,
+          "max": 132
+        },
+        "p95_ns": {
+          "min": 180,
+          "median": 194,
+          "max": 209
+        },
+        "p99_ns": {
+          "min": 290,
+          "median": 306,
+          "max": 307
+        },
+        "p999_ns": {
+          "min": 407,
+          "median": 437,
+          "max": 441
+        },
+        "max_ns": {
+          "min": 115550,
+          "median": 221693,
+          "max": 328503
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "arena-narrow",
+      "workload": "hot",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 136.78264,
+          "median": 139.97902,
+          "max": 145.75385
+        },
+        "operations_per_second": {
+          "min": 6860882.233985586,
+          "median": 7143927.711452759,
+          "max": 7310869.274054076
+        },
+        "cpu_ns_per_operation": {
+          "min": 136.81096,
+          "median": 139.95596,
+          "max": 145.7851
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.999835261026974,
+          "median": 1.0002070438178412,
+          "max": 1.000214402569812
+        },
+        "before_rss_kib": {
+          "min": 9304,
+          "median": 9304,
+          "max": 9308
+        },
+        "before_pss_kib": {
+          "min": 8656,
+          "median": 8656,
+          "max": 8660
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 9304,
+          "median": 9304,
+          "max": 9308
+        },
+        "after_rss_kib": {
+          "min": 10088,
+          "median": 10088,
+          "max": 10092
+        },
+        "after_pss_kib": {
+          "min": 9440,
+          "median": 9440,
+          "max": 9444
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 10088,
+          "median": 10088,
+          "max": 10092
+        },
+        "p50_ns": {
+          "min": 100,
+          "median": 102,
+          "max": 102
+        },
+        "p95_ns": {
+          "min": 138,
+          "median": 147,
+          "max": 163
+        },
+        "p99_ns": {
+          "min": 195,
+          "median": 254,
+          "max": 256
+        },
+        "p999_ns": {
+          "min": 287,
+          "median": 368,
+          "max": 370
+        },
+        "max_ns": {
+          "min": 83534,
+          "median": 129304,
+          "max": 517948
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "arena-narrow",
+      "workload": "partial",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 157.32055,
+          "median": 192.38296,
+          "max": 196.12076
+        },
+        "operations_per_second": {
+          "min": 5098899.270021185,
+          "median": 5197965.557864376,
+          "max": 6356448.664843849
+        },
+        "cpu_ns_per_operation": {
+          "min": 157.347,
+          "median": 192.41426,
+          "max": 196.15441
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0001626963219612,
+          "median": 1.000168128067185,
+          "max": 1.0001715779604363
+        },
+        "before_rss_kib": {
+          "min": 9304,
+          "median": 9308,
+          "max": 9372
+        },
+        "before_pss_kib": {
+          "min": 8656,
+          "median": 8660,
+          "max": 8724
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 9304,
+          "median": 9308,
+          "max": 9372
+        },
+        "after_rss_kib": {
+          "min": 10088,
+          "median": 10092,
+          "max": 10156
+        },
+        "after_pss_kib": {
+          "min": 9440,
+          "median": 9444,
+          "max": 9508
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 10088,
+          "median": 10092,
+          "max": 10156
+        },
+        "p50_ns": {
+          "min": 113,
+          "median": 120,
+          "max": 121
+        },
+        "p95_ns": {
+          "min": 210,
+          "median": 296,
+          "max": 327
+        },
+        "p99_ns": {
+          "min": 319,
+          "median": 394,
+          "max": 455
+        },
+        "p999_ns": {
+          "min": 458,
+          "median": 571,
+          "max": 615
+        },
+        "max_ns": {
+          "min": 91680,
+          "median": 148264,
+          "max": 180025
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "arena-old",
+      "workload": "hot",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 138.75747,
+          "median": 211.45566,
+          "max": 215.8479
+        },
+        "operations_per_second": {
+          "min": 4632891.957716522,
+          "median": 4729123.826716201,
+          "max": 7206819.207643379
+        },
+        "cpu_ns_per_operation": {
+          "min": 138.72858,
+          "median": 210.47277,
+          "max": 215.88369
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.995351791481959,
+          "median": 0.9997917949930912,
+          "max": 1.0001658112031666
+        },
+        "before_rss_kib": {
+          "min": 9756,
+          "median": 9756,
+          "max": 9816
+        },
+        "before_pss_kib": {
+          "min": 9108,
+          "median": 9108,
+          "max": 9168
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 9756,
+          "median": 9756,
+          "max": 9816
+        },
+        "after_rss_kib": {
+          "min": 10540,
+          "median": 10540,
+          "max": 10600
+        },
+        "after_pss_kib": {
+          "min": 9892,
+          "median": 9892,
+          "max": 9952
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 10540,
+          "median": 10540,
+          "max": 10600
+        },
+        "p50_ns": {
+          "min": 101,
+          "median": 105,
+          "max": 110
+        },
+        "p95_ns": {
+          "min": 149,
+          "median": 186,
+          "max": 216
+        },
+        "p99_ns": {
+          "min": 213,
+          "median": 276,
+          "max": 302
+        },
+        "p999_ns": {
+          "min": 317,
+          "median": 417,
+          "max": 424
+        },
+        "max_ns": {
+          "min": 141949,
+          "median": 666161,
+          "max": 1407819
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "arena-old",
+      "workload": "miss",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 89.92594,
+          "median": 92.8282,
+          "max": 98.8615
+        },
+        "operations_per_second": {
+          "min": 10115161.109228568,
+          "median": 10772588.50220084,
+          "max": 11120261.851029858
+        },
+        "cpu_ns_per_operation": {
+          "min": 89.95345,
+          "median": 92.85055,
+          "max": 98.88954
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0002407673530243,
+          "median": 1.0002836291175028,
+          "max": 1.000305918403522
+        },
+        "before_rss_kib": {
+          "min": 7240,
+          "median": 7240,
+          "max": 7304
+        },
+        "before_pss_kib": {
+          "min": 6596,
+          "median": 6596,
+          "max": 6656
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7240,
+          "median": 7240,
+          "max": 7304
+        },
+        "after_rss_kib": {
+          "min": 8028,
+          "median": 8028,
+          "max": 8092
+        },
+        "after_pss_kib": {
+          "min": 7380,
+          "median": 7380,
+          "max": 7440
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 8028,
+          "median": 8028,
+          "max": 8092
+        },
+        "p50_ns": {
+          "min": 51,
+          "median": 52,
+          "max": 52
+        },
+        "p95_ns": {
+          "min": 87,
+          "median": 89,
+          "max": 90
+        },
+        "p99_ns": {
+          "min": 124,
+          "median": 140,
+          "max": 168
+        },
+        "p999_ns": {
+          "min": 254,
+          "median": 265,
+          "max": 284
+        },
+        "max_ns": {
+          "min": 86427,
+          "median": 99032,
+          "max": 175733
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "arena-old",
+      "workload": "partial",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 184.28322,
+          "median": 193.50451,
+          "max": 193.59242
+        },
+        "operations_per_second": {
+          "min": 5165491.500132082,
+          "median": 5167838.206975124,
+          "max": 5426430.035246833
+        },
+        "cpu_ns_per_operation": {
+          "min": 184.31369,
+          "median": 193.53436,
+          "max": 193.62502
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0001542599704782,
+          "median": 1.0001653433231739,
+          "max": 1.0001683950229043
+        },
+        "before_rss_kib": {
+          "min": 9752,
+          "median": 9816,
+          "max": 9820
+        },
+        "before_pss_kib": {
+          "min": 9104,
+          "median": 9168,
+          "max": 9172
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 9752,
+          "median": 9816,
+          "max": 9820
+        },
+        "after_rss_kib": {
+          "min": 10536,
+          "median": 10600,
+          "max": 10604
+        },
+        "after_pss_kib": {
+          "min": 9888,
+          "median": 9952,
+          "max": 9956
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 10536,
+          "median": 10600,
+          "max": 10604
+        },
+        "p50_ns": {
+          "min": 121,
+          "median": 125,
+          "max": 129
+        },
+        "p95_ns": {
+          "min": 213,
+          "median": 248,
+          "max": 259
+        },
+        "p99_ns": {
+          "min": 316,
+          "median": 345,
+          "max": 359
+        },
+        "p999_ns": {
+          "min": 449,
+          "median": 499,
+          "max": 532
+        },
+        "max_ns": {
+          "min": 143553,
+          "median": 269022,
+          "max": 299600
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "arena-old",
+      "workload": "read",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 156.45761,
+          "median": 167.98899,
+          "max": 401.59487
+        },
+        "operations_per_second": {
+          "min": 2490071.6485745944,
+          "median": 5952771.071485101,
+          "max": 6391507.578314663
+        },
+        "cpu_ns_per_operation": {
+          "min": 156.49001,
+          "median": 168.02139,
+          "max": 311.87304
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.7765862148587704,
+          "median": 1.000192869782716,
+          "max": 1.0002070848455373
+        },
+        "before_rss_kib": {
+          "min": 7244,
+          "median": 7296,
+          "max": 7308
+        },
+        "before_pss_kib": {
+          "min": 6600,
+          "median": 6648,
+          "max": 6664
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7244,
+          "median": 7296,
+          "max": 7308
+        },
+        "after_rss_kib": {
+          "min": 8032,
+          "median": 8084,
+          "max": 8096
+        },
+        "after_pss_kib": {
+          "min": 7384,
+          "median": 7432,
+          "max": 7448
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 8032,
+          "median": 8084,
+          "max": 8096
+        },
+        "p50_ns": {
+          "min": 113,
+          "median": 114,
+          "max": 116
+        },
+        "p95_ns": {
+          "min": 169,
+          "median": 184,
+          "max": 248
+        },
+        "p99_ns": {
+          "min": 246,
+          "median": 292,
+          "max": 335
+        },
+        "p999_ns": {
+          "min": 377,
+          "median": 427,
+          "max": 16959
+        },
+        "max_ns": {
+          "min": 205789,
+          "median": 399952,
+          "max": 3987990
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "arena-old",
+      "workload": "ttl-read",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 190.76665,
+          "median": 200.43548,
+          "max": 336.48305
+        },
+        "operations_per_second": {
+          "min": 2971917.9019567254,
+          "median": 4989136.653849907,
+          "max": 5242006.398917211
+        },
+        "cpu_ns_per_operation": {
+          "min": 190.73304,
+          "median": 200.3298,
+          "max": 336.52554
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9994727480384211,
+          "median": 0.9998238161649324,
+          "max": 1.0001262767916541
+        },
+        "before_rss_kib": {
+          "min": 7240,
+          "median": 7304,
+          "max": 7356
+        },
+        "before_pss_kib": {
+          "min": 6596,
+          "median": 6660,
+          "max": 6708
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7240,
+          "median": 7304,
+          "max": 7356
+        },
+        "after_rss_kib": {
+          "min": 8028,
+          "median": 8092,
+          "max": 8144
+        },
+        "after_pss_kib": {
+          "min": 7380,
+          "median": 7444,
+          "max": 7492
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 8028,
+          "median": 8092,
+          "max": 8144
+        },
+        "p50_ns": {
+          "min": 134,
+          "median": 137,
+          "max": 146
+        },
+        "p95_ns": {
+          "min": 229,
+          "median": 276,
+          "max": 288
+        },
+        "p99_ns": {
+          "min": 331,
+          "median": 354,
+          "max": 362
+        },
+        "p999_ns": {
+          "min": 469,
+          "median": 511,
+          "max": 1393
+        },
+        "max_ns": {
+          "min": 281239,
+          "median": 293987,
+          "max": 1766917
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "baseline",
+      "workload": "hot",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 163.0568,
+          "median": 173.15509,
+          "max": 188.87072
+        },
+        "operations_per_second": {
+          "min": 5294626.927879557,
+          "median": 5775169.531545391,
+          "max": 6132832.240053773
+        },
+        "cpu_ns_per_operation": {
+          "min": 163.04212,
+          "median": 173.18487,
+          "max": 188.90164
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.999909970022716,
+          "median": 1.0001637098646101,
+          "max": 1.0001719845486494
+        },
+        "before_rss_kib": {
+          "min": 8840,
+          "median": 8844,
+          "max": 8908
+        },
+        "before_pss_kib": {
+          "min": 8184,
+          "median": 8188,
+          "max": 8256
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 8840,
+          "median": 8844,
+          "max": 8908
+        },
+        "after_rss_kib": {
+          "min": 9624,
+          "median": 9628,
+          "max": 9692
+        },
+        "after_pss_kib": {
+          "min": 8968,
+          "median": 8972,
+          "max": 9040
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 9624,
+          "median": 9628,
+          "max": 9692
+        },
+        "p50_ns": {
+          "min": 110,
+          "median": 115,
+          "max": 116
+        },
+        "p95_ns": {
+          "min": 168,
+          "median": 171,
+          "max": 207
+        },
+        "p99_ns": {
+          "min": 207,
+          "median": 212,
+          "max": 310
+        },
+        "p999_ns": {
+          "min": 333,
+          "median": 370,
+          "max": 459
+        },
+        "max_ns": {
+          "min": 104005,
+          "median": 347711,
+          "max": 627496
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "baseline",
+      "workload": "miss",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 84.50745,
+          "median": 84.69695,
+          "max": 89.9919
+        },
+        "operations_per_second": {
+          "min": 11112111.201119212,
+          "median": 11806800.599077063,
+          "max": 11833276.237775486
+        },
+        "cpu_ns_per_operation": {
+          "min": 84.53456,
+          "median": 84.72177,
+          "max": 90.01798
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0002898038601251,
+          "median": 1.0002930447908691,
+          "max": 1.0003208001188062
+        },
+        "before_rss_kib": {
+          "min": 7352,
+          "median": 7352,
+          "max": 7472
+        },
+        "before_pss_kib": {
+          "min": 6704,
+          "median": 6704,
+          "max": 6820
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7352,
+          "median": 7352,
+          "max": 7472
+        },
+        "after_rss_kib": {
+          "min": 8140,
+          "median": 8140,
+          "max": 8260
+        },
+        "after_pss_kib": {
+          "min": 7488,
+          "median": 7488,
+          "max": 7604
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 8140,
+          "median": 8140,
+          "max": 8260
+        },
+        "p50_ns": {
+          "min": 49,
+          "median": 49,
+          "max": 51
+        },
+        "p95_ns": {
+          "min": 67,
+          "median": 74,
+          "max": 77
+        },
+        "p99_ns": {
+          "min": 125,
+          "median": 129,
+          "max": 129
+        },
+        "p999_ns": {
+          "min": 192,
+          "median": 235,
+          "max": 247
+        },
+        "max_ns": {
+          "min": 75475,
+          "median": 130568,
+          "max": 482254
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "baseline",
+      "workload": "partial",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 153.79221,
+          "median": 159.0767,
+          "max": 312.92806
+        },
+        "operations_per_second": {
+          "min": 3195622.6616430627,
+          "median": 6286275.739941802,
+          "max": 6502279.926922176
+        },
+        "cpu_ns_per_operation": {
+          "min": 153.81867,
+          "median": 159.10406,
+          "max": 311.89919
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9967121197121153,
+          "median": 1.0001719925042447,
+          "max": 1.0001720503268663
+        },
+        "before_rss_kib": {
+          "min": 8840,
+          "median": 8908,
+          "max": 8956
+        },
+        "before_pss_kib": {
+          "min": 8188,
+          "median": 8256,
+          "max": 8300
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 8840,
+          "median": 8908,
+          "max": 8956
+        },
+        "after_rss_kib": {
+          "min": 9624,
+          "median": 9692,
+          "max": 9740
+        },
+        "after_pss_kib": {
+          "min": 8972,
+          "median": 9040,
+          "max": 9084
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 9624,
+          "median": 9692,
+          "max": 9740
+        },
+        "p50_ns": {
+          "min": 109,
+          "median": 110,
+          "max": 137
+        },
+        "p95_ns": {
+          "min": 172,
+          "median": 194,
+          "max": 335
+        },
+        "p99_ns": {
+          "min": 270,
+          "median": 298,
+          "max": 460
+        },
+        "p999_ns": {
+          "min": 395,
+          "median": 432,
+          "max": 1916
+        },
+        "max_ns": {
+          "min": 50334,
+          "median": 241853,
+          "max": 483381
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "baseline",
+      "workload": "read",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 112.64617,
+          "median": 123.87186,
+          "max": 156.73545
+        },
+        "operations_per_second": {
+          "min": 6380177.553961149,
+          "median": 8072858.516857662,
+          "max": 8877354.640641578
+        },
+        "cpu_ns_per_operation": {
+          "min": 112.67317,
+          "median": 123.90164,
+          "max": 156.76741
+        },
+        "mean_process_cpu_cores": {
+          "min": 1.0002039104746245,
+          "median": 1.0002396885752973,
+          "max": 1.000240409726632
+        },
+        "before_rss_kib": {
+          "min": 7288,
+          "median": 7408,
+          "max": 7416
+        },
+        "before_pss_kib": {
+          "min": 6640,
+          "median": 6756,
+          "max": 6764
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7288,
+          "median": 7408,
+          "max": 7416
+        },
+        "after_rss_kib": {
+          "min": 8076,
+          "median": 8196,
+          "max": 8204
+        },
+        "after_pss_kib": {
+          "min": 7424,
+          "median": 7540,
+          "max": 7548
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 8076,
+          "median": 8196,
+          "max": 8204
+        },
+        "p50_ns": {
+          "min": 81,
+          "median": 87,
+          "max": 88
+        },
+        "p95_ns": {
+          "min": 110,
+          "median": 119,
+          "max": 166
+        },
+        "p99_ns": {
+          "min": 155,
+          "median": 236,
+          "max": 269
+        },
+        "p999_ns": {
+          "min": 269,
+          "median": 337,
+          "max": 398
+        },
+        "max_ns": {
+          "min": 103215,
+          "median": 119482,
+          "max": 273565
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "baseline",
+      "workload": "ttl-read",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 140.23998,
+          "median": 150.19837,
+          "max": 179.01664
+        },
+        "operations_per_second": {
+          "min": 5586072.892441731,
+          "median": 6657861.866277244,
+          "max": 7130634.217146922
+        },
+        "cpu_ns_per_operation": {
+          "min": 140.07376,
+          "median": 150.22869,
+          "max": 179.04374
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9988147459804259,
+          "median": 1.0001513825753852,
+          "max": 1.0002018663717855
+        },
+        "before_rss_kib": {
+          "min": 7288,
+          "median": 7292,
+          "max": 7356
+        },
+        "before_pss_kib": {
+          "min": 6640,
+          "median": 6644,
+          "max": 6708
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7288,
+          "median": 7292,
+          "max": 7356
+        },
+        "after_rss_kib": {
+          "min": 8076,
+          "median": 8080,
+          "max": 8144
+        },
+        "after_pss_kib": {
+          "min": 7424,
+          "median": 7428,
+          "max": 7492
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 8076,
+          "median": 8080,
+          "max": 8144
+        },
+        "p50_ns": {
+          "min": 100,
+          "median": 104,
+          "max": 109
+        },
+        "p95_ns": {
+          "min": 140,
+          "median": 141,
+          "max": 146
+        },
+        "p99_ns": {
+          "min": 197,
+          "median": 205,
+          "max": 257
+        },
+        "p999_ns": {
+          "min": 335,
+          "median": 362,
+          "max": 371
+        },
+        "max_ns": {
+          "min": 96140,
+          "median": 153888,
+          "max": 2608696
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "box-direct",
+      "workload": "miss",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 100.21531,
+          "median": 100.37499,
+          "max": 100.3914
+        },
+        "operations_per_second": {
+          "min": 9961012.59669653,
+          "median": 9962641.092168478,
+          "max": 9978515.258796286
+        },
+        "cpu_ns_per_operation": {
+          "min": 100.19958,
+          "median": 100.4024,
+          "max": 100.41525
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9998430379549791,
+          "median": 1.0002375701504311,
+          "max": 1.0002730759923364
+        },
+        "before_rss_kib": {
+          "min": 7724,
+          "median": 7728,
+          "max": 7780
+        },
+        "before_pss_kib": {
+          "min": 7080,
+          "median": 7084,
+          "max": 7132
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7724,
+          "median": 7728,
+          "max": 7780
+        },
+        "after_rss_kib": {
+          "min": 8512,
+          "median": 8516,
+          "max": 8568
+        },
+        "after_pss_kib": {
+          "min": 7860,
+          "median": 7864,
+          "max": 7912
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 8512,
+          "median": 8516,
+          "max": 8568
+        },
+        "p50_ns": {
+          "min": 51,
+          "median": 53,
+          "max": 56
+        },
+        "p95_ns": {
+          "min": 90,
+          "median": 91,
+          "max": 92
+        },
+        "p99_ns": {
+          "min": 142,
+          "median": 166,
+          "max": 226
+        },
+        "p999_ns": {
+          "min": 274,
+          "median": 293,
+          "max": 308
+        },
+        "max_ns": {
+          "min": 131437,
+          "median": 140576,
+          "max": 230325
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "box-direct",
+      "workload": "read",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 138.94492,
+          "median": 164.21501,
+          "max": 171.73612
+        },
+        "operations_per_second": {
+          "min": 5822886.8801740715,
+          "median": 6089577.31695781,
+          "max": 7197096.518534107
+        },
+        "cpu_ns_per_operation": {
+          "min": 138.97396,
+          "median": 162.59501,
+          "max": 171.6625
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9901348847465283,
+          "median": 0.9995713190678815,
+          "max": 1.0002090036828983
+        },
+        "before_rss_kib": {
+          "min": 7724,
+          "median": 7724,
+          "max": 7780
+        },
+        "before_pss_kib": {
+          "min": 7080,
+          "median": 7080,
+          "max": 7132
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7724,
+          "median": 7724,
+          "max": 7780
+        },
+        "after_rss_kib": {
+          "min": 8512,
+          "median": 8512,
+          "max": 8568
+        },
+        "after_pss_kib": {
+          "min": 7860,
+          "median": 7860,
+          "max": 7912
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 8512,
+          "median": 8512,
+          "max": 8568
+        },
+        "p50_ns": {
+          "min": 106,
+          "median": 114,
+          "max": 114
+        },
+        "p95_ns": {
+          "min": 146,
+          "median": 217,
+          "max": 267
+        },
+        "p99_ns": {
+          "min": 260,
+          "median": 311,
+          "max": 336
+        },
+        "p999_ns": {
+          "min": 369,
+          "median": 455,
+          "max": 483
+        },
+        "max_ns": {
+          "min": 64090,
+          "median": 203902,
+          "max": 227160
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "box-direct",
+      "workload": "ttl-read",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 165.75993,
+          "median": 183.51108,
+          "max": 204.22226
+        },
+        "operations_per_second": {
+          "min": 4896625.862430472,
+          "median": 5449262.246181538,
+          "max": 6032821.08046257
+        },
+        "cpu_ns_per_operation": {
+          "min": 165.59139,
+          "median": 183.48066,
+          "max": 204.19115
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9989832283350988,
+          "median": 0.9998342334424711,
+          "max": 0.9998476659694198
+        },
+        "before_rss_kib": {
+          "min": 7728,
+          "median": 7780,
+          "max": 7788
+        },
+        "before_pss_kib": {
+          "min": 7084,
+          "median": 7132,
+          "max": 7144
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7728,
+          "median": 7780,
+          "max": 7788
+        },
+        "after_rss_kib": {
+          "min": 8516,
+          "median": 8568,
+          "max": 8576
+        },
+        "after_pss_kib": {
+          "min": 7864,
+          "median": 7912,
+          "max": 7924
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 8516,
+          "median": 8568,
+          "max": 8576
+        },
+        "p50_ns": {
+          "min": 130,
+          "median": 131,
+          "max": 131
+        },
+        "p95_ns": {
+          "min": 176,
+          "median": 226,
+          "max": 305
+        },
+        "p99_ns": {
+          "min": 247,
+          "median": 324,
+          "max": 395
+        },
+        "p999_ns": {
+          "min": 351,
+          "median": 480,
+          "max": 590
+        },
+        "max_ns": {
+          "min": 135000,
+          "median": 166552,
+          "max": 699223
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "box-narrow",
+      "workload": "hot",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 213.92552,
+          "median": 247.36652,
+          "max": 385.20982
+        },
+        "operations_per_second": {
+          "min": 2595987.817756048,
+          "median": 4042584.2591794557,
+          "max": 4674524.105398926
+        },
+        "cpu_ns_per_operation": {
+          "min": 213.86017,
+          "median": 247.40729,
+          "max": 383.88419
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9965586806691481,
+          "median": 0.9996945198497121,
+          "max": 1.0001648161602468
+        },
+        "before_rss_kib": {
+          "min": 9856,
+          "median": 9916,
+          "max": 9920
+        },
+        "before_pss_kib": {
+          "min": 9204,
+          "median": 9264,
+          "max": 9268
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 9856,
+          "median": 9916,
+          "max": 9920
+        },
+        "after_rss_kib": {
+          "min": 10640,
+          "median": 10700,
+          "max": 10704
+        },
+        "after_pss_kib": {
+          "min": 9988,
+          "median": 10048,
+          "max": 10052
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 10640,
+          "median": 10700,
+          "max": 10704
+        },
+        "p50_ns": {
+          "min": 140,
+          "median": 143,
+          "max": 143
+        },
+        "p95_ns": {
+          "min": 228,
+          "median": 229,
+          "max": 266
+        },
+        "p99_ns": {
+          "min": 323,
+          "median": 356,
+          "max": 1899
+        },
+        "p999_ns": {
+          "min": 474,
+          "median": 534,
+          "max": 11975
+        },
+        "max_ns": {
+          "min": 202930,
+          "median": 1964286,
+          "max": 10173896
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "box-narrow",
+      "workload": "partial",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 207.41865,
+          "median": 221.7788,
+          "max": 338.384
+        },
+        "operations_per_second": {
+          "min": 2955222.4691474773,
+          "median": 4508997.253118874,
+          "max": 4821167.2383365715
+        },
+        "cpu_ns_per_operation": {
+          "min": 207.45321,
+          "median": 221.81159,
+          "max": 332.87823
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9837292247860419,
+          "median": 1.0001478500199297,
+          "max": 1.000166619539757
+        },
+        "before_rss_kib": {
+          "min": 9836,
+          "median": 9896,
+          "max": 9920
+        },
+        "before_pss_kib": {
+          "min": 9184,
+          "median": 9244,
+          "max": 9268
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 9836,
+          "median": 9896,
+          "max": 9920
+        },
+        "after_rss_kib": {
+          "min": 10620,
+          "median": 10680,
+          "max": 10704
+        },
+        "after_pss_kib": {
+          "min": 9968,
+          "median": 10028,
+          "max": 10052
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 10620,
+          "median": 10680,
+          "max": 10704
+        },
+        "p50_ns": {
+          "min": 143,
+          "median": 154,
+          "max": 164
+        },
+        "p95_ns": {
+          "min": 274,
+          "median": 322,
+          "max": 362
+        },
+        "p99_ns": {
+          "min": 365,
+          "median": 424,
+          "max": 510
+        },
+        "p999_ns": {
+          "min": 547,
+          "median": 603,
+          "max": 2301
+        },
+        "max_ns": {
+          "min": 149521,
+          "median": 1351337,
+          "max": 1580063
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "box-old",
+      "workload": "hot",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 182.88732,
+          "median": 185.83626,
+          "max": 327.33685
+        },
+        "operations_per_second": {
+          "min": 3054956.9961341047,
+          "median": 5381081.1732866345,
+          "max": 5467847.634270106
+        },
+        "cpu_ns_per_operation": {
+          "min": 182.91535,
+          "median": 185.86345,
+          "max": 323.50273
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9882869282819823,
+          "median": 1.0001463115971017,
+          "max": 1.0001532637691886
+        },
+        "before_rss_kib": {
+          "min": 10816,
+          "median": 10876,
+          "max": 10932
+        },
+        "before_pss_kib": {
+          "min": 10164,
+          "median": 10219,
+          "max": 10276
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 10816,
+          "median": 10876,
+          "max": 10932
+        },
+        "after_rss_kib": {
+          "min": 11600,
+          "median": 11660,
+          "max": 11716
+        },
+        "after_pss_kib": {
+          "min": 10948,
+          "median": 11002,
+          "max": 11060
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 11600,
+          "median": 11660,
+          "max": 11716
+        },
+        "p50_ns": {
+          "min": 141,
+          "median": 142,
+          "max": 153
+        },
+        "p95_ns": {
+          "min": 205,
+          "median": 206,
+          "max": 242
+        },
+        "p99_ns": {
+          "min": 293,
+          "median": 306,
+          "max": 319
+        },
+        "p999_ns": {
+          "min": 422,
+          "median": 423,
+          "max": 562
+        },
+        "max_ns": {
+          "min": 114382,
+          "median": 221300,
+          "max": 3247929
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "box-old",
+      "workload": "miss",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 94.67537,
+          "median": 160.07682,
+          "max": 250.24964
+        },
+        "operations_per_second": {
+          "min": 3996009.744509523,
+          "median": 6247000.65880869,
+          "max": 10562409.209491339
+        },
+        "cpu_ns_per_operation": {
+          "min": 94.69871,
+          "median": 160.10869,
+          "max": 250.14316
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9995745048824046,
+          "median": 1.0001990919109962,
+          "max": 1.0002465266309495
+        },
+        "before_rss_kib": {
+          "min": 7784,
+          "median": 7792,
+          "max": 7792
+        },
+        "before_pss_kib": {
+          "min": 7136,
+          "median": 7148,
+          "max": 7148
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7784,
+          "median": 7792,
+          "max": 7792
+        },
+        "after_rss_kib": {
+          "min": 8572,
+          "median": 8580,
+          "max": 8580
+        },
+        "after_pss_kib": {
+          "min": 7916,
+          "median": 7928,
+          "max": 7928
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 8572,
+          "median": 8580,
+          "max": 8580
+        },
+        "p50_ns": {
+          "min": 57,
+          "median": 68,
+          "max": 76
+        },
+        "p95_ns": {
+          "min": 92,
+          "median": 98,
+          "max": 153
+        },
+        "p99_ns": {
+          "min": 154,
+          "median": 160,
+          "max": 251
+        },
+        "p999_ns": {
+          "min": 296,
+          "median": 297,
+          "max": 376
+        },
+        "max_ns": {
+          "min": 57777,
+          "median": 2386288,
+          "max": 2657169
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "box-old",
+      "workload": "partial",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 202.68713,
+          "median": 254.6445,
+          "max": 291.1087
+        },
+        "operations_per_second": {
+          "min": 3435142.955191652,
+          "median": 3927043.3879388715,
+          "max": 4933712.367430532
+        },
+        "cpu_ns_per_operation": {
+          "min": 202.71857,
+          "median": 254.68096,
+          "max": 291.00373
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9996394130439935,
+          "median": 1.0001431800019243,
+          "max": 1.000155115916832
+        },
+        "before_rss_kib": {
+          "min": 10812,
+          "median": 10812,
+          "max": 10812
+        },
+        "before_pss_kib": {
+          "min": 10160,
+          "median": 10160,
+          "max": 10160
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 10812,
+          "median": 10812,
+          "max": 10812
+        },
+        "after_rss_kib": {
+          "min": 11596,
+          "median": 11596,
+          "max": 11596
+        },
+        "after_pss_kib": {
+          "min": 10944,
+          "median": 10944,
+          "max": 10944
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 11596,
+          "median": 11596,
+          "max": 11596
+        },
+        "p50_ns": {
+          "min": 153,
+          "median": 161,
+          "max": 169
+        },
+        "p95_ns": {
+          "min": 311,
+          "median": 336,
+          "max": 407
+        },
+        "p99_ns": {
+          "min": 389,
+          "median": 465,
+          "max": 531
+        },
+        "p999_ns": {
+          "min": 528,
+          "median": 670,
+          "max": 773
+        },
+        "max_ns": {
+          "min": 86722,
+          "median": 805323,
+          "max": 848100
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "box-old",
+      "workload": "read",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 172.05012,
+          "median": 211.9556,
+          "max": 236.58556
+        },
+        "operations_per_second": {
+          "min": 4226800.655120287,
+          "median": 4717969.235066212,
+          "max": 5812259.822893469
+        },
+        "cpu_ns_per_operation": {
+          "min": 172.07867,
+          "median": 211.93162,
+          "max": 236.62573
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9998868630977431,
+          "median": 1.0001659400179437,
+          "max": 1.0001697905823161
+        },
+        "before_rss_kib": {
+          "min": 7724,
+          "median": 7784,
+          "max": 7788
+        },
+        "before_pss_kib": {
+          "min": 7080,
+          "median": 7136,
+          "max": 7144
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7724,
+          "median": 7784,
+          "max": 7788
+        },
+        "after_rss_kib": {
+          "min": 8512,
+          "median": 8572,
+          "max": 8576
+        },
+        "after_pss_kib": {
+          "min": 7860,
+          "median": 7916,
+          "max": 7924
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 8512,
+          "median": 8572,
+          "max": 8576
+        },
+        "p50_ns": {
+          "min": 113,
+          "median": 115,
+          "max": 122
+        },
+        "p95_ns": {
+          "min": 166,
+          "median": 223,
+          "max": 237
+        },
+        "p99_ns": {
+          "min": 246,
+          "median": 316,
+          "max": 317
+        },
+        "p999_ns": {
+          "min": 396,
+          "median": 470,
+          "max": 522
+        },
+        "max_ns": {
+          "min": 662732,
+          "median": 1472776,
+          "max": 1575630
+        }
+      }
+    },
+    {
+      "phase": "latency",
+      "kind": "box-old",
+      "workload": "ttl-read",
+      "keys": 65536,
+      "repetitions": 3,
+      "metrics": {
+        "ns_per_operation": {
+          "min": 163.36054,
+          "median": 164.67452,
+          "max": 253.31771
+        },
+        "operations_per_second": {
+          "min": 3947611.8744323086,
+          "median": 6072584.87834062,
+          "max": 6121429.324364378
+        },
+        "cpu_ns_per_operation": {
+          "min": 163.32997,
+          "median": 164.70052,
+          "max": 253.24698
+        },
+        "mean_process_cpu_cores": {
+          "min": 0.9997207854121214,
+          "median": 0.9998128679055541,
+          "max": 1.0001578872068368
+        },
+        "before_rss_kib": {
+          "min": 7728,
+          "median": 7780,
+          "max": 7788
+        },
+        "before_pss_kib": {
+          "min": 7084,
+          "median": 7132,
+          "max": 7144
+        },
+        "before_lifetime_rss_peak_kib": {
+          "min": 7728,
+          "median": 7780,
+          "max": 7788
+        },
+        "after_rss_kib": {
+          "min": 8516,
+          "median": 8568,
+          "max": 8576
+        },
+        "after_pss_kib": {
+          "min": 7864,
+          "median": 7912,
+          "max": 7924
+        },
+        "after_lifetime_rss_peak_kib": {
+          "min": 8516,
+          "median": 8568,
+          "max": 8576
+        },
+        "p50_ns": {
+          "min": 125,
+          "median": 127,
+          "max": 141
+        },
+        "p95_ns": {
+          "min": 196,
+          "median": 199,
+          "max": 223
+        },
+        "p99_ns": {
+          "min": 301,
+          "median": 309,
+          "max": 320
+        },
+        "p999_ns": {
+          "min": 431,
+          "median": 444,
+          "max": 485
+        },
+        "max_ns": {
+          "min": 72446,
+          "median": 76594,
+          "max": 510645
+        }
+      }
+    }
+  ],
+  "scope": "Per-configuration medians and complete min/max across retained runs; no pooled percentile distribution."
+}

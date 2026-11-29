@@ -1,0 +1,808 @@
+{
+  "schema": 1,
+  "scope": "author semantic smoke; separate Python oracle; timing deliberately not retained",
+  "actual_binary_sha256": "5393a1f141cc8d0bb3fdf9bb3a9b2f54b534f59b9c25c178abb0f0a4b948f995",
+  "cases": [
+    {
+      "engine": "baseline",
+      "threads": 1,
+      "workload": "read",
+      "distribution": "uniform",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "eaba9f5ab09dd83f2b79eb4aa9c4b5f727611cf0d81ccc354d71639d3010bb84",
+      "passed": true
+    },
+    {
+      "engine": "baseline",
+      "threads": 1,
+      "workload": "read",
+      "distribution": "hot",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "4c83435925e5ad2f28bde3e7f27d5366ec7d5d24487132a9f840d0d649d9913e",
+      "passed": true
+    },
+    {
+      "engine": "baseline",
+      "threads": 1,
+      "workload": "mixed50",
+      "distribution": "uniform",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "f8b00cc48935798f2a690482633a848543aeb97d0790a9a0ae1fc6e6928152d8",
+      "passed": true
+    },
+    {
+      "engine": "baseline",
+      "threads": 1,
+      "workload": "mixed50",
+      "distribution": "hot",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "8e762a110e20ebd0fc2d39b5c0dc04bce7f89fbbf3ced5af6a8a87b1c4f2e848",
+      "passed": true
+    },
+    {
+      "engine": "baseline",
+      "threads": 1,
+      "workload": "write",
+      "distribution": "uniform",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "cec760fc07b2392c592fb669a1a58a28ed2e531bd70585997676d0f3f349acfd",
+      "passed": true
+    },
+    {
+      "engine": "baseline",
+      "threads": 1,
+      "workload": "write",
+      "distribution": "hot",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "f318924475c334516556145d4aaf28a0cf329981576518bbeebceb83e4a81517",
+      "passed": true
+    },
+    {
+      "engine": "baseline",
+      "threads": 1,
+      "workload": "ttl_read",
+      "distribution": "uniform",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "eaba9f5ab09dd83f2b79eb4aa9c4b5f727611cf0d81ccc354d71639d3010bb84",
+      "passed": true
+    },
+    {
+      "engine": "baseline",
+      "threads": 1,
+      "workload": "ttl_read",
+      "distribution": "hot",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "4c83435925e5ad2f28bde3e7f27d5366ec7d5d24487132a9f840d0d649d9913e",
+      "passed": true
+    },
+    {
+      "engine": "baseline",
+      "threads": 4,
+      "workload": "read",
+      "distribution": "uniform",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "cf35e8f77935982dba1e21bc40ca3a923540fec7c5a74c2a087b71d62cea62bf",
+      "passed": true
+    },
+    {
+      "engine": "baseline",
+      "threads": 4,
+      "workload": "read",
+      "distribution": "hot",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "db2695c7daa7fb5428b9c5366ccc3161069152a4b12f42f18feb7a3a806d70ac",
+      "passed": true
+    },
+    {
+      "engine": "baseline",
+      "threads": 4,
+      "workload": "mixed50",
+      "distribution": "uniform",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "6074eda6776893dac96097903f2408c890d5135e7bfae3240e50fb8ef9490b68",
+      "passed": true
+    },
+    {
+      "engine": "baseline",
+      "threads": 4,
+      "workload": "mixed50",
+      "distribution": "hot",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "4b988f5a209bc348069b9cf1ce241e22bf421d99aaf474ed52cfbd49913920e9",
+      "passed": true
+    },
+    {
+      "engine": "baseline",
+      "threads": 4,
+      "workload": "write",
+      "distribution": "uniform",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "3ec928409335acf287346d1530d02c0dcf5abdda5cf18a8b2863869ab6eb8598",
+      "passed": true
+    },
+    {
+      "engine": "baseline",
+      "threads": 4,
+      "workload": "write",
+      "distribution": "hot",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "4af34864d77dc83731424c2358ec784978acbcf9a3d26129a8d76ff95d1bf4d0",
+      "passed": true
+    },
+    {
+      "engine": "baseline",
+      "threads": 4,
+      "workload": "ttl_read",
+      "distribution": "uniform",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "cf35e8f77935982dba1e21bc40ca3a923540fec7c5a74c2a087b71d62cea62bf",
+      "passed": true
+    },
+    {
+      "engine": "baseline",
+      "threads": 4,
+      "workload": "ttl_read",
+      "distribution": "hot",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "db2695c7daa7fb5428b9c5366ccc3161069152a4b12f42f18feb7a3a806d70ac",
+      "passed": true
+    },
+    {
+      "engine": "box-direct",
+      "threads": 1,
+      "workload": "read",
+      "distribution": "uniform",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "eaba9f5ab09dd83f2b79eb4aa9c4b5f727611cf0d81ccc354d71639d3010bb84",
+      "passed": true
+    },
+    {
+      "engine": "box-direct",
+      "threads": 1,
+      "workload": "read",
+      "distribution": "hot",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "4c83435925e5ad2f28bde3e7f27d5366ec7d5d24487132a9f840d0d649d9913e",
+      "passed": true
+    },
+    {
+      "engine": "box-direct",
+      "threads": 1,
+      "workload": "mixed50",
+      "distribution": "uniform",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "f8b00cc48935798f2a690482633a848543aeb97d0790a9a0ae1fc6e6928152d8",
+      "passed": true
+    },
+    {
+      "engine": "box-direct",
+      "threads": 1,
+      "workload": "mixed50",
+      "distribution": "hot",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "8e762a110e20ebd0fc2d39b5c0dc04bce7f89fbbf3ced5af6a8a87b1c4f2e848",
+      "passed": true
+    },
+    {
+      "engine": "box-direct",
+      "threads": 1,
+      "workload": "write",
+      "distribution": "uniform",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "cec760fc07b2392c592fb669a1a58a28ed2e531bd70585997676d0f3f349acfd",
+      "passed": true
+    },
+    {
+      "engine": "box-direct",
+      "threads": 1,
+      "workload": "write",
+      "distribution": "hot",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "f318924475c334516556145d4aaf28a0cf329981576518bbeebceb83e4a81517",
+      "passed": true
+    },
+    {
+      "engine": "box-direct",
+      "threads": 1,
+      "workload": "ttl_read",
+      "distribution": "uniform",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "eaba9f5ab09dd83f2b79eb4aa9c4b5f727611cf0d81ccc354d71639d3010bb84",
+      "passed": true
+    },
+    {
+      "engine": "box-direct",
+      "threads": 1,
+      "workload": "ttl_read",
+      "distribution": "hot",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "4c83435925e5ad2f28bde3e7f27d5366ec7d5d24487132a9f840d0d649d9913e",
+      "passed": true
+    },
+    {
+      "engine": "box-direct",
+      "threads": 4,
+      "workload": "read",
+      "distribution": "uniform",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "cf35e8f77935982dba1e21bc40ca3a923540fec7c5a74c2a087b71d62cea62bf",
+      "passed": true
+    },
+    {
+      "engine": "box-direct",
+      "threads": 4,
+      "workload": "read",
+      "distribution": "hot",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "db2695c7daa7fb5428b9c5366ccc3161069152a4b12f42f18feb7a3a806d70ac",
+      "passed": true
+    },
+    {
+      "engine": "box-direct",
+      "threads": 4,
+      "workload": "mixed50",
+      "distribution": "uniform",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "6074eda6776893dac96097903f2408c890d5135e7bfae3240e50fb8ef9490b68",
+      "passed": true
+    },
+    {
+      "engine": "box-direct",
+      "threads": 4,
+      "workload": "mixed50",
+      "distribution": "hot",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "4b988f5a209bc348069b9cf1ce241e22bf421d99aaf474ed52cfbd49913920e9",
+      "passed": true
+    },
+    {
+      "engine": "box-direct",
+      "threads": 4,
+      "workload": "write",
+      "distribution": "uniform",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "3ec928409335acf287346d1530d02c0dcf5abdda5cf18a8b2863869ab6eb8598",
+      "passed": true
+    },
+    {
+      "engine": "box-direct",
+      "threads": 4,
+      "workload": "write",
+      "distribution": "hot",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "4af34864d77dc83731424c2358ec784978acbcf9a3d26129a8d76ff95d1bf4d0",
+      "passed": true
+    },
+    {
+      "engine": "box-direct",
+      "threads": 4,
+      "workload": "ttl_read",
+      "distribution": "uniform",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "cf35e8f77935982dba1e21bc40ca3a923540fec7c5a74c2a087b71d62cea62bf",
+      "passed": true
+    },
+    {
+      "engine": "box-direct",
+      "threads": 4,
+      "workload": "ttl_read",
+      "distribution": "hot",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "db2695c7daa7fb5428b9c5366ccc3161069152a4b12f42f18feb7a3a806d70ac",
+      "passed": true
+    },
+    {
+      "engine": "arena-direct",
+      "threads": 1,
+      "workload": "read",
+      "distribution": "uniform",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "eaba9f5ab09dd83f2b79eb4aa9c4b5f727611cf0d81ccc354d71639d3010bb84",
+      "passed": true
+    },
+    {
+      "engine": "arena-direct",
+      "threads": 1,
+      "workload": "read",
+      "distribution": "hot",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "4c83435925e5ad2f28bde3e7f27d5366ec7d5d24487132a9f840d0d649d9913e",
+      "passed": true
+    },
+    {
+      "engine": "arena-direct",
+      "threads": 1,
+      "workload": "mixed50",
+      "distribution": "uniform",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "f8b00cc48935798f2a690482633a848543aeb97d0790a9a0ae1fc6e6928152d8",
+      "passed": true
+    },
+    {
+      "engine": "arena-direct",
+      "threads": 1,
+      "workload": "mixed50",
+      "distribution": "hot",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "8e762a110e20ebd0fc2d39b5c0dc04bce7f89fbbf3ced5af6a8a87b1c4f2e848",
+      "passed": true
+    },
+    {
+      "engine": "arena-direct",
+      "threads": 1,
+      "workload": "write",
+      "distribution": "uniform",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "cec760fc07b2392c592fb669a1a58a28ed2e531bd70585997676d0f3f349acfd",
+      "passed": true
+    },
+    {
+      "engine": "arena-direct",
+      "threads": 1,
+      "workload": "write",
+      "distribution": "hot",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "f318924475c334516556145d4aaf28a0cf329981576518bbeebceb83e4a81517",
+      "passed": true
+    },
+    {
+      "engine": "arena-direct",
+      "threads": 1,
+      "workload": "ttl_read",
+      "distribution": "uniform",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "eaba9f5ab09dd83f2b79eb4aa9c4b5f727611cf0d81ccc354d71639d3010bb84",
+      "passed": true
+    },
+    {
+      "engine": "arena-direct",
+      "threads": 1,
+      "workload": "ttl_read",
+      "distribution": "hot",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "4c83435925e5ad2f28bde3e7f27d5366ec7d5d24487132a9f840d0d649d9913e",
+      "passed": true
+    },
+    {
+      "engine": "arena-direct",
+      "threads": 4,
+      "workload": "read",
+      "distribution": "uniform",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "cf35e8f77935982dba1e21bc40ca3a923540fec7c5a74c2a087b71d62cea62bf",
+      "passed": true
+    },
+    {
+      "engine": "arena-direct",
+      "threads": 4,
+      "workload": "read",
+      "distribution": "hot",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "db2695c7daa7fb5428b9c5366ccc3161069152a4b12f42f18feb7a3a806d70ac",
+      "passed": true
+    },
+    {
+      "engine": "arena-direct",
+      "threads": 4,
+      "workload": "mixed50",
+      "distribution": "uniform",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "6074eda6776893dac96097903f2408c890d5135e7bfae3240e50fb8ef9490b68",
+      "passed": true
+    },
+    {
+      "engine": "arena-direct",
+      "threads": 4,
+      "workload": "mixed50",
+      "distribution": "hot",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "4b988f5a209bc348069b9cf1ce241e22bf421d99aaf474ed52cfbd49913920e9",
+      "passed": true
+    },
+    {
+      "engine": "arena-direct",
+      "threads": 4,
+      "workload": "write",
+      "distribution": "uniform",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "3ec928409335acf287346d1530d02c0dcf5abdda5cf18a8b2863869ab6eb8598",
+      "passed": true
+    },
+    {
+      "engine": "arena-direct",
+      "threads": 4,
+      "workload": "write",
+      "distribution": "hot",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "4af34864d77dc83731424c2358ec784978acbcf9a3d26129a8d76ff95d1bf4d0",
+      "passed": true
+    },
+    {
+      "engine": "arena-direct",
+      "threads": 4,
+      "workload": "ttl_read",
+      "distribution": "uniform",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "cf35e8f77935982dba1e21bc40ca3a923540fec7c5a74c2a087b71d62cea62bf",
+      "passed": true
+    },
+    {
+      "engine": "arena-direct",
+      "threads": 4,
+      "workload": "ttl_read",
+      "distribution": "hot",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "db2695c7daa7fb5428b9c5366ccc3161069152a4b12f42f18feb7a3a806d70ac",
+      "passed": true
+    },
+    {
+      "engine": "direct-native",
+      "threads": 1,
+      "workload": "read",
+      "distribution": "uniform",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "eaba9f5ab09dd83f2b79eb4aa9c4b5f727611cf0d81ccc354d71639d3010bb84",
+      "passed": true
+    },
+    {
+      "engine": "direct-native",
+      "threads": 1,
+      "workload": "read",
+      "distribution": "hot",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "4c83435925e5ad2f28bde3e7f27d5366ec7d5d24487132a9f840d0d649d9913e",
+      "passed": true
+    },
+    {
+      "engine": "direct-native",
+      "threads": 1,
+      "workload": "mixed50",
+      "distribution": "uniform",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "f8b00cc48935798f2a690482633a848543aeb97d0790a9a0ae1fc6e6928152d8",
+      "passed": true
+    },
+    {
+      "engine": "direct-native",
+      "threads": 1,
+      "workload": "mixed50",
+      "distribution": "hot",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "8e762a110e20ebd0fc2d39b5c0dc04bce7f89fbbf3ced5af6a8a87b1c4f2e848",
+      "passed": true
+    },
+    {
+      "engine": "direct-native",
+      "threads": 1,
+      "workload": "write",
+      "distribution": "uniform",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "cec760fc07b2392c592fb669a1a58a28ed2e531bd70585997676d0f3f349acfd",
+      "passed": true
+    },
+    {
+      "engine": "direct-native",
+      "threads": 1,
+      "workload": "write",
+      "distribution": "hot",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "f318924475c334516556145d4aaf28a0cf329981576518bbeebceb83e4a81517",
+      "passed": true
+    },
+    {
+      "engine": "direct-native",
+      "threads": 1,
+      "workload": "ttl_read",
+      "distribution": "uniform",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "eaba9f5ab09dd83f2b79eb4aa9c4b5f727611cf0d81ccc354d71639d3010bb84",
+      "passed": true
+    },
+    {
+      "engine": "direct-native",
+      "threads": 1,
+      "workload": "ttl_read",
+      "distribution": "hot",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "4c83435925e5ad2f28bde3e7f27d5366ec7d5d24487132a9f840d0d649d9913e",
+      "passed": true
+    },
+    {
+      "engine": "direct-native",
+      "threads": 4,
+      "workload": "read",
+      "distribution": "uniform",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "cf35e8f77935982dba1e21bc40ca3a923540fec7c5a74c2a087b71d62cea62bf",
+      "passed": true
+    },
+    {
+      "engine": "direct-native",
+      "threads": 4,
+      "workload": "read",
+      "distribution": "hot",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "db2695c7daa7fb5428b9c5366ccc3161069152a4b12f42f18feb7a3a806d70ac",
+      "passed": true
+    },
+    {
+      "engine": "direct-native",
+      "threads": 4,
+      "workload": "mixed50",
+      "distribution": "uniform",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "6074eda6776893dac96097903f2408c890d5135e7bfae3240e50fb8ef9490b68",
+      "passed": true
+    },
+    {
+      "engine": "direct-native",
+      "threads": 4,
+      "workload": "mixed50",
+      "distribution": "hot",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "4b988f5a209bc348069b9cf1ce241e22bf421d99aaf474ed52cfbd49913920e9",
+      "passed": true
+    },
+    {
+      "engine": "direct-native",
+      "threads": 4,
+      "workload": "write",
+      "distribution": "uniform",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "3ec928409335acf287346d1530d02c0dcf5abdda5cf18a8b2863869ab6eb8598",
+      "passed": true
+    },
+    {
+      "engine": "direct-native",
+      "threads": 4,
+      "workload": "write",
+      "distribution": "hot",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "4af34864d77dc83731424c2358ec784978acbcf9a3d26129a8d76ff95d1bf4d0",
+      "passed": true
+    },
+    {
+      "engine": "direct-native",
+      "threads": 4,
+      "workload": "ttl_read",
+      "distribution": "uniform",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "cf35e8f77935982dba1e21bc40ca3a923540fec7c5a74c2a087b71d62cea62bf",
+      "passed": true
+    },
+    {
+      "engine": "direct-native",
+      "threads": 4,
+      "workload": "ttl_read",
+      "distribution": "hot",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "db2695c7daa7fb5428b9c5366ccc3161069152a4b12f42f18feb7a3a806d70ac",
+      "passed": true
+    },
+    {
+      "engine": "kevy",
+      "threads": 1,
+      "workload": "read",
+      "distribution": "uniform",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "eaba9f5ab09dd83f2b79eb4aa9c4b5f727611cf0d81ccc354d71639d3010bb84",
+      "passed": true
+    },
+    {
+      "engine": "kevy",
+      "threads": 1,
+      "workload": "read",
+      "distribution": "hot",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "4c83435925e5ad2f28bde3e7f27d5366ec7d5d24487132a9f840d0d649d9913e",
+      "passed": true
+    },
+    {
+      "engine": "kevy",
+      "threads": 1,
+      "workload": "mixed50",
+      "distribution": "uniform",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "f8b00cc48935798f2a690482633a848543aeb97d0790a9a0ae1fc6e6928152d8",
+      "passed": true
+    },
+    {
+      "engine": "kevy",
+      "threads": 1,
+      "workload": "mixed50",
+      "distribution": "hot",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "8e762a110e20ebd0fc2d39b5c0dc04bce7f89fbbf3ced5af6a8a87b1c4f2e848",
+      "passed": true
+    },
+    {
+      "engine": "kevy",
+      "threads": 1,
+      "workload": "write",
+      "distribution": "uniform",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "cec760fc07b2392c592fb669a1a58a28ed2e531bd70585997676d0f3f349acfd",
+      "passed": true
+    },
+    {
+      "engine": "kevy",
+      "threads": 1,
+      "workload": "write",
+      "distribution": "hot",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "f318924475c334516556145d4aaf28a0cf329981576518bbeebceb83e4a81517",
+      "passed": true
+    },
+    {
+      "engine": "kevy",
+      "threads": 1,
+      "workload": "ttl_read",
+      "distribution": "uniform",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "eaba9f5ab09dd83f2b79eb4aa9c4b5f727611cf0d81ccc354d71639d3010bb84",
+      "passed": true
+    },
+    {
+      "engine": "kevy",
+      "threads": 1,
+      "workload": "ttl_read",
+      "distribution": "hot",
+      "measured_ops": 256,
+      "warmup_ops": 64,
+      "oracle_sha256": "4c83435925e5ad2f28bde3e7f27d5366ec7d5d24487132a9f840d0d649d9913e",
+      "passed": true
+    },
+    {
+      "engine": "kevy",
+      "threads": 4,
+      "workload": "read",
+      "distribution": "uniform",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "cf35e8f77935982dba1e21bc40ca3a923540fec7c5a74c2a087b71d62cea62bf",
+      "passed": true
+    },
+    {
+      "engine": "kevy",
+      "threads": 4,
+      "workload": "read",
+      "distribution": "hot",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "db2695c7daa7fb5428b9c5366ccc3161069152a4b12f42f18feb7a3a806d70ac",
+      "passed": true
+    },
+    {
+      "engine": "kevy",
+      "threads": 4,
+      "workload": "mixed50",
+      "distribution": "uniform",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "6074eda6776893dac96097903f2408c890d5135e7bfae3240e50fb8ef9490b68",
+      "passed": true
+    },
+    {
+      "engine": "kevy",
+      "threads": 4,
+      "workload": "mixed50",
+      "distribution": "hot",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "4b988f5a209bc348069b9cf1ce241e22bf421d99aaf474ed52cfbd49913920e9",
+      "passed": true
+    },
+    {
+      "engine": "kevy",
+      "threads": 4,
+      "workload": "write",
+      "distribution": "uniform",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "3ec928409335acf287346d1530d02c0dcf5abdda5cf18a8b2863869ab6eb8598",
+      "passed": true
+    },
+    {
+      "engine": "kevy",
+      "threads": 4,
+      "workload": "write",
+      "distribution": "hot",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "4af34864d77dc83731424c2358ec784978acbcf9a3d26129a8d76ff95d1bf4d0",
+      "passed": true
+    },
+    {
+      "engine": "kevy",
+      "threads": 4,
+      "workload": "ttl_read",
+      "distribution": "uniform",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "cf35e8f77935982dba1e21bc40ca3a923540fec7c5a74c2a087b71d62cea62bf",
+      "passed": true
+    },
+    {
+      "engine": "kevy",
+      "threads": 4,
+      "workload": "ttl_read",
+      "distribution": "hot",
+      "measured_ops": 1024,
+      "warmup_ops": 256,
+      "oracle_sha256": "db2695c7daa7fb5428b9c5366ccc3161069152a4b12f42f18feb7a3a806d70ac",
+      "passed": true
+    }
+  ],
+  "all_passed": true
+}

@@ -1,0 +1,8 @@
+{
+  "same_sources": true,
+  "same_actual_elf": true,
+  "elf_sha256": "34da3b93748e4e245a610287ed2c660de4e537880b6bcf6be17e2f2f2d333d9b",
+  "plan_sha256": "b687c3220b0f3395cadbe2f66c0c73b389bc4b235103c063c467c9356acabbf5",
+  "plan_source_commit": "572289e8c6df01c376f8f953f8bb6a5403bb7272",
+  "scope": "operator admission before appended runs complete; final independent review still required"
+}

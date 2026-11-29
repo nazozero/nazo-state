@@ -1,4 +1,4 @@
-use crate::map::RegionMap;
+use crate::map::{RegionMap, decode_coordinate, encode_coordinate};
 use parking_lot::{RwLock, RwLockWriteGuard};
 use std::borrow::Borrow;
 use std::cell::Cell;
@@ -6,6 +6,7 @@ use std::collections::hash_map::RandomState;
 use std::convert::Infallible;
 use std::fmt;
 use std::hash::{BuildHasher, Hash};
+use std::num::NonZeroUsize;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
@@ -137,6 +138,53 @@ impl<
     }
 }
 
+/// The same current-key contract as PreparedRead, with one-word coordinates.
+/// Encoding is only a space optimization; every hit is revalidated under the
+/// current guard, including after movement, removal and slot reuse. This is
+/// neither an old-incarnation identity nor permission to borrow without a guard.
+/// Query Hash/Eq identity must remain stable; Cell makes the handle !Sync.
+pub struct NarrowPreparedRead<
+    'a,
+    K,
+    V,
+    Q: ?Sized,
+    const FUSED: bool = true,
+    const CACHED: bool = false,
+    const SINGLE: bool = false,
+    const PACKED: bool = false,
+    const HORIZON: u8 = 0,
+> {
+    shard: &'a RwLock<RegionMap<K, V, FUSED, CACHED, SINGLE, PACKED, HORIZON>>,
+    key: &'a Q,
+    hash: u64,
+    hint: Cell<Option<NonZeroUsize>>,
+}
+
+impl<
+    K: Eq + Borrow<Q>,
+    V,
+    Q: Eq + ?Sized,
+    const F: bool,
+    const C: bool,
+    const ONE: bool,
+    const PACK: bool,
+    const H: u8,
+> NarrowPreparedRead<'_, K, V, Q, F, C, ONE, PACK, H>
+{
+    #[inline]
+    pub fn read<R>(&self, read: impl FnOnce(Option<&V>) -> R) -> R {
+        let table = self.shard.read();
+        let at = table.resolve(self.hint.get().map(decode_coordinate), self.hash, self.key);
+        self.hint.set(at.map(encode_coordinate));
+        let record = at.and_then(|p| table.get(p));
+        read(
+            record
+                .filter(|r| r.expires_at.is_none_or(|d| Instant::now() < d))
+                .map(|r| &r.value),
+        )
+    }
+}
+
 impl<K: Eq + Hash, V, const F: bool, const C: bool, const ONE: bool, const PACK: bool, const H: u8>
     Store<K, V, RandomState, F, C, ONE, PACK, H>
 {
@@ -206,6 +254,43 @@ impl<
         K: Borrow<Q>,
     {
         self.prepare_read(key).read(read)
+    }
+    /// Fresh-key lookup without constructing an ephemeral prepared handle.
+    /// Hashing, locking, exact identity and native TTL checks match read().
+    #[inline]
+    pub fn read_direct<Q: Eq + Hash + ?Sized, R>(
+        &self,
+        key: &Q,
+        read: impl FnOnce(Option<&V>) -> R,
+    ) -> R
+    where
+        K: Borrow<Q>,
+    {
+        let hash = self.hash_builder.hash_one(key);
+        let table = self.shards[self.shard_for(hash)].0.read();
+        let record = table.find(hash, key).and_then(|at| table.get(at));
+        read(
+            record
+                .filter(|r| r.expires_at.is_none_or(|d| Instant::now() < d))
+                .map(|r| &r.value),
+        )
+    }
+
+    #[inline]
+    pub fn prepare_narrow_read<'a, Q: Eq + Hash + ?Sized>(
+        &'a self,
+        key: &'a Q,
+    ) -> NarrowPreparedRead<'a, K, V, Q, F, C, ONE, PACK, H>
+    where
+        K: Borrow<Q>,
+    {
+        let hash = self.hash_builder.hash_one(key);
+        NarrowPreparedRead {
+            shard: &self.shards[self.shard_for(hash)].0,
+            key,
+            hash,
+            hint: Cell::new(None),
+        }
     }
     pub fn insert(&self, key: K, value: V) -> Option<V> {
         self.mutate(
