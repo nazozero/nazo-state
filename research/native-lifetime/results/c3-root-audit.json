@@ -1,0 +1,31 @@
+{
+  "scope": "Separate root-agent CSV grouping and median/min/max recomputation with stdlib; no runner/auditor imports; committed byte hashes compared to receipts",
+  "committed_data": "5216c659a09fe9cc7c2a4bfaef2274644466763d",
+  "datasets": [
+    {
+      "dataset": "edge",
+      "raw_rows": 72,
+      "summaries": 24,
+      "numeric_cells": 3384,
+      "empty_cells": 0,
+      "csv_byte_hashes": {
+        "runs.csv": "2ac105e4f84a173c088ec27f9ad55b31fa93e8b674c59a00cf3fbb3b07d4e509",
+        "summary.csv": "8c4b6cd2a1967757ab1fa5b139f201986ad3543d9c856703a4cd7449326217a3"
+      },
+      "passed": true
+    },
+    {
+      "dataset": "edge-concurrent",
+      "raw_rows": 432,
+      "summaries": 144,
+      "numeric_cells": 10416,
+      "empty_cells": 1248,
+      "csv_byte_hashes": {
+        "runs.csv": "5851b361ba4f8f6c66044bff0f81e1280ae942fb93ba1d56e79521281345b38b",
+        "summary.csv": "7a6eeb7757d07aa73b20f04876fd79d2a758263b5db49ccd8398f3f9bb33d6ee"
+      },
+      "passed": true
+    }
+  ],
+  "passed": true
+}

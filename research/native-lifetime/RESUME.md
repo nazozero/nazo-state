@@ -298,3 +298,11 @@ post-CAS cleanup may then touch only local Vec metadata, never that proposal
 or its possibly freed entries. No C4 Rust or timing claim exists at this data
 checkpoint. Read `OWNERSHIP_PARTITION.md` when completed; do not reinterpret
 C3 measurements as evidence for that different ownership representation.
+
+C3 independent arithmetic/metadata audit is complete:216 process stdout hashes,
+3,384 fixed-count summary values,10,416 concurrent values and1,248 empty cells
+match; all72 fixed traces also match independently derived identity/checksum,
+native retention and support/death/index count formulae. A separate root-agent
+CSV recomputation confirms all summary cells and byte-exact committed hashes.
+See `sources/C3_MEASUREMENT_AUDIT.md`, `results/c3-audit.json` and
+`results/c3-root-audit.json`. No C3 raw observation has been replaced.
