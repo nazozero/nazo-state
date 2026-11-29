@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import time
 
-ROOT = Path(__file__).resolve().parents[4]
+ROOT = Path(__file__).resolve().parents[3]
 WORK = ROOT / "research/issue24-round5"
 ENV = os.environ.copy()
 ENV["PATH"] = "/home/agent/.cargo/bin:" + ENV.get("PATH", "")

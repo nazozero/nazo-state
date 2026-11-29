@@ -1,4 +1,13 @@
-# R1: reviewed source before new execution
+# R1a: runner path correction before new execution
+
+R1 source is `45b88f4b081f73df96016937981da141b57486a7`. Its first driver
+invocation stopped before any compiler/test/checker command: the repository
+root was selected one directory too high. The original startup failure is
+retained in `evidence/checks-startup-failure.json`. R1a changes only that
+driver path plus this recovery/evidence record. Neither Rust source nor the
+mathematical witness changed. Publish R1a before invoking the corrected run.
+
+## R1: reviewed source before new execution
 
 R0 recovery was published at `14c70ddad1e86a4a489cb9c11f951d8c60c39be8`.
 The next checkpoint freezes the three theorem files, independent reviews,
