@@ -1,0 +1,1553 @@
+{
+  "schema": 1,
+  "scope": "finite SC interleavings, scalar label specification",
+  "state_cap_per_case": 250000,
+  "source_sha256": {
+    "explore_sc.py": "1593d8a2af761c64ea5c1027fce543aa63e5ba11c0e371093a0225141676211a",
+    "verify_histories.py": "a0d18fa1a7ef48d54ba90154d01dc5a6e1deba51e6734bc04d8034e6aac5b5cc"
+  },
+  "unexpected": [],
+  "results": [
+    {
+      "case": {
+        "name": "n3_eager_all_groups_two_labels",
+        "initial": [
+          1,
+          2,
+          3
+        ],
+        "swaps": [
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "queries": [
+          0,
+          2
+        ],
+        "ordering": "ordered",
+        "cleanup": "eager",
+        "decoder": "all_groups"
+      },
+      "complete_state_space": true,
+      "found_counterexample": false,
+      "states": 12012,
+      "transitions": 17583,
+      "terminal_states": 2100,
+      "distinct_abstract_histories": 2100,
+      "retry_transitions": 1301
+    },
+    {
+      "case": {
+        "name": "n3_eager_maximum_two_labels",
+        "initial": [
+          1,
+          2,
+          3
+        ],
+        "swaps": [
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "queries": [
+          0,
+          2
+        ],
+        "ordering": "ordered",
+        "cleanup": "eager",
+        "decoder": "maximum"
+      },
+      "complete_state_space": true,
+      "found_counterexample": false,
+      "states": 12012,
+      "transitions": 17583,
+      "terminal_states": 2100,
+      "distinct_abstract_histories": 2100,
+      "retry_transitions": 1301
+    },
+    {
+      "case": {
+        "name": "n3_lazy_all_groups_two_labels",
+        "initial": [
+          1,
+          2,
+          3
+        ],
+        "swaps": [
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "queries": [
+          0,
+          2
+        ],
+        "ordering": "ordered",
+        "cleanup": "lazy",
+        "decoder": "all_groups"
+      },
+      "complete_state_space": true,
+      "found_counterexample": false,
+      "states": 5625,
+      "transitions": 8019,
+      "terminal_states": 867,
+      "distinct_abstract_histories": 867,
+      "retry_transitions": 214
+    },
+    {
+      "case": {
+        "name": "n3_lazy_maximum_two_labels",
+        "initial": [
+          1,
+          2,
+          3
+        ],
+        "swaps": [
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "queries": [
+          0,
+          2
+        ],
+        "ordering": "ordered",
+        "cleanup": "lazy",
+        "decoder": "maximum"
+      },
+      "complete_state_space": true,
+      "found_counterexample": false,
+      "states": 5625,
+      "transitions": 8019,
+      "terminal_states": 867,
+      "distinct_abstract_histories": 867,
+      "retry_transitions": 214
+    },
+    {
+      "case": {
+        "name": "n5_ordered_eager",
+        "initial": [
+          1,
+          2,
+          4,
+          8,
+          15
+        ],
+        "swaps": [
+          [
+            2,
+            4
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "queries": [
+          0
+        ],
+        "ordering": "ordered",
+        "cleanup": "eager"
+      },
+      "complete_state_space": true,
+      "found_counterexample": false,
+      "states": 4494,
+      "transitions": 7956,
+      "terminal_states": 153,
+      "distinct_abstract_histories": 153,
+      "retry_transitions": 1309
+    },
+    {
+      "case": {
+        "name": "n5_ordered_lazy",
+        "initial": [
+          1,
+          2,
+          4,
+          8,
+          15
+        ],
+        "swaps": [
+          [
+            2,
+            4
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "queries": [
+          0
+        ],
+        "ordering": "ordered",
+        "cleanup": "lazy"
+      },
+      "complete_state_space": true,
+      "found_counterexample": false,
+      "states": 1449,
+      "transitions": 2461,
+      "terminal_states": 78,
+      "distinct_abstract_histories": 78,
+      "retry_transitions": 273
+    },
+    {
+      "case": {
+        "name": "n5_ordered_boundary_settled",
+        "initial": [
+          1,
+          2,
+          4,
+          8,
+          15
+        ],
+        "swaps": [
+          [
+            2,
+            4
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "queries": [
+          0,
+          1
+        ],
+        "ordering": "ordered",
+        "cleanup": "boundary",
+        "decoder": "settled"
+      },
+      "complete_state_space": true,
+      "found_counterexample": false,
+      "states": 51197,
+      "transitions": 82208,
+      "terminal_states": 5332,
+      "distinct_abstract_histories": 5332,
+      "retry_transitions": 7434
+    },
+    {
+      "case": {
+        "name": "n5_two_ended_eager",
+        "initial": [
+          1,
+          2,
+          4,
+          8,
+          15
+        ],
+        "swaps": [
+          [
+            2,
+            4
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "queries": [
+          0
+        ],
+        "ordering": "two_ended",
+        "cleanup": "eager"
+      },
+      "complete_state_space": true,
+      "found_counterexample": false,
+      "states": 4524,
+      "transitions": 8047,
+      "terminal_states": 153,
+      "distinct_abstract_histories": 153,
+      "retry_transitions": 1385
+    },
+    {
+      "case": {
+        "name": "n5_two_ended_lazy",
+        "initial": [
+          1,
+          2,
+          4,
+          8,
+          15
+        ],
+        "swaps": [
+          [
+            2,
+            4
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "queries": [
+          0
+        ],
+        "ordering": "two_ended",
+        "cleanup": "lazy"
+      },
+      "complete_state_space": true,
+      "found_counterexample": false,
+      "states": 1449,
+      "transitions": 2481,
+      "terminal_states": 78,
+      "distinct_abstract_histories": 78,
+      "retry_transitions": 290
+    },
+    {
+      "case": {
+        "name": "n5_two_ended_boundary_settled",
+        "initial": [
+          1,
+          2,
+          4,
+          8,
+          15
+        ],
+        "swaps": [
+          [
+            2,
+            4
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "queries": [
+          0,
+          1
+        ],
+        "ordering": "two_ended",
+        "cleanup": "boundary",
+        "decoder": "settled"
+      },
+      "complete_state_space": true,
+      "found_counterexample": false,
+      "states": 49544,
+      "transitions": 78271,
+      "terminal_states": 5332,
+      "distinct_abstract_histories": 5332,
+      "retry_transitions": 6236
+    },
+    {
+      "case": {
+        "name": "n3_lazy_maximum_early_frontier_challenger",
+        "initial": [
+          1,
+          2,
+          3
+        ],
+        "swaps": [
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "queries": [
+          0,
+          2
+        ],
+        "ordering": "ordered",
+        "cleanup": "lazy",
+        "frontier_placement": "early"
+      },
+      "complete_state_space": true,
+      "found_counterexample": false,
+      "states": 6132,
+      "transitions": 8859,
+      "terminal_states": 867,
+      "distinct_abstract_histories": 867,
+      "retry_transitions": 177
+    },
+    {
+      "case": {
+        "initial": [
+          1,
+          2,
+          3
+        ],
+        "swaps": [
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "queries": [
+          0
+        ],
+        "ordering": "ordered",
+        "cleanup": "eager",
+        "validation": false,
+        "name": "negative_no_validation",
+        "expect_counterexample": true
+      },
+      "complete_state_space": false,
+      "found_counterexample": true,
+      "states": 307,
+      "transitions": 396,
+      "history": {
+        "name": "negative_no_validation",
+        "initial": [
+          1,
+          2,
+          3
+        ],
+        "operations": [
+          {
+            "id": "w1",
+            "kind": "swap",
+            "a": 1,
+            "b": 2,
+            "call": 10,
+            "return": 70
+          },
+          {
+            "id": "w2",
+            "kind": "swap",
+            "a": 0,
+            "b": 1,
+            "call": 80,
+            "return": 120
+          },
+          {
+            "id": "r0",
+            "kind": "read",
+            "vertex": 0,
+            "result": 0,
+            "call": 21,
+            "return": 42
+          }
+        ]
+      },
+      "oracle": {
+        "name": "negative_no_validation",
+        "linearizable": false,
+        "witness": null,
+        "searched_states": 2,
+        "completed_operations": 3,
+        "pending_swaps": 0
+      },
+      "trace": [
+        {
+          "actor": "writer",
+          "position": 1,
+          "kind": "invoke",
+          "generation": 1,
+          "a": 1,
+          "b": 2
+        },
+        {
+          "actor": "writer",
+          "position": 2,
+          "kind": "install",
+          "edge": 0,
+          "word": [
+            2,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "invoke",
+          "writer_position": 2
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "first",
+          "writer_position": 2,
+          "edge": 0,
+          "word": [
+            2,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "first",
+          "writer_position": 2,
+          "edge": 1,
+          "word": [
+            3,
+            0,
+            0
+          ]
+        },
+        {
+          "actor": "writer",
+          "position": 3,
+          "kind": "install",
+          "edge": 1,
+          "word": [
+            3,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "writer",
+          "position": 4,
+          "kind": "commit",
+          "generation": 1
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "middle",
+          "writer_position": 4,
+          "frontier": 1
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "finish",
+          "writer_position": 4,
+          "answer": 0
+        }
+      ]
+    },
+    {
+      "case": {
+        "initial": [
+          1,
+          2,
+          3
+        ],
+        "swaps": [
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "queries": [
+          0
+        ],
+        "ordering": "ordered",
+        "cleanup": "eager",
+        "mutation": "early_commit",
+        "name": "negative_early_commit",
+        "expect_counterexample": true
+      },
+      "complete_state_space": false,
+      "found_counterexample": true,
+      "states": 501,
+      "transitions": 682,
+      "history": {
+        "name": "negative_early_commit",
+        "initial": [
+          1,
+          2,
+          3
+        ],
+        "operations": [
+          {
+            "id": "w1",
+            "kind": "swap",
+            "a": 1,
+            "b": 2,
+            "call": 10,
+            "return": 70
+          },
+          {
+            "id": "w2",
+            "kind": "swap",
+            "a": 0,
+            "b": 1,
+            "call": 80,
+            "return": 120
+          },
+          {
+            "id": "r0",
+            "kind": "read",
+            "vertex": 0,
+            "result": 0,
+            "call": 31,
+            "return": 32
+          }
+        ]
+      },
+      "oracle": {
+        "name": "negative_early_commit",
+        "linearizable": false,
+        "witness": null,
+        "searched_states": 2,
+        "completed_operations": 3,
+        "pending_swaps": 0
+      },
+      "trace": [
+        {
+          "actor": "writer",
+          "position": 1,
+          "kind": "invoke",
+          "generation": 1,
+          "a": 1,
+          "b": 2
+        },
+        {
+          "actor": "writer",
+          "position": 2,
+          "kind": "install",
+          "edge": 0,
+          "word": [
+            2,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "writer",
+          "position": 3,
+          "kind": "commit",
+          "generation": 1
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "invoke",
+          "writer_position": 3
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "first",
+          "writer_position": 3,
+          "edge": 0,
+          "word": [
+            2,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "first",
+          "writer_position": 3,
+          "edge": 1,
+          "word": [
+            3,
+            0,
+            0
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "middle",
+          "writer_position": 3,
+          "frontier": 1
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "validate",
+          "writer_position": 3,
+          "edge": 0,
+          "word": [
+            2,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "validate",
+          "writer_position": 3,
+          "edge": 1,
+          "word": [
+            3,
+            0,
+            0
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "finish",
+          "writer_position": 3,
+          "answer": 0
+        }
+      ]
+    },
+    {
+      "case": {
+        "initial": [
+          1,
+          2,
+          3
+        ],
+        "swaps": [
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "queries": [
+          0
+        ],
+        "ordering": "ordered",
+        "cleanup": "eager",
+        "frontier_placement": "early",
+        "name": "negative_early_frontier_eager",
+        "expect_counterexample": true
+      },
+      "complete_state_space": false,
+      "found_counterexample": true,
+      "states": 902,
+      "transitions": 1311,
+      "history": {
+        "name": "negative_early_frontier_eager",
+        "initial": [
+          1,
+          2,
+          3
+        ],
+        "operations": [
+          {
+            "id": "w1",
+            "kind": "swap",
+            "a": 1,
+            "b": 2,
+            "call": 10,
+            "return": 70
+          },
+          {
+            "id": "w2",
+            "kind": "swap",
+            "a": 0,
+            "b": 1,
+            "call": 80,
+            "return": 120
+          },
+          {
+            "id": "r0",
+            "kind": "read",
+            "vertex": 0,
+            "result": 0,
+            "call": 31,
+            "return": 52
+          }
+        ]
+      },
+      "oracle": {
+        "name": "negative_early_frontier_eager",
+        "linearizable": false,
+        "witness": null,
+        "searched_states": 2,
+        "completed_operations": 3,
+        "pending_swaps": 0
+      },
+      "trace": [
+        {
+          "actor": "writer",
+          "position": 1,
+          "kind": "invoke",
+          "generation": 1,
+          "a": 1,
+          "b": 2
+        },
+        {
+          "actor": "writer",
+          "position": 2,
+          "kind": "install",
+          "edge": 0,
+          "word": [
+            2,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "writer",
+          "position": 3,
+          "kind": "install",
+          "edge": 1,
+          "word": [
+            3,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "invoke",
+          "writer_position": 3
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "early",
+          "writer_position": 3,
+          "frontier": 0
+        },
+        {
+          "actor": "writer",
+          "position": 4,
+          "kind": "commit",
+          "generation": 1
+        },
+        {
+          "actor": "writer",
+          "position": 5,
+          "kind": "cleanup",
+          "edge": 0,
+          "word": [
+            3,
+            0,
+            1
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "first",
+          "writer_position": 5,
+          "edge": 0,
+          "word": [
+            3,
+            0,
+            1
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "first",
+          "writer_position": 5,
+          "edge": 1,
+          "word": [
+            3,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "validate",
+          "writer_position": 5,
+          "edge": 0,
+          "word": [
+            3,
+            0,
+            1
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "validate",
+          "writer_position": 5,
+          "edge": 1,
+          "word": [
+            3,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "finish",
+          "writer_position": 5,
+          "answer": 0
+        }
+      ]
+    },
+    {
+      "case": {
+        "initial": [
+          1,
+          2,
+          3
+        ],
+        "swaps": [
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "queries": [
+          0
+        ],
+        "ordering": "ordered",
+        "cleanup": "eager",
+        "frontier_placement": "late",
+        "name": "negative_late_frontier",
+        "expect_counterexample": true
+      },
+      "complete_state_space": false,
+      "found_counterexample": true,
+      "states": 631,
+      "transitions": 916,
+      "history": {
+        "name": "negative_late_frontier",
+        "initial": [
+          1,
+          2,
+          3
+        ],
+        "operations": [
+          {
+            "id": "w1",
+            "kind": "swap",
+            "a": 1,
+            "b": 2,
+            "call": 10,
+            "return": 70
+          },
+          {
+            "id": "w2",
+            "kind": "swap",
+            "a": 0,
+            "b": 1,
+            "call": 80,
+            "return": 120
+          },
+          {
+            "id": "r0",
+            "kind": "read",
+            "vertex": 0,
+            "result": 0,
+            "call": 21,
+            "return": 42
+          }
+        ]
+      },
+      "oracle": {
+        "name": "negative_late_frontier",
+        "linearizable": false,
+        "witness": null,
+        "searched_states": 2,
+        "completed_operations": 3,
+        "pending_swaps": 0
+      },
+      "trace": [
+        {
+          "actor": "writer",
+          "position": 1,
+          "kind": "invoke",
+          "generation": 1,
+          "a": 1,
+          "b": 2
+        },
+        {
+          "actor": "writer",
+          "position": 2,
+          "kind": "install",
+          "edge": 0,
+          "word": [
+            2,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "invoke",
+          "writer_position": 2
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "first",
+          "writer_position": 2,
+          "edge": 0,
+          "word": [
+            2,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "first",
+          "writer_position": 2,
+          "edge": 1,
+          "word": [
+            3,
+            0,
+            0
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "validate",
+          "writer_position": 2,
+          "edge": 0,
+          "word": [
+            2,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "validate",
+          "writer_position": 2,
+          "edge": 1,
+          "word": [
+            3,
+            0,
+            0
+          ]
+        },
+        {
+          "actor": "writer",
+          "position": 3,
+          "kind": "install",
+          "edge": 1,
+          "word": [
+            3,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "writer",
+          "position": 4,
+          "kind": "commit",
+          "generation": 1
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "late",
+          "writer_position": 4,
+          "frontier": 1
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "finish",
+          "writer_position": 4,
+          "answer": 0
+        }
+      ]
+    },
+    {
+      "case": {
+        "initial": [
+          1,
+          2,
+          3
+        ],
+        "swaps": [
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "queries": [
+          0
+        ],
+        "ordering": "ordered",
+        "cleanup": "lazy",
+        "frontier_placement": "early",
+        "decoder": "all_groups",
+        "name": "negative_early_frontier_lazy_all_groups",
+        "expect_counterexample": true
+      },
+      "complete_state_space": false,
+      "found_counterexample": true,
+      "states": 844,
+      "transitions": 1341,
+      "history": {
+        "name": "negative_early_frontier_lazy_all_groups",
+        "initial": [
+          1,
+          2,
+          3
+        ],
+        "operations": [
+          {
+            "id": "w1",
+            "kind": "swap",
+            "a": 1,
+            "b": 2,
+            "call": 10,
+            "return": 50
+          },
+          {
+            "id": "w2",
+            "kind": "swap",
+            "a": 0,
+            "b": 1,
+            "call": 60,
+            "return": 90
+          },
+          {
+            "id": "r0",
+            "kind": "read",
+            "vertex": 0,
+            "result": 0,
+            "call": 31,
+            "return": 72
+          }
+        ]
+      },
+      "oracle": {
+        "name": "negative_early_frontier_lazy_all_groups",
+        "linearizable": false,
+        "witness": null,
+        "searched_states": 3,
+        "completed_operations": 3,
+        "pending_swaps": 0
+      },
+      "trace": [
+        {
+          "actor": "writer",
+          "position": 1,
+          "kind": "invoke",
+          "generation": 1,
+          "a": 1,
+          "b": 2
+        },
+        {
+          "actor": "writer",
+          "position": 2,
+          "kind": "install",
+          "edge": 0,
+          "word": [
+            2,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "writer",
+          "position": 3,
+          "kind": "install",
+          "edge": 1,
+          "word": [
+            3,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "invoke",
+          "writer_position": 3
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "early",
+          "writer_position": 3,
+          "frontier": 0
+        },
+        {
+          "actor": "writer",
+          "position": 4,
+          "kind": "commit",
+          "generation": 1
+        },
+        {
+          "actor": "writer",
+          "position": 5,
+          "kind": "response",
+          "generation": 1
+        },
+        {
+          "actor": "writer",
+          "position": 6,
+          "kind": "invoke",
+          "generation": 2,
+          "a": 0,
+          "b": 1
+        },
+        {
+          "actor": "writer",
+          "position": 7,
+          "kind": "install",
+          "edge": 0,
+          "word": [
+            3,
+            2,
+            2
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "first",
+          "writer_position": 7,
+          "edge": 0,
+          "word": [
+            3,
+            2,
+            2
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "first",
+          "writer_position": 7,
+          "edge": 1,
+          "word": [
+            3,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "validate",
+          "writer_position": 7,
+          "edge": 0,
+          "word": [
+            3,
+            2,
+            2
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "validate",
+          "writer_position": 7,
+          "edge": 1,
+          "word": [
+            3,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "finish",
+          "writer_position": 7,
+          "answer": 0
+        }
+      ]
+    },
+    {
+      "case": {
+        "initial": [
+          1,
+          2,
+          3
+        ],
+        "swaps": [
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "queries": [
+          0
+        ],
+        "ordering": "ordered",
+        "cleanup": "eager",
+        "mutation": "reset_stable_generation",
+        "name": "negative_reset_stable_generation",
+        "expect_counterexample": true
+      },
+      "complete_state_space": false,
+      "found_counterexample": true,
+      "states": 3915,
+      "transitions": 6424,
+      "history": {
+        "name": "negative_reset_stable_generation",
+        "initial": [
+          1,
+          2,
+          3
+        ],
+        "operations": [
+          {
+            "id": "w1",
+            "kind": "swap",
+            "a": 1,
+            "b": 2,
+            "call": 10,
+            "return": 70
+          },
+          {
+            "id": "w2",
+            "kind": "swap",
+            "a": 1,
+            "b": 2,
+            "call": 80,
+            "return": 140
+          },
+          {
+            "id": "w3",
+            "kind": "swap",
+            "a": 1,
+            "b": 2,
+            "call": 150,
+            "return": 210
+          },
+          {
+            "id": "r0",
+            "kind": "read",
+            "vertex": 0,
+            "result": 0,
+            "call": 11,
+            "return": 122
+          }
+        ]
+      },
+      "oracle": {
+        "name": "negative_reset_stable_generation",
+        "linearizable": false,
+        "witness": null,
+        "searched_states": 3,
+        "completed_operations": 4,
+        "pending_swaps": 0
+      },
+      "trace": [
+        {
+          "actor": "writer",
+          "position": 1,
+          "kind": "invoke",
+          "generation": 1,
+          "a": 1,
+          "b": 2
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "invoke",
+          "writer_position": 1
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "first",
+          "writer_position": 1,
+          "edge": 0,
+          "word": [
+            2,
+            0,
+            0
+          ]
+        },
+        {
+          "actor": "writer",
+          "position": 2,
+          "kind": "install",
+          "edge": 0,
+          "word": [
+            2,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "writer",
+          "position": 3,
+          "kind": "install",
+          "edge": 1,
+          "word": [
+            3,
+            1,
+            1
+          ]
+        },
+        {
+          "actor": "writer",
+          "position": 4,
+          "kind": "commit",
+          "generation": 1
+        },
+        {
+          "actor": "writer",
+          "position": 5,
+          "kind": "cleanup",
+          "edge": 0,
+          "word": [
+            3,
+            0,
+            0
+          ]
+        },
+        {
+          "actor": "writer",
+          "position": 6,
+          "kind": "cleanup",
+          "edge": 1,
+          "word": [
+            2,
+            0,
+            0
+          ]
+        },
+        {
+          "actor": "writer",
+          "position": 7,
+          "kind": "response",
+          "generation": 1
+        },
+        {
+          "actor": "writer",
+          "position": 8,
+          "kind": "invoke",
+          "generation": 2,
+          "a": 1,
+          "b": 2
+        },
+        {
+          "actor": "writer",
+          "position": 9,
+          "kind": "install",
+          "edge": 0,
+          "word": [
+            3,
+            1,
+            2
+          ]
+        },
+        {
+          "actor": "writer",
+          "position": 10,
+          "kind": "install",
+          "edge": 1,
+          "word": [
+            2,
+            1,
+            2
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "first",
+          "writer_position": 10,
+          "edge": 1,
+          "word": [
+            2,
+            1,
+            2
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "middle",
+          "writer_position": 10,
+          "frontier": 1
+        },
+        {
+          "actor": "writer",
+          "position": 11,
+          "kind": "commit",
+          "generation": 2
+        },
+        {
+          "actor": "writer",
+          "position": 12,
+          "kind": "cleanup",
+          "edge": 0,
+          "word": [
+            2,
+            0,
+            0
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "validate",
+          "writer_position": 12,
+          "edge": 0,
+          "word": [
+            2,
+            0,
+            0
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "validate",
+          "writer_position": 12,
+          "edge": 1,
+          "word": [
+            2,
+            1,
+            2
+          ]
+        },
+        {
+          "actor": "reader",
+          "query": 0,
+          "stage": "finish",
+          "writer_position": 12,
+          "answer": 0
+        }
+      ]
+    }
+  ]
+}

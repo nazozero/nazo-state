@@ -1,0 +1,262 @@
+{
+  "schema": 1,
+  "scope": "boundary cleanup, no abort, fresh generations, scalar snapshots",
+  "complete": true,
+  "min_n": 3,
+  "max_n": 9,
+  "depth": 3,
+  "results": [
+    {
+      "n": 3,
+      "depth": 3,
+      "ordering": "ordered",
+      "repairs": 39,
+      "checked_images": 183,
+      "vertex_checks": 549,
+      "quiescent_images": 40,
+      "max_gate_vertices": 2,
+      "max_cleanup_stores": 2,
+      "max_path_stores": 2
+    },
+    {
+      "n": 3,
+      "depth": 3,
+      "ordering": "two_ended",
+      "repairs": 39,
+      "checked_images": 183,
+      "vertex_checks": 549,
+      "quiescent_images": 40,
+      "max_gate_vertices": 2,
+      "max_cleanup_stores": 2,
+      "max_path_stores": 2
+    },
+    {
+      "n": 4,
+      "depth": 3,
+      "ordering": "ordered",
+      "repairs": 258,
+      "checked_images": 1291,
+      "vertex_checks": 5164,
+      "quiescent_images": 259,
+      "max_gate_vertices": 2,
+      "max_cleanup_stores": 2,
+      "max_path_stores": 2
+    },
+    {
+      "n": 4,
+      "depth": 3,
+      "ordering": "two_ended",
+      "repairs": 258,
+      "checked_images": 1291,
+      "vertex_checks": 5164,
+      "quiescent_images": 259,
+      "max_gate_vertices": 2,
+      "max_cleanup_stores": 2,
+      "max_path_stores": 2
+    },
+    {
+      "n": 5,
+      "depth": 3,
+      "ordering": "ordered",
+      "repairs": 1110,
+      "checked_images": 5995,
+      "vertex_checks": 29975,
+      "quiescent_images": 1111,
+      "max_gate_vertices": 2,
+      "max_cleanup_stores": 2,
+      "max_path_stores": 3
+    },
+    {
+      "n": 5,
+      "depth": 3,
+      "ordering": "two_ended",
+      "repairs": 1110,
+      "checked_images": 5995,
+      "vertex_checks": 29975,
+      "quiescent_images": 1111,
+      "max_gate_vertices": 4,
+      "max_cleanup_stores": 2,
+      "max_path_stores": 3
+    },
+    {
+      "n": 6,
+      "depth": 3,
+      "ordering": "ordered",
+      "repairs": 3615,
+      "checked_images": 20245,
+      "vertex_checks": 121470,
+      "quiescent_images": 3616,
+      "max_gate_vertices": 2,
+      "max_cleanup_stores": 2,
+      "max_path_stores": 3
+    },
+    {
+      "n": 6,
+      "depth": 3,
+      "ordering": "two_ended",
+      "repairs": 3615,
+      "checked_images": 20245,
+      "vertex_checks": 121470,
+      "quiescent_images": 3616,
+      "max_gate_vertices": 4,
+      "max_cleanup_stores": 2,
+      "max_path_stores": 3
+    },
+    {
+      "n": 7,
+      "depth": 3,
+      "ordering": "ordered",
+      "repairs": 9723,
+      "checked_images": 57413,
+      "vertex_checks": 401891,
+      "quiescent_images": 9724,
+      "max_gate_vertices": 2,
+      "max_cleanup_stores": 2,
+      "max_path_stores": 4
+    },
+    {
+      "n": 7,
+      "depth": 3,
+      "ordering": "two_ended",
+      "repairs": 9723,
+      "checked_images": 57413,
+      "vertex_checks": 401891,
+      "quiescent_images": 9724,
+      "max_gate_vertices": 4,
+      "max_cleanup_stores": 2,
+      "max_path_stores": 4
+    },
+    {
+      "n": 8,
+      "depth": 3,
+      "ordering": "ordered",
+      "repairs": 22764,
+      "checked_images": 138211,
+      "vertex_checks": 1105688,
+      "quiescent_images": 22765,
+      "max_gate_vertices": 2,
+      "max_cleanup_stores": 2,
+      "max_path_stores": 4
+    },
+    {
+      "n": 8,
+      "depth": 3,
+      "ordering": "two_ended",
+      "repairs": 22764,
+      "checked_images": 138211,
+      "vertex_checks": 1105688,
+      "quiescent_images": 22765,
+      "max_gate_vertices": 4,
+      "max_cleanup_stores": 2,
+      "max_path_stores": 4
+    },
+    {
+      "n": 9,
+      "depth": 3,
+      "ordering": "ordered",
+      "repairs": 47988,
+      "checked_images": 301259,
+      "vertex_checks": 2711331,
+      "quiescent_images": 47989,
+      "max_gate_vertices": 2,
+      "max_cleanup_stores": 2,
+      "max_path_stores": 4
+    },
+    {
+      "n": 9,
+      "depth": 3,
+      "ordering": "two_ended",
+      "repairs": 47988,
+      "checked_images": 301259,
+      "vertex_checks": 2711331,
+      "quiescent_images": 47989,
+      "max_gate_vertices": 4,
+      "max_cleanup_stores": 2,
+      "max_path_stores": 4
+    }
+  ],
+  "controls": {
+    "omit_settled_witness_cost_control": {
+      "before": [
+        1,
+        2,
+        4,
+        8,
+        15
+      ],
+      "swap": [
+        2,
+        4
+      ],
+      "words_after_boundary_cleanup": [
+        [
+          13,
+          11,
+          1
+        ],
+        [
+          15,
+          0,
+          1
+        ],
+        [
+          8,
+          0,
+          0
+        ],
+        [
+          4,
+          0,
+          1
+        ]
+      ],
+      "gate_vertices_without_witness": [
+        0,
+        1
+      ],
+      "semantic_failure": false
+    },
+    "abort_reusing_committed_format": {
+      "tree_edges": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "labels_before": [
+        1,
+        2,
+        3
+      ],
+      "pending_swap": [
+        1,
+        2
+      ],
+      "committed": 0,
+      "words_after_one_abort_restore": [
+        [
+          2,
+          0,
+          1
+        ],
+        [
+          3,
+          1,
+          1
+        ]
+      ],
+      "vertex": 0,
+      "wrong_result": 0,
+      "required_result": 1,
+      "out_of_model_operation": "clear delta before commit while retaining its generation"
+    }
+  },
+  "source_sha256": {
+    "algebra_sweep.py": "cb7596a9c4245e2ee5386f6a250e93fbc9ce1f0b43977a526e86b0c8bb4cad91",
+    "explore_sc.py": "1593d8a2af761c64ea5c1027fce543aa63e5ba11c0e371093a0225141676211a"
+  }
+}
