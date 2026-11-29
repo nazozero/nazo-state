@@ -5,9 +5,10 @@
   "inputs": [
     {
       "issue": 21,
-      "commit": "e4743a0748e783bebbd7746edddb78c878ee7ef4",
+      "commit": "4662232a24f5dddaa9c056c5cea6d7eb23076feb",
       "path": "research/cross-track-audit",
-      "scope": "scientific audit; proof interfaces and failed compositions"
+      "scope": "scientific audit; proof interfaces and failed compositions; latest C11 corrections and handoff read after initial parent connection review",
+      "parent_checkpoint_read": "e4743a0748e783bebbd7746edddb78c878ee7ef4"
     },
     {
       "issue": 24,
@@ -68,6 +69,22 @@
       "commit": "17c4ca28c8e4dea141d6d5a52ea5f82f6537c64f",
       "path": "research/hardware-round4",
       "scope": "formal hardware admission blocked; issue body checked separately"
+    }
+  ],
+  "refresh_notes": [
+    {
+      "stage": "after C1",
+      "issues": [
+        24,
+        33,
+        34
+      ],
+      "result": "remote issue checkpoints unchanged: I6a6953a, Pf0c662d, Q1778a609"
+    },
+    {
+      "stage": "after C1",
+      "issue": 21,
+      "result": "corrected ledger from shared parent e4743a0 to latest C11 4662232; reviewed intervening claim-attribution corrections"
     }
   ]
 }
