@@ -1,4 +1,32 @@
-# R5: native checks passed; finite new matrix frozen
+# R6: native matrix complete; adaptive completion reviewed
+
+The one new dynamic matrix at source checkpoint
+`363dd73e38848be8373c98908c185c9d29ca15b2` completed all 104 rows:
+80 throughput, 24 latency, 52 matched input groups, and 1,572,864 latency
+observations. All digests, final native states and matched counts agree.
+Code/binary hashes stayed unchanged. Read the full `dynamic-*` evidence,
+`review/DYNAMIC-NUMERICAL-REVIEW.md` and the updated Chinese report.
+
+At 64x256 degree1, point20/churn30, eager/reference median time is
+368.382/92.133 ns per native composite operation. Full-degree reversal is
+94.755/379.914 ns; the fixed reference is about 4.01 times slower. Pure-point
+medians and some worst tails are also adverse. Do not generalize a ratio or
+pool these native times with scalar evidence. Do not rerun either matrix.
+
+`theory/ADAPTIVE-COMPLETION.md` and its separate review establish the exact
+affine-leaf completion predicate and finite minimax recurrence. The no-cache
+three-bit separation is optimal adaptive cost5 versus fixed-support cost6.
+This is proof-only, not a new executed finite search or hardware claim.
+
+The next source is a distinct fixed-tree derivative representation of actual
+current incidence, motivated by the measured dense-reference failure. It
+must preserve the completed `dynamic/` source and evidence, live in a separate
+`boundary/` crate, receive source/proof review and be published before any
+new gate or measurement. There is no runtime claim for this candidate yet.
+Multi-period feedback via integer intersection counts and gcd folds is a
+separate proof-only continuation. See `NEXT.md`; no background run is promised.
+
+## Historical R5: native checks passed; finite new matrix frozen
 
 R4a `776823096460a516dda7bf772a87530c858134ce` passed the four new
 dynamic native tests, formatting, strict all-target Clippy and release

@@ -71,7 +71,12 @@ reproducible sources, not large generated traces or binaries.
 - `REPORT.zh_CN.md`: consolidated Chinese findings and actual limitations.
 - `theory/BOUNDED-ACTIONS.md`: bounded dense actions and probe-assisted input.
 - `theory/TRANSITIONS.md`: exact overwrite/read/cache-repair criterion.
+- `theory/ADAPTIVE-COMPLETION.md`: exact affine-leaf condition, finite minimax
+  recurrence and strict cost5-versus6 example, independently reviewed;
+  proof-only and not an efficient-planning claim.
 - `theory/CROSSING-PARTITIONS.md`: closed interacting dense family.
+- `theory/DYNAMIC-MEMBERSHIP.md`: exact current-key insertion, deletion,
+  reclassification and fixed-reference feedback, with representation costs.
 - `review/`: separate proof, source, native-witness, code-generation and
   numerical review, including collaborative-authorship boundaries.
 - `evidence/checks.json`: ten new Rust tests, compiler gates, and 6,432
@@ -79,7 +84,15 @@ reproducible sources, not large generated traces or binaries.
 - `evidence/matrix.jsonl`: all 236 first-stage hardware aggregate rows.
 - `evidence/matrix.provenance.json`: fixed code/binary/environment and errors.
 - `evidence/summary.json`: exact arithmetic summaries and cross-variant checks.
+- `evidence/dynamic-checks.json`: four additional native-key tests and gates.
+- `evidence/dynamic-matrix.jsonl`: all 104 dynamic native aggregate rows.
+- `evidence/dynamic-matrix.provenance.json` and `dynamic-summary.json`: fixed
+  code/binary binding and all 52 matched input groups, including negative cases.
+- `NEXT.md`: precisely scoped continuation after the dense-reference reversal.
 
 These are bounded current-stage results, not a completed general state
 engine. See the latest recovery entry for the separately scoped dynamic
-membership continuation. Old source/evidence stays immutable at its SHA.
+membership and boundary-coordinate continuations. Old source/evidence stays
+immutable at its SHA. Original source-freeze language in individual proof or
+crate handoff documents is historical; the latest evidence and independent
+reviews above determine what has actually been executed and accepted.
