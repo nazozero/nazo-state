@@ -85,3 +85,17 @@
   Each proof file is capped at 32MiB; exceeding a budget gives no decision.
 - No hardware throughput experiments are authorized by the available isolation
   evidence. The mathematical searches do not establish nanosecond performance.
+
+## CP4 — exact anchors checked
+
+- Executed frozen CP3 binary/source sequentially; all five finite anchors match
+  their independent mathematical expectations. Complete manifests/raw results
+  are in results/origin/anchors/ and anchor-crosschecks.json.
+- (2,3,0), (2,3,1), (4,3,0): checked input-bound UNSAT proofs of 389, 741 and
+  16,019 bytes. Each was replayed separately against the reconstructed formula.
+- (4,2,0): 16 selected states, 64 closure obligations; dedicated-slot result.
+- (4,3,1): solver found 128 states and 698 closure obligations. Both positive
+  witnesses pass the independently coded first-round Python checker as well as
+  the new Rust checker. Smaller selected-state count is not a performance result.
+- Next declared action: run m4/u4/d1 open-case with unchanged code/binary and a
+  300s solver budget. No unsuccessful run is to be converted into a lower bound.

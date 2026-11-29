@@ -1,0 +1,107 @@
+{
+  "frozen_checker": "5fc11dd75f7d51daad150d85bee7c238cb87e671:research/data-layout/theory/origin_solver.py",
+  "anchors_match_mathematical_expectations": true,
+  "results": [
+    {
+      "model": [
+        2,
+        3,
+        0
+      ],
+      "expected_feasible": false,
+      "classification": "finite_unsat_with_checked_proof",
+      "rust_replay": {
+        "additional_assumptions_allowed": false,
+        "checked_empty_clause": true,
+        "checked_steps": 258,
+        "checker": "varisat-checker 0.2.2",
+        "input_axioms_frozen_before_proof": true,
+        "verified": true
+      }
+    },
+    {
+      "model": [
+        2,
+        3,
+        1
+      ],
+      "expected_feasible": false,
+      "classification": "finite_unsat_with_checked_proof",
+      "rust_replay": {
+        "additional_assumptions_allowed": false,
+        "checked_empty_clause": true,
+        "checked_steps": 313,
+        "checker": "varisat-checker 0.2.2",
+        "input_axioms_frozen_before_proof": true,
+        "verified": true
+      }
+    },
+    {
+      "model": [
+        4,
+        2,
+        0
+      ],
+      "expected_feasible": true,
+      "classification": "finite_feasible_witness_verified",
+      "rust_replay": {
+        "max_survivor_moves_needed": 0,
+        "method": "independent keyset/position closure checker",
+        "operations_verified": 64,
+        "selected_states": 16,
+        "verified": true
+      },
+      "frozen_first_round_python_checker": {
+        "verified": true,
+        "method": "exact independent keyset/position checker",
+        "selected_states": 16,
+        "unique_visible_states": 16,
+        "operations_verified": 64,
+        "largest_existing_record_relocations": 0,
+        "policy": "lexicographically first selected successor preserving identities"
+      }
+    },
+    {
+      "model": [
+        4,
+        3,
+        0
+      ],
+      "expected_feasible": false,
+      "classification": "finite_unsat_with_checked_proof",
+      "rust_replay": {
+        "additional_assumptions_allowed": false,
+        "checked_empty_clause": true,
+        "checked_steps": 10092,
+        "checker": "varisat-checker 0.2.2",
+        "input_axioms_frozen_before_proof": true,
+        "verified": true
+      }
+    },
+    {
+      "model": [
+        4,
+        3,
+        1
+      ],
+      "expected_feasible": true,
+      "classification": "finite_feasible_witness_verified",
+      "rust_replay": {
+        "max_survivor_moves_needed": 1,
+        "method": "independent keyset/position closure checker",
+        "operations_verified": 698,
+        "selected_states": 128,
+        "verified": true
+      },
+      "frozen_first_round_python_checker": {
+        "verified": true,
+        "method": "exact independent keyset/position checker",
+        "selected_states": 128,
+        "unique_visible_states": 128,
+        "operations_verified": 698,
+        "largest_existing_record_relocations": 1,
+        "policy": "lexicographically first selected successor preserving identities"
+      }
+    }
+  ]
+}

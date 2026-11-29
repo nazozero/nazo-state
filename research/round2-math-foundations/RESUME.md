@@ -76,7 +76,10 @@ python3 research/round2-math-foundations/run_origin.py open-case
 Do not start open-case until anchors and independent review pass. The runner
 refuses to overwrite a manifest, saves started state before solving and records
 interruptions without a verdict. Inspect existing result directories first.
-Presearch gates passed at CP3; no SAT search has run at the source freeze.
+Presearch gates passed at CP3; CP4 records all five completed, checked anchors.
+Do not rerun the anchors. Next command is the open-case command above. All
+anchor classifications match the known mathematical expectations, and the
+positive witnesses pass the frozen independent Python checker too.
 Read ORIGIN_MODEL_REVIEW.md and ORIGIN_PRESEARCH_REVIEW.md, including the explicit
 dependency trusted base and proof-input injection correction.
 Proof files accompany accepted negative results;

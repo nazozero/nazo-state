@@ -1,0 +1,189 @@
+{
+  "suite": "anchors",
+  "kind": "finite proof-producing SAT search; not engine timing",
+  "git_source": "085fc1bddefaeff66df2eba5e312f9cbb05fe3a5",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "source_sha256": {
+    "prototype/src/moment_audit.rs": "f9bc905d1d11d8f201a70899d3f8e63615fe48b3f584ecc722928812ab33ab24",
+    "prototype/src/origin.rs": "6b173020eaf293d0a5137802fa16b182ad386e0db84993c33d2a462d6ac181b0"
+  },
+  "lockfile_sha256": "bdd3dc58292e24604f3425442b89483787eaee5b45bdc58b6f51b9d2fddc14be",
+  "runner_sha256": "1f7402cee32b16f2a5b75c9930b85124f85795445caa35ffef19bbb0405760e7",
+  "binary_sha256": "df257f4ee8c4f9ab3a01a97e14a0e1eda323e95cf370b9df12f48247b564ad0f",
+  "proof_file_limit_bytes": 33554432,
+  "canonical_singletons": true,
+  "trials": [
+    {
+      "case": "m2-u3-d0",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/prototype/target/release/origin",
+        "solve",
+        "2",
+        "3",
+        "0",
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/results/origin/anchors/m2-u3-d0.json",
+        "canonical"
+      ],
+      "start_utc": "2026-11-29T01:48:55.365748+00:00",
+      "wall_budget_seconds": 60,
+      "status": "completed",
+      "exit_code": 0,
+      "search_resource_wall_seconds": 0.010909647999596928,
+      "finish_utc": "2026-11-29T01:48:55.378125+00:00",
+      "files": {
+        "m2-u3-d0.json": {
+          "bytes": 818,
+          "sha256": "f3542357105d7065471727e6af3c204ba82b0ac039f4da2a056656393c0afde6"
+        },
+        "m2-u3-d0.proof": {
+          "bytes": 389,
+          "sha256": "5027c8584f7e8d8f35f6594ce27161ad2443d9f5cd90f2cd5be09945cf759c87"
+        },
+        "m2-u3-d0.stderr": {
+          "bytes": 134,
+          "sha256": "69ef2eba391e876449ab55e99993ff75b30a14b3c0d7728a9e69e5091a837162"
+        },
+        "m2-u3-d0.stdout": {
+          "bytes": 672,
+          "sha256": "d38bafa650258afa7775e8f6cedafef147b1b3cafa7c4e8c5392981dd33a6591"
+        }
+      }
+    },
+    {
+      "case": "m2-u3-d1",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/prototype/target/release/origin",
+        "solve",
+        "2",
+        "3",
+        "1",
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/results/origin/anchors/m2-u3-d1.json",
+        "canonical"
+      ],
+      "start_utc": "2026-11-29T01:48:55.380298+00:00",
+      "wall_budget_seconds": 60,
+      "status": "completed",
+      "exit_code": 0,
+      "search_resource_wall_seconds": 0.005461486000058358,
+      "finish_utc": "2026-11-29T01:48:55.387095+00:00",
+      "files": {
+        "m2-u3-d1.json": {
+          "bytes": 818,
+          "sha256": "571b34ce40ea75ccf066566b3db26131e8e44dab749921f28223c7858d975787"
+        },
+        "m2-u3-d1.stderr": {
+          "bytes": 134,
+          "sha256": "69ef2eba391e876449ab55e99993ff75b30a14b3c0d7728a9e69e5091a837162"
+        },
+        "m2-u3-d1.stdout": {
+          "bytes": 672,
+          "sha256": "1ee94ed5ae6d816bbcacbfe88122795d9cfaf68ee3563727405c7819a945a05b"
+        },
+        "m2-u3-d1.proof": {
+          "bytes": 741,
+          "sha256": "eb2a4cd19e04fa547f3139dd5bdc7ea91336d850f5423bcaadd6546c97f16a44"
+        }
+      }
+    },
+    {
+      "case": "m4-u2-d0",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/prototype/target/release/origin",
+        "solve",
+        "4",
+        "2",
+        "0",
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/results/origin/anchors/m4-u2-d0.json",
+        "canonical"
+      ],
+      "start_utc": "2026-11-29T01:48:55.388842+00:00",
+      "wall_budget_seconds": 60,
+      "status": "completed",
+      "exit_code": 0,
+      "search_resource_wall_seconds": 0.009250350999991497,
+      "finish_utc": "2026-11-29T01:48:55.399336+00:00",
+      "files": {
+        "m4-u2-d0.stdout": {
+          "bytes": 616,
+          "sha256": "b975f9880e95cfc39d1fad4be8abec6102093c0ad5823343246a5a99e6a29ad0"
+        },
+        "m4-u2-d0.stderr": {
+          "bytes": 137,
+          "sha256": "bac6bb7ab72d1066d7602f171669956d4b81f4057545cc3d37d902efb0eb8a28"
+        },
+        "m4-u2-d0.json": {
+          "bytes": 1579,
+          "sha256": "f4d423c0366731a7290f12e77293440b13ec8b4812af3fbebedf5e363365a7b0"
+        }
+      }
+    },
+    {
+      "case": "m4-u3-d0",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/prototype/target/release/origin",
+        "solve",
+        "4",
+        "3",
+        "0",
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/results/origin/anchors/m4-u3-d0.json",
+        "canonical"
+      ],
+      "start_utc": "2026-11-29T01:48:55.400951+00:00",
+      "wall_budget_seconds": 60,
+      "status": "completed",
+      "exit_code": 0,
+      "search_resource_wall_seconds": 0.017165001000194025,
+      "finish_utc": "2026-11-29T01:48:55.419228+00:00",
+      "files": {
+        "m4-u3-d0.json": {
+          "bytes": 827,
+          "sha256": "71d0fb79c4da814e8b9c2b8f1ff53a0fe62032456835d35878244efb4f976840"
+        },
+        "m4-u3-d0.stdout": {
+          "bytes": 681,
+          "sha256": "63f62329e5776f4d4832c49597767e5e72319fae8f1c3657bdfbba1f1c30588c"
+        },
+        "m4-u3-d0.stderr": {
+          "bytes": 141,
+          "sha256": "06b1a5d5da13a894cd36934751082d684037499a27d395f8fafff50eebf1d4e7"
+        },
+        "m4-u3-d0.proof": {
+          "bytes": 16019,
+          "sha256": "76c2089da6071bc21bf54042865810ec7e7160691451c4da219d82590acc0700"
+        }
+      }
+    },
+    {
+      "case": "m4-u3-d1",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/prototype/target/release/origin",
+        "solve",
+        "4",
+        "3",
+        "1",
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/results/origin/anchors/m4-u3-d1.json",
+        "canonical"
+      ],
+      "start_utc": "2026-11-29T01:48:55.423249+00:00",
+      "wall_budget_seconds": 60,
+      "status": "completed",
+      "exit_code": 0,
+      "search_resource_wall_seconds": 0.03358232000027783,
+      "finish_utc": "2026-11-29T01:48:55.457895+00:00",
+      "files": {
+        "m4-u3-d1.stderr": {
+          "bytes": 141,
+          "sha256": "06b1a5d5da13a894cd36934751082d684037499a27d395f8fafff50eebf1d4e7"
+        },
+        "m4-u3-d1.json": {
+          "bytes": 7070,
+          "sha256": "1d49b05bf0a5831a8464ba2d5a947a401c4affd7a3d8ae0901bd38d68935ea1e"
+        },
+        "m4-u3-d1.stdout": {
+          "bytes": 622,
+          "sha256": "f6c5bc14469cab05d14d54bb40aad68a77f3342b0162e5fb2acadd531d7ef4a0"
+        }
+      }
+    }
+  ]
+}
