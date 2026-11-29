@@ -1,0 +1,272 @@
+# Independent mathematical review and acceptance oracle
+
+Issue [#28](https://github.com/nazozero/nazo-state/issues/28); fixed parent
+`e4743a0748e783bebbd7746edddb78c878ee7ef4`. This review uses the parent's
+`sources/MARKED_GRAVER_RECOURSE.md` and `sources/verify_marked_graver.py`.
+It does not inspect or execute any other researcher's live work.
+
+Status: scoped mathematical proofs and an independent finite exact-token
+oracle. These are not Lean-kernel proofs, a claim of worldwide priority,
+concurrent publication proofs, or storage-engine performance results.
+
+## 1. Audit of the inherited statement
+
+The marked corollary is valid with its stated hypotheses. Conformal
+decomposition forces all unrequested marker coordinates to zero and forces
+exactly one summand to contain the distinguished unit marker. Its data
+coordinates lie between the old and selected feasible post-state. The
+unchanged box therefore contains the direct marked step.
+
+The following boundaries remain necessary:
+
+* A variable number of identity-specific placement constraints does not
+  become a fixed matrix merely by counting their types.
+* A newly tightened box need not contain the old endpoint; the original
+  interval argument cannot silently use it. A capacity-as-RHS slack lift
+  is a different, explicit reduction.
+* Number of nonzero blocks, integer amplitude, bit work, bytes moved,
+  native-object lifetime, and witness discovery are different costs.
+* The inherited finite checker's proper-subvector search enumerates supports
+  of vectors whose nonzero coordinates are all `+1` or `-1`. That is correct
+  for its binary example. The same routine would be incomplete for a vector
+  containing `2`, because it would omit the intermediate coefficient `1`.
+* The parent finite check does not compute a complete Graver basis.
+
+The new exact-decoration proof correctly retains every complete key and
+native payload as physical data. Its count projection is many-to-one, and
+it is not advertised as an identity decoder by itself. Class-homogeneous
+placement permissions are a substantive restriction, not a consequence of
+arbitrary-key equality.
+
+## 2. An indivisible packet of marked requests
+
+The single-marker proof extends to certain multi-anchor requests without
+executing one logical change before the others. This is an elementary
+augmentation of the inherited Graver argument; its usefulness is that
+capacity relocation can involve two independently chosen anchors.
+
+Fix `s` request roles independently of the block count `N`. For role `a`,
+fix a local RHS increment `c_a` and a global RHS increment `d_a`. A request
+chooses one anchor `j_a` for each role. Anchors may coincide. Let
+`r[i,a]` be one nonnegative integer marker coordinate for every block and
+role, and let the requested marker array `m` have one unit at each
+`(j_a,a)` and zero elsewhere.
+
+Use the local equations
+
+    A x_i - sum_a c_a r[i,a] = b_i,
+
+the original augmented global equations
+
+    sum_i (B x_i - sum_a d_a r[i,a]) = b_0,
+
+and the **additional global coupling equations**
+
+    sum_i r[i,a] - sum_i r[i,1] = 0,     a=2,...,s.
+
+All old markers are zero. The final request changes each local RHS by the
+sum of the roles anchored there, and changes the global RHS by
+`sum_a d_a`. These equations have fixed matrices if the roles and template
+choices are fixed; an unbounded number of roles would change that claim.
+
+**Packet lemma.** If the old state and an admitted requested post-state
+share the coordinate box, one conformal Graver summand implements the
+entire marked packet directly. Its augmented block support is bounded by
+the stabilization constant of this enlarged fixed matrix.
+
+**Proof.** Decompose `(y-x,m)` conformally into primitive integer kernel
+vectors. In any summand, every marker is zero except possibly at the
+designated coordinates, where it is either zero or one. Thus the total
+marker of each role is also zero or one. The coupling rows say these
+`s` totals are equal. Therefore a summand contains either no request
+markers or every one of them. Because the sum has total one in every role,
+exactly one summand contains the whole packet. Its data coordinates are
+between `x` and `y`, so they obey the unchanged box. Its kernel equations
+give all prescribed local increments and their prescribed global total.
+Apply the fixed-matrix support bound to this one summand. QED.
+
+For a one-unit quota transfer from block `j` to block `k`, use two roles:
+`c_minus=-1`, `c_plus=+1` in the capacity row, `d_minus=d_plus=0`, and the
+coupling `sum r_minus = sum r_plus`. No token is logically inserted or
+deleted. This differs from an unmodelled box shrink: capacity must already
+be an RHS with an explicit nonnegative slack.
+
+The proof also illustrates a general sufficient condition: a requested
+nonnegative marker vector must have no nonzero proper conformal subvector
+satisfying its marker-only balance equations. The equal-unit-role system
+is one explicit family with that property; no complete characterization
+or cheap arbitrary packet test is claimed here.
+
+### Controls and limits
+
+Without the coupling equations, take two independent data coordinates with
+local equations `x_1-r_1=0`, `x_2-r_2=0`. The requested difference
+`(x_1,x_2;r_1,r_2)=(1,1;1,1)` splits into
+`(1,0;1,0)+(0,1;0,1)`. Neither summand carries the whole request. This
+refutes the unique-packet step without coupling; it does not refute every
+bounded-recourse statement for a fixed-size batch.
+
+Equal role totals larger than one can split into several unit packets.
+Unboundedly many roles can increase the matrix, its Graver constant, and
+the encoding cost. Atomicity here means a single feasible mathematical
+state transition, not a machine-atomic or crash-atomic publication.
+
+The checker enumerates all `2^s` marker subvectors for `s=2..8` and confirms
+that the coupled equal-unit construction has only the zero and full
+marker patterns. This verifies examples of the proof; it does not replace
+the proof for arbitrary `s`.
+
+## 3. Independent proof of the typed residual-path claims
+
+Fix `q` types. Block `i` has one physical slot for each type, occupancy
+subset `S_i`, and integer capacity `0<=c_i<=q` with `|S_i|<=c_i`.
+Every occupied slot owns one distinct full-key/native-payload token of that
+type. Equal types do not imply equal keys or interchangeable payload
+identities. They imply only the same permitted physical slots.
+
+The three operations checked here are:
+
+1. `grow(j,t)`: the old layout is saturated, `|S_i|=c_i` for all blocks,
+   and `c_j<q`; increase `c_j` by one and add one exact fresh type-`t`
+   token. The fresh token may occupy any permitted block.
+2. `insert(t)`: keep capacities and add one exact fresh type-`t` token.
+3. `shrink(j)`: decrease positive `c_j` by one, preserving every exact
+   old token. If the old occupancy already fits, zero movements suffice.
+
+The old-state residual graph has a vertex for each type and physical
+block. A vacant slot gives an edge `type -> block`; an occupied slot gives
+an edge `block -> type`. Compressing two consecutive edges gives
+`a -> b` when a block lacks type `a` and contains type `b`.
+
+For grow, the terminals are missing types in `j`, and intermediate
+witness blocks exclude `j`. For insert, a terminal is any missing type in
+a block with old spare capacity. For a nontrivial shrink, sources are the
+occupied types in `j`; the initial token is removed from `j`, intermediate
+blocks exclude `j`, and terminals are spare-capacity blocks other than `j`.
+
+### Completeness and the lower bound on old-token movement
+
+Take any exact feasible target placement and compare its occupied slots
+with the old placement. Direct old-only occupied edges `block -> type`
+and new-only occupied edges `type -> block`. For insertion the fresh type
+has net outgoing imbalance one; all other type vertices are balanced.
+For saturated grow, every block except `j` is balanced and `j` has net
+incoming imbalance one, because the final total occupancy equals the new
+total capacity. For general insert, any block with net incoming imbalance
+had spare capacity in the old state. For a nontrivial shrink, `j` has
+strictly positive outgoing imbalance; every possible terminal with net
+incoming imbalance had old spare capacity.
+
+Decompose this finite directed difference into paths from positive to
+negative imbalance and cycles. At least one path starts at the fresh
+type, or at block `j` for shrink, and reaches an admissible terminal.
+Take a simple path and stop at its first admissible terminal. Its edges
+are edges of the old residual graph, so the prescribed type search can
+find a path no longer than this one. Each `block -> type` edge of the
+path removes an old occupied slot. Its exact old token must change block:
+there is only one slot of that type in that block, and the target leaves
+that slot empty. Therefore the number of these edges is a lower bound on
+the number of old token relocations of this target. Same-type identity
+swaps on count-unchanged slots only add cost and do not invalidate this
+lower bound.
+
+### Why arbitrary witnesses on a shortest type path cannot collide
+
+Suppose the same block witnesses two edges on a shortest type path. It
+lacks the first edge's entering type and contains the later edge's leaving
+type. Therefore it also witnesses the direct edge between those types,
+which shortcuts the path. This contradicts shortestness. If an insert or
+shrink terminal block were an earlier witness, its vacancy at that earlier
+entering type and its old spare capacity would allow earlier termination.
+For grow, the terminal anchor was excluded from all witnesses explicitly.
+
+Thus **every** selection of witnesses for a shortest type path uses
+distinct blocks, disjoint from its terminal and any excluded anchor.
+This is stronger than requiring the finder to solve a new matching
+problem after it has chosen the type path.
+
+### Attaining the lower bound with exact identities
+
+For grow/insert, carry the exact fresh token along the path. At a witness
+block, install the carry in its vacant type slot and pick up the existing
+token from the next type slot. At the terminal, install the final carry in
+the vacant slot. No existing token is reconstructed or replaced by another
+token of its type. With `ell` type edges, exactly `ell` old tokens change
+block and `ell+1` blocks change. The path uses distinct types, hence
+`ell<=q-1`.
+
+For shrink, first pick up the exact source token from `j`, then do the
+same transfers. Exactly `ell+1<=q` old tokens change block, across at most
+`ell+2<=q+1` blocks. The source block reaches the lower capacity and each
+intermediate block preserves its occupancy. In all cases the achieved
+movement count equals the residual lower bound, so it is globally minimum
+over exact feasible endpoint placements for these operations.
+
+This is an application of residual augmenting-path reasoning to the exact
+decorated model, not a claim to have invented augmenting paths. The new
+proof obligation is the full-identity lift and its relation to the charged
+movement metric. It does not prove a minimum over payload bytes, writes,
+allocation work, discovery work, or concurrent histories.
+
+### A material scope control: fresh identity pinned to the anchor
+
+Take `q=2`, old masks `(A,B)`, and grow block zero while inserting fresh
+type `A`. The declared operation can place fresh `A` in block one and move
+the old `B` to block zero: one old-token movement. If the fresh `A` itself
+must occupy block zero, the old `A` must also move to block one, giving two
+old-token movements. The checker independently enumerates both optima.
+Physical pinning is a different interface and must not inherit the
+unpinned movement formula.
+
+## 4. Independent acceptance checker
+
+`verify_exact_layout.py` uses two separate methods:
+
+* The exact oracle enumerates each distinct old identity's block destination
+  and the fresh identity's destination. Every type uses an injection into
+  its physical slots. It considers even identity swaps that leave count
+  masks unchanged. It filters by the requested capacities and computes the
+  true minimum old-token relocations.
+* A separate finite type-path enumerator enumerates simple paths, then
+  **all** physical witness choices for shortest paths. It checks the
+  no-collision lemma and executes token transfers. The resulting decoder
+  checks complete keys, class-slot legality, capacities, uniqueness, and
+  native payload object identity.
+
+One canonical labeled old placement per occupancy pattern is sufficient
+because globally renaming distinct same-type identities is a bijection of
+all allowed old/target pairs and preserves the operation and movement
+cost. This symmetry does not collapse target assignments to count vectors:
+every assignment of every distinct old label is still enumerated. An
+intentional native payload clone with identical metadata is rejected.
+
+Finite scopes:
+
+| Operation scope | Types and blocks | Capacities |
+|---|---|---|
+| Saturated grow | `q=2, N=1..4`; `q=3, N=1..3` | Exact old occupancies |
+| Insert and shrink | `q=2, N=1..3`; `q=3, N=1..2` | Every `|S_i|<=c_i<=q` |
+
+The TSV interface is:
+
+    q  n  operation  anchor  kind  old_masks  old_capacities  expected_old_moves
+
+Columns are separated by tabs; the two vectors use comma-separated decimal
+integers. Operation is `grow`, `insert`, or `shrink`. General insert uses
+anchor `-1`; shrink uses kind `-1`. Infeasibility is reported by minimum
+`-1`. Old slot `(i,t)` has token ID `i*q+t` when occupied; a fresh token has
+ID `N*q`. These labels are exact, not fingerprints.
+
+The TSV is regenerable scratch evidence. Only checker source, compact
+receipt, source hash, and vector digest belong in the research checkpoint.
+Example command from the repository root:
+
+```bash
+python3 research/issue28-marked-layout/verification/verify_exact_layout.py \
+  --vectors /workspace/scratch/d009f4a29d70/issue28-oracle.tsv \
+  --out research/issue28-marked-layout/results/exact-oracle.json
+```
+
+The command performs finite enumeration only. Save its source checkpoint
+before execution. No live branch, retained timing matrix, original H=5
+search, or external solver is invoked.
