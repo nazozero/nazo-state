@@ -37,6 +37,23 @@ used. Allowing every population from zero through 24 gives
 separately. The simple 40-bit implementation avoids introducing another
 enumerative decoder. Those counting bounds do not imply cheaper CPU work.
 
+**Prior-art and stronger space control.** The Prefix Filter authors describe
+quotient-ordered lists, grouped remainder storage, and unary list counts in
+[§5.1 of their paper](https://www.cs.tau.ac.il/~mad/publications/vldb2022-pf.pdf).
+Its §5.2.2 also tests SIMD matches before paying for a list-boundary decode
+when a negative result permits that shortcut. For eight lists and at most
+24 residents, that unary header uses at most `8+24=32` bits. Consequently,
+the forty-bit counters here are neither a new grouping architecture nor a
+space optimum: their fixed fields buy simple arithmetic. A native-owner
+version of the unary header is another valid same-line control, although
+it is not implemented or timed here. The complete Prefix Filter is
+incremental; its whole-filter measurements cannot replace deletion-capable
+exact-map controls. The
+[VQF authors' implementation](https://github.com/saltsystemslab/vqf)
+supports insertion, membership and removal with SIMD. These predecessors
+bound the originality claim; the scoped work here is the exact native
+ownership contract, proved local controller and charged growth relation.
+
 ### 1.1 The same count word is a query certificate
 
 Let `B=32`, `C=sum_i c_i B^i`, and `R=sum_(j=0)^7 B^j`. In the ordinary
@@ -173,7 +190,8 @@ classes in the other. Their remaining counts are simply the even or odd
 subsequence of the old eight counts. The same rule repeats for the next
 two splits.
 
-If the explicit fifteen-bit tag begins after these three future bits,
+For initial directory width `b0` and a `w`-bit hash, require `b0+18<=w`; if
+the explicit fifteen-bit tag begins after these three future bits,
 those first three splits consume only the grouped routing information and
 preserve all fifteen tag bits as conditional query discrimination. Main
 owners can be routed without dereferencing their native hashes. They can
@@ -210,9 +228,10 @@ six-round CSV for two footprint sizes. It measures:
 2. Repeated complete routing passes that read every owner word and decode
    its future class, without native-field loads. Time is divided by routed
    records; this is batch cost, not a service-latency distribution.
-3. Repeated exact local delete/reinsert requests with the same key/future
-   trace, query tag matching, native equality, destruction, allocation and
-   layout maintenance. Both controls update the same expected-state trace.
+3. Repeated exact local delete/reinsert requests under the same supplied
+   key/class trace, query tag matching, native equality, destruction,
+   allocation and layout maintenance. Both controls update the same
+   expected-state trace; classes are independently supplied as stated below.
 
 In this bounded fixture, **future class is an independently supplied
 per-insertion attribute**. The timed churn reinserts the same serial key

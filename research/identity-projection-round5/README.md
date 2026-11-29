@@ -4,6 +4,16 @@ This independent continuation starts at `1778a60935b851e463d02cc05b3a7b50d20b8fd
 on branch `research/34-identity-projection-round5`. Production code is unchanged.
 Rust **1.100.0**, Edition **2024** govern every new Rust artifact.
 
+## Current result checkpoint
+
+Read [the complete Chinese report](REPORT.zh_CN.md) for the completed fifth round.
+Seven sequential modes, three frozen source stages, 2,514 complete-map timing
+rows, 402 separate census rows and 72 local representation rows are preserved.
+The compiled pointer controller substantially improves its reference search
+but does not beat the same-layout explicit-bit control on complete maintenance.
+No general dynamic-dictionary breakthrough or native concurrent implementation
+is claimed. [RESUME.md](RESUME.md) records the exact next recovery step.
+
 ## Frozen question
 
 Can the same compact physical projection (i) reject negative queries,

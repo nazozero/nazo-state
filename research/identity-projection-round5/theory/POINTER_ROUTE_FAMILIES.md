@@ -96,8 +96,9 @@ branches/table accesses and mutation planning remain real CPU operations.
 The benefit to test is an eliminated native hash dependency, not a claimed
 elimination of all instructions.
 
-For one concrete schedule, let the current directory use low `b0` hash
-bits. Encode bit `h[b0]` implicitly and store the explicit fifteen-bit tag
+For one concrete schedule, let the current directory use low `b0` bits of
+a `w`-bit hash, with `b0+16<=w`. Encode bit `h[b0]` implicitly and store
+the explicit fifteen-bit tag
 `h[b0+1 .. b0+16)`. At the first doubling, owner permutation supplies the
 new route bit while all fifteen explicit tag bits remain outside the new
 directory address. Thus that first split preserves the full explicit

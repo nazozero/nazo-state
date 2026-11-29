@@ -121,3 +121,43 @@ victory from these data.
 Requested node/directory/key bytes exclude allocator metadata and retained
 RSS/PSS. Process memory and allocator retention require a separately declared
 lifecycle measurement; the footprint census is not a physical-memory census.
+
+
+## Third campaign: exact compiled controller and complete initialization
+
+Source `e3044069ffa13af9d0ee42740cb25db460f3d146` keeps the naive pointer
+controller and adds a 2,538-byte immutable exact-policy compiled table.
+All map modes receive the same by-reference old-tile drain correction.
+This source produced 450 timing and 90 independent census/query-census rows
+in `results/c3-native-compiled`, five balanced rounds of five controls at
+16,384 and 262,144 records. Initial reservation plus every native insertion
+is now inside the `reserved_build` timer; owned incoming inputs are staged
+outside equally. The raw unit is insert_including_reservation.
+
+At n=262,144, compiled versus naive pointer medians are 94.183 versus
+311.896 ns/build insertion and 278.932 versus 868.955 ns/delete-insert pair.
+The explicit-bit control is 46.124 and 92.650 respectively; lean Swiss is
+40.354 and 83.410. The compiled controller fixes a large prototype search
+cost but has no established complete-path advantage. Its single-split median
+is 17.997 ns/resident (derived from the whole reserve call), versus explicit
+15.459, eager 25.068 and lean Swiss 13.043. All ranges and whole-call units
+are preserved in the Chinese report and the raw summaries.
+
+Exact compiled-plan equivalence is conditional on the same concrete address
+state/request. Separate controls receive different actual allocator addresses;
+their observed survivor-move counts need not match. After the C3 split, all
+four tile controls have exactly 68 main false candidates over 262,144 negative
+queries and no spill candidates. Query time differences cannot be assigned
+to fewer such candidates. C3 binary inspection and independent numerical
+review are recorded in review/C3_MEASUREMENT_REVIEW.md and related receipts.
+
+The same R3 source separately supplies the local three-bit experiment in
+results/c3-local-three-bit: 72 balanced CSV rows, six rounds, 128/4096 tiles.
+This compares 24-slot mixed-radix pointer encoding and grouped40 with real
+64-byte native Boxes, including allocation and churn destruction. Classes are
+independent insertion attributes and change for the same serial key during
+churn; this is local retagging, not deterministic-hash dictionary churn.
+Decode is a batch routing pass, not a resize. Scalar local tag lookup is used;
+the independently verified class-mask helper is not in that timed query path.
+No global-directory, overflow, SIMD-query or concurrency claim follows.
+The source-bound runner refuses to overwrite its fixed result directory.

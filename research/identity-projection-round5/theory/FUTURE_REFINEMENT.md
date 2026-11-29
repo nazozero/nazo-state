@@ -36,8 +36,11 @@ Compare an eager projection whose current tag is
 
 `T_eager(h,b) = (h >> b) & (2^t - 1)`.
 
-That eager tag retains `t` unconstrained fingerprint bits at every width,
-but computing its next tag from the old one needs a new high bit. Reading
+That eager tag retains `t_e=min(t,w-b)` unconstrained fingerprint bits at
+width `0<=b<=w`; it retains the full `t` only when `b+t<=w`. All comparisons
+below that write the eager width as `t` require this additional condition
+(equivalently `b0+d+t<=w`). Computing a full-width next tag from the old one
+needs a new high bit. Reading
 the node's cached full hash is the prototype's explicit source of that bit.
 One can choose a different stored summary instead; its bytes, maintenance
 and accessible information would then be part of the comparison.
@@ -97,14 +100,16 @@ retained-window query has
 
 `E[false main candidates | n] = n / 2^(t-d)`.
 
-For the eager projection with `t` unconstrained bits, the corresponding
-expectation is `n / 2^t`.
+For the eager projection the corresponding expectation is
+`n / 2^min(t,w-b)`, under the same conditional selection assumptions. It is
+`n / 2^t` when `b+t<=w`.
 
 **Proof.** For each resident the tile fixes the lower `d` tag bits in common
 with the query. Equality of the other bits has probability `2^-(t-d)`.
 Linearity of expectation sums this probability over the `n` residents;
 independence between different residents is not needed for the expectation.
-The eager tag lies wholly outside the current tile bits, giving `2^-t`.
+The available eager bits lie wholly outside the current tile bits, giving
+`2^-min(t,w-b)`; unused high positions beyond the hash width are constant.
 QED.
 
 If independent resident fingerprints are also assumed, the probability of
@@ -150,14 +155,18 @@ information. They must be included in the accessible representation and
 its transition cost. The lower bound does not discard the physical
 permutation information developed in #26.
 
-An equivalent no-go statement applies at window exhaustion. Choose
+An equivalent no-go statement applies at window exhaustion **when an unused
+hash bit remains**, namely `b0+t<w`. Choose
 `h0` and `h1=h0 XOR 2^(b0+t)`. They have the same current tile at age `t`
 and the same retained tag, but the next split requires opposite children.
 Keep every accessible pointer and slot arrangement fixed while changing
 the hidden node hash between these states. A tag-only splitter produces
 the same decision in both and is wrong in one. It must obtain new
 information or stop growing. Reading the cached full hash and refreshing
-the tag is a correct, charged response.
+the tag is a correct, charged response. If `b0+t=w`, there is no such pair
+of distinct w-bit hashes: the hash routing width itself is exhausted, and
+additional capacity requires another routing policy rather than a fabricated
+next hash bit.
 
 ## 5. What is actually saved and what is transferred
 
@@ -173,7 +182,7 @@ the declared implementation:
 | Old overflow node reads | Required | Required unless another charged projection exists |
 | New native payload allocations caused solely by resize | None | None |
 | Native key/value byte copies caused solely by resize | None | None |
-| Subsequent negative-query effective filter width | t | t-d |
+| Subsequent negative-query effective filter width | min(t,w-b) | t-d |
 
 The saved main-node reads can be substantial when nodes are large or cold,
 but a dependency-free sum of these counts is not a CPU latency prediction.
@@ -206,3 +215,13 @@ filter information. Whether the net complete-path tradeoff is useful is an
 empirical question. Existing quotienting and dynamic fingerprint-table
 literature must be checked before treating the construction as a new
 algorithm rather than a rediscovery or scoped application.
+
+### Finite-width correction found in R3 review
+
+The R1–R3 wording omitted `b0+d+t<=w` from its full-width eager comparison
+and omitted `b0+t<w` from the exhausted-window pair. For `w=4,b0=2,t=2,d=1`,
+the eager expression `(h>>3)&3` has only one variable bit, so its expected
+false main candidates are `n/2`, not `n/4`. The corrected formula above
+covers this boundary. The retained-window routing theorem is unchanged.
+All archived experiment parameters leave enough high bits for their eager
+tags; this correction does not relabel source-bound measurements.

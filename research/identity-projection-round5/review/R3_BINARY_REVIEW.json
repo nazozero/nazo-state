@@ -1,0 +1,337 @@
+{
+  "actual_binary_sha256": "6ee2b541d75036546973dd0843673d88a7829efbb321baecab760634dbedb970",
+  "authorship_disclosure": "This internal reviewer also authored the benchmark harness and main measurement runner. Static inspection covers the actual measured ELF; it is not external or authorship-independent review of those harness sources.",
+  "binary_path": "/workspace/scratch/cbbee3142aca/nazo-state-r3/research/identity-projection-round5/prototype/target/campaign-native/release/bench",
+  "compiled_table_symbols": [
+    {
+      "address": "0xade6",
+      "bytes": 920,
+      "name": "joint_projection::pointer_orbit_compiled::INSERTIONS",
+      "nm_line": "000000000000ade6 0000000000000398 R joint_projection::pointer_orbit_compiled::INSERTIONS"
+    },
+    {
+      "address": "0xb17e",
+      "bytes": 1250,
+      "name": "joint_projection::pointer_orbit_compiled::DECODER",
+      "nm_line": "000000000000b17e 00000000000004e2 R joint_projection::pointer_orbit_compiled::DECODER"
+    },
+    {
+      "address": "0xb660",
+      "bytes": 368,
+      "name": "joint_projection::pointer_orbit_compiled::REMOVALS",
+      "nm_line": "000000000000b660 0000000000000170 R joint_projection::pointer_orbit_compiled::REMOVALS"
+    }
+  ],
+  "conclusions": [
+    "No memcpy symbol/GOT reference or immediate 312 occurs in any complete u64 COUNT=false reserve function for modes 0 through 6.",
+    "The inspected old-owner loop takes and clears pointers directly in the old tile; the R2 whole-tile aggregate staging pattern is removed.",
+    "Compiled first-split routing has a branch using physical owner words, decoded next-bit and tags without a native hash load; overflow/refinement paths retain native hash reads.",
+    "Compiled decoder computes pointer ranks and one indexed u16 table read rather than scanning 79 family rows.",
+    "Actual projection query compares 48 bytes with 128-bit and 256-bit memory operands; lean Swiss retains vectorized control-byte filtering and exact native checks."
+  ],
+  "limitations": [
+    "Internal second-agent static binary review, not an external merge review.",
+    "No perf counter, retired load count, cache miss count, dynamic copy-byte total or cycle attribution follows from static assembly.",
+    "Memcpy may remain elsewhere in the whole executable; only the specifically inspected reserve symbols and former staging pattern are covered.",
+    "The future_homes helper carries a Bytes<256> symbol name after LTO sharing but is directly called by the inspected u64 reserve function.",
+    "No individual-request latency samples or individual service-tail distribution is derived from the binary or batch-average timing summaries."
+  ],
+  "other_symbols": [
+    {
+      "address": "0x109e50",
+      "bytes": 700,
+      "command": [
+        "objdump",
+        "-d",
+        "-C",
+        "--no-show-raw-insn",
+        "--start-address=1089104",
+        "--stop-address=1089804",
+        "/workspace/scratch/cbbee3142aca/nazo-state-r3/research/identity-projection-round5/prototype/target/campaign-native/release/bench"
+      ],
+      "complete_disassembly_sha256": "49559c3de175627e82d750ebdd223d83912fa45db28cc3150d4b51ad9cd26526",
+      "label": "compiled_future_homes",
+      "name": "<joint_projection::Tile<bench::Bytes<256>, bench::Value>>::future_homes::<6, false>",
+      "nm_line": "0000000000109e50 00000000000002bc t <joint_projection::Tile<bench::Bytes<256>, bench::Value>>::future_homes::<6, false>"
+    },
+    {
+      "address": "0x1270a0",
+      "bytes": 596,
+      "command": [
+        "objdump",
+        "-d",
+        "-C",
+        "--no-show-raw-insn",
+        "--start-address=1208480",
+        "--stop-address=1209076",
+        "/workspace/scratch/cbbee3142aca/nazo-state-r3/research/identity-projection-round5/prototype/target/campaign-native/release/bench"
+      ],
+      "complete_disassembly_sha256": "3a2525ff34a253172246bdddccac4e980caf40310774a897e1c6ef4c048a8d7b",
+      "label": "compiled_decoder",
+      "name": "joint_projection::pointer_orbit_compiled::decoded",
+      "nm_line": "00000000001270a0 0000000000000254 t joint_projection::pointer_orbit_compiled::decoded"
+    },
+    {
+      "address": "0x50db0",
+      "bytes": 8119,
+      "command": [
+        "objdump",
+        "-d",
+        "-C",
+        "--no-show-raw-insn",
+        "--start-address=331184",
+        "--stop-address=339303",
+        "/workspace/scratch/cbbee3142aca/nazo-state-r3/research/identity-projection-round5/prototype/target/campaign-native/release/bench"
+      ],
+      "complete_disassembly_sha256": "272e367230f1382b19b6ff97ed1d91ef00a7b44469bdc242d62edfc968ccf8b4",
+      "label": "projection_reads",
+      "name": "bench::reads::<u64, joint_projection::ProjectionMap<u64, bench::Value, joint_projection::FastBuild, 2>>",
+      "nm_line": "0000000000050db0 0000000000001fb7 t bench::reads::<u64, joint_projection::ProjectionMap<u64, bench::Value, joint_projection::FastBuild, 2>>"
+    },
+    {
+      "address": "0x4d430",
+      "bytes": 6585,
+      "command": [
+        "objdump",
+        "-d",
+        "-C",
+        "--no-show-raw-insn",
+        "--start-address=316464",
+        "--stop-address=323049",
+        "/workspace/scratch/cbbee3142aca/nazo-state-r3/research/identity-projection-round5/prototype/target/campaign-native/release/bench"
+      ],
+      "complete_disassembly_sha256": "aef1120e384550882449f6c0ef8b2ca354bdb169da1cee0b700523941d56c839",
+      "label": "swiss_lean_reads",
+      "name": "bench::reads::<u64, bench::SwissLean<u64>>",
+      "nm_line": "000000000004d430 00000000000019b9 t bench::reads::<u64, bench::SwissLean<u64>>"
+    }
+  ],
+  "relevant_relocations": [
+    "000000000017a448  0000000000000008 R_X86_64_RELATIVE                         b17e",
+    "000000000017a2a0  0000000600000006 R_X86_64_GLOB_DAT      0000000000000000 memcpy@GLIBC_2.14 + 0"
+  ],
+  "relocation_command": [
+    "readelf",
+    "-rW",
+    "/workspace/scratch/cbbee3142aca/nazo-state-r3/research/identity-projection-round5/prototype/target/campaign-native/release/bench"
+  ],
+  "reserve_symbols": [
+    {
+      "address": "0x120ac0",
+      "bytes": 1348,
+      "command": [
+        "objdump",
+        "-d",
+        "-C",
+        "--no-show-raw-insn",
+        "--start-address=1182400",
+        "--stop-address=1183748",
+        "/workspace/scratch/cbbee3142aca/nazo-state-r3/research/identity-projection-round5/prototype/target/campaign-native/release/bench"
+      ],
+      "complete_disassembly_sha256": "de89ca74d74241390873673f8a9a27625c49028e6772dff5751b904f947a4415",
+      "immediate_312_absent": true,
+      "memcpy_reference_absent": true,
+      "mode": 0,
+      "name": "<joint_projection::ProjectionMap<u64, bench::Value>>::reserve",
+      "nm_line": "0000000000120ac0 0000000000000544 t <joint_projection::ProjectionMap<u64, bench::Value>>::reserve"
+    },
+    {
+      "address": "0x1215d0",
+      "bytes": 1348,
+      "command": [
+        "objdump",
+        "-d",
+        "-C",
+        "--no-show-raw-insn",
+        "--start-address=1185232",
+        "--stop-address=1186580",
+        "/workspace/scratch/cbbee3142aca/nazo-state-r3/research/identity-projection-round5/prototype/target/campaign-native/release/bench"
+      ],
+      "complete_disassembly_sha256": "cf7f6026ac4ee195b5e3dfa80572bd9883a01c1a2b27f3f11948086ec6858bb1",
+      "immediate_312_absent": true,
+      "memcpy_reference_absent": true,
+      "mode": 1,
+      "name": "<joint_projection::ProjectionMap<u64, bench::Value, joint_projection::FastBuild, 1>>::reserve",
+      "nm_line": "00000000001215d0 0000000000000544 t <joint_projection::ProjectionMap<u64, bench::Value, joint_projection::FastBuild, 1>>::reserve"
+    },
+    {
+      "address": "0x1220f0",
+      "bytes": 1308,
+      "command": [
+        "objdump",
+        "-d",
+        "-C",
+        "--no-show-raw-insn",
+        "--start-address=1188080",
+        "--stop-address=1189388",
+        "/workspace/scratch/cbbee3142aca/nazo-state-r3/research/identity-projection-round5/prototype/target/campaign-native/release/bench"
+      ],
+      "complete_disassembly_sha256": "17bbc5cc75146b44790bf464ac161fdd59933d56d3bde6012f7ff79bcea46d66",
+      "immediate_312_absent": true,
+      "memcpy_reference_absent": true,
+      "mode": 2,
+      "name": "<joint_projection::ProjectionMap<u64, bench::Value, joint_projection::FastBuild, 2>>::reserve",
+      "nm_line": "00000000001220f0 000000000000051c t <joint_projection::ProjectionMap<u64, bench::Value, joint_projection::FastBuild, 2>>::reserve"
+    },
+    {
+      "address": "0x122b90",
+      "bytes": 1544,
+      "command": [
+        "objdump",
+        "-d",
+        "-C",
+        "--no-show-raw-insn",
+        "--start-address=1190800",
+        "--stop-address=1192344",
+        "/workspace/scratch/cbbee3142aca/nazo-state-r3/research/identity-projection-round5/prototype/target/campaign-native/release/bench"
+      ],
+      "complete_disassembly_sha256": "e89afa2f28770e33719b94146dc78c92146122f080f25f8cf74de40837eb4aca",
+      "immediate_312_absent": true,
+      "memcpy_reference_absent": true,
+      "mode": 3,
+      "name": "<joint_projection::ProjectionMap<u64, bench::Value, joint_projection::FastBuild, 3>>::reserve",
+      "nm_line": "0000000000122b90 0000000000000608 t <joint_projection::ProjectionMap<u64, bench::Value, joint_projection::FastBuild, 3>>::reserve"
+    },
+    {
+      "address": "0x1237e0",
+      "bytes": 1761,
+      "command": [
+        "objdump",
+        "-d",
+        "-C",
+        "--no-show-raw-insn",
+        "--start-address=1193952",
+        "--stop-address=1195713",
+        "/workspace/scratch/cbbee3142aca/nazo-state-r3/research/identity-projection-round5/prototype/target/campaign-native/release/bench"
+      ],
+      "complete_disassembly_sha256": "510de3d04e2ed11b2b10070e84f7bbb35030a100e2491acdff960c712c79e17b",
+      "immediate_312_absent": true,
+      "memcpy_reference_absent": true,
+      "mode": 4,
+      "name": "<joint_projection::ProjectionMap<u64, bench::Value, joint_projection::FastBuild, 4>>::reserve",
+      "nm_line": "00000000001237e0 00000000000006e1 t <joint_projection::ProjectionMap<u64, bench::Value, joint_projection::FastBuild, 4>>::reserve"
+    },
+    {
+      "address": "0x124770",
+      "bytes": 2306,
+      "command": [
+        "objdump",
+        "-d",
+        "-C",
+        "--no-show-raw-insn",
+        "--start-address=1197936",
+        "--stop-address=1200242",
+        "/workspace/scratch/cbbee3142aca/nazo-state-r3/research/identity-projection-round5/prototype/target/campaign-native/release/bench"
+      ],
+      "complete_disassembly_sha256": "3bb4b223b3200d28fad8460e50dab6e94549dedc4443a1bd09728f5af6b195a3",
+      "immediate_312_absent": true,
+      "memcpy_reference_absent": true,
+      "mode": 5,
+      "name": "<joint_projection::ProjectionMap<u64, bench::Value, joint_projection::FastBuild, 5>>::reserve",
+      "nm_line": "0000000000124770 0000000000000902 t <joint_projection::ProjectionMap<u64, bench::Value, joint_projection::FastBuild, 5>>::reserve"
+    },
+    {
+      "address": "0x125930",
+      "bytes": 1761,
+      "command": [
+        "objdump",
+        "-d",
+        "-C",
+        "--no-show-raw-insn",
+        "--start-address=1202480",
+        "--stop-address=1204241",
+        "/workspace/scratch/cbbee3142aca/nazo-state-r3/research/identity-projection-round5/prototype/target/campaign-native/release/bench"
+      ],
+      "complete_disassembly_sha256": "dd7c285e22fc76a7a586847c13474b5de12f8efc895547a64d14c239a83e77ee",
+      "immediate_312_absent": true,
+      "memcpy_reference_absent": true,
+      "mode": 6,
+      "name": "<joint_projection::ProjectionMap<u64, bench::Value, joint_projection::FastBuild, 6>>::reserve",
+      "nm_line": "0000000000125930 00000000000006e1 t <joint_projection::ProjectionMap<u64, bench::Value, joint_projection::FastBuild, 6>>::reserve"
+    }
+  ],
+  "reviewer": "/root/prior_art_controls",
+  "selected_assembly_sha256": "3a3f47b4d51cd4424fb992359211a0c8790d133bf0994f2dc34e945d25cabcc0",
+  "selected_regions": [
+    {
+      "instruction_lines": 48,
+      "instruction_start": "0x122270",
+      "instruction_stop_exclusive": "0x12234c",
+      "label": "eager direct old owner take and native hash read",
+      "source_symbol_label": "reserve2"
+    },
+    {
+      "instruction_lines": 40,
+      "instruction_start": "0x122dfb",
+      "instruction_stop_exclusive": "0x122eb0",
+      "label": "window projection versus native-hash fallback",
+      "source_symbol_label": "reserve3"
+    },
+    {
+      "instruction_lines": 81,
+      "instruction_start": "0x1249ee",
+      "instruction_stop_exclusive": "0x124b74",
+      "label": "explicit bit and native-hash fallback",
+      "source_symbol_label": "reserve5"
+    },
+    {
+      "instruction_lines": 50,
+      "instruction_start": "0x125b70",
+      "instruction_stop_exclusive": "0x125c48",
+      "label": "compiled pointer first-split route",
+      "source_symbol_label": "reserve6"
+    },
+    {
+      "instruction_lines": 22,
+      "instruction_start": "0x125ce0",
+      "instruction_stop_exclusive": "0x125d44",
+      "label": "compiled pointer spill retains native hash read",
+      "source_symbol_label": "reserve6"
+    },
+    {
+      "instruction_lines": 38,
+      "instruction_start": "0x109e80",
+      "instruction_stop_exclusive": "0x109f14",
+      "label": "compiled quartet owner-word gathering",
+      "source_symbol_label": "compiled_future_homes"
+    },
+    {
+      "instruction_lines": 28,
+      "instruction_start": "0x1270a0",
+      "instruction_stop_exclusive": "0x127105",
+      "label": "compiled decoder reads four pointer words",
+      "source_symbol_label": "compiled_decoder"
+    },
+    {
+      "instruction_lines": 14,
+      "instruction_start": "0x127295",
+      "instruction_stop_exclusive": "0x1272ca",
+      "label": "compiled decoder indexed table lookup",
+      "source_symbol_label": "compiled_decoder"
+    },
+    {
+      "instruction_lines": 55,
+      "instruction_start": "0x51d15",
+      "instruction_stop_exclusive": "0x51df4",
+      "label": "projection negative query SIMD and exact candidate chain",
+      "source_symbol_label": "projection_reads"
+    },
+    {
+      "instruction_lines": 30,
+      "instruction_start": "0x4e070",
+      "instruction_stop_exclusive": "0x4e0ef",
+      "label": "lean Swiss negative query SIMD and exact candidate chain",
+      "source_symbol_label": "swiss_lean_reads"
+    }
+  ],
+  "shared_compiled_table_payload_bytes": 2538,
+  "source_commit": "e3044069ffa13af9d0ee42740cb25db460f3d146",
+  "status": "inspected",
+  "symbol_inventory_command": [
+    "nm",
+    "-S",
+    "-C",
+    "/workspace/scratch/cbbee3142aca/nazo-state-r3/research/identity-projection-round5/prototype/target/campaign-native/release/bench"
+  ],
+  "symbol_inventory_sha256": "cfac30c6095e4f268ee3edaecc70b70a61f2038cd7a7d337cd31ea9faf023c9d"
+}

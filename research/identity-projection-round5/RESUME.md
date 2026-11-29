@@ -1,83 +1,118 @@
-# Recovery checkpoint R3: compiled physical family and stronger controls
+# Recovery checkpoint R4: completed fifth-round evidence and open research boundary
 
-Working branch: `research/34-identity-projection-round5`.
-Parent #34 remains `1778a60935b851e463d02cc05b3a7b50d20b8fd3`.
-Frozen inputs and inherited limitations are in `FROZEN_INPUTS.md`.
-No branch is merged into main. The Issue remains an open research task.
+Branch: `research/34-identity-projection-round5`.
+Issue: https://github.com/nazozero/nazo-state/issues/34.
+Read `REPORT.zh_CN.md` first, then the specific proof or result referenced there.
+All changes are confined to `research/identity-projection-round5/`.
+No main merge has occurred; production and other researchers' branches are untouched.
 
-## Source and evidence chain
+## Exact frozen source chain
 
-- R0: `2e715b3b5c61f0b9cef834761826bb3f6015c6fa`, initial hypotheses.
-- R1: `1f792de485078c8c6d20e5fbab398bb5e1830ddf`, joint projection,
-  complete native dictionary, adaptive P-prefix proof and first harness.
-- R2: `eebc84266b024631b0f0bb3d098c53e8f38a846f`, pointer quartet bridge,
-  same-layout explicit-bit control, query census and lean Swiss control.
-- R3 is the commit containing this checkpoint. It freezes the compiled
-  pointer controller, common migration-copy correction, three-bit local
-  families and source-bound experiment runners before C3 timing.
+| Stage | Commit | Purpose |
+|---|---|---|
+| Parent #34 fourth round | `1778a60935b851e463d02cc05b3a7b50d20b8fd3` | Complete inherited checkpoint |
+| R0 | `2e715b3b5c61f0b9cef834761826bb3f6015c6fa` | Hypotheses and frozen published inputs |
+| R1 | `1f792de485078c8c6d20e5fbab398bb5e1830ddf` | Joint projection, first complete native map and P lemma |
+| R2 | `eebc84266b024631b0f0bb3d098c53e8f38a846f` | Native pointer quartet and same-layout explicit bit |
+| R3 | `e3044069ffa13af9d0ee42740cb25db460f3d146` | Compiled controller, common migration correction and local three-bit fixtures |
+| R4 | The commit containing this file | Completed results, theory corrections, reviews and Chinese report |
 
-Completed campaigns retain all rounds, independent structural diagnostics,
-source/binary/data hashes, balanced order and explicit operation units:
+`FROZEN_INPUTS.json` contains #26/#28/#32/#33/main exact SHAs. Import only
+published fixed results from other researchers, never their uncommitted work.
 
-- `results/c1-native-{small,large,long}`: 1,200 timing + 150 census rows,
-  all R1 source. A retained tag window avoids 291,907 native migration-hash
-  reads at n=262,144 yet worsens complete growth and later negative queries.
-- `results/c2-native-split`: 864 timing + 162 census/query-census rows,
-  all R2 source. A large preallocated split exercises the encoded first bit.
-  Pointer order and an explicit bit avoid the same main native hash loads;
-  the reference pointer controller is substantially more expensive.
-- `review/C1_MEASUREMENT_REVIEW.*` independently audits C1.
-- `review/R2_BINARY_REVIEW.*` and selected assembly bind the actual measured
-  R2 ELF. Stack copies and a 312-byte staging memcpy motivated the common
-  R3 correction; R2 observations are not retroactively rebound.
+## Completed work
 
-All timings remain shared-guest exploratory wall time. Logical CPU affinity
-is not physical exclusivity; PMU counters are unavailable. Batch quantiles
-are not individual service latency. The #35 formal-hardware gate is unchanged.
+- Seven complete sequential modes with stable native objects, arbitrary Hash/Eq
+  keys, exact collisions, growth/shrink/refinement and sustained deletion/reinsert.
+  Rust 1.100.0, Edition 2024. Sixteen library tests, 168,000 differential
+  operations, strict all-target Clippy and fmt pass at R3.
+- Header sufficiency, minimum local augmenting moves, Hall obstruction/deficiency,
+  future-route/refinement budget, unique native-address bridge to #26, all-occupancy
+  permutation capacity and exact grouped boundary moves have proofs/oracles.
+- Forty-bit grouped counts supply class intervals, main exclusion, move boundaries
+  and future classes. Grouped quotient/SIMD interval architecture is prior art;
+  the stronger <=32-bit unary occupancy control is documented, not timed.
+- Adaptive P validated-cover lemma and commit-word coverage necessary condition
+  are conditional proofs. Native concurrency/reclamation/multiwriter publication
+  are not implemented. Raw count ABA and incoherent movement prefixes remain.
 
-## What R3 implements and proves
+## Accepted experimental evidence
 
-The complete sequential map has seven modes, stable owning native nodes,
-arbitrary Hash/Eq keys, exact full-hash collision fallback, dynamic growth,
-shrink, refinement, deletion/reinsertion and native lifetime accounting.
-Sixteen library tests and strict all-target Clippy pass, including 168,000
-public-API differential operations. The compiled quartet controller has 2,538
-immutable table payload bytes, matches every selected reference transition
-over 46 normalized states, and passes 4,000 native Box address/reuse comparisons.
-Ordinary queries do not decode pointer order. All modes now drain old tiles
-in place with `iter_mut()`; actual new binary behavior still needs inspection.
+| Campaign | Fixed source | Timing rows | Separate census rows |
+|---|---|---:|---:|
+| c1-native-small/large/long | R1 | 1,200 | 150 |
+| c2-native-split | R2 | 864 | 162 |
+| c3-native-compiled | R3 | 450 | 90 |
+| c3-local-three-bit | R3 | 72 local CSV rows | Independent native/oracle receipt |
 
-Mathematical results include projection-congruence closure, shortest legal
-local moves, Hall deficiency, future-route refinement, a distinct-address
-bridge to #26, all-occupancy permutation capacity and a grouped-count control.
-The local 24-owner fixture implements three future bits per owner through
-permutation or eight physical class blocks with packed counts. The count word
-supplies candidate intervals, main-class exclusion, movement boundaries and
-the next three split classes. Global integration of that grouped family is
-not implemented. VQF/Prefix Filter prior art restricts any originality claim
-for grouping and interval filtering; see the review.
+Every directory contains all rounds, source/binary/data hashes, compiler,
+commands, order checks and unit definitions. The complete-map total is 2,514
+rows plus 402 census rows; keep the 72 local rows separate. All runs completed;
+no benchmark or background experiment is left running.
 
-`theory/permutation_window.rs --bench` is a local representation experiment:
-class is an independent supplied attribute and changes for a reinserted serial
-key. This is retagging, not a deterministic-hash dictionary trace. Both local
-controls share the same trace and exact native ownership contract.
+The main negative evidence must survive recovery:
 
-The adaptive P/Q validated-cover proof is conditional on serial Release
-publication, Acquire first reads, complete later validation, nonrepeating words
-and safe native lifetime. The grouped count-word/stamp relation is a hypothesis
-with explicit ABA and false-miss controls, not a native concurrent protocol.
+1. C1 avoids 291,907 logical migration-native reads at n=262,144 but loses
+   complete growth and post-growth negative-query time as filter bits expire.
+2. C2 implicit and explicit first bits save the same main native reads, but
+   the naive implicit controller is expensive. Actual R2 ELF contained stack
+   copies and a 312-byte staging memcpy; R3 fixes the common source pattern.
+3. C3 confirms the compiled controller helps its predecessor but still loses
+   complete build/churn to the same-layout explicit control and lean Swiss.
+   Query-candidate counts after split are identical across the four tile controls.
+4. Three-bit permutation capacity does not give cheap updates. The current
+   canonical constructor is slow; grouped40 fits the same four lines. These
+   are constructor counterexamples, not a lower bound against every implicit family.
 
-## Next executable steps
+No physical exclusivity, PMU counts, per-request tail latency or overall new
+performance frontier is established. Shared-guest wall time remains exploratory;
+Issue #35 is the separate formal-hardware admission gate.
 
-Use a detached checkout of R3. Run serially with no other builds or experiments:
+## Corrections and review
 
-1. `measurement/runner.py --name c3-native-compiled --source <R3> --suite compiled --controls compiled --target native --cpu 0`
-2. `measurement/run_local.py --source <R3> --cpu 0`
+R4 adds the finite-width eager condition `b+t<=w` (general width min(t,w-b))
+and requires an unused bit for the exhausted-window indistinguishability pair.
+The pointer/grouped schedules explicitly require their indicated full hash bits.
+The role descriptor has 14 idealized total discrimination bits, not only its
+12 dedicated bits. A full pointer-mode remove with spill promotion may perform
+four survivor transfers, not just the local quartet bound of two. Independent
+allocator addresses can change actual move traces even when controller policy
+is exactly equivalent. Grouped prior art and the local class-retagging contract
+are explicit. Historical source-bound artifacts remain unchanged.
 
-The complete-map suite includes timed initial reservation and all native
-insertions, independent/dependent reads, sustained churn and a preallocated
-single split. Five controls receive five balanced rounds at 16,384 / 262,144
-records. The local suite uses two tile footprints and six alternating rounds.
-Review the new binary and all source-bound measurements independently, then
-commit raw aggregate results, the Chinese report and final recovery checkpoint.
-Do not merge main or claim a general performance breakthrough from this work.
+Reviews are in `review/`. Some reviewers authored parts of the implementation;
+authorship is disclosed. These are internal cross-checks, not a substitute for
+external independent review or permission to merge main.
+
+## Reproduction without rewriting historical results
+
+Use a fresh detached checkout of the desired frozen source. The runners bind
+HEAD and every participating file and refuse to overwrite a named campaign.
+For R3, the complete commands from the repository root are:
+
+```
+python3 research/identity-projection-round5/measurement/runner.py --name c3-native-compiled --source e3044069ffa13af9d0ee42740cb25db460f3d146 --suite compiled --controls compiled --target native --cpu 0
+python3 research/identity-projection-round5/measurement/run_local.py --source e3044069ffa13af9d0ee42740cb25db460f3d146 --cpu 0
+```
+
+Run them serially after correctness gates, with no concurrent builds/tests.
+Do not run these commands against an R4 HEAD and pretend it is R3. Do not
+compare new controller timings with old-source controls as one causal trial.
+
+## Next substantive research step
+
+Do not repeat the exhausted one-bit prototype as a new architecture. A useful
+next hypothesis must identify a concrete eliminated memory dependency, executed
+computation or publication/coherence obligation. Search for a closed physical
+family whose route/move decode reuses observations already necessary for exact
+query, rather than appending pointer ranks or a maintained Locator. Include
+capacity transitions and protected native publication in the family contract.
+
+Start with an exact small-family certificate/counterexample, then a minimal
+Rust implementation, then the same-layout explicit/unary controls and optimized
+native Swiss controls. Preserve full initialization, collision, churn, resize,
+negative-query and dependent-value paths. The current grouped family is a
+strong control with established antecedents, not the next originality claim.
+A new general algorithm, cheap exact overflow exclusion, native concurrent
+lifetime, multiwriter publication, overlapping resize, TTL and persistence
+remain unresolved. Continue on the independent branch; do not merge main.
