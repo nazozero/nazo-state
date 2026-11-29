@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "model": "exact identities; abstract metrics and physical-block line activation; not timing data",
+  "metrics": [
+    "nonuniform line",
+    "dyadic ultrametric",
+    "directed shortest-path quasimetric"
+  ],
+  "objectives": [
+    "distance",
+    "distance+source+destination",
+    "distance+source+destination+8byte_moves",
+    "source+destination+union",
+    "distance+union"
+  ],
+  "fixed_endpoint_scope": "N=1..4, occupancy per block=0..2, <=6 exact survivors, one class",
+  "fixed_count_endpoints": 3759,
+  "fixed_exact_assignments": 89901,
+  "fixed_objective_comparisons": 18795,
+  "grow_scope": "N=1..4, q=1..3, <=5 exact old survivors; every mask/anchor/insert class; plus K=1,2 finder controls",
+  "grow_metric_cases": 71654,
+  "grow_admitted": 63095,
+  "grow_rejected": 8559,
+  "grow_exact_endpoints": 1966524,
+  "grow_candidate_paths": 140657,
+  "grow_objective_comparisons": 358270,
+  "weighted_line_scope": "n=2..9; all final identity permutations; unique all-moving optimum",
+  "weighted_permutations": 409112,
+  "weighted_ultrametric_control": {
+    "direct": 1000,
+    "chain": 110
+  },
+  "nearest_anchor_prefix_parameters": 64,
+  "world_priority_established": false,
+  "line_subset_dominance": {
+    "relation": "every exact endpoint has a restricted candidate with no greater distance/mover count and source/destination bitsets each a subset",
+    "fixed_exact_plans": 89901,
+    "grow_exact_plans": 1966524,
+    "physical_scope": "one abstract line per block; slot-level multi-line layouts are not enumerated"
+  },
+  "binding": {
+    "source": "verification/metric_oracle.rs",
+    "source_sha256": "50cfab1abe4ce849618cc54b7d0be86c499005c65c82271c2221764e1eb32bba",
+    "proof": "theory/METRIC_MOVES.md",
+    "proof_sha256": "e999beafdda40423cbb78200d0d572d3b2cebb55b60520d3d259b5bb70296aea",
+    "runner": "verification/metric_run.py",
+    "runner_sha256": "cac391f08486b855e633976ffdb471ca9d53c9b507651b6f19f6864916ba08d4",
+    "binary_sha256": "2f1e804d7f4c5dab33966adfa96d8d5cfe89d152921cd3fb141fbd746eedf8ae",
+    "compiler": [
+      "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+      "binary: rustc",
+      "commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a",
+      "commit-date: 2026-11-09",
+      "host: x86_64-unknown-linux-gnu",
+      "release: 1.100.0",
+      "LLVM version: 23.1.5"
+    ],
+    "compile_flags": [
+      "+1.100.0",
+      "--edition=2024",
+      "-O"
+    ]
+  }
+}
