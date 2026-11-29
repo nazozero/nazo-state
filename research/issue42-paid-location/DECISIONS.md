@@ -85,3 +85,38 @@ not inferred from instruction counts. For two independent uniform keys,
 expected distinct shards are `2 - 1/S`; adversarial/hot keys require their
 actual occupancy. No new indexing or concurrency algorithm is required to
 test this alternative.
+
+## Completed C2/C3 decision
+
+All 12 declared matrices completed: 1,687 individual observations, with no
+failed/slow observation replaced and no #37 campaign replayed. Independent
+arithmetic/source/ELF/trace checks cover the complete package. External exact
+state predictions use a separately authored Rust oracle, including every key's
+expected final payload. Full ranges and adverse tails are preserved.
+
+Unchanged Baseline 64/256/1024 controls confirm that full-sweep lock cost is
+real: at 65,536 keys sparse-cycle medians are 4,538.988 / 6,014.976 /
+17,588.348 ns. Default256 is also checked in the byte path. Those are appended
+same-ELF configurations, not a contemporaneous C2 randomized comparison.
+
+Grouped Swiss's sparse-expiry advantage does not extend to the complete byte
+matrix. In its sixteen throughput conditions, its CPU-per-operation median
+does not beat either Baseline16 or the later default256 control. Native lifetime
+also exposes higher footprint and costly growth for large inline objects.
+Keep Baseline's ordinary inline path as the starting implementation; retain
+Box as a necessary large-inline control. No candidate becomes a general default
+based on a favorable subset or a constructed aggregate score.
+
+The lower regroup reservation discussed in `audit/NEXT_CAPACITY_NOTE.md` is a
+specific unimplemented next hypothesis, not an accepted optimization. It may
+trade less reservation for additional leaf growth/native movement. Do not add
+adaptive routing, lifetime layers or source-envelope state to rescue a candidate.
+P's new inline reader admission remains conditional on its participant/cost
+model and its measured mixed-read regressions. Q's completed decision to stop
+color-address expansion is inherited; I's dense/adverse cases remain binding.
+
+All timing has ended. The post-measurement changes to the old crate reexport
+lines are formatting only, solely to pass CI. The three workflows pass at
+`578108ef5a2008dea6d6f98b6b4678d80290cb2b`; this is not relabeled as any old
+measurement's source. Production main remains untouched, and draft #43 still
+requires external independent review before a merge could be considered.
