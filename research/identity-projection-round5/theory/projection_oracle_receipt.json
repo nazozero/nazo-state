@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "source": "research/identity-projection-round5/theory/projection_oracle.rs",
+  "source_sha256": "95f2bb22f9554dccfd609b58b4a97434154d0fb1c8d284ddfa99bdd22ce3ca73",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "compile_command": [
+    "/home/agent/.cargo/bin/rustc",
+    "+1.100.0",
+    "--edition",
+    "2024",
+    "-O",
+    "research/identity-projection-round5/theory/projection_oracle.rs",
+    "-o",
+    "/tmp/nazo_projection_oracle"
+  ],
+  "run_command": [
+    "/tmp/nazo_projection_oracle"
+  ],
+  "binary_sha256": "035d6e35d62d9f851b00a2f8413f32ad50ac6f3a6cf43e13f598569c4f31f500",
+  "result": {
+    "layouts": 15625,
+    "incoming_requests": 109375,
+    "failed_cuts": 30859,
+    "tight_two_move_requests": 1944,
+    "hall_count_capacity_cases": 12870,
+    "refinement_routes": 19260,
+    "status": "passed"
+  },
+  "scope": "Finite sequential verification; no hardware timing or weak-memory claim"
+}

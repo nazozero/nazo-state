@@ -1,0 +1,183 @@
+{
+  "accepted": true,
+  "binary_path": "research/identity-projection-round5/prototype/target/campaign-native/release/bench",
+  "binary_sha256": "8d359e6494ad14e46be5233841f86466422c8dc496eead7ab0bae6f62ffed5ed",
+  "build_command": [
+    "/home/agent/.cargo/bin/cargo",
+    "+1.100.0",
+    "build",
+    "--manifest-path",
+    "/workspace/scratch/cbbee3142aca/nazo-state-r2/research/identity-projection-round5/prototype/Cargo.toml",
+    "--release",
+    "--offline",
+    "--bin",
+    "bench"
+  ],
+  "classification": "exploratory wall-time campaign",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "completed_utc": "2026-11-29T10:12:15Z",
+  "control_preset": "split",
+  "cpu": 0,
+  "environment": {
+    "available_cpu_affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "cpu_fields": {
+      "flags": "fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 arat avx512vbmi umip waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid cldemote movdiri movdir64b fsrm serialize tsxldtrk avx512_fp16 arch_capabilities",
+      "model name": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "vendor_id": "GenuineIntel"
+    },
+    "exclusive_physical_host": false,
+    "machine": "x86_64",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "pmu_counts": null,
+    "scope": "shared-guest exploratory wall time; logical affinity is not physical reservation"
+  },
+  "name": "c2-native-split",
+  "notes": [
+    "Timing uses COUNT=false; structural census uses COUNT=true in separate later processes.",
+    "Query candidate census is a separate diagnostic traversal, not a PMU miss counter or production lookup instrumentation.",
+    "Split is one reserve(n) call on n preallocated residents; its sample quantiles are not a latency distribution.",
+    "Batch quantiles are per-batch average time, not individual service latency; per-batch samples are not archived.",
+    "Raw rounds retain all outcomes; source-bound checks recompute round summary cells, not archived-free batch quantiles.",
+    "Requested node/key bytes exclude allocator metadata and retained RSS/PSS."
+  ],
+  "runs": [
+    {
+      "accepted": true,
+      "command": [
+        "taskset",
+        "-c",
+        "0",
+        "/workspace/scratch/cbbee3142aca/nazo-state-r2/research/identity-projection-round5/prototype/target/campaign-native/release/bench",
+        "--key",
+        "u64",
+        "--sizes",
+        "16384,262144,1048576",
+        "--ops",
+        "1048576",
+        "--rounds",
+        "6",
+        "--batch",
+        "256",
+        "--filter",
+        "free_eager,free_window,pointer_window,explicit_window,swiss_node,swiss_lean",
+        "--scenarios",
+        "hit,miss,dependent,churn,split"
+      ],
+      "exit_code": 0,
+      "job": {
+        "batch": 256,
+        "key": "u64",
+        "ops": 1048576,
+        "rounds": 6,
+        "scenarios": [
+          "hit",
+          "miss",
+          "dependent",
+          "churn",
+          "split"
+        ],
+        "sizes": [
+          16384,
+          262144,
+          1048576
+        ]
+      },
+      "rows": 864,
+      "seconds": 95.99581694799781,
+      "stage": "timing",
+      "status": "completed",
+      "stderr": "results/c2-native-split/0-u64-timing.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "results/c2-native-split/0-u64-timing.jsonl",
+      "stdout_sha256": "00eef9f2807e2c1334df69c1accd63025762d93f1b9f103df3ed1f1d42084cf5"
+    },
+    {
+      "accepted": true,
+      "command": [
+        "taskset",
+        "-c",
+        "0",
+        "/workspace/scratch/cbbee3142aca/nazo-state-r2/research/identity-projection-round5/prototype/target/campaign-native/release/bench",
+        "--key",
+        "u64",
+        "--sizes",
+        "16384,262144,1048576",
+        "--ops",
+        "1048576",
+        "--rounds",
+        "6",
+        "--batch",
+        "256",
+        "--filter",
+        "free_eager,free_window,pointer_window,explicit_window,swiss_node,swiss_lean",
+        "--scenarios",
+        "hit,miss,dependent,churn,split",
+        "--census"
+      ],
+      "exit_code": 0,
+      "job": {
+        "batch": 256,
+        "key": "u64",
+        "ops": 1048576,
+        "rounds": 6,
+        "scenarios": [
+          "hit",
+          "miss",
+          "dependent",
+          "churn",
+          "split"
+        ],
+        "sizes": [
+          16384,
+          262144,
+          1048576
+        ]
+      },
+      "rows": 162,
+      "seconds": 18.13167332699959,
+      "stage": "census",
+      "status": "completed",
+      "stderr": "results/c2-native-split/0-u64-census.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "results/c2-native-split/0-u64-census.jsonl",
+      "stdout_sha256": "1775aa54e5d743f892f4877cd134cf648450080cf758c8b7cc42ec73b834516b"
+    }
+  ],
+  "rustflags": "-C target-cpu=native",
+  "schema": 2,
+  "selected_maps": [
+    "free_eager",
+    "free_window",
+    "pointer_window",
+    "explicit_window",
+    "swiss_node",
+    "swiss_lean"
+  ],
+  "source_commit": "eebc84266b024631b0f0bb3d098c53e8f38a846f",
+  "source_sha256": {
+    "research/identity-projection-round5/measurement/runner.py": "448b4e9ba1837d91ee0ee73c56ffc8722df1229e7cc8ab8ab3d8c97769918d99",
+    "research/identity-projection-round5/prototype/Cargo.lock": "345d323b78331a0ecf25b6fec91c90541ed425a4f6922f9935ce3e4a1315c655",
+    "research/identity-projection-round5/prototype/Cargo.toml": "e57d9d37ec83ce5ecb81fc60bfb4bbf31435c225f4e8e24f37dad39d64c31797",
+    "research/identity-projection-round5/prototype/rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+    "research/identity-projection-round5/prototype/src/bin/bench.rs": "596598115b34db98aeee82dd2fa993231aec4ae965ef2fcc564e87a5a22918e6",
+    "research/identity-projection-round5/prototype/src/lib.rs": "aaa53268fa313d3ffb064bb4b741f0e1012101e85f3d84f7b1966493184e0ef4",
+    "research/identity-projection-round5/prototype/src/pointer_orbit.rs": "f97b18ddaa0111b9849175897b7a46a90e8edf52dab8481b48abfaf43d219c56",
+    "research/identity-projection-round5/prototype/src/tests.rs": "53aa8fe401442546a13aa124dc1588ff090c569d8401aa9f06e10b70efc8aaea"
+  },
+  "started_utc": "2026-11-29T10:09:50Z",
+  "status": "completed",
+  "suite": "split",
+  "summary_sha256": "3fbb84380ddda40ff1205aaa0647c8e10c598bbebdbf632cb713315cff79d11b",
+  "target": "native",
+  "timing_rows": 864
+}

@@ -1,0 +1,1362 @@
+[
+  {
+    "key": "bytes256",
+    "map": "free_eager",
+    "max_ns_per_op": 469.65863,
+    "median_ns_per_op": 366.848419,
+    "min_ns_per_op": 345.464844,
+    "n": 16384,
+    "round_ns_per_op": [
+      469.65863,
+      366.848419,
+      426.637939,
+      363.740204,
+      345.464844
+    ],
+    "scenario": "churn",
+    "unit": "delete_insert_pair"
+  },
+  {
+    "key": "bytes256",
+    "map": "free_window",
+    "max_ns_per_op": 398.125458,
+    "median_ns_per_op": 379.108765,
+    "min_ns_per_op": 343.053375,
+    "n": 16384,
+    "round_ns_per_op": [
+      391.678802,
+      398.125458,
+      359.054504,
+      379.108765,
+      343.053375
+    ],
+    "scenario": "churn",
+    "unit": "delete_insert_pair"
+  },
+  {
+    "key": "bytes256",
+    "map": "joint",
+    "max_ns_per_op": 545.261047,
+    "median_ns_per_op": 377.179779,
+    "min_ns_per_op": 370.061066,
+    "n": 16384,
+    "round_ns_per_op": [
+      545.261047,
+      370.061066,
+      376.062317,
+      377.179779,
+      412.421967
+    ],
+    "scenario": "churn",
+    "unit": "delete_insert_pair"
+  },
+  {
+    "key": "bytes256",
+    "map": "node_role",
+    "max_ns_per_op": 436.715729,
+    "median_ns_per_op": 414.868805,
+    "min_ns_per_op": 383.945068,
+    "n": 16384,
+    "round_ns_per_op": [
+      436.715729,
+      414.559845,
+      414.868805,
+      383.945068,
+      427.373108
+    ],
+    "scenario": "churn",
+    "unit": "delete_insert_pair"
+  },
+  {
+    "key": "bytes256",
+    "map": "swiss_node",
+    "max_ns_per_op": 605.134735,
+    "median_ns_per_op": 359.100067,
+    "min_ns_per_op": 353.94516,
+    "n": 16384,
+    "round_ns_per_op": [
+      353.94516,
+      356.69754,
+      605.134735,
+      371.675598,
+      359.100067
+    ],
+    "scenario": "churn",
+    "unit": "delete_insert_pair"
+  },
+  {
+    "key": "bytes256",
+    "map": "free_eager",
+    "max_ns_per_op": 303.367828,
+    "median_ns_per_op": 268.639221,
+    "min_ns_per_op": 228.243408,
+    "n": 16384,
+    "round_ns_per_op": [
+      265.121246,
+      279.167511,
+      268.639221,
+      303.367828,
+      228.243408
+    ],
+    "scenario": "dependent",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "free_window",
+    "max_ns_per_op": 281.798859,
+    "median_ns_per_op": 272.962219,
+    "min_ns_per_op": 250.132294,
+    "n": 16384,
+    "round_ns_per_op": [
+      281.798859,
+      250.132294,
+      272.962219,
+      276.308014,
+      253.932098
+    ],
+    "scenario": "dependent",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "joint",
+    "max_ns_per_op": 293.676208,
+    "median_ns_per_op": 265.93866,
+    "min_ns_per_op": 249.490723,
+    "n": 16384,
+    "round_ns_per_op": [
+      293.676208,
+      256.186951,
+      249.490723,
+      265.93866,
+      287.532623
+    ],
+    "scenario": "dependent",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "node_role",
+    "max_ns_per_op": 317.567871,
+    "median_ns_per_op": 261.84903,
+    "min_ns_per_op": 238.811157,
+    "n": 16384,
+    "round_ns_per_op": [
+      261.84903,
+      317.567871,
+      268.927155,
+      238.811157,
+      258.248383
+    ],
+    "scenario": "dependent",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "swiss_node",
+    "max_ns_per_op": 276.597656,
+    "median_ns_per_op": 251.307648,
+    "min_ns_per_op": 244.152466,
+    "n": 16384,
+    "round_ns_per_op": [
+      244.152466,
+      259.718689,
+      276.597656,
+      251.307648,
+      247.195496
+    ],
+    "scenario": "dependent",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "free_eager",
+    "max_ns_per_op": 186.604248,
+    "median_ns_per_op": 177.249329,
+    "min_ns_per_op": 152.339233,
+    "n": 16384,
+    "round_ns_per_op": [
+      186.604248,
+      177.249329,
+      152.339233,
+      162.474548,
+      181.80426
+    ],
+    "scenario": "grow",
+    "unit": "insert"
+  },
+  {
+    "key": "bytes256",
+    "map": "free_window",
+    "max_ns_per_op": 197.094849,
+    "median_ns_per_op": 168.481812,
+    "min_ns_per_op": 159.372925,
+    "n": 16384,
+    "round_ns_per_op": [
+      197.094849,
+      189.860718,
+      168.481812,
+      163.137024,
+      159.372925
+    ],
+    "scenario": "grow",
+    "unit": "insert"
+  },
+  {
+    "key": "bytes256",
+    "map": "joint",
+    "max_ns_per_op": 220.65448,
+    "median_ns_per_op": 204.870239,
+    "min_ns_per_op": 196.603271,
+    "n": 16384,
+    "round_ns_per_op": [
+      220.65448,
+      199.859253,
+      206.822937,
+      196.603271,
+      204.870239
+    ],
+    "scenario": "grow",
+    "unit": "insert"
+  },
+  {
+    "key": "bytes256",
+    "map": "node_role",
+    "max_ns_per_op": 716.584412,
+    "median_ns_per_op": 189.58551,
+    "min_ns_per_op": 184.392151,
+    "n": 16384,
+    "round_ns_per_op": [
+      189.58551,
+      716.584412,
+      197.65686,
+      184.392151,
+      187.526062
+    ],
+    "scenario": "grow",
+    "unit": "insert"
+  },
+  {
+    "key": "bytes256",
+    "map": "swiss_node",
+    "max_ns_per_op": 202.889893,
+    "median_ns_per_op": 162.777588,
+    "min_ns_per_op": 151.244385,
+    "n": 16384,
+    "round_ns_per_op": [
+      202.889893,
+      162.777588,
+      169.412842,
+      151.244385,
+      156.533752
+    ],
+    "scenario": "grow",
+    "unit": "insert"
+  },
+  {
+    "key": "bytes256",
+    "map": "free_eager",
+    "max_ns_per_op": 356.707458,
+    "median_ns_per_op": 257.394226,
+    "min_ns_per_op": 251.498352,
+    "n": 16384,
+    "round_ns_per_op": [
+      252.173767,
+      271.525085,
+      251.498352,
+      356.707458,
+      257.394226
+    ],
+    "scenario": "grown_dependent",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "free_window",
+    "max_ns_per_op": 304.029358,
+    "median_ns_per_op": 275.490234,
+    "min_ns_per_op": 259.19696,
+    "n": 16384,
+    "round_ns_per_op": [
+      261.64679,
+      288.713776,
+      275.490234,
+      259.19696,
+      304.029358
+    ],
+    "scenario": "grown_dependent",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "joint",
+    "max_ns_per_op": 280.700104,
+    "median_ns_per_op": 264.716675,
+    "min_ns_per_op": 242.170258,
+    "n": 16384,
+    "round_ns_per_op": [
+      280.700104,
+      245.770691,
+      276.787445,
+      242.170258,
+      264.716675
+    ],
+    "scenario": "grown_dependent",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "node_role",
+    "max_ns_per_op": 321.840912,
+    "median_ns_per_op": 264.268188,
+    "min_ns_per_op": 246.277283,
+    "n": 16384,
+    "round_ns_per_op": [
+      321.840912,
+      264.268188,
+      246.277283,
+      289.65976,
+      254.295349
+    ],
+    "scenario": "grown_dependent",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "swiss_node",
+    "max_ns_per_op": 276.239471,
+    "median_ns_per_op": 264.141876,
+    "min_ns_per_op": 255.555237,
+    "n": 16384,
+    "round_ns_per_op": [
+      276.239471,
+      274.440948,
+      255.555237,
+      264.141876,
+      260.711395
+    ],
+    "scenario": "grown_dependent",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "free_eager",
+    "max_ns_per_op": 251.923126,
+    "median_ns_per_op": 207.812561,
+    "min_ns_per_op": 195.528107,
+    "n": 16384,
+    "round_ns_per_op": [
+      205.976807,
+      244.917084,
+      207.812561,
+      195.528107,
+      251.923126
+    ],
+    "scenario": "grown_hit",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "free_window",
+    "max_ns_per_op": 254.171387,
+    "median_ns_per_op": 226.220581,
+    "min_ns_per_op": 198.137421,
+    "n": 16384,
+    "round_ns_per_op": [
+      254.171387,
+      228.5047,
+      226.220581,
+      217.267456,
+      198.137421
+    ],
+    "scenario": "grown_hit",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "joint",
+    "max_ns_per_op": 227.783356,
+    "median_ns_per_op": 214.537964,
+    "min_ns_per_op": 204.242981,
+    "n": 16384,
+    "round_ns_per_op": [
+      214.537964,
+      204.242981,
+      206.699677,
+      227.783356,
+      220.921539
+    ],
+    "scenario": "grown_hit",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "node_role",
+    "max_ns_per_op": 228.25885,
+    "median_ns_per_op": 204.812378,
+    "min_ns_per_op": 197.382538,
+    "n": 16384,
+    "round_ns_per_op": [
+      198.400665,
+      219.124939,
+      197.382538,
+      204.812378,
+      228.25885
+    ],
+    "scenario": "grown_hit",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "swiss_node",
+    "max_ns_per_op": 247.38446,
+    "median_ns_per_op": 220.965454,
+    "min_ns_per_op": 209.337952,
+    "n": 16384,
+    "round_ns_per_op": [
+      247.38446,
+      214.071747,
+      220.965454,
+      209.337952,
+      226.244354
+    ],
+    "scenario": "grown_hit",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "free_eager",
+    "max_ns_per_op": 216.631378,
+    "median_ns_per_op": 176.425537,
+    "min_ns_per_op": 170.34137,
+    "n": 16384,
+    "round_ns_per_op": [
+      179.877655,
+      216.631378,
+      170.34137,
+      176.425537,
+      172.640442
+    ],
+    "scenario": "grown_miss",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "free_window",
+    "max_ns_per_op": 201.243469,
+    "median_ns_per_op": 191.18161,
+    "min_ns_per_op": 175.243286,
+    "n": 16384,
+    "round_ns_per_op": [
+      191.18161,
+      187.04895,
+      198.201447,
+      201.243469,
+      175.243286
+    ],
+    "scenario": "grown_miss",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "joint",
+    "max_ns_per_op": 237.319153,
+    "median_ns_per_op": 203.962921,
+    "min_ns_per_op": 165.637146,
+    "n": 16384,
+    "round_ns_per_op": [
+      237.319153,
+      173.576324,
+      165.637146,
+      209.00531,
+      203.962921
+    ],
+    "scenario": "grown_miss",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "node_role",
+    "max_ns_per_op": 207.31955,
+    "median_ns_per_op": 189.685883,
+    "min_ns_per_op": 180.526825,
+    "n": 16384,
+    "round_ns_per_op": [
+      189.685883,
+      207.31955,
+      181.109009,
+      201.866638,
+      180.526825
+    ],
+    "scenario": "grown_miss",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "swiss_node",
+    "max_ns_per_op": 203.634613,
+    "median_ns_per_op": 195.857727,
+    "min_ns_per_op": 175.339264,
+    "n": 16384,
+    "round_ns_per_op": [
+      203.634613,
+      183.792206,
+      195.857727,
+      198.913361,
+      175.339264
+    ],
+    "scenario": "grown_miss",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "free_eager",
+    "max_ns_per_op": 236.248322,
+    "median_ns_per_op": 210.876099,
+    "min_ns_per_op": 189.106262,
+    "n": 16384,
+    "round_ns_per_op": [
+      210.876099,
+      189.106262,
+      213.738251,
+      236.248322,
+      198.344849
+    ],
+    "scenario": "hit",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "free_window",
+    "max_ns_per_op": 218.964935,
+    "median_ns_per_op": 202.735992,
+    "min_ns_per_op": 198.364594,
+    "n": 16384,
+    "round_ns_per_op": [
+      202.735992,
+      198.364594,
+      204.79834,
+      218.964935,
+      202.524139
+    ],
+    "scenario": "hit",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "joint",
+    "max_ns_per_op": 227.577179,
+    "median_ns_per_op": 214.490295,
+    "min_ns_per_op": 195.51178,
+    "n": 16384,
+    "round_ns_per_op": [
+      214.490295,
+      227.577179,
+      218.474945,
+      195.51178,
+      203.797211
+    ],
+    "scenario": "hit",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "node_role",
+    "max_ns_per_op": 216.851166,
+    "median_ns_per_op": 204.901703,
+    "min_ns_per_op": 190.769867,
+    "n": 16384,
+    "round_ns_per_op": [
+      204.901703,
+      216.851166,
+      190.769867,
+      215.942596,
+      195.983459
+    ],
+    "scenario": "hit",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "swiss_node",
+    "max_ns_per_op": 239.868683,
+    "median_ns_per_op": 218.625458,
+    "min_ns_per_op": 201.719849,
+    "n": 16384,
+    "round_ns_per_op": [
+      235.437775,
+      201.867035,
+      218.625458,
+      201.719849,
+      239.868683
+    ],
+    "scenario": "hit",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "free_eager",
+    "max_ns_per_op": 230.374054,
+    "median_ns_per_op": 205.385681,
+    "min_ns_per_op": 171.310333,
+    "n": 16384,
+    "round_ns_per_op": [
+      228.571381,
+      189.967224,
+      230.374054,
+      205.385681,
+      171.310333
+    ],
+    "scenario": "miss",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "free_window",
+    "max_ns_per_op": 202.59024,
+    "median_ns_per_op": 193.156036,
+    "min_ns_per_op": 170.039062,
+    "n": 16384,
+    "round_ns_per_op": [
+      187.085663,
+      202.59024,
+      200.738007,
+      193.156036,
+      170.039062
+    ],
+    "scenario": "miss",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "joint",
+    "max_ns_per_op": 212.350281,
+    "median_ns_per_op": 185.148956,
+    "min_ns_per_op": 176.105865,
+    "n": 16384,
+    "round_ns_per_op": [
+      212.350281,
+      183.91037,
+      188.981354,
+      176.105865,
+      185.148956
+    ],
+    "scenario": "miss",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "node_role",
+    "max_ns_per_op": 180.502472,
+    "median_ns_per_op": 177.37558,
+    "min_ns_per_op": 169.450836,
+    "n": 16384,
+    "round_ns_per_op": [
+      177.37558,
+      180.502472,
+      178.544739,
+      169.450836,
+      170.838562
+    ],
+    "scenario": "miss",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes256",
+    "map": "swiss_node",
+    "max_ns_per_op": 181.165894,
+    "median_ns_per_op": 179.22229,
+    "min_ns_per_op": 164.224243,
+    "n": 16384,
+    "round_ns_per_op": [
+      179.283813,
+      164.224243,
+      179.22229,
+      167.320557,
+      181.165894
+    ],
+    "scenario": "miss",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "free_eager",
+    "max_ns_per_op": 161.370819,
+    "median_ns_per_op": 153.093048,
+    "min_ns_per_op": 144.883209,
+    "n": 16384,
+    "round_ns_per_op": [
+      153.093048,
+      152.398529,
+      161.370819,
+      153.678162,
+      144.883209
+    ],
+    "scenario": "churn",
+    "unit": "delete_insert_pair"
+  },
+  {
+    "key": "bytes64",
+    "map": "free_window",
+    "max_ns_per_op": 154.105011,
+    "median_ns_per_op": 147.178345,
+    "min_ns_per_op": 130.016968,
+    "n": 16384,
+    "round_ns_per_op": [
+      154.105011,
+      137.154327,
+      147.178345,
+      147.348145,
+      130.016968
+    ],
+    "scenario": "churn",
+    "unit": "delete_insert_pair"
+  },
+  {
+    "key": "bytes64",
+    "map": "joint",
+    "max_ns_per_op": 194.036255,
+    "median_ns_per_op": 168.637054,
+    "min_ns_per_op": 151.084198,
+    "n": 16384,
+    "round_ns_per_op": [
+      194.036255,
+      168.637054,
+      163.056152,
+      183.931946,
+      151.084198
+    ],
+    "scenario": "churn",
+    "unit": "delete_insert_pair"
+  },
+  {
+    "key": "bytes64",
+    "map": "node_role",
+    "max_ns_per_op": 184.171112,
+    "median_ns_per_op": 163.158295,
+    "min_ns_per_op": 144.258606,
+    "n": 16384,
+    "round_ns_per_op": [
+      184.171112,
+      160.165558,
+      163.158295,
+      144.258606,
+      168.264404
+    ],
+    "scenario": "churn",
+    "unit": "delete_insert_pair"
+  },
+  {
+    "key": "bytes64",
+    "map": "swiss_node",
+    "max_ns_per_op": 208.353516,
+    "median_ns_per_op": 162.857208,
+    "min_ns_per_op": 149.887787,
+    "n": 16384,
+    "round_ns_per_op": [
+      149.887787,
+      177.188324,
+      162.857208,
+      150.57666,
+      208.353516
+    ],
+    "scenario": "churn",
+    "unit": "delete_insert_pair"
+  },
+  {
+    "key": "bytes64",
+    "map": "free_eager",
+    "max_ns_per_op": 159.780945,
+    "median_ns_per_op": 120.853851,
+    "min_ns_per_op": 118.564148,
+    "n": 16384,
+    "round_ns_per_op": [
+      139.722778,
+      120.853851,
+      119.934174,
+      118.564148,
+      159.780945
+    ],
+    "scenario": "dependent",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "free_window",
+    "max_ns_per_op": 166.159149,
+    "median_ns_per_op": 128.509552,
+    "min_ns_per_op": 120.096252,
+    "n": 16384,
+    "round_ns_per_op": [
+      121.795959,
+      128.509552,
+      166.159149,
+      120.096252,
+      132.854553
+    ],
+    "scenario": "dependent",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "joint",
+    "max_ns_per_op": 162.44931,
+    "median_ns_per_op": 126.759064,
+    "min_ns_per_op": 116.789124,
+    "n": 16384,
+    "round_ns_per_op": [
+      126.759064,
+      116.789124,
+      123.353821,
+      162.44931,
+      140.804321
+    ],
+    "scenario": "dependent",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "node_role",
+    "max_ns_per_op": 166.161407,
+    "median_ns_per_op": 133.250519,
+    "min_ns_per_op": 121.665466,
+    "n": 16384,
+    "round_ns_per_op": [
+      139.216339,
+      121.665466,
+      133.250519,
+      166.161407,
+      124.026123
+    ],
+    "scenario": "dependent",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "swiss_node",
+    "max_ns_per_op": 155.644989,
+    "median_ns_per_op": 143.518188,
+    "min_ns_per_op": 139.48584,
+    "n": 16384,
+    "round_ns_per_op": [
+      139.48584,
+      140.553558,
+      155.644989,
+      143.518188,
+      154.054749
+    ],
+    "scenario": "dependent",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "free_eager",
+    "max_ns_per_op": 80.876404,
+    "median_ns_per_op": 71.254639,
+    "min_ns_per_op": 59.818726,
+    "n": 16384,
+    "round_ns_per_op": [
+      71.254639,
+      59.818726,
+      80.876404,
+      69.319702,
+      78.8927
+    ],
+    "scenario": "grow",
+    "unit": "insert"
+  },
+  {
+    "key": "bytes64",
+    "map": "free_window",
+    "max_ns_per_op": 92.982788,
+    "median_ns_per_op": 74.093933,
+    "min_ns_per_op": 68.030212,
+    "n": 16384,
+    "round_ns_per_op": [
+      74.093933,
+      68.21167,
+      92.982788,
+      88.179993,
+      68.030212
+    ],
+    "scenario": "grow",
+    "unit": "insert"
+  },
+  {
+    "key": "bytes64",
+    "map": "joint",
+    "max_ns_per_op": 146.83136,
+    "median_ns_per_op": 101.567444,
+    "min_ns_per_op": 94.614075,
+    "n": 16384,
+    "round_ns_per_op": [
+      104.157043,
+      101.567444,
+      94.614075,
+      146.83136,
+      100.647827
+    ],
+    "scenario": "grow",
+    "unit": "insert"
+  },
+  {
+    "key": "bytes64",
+    "map": "node_role",
+    "max_ns_per_op": 100.614502,
+    "median_ns_per_op": 100.084045,
+    "min_ns_per_op": 89.669128,
+    "n": 16384,
+    "round_ns_per_op": [
+      94.666687,
+      100.518311,
+      100.084045,
+      89.669128,
+      100.614502
+    ],
+    "scenario": "grow",
+    "unit": "insert"
+  },
+  {
+    "key": "bytes64",
+    "map": "swiss_node",
+    "max_ns_per_op": 88.895081,
+    "median_ns_per_op": 66.405457,
+    "min_ns_per_op": 64.319824,
+    "n": 16384,
+    "round_ns_per_op": [
+      88.895081,
+      65.458069,
+      64.319824,
+      66.405457,
+      83.827881
+    ],
+    "scenario": "grow",
+    "unit": "insert"
+  },
+  {
+    "key": "bytes64",
+    "map": "free_eager",
+    "max_ns_per_op": 143.086975,
+    "median_ns_per_op": 133.656738,
+    "min_ns_per_op": 119.506104,
+    "n": 16384,
+    "round_ns_per_op": [
+      134.441895,
+      119.506104,
+      133.384399,
+      143.086975,
+      133.656738
+    ],
+    "scenario": "grown_dependent",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "free_window",
+    "max_ns_per_op": 169.452301,
+    "median_ns_per_op": 146.224121,
+    "min_ns_per_op": 130.937073,
+    "n": 16384,
+    "round_ns_per_op": [
+      146.224121,
+      130.937073,
+      169.452301,
+      160.585968,
+      135.954407
+    ],
+    "scenario": "grown_dependent",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "joint",
+    "max_ns_per_op": 135.311005,
+    "median_ns_per_op": 128.181061,
+    "min_ns_per_op": 125.477142,
+    "n": 16384,
+    "round_ns_per_op": [
+      125.477142,
+      135.311005,
+      128.127014,
+      129.76767,
+      128.181061
+    ],
+    "scenario": "grown_dependent",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "node_role",
+    "max_ns_per_op": 141.07251,
+    "median_ns_per_op": 126.184906,
+    "min_ns_per_op": 115.212097,
+    "n": 16384,
+    "round_ns_per_op": [
+      115.212097,
+      141.07251,
+      125.894897,
+      131.408325,
+      126.184906
+    ],
+    "scenario": "grown_dependent",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "swiss_node",
+    "max_ns_per_op": 146.079926,
+    "median_ns_per_op": 134.239349,
+    "min_ns_per_op": 126.108521,
+    "n": 16384,
+    "round_ns_per_op": [
+      128.179108,
+      146.079926,
+      126.108521,
+      144.575745,
+      134.239349
+    ],
+    "scenario": "grown_dependent",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "free_eager",
+    "max_ns_per_op": 93.931,
+    "median_ns_per_op": 84.604858,
+    "min_ns_per_op": 75.503021,
+    "n": 16384,
+    "round_ns_per_op": [
+      84.604858,
+      85.732086,
+      75.503021,
+      93.931,
+      78.421814
+    ],
+    "scenario": "grown_hit",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "free_window",
+    "max_ns_per_op": 105.218048,
+    "median_ns_per_op": 93.801758,
+    "min_ns_per_op": 81.352997,
+    "n": 16384,
+    "round_ns_per_op": [
+      105.218048,
+      92.84436,
+      100.780121,
+      93.801758,
+      81.352997
+    ],
+    "scenario": "grown_hit",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "joint",
+    "max_ns_per_op": 110.683899,
+    "median_ns_per_op": 86.49295,
+    "min_ns_per_op": 78.300873,
+    "n": 16384,
+    "round_ns_per_op": [
+      78.300873,
+      86.49295,
+      88.399597,
+      85.980896,
+      110.683899
+    ],
+    "scenario": "grown_hit",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "node_role",
+    "max_ns_per_op": 119.659607,
+    "median_ns_per_op": 83.639679,
+    "min_ns_per_op": 75.611542,
+    "n": 16384,
+    "round_ns_per_op": [
+      75.611542,
+      119.659607,
+      103.819183,
+      79.973541,
+      83.639679
+    ],
+    "scenario": "grown_hit",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "swiss_node",
+    "max_ns_per_op": 100.247284,
+    "median_ns_per_op": 80.036926,
+    "min_ns_per_op": 75.509216,
+    "n": 16384,
+    "round_ns_per_op": [
+      80.036926,
+      100.247284,
+      80.975342,
+      79.268463,
+      75.509216
+    ],
+    "scenario": "grown_hit",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "free_eager",
+    "max_ns_per_op": 67.820282,
+    "median_ns_per_op": 56.749329,
+    "min_ns_per_op": 49.313019,
+    "n": 16384,
+    "round_ns_per_op": [
+      67.820282,
+      49.313019,
+      52.580719,
+      56.749329,
+      58.852997
+    ],
+    "scenario": "grown_miss",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "free_window",
+    "max_ns_per_op": 88.207367,
+    "median_ns_per_op": 73.994293,
+    "min_ns_per_op": 65.195892,
+    "n": 16384,
+    "round_ns_per_op": [
+      73.994293,
+      88.207367,
+      72.241638,
+      75.710083,
+      65.195892
+    ],
+    "scenario": "grown_miss",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "joint",
+    "max_ns_per_op": 80.475616,
+    "median_ns_per_op": 65.90329,
+    "min_ns_per_op": 59.635834,
+    "n": 16384,
+    "round_ns_per_op": [
+      80.475616,
+      59.635834,
+      65.90329,
+      67.342834,
+      61.544952
+    ],
+    "scenario": "grown_miss",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "node_role",
+    "max_ns_per_op": 82.071869,
+    "median_ns_per_op": 60.277405,
+    "min_ns_per_op": 52.068817,
+    "n": 16384,
+    "round_ns_per_op": [
+      52.068817,
+      64.600464,
+      82.071869,
+      60.277405,
+      56.915588
+    ],
+    "scenario": "grown_miss",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "swiss_node",
+    "max_ns_per_op": 53.827728,
+    "median_ns_per_op": 49.634796,
+    "min_ns_per_op": 46.061646,
+    "n": 16384,
+    "round_ns_per_op": [
+      50.02652,
+      49.634796,
+      46.061646,
+      53.827728,
+      47.74823
+    ],
+    "scenario": "grown_miss",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "free_eager",
+    "max_ns_per_op": 98.801025,
+    "median_ns_per_op": 76.307281,
+    "min_ns_per_op": 72.535889,
+    "n": 16384,
+    "round_ns_per_op": [
+      72.907959,
+      77.755371,
+      76.307281,
+      72.535889,
+      98.801025
+    ],
+    "scenario": "hit",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "free_window",
+    "max_ns_per_op": 92.883606,
+    "median_ns_per_op": 78.541107,
+    "min_ns_per_op": 73.017639,
+    "n": 16384,
+    "round_ns_per_op": [
+      92.883606,
+      91.025116,
+      78.541107,
+      73.017639,
+      73.613831
+    ],
+    "scenario": "hit",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "joint",
+    "max_ns_per_op": 105.506866,
+    "median_ns_per_op": 97.097809,
+    "min_ns_per_op": 81.095032,
+    "n": 16384,
+    "round_ns_per_op": [
+      97.097809,
+      82.923187,
+      81.095032,
+      105.506866,
+      99.798676
+    ],
+    "scenario": "hit",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "node_role",
+    "max_ns_per_op": 109.688934,
+    "median_ns_per_op": 89.033417,
+    "min_ns_per_op": 78.192688,
+    "n": 16384,
+    "round_ns_per_op": [
+      83.266693,
+      78.192688,
+      109.688934,
+      89.033417,
+      89.125092
+    ],
+    "scenario": "hit",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "swiss_node",
+    "max_ns_per_op": 99.272949,
+    "median_ns_per_op": 78.796875,
+    "min_ns_per_op": 76.738586,
+    "n": 16384,
+    "round_ns_per_op": [
+      78.055695,
+      78.796875,
+      76.738586,
+      88.678436,
+      99.272949
+    ],
+    "scenario": "hit",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "free_eager",
+    "max_ns_per_op": 59.924744,
+    "median_ns_per_op": 53.693542,
+    "min_ns_per_op": 49.29483,
+    "n": 16384,
+    "round_ns_per_op": [
+      59.924744,
+      53.693542,
+      49.29483,
+      49.820221,
+      58.995148
+    ],
+    "scenario": "miss",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "free_window",
+    "max_ns_per_op": 75.094299,
+    "median_ns_per_op": 58.880585,
+    "min_ns_per_op": 47.610962,
+    "n": 16384,
+    "round_ns_per_op": [
+      55.896912,
+      58.880585,
+      75.094299,
+      63.680817,
+      47.610962
+    ],
+    "scenario": "miss",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "joint",
+    "max_ns_per_op": 83.311768,
+    "median_ns_per_op": 68.163025,
+    "min_ns_per_op": 63.860931,
+    "n": 16384,
+    "round_ns_per_op": [
+      81.699982,
+      83.311768,
+      68.163025,
+      66.553833,
+      63.860931
+    ],
+    "scenario": "miss",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "node_role",
+    "max_ns_per_op": 65.006042,
+    "median_ns_per_op": 59.261658,
+    "min_ns_per_op": 55.069977,
+    "n": 16384,
+    "round_ns_per_op": [
+      65.006042,
+      63.900909,
+      56.69516,
+      59.261658,
+      55.069977
+    ],
+    "scenario": "miss",
+    "unit": "lookup"
+  },
+  {
+    "key": "bytes64",
+    "map": "swiss_node",
+    "max_ns_per_op": 62.447388,
+    "median_ns_per_op": 50.432068,
+    "min_ns_per_op": 46.925323,
+    "n": 16384,
+    "round_ns_per_op": [
+      50.432068,
+      49.16153,
+      58.453552,
+      46.925323,
+      62.447388
+    ],
+    "scenario": "miss",
+    "unit": "lookup"
+  }
+]

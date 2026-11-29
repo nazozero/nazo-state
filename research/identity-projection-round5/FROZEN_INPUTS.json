@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "issue": "https://github.com/nazozero/nazo-state/issues/34",
+  "branch": "research/34-identity-projection-round5",
+  "parent_issue34": "1778a60935b851e463d02cc05b3a7b50d20b8fd3",
+  "issue26": "9ab062fb5cf074a67ec35a49772ce7c636f48e9d",
+  "issue28": "16a49082ccec43d00c354bae1e640487ecfb5a52",
+  "issue32": "c6e756f72f40f74ea821a45642817abc6c10715a",
+  "issue33": "f0c662d9da699985c03b158c7d0ae39c21e8d9f7",
+  "main": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "rust": "1.100.0",
+  "rustc_commit": "0ef1bc386059596dada8fb65b50425aab2ea637a",
+  "edition": "2024",
+  "formal_hardware_gate": "https://github.com/nazozero/nazo-state/issues/35"
+}

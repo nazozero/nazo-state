@@ -1,0 +1,218 @@
+[
+  {
+    "max_ns_per_operation": 68.888997,
+    "median_ns_per_operation": 34.7775065,
+    "min_ns_per_operation": 22.143555,
+    "native_records": 3072,
+    "round_ns_per_operation": [
+      39.174154,
+      68.888997,
+      32.368164,
+      37.186849,
+      23.112956,
+      22.143555
+    ],
+    "scenario": "build",
+    "structure": "grouped40",
+    "tiles": 128,
+    "unit": "insert"
+  },
+  {
+    "max_ns_per_operation": 60.757487,
+    "median_ns_per_operation": 44.066162000000006,
+    "min_ns_per_operation": 43.307292,
+    "native_records": 3072,
+    "round_ns_per_operation": [
+      60.757487,
+      49.252279,
+      43.307292,
+      43.621419,
+      43.317871,
+      44.510905
+    ],
+    "scenario": "churn",
+    "structure": "grouped40",
+    "tiles": 128,
+    "unit": "delete_insert_pair"
+  },
+  {
+    "max_ns_per_operation": 1.611613,
+    "median_ns_per_operation": 1.331289,
+    "min_ns_per_operation": 1.167389,
+    "native_records": 3072,
+    "round_ns_per_operation": [
+      1.506592,
+      1.265188,
+      1.182851,
+      1.167389,
+      1.39739,
+      1.611613
+    ],
+    "scenario": "decode",
+    "structure": "grouped40",
+    "tiles": 128,
+    "unit": "routed_record"
+  },
+  {
+    "max_ns_per_operation": 816.441732,
+    "median_ns_per_operation": 796.7742515,
+    "min_ns_per_operation": 737.059896,
+    "native_records": 3072,
+    "round_ns_per_operation": [
+      800.348633,
+      793.19987,
+      816.441732,
+      737.059896,
+      781.335612,
+      812.911458
+    ],
+    "scenario": "build",
+    "structure": "permutation3",
+    "tiles": 128,
+    "unit": "insert"
+  },
+  {
+    "max_ns_per_operation": 3981.361003,
+    "median_ns_per_operation": 3516.2592775,
+    "min_ns_per_operation": 3305.150879,
+    "native_records": 3072,
+    "round_ns_per_operation": [
+      3432.526693,
+      3981.361003,
+      3305.150879,
+      3875.186686,
+      3599.991862,
+      3349.278158
+    ],
+    "scenario": "churn",
+    "structure": "permutation3",
+    "tiles": 128,
+    "unit": "delete_insert_pair"
+  },
+  {
+    "max_ns_per_operation": 12.503418,
+    "median_ns_per_operation": 10.35143,
+    "min_ns_per_operation": 9.032613,
+    "native_records": 3072,
+    "round_ns_per_operation": [
+      9.853119,
+      11.705119,
+      12.503418,
+      9.032613,
+      10.108144,
+      10.594716
+    ],
+    "scenario": "decode",
+    "structure": "permutation3",
+    "tiles": 128,
+    "unit": "routed_record"
+  },
+  {
+    "max_ns_per_operation": 81.31424,
+    "median_ns_per_operation": 51.841939499999995,
+    "min_ns_per_operation": 41.34432,
+    "native_records": 98304,
+    "round_ns_per_operation": [
+      81.31424,
+      55.586487,
+      48.097392,
+      45.448517,
+      59.136495,
+      41.34432
+    ],
+    "scenario": "build",
+    "structure": "grouped40",
+    "tiles": 4096,
+    "unit": "insert"
+  },
+  {
+    "max_ns_per_operation": 53.177195,
+    "median_ns_per_operation": 47.553576500000005,
+    "min_ns_per_operation": 44.270126,
+    "native_records": 98304,
+    "round_ns_per_operation": [
+      49.327637,
+      51.971731,
+      45.269592,
+      45.779516,
+      44.270126,
+      53.177195
+    ],
+    "scenario": "churn",
+    "structure": "grouped40",
+    "tiles": 4096,
+    "unit": "delete_insert_pair"
+  },
+  {
+    "max_ns_per_operation": 1.747166,
+    "median_ns_per_operation": 1.4459955,
+    "min_ns_per_operation": 1.285691,
+    "native_records": 98304,
+    "round_ns_per_operation": [
+      1.590759,
+      1.407367,
+      1.285691,
+      1.344582,
+      1.747166,
+      1.484624
+    ],
+    "scenario": "decode",
+    "structure": "grouped40",
+    "tiles": 4096,
+    "unit": "routed_record"
+  },
+  {
+    "max_ns_per_operation": 908.921519,
+    "median_ns_per_operation": 804.4743040000001,
+    "min_ns_per_operation": 776.40033,
+    "native_records": 98304,
+    "round_ns_per_operation": [
+      803.267507,
+      805.681101,
+      787.61853,
+      908.921519,
+      776.40033,
+      824.901347
+    ],
+    "scenario": "build",
+    "structure": "permutation3",
+    "tiles": 4096,
+    "unit": "insert"
+  },
+  {
+    "max_ns_per_operation": 4029.843236,
+    "median_ns_per_operation": 3782.6436080000003,
+    "min_ns_per_operation": 3645.95369,
+    "native_records": 98304,
+    "round_ns_per_operation": [
+      4015.041173,
+      3685.418538,
+      3735.693329,
+      4029.843236,
+      3829.593887,
+      3645.95369
+    ],
+    "scenario": "churn",
+    "structure": "permutation3",
+    "tiles": 4096,
+    "unit": "delete_insert_pair"
+  },
+  {
+    "max_ns_per_operation": 12.11734,
+    "median_ns_per_operation": 10.9049585,
+    "min_ns_per_operation": 9.802667,
+    "native_records": 98304,
+    "round_ns_per_operation": [
+      11.78176,
+      10.769332,
+      11.040585,
+      12.11734,
+      10.098219,
+      9.802667
+    ],
+    "scenario": "decode",
+    "structure": "permutation3",
+    "tiles": 4096,
+    "unit": "routed_record"
+  }
+]

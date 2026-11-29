@@ -1,0 +1,29 @@
+{
+  "scope": "MODE6 compiled exact pointer controller plus common by-reference migration; no new measurement claim",
+  "previous_source": "eebc84266b024631b0f0bb3d098c53e8f38a846f",
+  "toolchain": "Rust 1.100.0 (0ef1bc386059596dada8fb65b50425aab2ea637a), Edition 2024",
+  "source_sha256": {
+    "research/identity-projection-round5/prototype/src/lib.rs": "5c45b1d8a758560114b4f151bb4108358847ab5f36af33512b57d2707387babf",
+    "research/identity-projection-round5/prototype/src/pointer_orbit.rs": "f97b18ddaa0111b9849175897b7a46a90e8edf52dab8481b48abfaf43d219c56",
+    "research/identity-projection-round5/prototype/src/pointer_orbit_compiled.rs": "9bbc6931a059c99f7fe5d0cddff8e7254d7b8be0773a04d87806a26ef32140fe",
+    "research/identity-projection-round5/prototype/src/tests.rs": "dbb2cae90642a6d8f65cca8a5e4673ac38fd1757cadb546d3705404ef0cd6e97",
+    "research/identity-projection-round5/theory/generate_pointer_compiled.rs": "199da71bc12110d80d48acde86feb67ccc4ca62481375e0f4f6342ccb3205aa9"
+  },
+  "commands": [
+    {
+      "command": "cargo +1.100.0 test --manifest-path research/identity-projection-round5/prototype/Cargo.toml --offline --lib",
+      "exit_status": 0,
+      "tests_passed": 16,
+      "tests_failed": 0
+    },
+    {
+      "command": "cargo +1.100.0 clippy --manifest-path research/identity-projection-round5/prototype/Cargo.toml --offline --all-targets -- -D warnings",
+      "exit_status": 0
+    }
+  ],
+  "compiled_static_payload_bytes": 2538,
+  "normalized_states": 46,
+  "native_address_equivalence_steps": 4000,
+  "differential_operations": 168000,
+  "historical_control": "MODE4 unchanged reference controller retained; previous source measurements remain historical and are not rebound."
+}

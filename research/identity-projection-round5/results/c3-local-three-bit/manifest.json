@@ -1,0 +1,109 @@
+{
+  "accepted": true,
+  "binary_path": "research/identity-projection-round5/prototype/target/local-three-bit",
+  "binary_sha256": "686ec5ff026434d7ec8594d7513f48c8a1ed685d862bfc348a562f3719c95127",
+  "build_command": [
+    "/home/agent/.cargo/bin/rustc",
+    "+1.100.0",
+    "--edition=2024",
+    "-O",
+    "-C",
+    "target-cpu=native",
+    "-C",
+    "codegen-units=1",
+    "-C",
+    "lto=thin",
+    "/workspace/scratch/cbbee3142aca/nazo-state-r3/research/identity-projection-round5/theory/permutation_window.rs",
+    "-o",
+    "/workspace/scratch/cbbee3142aca/nazo-state-r3/research/identity-projection-round5/prototype/target/local-three-bit"
+  ],
+  "classification": "local representation wall-time fixture",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "completed_utc": "2026-11-29T10:29:39Z",
+  "cpu": 0,
+  "environment": {
+    "available_cpu_affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "cpu_fields": {
+      "flags": "fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 arat avx512vbmi umip waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid cldemote movdiri movdir64b fsrm serialize tsxldtrk avx512_fp16 arch_capabilities",
+      "model name": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "vendor_id": "GenuineIntel"
+    },
+    "exclusive_physical_host": false,
+    "machine": "x86_64",
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "pmu_counts": null,
+    "scope": "shared-guest exploratory wall time; logical affinity is not physical reservation"
+  },
+  "notes": [
+    "Each native Box is 64 bytes; each tile occupies 256 aligned bytes.",
+    "Build includes reservation, allocation and local maintenance; final destruction is outside.",
+    "Decode reads all owner addresses/classes without native fields; this is not a full resize.",
+    "Churn includes lookup, equality, destruction, allocation and local maintenance.",
+    "An independent future class changes on reinsertion of a serial key: local retagging, not deterministic-hash map churn.",
+    "Build/churn checksums agree across controls/rounds; decode digests contain allocation addresses.",
+    "No global directory, overflow, concurrency, service-latency or PMU claim."
+  ],
+  "rounds": 6,
+  "runs": [
+    {
+      "accepted": true,
+      "command": [
+        "taskset",
+        "-c",
+        "0",
+        "/workspace/scratch/cbbee3142aca/nazo-state-r3/research/identity-projection-round5/prototype/target/local-three-bit"
+      ],
+      "exit_code": 0,
+      "seconds": 0.09815466400323203,
+      "stage": "oracle",
+      "stderr": "results/c3-local-three-bit/oracle.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "results/c3-local-three-bit/oracle.json",
+      "stdout_sha256": "6e2013e519f682924544fc8d0cc81249e55a0cc9a471ec31978e39c19a76f58b"
+    },
+    {
+      "accepted": true,
+      "command": [
+        "taskset",
+        "-c",
+        "0",
+        "/workspace/scratch/cbbee3142aca/nazo-state-r3/research/identity-projection-round5/prototype/target/local-three-bit",
+        "--bench",
+        "128,4096",
+        "6"
+      ],
+      "exit_code": 0,
+      "seconds": 5.5818075880015385,
+      "stage": "timing",
+      "stderr": "results/c3-local-three-bit/timing.stderr",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": "results/c3-local-three-bit/timing.csv",
+      "stdout_sha256": "ef93416953741d1e23f3ae6b9d1b38b7d7384932d436bf375c5c38a69deef6a3"
+    }
+  ],
+  "schema": 1,
+  "sizes": [
+    128,
+    4096
+  ],
+  "source_commit": "e3044069ffa13af9d0ee42740cb25db460f3d146",
+  "source_sha256": {
+    "research/identity-projection-round5/measurement/run_local.py": "8e8714b35d37d25da3e14911bf0052f1eae241b108534616d86c6979dee61419",
+    "research/identity-projection-round5/measurement/runner.py": "b46be539df5199b3954ead6f57f15ddb38ad4ee84b4a9af46684992ad8c50d8c",
+    "research/identity-projection-round5/theory/permutation_window.rs": "0660a274ba553bfc0053c2ceaae61afcba5aaa2b14aa7713cd32be1409ddb82b"
+  },
+  "started_utc": "2026-11-29T10:29:29Z",
+  "status": "completed",
+  "summary_sha256": "4f8e3c7e60e1d654a8cb77305d163b33a7bfe4d4fcffbb085b9755ae97b5e456",
+  "timing_rows": 72
+}

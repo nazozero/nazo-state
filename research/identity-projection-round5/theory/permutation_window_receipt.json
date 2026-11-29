@@ -1,0 +1,43 @@
+{
+  "schema": 2,
+  "source": "research/identity-projection-round5/theory/permutation_window.rs",
+  "source_sha256": "0660a274ba553bfc0053c2ceaae61afcba5aaa2b14aa7713cd32be1409ddb82b",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "compile_command": [
+    "/home/agent/.cargo/bin/rustc",
+    "+1.100.0",
+    "--edition",
+    "2024",
+    "-O",
+    "research/identity-projection-round5/theory/permutation_window.rs",
+    "-o",
+    "/tmp/nazo_permutation_window"
+  ],
+  "run_command": [
+    "/tmp/nazo_permutation_window"
+  ],
+  "binary_sha256": "9f1961be30b5dbd9cda8170cca03e5e17aa442f26e318d0ca94c7a16106c9846",
+  "result": {
+    "injections_independently_enumerated": 125672,
+    "capacity_models": 72,
+    "minimum_slots_for_three_bits": 20,
+    "prefix_count_vectors": 100008,
+    "native_operations_each": 20000,
+    "native_constructed_and_destroyed": 10011,
+    "changed_survivors": 398848,
+    "survivor_transfers": 429702,
+    "cycles": 30854,
+    "max_changed_survivors": 23,
+    "max_survivor_transfers": 29,
+    "operations_exceeding_two_moves": 19903,
+    "grouped_constructed_and_destroyed": 10011,
+    "grouped_transfers": 73896,
+    "grouped_max_insert_moves": 7,
+    "grouped_max_delete_moves": 8,
+    "tile_bytes_each": 256,
+    "tag_offset": 192,
+    "status": "passed",
+    "note": "Movement counts depend on allocator address order; no CPU timing claim"
+  },
+  "scope": "Finite sequential verification of both three-bit native layouts and prefix counts; no hardware timing or weak-memory claim"
+}

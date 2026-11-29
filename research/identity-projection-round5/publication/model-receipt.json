@@ -1,0 +1,27 @@
+{
+  "scope": "finite explicit source-choice abstraction, not complete Rust/C++ weak memory or native ownership implementation",
+  "parent_q": "1778a60935b851e463d02cc05b3a7b50d20b8fd3",
+  "parent_p": "f0c662d9da699985c03b158c7d0ae39c21e8d9f7",
+  "source": "research/identity-projection-round5/publication/adaptive_cover_model.rs",
+  "sha256": "af30a87c4a5912b4e83967336fa616b6eb9948d916bdfc4600121452e6286827",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "compile_command": "rustc +1.100.0 --edition 2024 -D warnings research/identity-projection-round5/publication/adaptive_cover_model.rs -o /tmp/q34-adaptive-cover-model",
+  "run_command": "/tmp/q34-adaptive-cover-model",
+  "result": {
+    "model": "finite adaptive source choices, not full weak memory",
+    "positive_traces": 3,
+    "positive_accepted": 9,
+    "positive_nonprefix": 0,
+    "early_negative_accepted": 2,
+    "omit_route_nonprefix": 1,
+    "omit_route_false_miss": 1,
+    "route_only_release_nonprefix": 1,
+    "route_only_release_false_miss": 1,
+    "aba_nonprefix": 1,
+    "aba_false_miss": 1,
+    "rolling_validation_witness": true,
+    "erase_first_witness": true,
+    "lifetime_gap_witness": true
+  },
+  "exit_status": 0
+}

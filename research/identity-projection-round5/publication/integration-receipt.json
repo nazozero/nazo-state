@@ -1,0 +1,36 @@
+{
+  "scope": "sequential MODE4/5 implementation and independent semantic checks; no native concurrent protocol or performance claim",
+  "first_campaign_source": "1f792de485078c8c6d20e5fbab398bb5e1830ddf",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "source_sha256": {
+    "research/identity-projection-round5/prototype/src/lib.rs": "aaa53268fa313d3ffb064bb4b741f0e1012101e85f3d84f7b1966493184e0ef4",
+    "research/identity-projection-round5/prototype/src/pointer_orbit.rs": "f97b18ddaa0111b9849175897b7a46a90e8edf52dab8481b48abfaf43d219c56",
+    "research/identity-projection-round5/prototype/src/tests.rs": "53aa8fe401442546a13aa124dc1588ff090c569d8401aa9f06e10b70efc8aaea"
+  },
+  "command": "cargo +1.100.0 test --manifest-path research/identity-projection-round5/prototype/Cargo.toml --offline --lib",
+  "result": {
+    "passed": 14,
+    "failed": 0,
+    "ignored": 0,
+    "differential_operations": 144000
+  },
+  "limits": [
+    "Full all-target Clippy is not certified here: benchmark source was being edited by another agent; root performs the final gate.",
+    "No timing or PMU conclusions.",
+    "A local pointer removal followed by overflow admission permits up to four survivor-transfer events plus one promotion."
+  ],
+  "independent_review": {
+    "reviewer": "math_review agent",
+    "scope": [
+      "active/inactive origin invariant",
+      "decode old quartet before draining owners",
+      "multi-doubling route formula",
+      "native refill on shrink",
+      "owner/tag association",
+      "explicit bit clearing",
+      "four-transfer deletion plus promotion accounting"
+    ],
+    "outcome": "No correctness defect found; debug-build native access qualification added to POINTER_INTEGRATION.md.",
+    "external_human_peer_review": false
+  }
+}
