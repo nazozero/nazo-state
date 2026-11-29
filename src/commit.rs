@@ -74,14 +74,16 @@ impl Committer {
         }
     }
 
-    /// The caller holds every store shard, so no append may be active or queued.
+    /// The caller excludes mutations on every store shard and serializes
+    /// checkpoints: no append may be active or queued, and no other checkpoint
+    /// may own the journal.
     pub(crate) fn checkpoint(&self, payload: &[u8]) -> io::Result<()> {
         let mut state = self.state.lock();
         self.healthy()?;
         if state.journal.is_none() || !state.pending.is_empty() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "checkpoint requires all store shards to be exclusively held",
+                "checkpoint requires all mutations and other checkpoints to be excluded",
             ));
         }
         let journal = state.journal.take().unwrap();
