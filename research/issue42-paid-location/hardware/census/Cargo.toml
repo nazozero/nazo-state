@@ -1,0 +1,28 @@
+[package]
+name = "paid-location-census"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[features]
+default = []
+counted = []
+glibc-usable = ["counted"]
+
+[dependencies]
+nazo-state = { path = "../../../.." }
+integrated-state = { path = "../../../round5-integrated/prototype" }
+integrated-arena = { path = "../../../round5-integrated/arena" }
+integrated-direct = { path = "../../direct-native" }
+integrated-grouped-swiss = { path = "../../grouped-swiss" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+libc = "0.2"
+
+[profile.release]
+debug = 1
+lto = "thin"
+codegen-units = 1
+
+[workspace]

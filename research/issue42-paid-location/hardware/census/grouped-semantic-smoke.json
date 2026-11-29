@@ -1,0 +1,74 @@
+{
+  "scope": "author grouped-swiss semantic and allocator-accounting extension only; all timing fields discarded",
+  "rust_required": "1.100.0",
+  "cases": [
+    {
+      "mode": "plain",
+      "kind": "grouped-swiss",
+      "shape": "scalar",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "ae29fc1d2872dcbc61dd50f67c746df353d3fdda608bf0122c24de844743d2ea"
+    },
+    {
+      "mode": "plain",
+      "kind": "grouped-swiss",
+      "shape": "owned64",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "ae29fc1d2872dcbc61dd50f67c746df353d3fdda608bf0122c24de844743d2ea"
+    },
+    {
+      "mode": "plain",
+      "kind": "grouped-swiss",
+      "shape": "inline4096",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "ae29fc1d2872dcbc61dd50f67c746df353d3fdda608bf0122c24de844743d2ea"
+    },
+    {
+      "mode": "counted",
+      "kind": "grouped-swiss",
+      "shape": "scalar",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "fca916ceebf0be3122d854cfe5411f91734480201d26983fc3479e0cfcd15355"
+    },
+    {
+      "mode": "counted",
+      "kind": "grouped-swiss",
+      "shape": "owned64",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "fca916ceebf0be3122d854cfe5411f91734480201d26983fc3479e0cfcd15355"
+    },
+    {
+      "mode": "counted",
+      "kind": "grouped-swiss",
+      "shape": "inline4096",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "fca916ceebf0be3122d854cfe5411f91734480201d26983fc3479e0cfcd15355"
+    }
+  ],
+  "all_passed": true,
+  "prior_four_engine_smoke_sha256": "7bbc01847bdbd825c175a34a3fdd7cc32b367883c259c85f5d50b51dce6ea8de",
+  "source_sha256": {
+    "research/issue42-paid-location/hardware/census/src/allocation.rs": "a078405b2be3c6eb967cbf692ff6202b7d422fc08aebcb1720929fa06e914d10",
+    "research/issue42-paid-location/hardware/census/src/main.rs": "ffa8249902f91698cbffa2a2de2290e11a55fcec3d608e00381420c84938ccce",
+    "research/issue42-paid-location/hardware/census/Cargo.toml": "fa594cc3caa6afa052dd6a7455bae5ef8e9c39d572d3e5df9b2725be2c0bd99b",
+    "research/issue42-paid-location/hardware/census/Cargo.lock": "329836d3b5a4e39c77a4599a725bf6de44f5769666d77bfdae0617e86bad1671",
+    "research/issue42-paid-location/hardware/census/grouped_semantic_smoke.py": "9e9a47e5506ecc90f6be766e35cc8bdb243dd07954af3983deef4d7b8747150d",
+    "research/issue42-paid-location/grouped-swiss/src/durable.rs": "bf605d0ba95aa073ceeb38bccc239762a4245c6ba13fe4144c40757f77191f69",
+    "research/issue42-paid-location/grouped-swiss/src/lib.rs": "2de486093c9453afcf9d5ad2c9338cdeb57389f7e00c1e3a35f2864b43918ca3",
+    "research/issue42-paid-location/grouped-swiss/src/map.rs": "bc5fcf24aed6810a36acb3bfd035bd62e8c4f85c3355527d36bdcf31783ca2e2",
+    "research/issue42-paid-location/grouped-swiss/src/store.rs": "b505f5d60bcd5f6dc3ec041c0878d2c35aaf6831138ba1bdb89128fcd2394510",
+    "research/issue42-paid-location/grouped-swiss/Cargo.toml": "16eef67e7b912550bef5d35a5c94fe20b90da40ade0c238418a0b9b8fa91f562"
+  }
+}

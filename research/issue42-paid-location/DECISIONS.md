@@ -48,3 +48,40 @@ No C2 result was known when these choices were made. The grouped Swiss control
 is established hashing plus a conservative local minimum, not an originality
 claim. Target group size is a declared granularity, not a hard worst-case bound:
 complete hash collisions can put all residents in one group.
+
+## C2 native result, before C3 shard measurements
+
+Source `a3afa0c9bb227fd829f8ea0b6c16d76f01847163` completed 294 throughput
+and 147 separate tail observations. Independent replay checked every exact
+trace checksum and expected final digest, every source/actual-ELF binding and
+the aggregate arithmetic. The complete observations and all three-run ranges
+are retained; the scope remains exploratory shared-guest measurements.
+
+At 65,536 scalar keys, grouped-64 reduced ordinary-read median from Box-direct
+57.833 ns to 42.405 ns, but Baseline remained 32.709 ns. Grouped-64 churn was
+85.480 ns versus Baseline 64.210 ns, and tx2 159.842 ns versus 142.430 ns.
+The full sparse-expire cycle was 1,076.983 ns versus Baseline 14,735.247 ns.
+Read P99.9 was 414 ns versus 313 ns; sparse-cycle P99.9 was 41,172 ns versus
+340,718 ns. These medians do not hide the reported adverse individual tails.
+
+This is a tradeoff, not a replacement engine win. Do not promote direct-native,
+Box/arena or grouped Swiss as the default on the strength of sparse expiry.
+Keep Baseline as the ordinary-path reference and retain grouped Swiss only as
+the simpler sparse-expiry candidate pending byte-path and lifetime evidence.
+
+The next discriminator uses **unchanged Baseline code**: increase its existing
+shard count to 64/256/1024 using the same already built native ELF. This moves
+the existing per-shard expiry certificate to a finer granularity without a
+second logical group layer. It also charges every additional guard in a complete
+sweep and changes transaction shard occupancy. Those costs must be measured.
+No prior 16-shard case is replayed; this is an explicitly later appended
+configuration study, not a new contemporaneously randomized comparison to C2.
+
+A coarse cost model is `T_sweep(S) = a*S + b*N/S + c` under uniform occupancy,
+one due resident, and full S-position sweep. Its stationary point is
+`S = sqrt(b*N/a)` when a,b are positive. This explains why increasing shards
+indefinitely cannot be assumed free; the coefficients and actual optimum are
+not inferred from instruction counts. For two independent uniform keys,
+expected distinct shards are `2 - 1/S`; adversarial/hot keys require their
+actual occupancy. No new indexing or concurrency algorithm is required to
+test this alternative.

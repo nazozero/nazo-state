@@ -1,0 +1,230 @@
+{
+  "scope": "author semantic and allocator-accounting smoke only; timing fields discarded",
+  "rust_required": "1.100.0",
+  "cases": [
+    {
+      "mode": "plain",
+      "kind": "baseline",
+      "shape": "scalar",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "126e0d69dff062daac95cb81429de696cc0afe90be084189d9d193eadf14e801"
+    },
+    {
+      "mode": "plain",
+      "kind": "baseline",
+      "shape": "owned64",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "126e0d69dff062daac95cb81429de696cc0afe90be084189d9d193eadf14e801"
+    },
+    {
+      "mode": "plain",
+      "kind": "baseline",
+      "shape": "inline4096",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "126e0d69dff062daac95cb81429de696cc0afe90be084189d9d193eadf14e801"
+    },
+    {
+      "mode": "plain",
+      "kind": "box",
+      "shape": "scalar",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "126e0d69dff062daac95cb81429de696cc0afe90be084189d9d193eadf14e801"
+    },
+    {
+      "mode": "plain",
+      "kind": "box",
+      "shape": "owned64",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "126e0d69dff062daac95cb81429de696cc0afe90be084189d9d193eadf14e801"
+    },
+    {
+      "mode": "plain",
+      "kind": "box",
+      "shape": "inline4096",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "126e0d69dff062daac95cb81429de696cc0afe90be084189d9d193eadf14e801"
+    },
+    {
+      "mode": "plain",
+      "kind": "arena",
+      "shape": "scalar",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "126e0d69dff062daac95cb81429de696cc0afe90be084189d9d193eadf14e801"
+    },
+    {
+      "mode": "plain",
+      "kind": "arena",
+      "shape": "owned64",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "126e0d69dff062daac95cb81429de696cc0afe90be084189d9d193eadf14e801"
+    },
+    {
+      "mode": "plain",
+      "kind": "arena",
+      "shape": "inline4096",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "126e0d69dff062daac95cb81429de696cc0afe90be084189d9d193eadf14e801"
+    },
+    {
+      "mode": "plain",
+      "kind": "direct",
+      "shape": "scalar",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "126e0d69dff062daac95cb81429de696cc0afe90be084189d9d193eadf14e801"
+    },
+    {
+      "mode": "plain",
+      "kind": "direct",
+      "shape": "owned64",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "126e0d69dff062daac95cb81429de696cc0afe90be084189d9d193eadf14e801"
+    },
+    {
+      "mode": "plain",
+      "kind": "direct",
+      "shape": "inline4096",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "126e0d69dff062daac95cb81429de696cc0afe90be084189d9d193eadf14e801"
+    },
+    {
+      "mode": "counted",
+      "kind": "baseline",
+      "shape": "scalar",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "eb7f692381ee2e0646cc63b4e6decc5fd588037b319538cd08294e0046b9da03"
+    },
+    {
+      "mode": "counted",
+      "kind": "baseline",
+      "shape": "owned64",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "eb7f692381ee2e0646cc63b4e6decc5fd588037b319538cd08294e0046b9da03"
+    },
+    {
+      "mode": "counted",
+      "kind": "baseline",
+      "shape": "inline4096",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "eb7f692381ee2e0646cc63b4e6decc5fd588037b319538cd08294e0046b9da03"
+    },
+    {
+      "mode": "counted",
+      "kind": "box",
+      "shape": "scalar",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "eb7f692381ee2e0646cc63b4e6decc5fd588037b319538cd08294e0046b9da03"
+    },
+    {
+      "mode": "counted",
+      "kind": "box",
+      "shape": "owned64",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "eb7f692381ee2e0646cc63b4e6decc5fd588037b319538cd08294e0046b9da03"
+    },
+    {
+      "mode": "counted",
+      "kind": "box",
+      "shape": "inline4096",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "eb7f692381ee2e0646cc63b4e6decc5fd588037b319538cd08294e0046b9da03"
+    },
+    {
+      "mode": "counted",
+      "kind": "arena",
+      "shape": "scalar",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "eb7f692381ee2e0646cc63b4e6decc5fd588037b319538cd08294e0046b9da03"
+    },
+    {
+      "mode": "counted",
+      "kind": "arena",
+      "shape": "owned64",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "eb7f692381ee2e0646cc63b4e6decc5fd588037b319538cd08294e0046b9da03"
+    },
+    {
+      "mode": "counted",
+      "kind": "arena",
+      "shape": "inline4096",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "eb7f692381ee2e0646cc63b4e6decc5fd588037b319538cd08294e0046b9da03"
+    },
+    {
+      "mode": "counted",
+      "kind": "direct",
+      "shape": "scalar",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "eb7f692381ee2e0646cc63b4e6decc5fd588037b319538cd08294e0046b9da03"
+    },
+    {
+      "mode": "counted",
+      "kind": "direct",
+      "shape": "owned64",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "eb7f692381ee2e0646cc63b4e6decc5fd588037b319538cd08294e0046b9da03"
+    },
+    {
+      "mode": "counted",
+      "kind": "direct",
+      "shape": "inline4096",
+      "native_births": 34,
+      "native_drops": 34,
+      "passed": true,
+      "actual_binary_sha256": "eb7f692381ee2e0646cc63b4e6decc5fd588037b319538cd08294e0046b9da03"
+    }
+  ],
+  "all_passed": true,
+  "source_sha256": {
+    "src/allocation.rs": "a078405b2be3c6eb967cbf692ff6202b7d422fc08aebcb1720929fa06e914d10",
+    "src/main.rs": "dcf181a75686efb34b55ecba1130df700f33220f03672018cf613dfe78294b53",
+    "Cargo.toml": "97b951c2919c012dfd7d19df77de96605fbcc2b2c2438d850780eb7003296965",
+    "Cargo.lock": "02b8f0e372a920c4c856d6cc667b9ebd8d60bf6cb7e26a93aaa786ac6eabf05a",
+    "semantic_smoke.py": "93f48888ac15e004991c23debe55e0c8ec8b18677727c890bdd523444610452e"
+  }
+}
