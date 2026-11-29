@@ -1,0 +1,287 @@
+{
+  "binaries": {
+    "edge": {
+      "feature": "release-narrowing,edge-support",
+      "path": "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-edge-c3",
+      "sha256": "de5d3b079c996e69e1a5328b74c81ae3dfc2592e76317a796dd14adf7e15bf5b"
+    },
+    "release": {
+      "feature": "release-narrowing",
+      "path": "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-trace-c3",
+      "sha256": "a4c0e696e7d0c7d9df57621c0353199481568fbe2c6b88dacfa8b6d6d5055bfb"
+    }
+  },
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "complete": true,
+  "completion": "lifecycle_wall_ns starts immediately before the coordinator waits at the start barrier and ends after final validation and Domain drop; includes any remaining barrier/setup wait conservatively; process CPU/wall also includes initialization",
+  "elapsed_s": 0.4059774130000733,
+  "hardware": {
+    "affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "cpu_max": null,
+    "cpu_sysfs_available": false,
+    "cpuinfo_first_processor": "processor\t: 0\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 207\nmodel name\t: INTEL(R) XEON(R) PLATINUM 8573C\nstepping\t: 2\nmicrocode\t: 0x1\ncpu MHz\t\t: 2300.000\ncache size\t: 266240 KB\nphysical id\t: 0\nsiblings\t: 9\ncore id\t\t: 0\ncpu cores\t: 9\napicid\t\t: 0\ninitial apicid\t: 0\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 28\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 arat avx512vbmi umip waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid cldemote movdiri movdir64b fsrm serialize tsxldtrk avx512_fp16 arch_capabilities\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs retbleed bhi spectre_v2_user its\nbogomips\t: 4600.00\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 46 bits physical, 57 bits virtual\npower management:",
+    "kernel": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "physical_exclusivity_verified": false,
+    "pmu": {
+      "errno": 2,
+      "error": "No such file or directory",
+      "event": "cycles, self-only, exclude_kernel, exclude_hv",
+      "fd_nonnegative": false,
+      "syscall": 298
+    },
+    "recorded_utc": "2026-11-29T10:41:57Z"
+  },
+  "pacing": "next target is actual start plus period; no catch-up; skipped whole periods counted, actual achieved write rate retained",
+  "planned_conditions": [
+    [
+      "edge_small_write8",
+      8,
+      4096,
+      0,
+      1,
+      "point",
+      0
+    ]
+  ],
+  "raw_rows": 24,
+  "retention": "max_*_observed fields are collection-observation maxima, not continuous global allocation or uncut-chain peaks",
+  "runs": [
+    {
+      "build": "release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-trace-c3",
+        "cut",
+        "8",
+        "4096",
+        "0",
+        "1",
+        "point",
+        "throughput",
+        "40",
+        "0",
+        "inline64"
+      ],
+      "condition": "edge_small_write8",
+      "cpu_s": 0.055434,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "32921c5bdfd943cd98992f6965c43616a28cf78f680e10b0ba68569fac8bde59",
+      "wall_s": 0.05589479899936123
+    },
+    {
+      "build": "release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-trace-c3",
+        "cut",
+        "8",
+        "4096",
+        "0",
+        "1",
+        "point",
+        "latency",
+        "40",
+        "0",
+        "inline64"
+      ],
+      "condition": "edge_small_write8",
+      "cpu_s": 0.049179,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "a2e31c4ecdd37ee542342992fa751a64b90ddd9d0073403bd885257295c271d6",
+      "wall_s": 0.05099343500478426
+    },
+    {
+      "build": "edge",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-edge-c3",
+        "cut",
+        "8",
+        "4096",
+        "0",
+        "1",
+        "point",
+        "throughput",
+        "40",
+        "0",
+        "inline64"
+      ],
+      "condition": "edge_small_write8",
+      "cpu_s": 0.04560999999999999,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "675ba9e04b6241de0f9454f4dd9bd0a95121ca59a16c43677b5c0ea485e31963",
+      "wall_s": 0.04554848100087838
+    },
+    {
+      "build": "edge",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-edge-c3",
+        "cut",
+        "8",
+        "4096",
+        "0",
+        "1",
+        "point",
+        "latency",
+        "40",
+        "0",
+        "inline64"
+      ],
+      "condition": "edge_small_write8",
+      "cpu_s": 0.04647299999999997,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "eb776ee00025b0a4e93c78591efe8a3122626805f049cec1a7205c7ab6874b1b",
+      "wall_s": 0.04813429799833102
+    },
+    {
+      "build": "release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-trace-c3",
+        "arc_swap",
+        "8",
+        "4096",
+        "0",
+        "1",
+        "point",
+        "throughput",
+        "40",
+        "0",
+        "background"
+      ],
+      "condition": "edge_small_write8",
+      "cpu_s": 0.04454000000000001,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "fff186428957fcd556cadab7c97ce5ca252724168d864dcf21edcd644b6ceec4",
+      "wall_s": 0.04512972199881915
+    },
+    {
+      "build": "release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-trace-c3",
+        "arc_swap",
+        "8",
+        "4096",
+        "0",
+        "1",
+        "point",
+        "latency",
+        "40",
+        "0",
+        "background"
+      ],
+      "condition": "edge_small_write8",
+      "cpu_s": 0.047450000000000006,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "f78ef0a423608479d55be5de4437d694701faef80ccdd7c51e63fdf69797ffe4",
+      "wall_s": 0.04658353100239765
+    },
+    {
+      "build": "release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-trace-c3",
+        "rwlock_arc",
+        "8",
+        "4096",
+        "0",
+        "1",
+        "point",
+        "throughput",
+        "40",
+        "0",
+        "background"
+      ],
+      "condition": "edge_small_write8",
+      "cpu_s": 0.04718800000000002,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "1a6848f8ebc31b3a789a3f9c7d97fca54cb52d52533a79bb2c60d846e257cf89",
+      "wall_s": 0.045547357003670186
+    },
+    {
+      "build": "release",
+      "command": [
+        "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-trace-c3",
+        "rwlock_arc",
+        "8",
+        "4096",
+        "0",
+        "1",
+        "point",
+        "latency",
+        "40",
+        "0",
+        "background"
+      ],
+      "condition": "edge_small_write8",
+      "cpu_s": 0.045696000000000014,
+      "repeat": 0,
+      "status": 0,
+      "stderr": "",
+      "stdout_sha256": "d64dc871be52367a7a441b09102bffa06666d7a691aa1262926f1000a9e1f269",
+      "wall_s": 0.046487068000715226
+    }
+  ],
+  "runs_sha256": "db5baf453c08d1bed234cf8b737490d803b041f813b67e0917504aa9ed50efac",
+  "scope": "C3 edge-support complete concurrent path; two Release builds and matched Arc controls",
+  "settings": {
+    "budget": 30,
+    "edge_binary": "research/native-lifetime/prototype/target/release/bench-edge-c3",
+    "edge_matrix": true,
+    "milliseconds": 40,
+    "out": "research/native-lifetime/results/edge-concurrent-smoke",
+    "release_binary": "research/native-lifetime/prototype/target/release/bench-trace-c3",
+    "repeats": 1,
+    "sc_binary": "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-sc",
+    "seed": 330502,
+    "smoke": true
+  },
+  "source_commit": "df8b5ee030ffd47a7873c2590d32d8a0f0c6bda3",
+  "source_sha256": {
+    "research/native-lifetime/EXPERIMENTS.md": "36567074b92c48da9bc9e10829a6edd23c3002df5cf2d376e869cdd7a9723080",
+    "research/native-lifetime/prototype/Cargo.lock": "b9067f71326b34c14fd796ab8e42fe84805f124cecf5e610c55087dd4f71c2be",
+    "research/native-lifetime/prototype/Cargo.toml": "4e945c9b810f106176c3c760e659cd397f63ff6ddd9969c667d506232f9a5306",
+    "research/native-lifetime/prototype/rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+    "research/native-lifetime/prototype/src/bin/bench.rs": "e37dd9ac953b8ca9a7e7e5ccc5920ab55209742323dd82a912c357f8eab63b48",
+    "research/native-lifetime/prototype/src/bin/edge.rs": "3cd14f7200a7c4eb9d7ca06ac8eff8c17d32faf54e7df8cbfb054aa7df95b93c",
+    "research/native-lifetime/prototype/src/bin/lifecycle.rs": "0f6a939a34a359abec37ce2c34447d912eaaa6a0cbf335200c1944365b9f7360",
+    "research/native-lifetime/prototype/src/lib.rs": "7435062d7a81a78229844fdbdeca1b062db295d5153b904fd8835e43003a372d",
+    "research/native-lifetime/prototype/tests/edge_review.rs": "0e2dc6c8ffb68d2f7a3317bb1b98ff39fa1edf3bc7470efe1cbaed9f6f70708c",
+    "research/native-lifetime/prototype/tests/native.rs": "5373bbc2dbb873fde91305a6a23530c0d1bf6c1148ac981e207ad0b6f6ce4876",
+    "research/native-lifetime/prototype/tests/ownership_return.rs": "811951b8356d5e5337ecc253f86061220f3a9b2d300a7cff6db99b7ca1f52d8c",
+    "research/native-lifetime/prototype/tests/return_review.rs": "fb8740773ce147363753036fb25a1e0417555c05d1413131ff2d16d9377a9709",
+    "research/native-lifetime/prototype/tests/review.rs": "6e537453ccb0215100276c97e8ef3335161a4a8011ef15e373d960e132e97688",
+    "research/native-lifetime/scripts/audit_campaign.py": "b4a944f451144afa3ab9b4a88686abbfa26d0ed36ff4ce2e511e4f9afe2cb332",
+    "research/native-lifetime/scripts/audit_followup.py": "bcad6e9c75f09d2a344594fbb3e26ea0c178bfc8036e2baa48eae11839e698b1",
+    "research/native-lifetime/scripts/run_campaign.py": "474c99d1f7890ac63ffbf1eb0b59b5a1401b95574265035edcc0cdff9e42be92",
+    "research/native-lifetime/scripts/run_edge.py": "54adc0376f8c772616c851d912a880dad71cf207480484d3a1d032be77a8e043",
+    "research/native-lifetime/scripts/run_followup.py": "da2f5bfb00b0bf888a2352b07ee3fb8898fc47a0b0d3aab91a32255869fca0ef",
+    "research/native-lifetime/scripts/run_lifecycle.py": "3612fe1f3b5eea19218a389a30cb324bf49e5e53f6ea45bd4c84af53a43baad9",
+    "research/native-lifetime/scripts/verify.py": "bc2a20148d9f8c594a560b0a460adf6974cf5c3f95059bd1c9c48c48d2137df5",
+    "research/native-lifetime/scripts/verify_c2.py": "77e9de588f1b87ad09005557df25220802d27696ed085748fb414d8f55911e82",
+    "research/native-lifetime/scripts/verify_c3.py": "e3e4edc5ab11a3e6573738d8876be23767521f1f5cdd8b996442549282142537"
+  },
+  "source_status": "M research/native-lifetime/EXPERIMENTS.md\n M research/native-lifetime/RESUME.md\n M research/native-lifetime/model/edge_support.py\n M research/native-lifetime/prototype/Cargo.toml\n M research/native-lifetime/prototype/src/bin/bench.rs\n M research/native-lifetime/prototype/src/lib.rs\n M research/native-lifetime/scripts/run_followup.py\n M research/native-lifetime/theory/EDGE_SUPPORT.md\n?? research/native-lifetime/prototype/src/bin/edge.rs\n?? research/native-lifetime/prototype/tests/edge_review.rs\n?? research/native-lifetime/results/c3-assembly-audit.json\n?? research/native-lifetime/results/edge-model.json\n?? research/native-lifetime/results/edge-smoke/\n?? research/native-lifetime/results/verification-c3.json\n?? research/native-lifetime/scripts/run_edge.py\n?? research/native-lifetime/scripts/verify_c3.py\n?? research/native-lifetime/sources/EDGE_PRIOR_ART.md\n?? research/native-lifetime/theory/EDGE_REVIEW.md",
+  "summary_rows": 24,
+  "summary_sha256": "9a062aebbfeb83460eee5a7d75f024e69a4eddbd93e6116ab29c002968a9d1ae",
+  "timing": "independent throughput/latency processes; all latency-pass writes sampled including inline collect; point reader 1/64 and snapshot reader 1/1"
+}

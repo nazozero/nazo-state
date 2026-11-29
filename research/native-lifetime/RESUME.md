@@ -214,3 +214,58 @@ agent recomputation independently checked the same summary arithmetic and
 byte-exact committed data at `eea7fc4439e1c8c9e1cf2f7f560f2d6174456bb4`.
 See `sources/C2_MEASUREMENT_AUDIT.md` and both follow-up audit receipts.
 No previously recorded timing or CSV byte has been changed.
+
+## C3 — exact edge support replaces repeated live-support scans
+
+C2 full data is fixed at `eea7fc4439e1c8c9e1cf2f7f560f2d6174456bb4`, with
+completed arithmetic/cost review at `df8b5ee030ffd47a7873c2590d32d8a0f0c6bda3`.
+The new `edge-support` feature stores exact removed allocation descriptors on
+the successful publication edge. One-shot cuts deliver these into persistent
+pending deaths. Unprotected birth Views release raw Owners into a collector
+address index. Only pending deaths are tested against Entry certificates and
+known historical Roots, using immutable cached hash plus exact identity.
+Current support and the whole indexed live-owner pool are not scanned.
+
+Two independent reviewers accepted the scoped code/proof composition at
+lib.rs SHA-256 `7435062d7a81a78229844fdbdeca1b062db295d5153b904fd8835e43003a372d`.
+The six new independent tests cover staging/failed CAS, delayed birth ownership,
+old cut boundaries, ownership-return death cleanup, exact hash collisions and
+postcommit native-destructor panic. Existing17 tests pass in each trace build;
+all23 pass in each edge build (SC and Release narrowing). Fmt and strict
+all-target/all-feature Clippy pass. `results/verification-c3.json` records all
+four configurations. The expanded set model still checks73,568 cases and
+220,704 passes with zero positive violations and explicit reuse negatives.
+
+The source adds real costs: removed Vec metadata/allocation, Owner hash index,
+pending evidence and repeated old-Root membership. These are not yet a speed
+result. The fixed-count harness charges actual non-Clone4KiB allocations,
+reads, complete metadata rebuilding, old Root/Entry retention, collection and
+all final destruction. Common per-identity diagnostic counters are timed and
+disclosed. Actual receiver/payload black boxes and a release disassembly check
+guard against the parent's eliminated-local-atomic failure. A separate six-
+condition concurrent matrix includes3R/4W conflicts and matched Arc controls.
+
+Before costly timings, freeze and push the complete source/contract. After the
+short smoke and assembly gates, run consecutively:
+
+    python3 research/native-lifetime/scripts/run_edge.py --budget 120
+    python3 research/native-lifetime/scripts/run_followup.py --edge-matrix --release-binary research/native-lifetime/prototype/target/release/bench-trace-c3 --edge-binary research/native-lifetime/prototype/target/release/bench-edge-c3 --out research/native-lifetime/results/edge-concurrent --milliseconds 500 --budget 240
+
+The fixed-count campaign is72 processes; the concurrent campaign144 processes.
+Both reject an existing output receipt. Retain every failed or reversed case,
+compare complete-lifecycle rates instead of silently crediting deferred work,
+and bind actual source/binary bytes to the receipt. Do not modify prototype,
+scripts or EXPERIMENTS while either campaign runs. Separate C4 theory may
+explore whether ownership partition itself can remove the new Owner index;
+it is not part of C3's implementation or timing claim.
+
+C3 pre-timing gates finished: eight fixed-count and eight concurrent smoke
+processes passed (smoke rates are not comparative evidence). The actual four
+release executables retain acquisition/confirmation, publication CAS, cut and
+native byte loads; see `results/c3-assembly-audit.json`. Binaries are not stored
+in Git. The fixed-count trace/edge SHA-256 identities are
+`66b0fab3de0a88195c361a9b279380a387c8f2e1995f84ac6426abcb2f7fe469` and
+`aeff1ab4cbb7b15818c860a114c34139d42bbea074f06857c1570352595f3ef7`.
+Concurrent trace/edge are
+`a4c0e696e7d0c7d9df57621c0353199481568fbe2c6b88dacfa8b6d6d5055bfb` and
+`de5d3b079c996e69e1a5328b74c81ae3dfc2592e76317a796dd14adf7e15bf5b`.

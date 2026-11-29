@@ -19,6 +19,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--sc-binary', type=Path, default=ROOT / 'prototype/target/release/bench-sc')
     parser.add_argument('--release-binary', type=Path, default=ROOT / 'prototype/target/release/bench-release')
+    parser.add_argument('--edge-binary', type=Path)
+    parser.add_argument('--edge-matrix', action='store_true')
     parser.add_argument('--out', type=Path, default=ROOT / 'results/followup')
     parser.add_argument('--milliseconds', type=int, default=1000)
     parser.add_argument('--repeats', type=int, default=3)
@@ -26,20 +28,29 @@ def main():
     parser.add_argument('--seed', type=int, default=330502)
     parser.add_argument('--smoke', action='store_true')
     args = parser.parse_args()
+    if (args.out / 'receipt.json').exists():
+        parser.error('output already has a receipt; choose a new directory to preserve evidence')
     args.out.mkdir(parents=True, exist_ok=True)
     binaries = {'sc': args.sc_binary.resolve(), 'release': args.release_binary.resolve()}
+    if args.edge_matrix:
+        if args.edge_binary is None:
+            parser.error('--edge-matrix requires --edge-binary')
+        binaries = {'release': args.release_binary.resolve(), 'edge': args.edge_binary.resolve()}
     paths = [p for parent in (ROOT / 'prototype', ROOT / 'scripts')
              for p in sorted(parent.rglob('*')) if p.is_file()
              and 'target' not in p.parts and '__pycache__' not in p.parts]
     paths += [ROOT / 'EXPERIMENTS.md']
     receipt = {
-        'scope': 'exploratory follow-up; certificate ordering and collection placement are separate hypotheses',
+        'scope': ('C3 edge-support complete concurrent path; two Release builds and matched Arc controls'
+                  if args.edge_matrix else
+                  'exploratory follow-up; certificate ordering and collection placement are separate hypotheses'),
         'source_commit': capture(['git', 'rev-parse', 'HEAD']),
         'source_status': capture(['git', 'status', '--short']),
         'source_sha256': {str(p.relative_to(REPO)): sha(p) for p in paths},
         'compiler': capture(['/home/agent/.cargo/bin/rustc', '+1.100.0', '-Vv']),
         'binaries': {key: {'path': str(path), 'sha256': sha(path),
-                          'feature': 'release-narrowing' if key == 'release' else 'default'}
+                          'feature': {'release': 'release-narrowing',
+                                      'edge': 'release-narrowing,edge-support', 'sc': 'default'}[key]}
                      for key, path in binaries.items()},
         'settings': {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
         'hardware': hardware(),
@@ -66,8 +77,20 @@ def main():
         ('placement_write64', 64, 4096, 0, 1, 'point', 0, placement),
         ('placement_mixed64', 64, 4096, 3, 1, 'point', 0, placement),
     ]
+    if args.edge_matrix:
+        controls = [('release', 'arc_swap', 'background'), ('release', 'rwlock_arc', 'background')]
+        background = [('release', 'cut', 'background'), ('edge', 'cut', 'background')] + controls
+        inline = [('release', 'cut', 'inline64'), ('edge', 'cut', 'inline64')] + controls
+        conditions = [
+            ('edge_small_write8', 8, 4096, 0, 1, 'point', 0, inline),
+            ('edge_sparse_write1024', 1024, 64, 0, 1, 'point', 0, inline),
+            ('edge_mixed1024', 1024, 64, 3, 1, 'point', 0, background),
+            ('edge_mixed16384', 16384, 64, 3, 1, 'point', 0, background),
+            ('edge_conflicts64', 64, 64, 3, 4, 'point', 0, background),
+            ('edge_conflicts1024', 1024, 64, 3, 4, 'point', 0, background),
+        ]
     if args.smoke:
-        conditions = [conditions[4], conditions[5], conditions[7]]
+        conditions = [conditions[0]] if args.edge_matrix else [conditions[4], conditions[5], conditions[7]]
     conditions = random.Random(args.seed).sample(conditions, len(conditions))
     receipt['planned_conditions'] = [list(condition[:7]) for condition in conditions]
     write_json(args.out / 'receipt.json', receipt)
@@ -106,7 +129,8 @@ def main():
                     decoded = [json.loads(line) for line in run.stdout.splitlines() if line.strip()]
                     if len(decoded) != 3 or not all(r['pin_ok'] and r['correct'] for r in decoded):
                         raise RuntimeError('missing roles, affinity failure or semantic failure')
-                    expected_backend = 'cut_release' if build == 'release' and backend == 'cut' else backend
+                    expected_backend = ({'release': 'cut_release', 'edge': 'cut_edge_release', 'sc': 'cut'}[build]
+                                        if backend == 'cut' else backend)
                     if not all(r['backend'] == expected_backend for r in decoded):
                         raise RuntimeError('binary-feature/backend identity mismatch')
                     writer = next(r for r in decoded if r['role'] == 'writer')

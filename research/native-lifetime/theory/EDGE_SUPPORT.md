@@ -124,6 +124,16 @@ needed: this is a known-identity membership question, not an arbitrary-key
 lookup. The hash is only a search accelerator. Hash equality alone is not
 membership and can indefinitely retain a different colliding object.
 
+There is a necessary cached-metadata premise: the hash attached to a native
+identity must be unchanged in every inherited descriptor and its eventual D
+record. Copying existing descriptors satisfies it. If a layout change or a
+mutable Key causes that identity's hash to be recomputed, the collector can
+search the new hash range in an older Root, miss the same protected pointer
+stored under its former hash, and reclaim it. Hash reseeding therefore needs
+a different exact membership strategy or an additional proof; it is outside
+this candidate's premises. The finite model represents one immutable cached
+hash per native identity explicitly.
+
 The charged cost is `O(log |S_p| + collision_fibre_length)`, not unconditional
 O(log N). A legal Hash implementation can map all keys to the same hash.
 Pointer equality is exact among simultaneously live nonzero entry allocations;
@@ -201,6 +211,27 @@ The following counterexample defeats a naive implementation:
 
 The correct edge rule skips R1.D at step 4. No numeric generation is needed
 for this construction, but discarding the one-shot edge invariant is unsafe.
+
+### Owning return is also a lifetime exit
+
+Integrating the C2 `try_recover` API adds a mandatory condition. Its successful
+owning extraction must remove both the unique Owner and every pending death
+record for that allocation from collector state **before** clearing its
+ticket and returning the native Box/value. The normal collection preceding
+extraction must already have consumed the successful removal edge, or an
+equivalent argument must exclude any later arrival of that edge's death.
+Failure to recover leaves both records intact. Dropping an ordinary borrow
+or removal ticket only clears permission and does not consume ownership.
+
+The need is independent of destruction being performed by the collector. If
+the caller drops a recovered allocation and its address is reused, an old
+pending death left behind can match a new owner's address. A later collection
+then destroys a currently published new object even though every edge itself
+was consumed exactly once. The single collector can perform the owner/death
+removals as one logical state update; no extra shared atomic transaction is
+implied. This is a required invariant for a future edge-support implementation
+of the API, not a defect claimed in the already measured C2 implementation,
+which has no pending edge-death records.
 
 Other necessary scope controls:
 
@@ -300,9 +331,170 @@ address reuse between cuts.
 
 Its negative controls deliberately violate individual premises: repeated
 delivery of the prior-cut boundary reclaims a currently published new object
-at a reused address; discarding a death before its birth owner arrives leaks
+at a reused address; retaining a death after owning return produces the same
+failure even with one-shot edges; discarding a death before its birth owner arrives leaks
 that dead object; resurrection defeats future-absence; hash-only membership
 falsely retains a colliding object; and physical-slot removal can falsely
 declare a still-supported identity dead. Private staging and failed-CAS
 exclusions are stated protocol assumptions here, not independently explored
 execution cases in this small model.
+
+## 8. Independent composition review of the first C3 source
+
+Reviewed `../prototype/src/lib.rs`, SHA-256
+`7435062d7a81a78229844fdbdeca1b062db295d5153b904fd8835e43003a372d`,
+with `edge-support` alone and with the ordering selected by
+`release-narrowing`. This is a source-level proof-composition review, not
+machine verification or a substitute for the separate execution receipts.
+No correctness blocker was found under the stated API and ordering premises.
+
+* **Exact emitted deaths.** `commit` starts from the expected directory and
+  removes an inherited descriptor at most once. It emits that descriptor only
+  when its pointer is absent from private `births`. Private superseded owners
+  survive staging until the final private cleanup, so address reuse cannot
+  turn them into an inherited identity during that test. No API can reinsert
+  an old descriptor. `remove_owned` emits the located inherited descriptor;
+  failed proposals drop their private metadata without publishing deaths.
+  Cached hashes are copied from old descriptors, not recomputed for them.
+* **One-shot edge delivery.** The cut consumes its own `removed` only after
+  obtaining a non-null previous pointer. The newly detached walk applies the
+  same test before consuming each node's `removed`. The retained-view loop
+  never traverses historical previous pointers. The current-chain and known
+  detached-view ownership partition therefore supplies the exact edge rule.
+* **Unknown roots and final use.** The scan turns raw certificates into
+  addresses, never dereferencing a sampled unknown Root. Candidate membership
+  reads only retained collector-owned directories. The death lemma excludes
+  the cut root and its successors; the admission and narrowing proofs exclude
+  a late old-root grant or an unobserved continuing use. A known view retained
+  because of a stale matching address can only overprotect. Entry certificates
+  never authorize a subsequent layout access.
+* **Owner and death persistence.** Unprotected birth views move raw Owner
+  tokens into the address index before their metadata is dropped. Root-held
+  views remain intact. A pending death survives both protection and missing
+  owner arrival. At most one live owner can occupy an address; the fact that
+  `HashMap::insert` would replace a duplicate is not used as a repair rule.
+  Its uniqueness follows from fresh allocation, the owning-chain partition
+  and one transfer from each birth view.
+* **Owning return.** `try_recover` first collects with the ticket protected,
+  requires both an indexed Owner and a delivered death, then scans other
+  permissions. It removes the death and Owner before dropping the ticket and
+  forming the unique Box. The source uses the original Owner pointer to form
+  that Box, not an integer reconstructed from the address index. Acquisition
+  similarly returns the confirming root pointer, and Entry tagging uses
+  `map_addr`; address equality never supplies dereference provenance.
+
+### Panic boundary checked in the actual code
+
+The collector's classification loops execute pointer/hash comparisons and
+standard-container operations, not user `K::Hash`, `K::Eq` or native `Drop`.
+Reconstituted View boxes have their birth Owners drained before destruction.
+Retained views, indexed Owners and pending deaths are back in Domain state,
+and the collector Root guard is released, before `dead_objects` invokes native
+destructors. Therefore an unwinding native destructor is post-removal and
+cannot leave a successfully freed identity's death pending for future address
+reuse. Rust unwind cleanup may drop the other already-proven-dead Owners;
+a second destructor panic can abort as usual.
+
+If `try_recover`'s preliminary collection panics in an unrelated destructor,
+the ticket unwinds and clears its permission. Its still-indexed Owner and
+pending death remain available for a later collection; the call did not
+return native ownership and did not undo the logical removal. This review
+does not claim a transactional recovery guarantee for allocation failure,
+process termination, arbitrary asynchronous cancellation or unsafe user code.
+
+The model was rerun into `../results/edge-model.json` with the exact finite
+scope in section 7, including both ownership-return address-reuse controls.
+
+## 9. Conditional use for Q physical regions and residual publication
+
+The useful next unit is an **allocation identity**, not a logical key or a
+physical slot position. A published Q version may support both region
+allocations and separately allocated native entries. Its support must contain
+the whole query interpretation closure: route geometry, exclusion and
+continuation certificates, full descriptors and native objects reachable by
+an admitted query. The closure conditions and negative examples are in
+`COMPATIBILITY.md`; a region that merely stores the final successful hit is
+not a sufficient closure for a negative query.
+
+**Conditional region corollary.** Suppose a successful immutable root
+publication introduces fresh region versions, inherits existing region and
+native identities only from its exact predecessor, and never resurrects an
+excluded identity. Give each physical allocation one independent Owner and
+emit the exact removed allocation support on each publication edge. If Root
+guards cover that complete closure and projected guards cover their physical
+backing allocations, the edge-death argument applies separately to region
+and native-owner candidates. This is a direct specialization of sections
+1--5, not a verified Q implementation.
+
+For example, a split may replace region allocation A by fresh B and C while
+preserving every separately allocated native Entry. It emits A's region death
+but no native death for those survivors. An old Root keeps A and its relevant
+native entries; a projected Entry guard can allow A's descriptor storage to
+disappear only because its pointee has independent storage and the guard
+never revisits A. If native values are inline in A instead, that projection
+must continue to protect A: an interior pointer does not manufacture a
+separate allocation lifetime. Removing just one routing alias to A likewise
+does not prove A absent from the complete support.
+
+This gives a concrete first experiment: two immutable region versions with
+independent descriptor and native ownership, an atomic split/merge root,
+and separate exact region/native death inventories. Keep an old negative
+query Root and a projected native borrow across replacement. All copies of
+route and certificate metadata, edge evidence, owner indexing and final
+destruction remain charged. C3's current flat-directory implementation does
+not execute this experiment.
+
+### What Local Seal and Release-prefix still have to prove
+
+The parent Local Seal theorem supplies a decoder for its admitted fixed
+representation; Release-prefix supplies a coherent installation prefix under
+one ordered writer, whole-cell Release installation and nonrepeating packed
+values. Neither observes a borrow's last use or proves that a pointer reached
+through changing routing metadata remains authorized. Conversely, an edge
+death proves absence from later supported roots, not coherent intermediate
+word/owner association, commit-marker coverage or multi-region atomicity.
+
+The two proofs can therefore be composed only with an explicit boundary.
+Inside an admitted region lifetime, the scalar decoder must keep its fixed
+footprint and installation-order premises. Replacing that region must publish
+one coherent new routing/identity closure and stop or correctly coordinate
+all old-region installations. Root publication alone does not provide that
+coordination to writers already modifying old cells. Preparing fresh regions
+privately is one simple way to satisfy the boundary; mutating shared regions
+requires an additional protocol and its costs.
+
+A conditional route around finite local tags is to stop modifying a region
+before its tag budget exhausts, finish its admitted repair, publish a fresh
+region allocation initialized with a fresh local budget, and retain the old
+allocation for old guards. A paused reader then validates within its own
+unchanged allocation identity. This renews a finite budget by physical
+replacement; it does not justify wrapping tags in place, free coordinated
+writer admission, or bounded retained bytes under arbitrary pauses. The
+stopped old region cannot later be resurrected or reset and reused while
+old interpretation permissions exist.
+
+### Necessary information versus this implementation's coordination
+
+The silent-borrower indistinguishability result in
+`../../local-residual-publication/theory/LIFETIME_INFORMATION.md` still
+requires some observed lifetime event, restricted borrow scope, or retained
+ownership when arbitrary pauses and reclamation progress are demanded. It
+does not impose an Arc RMW or a fresh announcement per every native field
+access. C3 pays an admission/exit protocol; edge evidence only changes the
+collector's query direction.
+
+Successful publications through this one root necessarily share that
+atomic's modification order, and two different CAS proposals against the
+same predecessor cannot both win. These are costs of this concrete common
+root and conditional-update contract. Dependent noncommuting updates require
+a compatible abstract decision order, but that does not prove a universal
+global cache-line bottleneck for disjoint updates. Local Seal's serial writer
+and Release-prefix's installation order also cannot be silently replaced by
+uncoordinated multiwriters.
+
+By contrast, whole-current-support marking and whole-live-owner rescanning
+are not necessary in this restricted representation: exact consumed deaths
+replace those observations. Section 6 charges the distinguishing information
+and the replacement indexes. No claim follows that slot scanning, arbitrary
+layout rebuilding, hashing, native destruction or synchronous persistence is
+free, or that a volatile cut supplies a durable transaction decision.

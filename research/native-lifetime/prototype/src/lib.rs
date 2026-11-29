@@ -12,6 +12,8 @@
 //! No generation counter is used.
 
 use std::cell::UnsafeCell;
+#[cfg(feature = "edge-support")]
+use std::collections::HashMap;
 use std::collections::{HashSet, hash_map::RandomState};
 use std::hash::{BuildHasher, Hash};
 use std::marker::PhantomData;
@@ -75,6 +77,10 @@ struct View<K, V> {
     previous: AtomicPtr<View<K, V>>,
     directory: Vec<Descriptor<K, V>>,
     births: Vec<Owner<K, V>>,
+    // Exact removed allocation identities on this publication edge. Consume
+    // only when its still-owning predecessor edge is cut for the first time.
+    #[cfg(feature = "edge-support")]
+    removed: Vec<Descriptor<K, V>>,
 }
 
 #[repr(align(64))]
@@ -87,7 +93,12 @@ struct Slot {
 struct Garbage<K, V> {
     // Raw ownership, NOT Box: Root guards may still reference these Views.
     views: Vec<NonNull<View<K, V>>>,
+    #[cfg(not(feature = "edge-support"))]
     objects: Vec<Owner<K, V>>,
+    #[cfg(feature = "edge-support")]
+    objects: HashMap<usize, Owner<K, V>>,
+    #[cfg(feature = "edge-support")]
+    pending: Vec<Descriptor<K, V>>,
 }
 
 /// Immutable exact-key snapshots with native, non-Clone entries. Reader slots
@@ -165,6 +176,10 @@ pub struct Collection {
     pub retained_objects: usize,
     pub marked_objects: usize,
     pub scanned_slots: usize,
+    pub examined_deaths: usize,
+    pub indexed_births: usize,
+    pub historical_queries: usize,
+    pub retained_deaths: usize,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -205,6 +220,8 @@ impl<K: Eq + Hash, V> Domain<K, V> {
             previous: AtomicPtr::new(ptr::null_mut()),
             directory,
             births,
+            #[cfg(feature = "edge-support")]
+            removed: Vec::new(),
         }));
         Self {
             root: AtomicPtr::new(root),
@@ -217,7 +234,12 @@ impl<K: Eq + Hash, V> Domain<K, V> {
                 .collect(),
             garbage: UnsafeCell::new(Garbage {
                 views: Vec::new(),
+                #[cfg(not(feature = "edge-support"))]
                 objects: Vec::new(),
+                #[cfg(feature = "edge-support")]
+                objects: HashMap::new(),
+                #[cfg(feature = "edge-support")]
+                pending: Vec::new(),
             }),
         }
     }
@@ -405,6 +427,14 @@ impl<'a, K: Eq + Hash, V> SnapshotGuard<'a, K, V> {
             previous: AtomicPtr::new(self.view.as_ptr()),
             directory,
             births: Vec::new(),
+            #[cfg(feature = "edge-support")]
+            removed: self
+                .view()
+                .directory
+                .iter()
+                .copied()
+                .filter(|d| d.entry == entry)
+                .collect(),
         }));
         if self
             .domain
@@ -435,7 +465,9 @@ impl<'a, K: Eq + Hash, V> SnapshotGuard<'a, K, V> {
     /// consume/drop private inputs; no callback is silently re-executed.
     pub fn commit(self, changes: Vec<Change<K, V>>) -> Result<(), Conflict> {
         let mut directory = self.view().directory.clone();
-        let mut births = Vec::new();
+        let mut births: Vec<Owner<K, V>> = Vec::new();
+        #[cfg(feature = "edge-support")]
+        let mut removed = Vec::new();
         for change in changes {
             let (key, payload) = match change {
                 Change::Put(k, v) => (k, Some((v, None))),
@@ -446,7 +478,14 @@ impl<'a, K: Eq + Hash, V> SnapshotGuard<'a, K, V> {
             directory.retain(|d| {
                 // SAFETY: inherited entries remain protected by self; private
                 // entries remain owned in births until staging finishes.
-                d.hash != hash || unsafe { d.entry.as_ref().key != key }
+                let keep = d.hash != hash || unsafe { d.entry.as_ref().key != key };
+                #[cfg(feature = "edge-support")]
+                if !keep && births.iter().all(|o| o.0 != d.entry) {
+                    // Only inherited identities can die on this publication
+                    // edge. Superseded private births have never been visible.
+                    removed.push(*d);
+                }
+                keep
             });
             if let Some((value, deadline)) = payload {
                 let owner = Owner::new(key, value, deadline);
@@ -465,6 +504,8 @@ impl<'a, K: Eq + Hash, V> SnapshotGuard<'a, K, V> {
             previous: AtomicPtr::new(self.view.as_ptr()),
             directory,
             births,
+            #[cfg(feature = "edge-support")]
+            removed,
         }));
         if self
             .domain
@@ -537,10 +578,20 @@ impl<K, V> Collector<'_, K, V> {
         // SAFETY: this collector exclusively owns the final slot and garbage.
         let garbage = unsafe { &mut *domain.garbage.get() };
         let target = ticket.0.entry;
+        #[cfg(not(feature = "edge-support"))]
         let Some(index) = garbage.objects.iter().position(|o| o.0 == target) else {
             // Its birth View may still have a whole-Root borrower.
             return Err(ticket);
         };
+        #[cfg(feature = "edge-support")]
+        let Some(death_index) = garbage.pending.iter().position(|d| d.entry == target) else {
+            // Recovery requires the removal edge already consumed by collect.
+            return Err(ticket);
+        };
+        #[cfg(feature = "edge-support")]
+        if !garbage.objects.contains_key(&target.as_ptr().addr()) {
+            return Err(ticket);
+        }
         for (slot_index, slot) in domain.slots.iter().enumerate() {
             if slot_index == ticket.0.index {
                 continue;
@@ -563,7 +614,18 @@ impl<K, V> Collector<'_, K, V> {
         }
         // The scan found no other continuing permission. No future current-root
         // acquisition can introduce target, which has been permanently removed.
+        #[cfg(not(feature = "edge-support"))]
         let owner = ManuallyDrop::new(garbage.objects.swap_remove(index));
+        #[cfg(feature = "edge-support")]
+        let owner = {
+            garbage.pending.swap_remove(death_index);
+            ManuallyDrop::new(
+                garbage
+                    .objects
+                    .remove(&target.as_ptr().addr())
+                    .expect("owner checked by this exclusive collector"),
+            )
+        };
         drop(ticket); // end the sole remaining borrow before forming a Box
         // SAFETY: the unique raw owner has left garbage; all other native uses
         // precede observed Release/SC exits. Owner's destructor is suppressed.
@@ -575,6 +637,7 @@ impl<K, V> Collector<'_, K, V> {
         Ok((key, value))
     }
 
+    #[cfg(not(feature = "edge-support"))]
     pub fn collect(&mut self) -> Collection {
         let domain = self.participant.domain;
         let guard = self.participant.snapshot();
@@ -666,6 +729,113 @@ impl<K, V> Collector<'_, K, V> {
         drop(guard);
         // User Drop code runs only after all retained ownership is back in the
         // Domain. A destructor panic is post-publication, never a rollback.
+        drop(dead_objects);
+        stats
+    }
+
+    /// Candidate-based collection: a consumed publication edge proves its
+    /// removed identities absent from the cut root and every future root.
+    /// Only exact Entry guards and collector-owned historical Roots can block.
+    #[cfg(feature = "edge-support")]
+    pub fn collect(&mut self) -> Collection {
+        let domain = self.participant.domain;
+        let guard = self.participant.snapshot();
+        // SAFETY: the reserved participant slot grants exclusive garbage access.
+        let garbage = unsafe { &mut *domain.garbage.get() };
+        let mut chain = guard.view().previous.swap(ptr::null_mut(), SeqCst);
+        let mut stats = Collection::default();
+        if !chain.is_null() {
+            garbage.pending.extend_from_slice(&guard.view().removed);
+        }
+        while let Some(view) = NonNull::new(chain) {
+            // SAFETY: the cut uniquely transferred this new predecessor suffix.
+            let detached = unsafe { view.as_ref() };
+            chain = detached.previous.load(SeqCst);
+            if !chain.is_null() {
+                garbage.pending.extend_from_slice(&detached.removed);
+            }
+            // A null previous is a prior-cut boundary. Its removed bytes may
+            // name freed/reused addresses and MUST NOT be delivered again.
+            garbage.views.push(view);
+            stats.detached_views += 1;
+        }
+
+        let mut root_hazards = HashSet::new();
+        let mut entry_hazards = HashSet::new();
+        for slot in &domain.slots {
+            let address = slot.certificate.load(SeqCst).addr();
+            if address & 1 != 0 {
+                entry_hazards.insert(address & !1);
+            } else if address != 0 {
+                root_hazards.insert(address);
+            }
+            stats.scanned_slots += 1;
+        }
+        let mut retained_views = Vec::new();
+        for view in garbage.views.drain(..) {
+            if root_hazards.contains(&view.as_ptr().addr()) {
+                retained_views.push(view);
+            } else {
+                // SAFETY: no admitted Root permission remains. Projected Entry
+                // guards never read this View; moving raw Owners creates no Box
+                // alias to a still-borrowed native Entry.
+                let mut owned = unsafe { Box::from_raw(view.as_ptr()) };
+                for owner in owned.births.drain(..) {
+                    garbage.objects.insert(owner.0.as_ptr().addr(), owner);
+                    stats.indexed_births += 1;
+                }
+                drop(owned);
+                stats.reclaimed_views += 1;
+            }
+        }
+        garbage.views = retained_views;
+
+        let mut pending = Vec::new();
+        let mut dead_objects = Vec::new();
+        for death in garbage.pending.drain(..) {
+            stats.examined_deaths += 1;
+            let address = death.entry.as_ptr().addr();
+            let blocked = entry_hazards.contains(&address)
+                || garbage.views.iter().any(|view| {
+                    stats.historical_queries += 1;
+                    // SAFETY: these are retained collector-owned Root views,
+                    // never pointers taken directly from an unknown hazard.
+                    let directory = &unsafe { view.as_ref() }.directory;
+                    let begin = directory.partition_point(|d| d.hash < death.hash);
+                    // Cached hashes are copied unchanged with each inherited
+                    // identity. Hash only locates a fibre; pointer tests are exact.
+                    directory[begin..]
+                        .iter()
+                        .take_while(|d| d.hash == death.hash)
+                        .any(|d| d.entry == death.entry)
+                });
+            if blocked {
+                pending.push(death);
+            } else if let Some(owner) = garbage.objects.remove(&address) {
+                // The death and owner leave their inventories before user Drop.
+                // This consumed edge can never deliver the old address again.
+                dead_objects.push(owner);
+            } else {
+                // Birth ownership and death evidence arrive independently.
+                // Preserve evidence until its unique Owner is transferable.
+                pending.push(death);
+            }
+        }
+        garbage.pending = pending;
+        stats.retained_deaths = garbage.pending.len();
+        stats.retained_views = garbage.views.len();
+        stats.retained_objects = garbage.objects.len()
+            + garbage
+                .views
+                .iter()
+                .map(|v| {
+                    // SAFETY: these raw View owners remain in garbage.views.
+                    unsafe { v.as_ref().births.len() }
+                })
+                .sum::<usize>();
+        stats.reclaimed_objects = dead_objects.len();
+        drop(guard);
+        // Retained state is restored before arbitrary native destructor code.
         drop(dead_objects);
         stats
     }

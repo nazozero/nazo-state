@@ -255,6 +255,28 @@ def reuse(duplicate):
             "violations": world.violations}
 
 
+def owned_return(remove_death):
+    world = World((0,), constant_hash=True)
+    world.publish(())
+    world.collect(1, entry_guards=(0,))
+    address = world.entries[0].address
+    assert world.owners[address] == 0 and world.pending[address][0] == 0
+    assert 1 in world.consumed  # removal edge delivered before extraction
+    del world.owners[address]
+    if remove_death:
+        del world.pending[address]
+    # Successful extraction transfers the unique allocation to the caller;
+    # the caller immediately drops it, making this address reusable.
+    world.live.remove(0)
+    world.publish((1,), (1,), addresses={1: address})
+    world.publish((1,))
+    world.collect(3)
+    return {"same_address": address, "removal_edge_already_consumed": True,
+            "removed_death_with_extracted_owner": remove_death,
+            "live_after_return_drop_reuse": sorted(world.live),
+            "current_support": [1], "violations": world.violations}
+
+
 def resurrection():
     world = World((0,))
     world.publish(())
@@ -293,12 +315,16 @@ def main():
     args = parser.parse_args()
     good_owner, bad_owner = delayed_owner(False), delayed_owner(True)
     good_reuse, bad_reuse = reuse(False), reuse(True)
+    good_return, bad_return = owned_return(True), owned_return(False)
     good_hash, bad_hash = hash_membership(False), hash_membership(True)
     bad_resurrection = resurrection()
     assert not good_owner["leaked_dead_identities"]
     assert bad_owner["leaked_dead_identities"] == [0]
     assert not good_reuse["violations"] and good_reuse["live_after_second_cut"] == [1]
     assert bad_reuse["violations"] and not bad_reuse["live_after_second_cut"]
+    assert not good_return["violations"]
+    assert good_return["live_after_return_drop_reuse"] == [1]
+    assert bad_return["violations"] and not bad_return["live_after_return_drop_reuse"]
     assert not good_hash["unnecessarily_retained"]
     assert bad_hash["unnecessarily_retained"] == [0]
     assert bad_resurrection["violations"]
@@ -311,6 +337,8 @@ def main():
         "discard_missing_owner_negative": bad_owner,
         "one_shot_address_reuse_positive": good_reuse,
         "reconsume_cut_boundary_negative": bad_reuse,
+        "owned_return_cleans_death_positive": good_return,
+        "owned_return_retains_death_negative": bad_return,
         "resurrection_negative": bad_resurrection,
         "exact_pointer_membership_positive": good_hash,
         "hash_only_membership_negative": bad_hash,

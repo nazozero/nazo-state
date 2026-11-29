@@ -222,3 +222,47 @@ retirement tails, capped at 300s total/30s per process. Two-variant order is
 alternated, and four-variant order rotated across three repeats; the latter
 does not cover all four positions equally. Preserve actual order, all cases,
 all reversals and the different observed write pressures.
+# C3: publication-edge support discriminator
+
+This addition does not change any C1/C2 result. Their sources remain the exact
+commits recorded in their receipts. C3 compares the existing tracing collector
+against the new `edge-support` collector, with `release-narrowing` enabled in
+both builds. Acquisition, immutable directory construction, native payload
+representation, exact-key comparisons and root CAS remain common.
+
+Two separate experiments answer different questions. `edge.rs` / `run_edge.py`
+use fixed successful update counts with a held initial Root or one held Entry,
+normal or constant hashes, sparse replacement and small full replacement.
+The diagnostic payload includes allocated 4KiB storage and per-object native
+destruction checks. This is a sequential complete-path discriminator with live
+guards, not a concurrent scalability result. Its lifecycle includes native
+initialization, all mutations/reads/collections, final guard release, validation
+and Domain destruction. Common diagnostic ledger preparation is outside that
+interval and inside process CPU/wall accounting. Initial duplicate-key checking
+and full-update staging can be quadratic and remain charged.
+
+`run_followup.py --edge-matrix` then uses the existing multithreaded benchmark:
+six conditions, four variants, three repetitions, separate throughput/latency
+processes, 500ms windows (144 processes). The two candidate builds have the
+same collection placement in each condition. ArcSwap1.9.5 and RwLock+Arc use the
+same immutable sorted-hash directory and exact native query/update contract.
+Conditions include a preserved small pure-write reverse case, 1,024-key pure
+writes, 1,024/16,384-key 3R/1W, and 64/1,024-key 3R/4W conflicting updates.
+Inline64 is restricted to one writer; other candidate cases use the same
+background collection policy. Successful conflicting writes still serialize
+at the root CAS, and failed private staging remains part of the timed work.
+
+For both experiments save actual source and binary hashes before execution,
+retain every admitted run and every reversal, and check those hashes again at
+completion. Run campaigns consecutively, never concurrently. Single child
+timeout is30s; fixed-count campaign budget120s and concurrent budget240s.
+Frozen source publication must precede either campaign. Short smoke, if needed,
+is a separate correctness receipt and is never a comparative timing result.
+
+The new metadata is explicitly paid: one removed-descriptor vector per View,
+collector address-to-Owner index, pending death tokens, historical membership
+queries and actual native destruction. Counters identify eliminated current
+support marking and added owner/death work; wall time must decide whether the
+substitution helps. Observed inventory maxima are not continuously sampled
+allocator peaks. No PMU, physical-core isolation, weak-memory proof or general
+engine superiority follows from this guest experiment.

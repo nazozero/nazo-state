@@ -1,0 +1,109 @@
+{
+  "scope": "trace/edge collectors, each under SC and Release narrowing; native tests, not a complete weak-memory proof",
+  "commands": [
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "status": 0,
+      "elapsed_s": 0.13171820199931972,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--offline",
+        "--all-targets"
+      ],
+      "status": 0,
+      "elapsed_s": 1.9497526940031094,
+      "stdout": "\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 10 tests\ntest collector_capability_can_be_released_without_dropping_live_borrows ... ok\ntest native_destructor_panic_is_postcommit_and_preserves_collector_ownership ... ok\ntest root_guard_retains_complete_query_rights_and_shared_survivors ... ok\ntest repeated_same_key_changes_drop_private_superseded_values_exactly_once ... ok\ntest point_projection_reclaims_unborrowed_native_values_and_old_layouts ... ok\ntest shared_survivor_is_not_freed_with_its_birth_view ... ok\ntest conflicting_proposals_have_one_winner_and_drop_losing_private_values ... ok\ntest exact_collisions_dynamic_capacity_negative_queries_and_lazy_deadlines ... ok\ntest concurrent_partial_transactions_preserve_pair_atomicity_during_collection ... ok\ntest paused_point_guard_does_not_block_writers_or_accumulate_intermediate_versions ... ok\n\ntest result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\n\n\nrunning 4 tests\ntest another_projected_borrow_blocks_transfer_but_new_same_key_identity_does_not ... ok\ntest failed_conditional_removal_never_grants_ownership ... ok\ntest wrong_domain_cannot_consume_or_extract_another_domains_ticket ... ok\ntest whole_snapshot_blocks_owned_return_then_native_payload_moves_without_clone ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 1 test\ntest inherited_root_blocks_an_orphan_owner_until_projection_to_another_entry ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 2 tests\ntest user_hash_panic_after_a_private_allocation_cannot_publish_or_lose_owners ... ok\ntest superseded_private_destructor_panic_is_precommit_even_with_a_live_root ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+      "stderr": "   Compiling native-lifetime-research v0.0.0 (/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.88s\n     Running unittests src/lib.rs (target/debug/build/native-lifetime-research/9efe453685888a32/out/native_lifetime_research-9efe453685888a32)\n     Running unittests src/bin/bench.rs (target/debug/build/native-lifetime-research/9b805f0ef4a96eb5/out/bench-9b805f0ef4a96eb5)\n     Running unittests src/bin/edge.rs (target/debug/build/native-lifetime-research/bf05f7db3d2c9e26/out/edge-bf05f7db3d2c9e26)\n     Running unittests src/bin/lifecycle.rs (target/debug/build/native-lifetime-research/fe550e9d0cf0b909/out/lifecycle-fe550e9d0cf0b909)\n     Running tests/edge_review.rs (target/debug/build/native-lifetime-research/43769961685101f7/out/edge_review-43769961685101f7)\n     Running tests/native.rs (target/debug/build/native-lifetime-research/16f7d95e2555aa27/out/native-16f7d95e2555aa27)\n     Running tests/ownership_return.rs (target/debug/build/native-lifetime-research/166165c3b181201b/out/ownership_return-166165c3b181201b)\n     Running tests/return_review.rs (target/debug/build/native-lifetime-research/49eb161267f5eac4/out/return_review-49eb161267f5eac4)\n     Running tests/review.rs (target/debug/build/native-lifetime-research/8b0e5e3020a9362b/out/review-8b0e5e3020a9362b)\n"
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--offline",
+        "--all-targets",
+        "--features",
+        "release-narrowing"
+      ],
+      "status": 0,
+      "elapsed_s": 1.6038044179949793,
+      "stdout": "\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 10 tests\ntest collector_capability_can_be_released_without_dropping_live_borrows ... ok\ntest native_destructor_panic_is_postcommit_and_preserves_collector_ownership ... ok\ntest repeated_same_key_changes_drop_private_superseded_values_exactly_once ... ok\ntest point_projection_reclaims_unborrowed_native_values_and_old_layouts ... ok\ntest shared_survivor_is_not_freed_with_its_birth_view ... ok\ntest root_guard_retains_complete_query_rights_and_shared_survivors ... ok\ntest exact_collisions_dynamic_capacity_negative_queries_and_lazy_deadlines ... ok\ntest conflicting_proposals_have_one_winner_and_drop_losing_private_values ... ok\ntest concurrent_partial_transactions_preserve_pair_atomicity_during_collection ... ok\ntest paused_point_guard_does_not_block_writers_or_accumulate_intermediate_versions ... ok\n\ntest result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n\nrunning 4 tests\ntest failed_conditional_removal_never_grants_ownership ... ok\ntest wrong_domain_cannot_consume_or_extract_another_domains_ticket ... ok\ntest whole_snapshot_blocks_owned_return_then_native_payload_moves_without_clone ... ok\ntest another_projected_borrow_blocks_transfer_but_new_same_key_identity_does_not ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 1 test\ntest inherited_root_blocks_an_orphan_owner_until_projection_to_another_entry ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 2 tests\ntest superseded_private_destructor_panic_is_precommit_even_with_a_live_root ... ok\ntest user_hash_panic_after_a_private_allocation_cannot_publish_or_lose_owners ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+      "stderr": "   Compiling native-lifetime-research v0.0.0 (/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.55s\n     Running unittests src/lib.rs (target/debug/build/native-lifetime-research/35b5b44f3dae055a/out/native_lifetime_research-35b5b44f3dae055a)\n     Running unittests src/bin/bench.rs (target/debug/build/native-lifetime-research/5ebf0f5ba05982ce/out/bench-5ebf0f5ba05982ce)\n     Running unittests src/bin/edge.rs (target/debug/build/native-lifetime-research/470b8f8e2f98c4ec/out/edge-470b8f8e2f98c4ec)\n     Running unittests src/bin/lifecycle.rs (target/debug/build/native-lifetime-research/37b9fe56b4f0676f/out/lifecycle-37b9fe56b4f0676f)\n     Running tests/edge_review.rs (target/debug/build/native-lifetime-research/4c62634f3671b8aa/out/edge_review-4c62634f3671b8aa)\n     Running tests/native.rs (target/debug/build/native-lifetime-research/41be2363a78a6600/out/native-41be2363a78a6600)\n     Running tests/ownership_return.rs (target/debug/build/native-lifetime-research/f2a711d3da0984ea/out/ownership_return-f2a711d3da0984ea)\n     Running tests/return_review.rs (target/debug/build/native-lifetime-research/ed6bc26294c31375/out/return_review-ed6bc26294c31375)\n     Running tests/review.rs (target/debug/build/native-lifetime-research/6fb2d0196f9f2d2b/out/review-6fb2d0196f9f2d2b)\n"
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--offline",
+        "--all-targets",
+        "--features",
+        "edge-support"
+      ],
+      "status": 0,
+      "elapsed_s": 1.7151378140042652,
+      "stdout": "\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 6 tests\ntest a_pending_death_survives_its_birth_owners_late_arrival ... ok\ntest an_old_cut_boundary_cannot_deliver_its_removed_bytes_again ... ok\ntest ownership_return_removes_its_death_before_the_entry_can_be_reused ... ok\ntest private_supersession_and_failed_proposals_never_deliver_deaths ... ok\ntest a_colliding_historical_entry_is_not_support_for_another_identity ... ok\ntest a_native_destructor_panic_keeps_other_pending_deaths_recoverable ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 10 tests\ntest collector_capability_can_be_released_without_dropping_live_borrows ... ok\ntest native_destructor_panic_is_postcommit_and_preserves_collector_ownership ... ok\ntest repeated_same_key_changes_drop_private_superseded_values_exactly_once ... ok\ntest conflicting_proposals_have_one_winner_and_drop_losing_private_values ... ok\ntest shared_survivor_is_not_freed_with_its_birth_view ... ok\ntest root_guard_retains_complete_query_rights_and_shared_survivors ... ok\ntest exact_collisions_dynamic_capacity_negative_queries_and_lazy_deadlines ... ok\ntest point_projection_reclaims_unborrowed_native_values_and_old_layouts ... ok\ntest concurrent_partial_transactions_preserve_pair_atomicity_during_collection ... ok\ntest paused_point_guard_does_not_block_writers_or_accumulate_intermediate_versions ... ok\n\ntest result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n\nrunning 4 tests\ntest failed_conditional_removal_never_grants_ownership ... ok\ntest another_projected_borrow_blocks_transfer_but_new_same_key_identity_does_not ... ok\ntest whole_snapshot_blocks_owned_return_then_native_payload_moves_without_clone ... ok\ntest wrong_domain_cannot_consume_or_extract_another_domains_ticket ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 1 test\ntest inherited_root_blocks_an_orphan_owner_until_projection_to_another_entry ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 2 tests\ntest superseded_private_destructor_panic_is_precommit_even_with_a_live_root ... ok\ntest user_hash_panic_after_a_private_allocation_cannot_publish_or_lose_owners ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+      "stderr": "   Compiling native-lifetime-research v0.0.0 (/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.65s\n     Running unittests src/lib.rs (target/debug/build/native-lifetime-research/e9c764a22efb1596/out/native_lifetime_research-e9c764a22efb1596)\n     Running unittests src/bin/bench.rs (target/debug/build/native-lifetime-research/b3aebf1e87915443/out/bench-b3aebf1e87915443)\n     Running unittests src/bin/edge.rs (target/debug/build/native-lifetime-research/a024359eeb27cb37/out/edge-a024359eeb27cb37)\n     Running unittests src/bin/lifecycle.rs (target/debug/build/native-lifetime-research/6f230c1b39624444/out/lifecycle-6f230c1b39624444)\n     Running tests/edge_review.rs (target/debug/build/native-lifetime-research/d0419806bd8e97ce/out/edge_review-d0419806bd8e97ce)\n     Running tests/native.rs (target/debug/build/native-lifetime-research/be532026daf1f871/out/native-be532026daf1f871)\n     Running tests/ownership_return.rs (target/debug/build/native-lifetime-research/44317b2baeadea93/out/ownership_return-44317b2baeadea93)\n     Running tests/return_review.rs (target/debug/build/native-lifetime-research/63ee5df149b1d6ee/out/return_review-63ee5df149b1d6ee)\n     Running tests/review.rs (target/debug/build/native-lifetime-research/7b7a47ed155420c8/out/review-7b7a47ed155420c8)\n"
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--offline",
+        "--all-targets",
+        "--features",
+        "release-narrowing,edge-support"
+      ],
+      "status": 0,
+      "elapsed_s": 1.4973305189996609,
+      "stdout": "\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 6 tests\ntest a_colliding_historical_entry_is_not_support_for_another_identity ... ok\ntest a_native_destructor_panic_keeps_other_pending_deaths_recoverable ... ok\ntest ownership_return_removes_its_death_before_the_entry_can_be_reused ... ok\ntest an_old_cut_boundary_cannot_deliver_its_removed_bytes_again ... ok\ntest private_supersession_and_failed_proposals_never_deliver_deaths ... ok\ntest a_pending_death_survives_its_birth_owners_late_arrival ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 10 tests\ntest collector_capability_can_be_released_without_dropping_live_borrows ... ok\ntest repeated_same_key_changes_drop_private_superseded_values_exactly_once ... ok\ntest exact_collisions_dynamic_capacity_negative_queries_and_lazy_deadlines ... ok\ntest root_guard_retains_complete_query_rights_and_shared_survivors ... ok\ntest point_projection_reclaims_unborrowed_native_values_and_old_layouts ... ok\ntest native_destructor_panic_is_postcommit_and_preserves_collector_ownership ... ok\ntest shared_survivor_is_not_freed_with_its_birth_view ... ok\ntest conflicting_proposals_have_one_winner_and_drop_losing_private_values ... ok\ntest paused_point_guard_does_not_block_writers_or_accumulate_intermediate_versions ... ok\ntest concurrent_partial_transactions_preserve_pair_atomicity_during_collection ... ok\n\ntest result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\n\n\nrunning 4 tests\ntest failed_conditional_removal_never_grants_ownership ... ok\ntest another_projected_borrow_blocks_transfer_but_new_same_key_identity_does_not ... ok\ntest wrong_domain_cannot_consume_or_extract_another_domains_ticket ... ok\ntest whole_snapshot_blocks_owned_return_then_native_payload_moves_without_clone ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 1 test\ntest inherited_root_blocks_an_orphan_owner_until_projection_to_another_entry ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 2 tests\ntest user_hash_panic_after_a_private_allocation_cannot_publish_or_lose_owners ... ok\ntest superseded_private_destructor_panic_is_precommit_even_with_a_live_root ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+      "stderr": "   Compiling native-lifetime-research v0.0.0 (/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.43s\n     Running unittests src/lib.rs (target/debug/build/native-lifetime-research/a270f0022191267f/out/native_lifetime_research-a270f0022191267f)\n     Running unittests src/bin/bench.rs (target/debug/build/native-lifetime-research/b0dbaf83a0a2bd0b/out/bench-b0dbaf83a0a2bd0b)\n     Running unittests src/bin/edge.rs (target/debug/build/native-lifetime-research/603b171c7c772ec1/out/edge-603b171c7c772ec1)\n     Running unittests src/bin/lifecycle.rs (target/debug/build/native-lifetime-research/edec2c307c724aa9/out/lifecycle-edec2c307c724aa9)\n     Running tests/edge_review.rs (target/debug/build/native-lifetime-research/7960f71bf60705c7/out/edge_review-7960f71bf60705c7)\n     Running tests/native.rs (target/debug/build/native-lifetime-research/7d7211afe5175515/out/native-7d7211afe5175515)\n     Running tests/ownership_return.rs (target/debug/build/native-lifetime-research/0d6159318d800ac6/out/ownership_return-0d6159318d800ac6)\n     Running tests/return_review.rs (target/debug/build/native-lifetime-research/671b5d8c523f4906/out/return_review-671b5d8c523f4906)\n     Running tests/review.rs (target/debug/build/native-lifetime-research/4e0f954e347ef809/out/review-4e0f954e347ef809)\n"
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "clippy",
+        "--offline",
+        "--all-targets",
+        "--all-features",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "status": 0,
+      "elapsed_s": 0.24913622099847998,
+      "stdout": "",
+      "stderr": "    Checking native-lifetime-research v0.0.0 (/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.21s\n"
+    }
+  ],
+  "source_sha256": {
+    "research/native-lifetime/prototype/src/bin/bench.rs": "e37dd9ac953b8ca9a7e7e5ccc5920ab55209742323dd82a912c357f8eab63b48",
+    "research/native-lifetime/prototype/src/bin/edge.rs": "3cd14f7200a7c4eb9d7ca06ac8eff8c17d32faf54e7df8cbfb054aa7df95b93c",
+    "research/native-lifetime/prototype/src/bin/lifecycle.rs": "0f6a939a34a359abec37ce2c34447d912eaaa6a0cbf335200c1944365b9f7360",
+    "research/native-lifetime/prototype/src/lib.rs": "7435062d7a81a78229844fdbdeca1b062db295d5153b904fd8835e43003a372d",
+    "research/native-lifetime/prototype/tests/edge_review.rs": "0e2dc6c8ffb68d2f7a3317bb1b98ff39fa1edf3bc7470efe1cbaed9f6f70708c",
+    "research/native-lifetime/prototype/tests/native.rs": "5373bbc2dbb873fde91305a6a23530c0d1bf6c1148ac981e207ad0b6f6ce4876",
+    "research/native-lifetime/prototype/tests/ownership_return.rs": "811951b8356d5e5337ecc253f86061220f3a9b2d300a7cff6db99b7ca1f52d8c",
+    "research/native-lifetime/prototype/tests/return_review.rs": "fb8740773ce147363753036fb25a1e0417555c05d1413131ff2d16d9377a9709",
+    "research/native-lifetime/prototype/tests/review.rs": "6e537453ccb0215100276c97e8ef3335161a4a8011ef15e373d960e132e97688",
+    "research/native-lifetime/model/check_lifetime.py": "31c5d5f477902b0019ba37d242e817e48617bf463f230b15d54639e71951b3bf",
+    "research/native-lifetime/model/check_release_narrowing.py": "ea44ac9a9663d83011254edf6ca56969f3df0215fab53446ec9074e3cd27982b",
+    "research/native-lifetime/model/edge_support.py": "0bbfb2d6e28bb3f2260a4a3023a843f67908382c4d40bd2717477b05354c5464"
+  },
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "passed": true
+}

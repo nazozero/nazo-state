@@ -1,0 +1,174 @@
+{
+  "model": "publication-edge support and owner-arrival set model",
+  "not_claimed": [
+    "Rust implementation",
+    "weak-memory verification",
+    "hardware measurement",
+    "performance improvement"
+  ],
+  "exhaustive_finite_cases": {
+    "history_length": 4,
+    "maximum_entries_per_view": 3,
+    "histories": 345,
+    "cut_and_guard_cases": 73568,
+    "collection_passes": 220704,
+    "violations": 0,
+    "guards": "up to two Root guards and one Entry guard",
+    "checks": [
+      "current and held native entries survive",
+      "unique owner tokens",
+      "quiescent dead entries drain",
+      "repeat cuts do not redeliver"
+    ]
+  },
+  "delayed_owner_positive": {
+    "first_pass": {
+      "pending": 1,
+      "blocked": 1,
+      "owner_wait": 0,
+      "membership_descriptor_tests": 1
+    },
+    "pending_while_birth_root_held": [
+      0
+    ],
+    "discarded_deaths": [],
+    "live_after_guard_release": [
+      1
+    ],
+    "current_support": [
+      1
+    ],
+    "leaked_dead_identities": []
+  },
+  "discard_missing_owner_negative": {
+    "first_pass": {
+      "pending": 0,
+      "blocked": 0,
+      "owner_wait": 0,
+      "membership_descriptor_tests": 0
+    },
+    "pending_while_birth_root_held": [],
+    "discarded_deaths": [
+      0
+    ],
+    "live_after_guard_release": [
+      0,
+      1
+    ],
+    "current_support": [
+      1
+    ],
+    "leaked_dead_identities": [
+      0
+    ]
+  },
+  "one_shot_address_reuse_positive": {
+    "same_address": 16,
+    "old_identity": 0,
+    "fresh_identity": 1,
+    "cut_boundary_has_old_removed_bytes": [
+      0
+    ],
+    "boundary_previous_is_null": true,
+    "live_after_second_cut": [
+      1
+    ],
+    "current_support": [
+      1
+    ],
+    "violations": []
+  },
+  "reconsume_cut_boundary_negative": {
+    "same_address": 16,
+    "old_identity": 0,
+    "fresh_identity": 1,
+    "cut_boundary_has_old_removed_bytes": [
+      0
+    ],
+    "boundary_previous_is_null": true,
+    "live_after_second_cut": [],
+    "current_support": [
+      1
+    ],
+    "violations": [
+      "publication edge 1 delivered death twice",
+      "stale death 0 selected reused owner 1",
+      "freed required identities [1]"
+    ]
+  },
+  "owned_return_cleans_death_positive": {
+    "same_address": 16,
+    "removal_edge_already_consumed": true,
+    "removed_death_with_extracted_owner": true,
+    "live_after_return_drop_reuse": [
+      1
+    ],
+    "current_support": [
+      1
+    ],
+    "violations": []
+  },
+  "owned_return_retains_death_negative": {
+    "same_address": 16,
+    "removal_edge_already_consumed": true,
+    "removed_death_with_extracted_owner": false,
+    "live_after_return_drop_reuse": [],
+    "current_support": [
+      1
+    ],
+    "violations": [
+      "stale death 0 selected reused owner 1",
+      "freed required identities [1]"
+    ]
+  },
+  "resurrection_negative": {
+    "cut": 1,
+    "unknown_successor": 2,
+    "violations": [
+      "freed required identities [0]"
+    ],
+    "live": []
+  },
+  "exact_pointer_membership_positive": {
+    "cached_hash": 7,
+    "retained_root_support": [
+      1
+    ],
+    "dead_candidate": 0,
+    "live": [
+      1
+    ],
+    "unnecessarily_retained": [],
+    "safety_violations": []
+  },
+  "hash_only_membership_negative": {
+    "cached_hash": 7,
+    "retained_root_support": [
+      1
+    ],
+    "dead_candidate": 0,
+    "live": [
+      0,
+      1
+    ],
+    "unnecessarily_retained": [
+      0
+    ],
+    "safety_violations": []
+  },
+  "physical_alias_removal_negative": {
+    "before": {
+      "left": 0,
+      "right": 0
+    },
+    "after": {
+      "right": 0
+    },
+    "true_death_support": [],
+    "incorrect_slot_removal_death": [
+      0
+    ],
+    "failure": "identity 0 remains current through its right-hand alias"
+  },
+  "private_staging_scope": "superseded unpublished births are not D and failed CAS emits no D"
+}
