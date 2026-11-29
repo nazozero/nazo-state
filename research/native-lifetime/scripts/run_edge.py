@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fixed-count C3 native-path discriminator; never import prior timing results."""
+"""Fixed-count native-path discriminators; never import prior timing results."""
 
 import argparse
 import hashlib
@@ -19,18 +19,27 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--trace-binary', type=Path, default=ROOT / 'prototype/target/release/edge-trace-release')
     parser.add_argument('--edge-binary', type=Path, default=ROOT / 'prototype/target/release/edge-support-release')
+    parser.add_argument('--partition-binary', type=Path)
     parser.add_argument('--out', type=Path)
     parser.add_argument('--repeats', type=int, default=3)
     parser.add_argument('--budget', type=int, default=120)
     parser.add_argument('--seed', type=int, default=330503)
     parser.add_argument('--smoke', action='store_true')
     args = parser.parse_args()
-    out = args.out or ROOT / 'results' / ('edge-smoke' if args.smoke else 'edge')
+    family = 'partition' if args.partition_binary else 'edge'
+    out = args.out or ROOT / 'results' / (family + '-smoke' if args.smoke else family)
     out.mkdir(parents=True, exist_ok=True)
     receipt_path = out / 'receipt.json'
     if receipt_path.exists():
         raise FileExistsError(f'Preserve prior evidence; choose a fresh output directory: {out}')
     binaries = {'trace_release': args.trace_binary.resolve(), 'edge_release': args.edge_binary.resolve()}
+    if args.partition_binary:
+        binaries['partition_release'] = args.partition_binary.resolve()
+    features = {
+        'trace_release': ['release-narrowing'],
+        'edge_release': ['release-narrowing', 'edge-support'],
+        'partition_release': ['release-narrowing', 'edge-support', 'edge-ownership'],
+    }
     paths = [p for parent in (ROOT / 'prototype', ROOT / 'scripts')
              for p in sorted(parent.rglob('*')) if p.is_file()
              and 'target' not in p.parts and '__pycache__' not in p.parts]
@@ -60,7 +69,7 @@ def main():
         'source_sha256': {str(p.relative_to(REPO)): sha(p) for p in paths},
         'compiler': capture(['/home/agent/.cargo/bin/rustc', '+1.100.0', '-Vv']),
         'binaries': {name: {'path': str(path), 'sha256': sha(path),
-                            'features': ['release-narrowing', 'edge-support'] if name == 'edge_release' else ['release-narrowing']}
+                            'features': features[name]}
                      for name, path in binaries.items()},
         'settings': {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
         'output_directory': str(out), 'hardware': hardware(),
@@ -72,9 +81,11 @@ def main():
         'full_replace': 'each full replacement pays the existing per-change metadata staging and private-birth filtering; no direct directory bypass',
         'sparse_keys': 'key = (operation * 104729) modulo N; N is a power of two, so each N-operation period visits every key once and large collision cases do not restrict queries to a short directory prefix',
         'counters': 'marked_objects is per-pass unique marked support cardinality, not all visits; historical_queries counts root-membership queries, not collision-fibre comparisons; index/death counts are entries, not allocation bytes',
-        'index_accounting': 'edge owner-index size is indexed_births minus reclaimed_objects; maximum before deaths includes newly indexed births before this pass removes deaths; trace fields are zero and not a claim of no retained ownership',
+        'index_accounting': 'only edge_release has an owner index: indexed_births minus reclaimed_objects, with maximum before deaths including this pass arrivals; trace and partition index fields are zero because those inventories are absent',
+        'retained_objects_contract': 'Trace/Edge retained_objects counts owners outside the current birth vector, including reachable current objects; Partition counts pending death obligations only and excludes all current support. Compare the independent native live/identity ledger for equal physical support, not those differently scoped metadata fields.',
         'retention': 'max_live_before_collection is sampled after each successful commit in this sequential no-private-supersession schedule; retained maxima are after-pass observations, not RSS/PSS',
-        'ordering': 'seeded condition order, variant order alternates by round and condition; aggregate first positions balanced, each condition has a 2:1 order split across three rounds',
+        'ordering': ('seeded condition order; three-build cyclic rotations give every build every position once per condition across three rounds, not all six permutations' if args.partition_binary else
+                     'seeded condition order, variant order alternates by round and condition; aggregate first positions balanced, each condition has a 2:1 order split across three rounds'),
         'runs': [], 'complete': False,
     }
     write_json(receipt_path, receipt)
@@ -84,8 +95,13 @@ def main():
     for repeat in range(args.repeats):
         for ci, condition in enumerate(conditions):
             name, keys, payload, commits, pattern, held, hashes, batch = condition
-            order = ['trace_release', 'edge_release']
-            if (repeat + ci) % 2:
+            order = list(binaries)
+            if args.partition_binary:
+                shift = (repeat + ci) % len(order)
+                order = order[shift:] + order[:shift]
+                if ci % 2:
+                    order.reverse()
+            elif (repeat + ci) % 2:
                 order.reverse()
             for algorithm in order:
                 if time.monotonic() - start >= args.budget:

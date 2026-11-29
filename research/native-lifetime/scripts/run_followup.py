@@ -20,6 +20,7 @@ def main():
     parser.add_argument('--sc-binary', type=Path, default=ROOT / 'prototype/target/release/bench-sc')
     parser.add_argument('--release-binary', type=Path, default=ROOT / 'prototype/target/release/bench-release')
     parser.add_argument('--edge-binary', type=Path)
+    parser.add_argument('--partition-binary', type=Path)
     parser.add_argument('--edge-matrix', action='store_true')
     parser.add_argument('--out', type=Path, default=ROOT / 'results/followup')
     parser.add_argument('--milliseconds', type=int, default=1000)
@@ -36,12 +37,18 @@ def main():
         if args.edge_binary is None:
             parser.error('--edge-matrix requires --edge-binary')
         binaries = {'release': args.release_binary.resolve(), 'edge': args.edge_binary.resolve()}
+        if args.partition_binary:
+            binaries['partition'] = args.partition_binary.resolve()
+    elif args.partition_binary:
+        parser.error('--partition-binary requires --edge-matrix')
     paths = [p for parent in (ROOT / 'prototype', ROOT / 'scripts')
              for p in sorted(parent.rglob('*')) if p.is_file()
              and 'target' not in p.parts and '__pycache__' not in p.parts]
     paths += [ROOT / 'EXPERIMENTS.md']
     receipt = {
-        'scope': ('C3 edge-support complete concurrent path; two Release builds and matched Arc controls'
+        'scope': ('C4 direct ownership-partition concurrent path; three Release builds and matched Arc controls'
+                  if args.partition_binary else
+                  'C3 edge-support complete concurrent path; two Release builds and matched Arc controls'
                   if args.edge_matrix else
                   'exploratory follow-up; certificate ordering and collection placement are separate hypotheses'),
         'source_commit': capture(['git', 'rev-parse', 'HEAD']),
@@ -50,7 +57,8 @@ def main():
         'compiler': capture(['/home/agent/.cargo/bin/rustc', '+1.100.0', '-Vv']),
         'binaries': {key: {'path': str(path), 'sha256': sha(path),
                           'feature': {'release': 'release-narrowing',
-                                      'edge': 'release-narrowing,edge-support', 'sc': 'default'}[key]}
+                                      'edge': 'release-narrowing,edge-support',
+                                      'partition': 'release-narrowing,edge-ownership', 'sc': 'default'}[key]}
                      for key, path in binaries.items()},
         'settings': {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
         'hardware': hardware(),
@@ -81,6 +89,9 @@ def main():
         controls = [('release', 'arc_swap', 'background'), ('release', 'rwlock_arc', 'background')]
         background = [('release', 'cut', 'background'), ('edge', 'cut', 'background')] + controls
         inline = [('release', 'cut', 'inline64'), ('edge', 'cut', 'inline64')] + controls
+        if args.partition_binary:
+            background.insert(2, ('partition', 'cut', 'background'))
+            inline.insert(2, ('partition', 'cut', 'inline64'))
         conditions = [
             ('edge_small_write8', 8, 4096, 0, 1, 'point', 0, inline),
             ('edge_sparse_write1024', 1024, 64, 0, 1, 'point', 0, inline),
@@ -129,7 +140,8 @@ def main():
                     decoded = [json.loads(line) for line in run.stdout.splitlines() if line.strip()]
                     if len(decoded) != 3 or not all(r['pin_ok'] and r['correct'] for r in decoded):
                         raise RuntimeError('missing roles, affinity failure or semantic failure')
-                    expected_backend = ({'release': 'cut_release', 'edge': 'cut_edge_release', 'sc': 'cut'}[build]
+                    expected_backend = ({'release': 'cut_release', 'edge': 'cut_edge_release',
+                                         'partition': 'cut_partition_release', 'sc': 'cut'}[build]
                                         if backend == 'cut' else backend)
                     if not all(r['backend'] == expected_backend for r in decoded):
                         raise RuntimeError('binary-feature/backend identity mismatch')

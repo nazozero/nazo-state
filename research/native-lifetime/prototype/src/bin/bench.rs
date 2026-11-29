@@ -290,7 +290,14 @@ impl Backend for CutBackend {
         CutCollector(self.0.collector())
     }
     fn label(&self) -> &'static str {
-        if cfg!(all(feature = "edge-support", feature = "release-narrowing")) {
+        if cfg!(all(
+            feature = "edge-ownership",
+            feature = "release-narrowing"
+        )) {
+            "cut_partition_release"
+        } else if cfg!(feature = "edge-ownership") {
+            "cut_partition"
+        } else if cfg!(all(feature = "edge-support", feature = "release-narrowing")) {
             "cut_edge_release"
         } else if cfg!(feature = "edge-support") {
             "cut_edge"

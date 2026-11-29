@@ -48,7 +48,14 @@ fn inherited_root_blocks_an_orphan_owner_until_projection_to_another_entry() {
     assert_eq!(collected.reclaimed_views, 1, "a's birth View r0 is freed");
     assert_eq!(collected.retained_views, 1, "only inherited r1 stays");
     assert_eq!(collected.reclaimed_objects, 0);
-    assert_eq!(collected.retained_objects, 2);
+    assert_eq!(
+        collected.retained_objects,
+        if cfg!(feature = "edge-ownership") {
+            1
+        } else {
+            2
+        }
+    );
 
     // a's unique Owner is now orphaned, yet the retained r1 can still borrow
     // a. The pool-membership test alone would incorrectly allow this return.

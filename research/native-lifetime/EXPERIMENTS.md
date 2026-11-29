@@ -266,3 +266,29 @@ support marking and added owner/death work; wall time must decide whether the
 substitution helps. Observed inventory maxima are not continuously sampled
 allocator peaks. No PMU, physical-core isolation, weak-memory proof or general
 engine superiority follows from this guest experiment.
+
+## C4: unique native ownership through the publication partition
+
+Compare three freshly rebuilt binaries from one frozen source: tracing,
+`edge-support` with a persistent owner index, and `edge-ownership` with no
+persistent birth-owner vector or owner index. All use `release-narrowing`.
+Preserve C1–C3 binaries/receipts under their original names; C4 outputs use new
+`edge-*-c4` and `bench-*-c4` paths. Do not relabel C3 data as partition results.
+
+The fixed-count matrix is unchanged:12 conditions ×3 variants ×3 repetitions
+=108 processes. Each variant occupies every run position per condition across
+the three rounds. The concurrent matrix retains6 conditions and adds the third
+candidate to the two existing candidates and two controls:6×5×2 passes×3 rounds
+=180 processes,500ms windows. Its five-way order rotates through three of five
+positions per condition, with actual order retained; it is not a perfectly
+balanced five-round experiment. Budgets remain120s and240s, children30s.
+
+Direct ownership changes inventory accounting: `retained_objects` counts only
+pending deaths, excluding live current support, and `indexed_births` is zero.
+Trace/index controls include separate live-birth responsibilities in their
+inventories. The native created/live/dropped and per-identity ledger checks
+retain identical coverage and expectations. A smaller inventory count alone is
+not evidence that fewer native values or fewer allocator pages exist. The
+partition still pays removed metadata, historical Root queries, temporary RAII
+death batches and full current/unconsumed-edge/pending enumeration at Domain
+destruction. Preserve failed-CAS, native destructor panic and owned return tests.

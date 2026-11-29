@@ -129,7 +129,14 @@ fn a_pending_death_survives_its_birth_owners_late_arrival() {
 
     drop(birth_root);
     let arrived = collector.collect();
-    assert_eq!(arrived.indexed_births, 2);
+    assert_eq!(
+        arrived.indexed_births,
+        if cfg!(feature = "edge-ownership") {
+            0
+        } else {
+            2
+        }
+    );
     assert_eq!(arrived.reclaimed_objects, 1);
     assert_eq!(arrived.retained_deaths, 0);
     assert_eq!(log[0].load(SeqCst), 1);
@@ -169,7 +176,14 @@ fn an_old_cut_boundary_cannot_deliver_its_removed_bytes_again() {
     assert_eq!(second.detached_views, 2);
     assert_eq!(second.examined_deaths, 0);
     assert_eq!(second.retained_deaths, 0);
-    assert_eq!(second.indexed_births, 1);
+    assert_eq!(
+        second.indexed_births,
+        if cfg!(feature = "edge-ownership") {
+            0
+        } else {
+            1
+        }
+    );
     assert_eq!(log[1].load(SeqCst), 0);
     assert_eq!(writer.get(&Collision(1)).unwrap().bytes[0], 1);
 
@@ -188,7 +202,14 @@ fn ownership_return_removes_its_death_before_the_entry_can_be_reused() {
     let ticket = writer.snapshot().remove_owned(&Collision(0)).unwrap();
     let waiting = collector.collect();
     assert_eq!(waiting.retained_deaths, 1);
-    assert_eq!(waiting.indexed_births, 1);
+    assert_eq!(
+        waiting.indexed_births,
+        if cfg!(feature = "edge-ownership") {
+            0
+        } else {
+            1
+        }
+    );
     let (_, recovered) = collector.try_recover(ticket).unwrap();
     let after_return = collector.collect();
     assert_eq!(after_return.examined_deaths, 0);

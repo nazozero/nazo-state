@@ -12,7 +12,7 @@
 //! No generation counter is used.
 
 use std::cell::UnsafeCell;
-#[cfg(feature = "edge-support")]
+#[cfg(all(feature = "edge-support", not(feature = "edge-ownership")))]
 use std::collections::HashMap;
 use std::collections::{HashSet, hash_map::RandomState};
 use std::hash::{BuildHasher, Hash};
@@ -37,8 +37,10 @@ struct Entry<K, V> {
     deadline: Option<u64>,
 }
 
-/// Unique destruction responsibility. Published allocations remain raw until
-/// destruction: moving this owner does not construct a new unique Box alias.
+/// Active destruction responsibility. Published allocations remain raw until
+/// destruction: moving this token does not construct a new unique Box alias.
+/// In the partition variant, inert staged token bytes can remain inside a
+/// ManuallyDrop Vec after CAS, but they can never invoke this destructor.
 struct Owner<K, V>(NonNull<Entry<K, V>>);
 
 impl<K, V> Owner<K, V> {
@@ -53,8 +55,9 @@ impl<K, V> Owner<K, V> {
 
 impl<K, V> Drop for Owner<K, V> {
     fn drop(&mut self) {
-        // SAFETY: exactly one Owner exists per allocation. A published Owner
-        // is dropped only after the support-cut check, or exclusive Domain drop.
+        // SAFETY: this active token has the unique destruction responsibility.
+        // A published entry is dropped only after the support-cut check or
+        // exclusive Domain drop; inert post-CAS staged tokens never reach here.
         unsafe { drop(Box::from_raw(self.0.as_ptr())) }
     }
 }
@@ -76,6 +79,7 @@ struct View<K, V> {
     // traverse it. CAS publication transfers the entire predecessor chain.
     previous: AtomicPtr<View<K, V>>,
     directory: Vec<Descriptor<K, V>>,
+    #[cfg(not(feature = "edge-ownership"))]
     births: Vec<Owner<K, V>>,
     // Exact removed allocation identities on this publication edge. Consume
     // only when its still-owning predecessor edge is cut for the first time.
@@ -95,7 +99,7 @@ struct Garbage<K, V> {
     views: Vec<NonNull<View<K, V>>>,
     #[cfg(not(feature = "edge-support"))]
     objects: Vec<Owner<K, V>>,
-    #[cfg(feature = "edge-support")]
+    #[cfg(all(feature = "edge-support", not(feature = "edge-ownership")))]
     objects: HashMap<usize, Owner<K, V>>,
     #[cfg(feature = "edge-support")]
     pending: Vec<Descriptor<K, V>>,
@@ -173,6 +177,9 @@ pub struct Collection {
     pub reclaimed_views: usize,
     pub reclaimed_objects: usize,
     pub retained_views: usize,
+    // Native responsibilities in collector inventories/retained birth Views.
+    // With edge-ownership, current membership owns live entries directly, so
+    // this counts only pending deaths and excludes all current native entries.
     pub retained_objects: usize,
     pub marked_objects: usize,
     pub scanned_slots: usize,
@@ -219,11 +226,12 @@ impl<K: Eq + Hash, V> Domain<K, V> {
         let root = Box::into_raw(Box::new(View {
             previous: AtomicPtr::new(ptr::null_mut()),
             directory,
+            #[cfg(not(feature = "edge-ownership"))]
             births,
             #[cfg(feature = "edge-support")]
             removed: Vec::new(),
         }));
-        Self {
+        let domain = Self {
             root: AtomicPtr::new(root),
             hash,
             slots: (0..=participants)
@@ -236,12 +244,20 @@ impl<K: Eq + Hash, V> Domain<K, V> {
                 views: Vec::new(),
                 #[cfg(not(feature = "edge-support"))]
                 objects: Vec::new(),
-                #[cfg(feature = "edge-support")]
+                #[cfg(all(feature = "edge-support", not(feature = "edge-ownership")))]
                 objects: HashMap::new(),
                 #[cfg(feature = "edge-support")]
                 pending: Vec::new(),
             }),
+        };
+        #[cfg(feature = "edge-ownership")]
+        {
+            // SAFETY: the fully constructed Domain now owns each initial
+            // allocation through its unique current-support occurrence.
+            // Erase only local raw-Owner metadata, never drop native entries.
+            unsafe { births.set_len(0) };
         }
+        domain
     }
 }
 
@@ -272,6 +288,7 @@ impl<K, V> Domain<K, V> {
     }
 }
 
+#[cfg(not(feature = "edge-ownership"))]
 impl<K, V> Drop for Domain<K, V> {
     fn drop(&mut self) {
         let mut root = *self.root.get_mut();
@@ -288,6 +305,41 @@ impl<K, V> Drop for Domain<K, V> {
             unsafe { drop(Box::from_raw(view.as_ptr())) }
         }
         // Orphan Owners in garbage.objects are dropped with the fields.
+    }
+}
+
+#[cfg(feature = "edge-ownership")]
+impl<K, V> Drop for Domain<K, V> {
+    fn drop(&mut self) {
+        let mut root = std::mem::replace(self.root.get_mut(), ptr::null_mut());
+        // SAFETY: &mut Domain excludes every usable participant and guard.
+        // Current support, unconsumed edge deaths and pending deaths are a
+        // disjoint partition of all still-owned native allocations.
+        let mut owners: Vec<_> = unsafe { &*root }
+            .directory
+            .iter()
+            .map(|d| Owner(d.entry))
+            .collect();
+        while let Some(view) = NonNull::new(root) {
+            // SAFETY: this is the remaining current owning predecessor chain.
+            // Published Views contain only non-owning native descriptors.
+            let owned = unsafe { Box::from_raw(view.as_ptr()) };
+            root = owned.previous.load(SeqCst);
+            if !root.is_null() {
+                owners.extend(owned.removed.iter().map(|d| Owner(d.entry)));
+            }
+            drop(owned);
+        }
+        let garbage = self.garbage.get_mut();
+        for view in garbage.views.drain(..) {
+            // SAFETY: detached View ownership is disjoint. Its D has already
+            // been consumed; neither D nor historical previous grants ownership.
+            unsafe { drop(Box::from_raw(view.as_ptr())) }
+        }
+        owners.extend(garbage.pending.drain(..).map(|d| Owner(d.entry)));
+        // Native Drop runs after every remaining responsibility is in a local
+        // RAII batch. One ordinary unwind cannot abandon the remaining entries.
+        drop(owners);
     }
 }
 
@@ -426,6 +478,7 @@ impl<'a, K: Eq + Hash, V> SnapshotGuard<'a, K, V> {
         let proposed = Box::into_raw(Box::new(View {
             previous: AtomicPtr::new(self.view.as_ptr()),
             directory,
+            #[cfg(not(feature = "edge-ownership"))]
             births: Vec::new(),
             #[cfg(feature = "edge-support")]
             removed: self
@@ -503,16 +556,28 @@ impl<'a, K: Eq + Hash, V> SnapshotGuard<'a, K, V> {
         let proposed = Box::into_raw(Box::new(View {
             previous: AtomicPtr::new(self.view.as_ptr()),
             directory,
+            #[cfg(not(feature = "edge-ownership"))]
             births,
             #[cfg(feature = "edge-support")]
             removed,
         }));
+        #[cfg(feature = "edge-ownership")]
+        let mut births = ManuallyDrop::new(births);
         if self
             .domain
             .root
             .compare_exchange(self.view.as_ptr(), proposed, SeqCst, SeqCst)
             .is_ok()
         {
+            #[cfg(feature = "edge-ownership")]
+            {
+                // SAFETY: the successful CAS transferred all fresh native
+                // responsibilities to current membership. A later publisher
+                // and collector may ALREADY have freed proposed and its new
+                // entries. Only local Vec metadata is touched here.
+                unsafe { births.set_len(0) };
+                drop(ManuallyDrop::into_inner(births));
+            }
             // The new root owns the old chain at the successful CAS. No separate
             // enqueue, postcommit retirement flag, generation or registry entry.
             Ok(())
@@ -520,6 +585,12 @@ impl<'a, K: Eq + Hash, V> SnapshotGuard<'a, K, V> {
             // SAFETY: the proposal was never published. Its previous pointer is
             // non-owning on failure; only its private births are destroyed.
             unsafe { drop(Box::from_raw(proposed)) }
+            #[cfg(feature = "edge-ownership")]
+            // SAFETY: CAS failed, so these fresh allocations never escaped;
+            // the private owners are dropped exactly once and never used again.
+            unsafe {
+                ManuallyDrop::drop(&mut births)
+            }
             Err(Conflict)
         }
     }
@@ -588,7 +659,7 @@ impl<K, V> Collector<'_, K, V> {
             // Recovery requires the removal edge already consumed by collect.
             return Err(ticket);
         };
-        #[cfg(feature = "edge-support")]
+        #[cfg(all(feature = "edge-support", not(feature = "edge-ownership")))]
         if !garbage.objects.contains_key(&target.as_ptr().addr()) {
             return Err(ticket);
         }
@@ -616,7 +687,7 @@ impl<K, V> Collector<'_, K, V> {
         // acquisition can introduce target, which has been permanently removed.
         #[cfg(not(feature = "edge-support"))]
         let owner = ManuallyDrop::new(garbage.objects.swap_remove(index));
-        #[cfg(feature = "edge-support")]
+        #[cfg(all(feature = "edge-support", not(feature = "edge-ownership")))]
         let owner = {
             garbage.pending.swap_remove(death_index);
             ManuallyDrop::new(
@@ -626,6 +697,8 @@ impl<K, V> Collector<'_, K, V> {
                     .expect("owner checked by this exclusive collector"),
             )
         };
+        #[cfg(feature = "edge-ownership")]
+        let owner = ManuallyDrop::new(Owner(garbage.pending.swap_remove(death_index).entry));
         drop(ticket); // end the sole remaining borrow before forming a Box
         // SAFETY: the unique raw owner has left garbage; all other native uses
         // precede observed Release/SC exits. Owner's destructor is suppressed.
@@ -779,7 +852,10 @@ impl<K, V> Collector<'_, K, V> {
                 // SAFETY: no admitted Root permission remains. Projected Entry
                 // guards never read this View; moving raw Owners creates no Box
                 // alias to a still-borrowed native Entry.
-                let mut owned = unsafe { Box::from_raw(view.as_ptr()) };
+                let owned = unsafe { Box::from_raw(view.as_ptr()) };
+                #[cfg(not(feature = "edge-ownership"))]
+                let mut owned = owned;
+                #[cfg(not(feature = "edge-ownership"))]
                 for owner in owned.births.drain(..) {
                     garbage.objects.insert(owner.0.as_ptr().addr(), owner);
                     stats.indexed_births += 1;
@@ -811,28 +887,40 @@ impl<K, V> Collector<'_, K, V> {
                 });
             if blocked {
                 pending.push(death);
-            } else if let Some(owner) = garbage.objects.remove(&address) {
-                // The death and owner leave their inventories before user Drop.
-                // This consumed edge can never deliver the old address again.
-                dead_objects.push(owner);
             } else {
-                // Birth ownership and death evidence arrive independently.
-                // Preserve evidence until its unique Owner is transferable.
-                pending.push(death);
+                #[cfg(feature = "edge-ownership")]
+                // This one-shot death is itself the unique native obligation.
+                // Convert to a raw RAII token; do not form a native Box yet.
+                dead_objects.push(Owner(death.entry));
+                #[cfg(not(feature = "edge-ownership"))]
+                if let Some(owner) = garbage.objects.remove(&address) {
+                    dead_objects.push(owner);
+                } else {
+                    // Birth ownership and death evidence arrive independently
+                    // only in the C3 inventory control. Keep its delayed death.
+                    pending.push(death);
+                }
             }
         }
         garbage.pending = pending;
         stats.retained_deaths = garbage.pending.len();
         stats.retained_views = garbage.views.len();
-        stats.retained_objects = garbage.objects.len()
-            + garbage
-                .views
-                .iter()
-                .map(|v| {
-                    // SAFETY: these raw View owners remain in garbage.views.
-                    unsafe { v.as_ref().births.len() }
-                })
-                .sum::<usize>();
+        #[cfg(feature = "edge-ownership")]
+        {
+            stats.retained_objects = garbage.pending.len();
+        }
+        #[cfg(not(feature = "edge-ownership"))]
+        {
+            stats.retained_objects = garbage.objects.len()
+                + garbage
+                    .views
+                    .iter()
+                    .map(|v| {
+                        // SAFETY: these raw View owners remain in garbage.views.
+                        unsafe { v.as_ref().births.len() }
+                    })
+                    .sum::<usize>();
+        }
         stats.reclaimed_objects = dead_objects.len();
         drop(guard);
         // Retained state is restored before arbitrary native destructor code.

@@ -1,0 +1,147 @@
+{
+  "model": "C4 current-support/edge-death native ownership partition",
+  "status": "theory-only independent finite model",
+  "scope": [
+    "two writers, each with one conditional publication",
+    "each writer replaces one of two key positions",
+    "one validated reader with optional Root-to-Entry projection",
+    "up to two collector cuts and exclusive final Domain drop",
+    "two initial native identities and one fresh identity per writer",
+    "abstract interleavings, not weak-memory or Rust verification"
+  ],
+  "schedule_checks": [
+    {
+      "writer_key_positions": [
+        0,
+        0
+      ],
+      "states": 13372,
+      "transitions": 46708,
+      "terminal_domain_drops": 105,
+      "violations": 0,
+      "new_native_freed_before_success_cleanup": [
+        "W0: acquire current Root",
+        "W0: prepare fresh native allocation",
+        "W0: arm raw-owner Vec before CAS",
+        "W0: successful CAS transfers native partition",
+        "W1: acquire current Root",
+        "W1: prepare fresh native allocation",
+        "W1: arm raw-owner Vec before CAS",
+        "W1: successful CAS transfers native partition",
+        "W1: erase only local Vec metadata and release old Root",
+        "collector: acquire cut Root",
+        "collector: transfer new edge deaths into local cut bundle",
+        "collector: deliver cut bundle into persistent pending",
+        "collector: classify pending into retained and local Owners",
+        "collector: restore state, release Root, drop owned batch"
+      ],
+      "new_view_freed_before_success_cleanup": [
+        "W0: acquire current Root",
+        "W0: prepare fresh native allocation",
+        "W0: arm raw-owner Vec before CAS",
+        "W0: successful CAS transfers native partition",
+        "W1: acquire current Root",
+        "W1: prepare fresh native allocation",
+        "W1: arm raw-owner Vec before CAS",
+        "W1: successful CAS transfers native partition",
+        "W1: erase only local Vec metadata and release old Root",
+        "collector: acquire cut Root",
+        "collector: transfer new edge deaths into local cut bundle",
+        "collector: deliver cut bundle into persistent pending",
+        "collector: classify pending into retained and local Owners"
+      ]
+    },
+    {
+      "writer_key_positions": [
+        0,
+        1
+      ],
+      "states": 11989,
+      "transitions": 42785,
+      "terminal_domain_drops": 84,
+      "violations": 0,
+      "new_native_freed_before_success_cleanup": null,
+      "new_view_freed_before_success_cleanup": [
+        "W0: acquire current Root",
+        "W0: prepare fresh native allocation",
+        "W0: arm raw-owner Vec before CAS",
+        "W0: successful CAS transfers native partition",
+        "W1: acquire current Root",
+        "W1: prepare fresh native allocation",
+        "W1: arm raw-owner Vec before CAS",
+        "W1: successful CAS transfers native partition",
+        "W1: erase only local Vec metadata and release old Root",
+        "collector: acquire cut Root",
+        "collector: transfer new edge deaths into local cut bundle",
+        "collector: deliver cut bundle into persistent pending",
+        "collector: classify pending into retained and local Owners"
+      ]
+    }
+  ],
+  "explicit_boundary_controls": {
+    "reachable_native_cleanup_after_success_negative": {
+      "duplicate_identity": 2,
+      "destruction_responsibilities": 2,
+      "consequence": "RAII unwind can destroy a currently published native allocation"
+    },
+    "bare_drop_batch_panic_negative": {
+      "remaining_live": [
+        1
+      ],
+      "pending": [],
+      "local_owners": []
+    },
+    "raii_drop_batch_positive": {
+      "remaining_live": [],
+      "pending": [],
+      "local_owners": []
+    },
+    "domain_drop_historical_bytes_negative": {
+      "correct_owners": [
+        [
+          1,
+          16
+        ]
+      ],
+      "incorrect_owners": [
+        [
+          1,
+          16
+        ],
+        [
+          0,
+          16
+        ]
+      ],
+      "consequence": "consumed old death is not an owner and can alias a fresh address"
+    },
+    "owning_return_positive": {
+      "pending": [],
+      "current_after_caller_drop_and_reuse": [
+        [
+          1,
+          16
+        ]
+      ]
+    },
+    "owning_return_retains_death_negative": {
+      "stale_pending": [
+        [
+          0,
+          16
+        ]
+      ],
+      "consequence": "stale death can reclaim the new current allocation"
+    },
+    "failed_cas_emits_death_negative": {
+      "current_support": [
+        0,
+        3
+      ],
+      "illegitimate_pending": [
+        0
+      ],
+      "consequence": "current membership and failed-proposal death duplicate ownership"
+    }
+  }
+}

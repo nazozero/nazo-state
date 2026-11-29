@@ -113,7 +113,10 @@ struct Account {
 
 impl Account {
     fn add(&mut self, c: Collection, elapsed_ns: u64) {
-        if cfg!(feature = "edge-support") {
+        if cfg!(all(
+            feature = "edge-support",
+            not(feature = "edge-ownership")
+        )) {
             // This collector inserts arriving owners before visiting deaths.
             // No recovery or other owner-removal operation occurs in this run.
             self.max_indexed_owners_before_deaths = self
@@ -138,7 +141,10 @@ impl Account {
         self.max_retained_deaths = self.max_retained_deaths.max(c.retained_deaths);
         self.max_examined_deaths_per_pass =
             self.max_examined_deaths_per_pass.max(c.examined_deaths);
-        if cfg!(feature = "edge-support") {
+        if cfg!(all(
+            feature = "edge-support",
+            not(feature = "edge-ownership")
+        )) {
             // No ownership-return operation occurs here. Every indexed owner
             // leaves this index only by a counted native reclamation.
             self.max_indexed_owners = self
@@ -243,17 +249,30 @@ fn run<const COLLISION: bool>(args: &Args) {
     } else {
         1
     };
+    let current_births = if args.full { args.keys } else { 1 };
+    let partition = cfg!(feature = "edge-ownership");
     let held_live = counts.live();
     assert_eq!(held_live, args.keys + held_old);
     assert_eq!(account.totals.reclaimed_objects, mutations - held_old);
     assert_eq!(account.totals.retained_views, usize::from(args.root));
+    assert_eq!(
+        account.totals.retained_objects,
+        if partition {
+            held_old
+        } else {
+            args.keys + held_old - current_births
+        }
+    );
     if cfg!(feature = "edge-support") {
         assert_eq!(account.totals.retained_deaths, held_old);
     }
     let held_stats = account.totals;
     let held_collection_ns = account.elapsed_ns;
     let held_collection_calls = account.calls;
-    let held_indexed_owners = if cfg!(feature = "edge-support") {
+    let held_indexed_owners = if cfg!(all(
+        feature = "edge-support",
+        not(feature = "edge-ownership")
+    )) {
         account.totals.indexed_births - account.totals.reclaimed_objects
     } else {
         0
@@ -270,6 +289,17 @@ fn run<const COLLISION: bool>(args: &Args) {
     assert_eq!(account.totals.reclaimed_objects, mutations);
     assert_eq!(account.totals.retained_views, 0);
     assert_eq!(account.totals.retained_deaths, 0);
+    assert_eq!(
+        account.totals.retained_objects,
+        if partition {
+            0
+        } else {
+            args.keys - current_births
+        }
+    );
+    if partition {
+        assert_eq!(account.totals.indexed_births, 0);
+    }
     {
         let current = black_box(&mut writer).snapshot();
         assert_eq!(current.len(), args.keys);
@@ -299,14 +329,22 @@ fn run<const COLLISION: bool>(args: &Args) {
     }
     let lifecycle_wall_ns = lifecycle_start.elapsed().as_nanos() as u64;
     let post_setup_wall_ns = lifecycle_wall_ns - setup_ns;
-    let algorithm = match (
-        cfg!(feature = "edge-support"),
-        cfg!(feature = "release-narrowing"),
-    ) {
-        (true, true) => "edge_release",
-        (false, true) => "trace_release",
-        (true, false) => "edge_sc",
-        (false, false) => "trace_sc",
+    let algorithm = if partition {
+        if cfg!(feature = "release-narrowing") {
+            "partition_release"
+        } else {
+            "partition_sc"
+        }
+    } else {
+        match (
+            cfg!(feature = "edge-support"),
+            cfg!(feature = "release-narrowing"),
+        ) {
+            (true, true) => "edge_release",
+            (false, true) => "trace_release",
+            (true, false) => "edge_sc",
+            (false, false) => "trace_sc",
+        }
     };
     let held_mode = if args.root { "root" } else { "entry" };
     let pattern = if args.full { "full" } else { "sparse" };

@@ -306,3 +306,49 @@ native retention and support/death/index count formulae. A separate root-agent
 CSV recomputation confirms all summary cells and byte-exact committed hashes.
 See `sources/C3_MEASUREMENT_AUDIT.md`, `results/c3-audit.json` and
 `results/c3-root-audit.json`. No C3 raw observation has been replaced.
+
+## C4 — unique native ownership is the publication partition
+
+C3 audited evidence is fixed at `2f45a3f22003fd6fa243f56f8f9c26b051a80bfc`.
+The new `edge-ownership` feature implies `edge-support`. It removes published
+View.births and Garbage.objects entirely: current support owns its members,
+unconsumed owning predecessor edges own exact deaths, and pending owns consumed
+deaths. Internal cut bundles and temporary RAII destruction batches complete
+the multiset partition. Historical directories are borrowing metadata only.
+Private staging remains a raw-Owner Vec. CAS success has no required later
+native registration or owner transfer; its cleanup touches only local metadata.
+
+Two independent theory/code reviewers accepted actual lib SHA-256
+`1cd55f7e01bf80210c3779532e9ec804e24ad114be175506eee7d5d9b7aa25c3`.
+The finite two-writer model checks25,361 states/89,493 transitions/189 terminal
+enumerations. It explicitly finds a publisher paused after success while its
+proposed View/new Entry are reclaimed. This forbids touching either on resume;
+the chosen pre-CAS ManuallyDrop plus local set_len(0) handles that boundary.
+Private preparation panic, failedCAS, one-shot D, native Drop unwind and owned
+return have separate positive/negative checks. No weak-memory/provenance model
+completeness or global originality claim is made.
+
+Rust verification has passed all six configurations:17 tests in each trace
+ordering,23 in each indexed-edge ordering,27 in each direct-partition ordering.
+Fmt and all-target/all-feature strict Clippy pass (`verification-c4.json`).
+New independent tests cover mixed ownership buckets during DomainDrop, one
+native destructor panic across those buckets, failed-proposal private Drop
+panic, and recovered native values that outlive Domain. Only inventory-count
+expectations change between representations; original native semantics stay.
+
+This source checkpoint precedes release rebuilding and timing. Rebuild trace,
+indexed-edge and partition binaries under new `*-c4` filenames; retain earlier
+binary files so historical source/binary audits still work. Inspect actual
+optimized synchronization/native loads and run separate short smoke first.
+Then publish the gate receipts before costly campaigns. Commands after those
+gates, run sequentially into fresh outputs:
+
+    python3 research/native-lifetime/scripts/run_edge.py --trace-binary research/native-lifetime/prototype/target/release/edge-trace-c4 --edge-binary research/native-lifetime/prototype/target/release/edge-support-c4 --partition-binary research/native-lifetime/prototype/target/release/edge-partition-c4 --budget 120
+    python3 research/native-lifetime/scripts/run_followup.py --edge-matrix --release-binary research/native-lifetime/prototype/target/release/bench-trace-c4 --edge-binary research/native-lifetime/prototype/target/release/bench-edge-c4 --partition-binary research/native-lifetime/prototype/target/release/bench-partition-c4 --out research/native-lifetime/results/partition-concurrent --milliseconds 500 --budget 240
+
+Expected matrices:108 fixed-count processes and180 concurrent processes.
+No C4 hardware improvement is claimed at the source freeze. Report candidate
+versus both tracing and indexed-edge controls, complete cleanup/CPU, and old
+Root/hash-collision/writer-conflict reversals. C4 inventory zeros do not mean
+zero native live support. The Chinese report is being completed as the new
+data arrive; its final delivery must include C3/C4 complete-path results.
