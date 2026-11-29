@@ -1,4 +1,18 @@
-# R3: first matrix complete; dynamic membership continuation
+# R4: dynamic-native source freeze
+
+R3 is published at `3fd25503cb614ec2ed64e7c20859d7594a2da523`. The new
+dynamic membership proof and independent review are complete. The separate
+`dynamic/` crate implements full exact keys, non-Clone payload ownership,
+insert/delete/relabel/point metadata changes and state-dependent row actions,
+with actual current exception discovery charged. No new runtime evidence is
+claimed at this source freeze. Read `DYNAMIC-EXECUTION.md` and run only the
+declared `scripts/run_dynamic_checks.py` after publication.
+
+The earlier scalar matrix and ten tests remain completed historical evidence.
+Do not rerun them. The next dynamic matrix must have its own frozen contract,
+bound and source/binary receipt; it cannot be pooled with the scalar ns/unit.
+
+## Historical R3: first matrix complete; dynamic membership continuation
 
 The one source-bound matrix at `466fac632637e0e1a149b2c37a242685695a83a2`
 completed all 236 rows. `evidence/matrix.provenance.json` verifies source and
