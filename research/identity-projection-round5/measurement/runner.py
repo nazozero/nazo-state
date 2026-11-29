@@ -24,6 +24,10 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parents[1]
 CRATE = ROOT / "prototype"
 MAPS = ["joint", "node_role", "free_eager", "free_window", "swiss_node"]
+PRESETS = {
+    "first": MAPS,
+    "split": ["free_eager", "free_window", "pointer_window", "explicit_window", "swiss_node", "swiss_lean"],
+}
 
 
 def sha(path):
@@ -82,30 +86,34 @@ def environment():
     }
 
 
-def jobs(suite):
+def jobs(suite, maps=MAPS):
     all_scenarios = ["hit", "miss", "dependent", "churn", "grow"]
     if suite == "small":
         return [{"key": "u64", "sizes": [256, 16384, 262144], "ops": 262144,
-                 "rounds": 5, "batch": 256, "scenarios": all_scenarios}]
+                 "rounds": len(maps), "batch": 256, "scenarios": all_scenarios}]
     if suite == "large":
         return [{"key": "u64", "sizes": [2097152], "ops": 2097152,
-                 "rounds": 5, "batch": 256, "scenarios": all_scenarios}]
+                 "rounds": len(maps), "batch": 256, "scenarios": all_scenarios}]
     if suite == "long":
         return [{"key": key, "sizes": [16384], "ops": 32768,
-                 "rounds": 5, "batch": 256, "scenarios": all_scenarios}
+                 "rounds": len(maps), "batch": 256, "scenarios": all_scenarios}
                 for key in ["bytes64", "bytes256"]]
+    if suite == "split":
+        return [{"key": "u64", "sizes": [16384, 262144, 1048576], "ops": 1048576,
+                 "rounds": len(maps), "batch": 256,
+                 "scenarios": ["hit", "miss", "dependent", "churn", "split"]}]
     if suite == "smoke":
         return [{"key": key, "sizes": [256], "ops": 512,
-                 "rounds": 1, "batch": 64, "scenarios": all_scenarios}
+                 "rounds": 1, "batch": 64, "scenarios": all_scenarios + ["split"]}
                 for key in ["u64", "bytes64"]]
     raise ValueError(suite)
 
 
-def command(binary, cpu, job, census=False):
+def command(binary, cpu, job, census=False, maps=MAPS):
     result = ["taskset", "-c", str(cpu), str(binary), "--key", job["key"],
               "--sizes", ",".join(map(str, job["sizes"])),
               "--ops", str(job["ops"]), "--rounds", str(job["rounds"]),
-              "--batch", str(job["batch"]), "--filter", ",".join(MAPS),
+              "--batch", str(job["batch"]), "--filter", ",".join(maps),
               "--scenarios", ",".join(job["scenarios"])]
     if census:
         result.append("--census")
@@ -113,17 +121,19 @@ def command(binary, cpu, job, census=False):
 
 
 def phases(job):
-    result = [s for s in job["scenarios"] if s != "grow"]
+    result = [s for s in job["scenarios"] if s not in {"grow", "split"}]
     if "grow" in job["scenarios"]:
         result += ["grow", "grown_hit", "grown_miss", "grown_dependent"]
+    if "split" in job["scenarios"]:
+        result += ["split", "split_hit", "split_miss", "split_dependent"]
     return result
 
 
-def verify_timing(path, job):
+def verify_timing(path, job, maps=MAPS):
     rows = [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
     expected = {(job["key"], n, r, m, s)
                 for n in job["sizes"] for r in range(job["rounds"])
-                for m in MAPS for s in phases(job)}
+                for m in maps for s in phases(job)}
     observed = set()
     checksums = {}
     for row in rows:
@@ -131,10 +141,10 @@ def verify_timing(path, job):
         if row["kind"] != "timing" or key not in expected or key in observed:
             raise RuntimeError(f"unexpected/duplicate row {key}")
         observed.add(key)
-        if row["position"] != (MAPS.index(row["map"]) - row["round"]) % len(MAPS):
+        if row["position"] != (maps.index(row["map"]) - row["round"]) % len(maps):
             raise RuntimeError(f"unbalanced selected-map order {key}")
-        ops = row["n"] if row["scenario"] == "grow" else math.ceil(job["ops"] / row["n"]) * row["n"]
-        unit = "insert" if row["scenario"] == "grow" else "delete_insert_pair" if row["scenario"] == "churn" else "lookup"
+        ops = 1 if row["scenario"] == "split" else row["n"] if row["scenario"] == "grow" else math.ceil(job["ops"] / row["n"]) * row["n"]
+        unit = "reserve_call" if row["scenario"] == "split" else "insert" if row["scenario"] == "grow" else "delete_insert_pair" if row["scenario"] == "churn" else "lookup"
         if row["ops"] != ops or row["unit"] != unit:
             raise RuntimeError(f"wrong operation contract {key}")
         if row["checksum"] != row["expected"]:
@@ -157,21 +167,40 @@ def verify_timing(path, job):
     return rows
 
 
-def verify_census(path, job):
+def verify_census(path, job, maps=MAPS):
     rows = [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
     names = ["built", "after_reads"]
     if "churn" in job["scenarios"]:
         names.append("after_churn")
     if "grow" in job["scenarios"]:
         names += ["after_grow", "after_grown_reads"]
-    expected = {(job["key"], n, m, p) for n in job["sizes"] for m in MAPS for p in names}
+    if "split" in job["scenarios"]:
+        names += ["before_split", "after_split", "after_split_reads"]
+    query_names = ["reserved"]
+    if "grow" in job["scenarios"]:
+        query_names.append("grown")
+    if "split" in job["scenarios"]:
+        query_names += ["before_split", "after_split"]
+    expected = {(kind, job["key"], n, m, p)
+                for kind, phases in [("census", names), ("query_census", query_names)]
+                for n in job["sizes"] for m in maps for p in phases}
     seen = set()
     for row in rows:
-        key = (row["key"], row["n"], row["map"], row["scenario"])
-        if row["kind"] != "census" or key not in expected or key in seen:
+        key = (row["kind"], row["key"], row["n"], row["map"], row["scenario"])
+        if key not in expected or key in seen:
             raise RuntimeError(f"unexpected/duplicate census {key}")
-        if row["main_records"] + row["overflow_records"] != row["n"]:
-            raise RuntimeError(f"invalid census record accounting {key}")
+        if row["kind"] == "census":
+            if row["main_records"] + row["overflow_records"] != row["n"]:
+                raise RuntimeError(f"invalid census record accounting {key}")
+        else:
+            if row["queries_per_kind"] != row["n"] or row["hit_found"] != row["n"] or row["miss_found"] != 0:
+                raise RuntimeError(f"invalid query census coverage {key}")
+            costs = [row[f"{kind}_{region}_candidates"]
+                     for kind in ["hit", "miss"] for region in ["main", "spill"]]
+            if not all(isinstance(value, int) and value >= 0 for value in costs):
+                raise RuntimeError(f"invalid query candidate costs {key}")
+            if row["hit_main_candidates"] + row["hit_spill_candidates"] < row["n"]:
+                raise RuntimeError(f"hit census omitted native equality candidates {key}")
         seen.add(key)
     if seen != expected:
         raise RuntimeError("incomplete structural census")
@@ -198,10 +227,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--name", required=True)
     parser.add_argument("--source", required=True, help="exact committed source SHA")
-    parser.add_argument("--suite", choices=["small", "large", "long", "smoke"], required=True)
+    parser.add_argument("--suite", choices=["small", "large", "long", "split", "smoke"], required=True)
+    parser.add_argument("--controls", choices=PRESETS, default="first")
     parser.add_argument("--target", choices=["native", "default"], default="native")
     parser.add_argument("--cpu", type=int)
     args = parser.parse_args()
+    maps = PRESETS[args.controls]
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", args.name):
         parser.error("name must be a simple file-safe identifier")
     result_dir = ROOT / "results" / args.name
@@ -228,15 +259,18 @@ def main():
     build = [cargo, "+1.100.0", "build", "--manifest-path", str(CRATE / "Cargo.toml"),
              "--release", "--offline", "--bin", "bench"]
     manifest = {
-        "schema": 1, "name": args.name, "status": "building", "accepted": False,
+        "schema": 2, "name": args.name, "status": "building", "accepted": False,
         "source_commit": args.source, "source_sha256": binding,
         "compiler": version, "rustflags": env["RUSTFLAGS"], "target": args.target,
         "environment": environment(), "cpu": cpu, "suite": args.suite,
+        "control_preset": args.controls, "selected_maps": maps,
         "classification": "validation smoke" if args.suite == "smoke" else "exploratory wall-time campaign",
         "build_command": build, "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "runs": [],
         "notes": [
             "Timing uses COUNT=false; structural census uses COUNT=true in separate later processes.",
+            "Query candidate census is a separate diagnostic traversal, not a PMU miss counter or production lookup instrumentation.",
+            "Split is one reserve(n) call on n preallocated residents; its sample quantiles are not a latency distribution.",
             "Batch quantiles are per-batch average time, not individual service latency; per-batch samples are not archived.",
             "Raw rounds retain all outcomes; source-bound checks recompute round summary cells, not archived-free batch quantiles.",
             "Requested node/key bytes exclude allocator metadata and retained RSS/PSS.",
@@ -254,14 +288,14 @@ def main():
         manifest["binary_path"] = str(binary.relative_to(REPO))
         manifest["status"] = "running"
         write_json(manifest_path, manifest)
-        selected_jobs = jobs(args.suite)
+        selected_jobs = jobs(args.suite, maps)
         # All timing processes finish before any instrumented census process.
         for census in [False, True]:
             for index, job in enumerate(selected_jobs):
                 stage = "census" if census else "timing"
                 stdout = result_dir / f"{index}-{job['key']}-{stage}.jsonl"
                 stderr = result_dir / f"{index}-{job['key']}-{stage}.stderr"
-                cmd = command(binary, cpu, job, census)
+                cmd = command(binary, cpu, job, census, maps)
                 run = {"stage": stage, "job": job, "command": cmd,
                        "stdout": str(stdout.relative_to(ROOT)), "stderr": str(stderr.relative_to(ROOT)),
                        "status": "running", "accepted": False}
@@ -279,7 +313,7 @@ def main():
                     raise RuntimeError(f"{stage} subprocess failed; see {stderr}")
                 if bind_source(args.source) != binding or sha(binary) != manifest["binary_sha256"]:
                     raise RuntimeError("source or binary changed during campaign")
-                rows = verify_census(stdout, job) if census else verify_timing(stdout, job)
+                rows = verify_census(stdout, job, maps) if census else verify_timing(stdout, job, maps)
                 if not census:
                     all_rows.extend(rows)
                 run.update(status="completed", accepted=True, rows=len(rows))

@@ -131,7 +131,11 @@ pub fn homes(addresses: [usize; 4]) -> u8 {
         .iter()
         .enumerate()
         .fold(0, |bits, (i, &entry)| {
-            bits | if entry < 0 { 0 } else { ((entry & 1) as u8) << i }
+            bits | if entry < 0 {
+                0
+            } else {
+                ((entry & 1) as u8) << i
+            }
         })
 }
 
@@ -302,8 +306,12 @@ mod tests {
 
     fn logical(state: [usize; 4]) -> BTreeMap<usize, u8> {
         let hidden = homes(state);
-        state.into_iter().enumerate().filter(|&(_, a)| a != 0)
-            .map(|(s, a)| (a, (hidden >> s) & 1)).collect()
+        state
+            .into_iter()
+            .enumerate()
+            .filter(|&(_, a)| a != 0)
+            .map(|(s, a)| (a, (hidden >> s) & 1))
+            .collect()
     }
 
     #[test]
@@ -319,18 +327,23 @@ mod tests {
                 for &c in &[0, 1, 3, 17, 0x1000, usize::MAX - 1] {
                     for &d in &[0, 1, 3, 17, 0x1000, usize::MAX - 1] {
                         let state = [a, b, c, d];
-                        if (0..4).any(|i| state[i] != 0 && (i+1..4).any(|j| state[i] == state[j])) {
+                        if (0..4).any(|i| state[i] != 0 && (i + 1..4).any(|j| state[i] == state[j]))
+                        {
                             continue;
                         }
                         let r = ranks(state);
-                        let admitted = FAMILY.iter().any(|f| (0..4).all(|i| {
-                            if f[i] < 0 { r[i] < 0 } else { f[i] / 2 == r[i] }
-                        }));
-                        if !admitted { continue; }
+                        let admitted = FAMILY.iter().any(|f| {
+                            (0..4).all(|i| if f[i] < 0 { r[i] < 0 } else { f[i] / 2 == r[i] })
+                        });
+                        if !admitted {
+                            continue;
+                        }
                         states += 1;
                         let old = logical(state);
                         for (slot, &address) in state.iter().enumerate() {
-                            if address == 0 { continue; }
+                            if address == 0 {
+                                continue;
+                            }
                             let plan = remove(state, slot);
                             let mut next = state;
                             apply(&mut next, plan, 0, Some(slot));
@@ -339,9 +352,13 @@ mod tests {
                             assert_eq!(logical(next), expected);
                             requests += 1;
                         }
-                        if old.len() == 4 { continue; }
+                        if old.len() == 4 {
+                            continue;
+                        }
                         for address in alphabet {
-                            if old.contains_key(&address) { continue; }
+                            if old.contains_key(&address) {
+                                continue;
+                            }
                             for home in 0..=1 {
                                 let plan = insert(state, address, home);
                                 let mut next = state;
@@ -369,8 +386,11 @@ mod tests {
                 let plan = insert(state, pointer, (bits >> rank) & 1);
                 apply(&mut state, plan, pointer, None);
             }
-            let expected: BTreeMap<_, _> = pointers.into_iter().enumerate()
-                .map(|(rank, p)| (p, (bits >> rank) & 1)).collect();
+            let expected: BTreeMap<_, _> = pointers
+                .into_iter()
+                .enumerate()
+                .map(|(rank, p)| (p, (bits >> rank) & 1))
+                .collect();
             assert_eq!(logical(state), expected);
         }
     }
@@ -413,7 +433,12 @@ mod tests {
             }
             assert_eq!(logical(state), expected);
             for (slot, owner) in owners.iter().enumerate() {
-                assert_eq!(owner.as_ref().map_or(0, |o| std::ptr::from_ref(o.as_ref()).addr()), state[slot]);
+                assert_eq!(
+                    owner
+                        .as_ref()
+                        .map_or(0, |o| std::ptr::from_ref(o.as_ref()).addr()),
+                    state[slot]
+                );
             }
         }
     }

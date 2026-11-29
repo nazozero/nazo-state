@@ -125,6 +125,8 @@ fn exact_full_hash_collisions_all_modes_and_native_lifetime() {
     collision_case::<1>();
     collision_case::<2>();
     collision_case::<3>();
+    collision_case::<4>();
+    collision_case::<5>();
 }
 
 fn differential_case<const MODE: u8>() {
@@ -182,6 +184,8 @@ fn sustained_churn_differential_all_modes() {
     differential_case::<1>();
     differential_case::<2>();
     differential_case::<3>();
+    differential_case::<4>();
+    differential_case::<5>();
 }
 
 fn variable_keys_case<const MODE: u8>() {
@@ -238,6 +242,8 @@ fn arbitrary_variable_length_keys_and_stable_nonclone_values() {
     variable_keys_case::<1>();
     variable_keys_case::<2>();
     variable_keys_case::<3>();
+    variable_keys_case::<4>();
+    variable_keys_case::<5>();
 }
 
 struct PanicKey {
@@ -317,6 +323,8 @@ fn hash_eq_panics_leave_state_and_ownership_unchanged() {
     panic_case::<1>();
     panic_case::<2>();
     panic_case::<3>();
+    panic_case::<4>();
+    panic_case::<5>();
 }
 
 #[test]
@@ -489,4 +497,245 @@ fn failed_planner_returns_a_full_closed_hall_cut() {
         assert_eq!(capacity, cut.count_ones() as usize * WIDTH);
         assert!(capacity + 1 > cut.count_ones() as usize * WIDTH);
     }
+}
+
+#[derive(Clone, Copy)]
+struct RawBuild;
+
+struct RawHasher(u64);
+
+impl Hasher for RawHasher {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+    fn write(&mut self, bytes: &[u8]) {
+        for &byte in bytes {
+            self.0 = self.0.rotate_left(8) ^ u64::from(byte);
+        }
+    }
+    fn write_u64(&mut self, value: u64) {
+        self.0 = value;
+    }
+}
+
+impl BuildHasher for RawBuild {
+    type Hasher = RawHasher;
+    fn build_hasher(&self) -> RawHasher {
+        RawHasher(0)
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct TestKey {
+    id: usize,
+    hash: u64,
+}
+
+impl Hash for TestKey {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        state.write_u64(self.hash);
+    }
+}
+
+fn hidden_route_case<const MODE: u8>() {
+    let mut map = ProjectionMap::<TestKey, usize, RawBuild, MODE, true>::with_capacity_and_hasher(
+        24, RawBuild,
+    );
+    // Two home tiles, b=1. Every key is in tile zero and has explicit tag zero,
+    // while its hidden h[1] alternates. Full hashes are distinct; a separate
+    // test exercises identical full hashes with arbitrary exact keys.
+    let keys: Vec<_> = (0..25)
+        .map(|id| TestKey {
+            id,
+            hash: ((id as u64) << 17) | (((id & 1) as u64) << 1),
+        })
+        .collect();
+    for key in &keys {
+        assert_eq!(map.insert(*key, key.id), None);
+    }
+    map.check();
+    let before_footprint = map.footprint();
+    assert!(before_footprint.hidden_active);
+    assert_eq!(before_footprint.tag_bits_remaining, 15);
+    assert_eq!(before_footprint.main_records, 24);
+    assert_eq!(before_footprint.overflow_records, 1);
+    let addresses: Vec<_> = keys
+        .iter()
+        .map(|key| map.get(key).unwrap() as *const usize as usize)
+        .collect();
+    let absent = TestKey {
+        id: 400,
+        hash: 400 << 17,
+    };
+    let census = map.probe_cost(&absent);
+    assert!(!census.found);
+    assert_eq!(census.main_candidates, 24);
+    assert_eq!(census.spill_candidates, 1);
+    let before = map.stats();
+    // 25+12=37 exceeds the old 36 target, selecting exactly four tiles.
+    map.reserve(12);
+    map.check();
+    let footprint = map.footprint();
+    assert!(!footprint.hidden_active);
+    assert_eq!(footprint.tiles, 4);
+    assert_eq!(footprint.tag_bits_remaining, 15);
+    assert_eq!(
+        map.stats().migration_projected_routes - before.migration_projected_routes,
+        24
+    );
+    assert_eq!(
+        map.stats().migration_native_hash_reads - before.migration_native_hash_reads,
+        1
+    );
+    assert_eq!(
+        map.stats().pointer_decodes - before.pointer_decodes,
+        if MODE == 4 { 6 } else { 0 }
+    );
+    for (id, key) in keys.iter().enumerate() {
+        assert_eq!(map.get(key), Some(&id));
+        assert_eq!(
+            map.get(key).unwrap() as *const usize as usize,
+            addresses[id]
+        );
+        assert!(map.probe_cost(key).found);
+    }
+    // Inactive arbitrary physical placements must not enter the orbit decoder.
+    let before = map.stats();
+    for key in &keys {
+        assert_eq!(map.remove(key), Some(key.id));
+        assert_eq!(map.insert(*key, key.id), None);
+    }
+    assert_eq!(map.stats().pointer_decodes, before.pointer_decodes);
+    map.check();
+    map.shrink_to_fit();
+    map.check();
+    assert!(map.footprint().hidden_active);
+    // Refilling on shrink must restore a legal family before subsequent edits.
+    for key in &keys {
+        assert_eq!(map.remove(key), Some(key.id));
+        map.check();
+        assert_eq!(map.insert(*key, key.id), None);
+        map.check();
+    }
+    let before = map.stats();
+    map.refresh_projection();
+    map.check();
+    assert!(map.footprint().hidden_active);
+    assert_eq!(
+        map.stats().migration_native_hash_reads - before.migration_native_hash_reads,
+        25
+    );
+    if MODE == 4 {
+        assert!(map.stats().pointer_moves > 0);
+        assert_eq!(map.stats().pointer_moves, map.stats().moved_owners);
+    } else {
+        assert_eq!(map.stats().pointer_decodes, 0);
+        assert_eq!(map.stats().pointer_moves, 0);
+        assert_eq!(map.stats().moved_owners, 0);
+    }
+}
+
+#[test]
+fn implicit_and_explicit_future_bits_route_identical_tags_and_preserve_owners() {
+    hidden_route_case::<4>();
+    hidden_route_case::<5>();
+}
+
+fn hidden_window_exhaustion<const MODE: u8>() {
+    let mut map =
+        ProjectionMap::<u64, u64, RawBuild, MODE, true>::with_capacity_and_hasher(0, RawBuild);
+    for key in 0..12 {
+        assert_eq!(map.insert(key, key + 1000), None);
+    }
+    assert!(map.footprint().hidden_active);
+    let addresses: Vec<_> = (0..12)
+        .map(|key| map.get(&key).unwrap() as *const u64 as usize)
+        .collect();
+    let before = map.stats();
+    // An active bit plus 15 explicit bits cannot route a 17-bit capacity jump.
+    map.reserve(18 * (1 << 16));
+    map.check();
+    assert!(map.footprint().hidden_active); // Exhaustion forced a paid refill.
+    assert_eq!(
+        map.stats().migration_native_hash_reads - before.migration_native_hash_reads,
+        12
+    );
+    assert_eq!(
+        map.stats().migration_projected_routes,
+        before.migration_projected_routes
+    );
+    for (key, &address) in addresses.iter().enumerate() {
+        assert_eq!(map.get(&(key as u64)), Some(&(key as u64 + 1000)));
+        assert_eq!(
+            map.get(&(key as u64)).unwrap() as *const u64 as usize,
+            address
+        );
+    }
+    map.shrink_to_fit();
+    map.check();
+    for key in 0..12 {
+        assert_eq!(map.remove(&key), Some(key + 1000));
+        map.check();
+    }
+    assert!(map.is_empty());
+    for key in (0..12).rev() {
+        assert_eq!(map.insert(key, key + 2000), None);
+        map.check();
+    }
+}
+
+#[test]
+fn hidden_window_exhaustion_refills_without_native_relocation() {
+    hidden_window_exhaustion::<4>();
+    hidden_window_exhaustion::<5>();
+}
+
+fn future_delete_with_spill<const MODE: u8>() {
+    let mut map = ProjectionMap::<TestKey, usize, RawBuild, MODE, true>::with_capacity_and_hasher(
+        24, RawBuild,
+    );
+    let keys: Vec<_> = (0..25)
+        .map(|id| TestKey {
+            id,
+            hash: ((id as u64) << 17) | (((id & 1) as u64) << 1),
+        })
+        .collect();
+    for &key in &keys {
+        assert_eq!(map.insert(key, key.id), None);
+    }
+    assert_eq!(map.footprint().overflow_records, 1);
+    let addresses: Vec<_> = keys
+        .iter()
+        .map(|key| map.get(key).unwrap() as *const usize as usize)
+        .collect();
+    let before = map.stats();
+    assert_eq!(map.remove(&keys[0]), Some(0));
+    map.check();
+    assert_eq!(map.stats().spill_promotions - before.spill_promotions, 1);
+    assert_eq!(map.footprint().overflow_records, 0);
+    assert_eq!(map.footprint().main_records, 24);
+    let transfers = map.stats().moved_owners - before.moved_owners;
+    assert_eq!(transfers, map.stats().pointer_moves - before.pointer_moves);
+    if MODE == 4 {
+        // Two independent local transitions: removal and overflow admission.
+        // The local <=2 theorem does not imply whole-map deletion <=2.
+        assert!(transfers <= 4);
+        assert_eq!(map.stats().pointer_decodes - before.pointer_decodes, 2);
+    } else {
+        assert_eq!(transfers, 0);
+        assert_eq!(map.stats().pointer_decodes, 0);
+    }
+    for (id, key) in keys.iter().enumerate().skip(1) {
+        assert_eq!(map.get(key), Some(&id));
+        assert_eq!(
+            map.get(key).unwrap() as *const usize as usize,
+            addresses[id]
+        );
+    }
+}
+
+#[test]
+fn deletion_with_overflow_charges_both_orbit_repairs_and_promotion() {
+    future_delete_with_spill::<4>();
+    future_delete_with_spill::<5>();
 }

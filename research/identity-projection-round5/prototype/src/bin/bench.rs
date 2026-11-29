@@ -2,17 +2,20 @@
 #![forbid(unsafe_code)]
 
 use hashbrown::{HashTable, hash_table::Entry};
-use joint_projection::{FastBuild, Node, ProjectionMap};
+use joint_projection::{FastBuild, Node, ProjectionMap, QueryCost};
 use std::hash::{BuildHasher, Hash};
 use std::hint::black_box;
 use std::time::Instant;
 
-const NAMES: [&str; 5] = [
+const NAMES: [&str; 8] = [
     "joint",
     "node_role",
     "free_eager",
     "free_window",
+    "pointer_window",
+    "explicit_window",
     "swiss_node",
+    "swiss_lean",
 ];
 
 struct Value {
@@ -81,6 +84,7 @@ struct Footprint {
     overflow: usize,
     tiles: usize,
     bits: usize,
+    hidden: bool,
 }
 
 trait Map<K>: Sized {
@@ -88,9 +92,11 @@ trait Map<K>: Sized {
     fn get(&self, key: &K) -> Option<&Value>;
     fn insert(&mut self, key: K, value: Value) -> Option<Value>;
     fn remove(&mut self, key: &K) -> Option<Value>;
+    fn reserve(&mut self, additional: usize);
     fn len(&self) -> usize;
     fn capacity(&self) -> usize;
     fn footprint(&self) -> Footprint;
+    fn probe_cost(&self, key: &K) -> QueryCost;
     fn stats(&self) -> String;
     fn check(&self);
 }
@@ -113,6 +119,9 @@ impl<K: Eq + Hash, const MODE: u8, const COUNT: bool> Map<K>
     fn remove(&mut self, key: &K) -> Option<Value> {
         self.remove(key)
     }
+    fn reserve(&mut self, additional: usize) {
+        self.reserve(additional);
+    }
     fn len(&self) -> usize {
         self.len()
     }
@@ -128,10 +137,14 @@ impl<K: Eq + Hash, const MODE: u8, const COUNT: bool> Map<K>
             overflow: f.overflow_records,
             tiles: f.tiles,
             bits: f.tag_bits_remaining,
+            hidden: f.hidden_active,
         }
     }
     fn stats(&self) -> String {
         format!("{:?}", self.stats())
+    }
+    fn probe_cost(&self, key: &K) -> QueryCost {
+        self.probe_cost(key)
     }
     fn check(&self) {
         self.check();
@@ -186,6 +199,9 @@ impl<K: Eq + Hash> Map<K> for Swiss<K> {
             .remove();
         Some(node.value)
     }
+    fn reserve(&mut self, additional: usize) {
+        self.table.reserve(additional, |n| n.hash);
+    }
     fn len(&self) -> usize {
         self.table.len()
     }
@@ -203,9 +219,118 @@ impl<K: Eq + Hash> Map<K> for Swiss<K> {
     fn stats(&self) -> String {
         "not instrumented".into()
     }
+    fn probe_cost(&self, key: &K) -> QueryCost {
+        let hash = self.hasher.hash_one(key);
+        let mut main_candidates = 0;
+        let found = self
+            .table
+            .find(hash, |n| {
+                main_candidates += 1;
+                n.hash == hash && n.key == *key
+            })
+            .is_some();
+        QueryCost {
+            main_candidates,
+            spill_candidates: 0,
+            found,
+        }
+    }
     fn check(&self) {
         for n in self.table.iter() {
             assert!(n.next.is_none());
+            assert_eq!(n.hash, self.hasher.hash_one(&n.key));
+        }
+    }
+}
+
+// The optimized semantic Swiss control does not pay for an unused overflow link.
+struct LeanNode<K> {
+    hash: u64,
+    key: K,
+    value: Value,
+}
+
+struct SwissLean<K> {
+    table: HashTable<Box<LeanNode<K>>>,
+    hasher: FastBuild,
+}
+
+impl<K: Eq + Hash> Map<K> for SwissLean<K> {
+    fn new(capacity: usize) -> Self {
+        Self {
+            table: HashTable::with_capacity(capacity),
+            hasher: FastBuild,
+        }
+    }
+    #[inline]
+    fn get(&self, key: &K) -> Option<&Value> {
+        let hash = self.hasher.hash_one(key);
+        self.table
+            .find(hash, |n| n.hash == hash && n.key == *key)
+            .map(|n| &n.value)
+    }
+    #[inline]
+    fn insert(&mut self, key: K, value: Value) -> Option<Value> {
+        let hash = self.hasher.hash_one(&key);
+        match self
+            .table
+            .entry(hash, |n| n.hash == hash && n.key == key, |n| n.hash)
+        {
+            Entry::Occupied(mut e) => Some(std::mem::replace(&mut e.get_mut().value, value)),
+            Entry::Vacant(e) => {
+                e.insert(Box::new(LeanNode { hash, key, value }));
+                None
+            }
+        }
+    }
+    #[inline]
+    fn remove(&mut self, key: &K) -> Option<Value> {
+        let hash = self.hasher.hash_one(key);
+        let (node, _) = self
+            .table
+            .find_entry(hash, |n| n.hash == hash && n.key == *key)
+            .ok()?
+            .remove();
+        Some(node.value)
+    }
+    fn reserve(&mut self, additional: usize) {
+        self.table.reserve(additional, |n| n.hash);
+    }
+    fn len(&self) -> usize {
+        self.table.len()
+    }
+    fn capacity(&self) -> usize {
+        self.table.capacity()
+    }
+    fn footprint(&self) -> Footprint {
+        Footprint {
+            directory: self.table.allocation_size(),
+            nodes: self.table.len() * std::mem::size_of::<LeanNode<K>>(),
+            main: self.table.len(),
+            ..Footprint::default()
+        }
+    }
+    fn stats(&self) -> String {
+        "not instrumented".into()
+    }
+    fn probe_cost(&self, key: &K) -> QueryCost {
+        let hash = self.hasher.hash_one(key);
+        let mut main_candidates = 0;
+        let found = self
+            .table
+            .find(hash, |n| {
+                main_candidates += 1;
+                n.hash == hash && n.key == *key
+            })
+            .is_some();
+        QueryCost {
+            main_candidates,
+            spill_candidates: 0,
+            found,
+        }
+    }
+    fn check(&self) {
+        for n in self.table.iter() {
             assert_eq!(n.hash, self.hasher.hash_one(&n.key));
         }
     }
@@ -267,7 +392,7 @@ impl Options {
         assert_eq!(dedup.len(), result.filters.len(), "duplicate maps");
         for s in &result.scenarios {
             assert!(
-                ["hit", "miss", "dependent", "churn", "grow"].contains(&s.as_str()),
+                ["hit", "miss", "dependent", "churn", "grow", "split"].contains(&s.as_str()),
                 "unknown scenario {s}"
             );
         }
@@ -370,7 +495,7 @@ fn row<K: Key, M: Map<K>>(
     assert_eq!(t.checksum, expected, "{} {phase} checksum", ctx.name);
     assert_eq!(map.len(), ctx.n);
     println!(
-        "{{\"kind\":\"timing\",\"key\":{:?},\"map\":{:?},\"n\":{},\"round\":{},\"position\":{},\"scenario\":{:?},\"unit\":{:?},\"ops\":{},\"elapsed_ns\":{},\"ns_per_op\":{:.6},\"samples\":{},\"batch\":{},\"batch_p50_ns_per_op\":{:.6},\"batch_p95_ns_per_op\":{:.6},\"batch_p99_ns_per_op\":{:.6},\"batch_p999_ns_per_op\":{:.6},\"checksum\":{},\"expected\":{},\"capacity\":{},\"directory_bytes\":{},\"node_bytes\":{},\"key_heap_bytes\":{},\"main_records\":{},\"overflow_records\":{},\"tiles\":{},\"tag_bits_remaining\":{}}}",
+        "{{\"kind\":\"timing\",\"key\":{:?},\"map\":{:?},\"n\":{},\"round\":{},\"position\":{},\"scenario\":{:?},\"unit\":{:?},\"ops\":{},\"elapsed_ns\":{},\"ns_per_op\":{:.6},\"samples\":{},\"batch\":{},\"batch_p50_ns_per_op\":{:.6},\"batch_p95_ns_per_op\":{:.6},\"batch_p99_ns_per_op\":{:.6},\"batch_p999_ns_per_op\":{:.6},\"checksum\":{},\"expected\":{},\"capacity\":{},\"directory_bytes\":{},\"node_bytes\":{},\"key_heap_bytes\":{},\"main_records\":{},\"overflow_records\":{},\"tiles\":{},\"tag_bits_remaining\":{},\"hidden_active\":{}}}",
         K::LABEL,
         ctx.name,
         ctx.n,
@@ -396,7 +521,8 @@ fn row<K: Key, M: Map<K>>(
         f.main,
         f.overflow,
         f.tiles,
-        f.bits
+        f.bits,
+        f.hidden
     );
 }
 
@@ -405,7 +531,7 @@ fn snapshot<K: Key, M: Map<K>>(ctx: &Context<'_>, map: &M, phase: &str) {
     assert_eq!(map.len(), ctx.n);
     let f = map.footprint();
     println!(
-        "{{\"kind\":\"census\",\"key\":{:?},\"map\":{:?},\"n\":{},\"scenario\":{:?},\"capacity\":{},\"directory_bytes\":{},\"node_bytes\":{},\"main_records\":{},\"overflow_records\":{},\"tiles\":{},\"tag_bits_remaining\":{},\"stats_debug\":{:?}}}",
+        "{{\"kind\":\"census\",\"key\":{:?},\"map\":{:?},\"n\":{},\"scenario\":{:?},\"capacity\":{},\"directory_bytes\":{},\"node_bytes\":{},\"main_records\":{},\"overflow_records\":{},\"tiles\":{},\"tag_bits_remaining\":{},\"hidden_active\":{},\"stats_debug\":{:?}}}",
         K::LABEL,
         ctx.name,
         ctx.n,
@@ -417,12 +543,61 @@ fn snapshot<K: Key, M: Map<K>>(ctx: &Context<'_>, map: &M, phase: &str) {
         f.overflow,
         f.tiles,
         f.bits,
+        f.hidden,
         map.stats()
     );
 }
 
-fn reads<K: Key, M: Map<K>>(ctx: &Context<'_>, map: &M, trace: &Trace<K>, grown: bool) {
+fn query_census<K: Key, M: Map<K>>(ctx: &Context<'_>, map: &M, trace: &Trace<K>, phase: &str) {
+    let mut hit = QueryCost::default();
+    let mut miss = QueryCost::default();
+    let mut hit_found = 0;
+    let mut miss_found = 0;
+    for &id in &trace.order {
+        let q = map.probe_cost(&trace.keys[id]);
+        hit.main_candidates += q.main_candidates;
+        hit.spill_candidates += q.spill_candidates;
+        hit_found += usize::from(q.found);
+        let q = map.probe_cost(&trace.misses[id]);
+        miss.main_candidates += q.main_candidates;
+        miss.spill_candidates += q.spill_candidates;
+        miss_found += usize::from(q.found);
+    }
+    assert_eq!(hit_found, ctx.n);
+    assert_eq!(miss_found, 0);
+    let f = map.footprint();
+    println!(
+        "{{\"kind\":\"query_census\",\"key\":{:?},\"map\":{:?},\"n\":{},\"scenario\":{:?},\"queries_per_kind\":{},\"hit_main_candidates\":{},\"hit_spill_candidates\":{},\"miss_main_candidates\":{},\"miss_spill_candidates\":{},\"hit_found\":{},\"miss_found\":{},\"tag_bits_remaining\":{},\"hidden_active\":{}}}",
+        K::LABEL,
+        ctx.name,
+        ctx.n,
+        phase,
+        ctx.n,
+        hit.main_candidates,
+        hit.spill_candidates,
+        miss.main_candidates,
+        miss.spill_candidates,
+        hit_found,
+        miss_found,
+        f.bits,
+        f.hidden
+    );
+}
+
+fn reads<K: Key, M: Map<K>>(ctx: &Context<'_>, map: &M, trace: &Trace<K>, prefix: Option<&str>) {
     let o = ctx.options;
+    if o.census {
+        query_census::<K, M>(
+            ctx,
+            map,
+            trace,
+            match prefix {
+                None => "reserved",
+                Some("split") => "after_split",
+                Some(p) => p,
+            },
+        );
+    }
     // Capture structural accounting outside timing and before a common warmup.
     // A potentially scanning footprint method must not warm only one variant
     // between the timed hit and miss phases.
@@ -435,7 +610,7 @@ fn reads<K: Key, M: Map<K>>(ctx: &Context<'_>, map: &M, trace: &Trace<K>, grown:
     assert_eq!(sum, trace.sum);
     let ops = o.ops.div_ceil(ctx.n) * ctx.n;
     let expected = trace.sum.wrapping_mul((ops / ctx.n) as u64);
-    if grown || o.has("hit") {
+    if prefix.is_some() || o.has("hit") {
         let t = measure(
             |first, end| {
                 let mut sum = 0u64;
@@ -456,7 +631,7 @@ fn reads<K: Key, M: Map<K>>(ctx: &Context<'_>, map: &M, trace: &Trace<K>, grown:
                 ctx,
                 map,
                 &f,
-                if grown { "grown_hit" } else { "hit" },
+                &prefix.map_or_else(|| "hit".to_owned(), |p| format!("{p}_hit")),
                 "lookup",
                 ops,
                 expected,
@@ -466,7 +641,7 @@ fn reads<K: Key, M: Map<K>>(ctx: &Context<'_>, map: &M, trace: &Trace<K>, grown:
             assert_eq!(t.checksum, expected);
         }
     }
-    if grown || o.has("miss") {
+    if prefix.is_some() || o.has("miss") {
         let t = measure(
             |first, end| {
                 let mut sum = 0u64;
@@ -486,7 +661,7 @@ fn reads<K: Key, M: Map<K>>(ctx: &Context<'_>, map: &M, trace: &Trace<K>, grown:
                 ctx,
                 map,
                 &f,
-                if grown { "grown_miss" } else { "miss" },
+                &prefix.map_or_else(|| "miss".to_owned(), |p| format!("{p}_miss")),
                 "lookup",
                 ops,
                 0,
@@ -496,7 +671,7 @@ fn reads<K: Key, M: Map<K>>(ctx: &Context<'_>, map: &M, trace: &Trace<K>, grown:
             assert_eq!(t.checksum, 0);
         }
     }
-    if grown || o.has("dependent") {
+    if prefix.is_some() || o.has("dependent") {
         let start = trace.order[0];
         let mut index = start;
         let t = measure(
@@ -518,11 +693,7 @@ fn reads<K: Key, M: Map<K>>(ctx: &Context<'_>, map: &M, trace: &Trace<K>, grown:
                 ctx,
                 map,
                 &f,
-                if grown {
-                    "grown_dependent"
-                } else {
-                    "dependent"
-                },
+                &prefix.map_or_else(|| "dependent".to_owned(), |p| format!("{p}_dependent")),
                 "lookup",
                 ops,
                 expected,
@@ -544,7 +715,7 @@ fn run_one<K: Key, M: Map<K>>(ctx: &Context<'_>, trace: &Trace<K>) {
     if o.census {
         snapshot::<K, M>(ctx, &map, "built");
     }
-    reads::<K, M>(ctx, &map, trace, false);
+    reads::<K, M>(ctx, &map, trace, None);
     if o.census {
         snapshot::<K, M>(ctx, &map, "after_reads");
     }
@@ -634,9 +805,71 @@ fn run_one<K: Key, M: Map<K>>(ctx: &Context<'_>, trace: &Trace<K>) {
                 t,
             );
         }
-        reads::<K, M>(ctx, &grown, trace, true);
+        reads::<K, M>(ctx, &grown, trace, Some("grown"));
         if o.census {
             snapshot::<K, M>(ctx, &grown, "after_grown_reads");
+        }
+    }
+    if o.has("split") {
+        let mut split = M::new(ctx.n);
+        for (key, value) in trace.entries() {
+            assert!(split.insert(key, value).is_none());
+        }
+        // Only sixteen addresses are sampled, avoiding an extra full native-node
+        // traversal immediately before the reserve timing.
+        let addresses: Vec<_> = trace
+            .order
+            .iter()
+            .take(16)
+            .map(|&id| {
+                (
+                    id,
+                    split.get(&trace.keys[id]).unwrap() as *const Value as usize,
+                )
+            })
+            .collect();
+        let old_capacity = split.capacity();
+        if o.census {
+            snapshot::<K, M>(ctx, &split, "before_split");
+            query_census::<K, M>(ctx, &split, trace, "before_split");
+        }
+        let t = measure(
+            |_, _| {
+                split.reserve(ctx.n);
+                0
+            },
+            1,
+            o.batch,
+        );
+        assert!(
+            split.capacity() > old_capacity,
+            "reserve must expand this trace"
+        );
+        for (id, address) in addresses {
+            assert_eq!(
+                split.get(&trace.keys[id]).unwrap() as *const Value as usize,
+                address
+            );
+        }
+        split.check();
+        if o.census {
+            assert_eq!(t.checksum, 0);
+            snapshot::<K, M>(ctx, &split, "after_split");
+        } else {
+            row::<K, M>(
+                ctx,
+                &split,
+                &split.footprint(),
+                "split",
+                "reserve_call",
+                1,
+                0,
+                t,
+            );
+        }
+        reads::<K, M>(ctx, &split, trace, Some("split"));
+        if o.census {
+            snapshot::<K, M>(ctx, &split, "after_split_reads");
         }
     }
 }
@@ -647,7 +880,10 @@ fn dispatch<K: Key, const COUNT: bool>(ctx: &Context<'_>, trace: &Trace<K>) {
         "node_role" => run_one::<K, ProjectionMap<K, Value, FastBuild, 1, COUNT>>(ctx, trace),
         "free_eager" => run_one::<K, ProjectionMap<K, Value, FastBuild, 2, COUNT>>(ctx, trace),
         "free_window" => run_one::<K, ProjectionMap<K, Value, FastBuild, 3, COUNT>>(ctx, trace),
+        "pointer_window" => run_one::<K, ProjectionMap<K, Value, FastBuild, 4, COUNT>>(ctx, trace),
+        "explicit_window" => run_one::<K, ProjectionMap<K, Value, FastBuild, 5, COUNT>>(ctx, trace),
         "swiss_node" => run_one::<K, Swiss<K>>(ctx, trace),
+        "swiss_lean" => run_one::<K, SwissLean<K>>(ctx, trace),
         _ => unreachable!(),
     }
 }

@@ -27,6 +27,8 @@ already central to several established designs.
 | [Herlihy, Shavit and Tzafrir, Hopscotch Hashing](https://people.csail.mit.edu/shanir/publications/disc2008_submission_98.pdf), Section 2 and the relocation procedure | A neighborhood bitmap identifies lookup locations and supplies candidates for legal displacement into a vacancy. | Local searchable placement constraints and a bitmap move finder are not new in themselves. A local bound must include the full discovery path. |
 | [Bender et al., Iceberg Hashing, v3](https://arxiv.org/html/2109.04548v3), Sections 3–4 | Stable front-yard bins use a fingerprint routing table, vacancy bitmap, fill count and floating count, with a backyard and a resizing construction. | Stability, low associativity, small routing metadata and a charged exceptional path are established joint objectives. Our fixed-width hardware model is different from its asymptotic word/EM assumptions. |
 | [Eppstein, Cuckoo Filter: Simplification and Analysis, SWAT 2016](https://arxiv.org/pdf/1604.06067), Sections 1–2 | A simplified fingerprint-based alternate-location rule admits a high-probability analysis under explicit fingerprint-size and block-size conditions. | A short projection can impose a real capacity/failure tradeoff; finite local closure is not a probabilistic global load-factor proof. |
+| [Bender et al., Don't Thrash: How to Cache Your Hash on Flash, PVLDB 2012](https://arxiv.org/pdf/1208.0290), Section 3, Resizing | Quotient filters expand without rehashing keys by transferring a remainder bit into the quotient. | Consuming stored fingerprint bits to reveal future split destinations is established; the exact-node physical-cost experiment is the contribution tested here. |
+| [Dayan et al., InfiniFilter, SIGMOD 2023](https://users.cs.utah.edu/~pandey/courses/cs6968/spring23/papers/infinifilter.pdf), indexed primary-manuscript introduction; [author's artifact](https://github.com/nivdayan/FilterLibrary) | Variable fingerprint lengths and unary ages moderate the cost of fingerprint sacrifice. The paper also describes rejuvenating old fingerprints when an original key is observed. | Neither window consumption nor query-time fingerprint refresh should be presented as a new principle. Full manuscript extraction was unavailable in this review; this entry is limited to the retrieved primary excerpt and author artifact description. |
 
 Only primary technical sources are used here. The historical performance
 numbers in those papers are not current measurements on this host and are not
@@ -68,6 +70,11 @@ The unrestricted variant need not imitate a restricted controller's repairs.
 An improvement over the node-derived-role ablation is a local projection
 benefit; an improvement over the optimized free family is a different and
 stronger claim.
+
+The first executable campaign uses the optimized fifteen-bit free family and
+its retained-window counterpart, not the optional twelve-bit free causal
+control. The table above lists the reasoning roles; it is not an assertion
+that every listed control was measured.
 
 ## 3. Query sufficiency and transition sufficiency are different obligations
 
@@ -195,3 +202,31 @@ outcome if it occurs: it identifies which structural restriction a future
 theory must justify. It is neither a proof that original representations are
 futile nor evidence that the current family has crossed a general performance
 boundary.
+
+## 7. Capacity transformation and filtering consume the same information
+
+The second proposed experiment stores a fifteen-bit hash window starting
+immediately above the initial tile-address bits. Suppose the initial address
+uses `q0` bits and `d <= 15` subsequent doublings use another `d` bits. The
+bottom `d` bits of that stored window now repeat information already fixed by
+the current tile address. They no longer discriminate queries within that
+tile. Under independent uniform hash bits, only `15-d` conditional filter
+bits remain. This does not change the final map's exactness because full key
+equality still resolves every candidate.
+
+This is the same information tradeoff underlying quotient-filter resizing,
+specialized here to externally owned exact records. Its local benefit is
+avoiding a native-node read for an already represented split bit. Its debt
+is more candidate dereferences as the window is consumed. At exhaustion,
+refreshing the window needs additional information and must be charged. A
+larger final table can look faster than a smaller one if it has just refreshed
+its window; the experiment must report the actual remaining-bit count, not
+assume a monotone size curve.
+
+An eager fifteen-bit control refreshes from the same cached native hash at
+each split. It pays the native dependency immediately and keeps the full
+filter strength. Both use identical owner geometry. Compare initial reserved
+tables and tables grown from zero separately: only the latter tests the
+proposed future-split saving and its accumulated query cost. This experiment
+can inform a general projection/refinement model without claiming that the
+underlying bit-transfer rule is newly invented.
