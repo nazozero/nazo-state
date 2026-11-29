@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "scope": "Hunk applicability and source preservation at one fixed F commit only; no compilation, tests, benchmark or API-only performance validation.",
+  "captured_at_utc": "2026-11-29T18:19:04.458331+00:00",
+  "f_repository": "/workspace/scratch/15124f6f5496/nazo-state",
+  "f_head": "9e9b16ff332ddf2f3f1a992a30137ff608fb881c",
+  "f_tree": "a45776cc3010d16716fae5b1ce81a654942df161",
+  "temporary_directory": "/tmp/nazo-q8-f-context-sycsasc7",
+  "patch": "adoption/explicit-capacity.patch",
+  "patch_sha256": "b15376261acf1ecc4a55749b1b2f7b82016552d217c6a26f198eaac75fd5b71b",
+  "files": {
+    "src/store.rs": {
+      "git_blob": "0e1bf8c1ba2c61c128541f034e55c4ee5c0cc3f7",
+      "before_sha256": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae",
+      "before_bytes": 23620,
+      "after_sha256": "da13b96a46e39a06b6cec627e8b2ce17e28ea3022bdf2ee465428fd55208c817",
+      "after_bytes": 24266,
+      "added_lines": 13,
+      "deleted_lines": 0,
+      "only_added_method_block": true,
+      "remove_added_block_restores_original_bytes": true,
+      "method_block_sha256": "da74a30892637fda2cf2ba0a7a483dc84a059af681a827900e52fc3e446bfd33"
+    },
+    "src/durable.rs": {
+      "git_blob": "21ae6f32c63eff1c2f94c38756ce0ab13194dc57",
+      "before_sha256": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+      "before_bytes": 11685,
+      "after_sha256": "0fb6baff406805b373b576f70cefa067e1454c208cfbe5fa8fe354a901e5e7e9",
+      "after_bytes": 12114,
+      "added_lines": 11,
+      "deleted_lines": 0,
+      "only_added_method_block": true,
+      "remove_added_block_restores_original_bytes": true,
+      "method_block_sha256": "d6ef3f9f1451d3105dd209190f151c1f208b664c61cc54134b36b95ca7fc1d31"
+    }
+  },
+  "apply_check": {
+    "argv": [
+      "git",
+      "apply",
+      "--check",
+      "explicit-capacity.patch"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "apply": {
+    "argv": [
+      "git",
+      "apply",
+      "explicit-capacity.patch"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "f_head_after_copy": "9e9b16ff332ddf2f3f1a992a30137ff608fb881c",
+  "q8_frozen_inputs_still_match_build_receipt": true,
+  "q8_head_observed": "77c844da8009131f89fba02628f563c28c0d0503",
+  "preservation_conclusion": "Removing exactly the two documented added method blocks restores both fixed-F files byte for byte; all existing ordinary paths and concurrency fixes in those files are therefore preserved as source, without claiming they were newly tested.",
+  "validation_limits": [
+    "Only fixed F HEAD and tree listed here are checked; later F heads require another context check.",
+    "F working-tree modifications, if any, were not copied or assessed.",
+    "No F worktree or Q8 frozen input, HEAD, ELF or controller was changed.",
+    "git apply and byte comparison are source checks only; no compilation, tests or performance run was performed.",
+    "The API-only CI on fixed F7 and combined Q8 ELF measurements do not become validation of a new F-current binary."
+  ],
+  "f_current_transaction_changes_preserved": [
+    "Mutable staged Change array reused for replaced values.",
+    "Removed-record retirement Vec starts empty and reserves only for an actual deletion.",
+    "Existing stable bucket-index invalidation is untouched.",
+    "drop(locked) still precedes drop(changes) and drop(retired_records)."
+  ]
+}

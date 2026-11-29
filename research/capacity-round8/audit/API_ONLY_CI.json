@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "commit": "f9f2b2a97a8af29ed75a9583852884c1eae1808c",
+  "run_id": 46293064512,
+  "url": "https://github.com/nazozero/nazo-state/actions/runs/46293064512",
+  "base": "ac8f72426d1563c524b933df5c50b9980f461033",
+  "patch": "adoption/explicit-capacity.patch",
+  "patch_sha256": "b15376261acf1ecc4a55749b1b2f7b82016552d217c6a26f198eaac75fd5b71b",
+  "production_sha256": {
+    "src/store.rs": "5952a1918d2b295c2491087f4db349eb7943fad185108e41af110bac597077db",
+    "src/durable.rs": "0fb6baff406805b373b576f70cefa067e1454c208cfbe5fa8fe354a901e5e7e9"
+  },
+  "tests_per_profile": {
+    "passed_tests": 62,
+    "doctests": 2,
+    "ignored_subprocess_entrypoints": 3,
+    "profiles": [
+      "debug",
+      "release"
+    ]
+  },
+  "scope": "F7 plus only 24-line explicit capacity patch. Existing private capacity tests appended; no retirement filter_map. Correctness/lint gate only, no performance evidence or measured-ELF identity transfer.",
+  "jobs": [
+    {
+      "id": 141440794905,
+      "name": "capacity-api-only",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 46293064512,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run dtolnay/rust-toolchain@1.100.0",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Run Swatinem/rust-cache@v2",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Apply only the 24-line maintenance patch to fixed F7",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Run cargo fmt --all -- --check",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Run cargo clippy --all-targets --all-features --locked -- -D warnings",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Run cargo test --all-features --locked",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Run cargo test --all-features --release --locked",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Post Run Swatinem/rust-cache@v2",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19
+        }
+      ]
+    }
+  ],
+  "log_excerpts": [
+    "2026-11-29T18:04:06.5073444Z \u001b[36;1mprint('Production source is fixed F7 plus explicit-capacity.patch only; existing private capacity tests appended.')\u001b[0m",
+    "2026-11-29T18:04:06.5444777Z src/store.rs 5952a1918d2b295c2491087f4db349eb7943fad185108e41af110bac597077db",
+    "2026-11-29T18:04:06.5445676Z src/durable.rs 0fb6baff406805b373b576f70cefa067e1454c208cfbe5fa8fe354a901e5e7e9",
+    "2026-11-29T18:04:06.5446823Z Production source is fixed F7 plus explicit-capacity.patch only; existing private capacity tests appended.",
+    "2026-11-29T18:04:06.5522997Z ##[group]Run cargo fmt --all -- --check",
+    "2026-11-29T18:04:06.6582372Z ##[group]Run cargo clippy --all-targets --all-features --locked -- -D warnings",
+    "2026-11-29T18:04:11.6536217Z ##[group]Run cargo test --all-features --locked",
+    "2026-11-29T18:04:17.2990931Z test result: ok. 27 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.13s",
+    "2026-11-29T18:04:18.5710859Z test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.27s",
+    "2026-11-29T18:04:18.5973532Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+    "2026-11-29T18:04:18.6532165Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s",
+    "2026-11-29T18:04:18.6583422Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "2026-11-29T18:04:18.6601264Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "2026-11-29T18:04:18.8367819Z test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s",
+    "2026-11-29T18:04:18.9475754Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s",
+    "2026-11-29T18:04:18.9544847Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+    "2026-11-29T18:04:19.2091825Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "2026-11-29T18:04:19.2346797Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+    "2026-11-29T18:04:19.2406077Z ##[group]Run cargo test --all-features --release --locked",
+    "2026-11-29T18:05:00.9183733Z test result: ok. 27 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.12s",
+    "2026-11-29T18:05:01.0679305Z test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.15s",
+    "2026-11-29T18:05:01.0893876Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+    "2026-11-29T18:05:01.1451746Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s",
+    "2026-11-29T18:05:01.1499133Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "2026-11-29T18:05:01.1515743Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "2026-11-29T18:05:01.2304620Z test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+    "2026-11-29T18:05:01.3354684Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
+    "2026-11-29T18:05:01.3384287Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "2026-11-29T18:05:02.2604237Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+    "2026-11-29T18:05:02.2864449Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s"
+  ]
+}

@@ -547,7 +547,6 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
                     }
                     false
                 })
-                .filter_map(|e| std::mem::needs_drop::<(K, V)>().then_some((e.key, e.value)))
                 .collect();
             shard.1.store(
                 next.map_or(NO_EXPIRY, |deadline| {

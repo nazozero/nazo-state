@@ -1,0 +1,1709 @@
+{
+  "schema": 1,
+  "binary_sha256": "ceff10c87b6421b7b7e8558bdf0961302b60c74ee22d6e9965681d355faec043",
+  "binary_read_only_copy": "/tmp/q8-elf-review/ceff10c87b64/normal.elf",
+  "build_id": "f58c6051b57cb7526cbf1c60cd2473f56a47cf67",
+  "elf_comment": "String dump of section '.comment':\n  [     0]  GCC: (Debian 14.2.0-19) 14.2.0\n  [    20]  Linker: LLD 23.1.5 (/checkout/src/llvm-project/llvm 0a5579eb649d3634a9c30ac873300cc2944fa070)\n  [    7e]  rustc version 1.100.0 (0ef1bc386 2026-11-09)",
+  "author_disclosure": "Extractor/reviewer also authored the one-line sweep candidate and three targeted correctness tests.",
+  "normalization": "Keep every instruction, offset, register, constant and external target. Resolve RIP references to exact absolute ELF addresses; use SELF+offset only for in-function branches. Independently decode each differing RIP target as a possible Rust panic location.",
+  "limitations": [
+    "No binary execution, timings, allocator counts or PMU data.",
+    "Caller specialized native sweep to budget=1.",
+    "Different source locations, addresses and whole-program layout are not evidence of runtime equality.",
+    "Rebind this evidence whenever the binary SHA changes."
+  ],
+  "sweep_symbols": [
+    {
+      "symbol": "<nazo_capacity_round8::OldNative<nazo_capacity_round8::Scalar> as nazo_capacity_round8::Backend>::sweep",
+      "address": "0x1c30d0",
+      "bytes": 1749,
+      "instruction_count": 408,
+      "backend": "f7",
+      "type": "Scalar",
+      "stack_reservations": [
+        "1c30da:\tsub    $0xb8,%rsp"
+      ],
+      "call_instructions": [
+        "1c30fb:\tcall   1ec020 <<std::sys::pal::unix::time::Timespec>::now>",
+        "1c3139:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1c31ec:\tcall   1b9030 <<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow>",
+        "1c3423:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1c3472:\tcall   *0x4fae8(%rip)        # 212f60 <malloc@GLIBC_2.2.5>",
+        "1c3645:\tcall   1b20c0 <<alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>>",
+        "1c36f9:\tcall   *0x4f849(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c3707:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c3716:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c3726:\tcall   *0x4f7f4(%rip)        # 212f20 <_DYNAMIC+0x208>",
+        "1c3736:\tcall   *0x4f7d4(%rip)        # 212f10 <_DYNAMIC+0x1f8>",
+        "1c374e:\tcall   *0x4f7f4(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c376b:\tcall   *0x4f7d7(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c378e:\tcall   20aa60 <_Unwind_Resume@plt>",
+        "1c3798:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c379f:\tcall   *0x4f873(%rip)        # 213018 <_DYNAMIC+0x300>"
+      ]
+    },
+    {
+      "symbol": "<nazo_capacity_round8::OldNative<nazo_capacity_round8::Inline> as nazo_capacity_round8::Backend>::sweep",
+      "address": "0x1c16e0",
+      "bytes": 1885,
+      "instruction_count": 433,
+      "backend": "f7",
+      "type": "Inline",
+      "stack_reservations": [
+        "1c16ea:\tsub    $0x1000,%rsp",
+        "1c16f9:\tsub    $0x1000,%rsp",
+        "1c1708:\tsub    $0xa8,%rsp"
+      ],
+      "call_instructions": [
+        "1c1729:\tcall   1ec020 <<std::sys::pal::unix::time::Timespec>::now>",
+        "1c1767:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1c1822:\tcall   1b9030 <<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow>",
+        "1c1a07:\tcall   *0x51663(%rip)        # 213070 <memmove@GLIBC_2.2.5>",
+        "1c1a31:\tcall   *0x51529(%rip)        # 212f60 <malloc@GLIBC_2.2.5>",
+        "1c1a55:\tcall   *0x514d5(%rip)        # 212f30 <memcpy@GLIBC_2.14>",
+        "1c1bf1:\tcall   *0x51479(%rip)        # 213070 <memmove@GLIBC_2.2.5>",
+        "1c1c22:\tcall   1b20c0 <<alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>>",
+        "1c1c50:\tcall   *0x512da(%rip)        # 212f30 <memcpy@GLIBC_2.14>",
+        "1c1d0d:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1c1d8c:\tcall   *0x511b6(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c1d9d:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c1daf:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c1dc2:\tcall   *0x51158(%rip)        # 212f20 <_DYNAMIC+0x208>",
+        "1c1dd2:\tcall   *0x51138(%rip)        # 212f10 <_DYNAMIC+0x1f8>",
+        "1c1dea:\tcall   *0x51158(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c1e06:\tcall   *0x5113c(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c1e27:\tcall   20aa60 <_Unwind_Resume@plt>",
+        "1c1e30:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c1e37:\tcall   *0x511db(%rip)        # 213018 <_DYNAMIC+0x300>"
+      ]
+    },
+    {
+      "symbol": "<nazo_capacity_round8::OldNative<nazo_capacity_round8::Boxed> as nazo_capacity_round8::Backend>::sweep",
+      "address": "0x1bde70",
+      "bytes": 1874,
+      "instruction_count": 427,
+      "backend": "f7",
+      "type": "Boxed",
+      "stack_reservations": [
+        "1bde7a:\tsub    $0xb8,%rsp"
+      ],
+      "call_instructions": [
+        "1bde9b:\tcall   1ec020 <<std::sys::pal::unix::time::Timespec>::now>",
+        "1bded5:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1bdf86:\tcall   1b9030 <<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow>",
+        "1be1ce:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1be221:\tcall   *0x54d39(%rip)        # 212f60 <malloc@GLIBC_2.2.5>",
+        "1be403:\tcall   1b20c0 <<alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>>",
+        "1be4f4:\tcall   *%r13",
+        "1be50c:\tcall   *0x54a36(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1be51a:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1be524:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1be534:\tcall   *0x549e6(%rip)        # 212f20 <_DYNAMIC+0x208>",
+        "1be544:\tcall   *0x549c6(%rip)        # 212f10 <_DYNAMIC+0x1f8>",
+        "1be554:\tcall   1b02b0 <core::ptr::drop_glue::<alloc::vec::Vec<nazo_capacity_round8::f7::Record<u64, nazo_capacity_round8::Boxed>>>>",
+        "1be55c:\tcall   20aa60 <_Unwind_Resume@plt>",
+        "1be569:\tcall   *0x549d9(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1be57e:\tcall   *0x549c4(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1be58e:\tcall   1b02b0 <core::ptr::drop_glue::<alloc::vec::Vec<nazo_capacity_round8::f7::Record<u64, nazo_capacity_round8::Boxed>>>>",
+        "1be5ab:\tcall   20aa60 <_Unwind_Resume@plt>",
+        "1be5b5:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1be5bc:\tcall   *0x54a56(%rip)        # 213018 <_DYNAMIC+0x300>"
+      ]
+    },
+    {
+      "symbol": "<nazo_capacity_round8::OldNative<nazo_capacity_round8::Owned> as nazo_capacity_round8::Backend>::sweep",
+      "address": "0x1bfb10",
+      "bytes": 1898,
+      "instruction_count": 439,
+      "backend": "f7",
+      "type": "Owned",
+      "stack_reservations": [
+        "1bfb1a:\tsub    $0xc8,%rsp"
+      ],
+      "call_instructions": [
+        "1bfb3b:\tcall   1ec020 <<std::sys::pal::unix::time::Timespec>::now>",
+        "1bfb7b:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1bfc2f:\tcall   1b9030 <<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow>",
+        "1bfd94:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1bfea4:\tcall   *0x530b6(%rip)        # 212f60 <malloc@GLIBC_2.2.5>",
+        "1c0098:\tcall   1b20c0 <<alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>>",
+        "1c01a5:\tcall   *%r13",
+        "1c01b6:\tcall   *0x52d8c(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c01c4:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c01ce:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c01de:\tcall   *0x52d3c(%rip)        # 212f20 <_DYNAMIC+0x208>",
+        "1c01ee:\tcall   *0x52d1c(%rip)        # 212f10 <_DYNAMIC+0x1f8>",
+        "1c01fe:\tcall   1b0320 <core::ptr::drop_glue::<alloc::vec::Vec<nazo_capacity_round8::f7::Record<u64, nazo_capacity_round8::Owned>>>>",
+        "1c0206:\tcall   20aa60 <_Unwind_Resume@plt>",
+        "1c021b:\tcall   *0x52d27(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c0238:\tcall   *0x52d0a(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c0248:\tcall   1b0320 <core::ptr::drop_glue::<alloc::vec::Vec<nazo_capacity_round8::f7::Record<u64, nazo_capacity_round8::Owned>>>>",
+        "1c0264:\tcall   20aa60 <_Unwind_Resume@plt>",
+        "1c026d:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c0274:\tcall   *0x52d9e(%rip)        # 213018 <_DYNAMIC+0x300>"
+      ]
+    },
+    {
+      "symbol": "<nazo_capacity_round8::NewNative<nazo_capacity_round8::Scalar> as nazo_capacity_round8::Backend>::sweep",
+      "address": "0x1c8f10",
+      "bytes": 919,
+      "instruction_count": 232,
+      "backend": "q8",
+      "type": "Scalar",
+      "stack_reservations": [
+        "1c8f1a:\tsub    $0x68,%rsp"
+      ],
+      "call_instructions": [
+        "1c8f38:\tcall   1ec020 <<std::sys::pal::unix::time::Timespec>::now>",
+        "1c8f6b:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1c900f:\tcall   1b9030 <<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow>",
+        "1c91e6:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1c9263:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c9276:\tcall   *0x49ca4(%rip)        # 212f20 <_DYNAMIC+0x208>",
+        "1c9292:\tcall   20aa60 <_Unwind_Resume@plt>",
+        "1c929a:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c92a1:\tcall   *0x49d71(%rip)        # 213018 <_DYNAMIC+0x300>"
+      ]
+    },
+    {
+      "symbol": "<nazo_capacity_round8::NewNative<nazo_capacity_round8::Inline> as nazo_capacity_round8::Backend>::sweep",
+      "address": "0x1c7dd0",
+      "bytes": 920,
+      "instruction_count": 233,
+      "backend": "q8",
+      "type": "Inline",
+      "stack_reservations": [
+        "1c7dda:\tsub    $0x58,%rsp"
+      ],
+      "call_instructions": [
+        "1c7df8:\tcall   1ec020 <<std::sys::pal::unix::time::Timespec>::now>",
+        "1c7e2b:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1c7ecf:\tcall   1b9030 <<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow>",
+        "1c80a8:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1c8124:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c8137:\tcall   *0x4ade3(%rip)        # 212f20 <_DYNAMIC+0x208>",
+        "1c8153:\tcall   20aa60 <_Unwind_Resume@plt>",
+        "1c815b:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c8162:\tcall   *0x4aeb0(%rip)        # 213018 <_DYNAMIC+0x300>"
+      ]
+    },
+    {
+      "symbol": "<nazo_capacity_round8::NewNative<nazo_capacity_round8::Boxed> as nazo_capacity_round8::Backend>::sweep",
+      "address": "0x1c4e80",
+      "bytes": 1715,
+      "instruction_count": 406,
+      "backend": "q8",
+      "type": "Boxed",
+      "stack_reservations": [
+        "1c4e8a:\tsub    $0x98,%rsp"
+      ],
+      "call_instructions": [
+        "1c4eab:\tcall   1ec020 <<std::sys::pal::unix::time::Timespec>::now>",
+        "1c4ee2:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1c4f93:\tcall   1b9030 <<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow>",
+        "1c5189:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1c51e0:\tcall   *0x4dd7a(%rip)        # 212f60 <malloc@GLIBC_2.2.5>",
+        "1c5388:\tcall   1b20c0 <<alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>>",
+        "1c5464:\tcall   *%r13",
+        "1c547c:\tcall   *0x4dac6(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c548a:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c5494:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c54a4:\tcall   *0x4da76(%rip)        # 212f20 <_DYNAMIC+0x208>",
+        "1c54b9:\tcall   *0x4da51(%rip)        # 212f10 <_DYNAMIC+0x1f8>",
+        "1c54c9:\tcall   1b0400 <core::ptr::drop_glue::<alloc::vec::Vec<(u64, nazo_capacity_round8::Boxed)>>>",
+        "1c54d1:\tcall   20aa60 <_Unwind_Resume@plt>",
+        "1c54de:\tcall   *0x4da64(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c54f1:\tcall   *0x4da51(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c5501:\tcall   1b0400 <core::ptr::drop_glue::<alloc::vec::Vec<(u64, nazo_capacity_round8::Boxed)>>>",
+        "1c551d:\tcall   20aa60 <_Unwind_Resume@plt>",
+        "1c5526:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c552d:\tcall   *0x4dae5(%rip)        # 213018 <_DYNAMIC+0x300>"
+      ]
+    },
+    {
+      "symbol": "<nazo_capacity_round8::NewNative<nazo_capacity_round8::Owned> as nazo_capacity_round8::Backend>::sweep",
+      "address": "0x1c6580",
+      "bytes": 2277,
+      "instruction_count": 525,
+      "backend": "q8",
+      "type": "Owned",
+      "stack_reservations": [
+        "1c658a:\tsub    $0xb8,%rsp"
+      ],
+      "call_instructions": [
+        "1c65ad:\tcall   1ec020 <<std::sys::pal::unix::time::Timespec>::now>",
+        "1c65e7:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1c669b:\tcall   1b9030 <<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow>",
+        "1c68c5:\tcall   *0x4c695(%rip)        # 212f60 <malloc@GLIBC_2.2.5>",
+        "1c6bd9:\tcall   *0x4c409(%rip)        # 212fe8 <realloc@GLIBC_2.2.5>",
+        "1c6c11:\tcall   *0x4c2f9(%rip)        # 212f10 <_DYNAMIC+0x1f8>",
+        "1c6c91:\tcall   1ebf60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>",
+        "1c6d23:\tcall   *%r15",
+        "1c6d33:\tcall   *0x4c20f(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c6d73:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c6d80:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c6d93:\tcall   *0x4c187(%rip)        # 212f20 <_DYNAMIC+0x208>",
+        "1c6da3:\tcall   *0x4c167(%rip)        # 212f10 <_DYNAMIC+0x1f8>",
+        "1c6db3:\tcall   1b0470 <core::ptr::drop_glue::<alloc::vec::Vec<(u64, nazo_capacity_round8::Owned)>>>",
+        "1c6dbb:\tcall   20aa60 <_Unwind_Resume@plt>",
+        "1c6dc8:\tcall   1b0470 <core::ptr::drop_glue::<alloc::vec::Vec<(u64, nazo_capacity_round8::Owned)>>>",
+        "1c6df4:\tcall   *0x4c14e(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c6e02:\tcall   *0x4c140(%rip)        # 212f48 <free@GLIBC_2.2.5>",
+        "1c6e20:\tcall   20aa60 <_Unwind_Resume@plt>",
+        "1c6e53:\tcall   *%r12",
+        "1c6e58:\tcall   1b97e0 <<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow>",
+        "1c6e5f:\tcall   *0x4c1b3(%rip)        # 213018 <_DYNAMIC+0x300>"
+      ]
+    }
+  ],
+  "ordinary_comparisons": [
+    {
+      "type": "Scalar",
+      "method": "read",
+      "f7": {
+        "symbol": "<nazo_capacity_round8::OldNative<nazo_capacity_round8::Scalar> as nazo_capacity_round8::Backend>::read",
+        "address": "0x1c2ef0",
+        "bytes": 471,
+        "instruction_count": 133
+      },
+      "q8": {
+        "symbol": "<nazo_capacity_round8::NewNative<nazo_capacity_round8::Scalar> as nazo_capacity_round8::Backend>::read",
+        "address": "0x1c8d30",
+        "bytes": 471,
+        "instruction_count": 133
+      },
+      "same_symbol_address": false,
+      "normalized_equal": false,
+      "only_decoded_source_location_differences": true,
+      "differences": [
+        {
+          "f7": {
+            "offset": 404,
+            "instruction": "lea ABS[210ac8],%rdx",
+            "raw": "1c3084:\tlea    0x4da3d(%rip),%rdx        # 210ac8 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x11c8>"
+          },
+          "q8": {
+            "offset": 404,
+            "instruction": "lea ABS[210b28],%rdx",
+            "raw": "1c8ec4:\tlea    0x47c5d(%rip),%rdx        # 210b28 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x1228>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210ac8",
+              "file": "src/../../f7_store.rs",
+              "line": 251,
+              "column": 21
+            },
+            {
+              "address": "0x210b28",
+              "file": "src/../../../../src/store.rs",
+              "line": 251,
+              "column": 21
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Scalar",
+      "method": "set",
+      "f7": {
+        "symbol": "<nazo_capacity_round8::OldNative<nazo_capacity_round8::Scalar> as nazo_capacity_round8::Backend>::set",
+        "address": "0x1c2800",
+        "bytes": 1771,
+        "instruction_count": 435
+      },
+      "q8": {
+        "symbol": "<nazo_capacity_round8::NewNative<nazo_capacity_round8::Scalar> as nazo_capacity_round8::Backend>::set",
+        "address": "0x1c8640",
+        "bytes": 1771,
+        "instruction_count": 435
+      },
+      "same_symbol_address": false,
+      "normalized_equal": false,
+      "only_decoded_source_location_differences": true,
+      "differences": [
+        {
+          "f7": {
+            "offset": 1345,
+            "instruction": "lea ABS[210dc8],%rdi",
+            "raw": "1c2d41:\tlea    0x4e080(%rip),%rdi        # 210dc8 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x14c8>"
+          },
+          "q8": {
+            "offset": 1345,
+            "instruction": "lea ABS[210de0],%rdi",
+            "raw": "1c8b81:\tlea    0x48258(%rip),%rdi        # 210de0 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x14e0>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210dc8",
+              "file": "src/../../f7_store.rs",
+              "line": 339,
+              "column": 65
+            },
+            {
+              "address": "0x210de0",
+              "file": "src/../../../../src/store.rs",
+              "line": 339,
+              "column": 65
+            }
+          ]
+        },
+        {
+          "f7": {
+            "offset": 1373,
+            "instruction": "lea ABS[210af8],%rdi",
+            "raw": "1c2d5d:\tlea    0x4dd94(%rip),%rdi        # 210af8 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x11f8>"
+          },
+          "q8": {
+            "offset": 1373,
+            "instruction": "lea ABS[210b58],%rdi",
+            "raw": "1c8b9d:\tlea    0x47fb4(%rip),%rdi        # 210b58 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x1258>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210af8",
+              "file": "src/../../f7_store.rs",
+              "line": 355,
+              "column": 69
+            },
+            {
+              "address": "0x210b58",
+              "file": "src/../../../../src/store.rs",
+              "line": 355,
+              "column": 69
+            }
+          ]
+        },
+        {
+          "f7": {
+            "offset": 1388,
+            "instruction": "lea ABS[210dc8],%rdi",
+            "raw": "1c2d6c:\tlea    0x4e055(%rip),%rdi        # 210dc8 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x14c8>"
+          },
+          "q8": {
+            "offset": 1388,
+            "instruction": "lea ABS[210de0],%rdi",
+            "raw": "1c8bac:\tlea    0x4822d(%rip),%rdi        # 210de0 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x14e0>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210dc8",
+              "file": "src/../../f7_store.rs",
+              "line": 339,
+              "column": 65
+            },
+            {
+              "address": "0x210de0",
+              "file": "src/../../../../src/store.rs",
+              "line": 339,
+              "column": 65
+            }
+          ]
+        },
+        {
+          "f7": {
+            "offset": 1403,
+            "instruction": "lea ABS[210af8],%rdi",
+            "raw": "1c2d7b:\tlea    0x4dd76(%rip),%rdi        # 210af8 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x11f8>"
+          },
+          "q8": {
+            "offset": 1403,
+            "instruction": "lea ABS[210b58],%rdi",
+            "raw": "1c8bbb:\tlea    0x47f96(%rip),%rdi        # 210b58 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x1258>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210af8",
+              "file": "src/../../f7_store.rs",
+              "line": 355,
+              "column": 69
+            },
+            {
+              "address": "0x210b58",
+              "file": "src/../../../../src/store.rs",
+              "line": 355,
+              "column": 69
+            }
+          ]
+        },
+        {
+          "f7": {
+            "offset": 1674,
+            "instruction": "lea ABS[210ae0],%rdx",
+            "raw": "1c2e8a:\tlea    0x4dc4f(%rip),%rdx        # 210ae0 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x11e0>"
+          },
+          "q8": {
+            "offset": 1674,
+            "instruction": "lea ABS[210b40],%rdx",
+            "raw": "1c8cca:\tlea    0x47e6f(%rip),%rdx        # 210b40 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x1240>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210ae0",
+              "file": "src/../../f7_store.rs",
+              "line": 336,
+              "column": 22
+            },
+            {
+              "address": "0x210b40",
+              "file": "src/../../../../src/store.rs",
+              "line": 336,
+              "column": 22
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Inline",
+      "method": "read",
+      "f7": {
+        "symbol": "<nazo_capacity_round8::OldNative<nazo_capacity_round8::Inline> as nazo_capacity_round8::Backend>::read",
+        "address": "0x1c14f0",
+        "bytes": 494,
+        "instruction_count": 140
+      },
+      "q8": {
+        "symbol": "<nazo_capacity_round8::NewNative<nazo_capacity_round8::Inline> as nazo_capacity_round8::Backend>::read",
+        "address": "0x1c7be0",
+        "bytes": 494,
+        "instruction_count": 140
+      },
+      "same_symbol_address": false,
+      "normalized_equal": false,
+      "only_decoded_source_location_differences": true,
+      "differences": [
+        {
+          "f7": {
+            "offset": 427,
+            "instruction": "lea ABS[210ac8],%rdx",
+            "raw": "1c169b:\tlea    0x4f426(%rip),%rdx        # 210ac8 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x11c8>"
+          },
+          "q8": {
+            "offset": 427,
+            "instruction": "lea ABS[210b28],%rdx",
+            "raw": "1c7d8b:\tlea    0x48d96(%rip),%rdx        # 210b28 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x1228>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210ac8",
+              "file": "src/../../f7_store.rs",
+              "line": 251,
+              "column": 21
+            },
+            {
+              "address": "0x210b28",
+              "file": "src/../../../../src/store.rs",
+              "line": 251,
+              "column": 21
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Inline",
+      "method": "set",
+      "f7": {
+        "symbol": "<nazo_capacity_round8::OldNative<nazo_capacity_round8::Inline> as nazo_capacity_round8::Backend>::set",
+        "address": "0x1c0ce0",
+        "bytes": 2059,
+        "instruction_count": 485
+      },
+      "q8": {
+        "symbol": "<nazo_capacity_round8::NewNative<nazo_capacity_round8::Inline> as nazo_capacity_round8::Backend>::set",
+        "address": "0x1c73d0",
+        "bytes": 2059,
+        "instruction_count": 485
+      },
+      "same_symbol_address": false,
+      "normalized_equal": false,
+      "only_decoded_source_location_differences": true,
+      "differences": [
+        {
+          "f7": {
+            "offset": 1605,
+            "instruction": "lea ABS[210dc8],%rdi",
+            "raw": "1c1325:\tlea    0x4fa9c(%rip),%rdi        # 210dc8 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x14c8>"
+          },
+          "q8": {
+            "offset": 1605,
+            "instruction": "lea ABS[210de0],%rdi",
+            "raw": "1c7a15:\tlea    0x493c4(%rip),%rdi        # 210de0 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x14e0>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210dc8",
+              "file": "src/../../f7_store.rs",
+              "line": 339,
+              "column": 65
+            },
+            {
+              "address": "0x210de0",
+              "file": "src/../../../../src/store.rs",
+              "line": 339,
+              "column": 65
+            }
+          ]
+        },
+        {
+          "f7": {
+            "offset": 1633,
+            "instruction": "lea ABS[210af8],%rdi",
+            "raw": "1c1341:\tlea    0x4f7b0(%rip),%rdi        # 210af8 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x11f8>"
+          },
+          "q8": {
+            "offset": 1633,
+            "instruction": "lea ABS[210b58],%rdi",
+            "raw": "1c7a31:\tlea    0x49120(%rip),%rdi        # 210b58 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x1258>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210af8",
+              "file": "src/../../f7_store.rs",
+              "line": 355,
+              "column": 69
+            },
+            {
+              "address": "0x210b58",
+              "file": "src/../../../../src/store.rs",
+              "line": 355,
+              "column": 69
+            }
+          ]
+        },
+        {
+          "f7": {
+            "offset": 1648,
+            "instruction": "lea ABS[210dc8],%rdi",
+            "raw": "1c1350:\tlea    0x4fa71(%rip),%rdi        # 210dc8 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x14c8>"
+          },
+          "q8": {
+            "offset": 1648,
+            "instruction": "lea ABS[210de0],%rdi",
+            "raw": "1c7a40:\tlea    0x49399(%rip),%rdi        # 210de0 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x14e0>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210dc8",
+              "file": "src/../../f7_store.rs",
+              "line": 339,
+              "column": 65
+            },
+            {
+              "address": "0x210de0",
+              "file": "src/../../../../src/store.rs",
+              "line": 339,
+              "column": 65
+            }
+          ]
+        },
+        {
+          "f7": {
+            "offset": 1667,
+            "instruction": "lea ABS[210af8],%rdi",
+            "raw": "1c1363:\tlea    0x4f78e(%rip),%rdi        # 210af8 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x11f8>"
+          },
+          "q8": {
+            "offset": 1667,
+            "instruction": "lea ABS[210b58],%rdi",
+            "raw": "1c7a53:\tlea    0x490fe(%rip),%rdi        # 210b58 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x1258>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210af8",
+              "file": "src/../../f7_store.rs",
+              "line": 355,
+              "column": 69
+            },
+            {
+              "address": "0x210b58",
+              "file": "src/../../../../src/store.rs",
+              "line": 355,
+              "column": 69
+            }
+          ]
+        },
+        {
+          "f7": {
+            "offset": 1953,
+            "instruction": "lea ABS[210ae0],%rdx",
+            "raw": "1c1481:\tlea    0x4f658(%rip),%rdx        # 210ae0 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x11e0>"
+          },
+          "q8": {
+            "offset": 1953,
+            "instruction": "lea ABS[210b40],%rdx",
+            "raw": "1c7b71:\tlea    0x48fc8(%rip),%rdx        # 210b40 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x1240>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210ae0",
+              "file": "src/../../f7_store.rs",
+              "line": 336,
+              "column": 22
+            },
+            {
+              "address": "0x210b40",
+              "file": "src/../../../../src/store.rs",
+              "line": 336,
+              "column": 22
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Boxed",
+      "method": "read",
+      "f7": {
+        "symbol": "<nazo_capacity_round8::OldNative<nazo_capacity_round8::Boxed> as nazo_capacity_round8::Backend>::read",
+        "address": "0x1bdc80",
+        "bytes": 489,
+        "instruction_count": 137
+      },
+      "q8": {
+        "symbol": "<nazo_capacity_round8::NewNative<nazo_capacity_round8::Boxed> as nazo_capacity_round8::Backend>::read",
+        "address": "0x1c4c90",
+        "bytes": 489,
+        "instruction_count": 137
+      },
+      "same_symbol_address": false,
+      "normalized_equal": false,
+      "only_decoded_source_location_differences": true,
+      "differences": [
+        {
+          "f7": {
+            "offset": 422,
+            "instruction": "lea ABS[210ac8],%rdx",
+            "raw": "1bde26:\tlea    0x52c9b(%rip),%rdx        # 210ac8 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x11c8>"
+          },
+          "q8": {
+            "offset": 422,
+            "instruction": "lea ABS[210b28],%rdx",
+            "raw": "1c4e36:\tlea    0x4bceb(%rip),%rdx        # 210b28 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x1228>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210ac8",
+              "file": "src/../../f7_store.rs",
+              "line": 251,
+              "column": 21
+            },
+            {
+              "address": "0x210b28",
+              "file": "src/../../../../src/store.rs",
+              "line": 251,
+              "column": 21
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Boxed",
+      "method": "set",
+      "f7": {
+        "symbol": "<nazo_capacity_round8::OldNative<nazo_capacity_round8::Boxed> as nazo_capacity_round8::Backend>::set",
+        "address": "0x1bd470",
+        "bytes": 2052,
+        "instruction_count": 509
+      },
+      "q8": {
+        "symbol": "<nazo_capacity_round8::NewNative<nazo_capacity_round8::Boxed> as nazo_capacity_round8::Backend>::set",
+        "address": "0x1c4480",
+        "bytes": 2052,
+        "instruction_count": 509
+      },
+      "same_symbol_address": false,
+      "normalized_equal": false,
+      "only_decoded_source_location_differences": true,
+      "differences": [
+        {
+          "f7": {
+            "offset": 1486,
+            "instruction": "lea ABS[210dc8],%rdi",
+            "raw": "1bda3e:\tlea    0x53383(%rip),%rdi        # 210dc8 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x14c8>"
+          },
+          "q8": {
+            "offset": 1486,
+            "instruction": "lea ABS[210de0],%rdi",
+            "raw": "1c4a4e:\tlea    0x4c38b(%rip),%rdi        # 210de0 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x14e0>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210dc8",
+              "file": "src/../../f7_store.rs",
+              "line": 339,
+              "column": 65
+            },
+            {
+              "address": "0x210de0",
+              "file": "src/../../../../src/store.rs",
+              "line": 339,
+              "column": 65
+            }
+          ]
+        },
+        {
+          "f7": {
+            "offset": 1517,
+            "instruction": "lea ABS[210af8],%rdi",
+            "raw": "1bda5d:\tlea    0x53094(%rip),%rdi        # 210af8 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x11f8>"
+          },
+          "q8": {
+            "offset": 1517,
+            "instruction": "lea ABS[210b58],%rdi",
+            "raw": "1c4a6d:\tlea    0x4c0e4(%rip),%rdi        # 210b58 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x1258>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210af8",
+              "file": "src/../../f7_store.rs",
+              "line": 355,
+              "column": 69
+            },
+            {
+              "address": "0x210b58",
+              "file": "src/../../../../src/store.rs",
+              "line": 355,
+              "column": 69
+            }
+          ]
+        },
+        {
+          "f7": {
+            "offset": 1535,
+            "instruction": "lea ABS[210dc8],%rdi",
+            "raw": "1bda6f:\tlea    0x53352(%rip),%rdi        # 210dc8 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x14c8>"
+          },
+          "q8": {
+            "offset": 1535,
+            "instruction": "lea ABS[210de0],%rdi",
+            "raw": "1c4a7f:\tlea    0x4c35a(%rip),%rdi        # 210de0 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x14e0>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210dc8",
+              "file": "src/../../f7_store.rs",
+              "line": 339,
+              "column": 65
+            },
+            {
+              "address": "0x210de0",
+              "file": "src/../../../../src/store.rs",
+              "line": 339,
+              "column": 65
+            }
+          ]
+        },
+        {
+          "f7": {
+            "offset": 1553,
+            "instruction": "lea ABS[210af8],%rdi",
+            "raw": "1bda81:\tlea    0x53070(%rip),%rdi        # 210af8 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x11f8>"
+          },
+          "q8": {
+            "offset": 1553,
+            "instruction": "lea ABS[210b58],%rdi",
+            "raw": "1c4a91:\tlea    0x4c0c0(%rip),%rdi        # 210b58 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x1258>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210af8",
+              "file": "src/../../f7_store.rs",
+              "line": 355,
+              "column": 69
+            },
+            {
+              "address": "0x210b58",
+              "file": "src/../../../../src/store.rs",
+              "line": 355,
+              "column": 69
+            }
+          ]
+        },
+        {
+          "f7": {
+            "offset": 1861,
+            "instruction": "lea ABS[210ae0],%rdx",
+            "raw": "1bdbb5:\tlea    0x52f24(%rip),%rdx        # 210ae0 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x11e0>"
+          },
+          "q8": {
+            "offset": 1861,
+            "instruction": "lea ABS[210b40],%rdx",
+            "raw": "1c4bc5:\tlea    0x4bf74(%rip),%rdx        # 210b40 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x1240>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210ae0",
+              "file": "src/../../f7_store.rs",
+              "line": 336,
+              "column": 22
+            },
+            {
+              "address": "0x210b40",
+              "file": "src/../../../../src/store.rs",
+              "line": 336,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "f7": {
+            "offset": 1878,
+            "instruction": "lea ABS[210ae0],%rdx",
+            "raw": "1bdbc6:\tlea    0x52f13(%rip),%rdx        # 210ae0 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x11e0>"
+          },
+          "q8": {
+            "offset": 1878,
+            "instruction": "lea ABS[210b40],%rdx",
+            "raw": "1c4bd6:\tlea    0x4bf63(%rip),%rdx        # 210b40 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x1240>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210ae0",
+              "file": "src/../../f7_store.rs",
+              "line": 336,
+              "column": 22
+            },
+            {
+              "address": "0x210b40",
+              "file": "src/../../../../src/store.rs",
+              "line": 336,
+              "column": 22
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Owned",
+      "method": "read",
+      "f7": {
+        "symbol": "<nazo_capacity_round8::OldNative<nazo_capacity_round8::Owned> as nazo_capacity_round8::Backend>::read",
+        "address": "0x1bf8e0",
+        "bytes": 546,
+        "instruction_count": 154
+      },
+      "q8": {
+        "symbol": "<nazo_capacity_round8::NewNative<nazo_capacity_round8::Owned> as nazo_capacity_round8::Backend>::read",
+        "address": "0x1c6350",
+        "bytes": 546,
+        "instruction_count": 154
+      },
+      "same_symbol_address": false,
+      "normalized_equal": false,
+      "only_decoded_source_location_differences": true,
+      "differences": [
+        {
+          "f7": {
+            "offset": 479,
+            "instruction": "lea ABS[210ac8],%rdx",
+            "raw": "1bfabf:\tlea    0x51002(%rip),%rdx        # 210ac8 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x11c8>"
+          },
+          "q8": {
+            "offset": 479,
+            "instruction": "lea ABS[210b28],%rdx",
+            "raw": "1c652f:\tlea    0x4a5f2(%rip),%rdx        # 210b28 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x1228>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210ac8",
+              "file": "src/../../f7_store.rs",
+              "line": 251,
+              "column": 21
+            },
+            {
+              "address": "0x210b28",
+              "file": "src/../../../../src/store.rs",
+              "line": 251,
+              "column": 21
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "Owned",
+      "method": "set",
+      "f7": {
+        "symbol": "<nazo_capacity_round8::OldNative<nazo_capacity_round8::Owned> as nazo_capacity_round8::Backend>::set",
+        "address": "0x1befa0",
+        "bytes": 2354,
+        "instruction_count": 563
+      },
+      "q8": {
+        "symbol": "<nazo_capacity_round8::NewNative<nazo_capacity_round8::Owned> as nazo_capacity_round8::Backend>::set",
+        "address": "0x1c5a10",
+        "bytes": 2354,
+        "instruction_count": 563
+      },
+      "same_symbol_address": false,
+      "normalized_equal": false,
+      "only_decoded_source_location_differences": true,
+      "differences": [
+        {
+          "f7": {
+            "offset": 1754,
+            "instruction": "lea ABS[210dc8],%rdi",
+            "raw": "1bf67a:\tlea    0x51747(%rip),%rdi        # 210dc8 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x14c8>"
+          },
+          "q8": {
+            "offset": 1754,
+            "instruction": "lea ABS[210de0],%rdi",
+            "raw": "1c60ea:\tlea    0x4acef(%rip),%rdi        # 210de0 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x14e0>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210dc8",
+              "file": "src/../../f7_store.rs",
+              "line": 339,
+              "column": 65
+            },
+            {
+              "address": "0x210de0",
+              "file": "src/../../../../src/store.rs",
+              "line": 339,
+              "column": 65
+            }
+          ]
+        },
+        {
+          "f7": {
+            "offset": 1785,
+            "instruction": "lea ABS[210af8],%rdi",
+            "raw": "1bf699:\tlea    0x51458(%rip),%rdi        # 210af8 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x11f8>"
+          },
+          "q8": {
+            "offset": 1785,
+            "instruction": "lea ABS[210b58],%rdi",
+            "raw": "1c6109:\tlea    0x4aa48(%rip),%rdi        # 210b58 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x1258>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210af8",
+              "file": "src/../../f7_store.rs",
+              "line": 355,
+              "column": 69
+            },
+            {
+              "address": "0x210b58",
+              "file": "src/../../../../src/store.rs",
+              "line": 355,
+              "column": 69
+            }
+          ]
+        },
+        {
+          "f7": {
+            "offset": 1803,
+            "instruction": "lea ABS[210dc8],%rdi",
+            "raw": "1bf6ab:\tlea    0x51716(%rip),%rdi        # 210dc8 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x14c8>"
+          },
+          "q8": {
+            "offset": 1803,
+            "instruction": "lea ABS[210de0],%rdi",
+            "raw": "1c611b:\tlea    0x4acbe(%rip),%rdi        # 210de0 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x14e0>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210dc8",
+              "file": "src/../../f7_store.rs",
+              "line": 339,
+              "column": 65
+            },
+            {
+              "address": "0x210de0",
+              "file": "src/../../../../src/store.rs",
+              "line": 339,
+              "column": 65
+            }
+          ]
+        },
+        {
+          "f7": {
+            "offset": 1821,
+            "instruction": "lea ABS[210af8],%rdi",
+            "raw": "1bf6bd:\tlea    0x51434(%rip),%rdi        # 210af8 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x11f8>"
+          },
+          "q8": {
+            "offset": 1821,
+            "instruction": "lea ABS[210b58],%rdi",
+            "raw": "1c612d:\tlea    0x4aa24(%rip),%rdi        # 210b58 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x1258>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210af8",
+              "file": "src/../../f7_store.rs",
+              "line": 355,
+              "column": 69
+            },
+            {
+              "address": "0x210b58",
+              "file": "src/../../../../src/store.rs",
+              "line": 355,
+              "column": 69
+            }
+          ]
+        },
+        {
+          "f7": {
+            "offset": 2149,
+            "instruction": "lea ABS[210ae0],%rdx",
+            "raw": "1bf805:\tlea    0x512d4(%rip),%rdx        # 210ae0 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x11e0>"
+          },
+          "q8": {
+            "offset": 2149,
+            "instruction": "lea ABS[210b40],%rdx",
+            "raw": "1c6275:\tlea    0x4a8c4(%rip),%rdx        # 210b40 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x1240>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210ae0",
+              "file": "src/../../f7_store.rs",
+              "line": 336,
+              "column": 22
+            },
+            {
+              "address": "0x210b40",
+              "file": "src/../../../../src/store.rs",
+              "line": 336,
+              "column": 22
+            }
+          ]
+        },
+        {
+          "f7": {
+            "offset": 2166,
+            "instruction": "lea ABS[210ae0],%rdx",
+            "raw": "1bf816:\tlea    0x512c3(%rip),%rdx        # 210ae0 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x11e0>"
+          },
+          "q8": {
+            "offset": 2166,
+            "instruction": "lea ABS[210b40],%rdx",
+            "raw": "1c6286:\tlea    0x4a8b3(%rip),%rdx        # 210b40 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x1240>"
+          },
+          "source_location_only": true,
+          "locations": [
+            {
+              "address": "0x210ae0",
+              "file": "src/../../f7_store.rs",
+              "line": 336,
+              "column": 22
+            },
+            {
+              "address": "0x210b40",
+              "file": "src/../../../../src/store.rs",
+              "line": 336,
+              "column": 22
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "timed_sweep_callsites": [
+    {
+      "backend": "f7",
+      "type": "Scalar",
+      "run_address": "0x170120",
+      "call_address": "0x171db1",
+      "target_address": "0x1c30d0",
+      "instruction": "171db1:\tcall   1c30d0 <<nazo_capacity_round8::OldNative<nazo_capacity_round8::Scalar> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Scalar>>::{closure#1}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:388",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::OldNative<nazo_capacity_round8::Scalar>>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:187",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Scalar>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:387",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Scalar>, nazo_capacity_round8::run_native<nazo_capacity_round8::Scalar>::{closure#0}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "f7",
+      "type": "Scalar",
+      "run_address": "0x170120",
+      "call_address": "0x171fd3",
+      "target_address": "0x1c30d0",
+      "instruction": "171fd3:\tcall   1c30d0 <<nazo_capacity_round8::OldNative<nazo_capacity_round8::Scalar> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Scalar>>::{closure#1}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:388",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::OldNative<nazo_capacity_round8::Scalar>>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:192",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Scalar>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:387",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Scalar>, nazo_capacity_round8::run_native<nazo_capacity_round8::Scalar>::{closure#0}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "f7",
+      "type": "Scalar",
+      "run_address": "0x170120",
+      "call_address": "0x172eb3",
+      "target_address": "0x1c30d0",
+      "instruction": "172eb3:\tcall   1c30d0 <<nazo_capacity_round8::OldNative<nazo_capacity_round8::Scalar> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Scalar>>::{closure#4}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:415",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::OldNative<nazo_capacity_round8::Scalar>>::{closure#4}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:187",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Scalar>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:409",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Scalar>, nazo_capacity_round8::run_native<nazo_capacity_round8::Scalar>::{closure#0}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "f7",
+      "type": "Scalar",
+      "run_address": "0x170120",
+      "call_address": "0x172f65",
+      "target_address": "0x1c30d0",
+      "instruction": "172f65:\tcall   1c30d0 <<nazo_capacity_round8::OldNative<nazo_capacity_round8::Scalar> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Scalar>>::{closure#4}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:415",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::OldNative<nazo_capacity_round8::Scalar>>::{closure#4}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:192",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Scalar>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:409",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Scalar>, nazo_capacity_round8::run_native<nazo_capacity_round8::Scalar>::{closure#0}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "f7",
+      "type": "Inline",
+      "run_address": "0x16c660",
+      "call_address": "0x16e2f1",
+      "target_address": "0x1c16e0",
+      "instruction": "16e2f1:\tcall   1c16e0 <<nazo_capacity_round8::OldNative<nazo_capacity_round8::Inline> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Inline>>::{closure#1}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:388",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::OldNative<nazo_capacity_round8::Inline>>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:187",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Inline>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:387",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Inline>, nazo_capacity_round8::run_native<nazo_capacity_round8::Inline>::{closure#0}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "f7",
+      "type": "Inline",
+      "run_address": "0x16c660",
+      "call_address": "0x16e513",
+      "target_address": "0x1c16e0",
+      "instruction": "16e513:\tcall   1c16e0 <<nazo_capacity_round8::OldNative<nazo_capacity_round8::Inline> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Inline>>::{closure#1}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:388",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::OldNative<nazo_capacity_round8::Inline>>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:192",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Inline>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:387",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Inline>, nazo_capacity_round8::run_native<nazo_capacity_round8::Inline>::{closure#0}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "f7",
+      "type": "Inline",
+      "run_address": "0x16c660",
+      "call_address": "0x16f3f3",
+      "target_address": "0x1c16e0",
+      "instruction": "16f3f3:\tcall   1c16e0 <<nazo_capacity_round8::OldNative<nazo_capacity_round8::Inline> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Inline>>::{closure#4}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:415",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::OldNative<nazo_capacity_round8::Inline>>::{closure#4}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:187",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Inline>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:409",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Inline>, nazo_capacity_round8::run_native<nazo_capacity_round8::Inline>::{closure#0}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "f7",
+      "type": "Inline",
+      "run_address": "0x16c660",
+      "call_address": "0x16f4a5",
+      "target_address": "0x1c16e0",
+      "instruction": "16f4a5:\tcall   1c16e0 <<nazo_capacity_round8::OldNative<nazo_capacity_round8::Inline> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Inline>>::{closure#4}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:415",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::OldNative<nazo_capacity_round8::Inline>>::{closure#4}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:192",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Inline>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:409",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Inline>, nazo_capacity_round8::run_native<nazo_capacity_round8::Inline>::{closure#0}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "f7",
+      "type": "Boxed",
+      "run_address": "0x165050",
+      "call_address": "0x166cbe",
+      "target_address": "0x1bde70",
+      "instruction": "166cbe:\tcall   1bde70 <<nazo_capacity_round8::OldNative<nazo_capacity_round8::Boxed> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Boxed>>::{closure#1}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:388",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::OldNative<nazo_capacity_round8::Boxed>>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:187",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Boxed>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:387",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Boxed>, nazo_capacity_round8::run_native<nazo_capacity_round8::Boxed>::{closure#0}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "f7",
+      "type": "Boxed",
+      "run_address": "0x165050",
+      "call_address": "0x1670e3",
+      "target_address": "0x1bde70",
+      "instruction": "1670e3:\tcall   1bde70 <<nazo_capacity_round8::OldNative<nazo_capacity_round8::Boxed> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Boxed>>::{closure#1}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:388",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::OldNative<nazo_capacity_round8::Boxed>>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:192",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Boxed>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:387",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Boxed>, nazo_capacity_round8::run_native<nazo_capacity_round8::Boxed>::{closure#0}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "f7",
+      "type": "Boxed",
+      "run_address": "0x165050",
+      "call_address": "0x167d10",
+      "target_address": "0x1bde70",
+      "instruction": "167d10:\tcall   1bde70 <<nazo_capacity_round8::OldNative<nazo_capacity_round8::Boxed> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Boxed>>::{closure#4}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:415",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::OldNative<nazo_capacity_round8::Boxed>>::{closure#4}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:187",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Boxed>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:409",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Boxed>, nazo_capacity_round8::run_native<nazo_capacity_round8::Boxed>::{closure#0}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "f7",
+      "type": "Boxed",
+      "run_address": "0x165050",
+      "call_address": "0x167db7",
+      "target_address": "0x1bde70",
+      "instruction": "167db7:\tcall   1bde70 <<nazo_capacity_round8::OldNative<nazo_capacity_round8::Boxed> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Boxed>>::{closure#4}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:415",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::OldNative<nazo_capacity_round8::Boxed>>::{closure#4}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:192",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Boxed>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:409",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Boxed>, nazo_capacity_round8::run_native<nazo_capacity_round8::Boxed>::{closure#0}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "f7",
+      "type": "Owned",
+      "run_address": "0x168b30",
+      "call_address": "0x16a7f9",
+      "target_address": "0x1bfb10",
+      "instruction": "16a7f9:\tcall   1bfb10 <<nazo_capacity_round8::OldNative<nazo_capacity_round8::Owned> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Owned>>::{closure#1}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:388",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::OldNative<nazo_capacity_round8::Owned>>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:187",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Owned>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:387",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Owned>, nazo_capacity_round8::run_native<nazo_capacity_round8::Owned>::{closure#0}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "f7",
+      "type": "Owned",
+      "run_address": "0x168b30",
+      "call_address": "0x16a9f3",
+      "target_address": "0x1bfb10",
+      "instruction": "16a9f3:\tcall   1bfb10 <<nazo_capacity_round8::OldNative<nazo_capacity_round8::Owned> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Owned>>::{closure#1}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:388",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::OldNative<nazo_capacity_round8::Owned>>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:192",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Owned>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:387",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Owned>, nazo_capacity_round8::run_native<nazo_capacity_round8::Owned>::{closure#0}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "f7",
+      "type": "Owned",
+      "run_address": "0x168b30",
+      "call_address": "0x16b899",
+      "target_address": "0x1bfb10",
+      "instruction": "16b899:\tcall   1bfb10 <<nazo_capacity_round8::OldNative<nazo_capacity_round8::Owned> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Owned>>::{closure#4}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:415",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::OldNative<nazo_capacity_round8::Owned>>::{closure#4}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:187",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Owned>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:409",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Owned>, nazo_capacity_round8::run_native<nazo_capacity_round8::Owned>::{closure#0}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "f7",
+      "type": "Owned",
+      "run_address": "0x168b30",
+      "call_address": "0x16b943",
+      "target_address": "0x1bfb10",
+      "instruction": "16b943:\tcall   1bfb10 <<nazo_capacity_round8::OldNative<nazo_capacity_round8::Owned> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Owned>>::{closure#4}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:415",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::OldNative<nazo_capacity_round8::Owned>>::{closure#4}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:192",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Owned>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:409",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::OldNative<nazo_capacity_round8::Owned>, nazo_capacity_round8::run_native<nazo_capacity_round8::Owned>::{closure#0}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "q8",
+      "type": "Scalar",
+      "run_address": "0x161580",
+      "call_address": "0x163211",
+      "target_address": "0x1c8f10",
+      "instruction": "163211:\tcall   1c8f10 <<nazo_capacity_round8::NewNative<nazo_capacity_round8::Scalar> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Scalar>>::{closure#1}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:388",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::NewNative<nazo_capacity_round8::Scalar>>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:187",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Scalar>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:387",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Scalar>, nazo_capacity_round8::run_native<nazo_capacity_round8::Scalar>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "q8",
+      "type": "Scalar",
+      "run_address": "0x161580",
+      "call_address": "0x163433",
+      "target_address": "0x1c8f10",
+      "instruction": "163433:\tcall   1c8f10 <<nazo_capacity_round8::NewNative<nazo_capacity_round8::Scalar> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Scalar>>::{closure#1}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:388",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::NewNative<nazo_capacity_round8::Scalar>>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:192",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Scalar>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:387",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Scalar>, nazo_capacity_round8::run_native<nazo_capacity_round8::Scalar>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "q8",
+      "type": "Scalar",
+      "run_address": "0x161580",
+      "call_address": "0x164313",
+      "target_address": "0x1c8f10",
+      "instruction": "164313:\tcall   1c8f10 <<nazo_capacity_round8::NewNative<nazo_capacity_round8::Scalar> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Scalar>>::{closure#4}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:415",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::NewNative<nazo_capacity_round8::Scalar>>::{closure#4}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:187",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Scalar>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:409",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Scalar>, nazo_capacity_round8::run_native<nazo_capacity_round8::Scalar>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "q8",
+      "type": "Scalar",
+      "run_address": "0x161580",
+      "call_address": "0x1643c5",
+      "target_address": "0x1c8f10",
+      "instruction": "1643c5:\tcall   1c8f10 <<nazo_capacity_round8::NewNative<nazo_capacity_round8::Scalar> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Scalar>>::{closure#4}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:415",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::NewNative<nazo_capacity_round8::Scalar>>::{closure#4}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:192",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Scalar>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:409",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Scalar>, nazo_capacity_round8::run_native<nazo_capacity_round8::Scalar>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "q8",
+      "type": "Inline",
+      "run_address": "0x15dac0",
+      "call_address": "0x15f751",
+      "target_address": "0x1c7dd0",
+      "instruction": "15f751:\tcall   1c7dd0 <<nazo_capacity_round8::NewNative<nazo_capacity_round8::Inline> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Inline>>::{closure#1}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:388",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::NewNative<nazo_capacity_round8::Inline>>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:187",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Inline>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:387",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Inline>, nazo_capacity_round8::run_native<nazo_capacity_round8::Inline>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "q8",
+      "type": "Inline",
+      "run_address": "0x15dac0",
+      "call_address": "0x15f973",
+      "target_address": "0x1c7dd0",
+      "instruction": "15f973:\tcall   1c7dd0 <<nazo_capacity_round8::NewNative<nazo_capacity_round8::Inline> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Inline>>::{closure#1}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:388",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::NewNative<nazo_capacity_round8::Inline>>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:192",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Inline>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:387",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Inline>, nazo_capacity_round8::run_native<nazo_capacity_round8::Inline>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "q8",
+      "type": "Inline",
+      "run_address": "0x15dac0",
+      "call_address": "0x160853",
+      "target_address": "0x1c7dd0",
+      "instruction": "160853:\tcall   1c7dd0 <<nazo_capacity_round8::NewNative<nazo_capacity_round8::Inline> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Inline>>::{closure#4}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:415",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::NewNative<nazo_capacity_round8::Inline>>::{closure#4}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:187",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Inline>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:409",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Inline>, nazo_capacity_round8::run_native<nazo_capacity_round8::Inline>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "q8",
+      "type": "Inline",
+      "run_address": "0x15dac0",
+      "call_address": "0x160905",
+      "target_address": "0x1c7dd0",
+      "instruction": "160905:\tcall   1c7dd0 <<nazo_capacity_round8::NewNative<nazo_capacity_round8::Inline> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Inline>>::{closure#4}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:415",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::NewNative<nazo_capacity_round8::Inline>>::{closure#4}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:192",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Inline>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:409",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Inline>, nazo_capacity_round8::run_native<nazo_capacity_round8::Inline>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "q8",
+      "type": "Boxed",
+      "run_address": "0x1564b0",
+      "call_address": "0x15811e",
+      "target_address": "0x1c4e80",
+      "instruction": "15811e:\tcall   1c4e80 <<nazo_capacity_round8::NewNative<nazo_capacity_round8::Boxed> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Boxed>>::{closure#1}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:388",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::NewNative<nazo_capacity_round8::Boxed>>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:187",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Boxed>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:387",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Boxed>, nazo_capacity_round8::run_native<nazo_capacity_round8::Boxed>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "q8",
+      "type": "Boxed",
+      "run_address": "0x1564b0",
+      "call_address": "0x158543",
+      "target_address": "0x1c4e80",
+      "instruction": "158543:\tcall   1c4e80 <<nazo_capacity_round8::NewNative<nazo_capacity_round8::Boxed> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Boxed>>::{closure#1}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:388",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::NewNative<nazo_capacity_round8::Boxed>>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:192",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Boxed>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:387",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Boxed>, nazo_capacity_round8::run_native<nazo_capacity_round8::Boxed>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "q8",
+      "type": "Boxed",
+      "run_address": "0x1564b0",
+      "call_address": "0x159170",
+      "target_address": "0x1c4e80",
+      "instruction": "159170:\tcall   1c4e80 <<nazo_capacity_round8::NewNative<nazo_capacity_round8::Boxed> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Boxed>>::{closure#4}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:415",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::NewNative<nazo_capacity_round8::Boxed>>::{closure#4}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:187",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Boxed>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:409",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Boxed>, nazo_capacity_round8::run_native<nazo_capacity_round8::Boxed>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "q8",
+      "type": "Boxed",
+      "run_address": "0x1564b0",
+      "call_address": "0x159217",
+      "target_address": "0x1c4e80",
+      "instruction": "159217:\tcall   1c4e80 <<nazo_capacity_round8::NewNative<nazo_capacity_round8::Boxed> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Boxed>>::{closure#4}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:415",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::NewNative<nazo_capacity_round8::Boxed>>::{closure#4}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:192",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Boxed>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:409",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Boxed>, nazo_capacity_round8::run_native<nazo_capacity_round8::Boxed>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "q8",
+      "type": "Owned",
+      "run_address": "0x159f90",
+      "call_address": "0x15bc59",
+      "target_address": "0x1c6580",
+      "instruction": "15bc59:\tcall   1c6580 <<nazo_capacity_round8::NewNative<nazo_capacity_round8::Owned> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Owned>>::{closure#1}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:388",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::NewNative<nazo_capacity_round8::Owned>>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:187",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Owned>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:387",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Owned>, nazo_capacity_round8::run_native<nazo_capacity_round8::Owned>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "q8",
+      "type": "Owned",
+      "run_address": "0x159f90",
+      "call_address": "0x15be53",
+      "target_address": "0x1c6580",
+      "instruction": "15be53:\tcall   1c6580 <<nazo_capacity_round8::NewNative<nazo_capacity_round8::Owned> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Owned>>::{closure#1}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:388",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::NewNative<nazo_capacity_round8::Owned>>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:192",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Owned>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:387",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Owned>, nazo_capacity_round8::run_native<nazo_capacity_round8::Owned>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "q8",
+      "type": "Owned",
+      "run_address": "0x159f90",
+      "call_address": "0x15ccf9",
+      "target_address": "0x1c6580",
+      "instruction": "15ccf9:\tcall   1c6580 <<nazo_capacity_round8::NewNative<nazo_capacity_round8::Owned> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Owned>>::{closure#4}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:415",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::NewNative<nazo_capacity_round8::Owned>>::{closure#4}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:187",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Owned>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:409",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Owned>, nazo_capacity_round8::run_native<nazo_capacity_round8::Owned>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    },
+    {
+      "backend": "q8",
+      "type": "Owned",
+      "run_address": "0x159f90",
+      "call_address": "0x15cda3",
+      "target_address": "0x1c6580",
+      "instruction": "15cda3:\tcall   1c6580 <<nazo_capacity_round8::NewNative<nazo_capacity_round8::Owned> as nazo_capacity_round8::Backend>::sweep>",
+      "dwarf_inline_stack": [
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Owned>>::{closure#4}",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:415",
+        "<nazo_capacity_round8::metrics::Reporter>::measure::<nazo_capacity_round8::sweep<nazo_capacity_round8::NewNative<nazo_capacity_round8::Owned>>::{closure#4}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/metrics.rs:192",
+        "nazo_capacity_round8::sweep::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Owned>>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:409",
+        "nazo_capacity_round8::run::<nazo_capacity_round8::NewNative<nazo_capacity_round8::Owned>, nazo_capacity_round8::run_native<nazo_capacity_round8::Owned>::{closure#1}>",
+        "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/bench/src/main.rs:458"
+      ]
+    }
+  ]
+}

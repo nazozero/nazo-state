@@ -49,7 +49,15 @@ claim. Kevy uses its public set/get_with/del paths. Its overwrite may retain an
 existing key where Nazo's owned-key API constructs an incoming owner; that is
 an actual public-API cost, not a reason to add an artificial copy to Kevy.
 
-The same FxHasher family is a trusted-key comparison choice. Rust Hash for a
+Report-stage correction: the following original “same FxHasher family” wording
+was too broad. Fixed Kevy byte queries use `KevyHash::kevy_hash` with the
+two-stream `hash_bytes_pipelined`, while Nazo uses std Hash with legacy
+`FxHasher`. The source-bound correction is in
+[HASH_CONTRACT_CORRECTION.md](HASH_CONTRACT_CORRECTION.md); the raw shorthand
+label and measured bytes are preserved. This is a full public byte-path
+comparison, not a same-hash-algorithm or table-only experiment.
+
+Original wording retained for the review history: The same FxHasher family is a trusted-key comparison choice. Rust Hash for a
 slice owner can supply length/discriminator input differently from Kevy's
 internal hashing, so this does not imply identical hash outputs, probe groups
 or shard occupancy. No production hasher default is changed.

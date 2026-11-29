@@ -35,5 +35,10 @@
     "mmap reservation not resident bytes",
     "total excludes final handle close",
     "census time is diagnostic only"
-  ]
+  ],
+  "report_stage_correction": {
+    "document": "HASH_CONTRACT_CORRECTION.md",
+    "original_raw_and_review_fields_preserved": true,
+    "hash_algorithms": "Nazo std Hash/FxHasher; Kevy byte KevyHash/hash_bytes_pipelined. Different algorithms, encoding and routing; no same-algorithm or table-only attribution."
+  }
 }

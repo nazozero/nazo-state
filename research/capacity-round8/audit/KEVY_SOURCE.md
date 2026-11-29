@@ -2,7 +2,7 @@
 
 ## 来源与审查范围
 
-只审查实际 registry 7.0.0，没有替换为工作树的更新版本。六个 crate 的 `.crate` SHA-256 与现有 `benchmarks/Cargo.lock` 一致，36 个关键源文件与锁定的压缩包逐字节一致。六个 `.cargo_vcs_info.json` 均指向上游 `goliajp/kevy` 的 `e756b61f68c90f889757914eed4ebe608e1ea0dd`。另从 GitHub 在这个 exact ref 读取七个关键文件，Git blob ID 与本地文件一致。详见 `kevy-storage-source-hashes.json`。
+只审查实际 registry 7.0.0，没有替换为工作树的更新版本。六个 crate 的 `.crate` SHA-256 与现有 `benchmarks/Cargo.lock` 一致，36 个关键源文件与锁定的压缩包逐字节一致。六个 `.cargo_vcs_info.json` 均指向上游 `goliajp/kevy` 的 `e756b61f68c90f889757914eed4ebe608e1ea0dd`。另从 GitHub 在这个 exact ref 读取七个关键文件，Git blob ID 与本地文件一致。详见 `KEVY_SOURCES.json`。
 
 本审查没有运行 benchmark。下文的源码机制不是吞吐、CPU、缓存 miss 或尾延迟结论；上游注释中的性能数字也没有采为本轮证据。
 

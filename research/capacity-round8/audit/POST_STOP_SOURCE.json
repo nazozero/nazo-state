@@ -1,0 +1,515 @@
+{
+  "schema": 1,
+  "status": "passed_post_stop_identity",
+  "scope": "post_stop_current_identity_only",
+  "reviewer": "/root/experiment_review/post_stop_source",
+  "started_utc": "2026-11-29T18:58:54.514712+00:00",
+  "campaign": "/tmp/nazo-q8-campaign-c1-continuation",
+  "repository": "/workspace/scratch/2448435ef605/nazo-state",
+  "manifest_sha256": "38730090c7e428c1aeb50da96625d55e3ccbe0e085e902225ad576fd5b6fb31a",
+  "manifest_status": "running",
+  "manifest_source_after_present": false,
+  "frozen_git_head": "77c844da8009131f89fba02628f563c28c0d0503",
+  "frozen_git_tree": "7fe1cf71dd35a8f3a5393e63648b9f5d7a5cbb40",
+  "tracked_sha256_before": {
+    "auditor": "d88b3040de94d9f3b5ed565a380f2431cc714b73108fb46941b2adc017e06738",
+    "manifest_storage": "38730090c7e428c1aeb50da96625d55e3ccbe0e085e902225ad576fd5b6fb31a",
+    "runner": "8aac7a71f950f947bcd42e84619071c3837e9dee43721150d17971618c84d262",
+    "continuation_controller": "87361552874aec09ccdf3b71557f294fc3af99307b78b62800543efc67670af4"
+  },
+  "inputs": {
+    "research/capacity-round8/PLAN.json": {
+      "expected": "de51f2d378a342941ccb05c851fb78a12041b3d8b231e4ac344650791cf0762b",
+      "current": "de51f2d378a342941ccb05c851fb78a12041b3d8b231e4ac344650791cf0762b",
+      "frozen_tree": "de51f2d378a342941ccb05c851fb78a12041b3d8b231e4ac344650791cf0762b"
+    },
+    "research/capacity-round8/bench/Cargo.lock": {
+      "expected": "962dfe86694f2e68281ce9cc94f7e2268ddcb2eeab00a479231c8d8f34965fac",
+      "current": "962dfe86694f2e68281ce9cc94f7e2268ddcb2eeab00a479231c8d8f34965fac",
+      "frozen_tree": "962dfe86694f2e68281ce9cc94f7e2268ddcb2eeab00a479231c8d8f34965fac"
+    },
+    "research/capacity-round8/bench/Cargo.toml": {
+      "expected": "1744231b22ec81d6904c201e92c7a8a15132bad491a6f7a509704a9edf379891",
+      "current": "1744231b22ec81d6904c201e92c7a8a15132bad491a6f7a509704a9edf379891",
+      "frozen_tree": "1744231b22ec81d6904c201e92c7a8a15132bad491a6f7a509704a9edf379891"
+    },
+    "research/capacity-round8/bench/rust-toolchain.toml": {
+      "expected": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+      "current": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+      "frozen_tree": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e"
+    },
+    "research/capacity-round8/bench/src/main.rs": {
+      "expected": "787196208239b493f706db1114d6aa37499c2bc209140d298c816662bb9590d3",
+      "current": "787196208239b493f706db1114d6aa37499c2bc209140d298c816662bb9590d3",
+      "frozen_tree": "787196208239b493f706db1114d6aa37499c2bc209140d298c816662bb9590d3"
+    },
+    "research/capacity-round8/bench/src/metrics.rs": {
+      "expected": "ae346f2b7f8d08190a2ed9285a26312568dcbdef664e52558a6666dfedf3602b",
+      "current": "ae346f2b7f8d08190a2ed9285a26312568dcbdef664e52558a6666dfedf3602b",
+      "frozen_tree": "ae346f2b7f8d08190a2ed9285a26312568dcbdef664e52558a6666dfedf3602b"
+    },
+    "research/capacity-round8/build.py": {
+      "expected": "a6d8e154f9f606764e76d6e2f87b024692c2bbcb1da2f5c7f8cc70d2f28b8e45",
+      "current": "a6d8e154f9f606764e76d6e2f87b024692c2bbcb1da2f5c7f8cc70d2f28b8e45",
+      "frozen_tree": "a6d8e154f9f606764e76d6e2f87b024692c2bbcb1da2f5c7f8cc70d2f28b8e45"
+    },
+    "research/capacity-round8/f7_store.rs": {
+      "expected": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+      "current": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+      "frozen_tree": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9"
+    },
+    "research/capacity-round8/run.py": {
+      "expected": "8aac7a71f950f947bcd42e84619071c3837e9dee43721150d17971618c84d262",
+      "current": "8aac7a71f950f947bcd42e84619071c3837e9dee43721150d17971618c84d262",
+      "frozen_tree": "8aac7a71f950f947bcd42e84619071c3837e9dee43721150d17971618c84d262"
+    },
+    "src/store.rs": {
+      "expected": "9175e0261afa266f3a7d98a0f0a416542666a0960237c026b4532b652a8eb3c8",
+      "current": "9175e0261afa266f3a7d98a0f0a416542666a0960237c026b4532b652a8eb3c8",
+      "frozen_tree": "9175e0261afa266f3a7d98a0f0a416542666a0960237c026b4532b652a8eb3c8"
+    }
+  },
+  "binaries": {
+    "normal": {
+      "path": "/tmp/nazo-q8-bench/release/nazo-capacity-round8",
+      "expected": "ceff10c87b6421b7b7e8558bdf0961302b60c74ee22d6e9965681d355faec043",
+      "current": "ceff10c87b6421b7b7e8558bdf0961302b60c74ee22d6e9965681d355faec043",
+      "stat_before": {
+        "device": 39,
+        "inode": 64551,
+        "size": 15488216,
+        "mtime_ns": 1795970790842917711,
+        "ctime_ns": 1795970790882915970
+      },
+      "stat_after": {
+        "device": 39,
+        "inode": 64551,
+        "size": 15488216,
+        "mtime_ns": 1795970790842917711,
+        "ctime_ns": 1795970790882915970
+      }
+    },
+    "census": {
+      "path": "/tmp/nazo-q8-census/release/nazo-capacity-round8",
+      "expected": "e8added9d183b4d0bed35f65d261455b97bad4e860c3f0a8b0cee45a8d6b7901",
+      "current": "e8added9d183b4d0bed35f65d261455b97bad4e860c3f0a8b0cee45a8d6b7901",
+      "stat_before": {
+        "device": 39,
+        "inode": 64652,
+        "size": 17228840,
+        "mtime_ns": 1795970813561926862,
+        "ctime_ns": 1795970813605924935
+      },
+      "stat_after": {
+        "device": 39,
+        "inode": 64652,
+        "size": 17228840,
+        "mtime_ns": 1795970813561926862,
+        "ctime_ns": 1795970813605924935
+      }
+    }
+  },
+  "dependencies": {
+    "hashbrown@0.17.2": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hashbrown-0.17.2",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 53,
+        "directory_content_sha256": "406f16796b9c50bbfdcee73b03b1ac838d5b3ed3097bf47bed7dc222c6a9bc7e"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 53,
+        "directory_content_sha256": "406f16796b9c50bbfdcee73b03b1ac838d5b3ed3097bf47bed7dc222c6a9bc7e"
+      }
+    },
+    "itoa@1.0.19": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/itoa-1.0.19",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 15,
+        "directory_content_sha256": "03b65683724c80dd04e378856358bb5c9e7657b29b0a10374f4f0c4f1b9ab80b"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 15,
+        "directory_content_sha256": "03b65683724c80dd04e378856358bb5c9e7657b29b0a10374f4f0c4f1b9ab80b"
+      }
+    },
+    "kevy-bytes@7.0.0": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-bytes-7.0.0",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 17,
+        "directory_content_sha256": "84cd918fa3dc123359872c213877b19994d8a182a702d7f3b1e64d43ae5853ec"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 17,
+        "directory_content_sha256": "84cd918fa3dc123359872c213877b19994d8a182a702d7f3b1e64d43ae5853ec"
+      }
+    },
+    "kevy-compress@7.0.0": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-compress-7.0.0",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 16,
+        "directory_content_sha256": "b3260115b49c9866a25950995e6ba8e1e32fd8ed36aa30869594877ffdfee2d9"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 16,
+        "directory_content_sha256": "b3260115b49c9866a25950995e6ba8e1e32fd8ed36aa30869594877ffdfee2d9"
+      }
+    },
+    "kevy-embedded@7.0.0": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-embedded-7.0.0",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 183,
+        "directory_content_sha256": "33eb35a0bfb67a9ad7d936e778309f4740774adb0a8656dad7ef0152dc8de9f3"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 183,
+        "directory_content_sha256": "33eb35a0bfb67a9ad7d936e778309f4740774adb0a8656dad7ef0152dc8de9f3"
+      }
+    },
+    "kevy-hash@7.0.0": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-hash-7.0.0",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 14,
+        "directory_content_sha256": "0c7156e518bb0339c6537683fca27b72a224ae44bd3989f732a061021644d441"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 14,
+        "directory_content_sha256": "0c7156e518bb0339c6537683fca27b72a224ae44bd3989f732a061021644d441"
+      }
+    },
+    "kevy-madvise@7.0.0": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-madvise-7.0.0",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 12,
+        "directory_content_sha256": "fff14f94ad04cb371294b673fc55e29bbe848934560c8f8ca05a5daf3f8a83b7"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 12,
+        "directory_content_sha256": "fff14f94ad04cb371294b673fc55e29bbe848934560c8f8ca05a5daf3f8a83b7"
+      }
+    },
+    "kevy-map@7.0.0": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-map-7.0.0",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 27,
+        "directory_content_sha256": "ce7ee456b505b16ad279426ce7fd874f487e3c096d552111de65af76cd8826d9"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 27,
+        "directory_content_sha256": "ce7ee456b505b16ad279426ce7fd874f487e3c096d552111de65af76cd8826d9"
+      }
+    },
+    "kevy-persist@7.0.0": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-persist-7.0.0",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 64,
+        "directory_content_sha256": "275b8d4f1387d3d51ef4f5e54d780babd1f2d8f8c1d4c8dd55b8bd1df3fb0882"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 64,
+        "directory_content_sha256": "275b8d4f1387d3d51ef4f5e54d780babd1f2d8f8c1d4c8dd55b8bd1df3fb0882"
+      }
+    },
+    "kevy-ranktree@7.0.0": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-ranktree-7.0.0",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 17,
+        "directory_content_sha256": "b1da4f9e539ff33670d33d7a4722f0e0b7d98ed47e3e98331e115dfc02257a74"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 17,
+        "directory_content_sha256": "b1da4f9e539ff33670d33d7a4722f0e0b7d98ed47e3e98331e115dfc02257a74"
+      }
+    },
+    "kevy-replicate@7.0.0": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-replicate-7.0.0",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 28,
+        "directory_content_sha256": "bcb7fee43f10b66410d7421dc23ec379872011db1094130f00fc6f35acdc7657"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 28,
+        "directory_content_sha256": "bcb7fee43f10b66410d7421dc23ec379872011db1094130f00fc6f35acdc7657"
+      }
+    },
+    "kevy-resp@7.0.0": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-resp-7.0.0",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 34,
+        "directory_content_sha256": "3cf292a08f60531b54c5841d20690006d18732fded4fddb6ed26ff3771c499ac"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 34,
+        "directory_content_sha256": "3cf292a08f60531b54c5841d20690006d18732fded4fddb6ed26ff3771c499ac"
+      }
+    },
+    "kevy-seg@7.0.0": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-seg-7.0.0",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 13,
+        "directory_content_sha256": "6113eefd8a47f35e9c8a039009c502606337a20386c542bdf4141f5c19859ef6"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 13,
+        "directory_content_sha256": "6113eefd8a47f35e9c8a039009c502606337a20386c542bdf4141f5c19859ef6"
+      }
+    },
+    "kevy-store@7.0.0": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-store-7.0.0",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 108,
+        "directory_content_sha256": "c3bf2882c6590aa655d981069fdb8b9b157cc35676ce6e546eda83ad1882c45a"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 108,
+        "directory_content_sha256": "c3bf2882c6590aa655d981069fdb8b9b157cc35676ce6e546eda83ad1882c45a"
+      }
+    },
+    "kevy-sys@7.0.0": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-sys-7.0.0",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 27,
+        "directory_content_sha256": "99f114ff9ae4b582253af88d734bdaf9571f061c585b82963ad7112503219ebc"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 27,
+        "directory_content_sha256": "99f114ff9ae4b582253af88d734bdaf9571f061c585b82963ad7112503219ebc"
+      }
+    },
+    "kevy-verbs@7.0.0": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-verbs-7.0.0",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 49,
+        "directory_content_sha256": "2c3ed0ca4c6a81cd6285eb91a7905db5c850eb8b88022ae1eebbf57bcc0ffc1e"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 49,
+        "directory_content_sha256": "2c3ed0ca4c6a81cd6285eb91a7905db5c850eb8b88022ae1eebbf57bcc0ffc1e"
+      }
+    },
+    "kevy-vlog@7.0.0": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-vlog-7.0.0",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 13,
+        "directory_content_sha256": "dde37f96f9e4668e1ceb61b9c25c4d8fd8cbecbb2bd16019720cd61c0498917b"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 13,
+        "directory_content_sha256": "dde37f96f9e4668e1ceb61b9c25c4d8fd8cbecbb2bd16019720cd61c0498917b"
+      }
+    },
+    "libc@0.2.191": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.191",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 453,
+        "directory_content_sha256": "ea009ee926eb61a29a044801a3811f66e0a6bd783a0fb39962aff875c0afc2ae"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 453,
+        "directory_content_sha256": "ea009ee926eb61a29a044801a3811f66e0a6bd783a0fb39962aff875c0afc2ae"
+      }
+    },
+    "lock_api@0.5.0": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.5.0",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 15,
+        "directory_content_sha256": "a544cb966cfaf9bd86187999c5875f1f4407a9dc7681ca28964c922d627a3a98"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 15,
+        "directory_content_sha256": "a544cb966cfaf9bd86187999c5875f1f4407a9dc7681ca28964c922d627a3a98"
+      }
+    },
+    "memchr@2.8.3": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.3",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 60,
+        "directory_content_sha256": "fba78e69f19a979366b0a848c8babe980cc420ff425f020358b65907b7f36998"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 60,
+        "directory_content_sha256": "fba78e69f19a979366b0a848c8babe980cc420ff425f020358b65907b7f36998"
+      }
+    },
+    "parking_lot@0.13.0": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 32,
+        "directory_content_sha256": "838cedd9f2c13c2e1ee632e0d3de878666b69942c56642943068d82cf6ae5c2a"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 32,
+        "directory_content_sha256": "838cedd9f2c13c2e1ee632e0d3de878666b69942c56642943068d82cf6ae5c2a"
+      }
+    },
+    "parking_lot_core@0.10.0": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot_core-0.10.0",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 24,
+        "directory_content_sha256": "d15e1cdbd7439a748a27dbed9bdf48bc4cdd94db898f6c73a2ba575548532af0"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 24,
+        "directory_content_sha256": "d15e1cdbd7439a748a27dbed9bdf48bc4cdd94db898f6c73a2ba575548532af0"
+      }
+    },
+    "scopeguard@1.2.0": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/scopeguard-1.2.0",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 12,
+        "directory_content_sha256": "338cb236db369e8ba4e53b662fed167930452acb9f001fd1d9c1e61c9e22d1c7"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 12,
+        "directory_content_sha256": "338cb236db369e8ba4e53b662fed167930452acb9f001fd1d9c1e61c9e22d1c7"
+      }
+    },
+    "serde_core@1.0.229": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.229",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 28,
+        "directory_content_sha256": "71e69e15c13d52b8043a3837f0cd3f92a11babe21bf4da074efe725e9d951fe4"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 28,
+        "directory_content_sha256": "71e69e15c13d52b8043a3837f0cd3f92a11babe21bf4da074efe725e9d951fe4"
+      }
+    },
+    "serde_json@1.0.154": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.154",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 91,
+        "directory_content_sha256": "94b3f6ec1196dedd4850d595899a62a71d1ca2886e0b8449222c203d5bab6f63"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 91,
+        "directory_content_sha256": "94b3f6ec1196dedd4850d595899a62a71d1ca2886e0b8449222c203d5bab6f63"
+      }
+    },
+    "smallvec@1.16.6": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/smallvec-1.16.6",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 13,
+        "directory_content_sha256": "08ca26bd05a5a0cb0426d6c3ada2506f66dbf41124742d15d952fb71c601b10a"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 13,
+        "directory_content_sha256": "08ca26bd05a5a0cb0426d6c3ada2506f66dbf41124742d15d952fb71c601b10a"
+      }
+    },
+    "zmij@1.0.23": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zmij-1.0.23",
+      "expected": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 18,
+        "directory_content_sha256": "9c0d16c657777aff3adc30f021b213c11a3e2ae0d20bb3c1cd42e7b0af14074b"
+      },
+      "observed": {
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "files": 18,
+        "directory_content_sha256": "9c0d16c657777aff3adc30f021b213c11a3e2ae0d20bb3c1cd42e7b0af14074b"
+      }
+    }
+  },
+  "limits": [
+    "This is a new post-stop observation, not the original controller's final verification.",
+    "No source_after is added to any campaign manifest.",
+    "Current identity equality does not complete the interrupted measurement plan."
+  ],
+  "current_git_head": "77c844da8009131f89fba02628f563c28c0d0503",
+  "current_git_tree": "7fe1cf71dd35a8f3a5393e63648b9f5d7a5cbb40",
+  "build_sources_before_after_equal": true,
+  "build_receipt": {
+    "storage_path": "/tmp/nazo-q8-campaign-c1-continuation/build-receipt.json",
+    "sha256": "d81a66eab79861304f69e35a871fce25eacd05bbff0c618641d450350614b18b"
+  },
+  "dependency_source_root": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src",
+  "inputs_sha256_after": {
+    "research/capacity-round8/PLAN.json": "de51f2d378a342941ccb05c851fb78a12041b3d8b231e4ac344650791cf0762b",
+    "research/capacity-round8/bench/Cargo.lock": "962dfe86694f2e68281ce9cc94f7e2268ddcb2eeab00a479231c8d8f34965fac",
+    "research/capacity-round8/bench/Cargo.toml": "1744231b22ec81d6904c201e92c7a8a15132bad491a6f7a509704a9edf379891",
+    "research/capacity-round8/bench/rust-toolchain.toml": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+    "research/capacity-round8/bench/src/main.rs": "787196208239b493f706db1114d6aa37499c2bc209140d298c816662bb9590d3",
+    "research/capacity-round8/bench/src/metrics.rs": "ae346f2b7f8d08190a2ed9285a26312568dcbdef664e52558a6666dfedf3602b",
+    "research/capacity-round8/build.py": "a6d8e154f9f606764e76d6e2f87b024692c2bbcb1da2f5c7f8cc70d2f28b8e45",
+    "research/capacity-round8/f7_store.rs": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+    "research/capacity-round8/run.py": "8aac7a71f950f947bcd42e84619071c3837e9dee43721150d17971618c84d262",
+    "src/store.rs": "9175e0261afa266f3a7d98a0f0a416542666a0960237c026b4532b652a8eb3c8"
+  },
+  "binaries_sha256_after": {
+    "normal": "ceff10c87b6421b7b7e8558bdf0961302b60c74ee22d6e9965681d355faec043",
+    "census": "e8added9d183b4d0bed35f65d261455b97bad4e860c3f0a8b0cee45a8d6b7901"
+  },
+  "tracked_sha256_after": {
+    "auditor": "d88b3040de94d9f3b5ed565a380f2431cc714b73108fb46941b2adc017e06738",
+    "manifest_storage": "38730090c7e428c1aeb50da96625d55e3ccbe0e085e902225ad576fd5b6fb31a",
+    "runner": "8aac7a71f950f947bcd42e84619071c3837e9dee43721150d17971618c84d262",
+    "continuation_controller": "87361552874aec09ccdf3b71557f294fc3af99307b78b62800543efc67670af4"
+  },
+  "source_inputs_verified": 10,
+  "binary_files_verified": 2,
+  "dependency_packages_verified": 27,
+  "dependency_files_verified": 1436,
+  "finished_utc": "2026-11-29T18:58:55.248894+00:00",
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "-B",
+    "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/audit/verify_post_stop_source.py",
+    "/tmp/nazo-q8-campaign-c1-continuation",
+    "--repo",
+    "/workspace/scratch/2448435ef605/nazo-state",
+    "--output",
+    "/workspace/scratch/2448435ef605/nazo-state/research/capacity-round8/audit/POST_STOP_SOURCE.json"
+  ]
+}

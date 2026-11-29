@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "created_utc": "2026-11-29T19:08:31.181462+00:00",
+  "archive_status": "interrupted_plan_no_further_continuation",
+  "historical_manifest_status": "running",
+  "full_campaign_accepted": false,
+  "planned": 342,
+  "archived": 253,
+  "coverage": {
+    "throughput": [
+      190,
+      190
+    ],
+    "latency": [
+      63,
+      114
+    ],
+    "census": [
+      0,
+      38
+    ]
+  },
+  "physical_attempts_range": [
+    253,
+    254
+  ],
+  "raw_members": 506,
+  "raw_member_gzip_bytes": 1753397,
+  "source_directory": "/tmp/nazo-q8-campaign-c1-continuation",
+  "source_directory_not_modified": true,
+  "manifest_sha256": "38730090c7e428c1aeb50da96625d55e3ccbe0e085e902225ad576fd5b6fb31a",
+  "file_sha256": {
+    "build-receipt.json.gz": "88d5b06ae50d5897f3562d6b5300a0170bdf136a505c2887caf68c6a6fcac6cd",
+    "continuation-receipt.json.gz": "dc0a4db895031ea87c636bd95bf72a73b241262c5c6977b6d38ff0d66fef706e",
+    "continue_waiting.py": "87361552874aec09ccdf3b71557f294fc3af99307b78b62800543efc67670af4",
+    "manifest.json.gz": "7e5bdc3115bac134674bfee690fbf975c49bbc97431b46caabb5ed7ffe76298f",
+    "original-manifest.json.gz": "5e58097d52a06a7de7afab3830a1f9c348df9b489da558c5cd531c1413d55335",
+    "plan.json.gz": "5fdbe6c08d99d3aa2944331693aba20bb7095d8044e5820788a5e8affb002cdf",
+    "schedule.json.gz": "e448db38e0f03955cfb03d352132f63e9985dc41d3d0b6c2202221d5fa79d44c",
+    "tool-termination-receipt.json.gz": "1ea39b9cbdd0b1f7c949c23c4a4c3e73bfb10103cb65723afd94ff932cf018d0",
+    "raw.tar.gz": "69a38e9ce48615cc2d15ee576f4226bb1821bb7ab8fc03b8e0e345cff478e97a",
+    "partial-summary.json.gz": "28027ec164cf62847a5c8bc3e086292c2a9696b9b559f588be8660bfe05165cb",
+    "pair-sensitivity.json.gz": "a869bbb388dbc03be2fd1edf3616a164fe51fa0b8df71fe087785df213336b52"
+  },
+  "uncompressed_metadata": {
+    "build-receipt.json.gz": {
+      "source_name": "build-receipt.json",
+      "uncompressed_sha256": "d81a66eab79861304f69e35a871fce25eacd05bbff0c618641d450350614b18b",
+      "uncompressed_bytes": 9957
+    },
+    "continuation-receipt.json.gz": {
+      "source_name": "continuation-receipt.json",
+      "uncompressed_sha256": "63e35a27e2b40fe50f1d300af55e7a6af094d71706b6bc42b3275be145bb670d",
+      "uncompressed_bytes": 16955
+    },
+    "continue_waiting.py": {
+      "source_name": "continue_waiting.py",
+      "uncompressed_sha256": "87361552874aec09ccdf3b71557f294fc3af99307b78b62800543efc67670af4",
+      "uncompressed_bytes": 23115
+    },
+    "manifest.json.gz": {
+      "source_name": "manifest.json",
+      "uncompressed_sha256": "38730090c7e428c1aeb50da96625d55e3ccbe0e085e902225ad576fd5b6fb31a",
+      "uncompressed_bytes": 357817
+    },
+    "original-manifest.json.gz": {
+      "source_name": "original-manifest.json",
+      "uncompressed_sha256": "86e6fe9b73c137ff1db4cee7ad7fa6453e3b815191e5058b17fe6bb923d83e3b",
+      "uncompressed_bytes": 218410
+    },
+    "plan.json.gz": {
+      "source_name": "plan.json",
+      "uncompressed_sha256": "8c86aa46765c5fafe7e20e1a332fd2956c079d3491621eb1fc933b30900bbdb1",
+      "uncompressed_bytes": 5885
+    },
+    "schedule.json.gz": {
+      "source_name": "schedule.json",
+      "uncompressed_sha256": "5a78af21356cd49d2dbb1e9e804b25e94f62e9ca6c7329878e112c46f1e8dca9",
+      "uncompressed_bytes": 84034
+    },
+    "tool-termination-receipt.json.gz": {
+      "source_name": "tool-termination-receipt.json",
+      "uncompressed_sha256": "7a2acc3a86b80f5506f9eedf426135e91848d37e59d29932a8ce37202463f08e",
+      "uncompressed_bytes": 5284
+    },
+    "partial-summary.json.gz": {
+      "source_name": "audit/PARTIAL_SUMMARY.json",
+      "uncompressed_sha256": "1297ebc720e1783aa690f69f873f28ec9710df5c142dc421c2d3000820b64c6b",
+      "uncompressed_bytes": 2699888
+    },
+    "pair-sensitivity.json.gz": {
+      "source_name": "audit/PAIR_SENSITIVITY.json",
+      "uncompressed_sha256": "a0dda3801989784fc2764d6e1b26a1906048efb581d319c7cb770a06d669e9c4",
+      "uncompressed_bytes": 186901
+    }
+  },
+  "omitted_derived_file": "observations.json: never generated; observations reconstructible from raw",
+  "statement": "Original metadata bytes and raw gzip members preserved. Derived summary aggregates only the complete throughput block. Current interrupted status does not repair either original manifest or synthesize source_after."
+}

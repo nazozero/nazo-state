@@ -1,20 +1,25 @@
 # Q8 实际 ELF 机制审查
 
+> 历史测量身份说明：本文关于候选实现/最终被测ELF的结论绑定`77c844da8009131f89fba02628f563c28c0d0503`及原BUILD。最终交付源已撤回一行退休候选，保留24行API；新源没有另行计时。原342项计划中断于253份归档，正式census为0/38。后续范围与采用决定见[主报告](../REPORT.zh_CN.md)和[第二次中断审查](SECOND_INTERRUPTION_REVIEW.md)。
+
+
 ## 结论与身份
 
 **本次实际机器码确认：Scalar 和 4KiB Inline 的 sweep 确实删除了退休 Vec 的分配、扩容和释放；Inline 还删除了旧实现真实执行的约 4KiB `memmove`/`memcpy`。** Boxed/Owned 保留退休拥有权，退休元素步幅分别从 40→16、56→32 bytes。正常返回路径仍先解锁再释放 payload。没有据此宣布完整路径性能提升。
 
 审查者同时是 sweep 单行候选及三个定向生命周期测试的作者；这不是非作者代码审查。全篇只读实际 ELF、符号、DWARF、重定位和反汇编，没有运行 benchmark 或 smoke。
 
-本版绑定已完成的 **预冻结构建**：
+本版绑定已完成的 **最终 normal 构建**，所有符号、计时调用点、普通路径差异和正常释放锚点均已从最终 ELF 重新提取与核验：
 
-- ELF SHA-256：`64826716a81c3c4d841252e4eafae18fec3606379e502d60c8255699ef23cc73`。
-- Build ID：`030b0f2af09751873a16001a28819a0b68e5b79c`。
+- ELF SHA-256：`ceff10c87b6421b7b7e8558bdf0961302b60c74ee22d6e9965681d355faec043`。
+- Build ID：`f58c6051b57cb7526cbf1c60cd2473f56a47cf67`。
 - 编译器 `.comment`：`rustc 1.100.0 (0ef1bc386 2026-11-09)`。
-- 为避免并行重建覆盖，审查使用只读副本 `/tmp/q8-elf-review/64826716a81c/normal.elf`。
-- 机器可读地址、调用和严格比较见 [ELF_REVIEW.json](ELF_REVIEW.json)。完整临时反汇编只在 `/tmp/q8-elf-review/64826716a81c/`，不进入 Git。
+- 为避免并行重建覆盖，审查使用只读副本 `/tmp/q8-elf-review/ceff10c87b64/normal.elf`。
+- [BUILD.json](BUILD.json) 记录的 normal SHA 与本次读取一致，normal 为 release、无 census feature。构建前后及现有七个编译输入文件的 SHA 均一致。构建提交 `069f1841a7a08d60827a80a90cdd5db6d51b6f07` 与公开源码提交 `77c844da8009131f89fba02628f563c28c0d0503` 经 `git rev-parse` 核实共用 tree `7fe1cf71dd35a8f3a5393e63648b9f5d7a5cbb40`。
+- 机器可读地址、调用和严格比较见 [ELF_REVIEW.json](ELF_REVIEW.json)，最终关键反汇编见 [FINAL_NATIVE_EXCERPTS.asm](codegen/FINAL_NATIVE_EXCERPTS.asm)。完整临时反汇编只在 `/tmp/q8-elf-review/ceff10c87b64/`，不进入 Git。
+- 可重复提取脚本和完整调用内联栈见 [codegen/README.md](codegen/README.md)。该脚本重新独立提取了 8 个 sweep、32 个实际调用点和 8 组普通路径比较，与下述清单一致；它仍由候选作者编写，不构成非作者审查。
 
-**若最终冻结 ELF 的 SHA 不同，必须重新绑定，不能把本版地址直接引用为另一个二进制的证据。** 当前生产 sweep 和四种 native 类型未变；byte 对照或 harness 调整仍可能改变链接地址和布局。
+预冻结审查曾绑定 SHA `64826716a81c3c4d841252e4eafae18fec3606379e502d60c8255699ef23cc73`、Build ID `030b0f2af09751873a16001a28819a0b68e5b79c`；原清单保存在 [PREFREEZE_64826716a81c.json](codegen/PREFREEZE_64826716a81c.json)，保留其预冻结身份。最终提取确认下面的机制、函数大小与指令数结论仍成立，但地址发生变化；本文表格和摘录均已更新为最终 ELF 的实际地址。**后续若 ELF SHA 再次变化，必须再次核验绑定，不能跨二进制引用本版地址。**
 
 ## 1. 审查的是被计时的真实方法
 
@@ -22,10 +27,10 @@
 
 | 类型/后端 | 到期 sweep：latency 调用 | 到期 sweep：throughput 调用 | 实际方法起址 |
 |---|---|---|---|
-| Scalar F7 | `0x171fa1` | `0x1721c3` | `0x1c3b90` |
-| Scalar Q8 | `0x163401` | `0x163623` | `0x1c99d0` |
-| Inline F7 | `0x16e4e1` | `0x16e703` | `0x1c21a0` |
-| Inline Q8 | `0x15f941` | `0x15fb63` | `0x1c8890` |
+| Scalar F7 | `0x171db1` | `0x171fd3` | `0x1c30d0` |
+| Scalar Q8 | `0x163211` | `0x163433` | `0x1c8f10` |
+| Inline F7 | `0x16e2f1` | `0x16e513` | `0x1c16e0` |
+| Inline Q8 | `0x15f751` | `0x15f973` | `0x1c7dd0` |
 
 这四组的 DWARF 均对应 `main.rs:388` 的真实 `b.sweep(1)`；`metrics.rs:187` 为逐操作计时分支，`:192` 为无逐操作时钟分支。Boxed/Owned 以及 no-due phase 的全部 32 个调用点同样记录在 JSON。
 
@@ -45,18 +50,18 @@
 F7 Inline 的到期路径实有：
 
 ```text
-0x1c24c2  mov $0x1018,%edx
-0x1c24c7  call memmove
-0x1c24ec  mov $0x1020,%edi
-0x1c24f1  call malloc
-0x1c2508  mov $0x1018,%edx
-0x1c2515  call memcpy
+0x1c1a02  mov $0x1018,%edx
+0x1c1a07  call memmove
+0x1c1a2c  mov $0x1020,%edi
+0x1c1a31  call malloc
+0x1c1a48  mov $0x1018,%edx
+0x1c1a55  call memcpy
 ...
-0x1c26d8  mov $0x1020,%ecx
-0x1c26e2  call RawVecInner::reserve::do_reserve_and_handle
+0x1c1c18  mov $0x1020,%ecx
+0x1c1c22  call RawVecInner::reserve::do_reserve_and_handle
 ```
 
-`0x1020=4,128` 是退休 Record 步幅；`0x1018=4,120` 是上述实际复制调用的长度。不能把复制长度写成整条 Record 的 4,128 bytes，也不能漏掉增长时 Vec 自己的搬运/重新分配。
+`0x1020=4,128` 是退休 Record 步幅；`0x1018=4,120` 是上述实际复制调用的长度。其后 `0x1c1a66 movq %xmm0,0x1018(%r9)` 另写 8B 尾部；不能把单个复制调用长度当作全部退休传输，也不能漏掉增长时 Vec 自己的搬运/重新分配。
 
 Q8 Inline 的整个方法无 malloc/free/realloc/RawVec reserve/memcpy/memmove 调用。其到期循环仍使用 `0x1020` 定位 resident Record，但读取的是 deadline，随后写 control bytes、growth_left/items 等表状态；不再读取并传送 4KiB payload 到退休缓冲。Scalar 的旧 malloc/RawVec reserve/free 同样消失。
 
@@ -71,9 +76,9 @@ Q8 Inline 的整个方法无 malloc/free/realloc/RawVec reserve/memcpy/memmove �
 
 这些步幅来自实际寻址/Vec 扩容参数/Drop 递增指令；不是按 live 数量猜测 allocator/RSS。Scalar 和 Inline 的 resident 步幅分别为 40B、4,128B，而 Q8 对这两者没有实际退休元素数组。
 
-Q8 Boxed 的 `0x1c5eea lock xadd` 释放 shard；有等待者时 `0x1c5f54` 先执行慢释放并返回正常后续路径。payload free 是 `0x1c5f24`，按 16B owner 步幅前进，最后 `0x1c5f3c` 释放退休 Vec。
+Q8 Boxed 的 `0x1c542a lock xadd` 释放 shard；有等待者时 `0x1c5494` 先执行慢释放并返回正常后续路径。payload free 是 `0x1c5464`，按 16B owner 步幅前进，最后 `0x1c547c` 释放退休 Vec。
 
-Q8 Owned 对应 `0x1c77a4` 释放，`0x1c7840` 为慢释放；payload free 是 `0x1c77e3`，按 32B owner 步幅前进，最后 `0x1c77f3` 释放退休 Vec。正常返回均在这些释放完成之后。
+Q8 Owned 对应 `0x1c6ce4` 释放，`0x1c6d80` 为慢释放；payload free 是 `0x1c6d23`，按 32B owner 步幅前进，最后 `0x1c6d33` 释放退休 Vec。正常返回均在这些释放完成之后。
 
 本 ELF 的 Key 是 u64，Key 无用户析构。任意有 Drop 的 Key 先于 Value 的语义由 tuple 字段顺序及 `storage_reclaim.rs` 的实际 native 测试保证，不能用这里的 u64 机器码替代 generic 正确性证明。原有异常清理边界没有扩大为“任何 panic 情况都锁外析构”。
 

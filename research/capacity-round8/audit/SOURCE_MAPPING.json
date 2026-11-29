@@ -1,0 +1,7 @@
+{
+  "local_build_commit": "069f1841a7a08d60827a80a90cdd5db6d51b6f07",
+  "public_source_commit": "77c844da8009131f89fba02628f563c28c0d0503",
+  "identical_tree": "7fe1cf71dd35a8f3a5393e63648b9f5d7a5cbb40",
+  "reason": "Authenticated GitHub Git-data publication changes commit author/time/message metadata only; compiled input bytes and full source tree are identical. Original build receipt is not relabeled.",
+  "reconstruct_local_commit": "git hash-object -t commit -w research/capacity-round8/audit/LOCAL_SOURCE_COMMIT.txt"
+}
