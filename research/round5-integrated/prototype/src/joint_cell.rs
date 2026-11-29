@@ -293,28 +293,84 @@ impl<K: Ord, V, const FUSED: bool> JointCell<K, V, FUSED> {
         Some((removed, work))
     }
 
-    fn repair_minimum(&mut self) -> Work {
+    fn promote_minimum(&mut self, minimum: usize) -> usize {
+        if minimum < 2 {
+            return 0;
+        }
+        let target = usize::from(self.identity_cmp(minimum, 1).is_lt() != self.continuation());
+        self.swap_descriptors(minimum, target);
+        2
+    }
+
+    /// A scan is needed only when the update invalidates every old pair witness.
+    /// Each resident deadline loaded by this source path is charged once.
+    fn renew_existing(&mut self, index: usize, deadline: Option<Instant>) -> Work {
         if !FUSED || self.len() <= 2 {
+            self.owners[index].as_mut().unwrap().expires_at = deadline;
             return Work::default();
         }
-        let (minimum, reads) = self.minimum_index(&[0, 1]);
-        let mut work = Work {
-            survivor_moves: 0,
-            deadline_reads: reads,
-        };
-        if minimum >= 2 {
-            let target = usize::from(self.identity_cmp(minimum, 1).is_lt() != self.continuation());
-            self.swap_descriptors(minimum, target);
-            work.survivor_moves = 2;
+        if index >= 2 {
+            let previous_minimum = self.minimum();
+            self.owners[index].as_mut().unwrap().expires_at = deadline;
+            return Work {
+                survivor_moves: if earlier(deadline, previous_minimum) {
+                    self.promote_minimum(index)
+                } else {
+                    0
+                },
+                deadline_reads: 2,
+            };
         }
-        work
+        let old = self.owners[index].as_ref().unwrap().expires_at;
+        self.owners[index].as_mut().unwrap().expires_at = deadline;
+        if !earlier(old, deadline) {
+            return Work {
+                survivor_moves: 0,
+                deadline_reads: 1,
+            };
+        }
+        let other = 1 - index;
+        let other_deadline = self.owners[other].as_ref().unwrap().expires_at;
+        if !earlier(old, other_deadline) {
+            return Work {
+                survivor_moves: 0,
+                deadline_reads: 2,
+            };
+        }
+
+        // The changed owner was a strict pair minimum and has been extended.
+        // Its old deadline is a lower bound on every unchanged resident.
+        let (mut minimum, mut best) = if earlier(deadline, other_deadline) {
+            (index, deadline)
+        } else {
+            (other, other_deadline)
+        };
+        let mut reads = 2;
+        for (candidate, owner) in self.owners.iter().enumerate().skip(2) {
+            let Some(record) = owner.as_ref() else {
+                continue;
+            };
+            let candidate_deadline = record.expires_at;
+            reads += 1;
+            if earlier(candidate_deadline, best) {
+                minimum = candidate;
+                best = candidate_deadline;
+            }
+            if candidate_deadline == old {
+                break;
+            }
+        }
+        Work {
+            survivor_moves: self.promote_minimum(minimum),
+            deadline_reads: reads,
+        }
     }
 
     /// The caller decides whether an expired record may be renewed. This
     /// local operation changes metadata and never clones/serializes V.
     pub fn renew_index(&mut self, index: usize, deadline: Option<Instant>) -> Option<Work> {
-        self.owners.get_mut(index)?.as_mut()?.expires_at = deadline;
-        Some(self.repair_minimum())
+        self.get(index)?;
+        Some(self.renew_existing(index, deadline))
     }
 
     pub fn replace_value_index(
@@ -325,8 +381,7 @@ impl<K: Ord, V, const FUSED: bool> JointCell<K, V, FUSED> {
     ) -> Option<(V, Work)> {
         let record = self.owners.get_mut(index)?.as_mut()?;
         let old = std::mem::replace(&mut record.value, value);
-        record.expires_at = deadline;
-        Some((old, self.repair_minimum()))
+        Some((old, self.renew_existing(index, deadline)))
     }
 
     pub fn entries(&self) -> impl Iterator<Item = (usize, &Record<K, V>)> {
@@ -664,5 +719,71 @@ mod tests {
             assert_eq!(fused.minimum(), control.minimum());
         }
         assert_eq!(std::mem::size_of::<JointCell<u64, u64, false>>(), 64);
+    }
+
+    #[test]
+    fn renewal_repairs_only_invalidated_witnesses_and_stops_at_old_bound() {
+        let base = Instant::now();
+        let build = |seconds: [u64; 4]| {
+            let mut cell = JointCell::<u64, u64>::new(true);
+            for (key, seconds) in seconds.into_iter().enumerate() {
+                let key = key as u64;
+                cell.insert(Box::new(Record {
+                    hash: key,
+                    key,
+                    value: key,
+                    expires_at: Some(base + Duration::from_secs(seconds)),
+                }))
+                .unwrap();
+            }
+            cell
+        };
+        let mut cell = build([1, 5, 3, 4]);
+        let at = cell.find_index(3, &3).unwrap();
+        assert_eq!(
+            cell.renew_index(at, Some(base + Duration::from_secs(6)))
+                .unwrap(),
+            Work {
+                survivor_moves: 0,
+                deadline_reads: 2
+            }
+        );
+        let at = cell.find_index(2, &2).unwrap();
+        assert_eq!(
+            cell.renew_index(at, Some(base)).unwrap(),
+            Work {
+                survivor_moves: 2,
+                deadline_reads: 2
+            }
+        );
+        let at = cell.find_index(0, &0).unwrap();
+        assert_eq!(
+            cell.renew_index(at, Some(base)).unwrap(),
+            Work {
+                survivor_moves: 0,
+                deadline_reads: 1
+            }
+        );
+        let at = cell.find_index(2, &2).unwrap();
+        assert_eq!(
+            cell.renew_index(at, None).unwrap(),
+            Work {
+                survivor_moves: 0,
+                deadline_reads: 2
+            }
+        );
+        cell.validate();
+
+        let mut cell = build([0, 5, 0, 6]);
+        let at = cell.find_index(0, &0).unwrap();
+        assert_eq!(
+            cell.renew_index(at, None).unwrap(),
+            Work {
+                survivor_moves: 2,
+                deadline_reads: 3
+            }
+        );
+        assert_eq!(cell.minimum(), Some(base));
+        cell.validate();
     }
 }

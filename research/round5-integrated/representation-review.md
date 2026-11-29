@@ -292,3 +292,215 @@ The bounded literature check did not establish worldwide priority. Hardware
 results decide whether eliminating the independent minimum is useful; the
 mathematical construction survives as a scoped result if its first physical
 realization is slower.
+
+## 8. Source-frozen derivative: trade one representation bit for one deadline load
+
+The following construction is **not implemented in the C1 engine**. It is an
+independently enumerated next candidate, motivated by the two dependent loads
+in Section 4; its derivation does not assert an observed hardware bottleneck.
+
+For capacity `m>=3`, put an earliest owner at slot 0 at every nonzero occupancy.
+For `n>=3`, encode `b` using the identity comparison of slots 1 and 2. For
+`n=2`, store `b` in inactive inline word 2; for `n=1`, use inactive word 1;
+for `n=0`, use word 0. Occupied slots always form a prefix. All words associated
+with owners remain their complete hashes. Inactive words used as Booleans are
+explicitly charged field writes, not free persistent memory.
+
+Every logical map and bit has a representative: select any earliest owner for
+slot 0, then orient the independent pair when it exists. With a unique minimum
+and `n>=3`, a fixed-bit fiber has `(n-1)!/2` representations, exactly half the
+shared-pair fiber. The minimum can now be read from one boxed owner. The
+route-only query still uses inline hashes at slots 1 and 2, following native
+keys only for a hash tie. Thus fewer physical representatives buy a shorter
+minimum-observation support; this is a concrete representation/cost relation.
+
+Closed bounds are possible with at most two old-owner moves on insertion,
+three on deletion, and three on arbitrary renewal. The exceptional insertion
+is `n=2→3`: a new minimum must enter slot 0 while both old owners become the
+oriented pair. For deletion of slot 0, first move a new minimum into its hole,
+then repair the old routing pair using its remaining owner and the tail,
+requiring at most three vacancy transfers. If occupancy falls below three,
+preserve `b` in the now-inactive word and pack the remaining owners with a
+minimum first. A deadline change can move a new minimum from the routing pair
+to slot 0; if its former slot cannot receive the old minimum without reversing
+the route bit, a three-owner cycle is required. These are endpoint/move bounds,
+not a finished native controller or executed CPU advantage.
+
+The separate safe Rust endpoint oracle `models/witness_width.rs` enumerates
+all legal permutations at occupancy 0..4, five ordered deadline classes,
+every insertion rank, every deletion and every renewal class. It searches
+all exact legal successor permutations, rather than executing the proposed
+controller. It found the following attained maximum minimum survivor counts:
+
+| Family | Logical/physical states | Requests | Insert | Delete | Renew |
+|---|---:|---:|---:|---:|---:|
+| Existing pair witness | 10,112 | 250,700 | 1 | 3 | 2 |
+| Proposed single witness | 5,802 | 143,930 | 2 | 3 | 3 |
+
+These counts are a different model from the native transition checker and
+must not be summed as unique coverage. The exact command is
+`rustc +1.100.0 --edition=2024 -O models/witness_width.rs -o /tmp/witness-width`,
+then `/tmp/witness-width`; it prints the maxima and explicit attaining states.
+This oracle is finite and checks endpoints, not executed transfer sequences.
+
+The next discriminator is a same-layout experiment that separates minimum
+queries, extending a strict witnessed minimum, shortening a non-witness,
+ordinary route misses and mixed updates. The direct side-minimum control
+must stay. If its contiguous cached deadline wins, reducing two dependent
+loads to one need not be sufficient.
+
+At the C1 freeze there was also a simpler pending refinement to its conservative renewal:
+only extension of a strict first-pair minimum can require a full minimum scan.
+Non-pair updates need two old witness deadlines; a new earlier deadline can
+swap directly into the pair. A first-pair decrease, no-op or update to a
+non-minimum/tied witness retains an old minimum and needs no scan. That rule
+was held until after the first source-bound measurement, so the cost of the
+changed proof obligation could be measured separately. Section 10 records its
+subsequent implementation.
+
+### 8.1 Explicit online controller and exact deadline-probe tradeoff
+
+The single-witness upper bounds have a direct online construction for all
+`m>=3`, not just a good finite endpoint:
+
+* For insertion at old `n>=3`, a non-minimum appends. A new minimum replaces
+  slot 0 after transferring its old owner into the tail vacancy. The routing
+  pair at 1,2 is unchanged. At `n=2→3`, either append the non-minimum into the
+  correctly oriented pair (at most one old transfer), or transfer both old
+  owners into their required pair order before placing a new minimum at 0
+  (at most two). The smaller occupancy rules directly install a minimum at 0
+  and save the independent bit in the designated inactive word.
+* For deletion at old `n>=4`, deleting outside positions 0,1,2 is tail fill.
+  Deleting a routing-pair member uses the inherited pair vacancy controller.
+  Deleting slot 0 first selects a true new minimum at `r`. If `r>=3`, transfer
+  `r→0` and then `tail→r` unless they are the same source. If `r` is in the
+  routing pair, transfer `r→0`; fill the pair vacancy with the tail when that
+  preserves order, or first move the other pair owner into the vacancy and
+  then the tail into the resulting hole. At most three distinct owners move.
+  At `n=3→2`, save the bit before mutation, keep a true minimum at 0, pack the
+  other owner at 1, and write the bit into inactive word 2. At `n=2→1` the
+  survivor moves to 0 when needed and the bit goes into inactive word 1.
+* For deadline changes, retain slot 0 when it is still a minimum. Otherwise
+  choose a new minimum at `r`. For `r>=3`, swap it with slot 0. For `r=1` or 2,
+  put it at 0 and choose the unique order of the old minimum and the other
+  pair owner that encodes `b`. This is either a swap or a three-owner cycle,
+  with a transient descriptor temporary. No native pointee moves.
+
+Every rule preserves exact keys, the saved independent bit and all current
+deadlines. Its searches still pay for reading current owners; it does not use
+an oracle to choose `r`. Deadline ties may choose any minimizer and retaining
+the current witness avoids unnecessary moves.
+
+Both families cover all legal live permutations modulo irrelevant inactive
+words, not only the states of the finite test. For the pair family, insert the
+target first pair in the order giving its target positions, then append the
+remaining target owners: none is earlier than the minimum already in that
+pair. For the single family, insert the target slot-0 minimum, then the target
+pair in its final order, then append the rest. Thus the following adversaries
+are not excluded by an unmentioned initialization restriction.
+
+**Probe theorem.** Count only observations of resident deadline fields, allowing
+free observation of keys and arbitrary exact deterministic computation, and
+give the decoder no extra value-dependent summary. At occupancy `n>=2`, the
+pair family has exact worst-case minimum-query cost two. After a decoder reads
+one first-pair deadline, the unread mate can be made earlier without changing
+that observation or the fixed physical identity permutation; both images are
+legal. Reading a non-pair owner first cannot resolve this ambiguity either.
+Two first-pair reads suffice. For the single family, one read of slot 0
+suffices; zero cannot determine an arbitrary deadline because translating all
+deadlines preserves every identity/position while changing the answer.
+
+This is an exact *deadline-field observation* result, not a cache-miss or
+latency theorem. The fields may already be cached, the CPU can overlap two
+loads, and a separate explicit summary changes the decoder's information.
+The single family retains the same logical state space while spending half
+the unique-minimum permutation freedom at occupancies `n>=3` and accepting
+the proved larger insertion/renewal move bound.
+
+## 9. A general witness-cover relation, and a sharper compatibility boundary
+
+Let `q` current obligations ask for minima of independently specified
+record-local scores `w_j(r)`. Restrict to **direct-witness certificates**, whose
+decoder returns `min_{r in W} w_j(r)` from one shared owner set `W`. Let `A_j`
+be the set of exact native identities attaining minimum `j`. This decoder is
+exact for all these extrema if and only if `W` intersects every `A_j`: an
+intersection supplies a true minimum, and its absence gives a strictly greater
+minimum on the finite inspected set. The representation must promise this
+intersection invariant; arbitrary sampled owners do not give a certificate.
+The minimum support in this model is therefore the transversal number of the
+minimum-owner sets, not the sum of separately maintained index sizes. Exact
+record identities remain essential. This is not a lower bound against other
+encodings that reconstruct omitted score values from additional promises.
+
+For unique minima there are `a` distinct winning owners, so the smallest shared
+support contains exactly those `a` owners. If a prefix of width `w>=max(a,2)`
+must contain them, and its first pair also encodes `b`, then the number of legal
+permutations per bit is
+
+`(n-a)! w! / (2 (w-a)!)`.
+
+Choose the `w-a` additional prefix owners, permute the whole prefix, permute
+the rest, and divide by the pair-swap involution. The pair-minimum family is
+`a=1,w=2`. A first pair holding both minimum and maximum deadline is
+`a=2,w=2` when they are unique: it has `(n-2)!` representatives per bit and
+could classify a region as wholly unexpired, mixed, or wholly expired from
+two deadline fields. That min/max family is a **research proposal**, not an
+implemented engine feature or evidence of cheaper destruction/collection.
+
+For arbitrary tied minimum sets, constructing a smallest `W` is the ordinary
+hitting-set optimization: any nonempty sets can be encoded by assigning score
+0 to set members and 1 to other records. Consequently no free general optimal
+support planner is assumed. Small fixed obligations can have direct local
+controllers; broad obligations may require additional search and metadata.
+This is the same reason #27 optimizes a joint support and still charges its
+discovery. Three independently unique minima at three different owners cannot
+be certified by a two-owner-only scan without another retained summary or a
+stronger placement/observation mechanism.
+
+The physical relation is useful even when the scores are not literally time:
+independent lifetime and durability predicates may share accessed owners, but
+their independent facts are retained. This supplies no authority to collapse
+borrow safety, deadline expiration and crash stability into one scalar epoch.
+
+## 10. C2: exact witness invalidation, following the first physical screen
+
+The C1 source freeze was `ab9e825`; its complete hardware results are maintained
+by the root experiment ledger. The joint-cell implementation was held unchanged
+through that screen. C2 subsequently replaces the always-scan renewal with a
+transition derived from the existing invariant, without changing the logical
+contract, the 64-byte representation, or the insertion/deletion rules.
+
+Let an update replace deadline `d_i` by `e`, and let `j=1-i` for a first-pair
+position. Infinity is larger than every finite instant.
+
+* For `i>=2`, the old pair minimum `D` is unchanged by the record update. If
+  `e>=D`, an old pair witness still proves the minimum; if `e<D`, the changed
+  record is itself a proved new global minimum and can be promoted immediately.
+  Both cases use exactly two resident witness deadlines and no full scan.
+* For `i<2`, a decrease or equality `e<=d_i` cannot invalidate the pair's
+  witness. This path reads only `d_i` and changes the requested deadline.
+* For a first-pair extension `e>d_i`, if `d_j<=d_i`, the unchanged mate remains
+  a global minimum. Two resident deadline reads suffice.
+* Only `d_i<d_j` and `e>d_i` invalidates every currently known witness. Start
+  the new best candidate from the already known `e,d_j`, then inspect current
+  non-pair deadlines. The old `d_i` is a lower bound on every unchanged owner.
+  Finding an unchanged deadline equal to `d_i` proves it is globally minimal
+  and permits early termination. Without such a witness, an uninspected owner
+  could still attain that old bound; no unconditional skip is claimed.
+
+The remaining minimum is promoted by the same at-most-one-swap rule. Thus all
+previous closure/ownership proofs apply, the maximum two moved owners remains,
+and the maximum number of resident deadline loads is `n` rather than a scan
+plus re-reading the pair. At occupancy at most two no scan or comparison is
+needed because every owner already belongs to the witness pair. The direct
+route-only control still changes metadata without any local minimum repair.
+
+The first five-test C2 run repeated the complete 8,844-state / 355,476-request
+finite controller check and the 20,000 paired control history; all passed.
+The added targeted test verifies the one-read pair decrease, two-read unchanged
+tail, two-read new minimum, tied-witness extension to infinity, and a strict
+extension where the third read attains the old lower bound and skips the fourth
+owner. These are source-level logical deadline counts, not hardware counters.
+The early-exit invariant was separately checked by the visibility/lifetime
+reviewer before implementation. C2's exact source SHA and physical outcomes
+belong to the root checkpoint and benchmark records.

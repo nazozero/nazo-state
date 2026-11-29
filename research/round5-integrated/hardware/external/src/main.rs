@@ -3,6 +3,7 @@
 #[allow(dead_code)]
 #[path = "../../../../../benchmarks/src/backend.rs"]
 mod backend;
+mod baseline;
 mod candidate;
 #[allow(dead_code)]
 #[path = "../../../../../benchmarks/src/config.rs"]
@@ -17,7 +18,7 @@ mod resources;
 #[path = "../../../../../benchmarks/src/resp.rs"]
 mod resp;
 
-use backend::{Backend, BenchResult, Generator, Job, KevyBackend, Key, Nazo, Valkey, Worker};
+use backend::{Backend, BenchResult, Generator, Job, KevyBackend, Key, Valkey, Worker};
 use config::{Config, Engine, Mode, Rng, Workload};
 use serde_json::{Value, json};
 use std::hint::black_box;
@@ -144,6 +145,14 @@ fn phase<B: Backend>(
         } else {
             cpu
         };
+        let total_rss = |client: resources::Usage, server: Option<resources::Usage>| match server {
+            Some(server) => client.rss_kib.zip(server.rss_kib).map(|(a, b)| a + b),
+            None => client.rss_kib,
+        };
+        let total_pss = |client: resources::Usage, server: Option<resources::Usage>| match server {
+            Some(server) => client.pss_kib.zip(server.pss_kib).map(|(a, b)| a + b),
+            None => client.pss_kib,
+        };
         let attempted = (c.threads * ops) as u64;
         Ok(
             json!({"elapsed_seconds": elapsed, "attempted_operations": attempted,
@@ -156,6 +165,10 @@ fn phase<B: Backend>(
             "resource_cpu_resolution_seconds": 1.0 / ticks,
             "client_before": before, "client_after": after,
             "server_before": server_before, "server_after": server_after,
+            "server_pid": backend.server_pid(),
+            "resource_scope": "explicit client and server endpoint observations; not peak memory; CPU tick resolution below",
+            "total_endpoint_rss_kib": [total_rss(before,server_before),total_rss(after,server_after)],
+            "total_endpoint_pss_kib": [total_pss(before,server_before),total_pss(after,server_after)],
             "throughput_includes_start_finish_barriers": true}),
         )
     })
@@ -260,7 +273,7 @@ fn execute() -> BenchResult<()> {
                 latency,
             )?,
             _ => run(
-                &Nazo::new(&c, &dir.0, &keys, &payload)?,
+                &baseline::Baseline::new(&c, &keys, &payload),
                 &c,
                 &keys,
                 &payload,
@@ -302,6 +315,8 @@ fn execute() -> BenchResult<()> {
         "scope": "exploratory; live TTL only, no expiry/recovery/native-ownership equivalence claim",
         "valkey_note": "TCP depth one; deployment cost includes server; not isolated data-structure cost",
         "timer_overhead_subtracted": false,
+        "baseline_wrapper": "monomorphic volatile byte adapter; C1 historical rows used original memory/durable enum adapter",
+        "resource_scope": "use measurement explicit client+server endpoints; generic wrapper process-tree discovery is incomplete on this guest",
         "unused_config_options": ["seconds", "warmup", "repetitions", "sample_every"],
         "validation": "operation errors and checksums only; integrated semantic tests are separate"})
     );

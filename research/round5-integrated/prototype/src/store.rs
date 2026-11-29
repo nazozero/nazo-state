@@ -79,6 +79,7 @@ pub struct Store<K, V, S = RandomState, const FUSED: bool = true, const CACHED: 
 /// A thread-local positive coordinate hint. The coordinate is never trusted:
 /// each read holds the current region guard and verifies full exact identity.
 /// Misses are not cached. Cell makes this handle !Sync; create one per worker.
+/// The query's Hash/Eq identity must remain stable for the handle's lifetime.
 pub struct PreparedRead<'a, K, V, Q: ?Sized, const FUSED: bool = true, const CACHED: bool = false> {
     shard: &'a RwLock<RegionMap<K, V, FUSED, CACHED>>,
     key: &'a Q,

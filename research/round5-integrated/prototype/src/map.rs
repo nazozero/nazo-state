@@ -99,6 +99,20 @@ impl<K: Ord, V, const FUSED: bool, const CACHED: bool> RegionMap<K, V, FUSED, CA
         }
     }
 
+    // Exact summary invalidation. Changes outside the current minimum leave
+    // its evidence valid; this is also the candidate's witness premise.
+    fn update_minimum(&mut self, index: usize, old: Option<Instant>, new: Option<Instant>) {
+        if !CACHED || old == new {
+            return;
+        }
+        let minimum = self.minima[index];
+        if new.is_some_and(|d| minimum.is_none_or(|m| d < m)) {
+            self.minima[index] = new;
+        } else if old.is_some() && old == minimum {
+            self.refresh_min(index);
+        }
+    }
+
     fn minimum(&self, index: usize) -> Option<Instant> {
         if CACHED {
             self.minima[index]
@@ -109,13 +123,16 @@ impl<K: Ord, V, const FUSED: bool, const CACHED: bool> RegionMap<K, V, FUSED, CA
 
     fn place(&mut self, record: Box<Record<K, V>>) {
         let mut index = self.home(record.hash);
+        let deadline = record.expires_at;
         self.note_expiry(record.expires_at);
         loop {
             if !self.cells[index].is_full() {
                 if self.cells[index].insert(record).is_err() {
                     unreachable!("duplicate exact identity");
                 }
-                self.refresh_min(index);
+                if CACHED && deadline.is_some_and(|d| self.minima[index].is_none_or(|m| d < m)) {
+                    self.minima[index] = deadline;
+                }
                 return;
             }
             self.overflow[index] += 1;
@@ -173,25 +190,37 @@ impl<K: Ord, V, const FUSED: bool, const CACHED: bool> RegionMap<K, V, FUSED, CA
         value: V,
         expires_at: Option<Instant>,
     ) -> V {
+        let old_deadline = if CACHED {
+            self.get(at).unwrap().expires_at
+        } else {
+            None
+        };
         self.note_expiry(expires_at);
         let old = self.cells[at.0]
             .replace_value_index(at.1, value, expires_at)
             .unwrap()
             .0;
-        self.refresh_min(at.0);
+        self.update_minimum(at.0, old_deadline, expires_at);
         old
     }
 
     pub(crate) fn renew(&mut self, at: (usize, usize), expires_at: Option<Instant>) {
+        let old_deadline = if CACHED {
+            self.get(at).unwrap().expires_at
+        } else {
+            None
+        };
         self.note_expiry(expires_at);
         self.cells[at.0].renew_index(at.1, expires_at).unwrap();
-        self.refresh_min(at.0);
+        self.update_minimum(at.0, old_deadline, expires_at);
     }
 
     pub(crate) fn remove(&mut self, at: (usize, usize)) -> Box<Record<K, V>> {
         let hash = self.get(at).unwrap().hash;
         let old = self.cells[at.0].remove_index(at.1).unwrap().0;
-        self.refresh_min(at.0);
+        if CACHED && old.expires_at.is_some() && old.expires_at == self.minima[at.0] {
+            self.refresh_min(at.0);
+        }
         let mut passed = self.home(hash);
         while passed != at.0 {
             self.overflow[passed] -= 1;
@@ -210,7 +239,8 @@ impl<K: Ord, V, const FUSED: bool, const CACHED: bool> RegionMap<K, V, FUSED, CA
         let mut retired = Vec::new();
         let mut next = None;
         for index in 0..self.cells.len() {
-            if self.minimum(index).is_some_and(|d| d <= now) {
+            let mut minimum = self.minimum(index);
+            if minimum.is_some_and(|d| d <= now) {
                 cells_due += 1;
                 // Membership moves within this cell on deletion; select anew.
                 loop {
@@ -223,8 +253,9 @@ impl<K: Ord, V, const FUSED: bool, const CACHED: bool> RegionMap<K, V, FUSED, CA
                         None => break,
                     }
                 }
+                minimum = self.minimum(index);
             }
-            if let Some(d) = self.minimum(index) {
+            if let Some(d) = minimum {
                 next = Some(next.map_or(d, |old: Instant| old.min(d)));
             }
         }

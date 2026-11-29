@@ -1,0 +1,29 @@
+{
+  "binary_sha256": "210af267f202f68966bf5c11706642b934913d459cd3eef8e68f35cf691a531c",
+  "source_checkpoint": "ab9e82515015ee72a8666e3de815ec739bd75397",
+  "runner_checkpoint": "d386cc4e1c3e10f3c5dc1ff1e0e9d17c93b6021a",
+  "observed": {
+    "actual_read_closure": "0x3c5d0..0x3c786: prepare_read, lock cmpxchg0x3c642, exact-key load0x3c697, full-find0x3c6a6, conditional clock0x3c6ef, native scalar load0x3c711, unlock xadd0x3c71c",
+    "sparse_expire_closure": "0x420f0 onward: renew call0x42156, real clock0x42184, shard guard cmpxchg0x42254 and0x422ad, removal/free route retained"
+  },
+  "actual_call_sites": [
+    "281ec:\te8 df 43 01 00       \tcall   3c5d0 <integrated_bench::candidate::<false, false>::{closure#0}>",
+    "282ac:\te8 1f 43 01 00       \tcall   3c5d0 <integrated_bench::candidate::<false, false>::{closure#0}>",
+    "28630:\te8 9b 3f 01 00       \tcall   3c5d0 <integrated_bench::candidate::<false, false>::{closure#0}>",
+    "2cacc:\te8 ff fa 00 00       \tcall   3c5d0 <integrated_bench::candidate::<false, false>::{closure#0}>",
+    "2cb7e:\te8 4d fa 00 00       \tcall   3c5d0 <integrated_bench::candidate::<false, false>::{closure#0}>",
+    "2cedb:\te8 f0 f6 00 00       \tcall   3c5d0 <integrated_bench::candidate::<false, false>::{closure#0}>",
+    "3135c:\te8 6f b2 00 00       \tcall   3c5d0 <integrated_bench::candidate::<false, false>::{closure#0}>",
+    "3140e:\te8 bd b1 00 00       \tcall   3c5d0 <integrated_bench::candidate::<false, false>::{closure#0}>",
+    "3176b:\te8 60 ae 00 00       \tcall   3c5d0 <integrated_bench::candidate::<false, false>::{closure#0}>",
+    "34d04:\te8 e7 d3 00 00       \tcall   420f0 <integrated_bench::candidate::<true, false>::{closure#8}>",
+    "34dac:\te8 3f d3 00 00       \tcall   420f0 <integrated_bench::candidate::<true, false>::{closure#8}>",
+    "35627:\te8 c4 ca 00 00       \tcall   420f0 <integrated_bench::candidate::<true, false>::{closure#8}>",
+    "35a4c:\te8 7f 6b 00 00       \tcall   3c5d0 <integrated_bench::candidate::<false, false>::{closure#0}>",
+    "35b0c:\te8 bf 6a 00 00       \tcall   3c5d0 <integrated_bench::candidate::<false, false>::{closure#0}>",
+    "35e90:\te8 3b 67 00 00       \tcall   3c5d0 <integrated_bench::candidate::<false, false>::{closure#0}>"
+  ],
+  "scope": "instruction existence and loop binding only; no retired-instruction/cache/PMU counts",
+  "checksums_all_rows_nonzero_except_miss": true,
+  "identical_cross_variant_checksums": true
+}

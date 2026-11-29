@@ -52,6 +52,8 @@ struct Frame<K> {
 /// that codec: it does not deserialize obsolete payloads to detect historical
 /// schema-invalid values. Framing/checksum/operation metadata are always checked.
 /// A wall clock trustworthy across restarts is required, as for the baseline.
+/// Store's no-reentry and nonpanicking Hash/Eq/Ord/destructor rules apply.
+/// Serialization must not mutate stored values or re-enter the store.
 pub struct DurableStore<K, V> {
     inner: Store<K, Native<V>>,
     commit: Mutex<CommitState>,

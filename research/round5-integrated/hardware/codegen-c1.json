@@ -1,0 +1,58 @@
+{
+  "source_commit": "ab9e82515015ee72a8666e3de815ec739bd75397",
+  "binary_sha256": "3ac39b7d9e40479e78fd38a055cf623fc4730388e97e5c83151a61a00b7fc615",
+  "method": "nm -S -C and objdump -d -C on actual release executable",
+  "scope": "presence of memory work in actual timed worker and its callees; not hardware-retired instruction counts",
+  "worker_symbol": "std::sys::backtrace::__rust_begin_short_backtrace::<integrated_reference_bench::phase<integrated_reference_bench::candidate::Candidate<true, false>>::{closure#0}::{closure#0}, ...>",
+  "worker_range": [
+    "0x8f080",
+    "0x8fd40"
+  ],
+  "selected_worker_instructions": [
+    "8f114:\tcall   *0x15d90e(%rip)        # 1eca28 <malloc@GLIBC_2.2.5>",
+    "8f3b0:\tcall   1bc1d0 <<std::sys::pal::unix::time::Timespec>::now>",
+    "8f4d6:\tcall   *0x15d54c(%rip)        # 1eca28 <malloc@GLIBC_2.2.5>",
+    "8f4f6:\tcall   *0x15d4fc(%rip)        # 1ec9f8 <memcpy@GLIBC_2.14>",
+    "8f50f:\tcall   *0x15d513(%rip)        # 1eca28 <malloc@GLIBC_2.2.5>",
+    "8f56a:\tlock cmpxchg %rcx,(%r12)",
+    "8f590:\tcall   82ca0 <<integrated_state::map::RegionMap<[u8; 16], alloc::vec::Vec<u8>, false, true>>::find::<[u8; 16]>>",
+    "8f5ee:\tcall   1bc1d0 <<std::sys::pal::unix::time::Timespec>::now>",
+    "8f6ba:\tcall   836e0 <<integrated_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <integrated_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <integrated_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>>",
+    "8f6e5:\tcall   *0x15d325(%rip)        # 1eca10 <free@GLIBC_2.2.5>",
+    "8f70f:\tlock cmpxchg %rcx,(%rdi)",
+    "8f735:\tcall   82ca0 <<integrated_state::map::RegionMap<[u8; 16], alloc::vec::Vec<u8>, false, true>>::find::<[u8; 16]>>",
+    "8f794:\tcall   1bc1d0 <<std::sys::pal::unix::time::Timespec>::now>",
+    "8f7c6:\tlock xadd %rax,(%rdi)",
+    "8f7f9:\tmovzbl (%rcx),%edx",
+    "8f817:\tlock xadd %rax,(%r12)",
+    "8f88b:\tcall   *0x15d197(%rip)        # 1eca28 <malloc@GLIBC_2.2.5>",
+    "8f8cf:\tcall   1bc1d0 <<std::sys::pal::unix::time::Timespec>::now>",
+    "8f9a0:\tcall   *0x15d06a(%rip)        # 1eca10 <free@GLIBC_2.2.5>",
+    "8fa25:\tmovzbl (%rcx),%edx",
+    "8fa80:\tcall   1bc1d0 <<std::sys::pal::unix::time::Timespec>::now>",
+    "8fc39:\tlock xadd %rax,(%rbx)",
+    "8fc77:\tlock xadd %rax,(%r12)",
+    "8fcb4:\tcall   *0x15cd56(%rip)        # 1eca10 <free@GLIBC_2.2.5>",
+    "8fcfa:\tcall   *0x15cd10(%rip)        # 1eca10 <free@GLIBC_2.2.5>",
+    "8fd13:\tcall   *0x15ccf7(%rip)        # 1eca10 <free@GLIBC_2.2.5>"
+  ],
+  "replace_range": [
+    "0xa6140",
+    "0xa6260"
+  ],
+  "replace_stores": [
+    "a61d0:\tmov    %rax,(%rcx)",
+    "a61d3:\tmov    %rdi,0x8(%rcx)",
+    "a61d7:\tmov    %rsi,0x10(%rcx)",
+    "a61db:\tmov    %r9,0x18(%rcx)",
+    "a61df:\tmov    %r8d,0x20(%rcx)",
+    "a61e6:\tcall   a3c40 <<integrated_state::joint_cell::JointCell<[u8; 16], alloc::vec::Vec<u8>>>::repair_minimum>"
+  ],
+  "observations": [
+    "Actual ordinary reads retain key hashing, shared-lock RMW, full locator call, record/payload pointer loads and conditional current-clock call",
+    "Mixed writes retain malloc/memcpy, Store::mutate, live Record field stores, repair_minimum and old-payload free",
+    "Read payload checksum is consumed by black_box inside the actual worker",
+    "Identical find code is folded across const variants and labeled false,true by the linker; the joint worker calls this same shared machine code",
+    "The screen validates operation errors/checksums, not complete end-state identity or memory-model correctness; independent prototype tests remain required"
+  ]
+}

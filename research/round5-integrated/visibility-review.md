@@ -220,11 +220,17 @@ has uncertain disk outcome and retires the live domain; treating it as known
 rollback would be false. Do not put fallible sync inside a finish-on-Drop repair:
 #33 already retained the counterexample that publishes after failed sync.
 
-The lifecycle replay module alone proves none of those I/O events happened. A
-real-file wrapper should reuse the pinned baseline journal framing/locking and
-test partial final frames, checksum errors, whole-transaction replay, failed
-I/O retirement, and continuation after reopen. File tests on tmpfs are not
-power-loss evidence.
+The lifecycle replay module alone proves none of those I/O events happened.
+The integrated `durable.rs` wrapper now reuses the pinned baseline journal by
+source path. It acquires the commit mutex only after footprint reservations,
+serializes a frame, successfully synchronizes it, assigns the resulting origin
+to staged Put values, then returns to the still-reserved installation path.
+Disjoint-region frames may finish installation in a different order after
+releasing the commit mutex; their effects commute. Overlapping operations hold
+the common region through append and installation, so cannot reorder this way.
+The wrapper checks its fail-stop I/O flag before append and before successful
+API return. No reverse commit-mutex-to-region lock acquisition was found in
+this reviewed wrapper. File tests on tmpfs are not power-loss evidence.
 
 ### Why the width-two certificate is not inserted here
 
@@ -248,6 +254,25 @@ documented sparse-ideal continuation gap with stable retained identities.
 - The same model checked 20,480 immutable-deadline prefix-protection cases and
   retains negative controls for shortening, arbitrary removal, minimum-only
   release maintenance, eager expiry and silent borrowing.
+- Seven independent integration tests in `tests/semantic_audit.rs` passed:
+  paused non-Clone borrowing versus owned extraction and destruction;
+  callback panic, exactly-once preparation and duplicate rejection; complete
+  hash collisions with growth, stable pointees and stale positive hints;
+  expired renewal; 2,000 conflicting cross-region commits with atomic snapshots;
+  unrelated-region progress during a paused transaction; and 30,000 mixed
+  operations checked against a BTreeMap across three FUSED/CACHED modes.
+- Five real-file controls in `tests/durable_audit.rs` passed. Every one of 42
+  final-frame byte cuts recovered an atomic prefix and accepted subsequent
+  renewal/transaction/reopen. Complete checksum damage was rejected without
+  truncation. A valid historical renewal fixture survived its original expiry,
+  while an expired replacement did not expose an older payload. TTL-only renewal
+  invoked the value serializer zero additional times; a four-Put history decoded
+  only its one final live origin. Codec failure left the complete transaction
+  and WAL unchanged, and a subsequent successful transaction reopened correctly.
+  These tests exercise real files and parsers, not process-kill or power-loss
+  durability. The private wrapper additionally contains an actual read-only-file
+  append-failure test; its source was reviewed here, while its whole-suite
+  execution receipt belongs to the integrating reviewer's validation log.
 - No timing, native lock-free proof, weak-memory model coverage, physical crash
   injection or PMU result is attached to these checks.
 
@@ -259,6 +284,12 @@ Reproduce from the repository root:
   -o /tmp/nazo-round5-lifecycle-tests
 /tmp/nazo-round5-lifecycle-tests
 python3 research/round5-integrated/models/visibility_lifecycle.py
+/home/agent/.cargo/bin/cargo +1.100.0 test \
+  --manifest-path research/round5-integrated/prototype/Cargo.toml \
+  --test semantic_audit
+/home/agent/.cargo/bin/cargo +1.100.0 test \
+  --manifest-path research/round5-integrated/prototype/Cargo.toml \
+  --features persistence --test durable_audit
 ```
 
 ## 8. Primary platform references
@@ -281,3 +312,90 @@ No worldwide novelty or full-engine benefit follows from this review. The
 principal experimental question is whether the joint physical representation
 reduces total lookup/TTL/update cost while this full native contract remains in
 force; lifecycle encoding and ordinary synchronization are separate controls.
+
+## 9. Independent integrated review at fixed C1
+
+Reviewed source commit: **`ab9e82515015ee72a8666e3de815ec739bd75397`**. The reviewer
+authored the lifecycle kernel and independent integration tests, and did not
+author the region map, guarded store, joint cell or durable wrapper. Thus the
+store/durability audit is independent of those implementations; the lifecycle
+kernel itself still requires another reviewer's independent source review.
+
+SHA-256 bindings, paths relative to `prototype/` unless stated:
+
+| File | SHA-256 |
+|---|---|
+| `src/store.rs` | `ca15092821cc9c6801adaa54ebbeffe21f59e354666549a9437ee38d2f7d238d` |
+| `src/map.rs` | `81eecbc81189be2d10000e1ddaae47d003e081f7093ae39c27237def72dbec12` |
+| `src/joint_cell.rs` | `9c6cd162c65cfeba84c5fa9134b35b99b4eb0600b171ec3962a6b5cf52ccea25` |
+| `src/durable.rs` | `bbb4b92b6d3e15850cb44214a46f6568ab10ee26a92feb7005ea3530f5cbe683` |
+| `src/lifecycle.rs` | `b8352e8726892c5229a65bb3081bc9c9e072ecb359e9cecaef457771c3d54b83` |
+| `tests/semantic_audit.rs` | `c09c616785b0c8595d4f5ec84702b9bad184d6233dba4a4d625a1188b8d2196d` |
+| `tests/durable_audit.rs` | `9459b2d85a942a7aedd821f34c656a56c2cf76a68fa92793667208ce195569cd` |
+| baseline `src/journal.rs` at `306d40af...` | `24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45` |
+
+**Finding: no correctness blocker found for the declared guarded prototype
+contract.** This is a source review plus bounded tests, not a proof of the
+complete implementation or approval to merge main. The accepted reasoning is:
+
+1. Every public native read acquires the current region guard before resolving
+   even a cached hint, and the callback cannot escape its borrow. Owned removal
+   takes the exclusive guard. The paused-borrow test confirms the writer cannot
+   obtain/drop the owned value during that active borrow. This derives from the
+   actual guard code, not the scalar Local Seal proof.
+2. All declared transaction regions are acquired in ascending unique order.
+   Entries share one sampled time, the callback runs once, and all staged changes
+   remain private until it returns. Every change installs before any reservation
+   is released. Destruction of old values/records happens after releases. The
+   unrelated-region test directly checks the footprint boundary.
+3. Reserve/rehash can move descriptors but preserves boxed record addresses.
+   Later per-key effects revalidate old positions by hash plus full key and fall
+   back to full lookup. Thus earlier mutations in a transaction cannot turn a
+   stale slot into authority over a different key. All-hash-collision tests
+   specifically exercise this rule, rather than relying on unlikely collisions.
+4. Live/expired classification is independent of physical residence. Renew is
+   ignored for an absent/expired observed entry; ordinary Put may create a new
+   live incarnation. Sweep uses a single horizon and reconstructs conservative
+   region expiry state after removal. Mixed tests compare physical residence and
+   logical visibility separately.
+5. The durable append hook runs with the same region guards still held. Frame
+   synchronization succeeds before staged Native origins are assigned and before
+   installation. A failed codec runs before WAL mutation; failed journal writes
+   mark the domain failed. Replay binds Renew to the exact origin and never
+   filters payload origins early. The complete-frame cut test checks all final
+   frame byte positions, not just a clean close/reopen.
+
+The following limits are part of acceptance, rather than hidden improvements:
+
+- Keys require stable, consistent, nonpanicking `Ord` as well as Hash/Eq. This is
+  narrower than the baseline's key bound and is documented in the store.
+- `overflow` counters are retained per cell to maintain routing continuation
+  under deletion. The implicit cell bit does not eliminate that update state.
+- Box allocation, exact-key collision loads, pointer-dependent deadline reads,
+  cache-line padding and physical slack are real costs. A 64-byte descriptor is
+  not a one-line complete operation.
+- The positive coordinate hint is a separate optimization; it cannot by itself
+  substantiate the joint certificate's performance contribution.
+- DurableStore is a minimal wrapper, with no new group-commit, checkpoint or
+  arbitrary-stream recovery mechanism. Native addresses are not durable IDs.
+- Lazy decoding equivalence is limited to the stated stable-codec admitted log;
+  malformed historical payload validation is not silently claimed equivalent.
+
+### Reviewed next refinement, outside C1 source
+
+For an update to deadline d at index i, capture the old deadline before changing
+it. Use `None=infinity`. With a valid first-pair witness, a complete minimum scan
+is potentially necessary only when `i<2`, `old_d<other_pair_d`, and `new_d>old_d`.
+For every first-pair decrease/no-op, a pair minimum survives. Extending a tied or
+non-minimum witness leaves the other global minimum. For a tail update, the pair
+is unchanged: compare the new deadline with its two-owner minimum and swap it
+into the oriented pair only if strictly earlier. Each transition restores the
+invariant before a later transaction member is re-resolved.
+
+In the strict-minimum extension case, `old_d` is a lower bound on every unchanged
+deadline. Finding another owner exactly at `old_d` therefore proves an optimum
+and allows a scan to stop. This additional early termination is sound, but not
+required for the simpler refinement. Old/other deadline loads and identity
+comparison costs must be counted even on paths that skip the complete scan.
+The new rule needs its own source-bound checks and measurements; C1 timings
+must not be attributed to it.

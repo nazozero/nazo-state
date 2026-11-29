@@ -1,0 +1,31 @@
+name: Round 5 integrated research
+on:
+  push:
+    paths:
+      - 'research/round5-integrated/**'
+      - 'src/**'
+      - '.github/workflows/research-round5.yml'
+  pull_request:
+    paths:
+      - 'research/round5-integrated/**'
+      - 'src/**'
+      - '.github/workflows/research-round5.yml'
+permissions:
+  contents: read
+jobs:
+  integrated-semantics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: research/round5-integrated/prototype
+      - run: cargo fmt --manifest-path research/round5-integrated/prototype/Cargo.toml -- --check
+      - run: cargo clippy --manifest-path research/round5-integrated/prototype/Cargo.toml --locked --all-targets --all-features -- -D warnings
+      - run: cargo test --manifest-path research/round5-integrated/prototype/Cargo.toml --locked --all-features
+      - run: cargo test --manifest-path research/round5-integrated/prototype/Cargo.toml --locked --release --all-features
+      - run: cargo clippy --manifest-path research/round5-integrated/hardware/external/Cargo.toml --locked --all-targets -- -D warnings
+      - run: python3 research/round5-integrated/models/visibility_lifecycle.py

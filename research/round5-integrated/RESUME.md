@@ -1,30 +1,39 @@
-# Resume checkpoint C1 — integrated source before first measurement
+# Resume checkpoint C2 — first measurements retained, selective repair frozen
 
 Issue #37; branch `research/round5-integrated-state`; baseline `306d40a`.
 
-The fixed joint routing/minimum-deadline witness pair now runs in a complete
-guarded arbitrary ordered-key map, with native ownership, exact TTL, TTL-only
-renewal, positive location hints and atomic declared-key transactions. Optional
-persistence reuses baseline checksummed framing/sync and adds payload-origin
-replay. No complete-engine advantage is claimed and no accepted timing exists.
+C1 engine source `ab9e82515015ee72a8666e3de815ec739bd75397`; internal runner
+`d386cc4e1c3e10f3c5dc1ff1e0e9d17c93b6021a`. All 84 internal and 45 external
+rows, source/binary bindings and essential summaries are retained. Independent
+review checked arithmetic, checksums, source hashes and actual-loop instruction
+bindings. `FEEDBACK.md` records the negative complete-path result: shared pair
+alone did not beat Baseline on any internal workload median, and same-layout
+cached minima improve sparse expiry. No global engine advantage is claimed.
 
-Before C1: Rust fmt and all-feature/all-target strict Clippy pass; 27 unit tests
-plus seven independent integration tests pass. One ignored journal subprocess
-entrypoint is invoked by its passing crash-test parent. Local representation
-checks cover 8,844 legal states / 355,476 requests and 20,000 history steps.
-The independent integration suite includes 30,000 differential operations,
-paused native borrows, callback panic, exact collision, growth and concurrent
-transactions. External byte smoke: 18 cases/2,304 operations, no errors and
-matching checksums; timings discarded. Further durable wrapper audit is active.
+C2 implements invalidation-aware repair in BOTH the implicit pair and explicit
+cached-minimum controls. It removes redundant sweep minimum reads. The external
+Baseline adapter is now monomorphic; final external work must identify this
+benchmark change and cannot use C1 absolute timing as an algorithm attribution.
+Current core: fmt, strict all-target/all-feature Clippy and 40 tests pass (28 unit,
+5 durable, 7 independent semantic); ignored crash-child entrypoint is invoked by
+its passing parent. Full native borrow/ownership, TTL, callback-once transactions
+and real-file recovery paths are exercised. Durable I/O still lacks device/power
+loss admission and no complete persistent-performance win is claimed.
 
-Next: run the first serialized, source-bound physical discriminator, including
-the strong route-only/cached-min control and Baseline/Kevy/Valkey byte tiers.
-Current min repair deliberately scans conservatively; preserve C1 as evidence,
-then derive invalidation-aware repair for BOTH candidate and cached control.
-The one-witness alternative is a new hypothesis, not yet implementation/evidence.
-Review P/Q/I remote heads between stages. #35 remains physically blocked; software
-CPU clocks and RSS/PSS work, hardware PMU probes return ENOENT.
+Immediate next action: serialize source-bound C2 internal renewal/transaction/
+sparse-expiry measurements at 4,096 and 65,536 keys, three repetitions, using
+`hardware/internal_matrix.py`. Then integrate the staged single-minimum family
+and a strong ordinary packed-selector control, verify native closure/collisions,
+and measure the exact dependent-load/movement tradeoff. Scratch draft is not a
+fixed checkpoint and must be tested before any performance claim.
 
-Only root commits/pushes. Worker files are owned separately; no main merge.
-Toolchain `/home/agent/.cargo/bin`, Rust +1.100.0. The existing dependency cache is
-at `/workspace/scratch/f24e11454917/toolchain/cargo` (set task CARGO_HOME only).
+Review P/Q/I remote heads between stages. #35 remains physically blocked:
+software CPU clocks and RSS/PSS work; hardware PMU probes return ENOENT and
+exclusive physical resources are not established. C1 external process-tree
+sampling did not include all known children and short phases have coarse CPU
+ticks; use only the explicitly scoped endpoint observations. Never impute peaks.
+
+Only root commits/pushes. Worker files are owned separately. No main merge;
+independent review and draft PR remain gates. Rust toolchain is 1.100.0,
+Edition 2024; toolchain path `/home/agent/.cargo/bin`. Dependency cache is
+`/workspace/scratch/f24e11454917/toolchain/cargo` (task CARGO_HOME only).

@@ -49,6 +49,14 @@ double counts shared pages; PSS is the appropriate complementary view. Whole
 process CPU includes initialization, warmup and teardown; the Rust driver emits
 timed-phase CPU separately where its `/proc` tick resolution is sufficient.
 
+**C1 audit correction:** process-tree discovery is incomplete on this guest:
+the known Valkey child was absent from `/proc` task-children enumeration. Fast
+native runs also often supplied only a pre-steady-state wrapper sample. Those
+wrapper memory fields are preserved but excluded from total-memory analysis.
+Use the Rust driver's explicit client/server before-and-after values as endpoint
+observations, not peaks. `hardware/C1_RESULTS.md` and
+`hardware/results/c1-resource-corrections.json` retain the failure and correction.
+
 It creates a separate child process group; timeout kills that invocation's group
 including any temporary Valkey server. Normal servers are owned and cleaned by
 the adapter's existing RAII guard. A smoke invocation of exact-version `rustc`
@@ -119,6 +127,12 @@ as in the baseline's existing workload. The benchmark's operation checks and
 checksum are not a proof of full-state correctness; the prototype's separate
 state-machine, collision, panic, expiry, lifetime and recovery tests carry that
 obligation. The external screen cannot promote those tests to Kevy or Valkey.
+
+The C1 comparator used the original Baseline memory/durable enum adapter. A later
+revision strengthens it to a monomorphic memory-only byte adapter matching the
+candidate wrapper shape. This changes the benchmark; absolute C1/later timing
+differences cannot be attributed to the candidate algorithm. Each within-build
+comparison must identify its actual wrapper revision and source binding.
 
 ## Next hardware gate
 

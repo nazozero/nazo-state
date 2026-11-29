@@ -1,6 +1,6 @@
 //! Replay the payload-origin/lifecycle projection before materializing native values.
 //!
-//! A caller supplies only complete, authenticated transaction frames in strictly
+//! A caller supplies only complete, validated transaction frames in strictly
 //! increasing `tx_id` order. `P` can be owned bytes or a stable log-offset handle;
 //! replay never decodes or clones it. Deadlines are absolute caller-defined ticks.
 //! Expiry filtering is deliberately postponed until the complete replay finishes:
@@ -8,7 +8,7 @@
 //!
 //! This is an in-memory replay kernel, not a journal, durability protocol or
 //! concurrent store. Hash/Eq and payload/key destructors must not panic. Allocation
-//! failure follows Rust's allocator policy. The caller authenticates framing and
+//! failure follows Rust's allocator policy. The caller validates framing and
 //! checks that each renewal was legal when the original transaction executed.
 
 use std::collections::{HashMap, HashSet};

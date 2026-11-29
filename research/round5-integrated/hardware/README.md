@@ -71,8 +71,11 @@ The same seed yields the same request stream prefix per worker across engines.
 Native randomized hash secrets are separate construction choices; exact cell
 geometry is controlled only in the specialized within-process ablation. Every
 matrix row retains actual operation count, worker progress, timing, sampling,
-resource and error evidence. RSS/PSS include the actual live process tree. The
-compact rows are the retained data; raw wrapper receipts remain in scratch.
+resource and error evidence. On this guest the generic wrapper's descendant
+discovery is incomplete; use the driver's explicitly known client/server endpoint
+RSS/PSS, not wrapper fields as total-process peaks. The compact rows are the
+retained data; raw wrapper receipts remain in scratch. C1's defect and its exact
+scope are preserved in `C1_RESULTS.md` and `results/c1-resource-corrections.json`.
 
 Only one cooperating timing campaign may run at a time. Other agents must pause
 compilation, exhaustive checking and their own benchmarks during a retained run.

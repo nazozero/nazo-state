@@ -1,0 +1,74 @@
+# Mathematical / physical feedback ledger
+
+## C1: complete path, first shared-pair construction
+
+Measured engine source: `ab9e82515015ee72a8666e3de815ec739bd75397`.
+Internal runner: `d386cc4e1c3e10f3c5dc1ff1e0e9d17c93b6021a` (engine unchanged).
+45 external byte rows and 84 scalar/native/TTL rows are retained. All operations
+succeeded; cross-variant internal checksums agree in all 21 workload/repetition
+groups. Actual measured binaries retain the locks, key/payload loads, clock and
+mutation work. Codegen existence is not hardware-retired event evidence.
+
+At 4,096 scalar keys/16 regions, three-repeat medians (ns per named operation):
+
+| Operation | Baseline | Joint pair | Route + cached minimum | Joint pair + cached minimum |
+|---|---:|---:|---:|---:|
+| Ordinary read | 74.618 | 103.057 | 126.515 | 123.075 |
+| Prepared read | 56.851 | 59.315 | 74.374 | 55.250 |
+| Later-deadline renewal | 179.084 | 243.915 | 226.262 | 314.443 |
+| Two-key transaction | 368.176 | 447.210 | 440.150 | 706.436 |
+| Expire one + sweep + reinsert | 3847.110 | 3942.982 | 2870.458 | 2588.773 |
+
+Ranges and every observation are in `hardware/results/c1-internal/`; some ranges
+are broad. Baseline renewal uses an equivalent scalar-copy update because its
+public API has no TTL-only change. No payload-copy speedup is inferred from it.
+
+**Decision:** the first shared pair is a correct closed representation, but its
+metadata saving does not establish full-path superiority. In particular, the
+same-layout cached minimum substantially improves the sparse-expiry cycle in
+this screen. The two boxed deadline dependencies remain real work. Ordinary
+byte-layer results versus Kevy/Valkey have different adapter/transport contracts
+and do not reverse this conclusion. The original byte Baseline adapter also
+dispatches a memory/durable enum; a direct monomorphic control is required next.
+
+## C2: repair only invalidated evidence, strengthen both sides
+
+The old pair is a sufficient witness after a renewal unless its strict minimum
+is extended or a new earlier non-pair deadline appears. That gives a direct
+update rule rather than unconditional repair: no-op/decrease keeps the witness;
+non-pair change compares with the two old witnesses; strict witnessed-minimum
+extension alone scans remaining owners. The previous minimum bounds unchanged
+deadlines, so equality to that bound terminates the repair search.
+
+The explicit cached-minimum control receives the corresponding exact
+invalidation rule: insertions update the minimum directly, unchanged deadlines
+do nothing, unrelated changes retain it, and removal/extension of a represented
+minimum scans only when necessary. Both variants reuse a cell minimum in sweep
+instead of reading it again for an unchanged cell. These are the changes being
+tested; the construction's logical state and movement bounds stay fixed.
+
+Next measurement targets early/late renewal, sparse expiration and transactions
+at two sizes. It is not a rerun to select a prettier median. No C2 speed claim is
+made before execution; all C1 failures remain.
+
+## Next representation question
+
+Can one dependent minimum load replace two without adding a side array? A
+minimum-at-slot-zero family can, by moving the routing pair to slots 1/2. Its
+unique-minimum representation fiber is halved and its worst move bounds change.
+An established packed-selector control is also necessary: exact keys and full
+hashes in native records permit a 61-bit inline fingerprint, leaving three inline
+bits for a minimum index and continuation. This preserves exact logical keys,
+but changes false-positive work. Neither bit packing nor map+priority indexing
+is an originality claim. The comparison will test whether representation
+freedom buys anything beyond a competent explicit physical encoding.
+
+## Resource limits
+
+All timings are exploratory in a shared guest. Hardware PMU events return
+ENOENT; physical reservation is not established. The first 50 ms wrapper memory
+sampling misses fast-process steady states, and guest child enumeration omitted
+Valkey's child process. Use the explicit in-driver client/server RSS/PSS endpoint
+observations for the C1 external resource comparison; they are not peaks.
+CPU values have 10 ms tick quantization and do not support efficiency rankings for
+short phases. Neither unavailable events nor missing peak data are imputed.

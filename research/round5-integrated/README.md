@@ -12,12 +12,17 @@ ownership costs. Pair-order bits, hash routing, locks and WAL framing are credit
 existing techniques. A new-to-project combined invariant is not proof of global
 originality or a full-engine advantage.
 
-The prototype will provide arbitrary exact ordered/hashable keys, native non-Clone
+The prototype provides arbitrary exact ordered/hashable keys, native non-Clone
 values, callback-scoped borrowing, owned removal, TTL-only renewal, declared-key
 atomic transactions and optional synchronous persistence. Region locks are the
 explicit publication/lifetime witness; Local Seal is not layered inside them and
 credited a second time. The new local representation is measured separately from
 its inherited synchronization and routing machinery.
+
+C1 produced a correct full path but no internal full-engine performance win. C2
+therefore repairs only invalidated minimum evidence and strengthens the cached
+control in the same way. See `FEEDBACK.md` for the negative result and the next
+physical discriminator.
 
 ## Evidence and recovery
 
