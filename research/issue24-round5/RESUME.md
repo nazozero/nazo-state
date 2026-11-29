@@ -1,4 +1,28 @@
-# R7: fixed-tree source and multi-period proof frozen
+# R8: fixed-tree gates passed; final finite matrix admission
+
+Published R7 source `cdefaf1f82780aa6892b69ba09dd98c8b94c2ef9`
+passed all three new boundary tests, fmt, strict all-target Clippy and
+release build, with source hashes unchanged. The exact new binary hash is
+`9c3badceb8ddff56ae7ca52eaddc378cc66a48f0e77ae7daefeb351d6ba0bcdc`.
+Read `evidence/boundary-checks.json` and the actual executable inspection
+in `review/BOUNDARY-CODEGEN.md` before accepting this admission checkpoint.
+No historical scalar/native test or matrix was replayed.
+
+After this checkpoint is published, run
+`python3 research/issue24-round5/scripts/run_boundary_matrix.py` once.
+`BOUNDARY-MEASUREMENT.md` fixes 105 throughput and 36 latency rows,
+47 matched triples and 33 summary groups. All shapes use 128x128 native
+records with constant, zero, subtree, interval and irregular incidence,
+plus pure-point and heavy-churn controls. No new performance claim exists
+at this premeasurement checkpoint. No other benchmark may run concurrently.
+
+Do not mutate the eligible sources/binary during execution or replace old
+receipts. Preserve every new error and adverse result; then independently
+reconstruct the 141-row evidence and publish a final synthesis/recovery
+checkpoint. General chart transport, optimal adaptive planning and the
+multi-period example remain proof-only. The state-engine problem stays open.
+
+## Historical R7: fixed-tree source and multi-period proof frozen
 
 R6 is published at `8c8e82602343a02e9b6d5ceab9ade109456461af`.
 The new `boundary/` crate represents actual current incidence through one

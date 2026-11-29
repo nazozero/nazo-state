@@ -1,5 +1,11 @@
 # Fixed-tree native matrix: new geometry, same explicit semantics
 
+R7 source `cdefaf1f82780aa6892b69ba09dd98c8b94c2ef9` passed the
+three new tests, formatting, strict all-target Clippy and release build.
+`evidence/boundary-checks.json` records all commands and unchanged source.
+The only eligible release executable has SHA-256
+`9c3badceb8ddff56ae7ca52eaddc378cc66a48f0e77ae7daefeb351d6ba0bcdc`.
+
 This finite matrix may execute only after the separate published boundary
 source passes `BOUNDARY-EXECUTION.md` and its receipt binds the exact new
 binary. The successful gate and actual ELF review are required evidence,
