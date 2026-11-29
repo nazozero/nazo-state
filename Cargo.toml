@@ -2,7 +2,7 @@
 name = "nazo-state"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.95"
+rust-version = "1.100"
 description = "Native typed, runtime-independent embedded state storage"
 repository = "https://github.com/nazozero/nazo-state"
 readme = "README.md"

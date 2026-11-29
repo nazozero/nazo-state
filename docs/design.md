@@ -97,6 +97,12 @@ make an expired value visible or prevent a new conditional claim.
 Each shard stores one conservative earliest-deadline bound. A new earlier
 deadline lowers the bound. Deleting a record or renewing it to a later deadline
 does not repair the bound immediately: it may become early, but never late.
+The bound is an atomic count of nanoseconds from the store's creation instant;
+the largest integer means no deadline and finite values saturate one below it.
+Saturation and pre-origin deadlines can cause early scans, never skipped expiry.
+The write guard serializes both lowering and upward repair of this scalar.
+An unready shard needs no sweep lock. A due shard takes its write guard and
+rechecks the bound before scanning exact native `Instant` deadlines.
 When a caller sweeps a due shard, one table pass removes expired records and
 recomputes the exact minimum of the survivors. Removed values are destroyed
 after the shard lock is released.
