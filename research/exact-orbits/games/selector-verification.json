@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "checker_sha256": "285fb7ab86d7f2fb9f259ac71b786952e923a04da6756b2b550c3a4371aa0eb8",
+  "decoder_home0_masks": [
+    [
+      3,
+      5,
+      9,
+      3
+    ],
+    [
+      3,
+      5,
+      6,
+      3
+    ]
+  ],
+  "full_physical_states": 862,
+  "full_winning_states": 782,
+  "full_deletion_histogram": {
+    "0": 782,
+    "1": 64,
+    "2": 16
+  },
+  "projected_exact_arrays": 697,
+  "projected_winning_arrays": 641,
+  "projected_deletion_histogram": {
+    "0": 641,
+    "1": 48,
+    "2": 8
+  },
+  "all_selector_lifts_have_equal_ranks": true,
+  "initial_winning": true,
+  "initial_failure_within_requests": null,
+  "initial_spoiling_request": null,
+  "statically_covered_logical_sets": 163,
+  "statically_covered_full_sets": 70,
+  "winning_state_requests": 18768,
+  "reached_physical_states": 458,
+  "reached_logical_sets": 163,
+  "maximum_survivor_relocations": 1,
+  "maximum_selector_bit_writes": 1,
+  "chosen_membership_transitions": 5184,
+  "chosen_membership_transitions_changing_selector": 2128,
+  "selector_flips_by_surviving_sensitive_residue_keys": {
+    "0": 1192,
+    "1": 936
+  },
+  "full_graph_sha256": "49079135b2e014226babb46bb1e22a7471d5044d6e3b1bc003f4db4e1514d538",
+  "full_proof_sha256": "7520b1b15effedd157f65ea002b067112afbfa27fce1e4d6a94bed64c5f94c3f",
+  "projected_winning_arrays_sha256": "47e0ac0b5434cdb76654e74ce2271ef294243ae8e9d4cf3642eb67806f29acee",
+  "candidate_certificate_sha256": "1868138f2d463fdfff53ba016947341a55e43fba28ed4b4007b6b05f916b7a7b",
+  "candidate_membership_request_successors_verified": 5184,
+  "candidate_ranks_equal_independent_full_graph": true,
+  "corrupt_successor_or_spoiling_request_rejected": true,
+  "omitted_candidate_request_or_corrupt_rank_rejected": true,
+  "zero_selector_model_decided": false,
+  "scope": "Completed sequential operations. One stored visible selector bit is charged; no concurrency or crash-state claim."
+}

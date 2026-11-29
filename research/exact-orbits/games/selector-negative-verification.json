@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "checker_sha256": "285fb7ab86d7f2fb9f259ac71b786952e923a04da6756b2b550c3a4371aa0eb8",
+  "decoder_home0_masks": [
+    [
+      3,
+      5,
+      9,
+      3
+    ],
+    [
+      3,
+      5,
+      9,
+      12
+    ]
+  ],
+  "full_physical_states": 862,
+  "full_winning_states": 0,
+  "full_deletion_histogram": {
+    "1": 80,
+    "2": 8,
+    "3": 40,
+    "4": 138,
+    "5": 176,
+    "6": 240,
+    "7": 120,
+    "8": 60
+  },
+  "projected_exact_arrays": 699,
+  "projected_winning_arrays": 0,
+  "projected_deletion_histogram": {
+    "1": 68,
+    "2": 8,
+    "3": 40,
+    "4": 137,
+    "5": 164,
+    "6": 192,
+    "7": 60,
+    "8": 30
+  },
+  "all_selector_lifts_have_equal_ranks": true,
+  "initial_winning": false,
+  "initial_failure_within_requests": 4,
+  "initial_spoiling_request": [
+    "insert",
+    6
+  ],
+  "statically_covered_logical_sets": 163,
+  "statically_covered_full_sets": 70,
+  "winning_state_requests": 0,
+  "reached_physical_states": 0,
+  "reached_logical_sets": 0,
+  "maximum_survivor_relocations": null,
+  "maximum_selector_bit_writes": null,
+  "chosen_membership_transitions": 0,
+  "chosen_membership_transitions_changing_selector": 0,
+  "selector_flips_by_surviving_sensitive_residue_keys": {},
+  "full_graph_sha256": "02520132b8ae5669b97eb3086528c83b66c49373700c48d2681a2a0caeb1b94d",
+  "full_proof_sha256": "6218ce402cfb8aa0c137d63fbd94c1bd162a7be1c77d0758023970a0e2cf0bf5",
+  "projected_winning_arrays_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+  "candidate_certificate_sha256": "50fc1283f26c8e3431efd13ee18a2045e8dc0a92ebafb6c39926bfaa27c6415f",
+  "candidate_membership_request_successors_verified": 0,
+  "candidate_ranks_equal_independent_full_graph": true,
+  "corrupt_successor_or_spoiling_request_rejected": true,
+  "omitted_candidate_request_or_corrupt_rank_rejected": true,
+  "zero_selector_model_decided": false,
+  "scope": "Completed sequential operations. One stored visible selector bit is charged; no concurrency or crash-state claim."
+}

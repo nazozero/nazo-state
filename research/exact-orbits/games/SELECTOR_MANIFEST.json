@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "files": [
+    {
+      "path": "SELECTOR_PLAN.md",
+      "bytes": 2117,
+      "sha256": "dd5fef36913b0e539346bebdfd8b058a81c15a1e7117edd46e12ff41da28a047"
+    },
+    {
+      "path": "SELECTOR_REVIEW.md",
+      "bytes": 8979,
+      "sha256": "a827d383c4d4a1abb10622476fd7d56c74422fcabc0c9831428d702b66b45ee4"
+    },
+    {
+      "path": "check_selector_lift.py",
+      "bytes": 11887,
+      "sha256": "285fb7ab86d7f2fb9f259ac71b786952e923a04da6756b2b550c3a4371aa0eb8"
+    },
+    {
+      "path": "selector-verification.json",
+      "bytes": 1906,
+      "sha256": "e1581b1d716dd2d2cddfcbf871bad82a13995c73ac62bcc2203bb4184755c10f"
+    },
+    {
+      "path": "selector-negative-verification.json",
+      "bytes": 2014,
+      "sha256": "643fd5b080728eae3378012b8e266941af22d4ae1e0b86f66a0fec21483eeee1"
+    }
+  ],
+  "baseline_manifest": "MANIFEST.json",
+  "candidate_certificates": [
+    "../s4/selector-certificate.json",
+    "../s4/selector-negative-certificate.json"
+  ]
+}
