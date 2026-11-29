@@ -73,20 +73,18 @@ results/origin/witness-mode-build-record.json. The encoder/helpers are byte-for-
 byte identical to CP3. The mode writes no negative proof stream. Only a complete
 checked positive witness is accepted; unsupported UNSAT gives no verdict.
 
-CP6 was pushed and the following single invocation was started at
-2026-11-29T02:01:11.595418Z with a300s budget. Inspect its manifest and process
-state before doing anything; do not launch a duplicate:
+CP8 records the CP6 invocation as **UNDECIDED after its300s wall budget**.
+There is no running solver. Do not repeat the same search or overwrite its files.
+Raw evidence is in results/origin/witness-open/; archive.json restores the exact
+ordered CNF (SHA256 0c51dc6c378f26187076d9ebddf2ff2a6d60f80d41d991b1461909df11e22cce).
+Integrity checks pass and the completed-certificate checker rejects its partial
+result. Both open-case attempts therefore leave the unrestricted model open.
 
-```sh
-python3 research/round2-math-foundations/run_origin.py witness-open
-```
-
-It exports and hashes the exact ordered DIMACS formula, then allows a single300s
-invocation of `(4,4,1,canonical=true)` in a new results directory. Do not overwrite
-an existing manifest. Inspect process state and saved files before any rerun.
-After it stops, independently replay any complete positive witness with both
-the Rust checker and frozen first-round Python checker; every other outcome
-remains undecided. Save/checkpoint the result before a distinct next experiment.
+Next: finish the precise rank-equivariant finite-to-arbitrary-universe proof,
+independently review a literal-substitution quotient of the original formula
+and its full-embedding positive checker, then commit/push its source/build and
+predeclared search protocol before executing any solver. That is a restricted
+new mathematical question, not another unsupported retry of the same problem.
 
 CP7 saves the verified48-state permutation/three-record-face construction in
 PERMUTATION_RELAXATION.md, prototype/src/permutation_audit.rs and
@@ -94,9 +92,7 @@ results/origin/permutation-*.json. It covers128 primitive transitions and is
 only a necessary subsystem, not complete-model feasibility. The rank-equivariant
 finite-to-unbounded bridge is the next separately reviewed analytical work.
 
-At CP7, the CP6 witness-only invocation may still be running. Its external exec
-session was52766; do not assume that session exists in a new environment. The
-manifest in results/origin/witness-open/ is the recovery record. No concurrent/durable/full-engine candidate
+No long process is running at CP8. No concurrent/durable/full-engine candidate
 exists. This guest cannot establish exclusive physical CPU resources: formal
 Baseline/Valkey/Kevy performance comparisons are blocked. Affinity is not
 isolation. Keep the programme open, checkpoint each effective step, and never

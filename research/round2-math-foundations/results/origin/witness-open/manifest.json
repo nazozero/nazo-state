@@ -1,0 +1,77 @@
+{
+  "suite": "witness-open",
+  "kind": "finite certificate search; not engine timing",
+  "mode": "witness",
+  "negative_proof_enabled": false,
+  "git_source": "ad268bfe45de48fb60119c9217ef808b1662fec9",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "source_sha256": {
+    "prototype/src/moment_audit.rs": "f9bc905d1d11d8f201a70899d3f8e63615fe48b3f584ecc722928812ab33ab24",
+    "prototype/src/origin.rs": "24c306025b96933aeb312e89b8b3248d5b7c720b98433cb386207e0e33a44c8c"
+  },
+  "lockfile_sha256": "bdd3dc58292e24604f3425442b89483787eaee5b45bdc58b6f51b9d2fddc14be",
+  "model_document_sha256": "6b0f9ad0f2af6d583ccc3d3735cf9c1c7d4ec6ff7b9d6e0dbe4f5de7fcfecdda",
+  "runner_sha256": "2142973bad7db3c36eace90ac5b855e28e6d0dd13a09da31a056aa251dae6102",
+  "binary_sha256": "25de10b367e15a1d8a76a0392341094d213f8c7d0f6bc8b0d5022fde04cb716f",
+  "proof_file_limit_bytes": 33554432,
+  "canonical_singletons": true,
+  "trials": [
+    {
+      "case": "m4-u4-d1",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/prototype/target/release/origin",
+        "witness",
+        "4",
+        "4",
+        "1",
+        "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/results/origin/witness-open/m4-u4-d1.json",
+        "canonical"
+      ],
+      "start_utc": "2026-11-29T02:01:11.595418+00:00",
+      "wall_budget_seconds": 300,
+      "status": "wall_budget_exhausted_no_verdict",
+      "formula": {
+        "command": [
+          "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/prototype/target/release/origin",
+          "cnf",
+          "4",
+          "4",
+          "1",
+          "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/results/origin/witness-open/m4-u4-d1.cnf",
+          "canonical"
+        ],
+        "counts": {
+          "canonical_singletons": true,
+          "clauses": 31579,
+          "closure_clauses": 20424,
+          "decoder_pair_clauses": 11152,
+          "states": 3393,
+          "visible_patterns": 557
+        },
+        "bytes": 758102,
+        "sha256": "0c51dc6c378f26187076d9ebddf2ff2a6d60f80d41d991b1461909df11e22cce"
+      },
+      "exit_code": null,
+      "search_resource_wall_seconds": 300.01501420600016,
+      "finish_utc": "2026-11-29T02:06:11.636448+00:00",
+      "files": {
+        "m4-u4-d1.stderr": {
+          "bytes": 144,
+          "sha256": "35178764cd0c2151dd8bacec65182a2ca5190185cee092d33733716d180ed6ab"
+        },
+        "m4-u4-d1.stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "m4-u4-d1.cnf": {
+          "bytes": 758102,
+          "sha256": "0c51dc6c378f26187076d9ebddf2ff2a6d60f80d41d991b1461909df11e22cce"
+        },
+        "m4-u4-d1.json": {
+          "bytes": 519,
+          "sha256": "959a719285e51fd7a43fddb20f5c20870fd5773f89efaa0cc45511f0259169d0"
+        }
+      }
+    }
+  ]
+}

@@ -151,3 +151,18 @@
   origin.rs/runner/binary. Inspect its manifest/process before any new search.
   The next analytical step is a precisely scoped rank-equivariant finite-to-
   arbitrary-universe bridge, with an independent review and explicit coupling.
+
+## CP8 — original finite model remains undecided after witness budget
+
+- The separately frozen CP6 positive-certificate search ran once for its300s
+  invocation budget and was terminated without a complete witness or verdict.
+  This is a wall-budget timeout, distinct from CP5's proof-output cap.
+- Raw manifest/stdout/stderr/incomplete JSON are retained. The full758,102-byte
+  ordered CNF is losslessly archived with raw/archive hashes and restoration
+  instructions. Root checked every recorded length/hash and confirmed that
+  `origin check` rejects the incomplete result. No negative conclusion follows.
+- The exact `(4,4,1)` unrestricted model is still open; no blind budget increase
+  or third identical search is planned. Next is the substantively stronger
+  rank-equivariant question: prove its finite-to-arbitrary-universe bridge,
+  independently review the quotient/embedding-lift implementation, checkpoint
+  it, and only then run a separately declared finite certificate search.

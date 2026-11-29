@@ -1,0 +1,22 @@
+{
+  "classification": "search_started_no_verdict",
+  "counts": {
+    "canonical_singletons": true,
+    "clauses": 31579,
+    "closure_clauses": 20424,
+    "decoder_pair_clauses": 11152,
+    "states": 3393,
+    "visible_patterns": 557
+  },
+  "mode": "witness",
+  "model": {
+    "explicit_origin_bits": 0,
+    "key_encoding": "2*residue+home; empty=-1",
+    "moves": 1,
+    "opaque_payload_identity_preserved": true,
+    "residues": 4,
+    "slots": 4
+  },
+  "negative_proof_enabled": false,
+  "solver": "varisat 0.2.2"
+}

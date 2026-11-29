@@ -1,0 +1,12 @@
+{
+  "kind": "complete ordered DIMACS formula, lossless archive",
+  "original_file": "m4-u4-d1.cnf",
+  "archive_file": "m4-u4-d1.cnf.xz",
+  "compression": "xz/LZMA2; Python lzma preset6",
+  "raw_bytes": 758102,
+  "raw_sha256": "0c51dc6c378f26187076d9ebddf2ff2a6d60f80d41d991b1461909df11e22cce",
+  "archive_bytes": 114576,
+  "archive_sha256": "8c859844122ddfb3765d9896a424e171f9ff4dc40976b9b77c749dbd6e0a1121",
+  "roundtrip_bytes_equal": true,
+  "restore_command": "python3 -c 'import lzma,pathlib; p=pathlib.Path(\"m4-u4-d1.cnf.xz\"); p.with_suffix(\"\").write_bytes(lzma.decompress(p.read_bytes()))'"
+}
