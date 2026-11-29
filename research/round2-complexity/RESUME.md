@@ -13,15 +13,15 @@ Read this file, `JOURNAL.md`, `CONTRACT.md`, and all completed source/model/prot
 
 ## Current state
 
-The baseline and frozen first-round findings/failures were read; see `FIRST_ROUND.md` for precise coverage. All three source-verification packages are saved in `sources/`. `MODEL.md` has two completed internal independent proof reviews, complete finite coefficient/partition evidence, and a preserved H=5/two-update solver-reported UNSAT without an independently checked proof certificate. Seven safe Rust tests passed. Rust/measurement-method review is in progress before source-frozen exploratory timing. No other second-round candidates were inspected. See `PUBLISH.md` for publication.
+The baseline and frozen first-round findings/failures were read; see `FIRST_ROUND.md` for precise coverage. All three source-verification packages are saved in `sources/`. `MODEL.md` has two completed internal independent proof reviews, complete finite coefficient/partition evidence, and a preserved H=5/two-update solver-reported UNSAT without an independently checked proof certificate. Seven safe Rust tests passed. Independent Rust/measurement-method review accepted the corrected exploratory driver; see `REVIEW-CODE.md`. The 228-row matrix has not yet run at this source-freeze checkpoint. No other second-round candidates were inspected. See `PUBLISH.md` for publication.
 
 Rust 1.100.0 actually runs and the baseline passed 43 runtime tests plus 2 doctests. Lean/perf/Valkey remain absent from PATH. CPU affinity does not establish exclusive physical hardware, topology/reservation evidence is unavailable, and hardware-cycle perf_event_open failed with errno 2. Formal hardware experiments are blocked. `evidence/environment.json` and `baseline-tests.json` preserve this admission state. Exact proofs, finite checks and explicitly exploratory timing can continue.
 
 ## Next exact actions
 
-1. Finish independent Rust/measurement review and retain its fixes. Fixed-phase sampling was found to alias lazy flushes; the corrected driver uses a shared randomized plan and preserves failed rows before aborting.
-2. Publish the complete driver/runbook source freeze before the 228-row exploratory matrix, with no concurrent computation within this investigation. Do not describe taskset as exclusive hardware.
-3. Validate every returned state/digest, recompute summaries independently, and record accept/reject decisions. None of these fixed-slot scalar candidates currently meets full-engine semantics.
+1. Confirm this complete driver/runbook source freeze is published and the local HEAD matches it. Run `python research/round2-complexity/scripts/build_screen.py` from the repository root; it checks exact Rust 1.100.0 and records the actual build. Do not commit the build manifest before the screen: its source HEAD must still match.
+2. Run exactly the declared matrix: `python research/round2-complexity/scripts/run_screen.py --rounds 3 --operations 131072 --cpu 4`. No concurrent computation may run within this investigation. It records all 228 rows and raw latency samples, charges drain cost, rejects overwrite, and preserves failures. Do not describe taskset as exclusive hardware. On interruption preserve the partial files, inspect the manifest, and use a new output name for any justified rerun.
+3. Validate every returned state/digest, independently reconstruct traces/sampling/model counts and summaries, and record accept/reject decisions. None of these fixed-slot scalar candidates currently meets full-engine semantics. Publish complete raw evidence before any further search or expensive operation.
 4. For the H=5 sparse question, obtain a checkable negative certificate or a mathematical proof before strengthening the solver result; no blind repeated solves are queued.
 5. Formal hardware comparison remains blocked by absent exclusive physical resources and usable PMU access; all missing metrics remain missing.
 

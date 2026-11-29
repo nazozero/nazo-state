@@ -51,3 +51,13 @@ Novelty review found the exact graph-coloring and matching-parity cases in estab
 The single checkpointed H=5/column-weight<=2 solve returned **UNSAT in 26.287869596 seconds**, Z3 5.4.1, seed 0, timeout 30000 ms. Complete SMT2 and statistics are in `evidence/sparse-code.json`; no independent UNSAT proof certificate has been checked. Therefore this remains a solver-reported negative, not an accepted impossibility theorem. No second solve ran.
 
 All finite mathematical computations have stopped. The next step is independent Rust/measurement review. Before any timing, publish the corrected sampling/failure-recording driver and its runbook. Formal hardware admission remains failed.
+
+## C5 — reviewed measurement source freeze, before execution
+
+The independent implementation/methodology review found and fixed fixed-phase sampling that could alias lazy flushes, failure paths that lost the current row, missing raw latency samples, and incomplete build provenance. `REVIEW-CODE.md` records the final reviewed hashes and 18 mocked failure/success paths. No real screen process was used by those mocks. Rust formatting, Clippy with warnings denied, and Python syntax checks pass; the seven component tests also passed in review.
+
+`prototype/src/bin/screen.rs`, `scripts/build_screen.py`, `scripts/run_screen.py` and `RUNBOOK.md` now define the frozen matrix. A separate SplitMix sampling stream selects one random offset in each 32-operation block. All sample pairs are losslessly retained with checksums. Final drain is included in the primary denominator. Compiler/source/binary identities must match, existing evidence cannot be overwritten by the runner, and every row/sample is flushed and synced before continuing. Whole-child CPU times are explicitly not hot-path CPU costs.
+
+After this checkpoint is published, run the two exact build/screen commands in `RESUME.md` in sequence, at the same HEAD. Expected output: `evidence/build-screen.json`, `screen.manifest.json`, 228 lines in `screen.jsonl`, and 228 corresponding records in `screen.samples.jsonl`. Stop on the first failed command, identity check, child exit, parse or cross-backend mismatch and preserve all evidence. No other local computation in this investigation may overlap the screen. The host is shared and remains inadmissible for formal hardware claims.
+
+The screen's semantic scope is sequential fixed-slot u64 reads/XOR updates. Direct array and known pair/group parity are mandatory controls; the unchanged Nazo path is contextual only. There is no full-engine Valkey/Kevy comparison or general speedup claim. After execution, independently reconstruct every trace and sample plan, check counts and quantiles, summarize all rows, and publish the evidence and candidate dispositions.
