@@ -86,18 +86,23 @@ reviews/rank/READY_MANIFEST.json and results/origin/rank-root-build-record.json.
 The independently reviewed source is207a2c60...; root reproduced the exact
 643,942-byte CNF SHA1755edca6b0c1a484f74c2656c79737be251985ae9188923569eb627b9cd7353.
 
-After CP9 is pushed, execute once from repo root:
+CP10 records the rank-open attempt as **UNDECIDED after proof-output cap**:
+32MiB exactly, SIGXFSZ,4.497s. No solver is running. See RANK_RESULT_REVIEW.md and
+results/origin/rank-open/; archive.json restores both raw CNF and unchecked proof
+stream. Do not rerun this mode or treat the prefix as an accepted certificate.
 
-```sh
-python3 research/round2-math-foundations/run_origin.py rank-open
-```
+Next: independently prove/review model-implied coverage clauses and necessary
+homogeneous-layout multiplicity clauses; expose them in a distinct strengthened
+rank encoding with explicit certificate dispatch. Its formula is not byte-
+identical to the base CNF: equivalence requires the recorded mathematical
+lemmas. Freeze source/build/controls/protocol before any new open search.
+The unrestricted finite model remains open even if a restricted rank theorem
+is eventually obtained.
 
-This is one300s proof-producing search with32MiB per-file cap in a new directory.
-Before rerunning anything, inspect its manifest and process state. Positive
-results need complete embedding closure and independent replay; negative results
-need input-bound proof replay and retain the rank-equivariant restriction.
-Timeout/resource failure leaves this new model undecided. The original finite
-four-residue model remains undecided regardless of a restricted negative result.
+Read COMPARATOR_SEMANTICS.md before any futurebenchmark. It pins Valkey9.2.1 and
+Kevy Embedded7.0.0 and separates native support, required adapters and unsupported
+full-contract comparisons. All competitor fault traces are source-derived, not
+runtime reproduced. No isolated-host performance experiment is eligible here.
 
 CP9 also saves ALLOCATOR_TRANSFER_REVIEW.md, ALLOCATOR_RESERVE_REVIEW.md and
 results/allocator-* with the standard-library Rust audit at
@@ -111,7 +116,7 @@ results/origin/permutation-*.json. It covers128 primitive transitions and is
 only a necessary subsystem, not complete-model feasibility. The rank-equivariant
 finite-to-unbounded bridge is the next separately reviewed analytical work.
 
-No long process is running at the CP9 source freeze. No concurrent/durable/full-engine candidate
+No long process is running at CP10. No concurrent/durable/full-engine candidate
 exists. This guest cannot establish exclusive physical CPU resources: formal
 Baseline/Valkey/Kevy performance comparisons are blocked. Affinity is not
 isolation. Keep the programme open, checkpoint each effective step, and never

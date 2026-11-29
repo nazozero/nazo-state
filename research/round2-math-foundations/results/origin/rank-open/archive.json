@@ -1,0 +1,24 @@
+{
+  "kind": "lossless exact CNF and unchecked incomplete proof stream; no verdict",
+  "restore": "xz -dk <file.xz> or Python lzma.decompress",
+  "files": [
+    {
+      "original": "m4-u4-d1.proof",
+      "archive": "m4-u4-d1.proof.xz",
+      "raw_bytes": 33554432,
+      "raw_sha256": "eae36581b389612c51154f42f69c30fcaf988314371a600d861f511a4f642ad2",
+      "archive_bytes": 11843444,
+      "archive_sha256": "382ffc1c5a55359c3db82aa054f9e3f288b3afa00e4d51538eb20a5bec8887bf",
+      "roundtrip_bytes_equal": true
+    },
+    {
+      "original": "m4-u4-d1.cnf",
+      "archive": "m4-u4-d1.cnf.xz",
+      "raw_bytes": 643942,
+      "raw_sha256": "1755edca6b0c1a484f74c2656c79737be251985ae9188923569eb627b9cd7353",
+      "archive_bytes": 47956,
+      "archive_sha256": "8aa95d0211ba7b2364fd98ffc22a3d14102618cde0c5fd2d14ae929d2581c345",
+      "roundtrip_bytes_equal": true
+    }
+  ]
+}

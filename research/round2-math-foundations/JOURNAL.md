@@ -193,3 +193,24 @@
 - Park variable-size allocator integration: generic Rust V has fixed native
   representation per monomorphization; no owned variable-length arena and no
   bounded donor-replenishment/copy/remap invariant currently justify the transfer.
+
+## CP10 — rank proof-output cap and frozen comparator semantics
+
+- The CP9 rank-open invocation hit32MiB proof output at4.497s and exited with
+  SIGXFSZ. No positive witness or checked contradiction was emitted. This is
+  neither a300s timeout nor an UNSAT result. Both rank and original models remain
+  undecided. Independent result review checked every recorded artifact hash and
+  exact CP9 provenance; a separate checker rejects the incomplete result.
+- Full unchecked proof stream and exact CNF are losslessly archived in
+  results/origin/rank-open/, with raw/archive hashes and restoration guidance.
+- Next distinct experiment will add only proved necessary coverage and layout-
+  multiplicity clauses, after a separate equivalence/source review and freeze.
+  These expose existing mathematical deductions to the solver; no budget retry
+  or unsupported constraint is authorized by this failed run.
+- Completed read-only comparator audit at immutable Valkey9.2.1 and Kevy7.0.0
+  commits. Borrowed Kevy get_with must be used; exactTTL, abort, I/O failure and
+  cross-shard crash semantics need explicit adapters/restrictions. Source-derived
+  failure traces are labeled inferences, not runtime reproductions.
+- COMPARATOR_SEMANTICS.md records common workloads, full adapter costs, nativeC
+  toolchain requirements forValkey, and physicalCPU/storage isolation gates. No
+  engine benchmark was run, and no generic/native API equivalence was assumed.

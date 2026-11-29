@@ -1,0 +1,122 @@
+{
+  "checked_utc": "2026-11-29T02:19:39.579580+00:00",
+  "expected_commit": "bd2190e025cd25d301f01d5fd3016d3d4daf7ce3",
+  "head": "bd2190e025cd25d301f01d5fd3016d3d4daf7ce3",
+  "source": {
+    "prototype/src/origin.rs": {
+      "bytes": 27963,
+      "sha256": "207a2c60441d79f5b52b3ddbcbb864a6e80cf6e579f6c9421d24225cfb6c59ca"
+    },
+    "prototype/target/release/origin": {
+      "bytes": 9806656,
+      "sha256": "0431972f02c0e2469543cbf2eb7ccbaa045b092786afd1e06f35843c81485f1a"
+    },
+    "prototype/Cargo.lock": {
+      "bytes": 9488,
+      "sha256": "bdd3dc58292e24604f3425442b89483787eaee5b45bdc58b6f51b9d2fddc14be"
+    },
+    "run_origin.py": {
+      "bytes": 4909,
+      "sha256": "62d3c0ab7a033039cb57fd3b002fab550e46259111df4af5831cec8e978b4857"
+    },
+    "FINITE_MODEL.md": {
+      "bytes": 7734,
+      "sha256": "6b0f9ad0f2af6d583ccc3d3735cf9c1c7d4ec6ff7b9d6e0dbe4f5de7fcfecdda"
+    }
+  },
+  "observed_manifest": {
+    "suite": "rank-open",
+    "kind": "finite certificate search; not engine timing",
+    "mode": "rank-solve",
+    "negative_proof_enabled": true,
+    "representation": "uniform_rank_equivariant",
+    "git_source": "bd2190e025cd25d301f01d5fd3016d3d4daf7ce3",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+    "source_sha256": {
+      "prototype/src/allocator_audit.rs": "668c67b7528d54e1dbc0799df54a186730c6e98004bbccd1d06eff1991630250",
+      "prototype/src/moment_audit.rs": "f9bc905d1d11d8f201a70899d3f8e63615fe48b3f584ecc722928812ab33ab24",
+      "prototype/src/origin.rs": "207a2c60441d79f5b52b3ddbcbb864a6e80cf6e579f6c9421d24225cfb6c59ca",
+      "prototype/src/permutation_audit.rs": "f77af4cdab567bdc059754b5c0e62a3dcf2c9c228ff66176c9959fe31369ad93"
+    },
+    "lockfile_sha256": "bdd3dc58292e24604f3425442b89483787eaee5b45bdc58b6f51b9d2fddc14be",
+    "model_document_sha256": "6b0f9ad0f2af6d583ccc3d3735cf9c1c7d4ec6ff7b9d6e0dbe4f5de7fcfecdda",
+    "rank_model_document_sha256": "3c8c7ab54b7fd8e6421e1ab647b13d519c39c9418d553d20b8258fcca70e7641",
+    "runner_sha256": "62d3c0ab7a033039cb57fd3b002fab550e46259111df4af5831cec8e978b4857",
+    "binary_sha256": "0431972f02c0e2469543cbf2eb7ccbaa045b092786afd1e06f35843c81485f1a",
+    "proof_file_limit_bytes": 33554432,
+    "canonical_singletons": true,
+    "trials": [
+      {
+        "case": "m4-u4-d1",
+        "command": [
+          "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/prototype/target/release/origin",
+          "rank-solve",
+          "4",
+          "4",
+          "1",
+          "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/results/origin/rank-open/m4-u4-d1.json",
+          "canonical"
+        ],
+        "start_utc": "2026-11-29T02:18:55.122164+00:00",
+        "wall_budget_seconds": 300,
+        "status": "failed_no_new_verdict",
+        "formula": {
+          "command": [
+            "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/prototype/target/release/origin",
+            "rank-cnf",
+            "4",
+            "4",
+            "1",
+            "/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/results/origin/rank-open/m4-u4-d1.cnf",
+            "canonical"
+          ],
+          "counts": {
+            "canonical_singletons": true,
+            "clauses": 31579,
+            "concrete_counts": {
+              "canonical_singletons": true,
+              "clauses": 31579,
+              "closure_clauses": 20424,
+              "decoder_pair_clauses": 11152,
+              "states": 3393,
+              "visible_patterns": 557
+            },
+            "concrete_states": 3393,
+            "encoding": "concrete clauses with exact-rank variable substitution; no clause deduplication",
+            "finite_alphabet_bound": 4,
+            "rank_equivariant": true,
+            "states": 1053,
+            "visible_patterns": 137
+          },
+          "bytes": 643942,
+          "sha256": "1755edca6b0c1a484f74c2656c79737be251985ae9188923569eb627b9cd7353"
+        },
+        "exit_code": -25,
+        "search_resource_wall_seconds": 4.49701921399992,
+        "finish_utc": "2026-11-29T02:18:59.656139+00:00",
+        "files": {
+          "m4-u4-d1.stderr": {
+            "bytes": 411,
+            "sha256": "929f9f92de5f2f7d22b6823aa6ca0c7b14fa728ca44779c38ed019d3369cd423"
+          },
+          "m4-u4-d1.stdout": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "m4-u4-d1.cnf": {
+            "bytes": 643942,
+            "sha256": "1755edca6b0c1a484f74c2656c79737be251985ae9188923569eb627b9cd7353"
+          },
+          "m4-u4-d1.json": {
+            "bytes": 909,
+            "sha256": "f97c9051f2ab665e790a34d0b95de6428480c6d1d94ad0e63e12775720bf052f"
+          },
+          "m4-u4-d1.proof": {
+            "bytes": 33554432,
+            "sha256": "eae36581b389612c51154f42f69c30fcaf988314371a600d861f511a4f642ad2"
+          }
+        }
+      }
+    ]
+  }
+}
