@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "source_before": {
+    "src/store.rs": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+    "src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+    "tests/round7_rejected_candidate_drop.rs": "20aeb2778688c71c03f3afdc897e2a5d0a9b380e5333fa016582e2565ca836c8",
+    "tests/round7_durable_rejected_drop.rs": "3f18637931695337fed11efb2d2138c2f428c16fa7787234f100ca052487fc8e",
+    "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
+  },
+  "pre_adoption_commit": "57f07a0233ef3ec043e037e61b1ef75a1b6c2e6b",
+  "inherited_final_patch_commit": "8250e7456092ccb880f4ef38478255d44b47d9f5",
+  "patch_sha256": "ba6d2eaa5b5feb7759dd0030bb2d522154a5686ab7d78480d017f6c7b94aa810",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "cargo_target_dir": "/tmp/nazo42-post-target",
+  "test_directory": "/workspace/scratch/7aa62d3af272/r7-post-test-data",
+  "started_utc": "2026-11-29T15:28:50.384007+00:00",
+  "commands": [
+    {
+      "argv": [
+        "/home/agent/.cargo/bin/cargo",
+        "+1.100.0",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "/home/agent/.cargo/bin/cargo",
+        "+1.100.0",
+        "test",
+        "--offline",
+        "--locked",
+        "--all-features",
+        "--test",
+        "round7_rejected_candidate_drop",
+        "--test",
+        "round7_durable_rejected_drop"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "/home/agent/.cargo/bin/cargo",
+        "+1.100.0",
+        "test",
+        "--offline",
+        "--locked",
+        "--release",
+        "--all-features",
+        "--test",
+        "round7_rejected_candidate_drop",
+        "--test",
+        "round7_durable_rejected_drop"
+      ],
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        "/home/agent/.cargo/bin/cargo",
+        "+1.100.0",
+        "clippy",
+        "--offline",
+        "--locked",
+        "--all-targets",
+        "--all-features",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "performance_claim": false,
+  "source_after": {
+    "src/store.rs": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+    "src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+    "tests/round7_rejected_candidate_drop.rs": "20aeb2778688c71c03f3afdc897e2a5d0a9b380e5333fa016582e2565ca836c8",
+    "tests/round7_durable_rejected_drop.rs": "3f18637931695337fed11efb2d2138c2f428c16fa7787234f100ca052487fc8e",
+    "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
+  },
+  "targeted_tests_per_profile": 4,
+  "profiles": [
+    "debug",
+    "release"
+  ],
+  "log_sha256": "568ac6bc9b14f1e05e2409da8afaf591e49255ba98d6edf0d350b06945b984eb",
+  "completed_utc": "2026-11-29T15:29:12.532208+00:00",
+  "all_passed": true
+}

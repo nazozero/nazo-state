@@ -1,0 +1,68 @@
+{
+  "scope": "startup, schema and successful operation diagnostics only; not performance evidence",
+  "script_sha256": "1796e67a69ca6a9c964b7bc9a7c42e9c9fb3056afbc06cd200fab66616c6b5f2",
+  "build_receipt_sha256": "1057bf8302df043cd31d75301d688e70037a41aa3356728e4611be92e2cea31a",
+  "completed": 10,
+  "checks": [
+    {
+      "reference": "nazo",
+      "mode": "memory",
+      "pipeline": 1,
+      "operations": 200896
+    },
+    {
+      "reference": "kevy",
+      "mode": "memory",
+      "pipeline": 1,
+      "operations": 204608
+    },
+    {
+      "reference": "valkey",
+      "mode": "memory",
+      "pipeline": 1,
+      "operations": 528
+    },
+    {
+      "reference": "redis",
+      "mode": "memory",
+      "pipeline": 1,
+      "operations": 632
+    },
+    {
+      "reference": "nazo",
+      "mode": "durable",
+      "pipeline": 1,
+      "operations": 40
+    },
+    {
+      "reference": "kevy",
+      "mode": "durable",
+      "pipeline": 1,
+      "operations": 53
+    },
+    {
+      "reference": "valkey",
+      "mode": "durable",
+      "pipeline": 1,
+      "operations": 38
+    },
+    {
+      "reference": "redis",
+      "mode": "durable",
+      "pipeline": 1,
+      "operations": 35
+    },
+    {
+      "reference": "valkey",
+      "mode": "memory",
+      "pipeline": 32,
+      "operations": 35584
+    },
+    {
+      "reference": "redis",
+      "mode": "memory",
+      "pipeline": 32,
+      "operations": 16128
+    }
+  ]
+}

@@ -1,0 +1,290 @@
+{
+  "schema": 1,
+  "generated_utc": "2026-11-29T15:37:50.335132+00:00",
+  "source_head_before_publication": "57f07a0233ef3ec043e037e61b1ef75a1b6c2e6b",
+  "main_reference": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "inherited_round6": "564a15be867ba8c7c8d2f621bf1d637641317dce",
+  "latest_P": "8250e7456092ccb880f4ef38478255d44b47d9f5",
+  "latest_Q": "934fb464bcb800d6c4445d6ec83d191ff4fdcc5e",
+  "campaigns": {
+    "complete-paths": {
+      "source_commit": "0c3f24eae79a6b86b495834d4e7562ad46414f57",
+      "rows": 450,
+      "raw_sha256": "76314ef5f1805c4b8968e7dcc5c2bbf781242f07c9964c963d409dedeea002bb",
+      "archive_sha256": "fbb647fd7353c346e7a617f66ecb091a37b3fafda4227cc262523bbdf63471d3",
+      "summary_sha256": "b739a233651d4630a3aaf1bd47e5ee85ebf3d97b99bcf1a868e387beb067249e",
+      "measured_source_sha256": {
+        "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+        "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+        "research/42-baseline-round7/bench/Cargo.toml": "bfb449026e760b61cd593be14a9ed9b40c594f12b0d827c5321c2165a1e902ed",
+        "research/42-baseline-round7/bench/Cargo.lock": "12fe0f9842661051c9abcfcb6470889ca1bc63ef8a82f2366a94ccc724ff8bbd",
+        "research/42-baseline-round7/bench/rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+        "research/42-baseline-round7/bench/runner.py": "c7683631a8636f832d7f7bc2d3a01186817337eec6a053acf6811c9a5698d168",
+        "research/42-baseline-round7/baseline_store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+        "research/42-baseline-round7/tx_store.rs": "ae55cb16b4bbef37dfc2a50f234dff60934034c00df75d3368d4cc070ef2182e",
+        "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+        "src/durable.rs": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+        "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+        "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+        "src/store.rs": "76577504c74a7b9f96e0f78a0ae52a83de09290e0b70ccf7e2703882a78b6196",
+        "research/42-baseline-round7/bench/src/main.rs": "7178da69d9318b4672a73eb84c91bf0a96af2b6b9ce56a08234a96b9778807fb"
+      }
+    },
+    "deployment": {
+      "source_commit": "b1a529b0fc13b23823af0c8e9f7706a549172fe3",
+      "rows": 108,
+      "raw_sha256": "465a538701efdbfbc38a9855c57cf0c6494df7a6e6d61f10ada3d3fd05551414",
+      "archive_sha256": "6b6ee4bbe04e6fb6fdd392530e1ea3123d578e8da743c92855b134c6589a97b8",
+      "summary_sha256": "c05d34aa207bc2f6081cea33cdc25d1f333cbe93afb82dd661e91fdd06bb329d",
+      "measured_source_sha256": {
+        "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+        "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+        "benchmarks/Cargo.toml": "8303f104a8f7c70faee26058f56b0e4adb8457269b8440be436193783dc6eb8d",
+        "benchmarks/Cargo.lock": "5893a8a11555f76f5899a3a4064bb58d83aed6b0f3f94751285353cf30b3df49",
+        "benchmarks/build.rs": "08930f2d32b5511e2bc8b2ab6588da8f9f5121aae5fca6e7d63b51d8088965c2",
+        "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+        "src/durable.rs": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+        "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+        "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+        "src/store.rs": "76577504c74a7b9f96e0f78a0ae52a83de09290e0b70ccf7e2703882a78b6196",
+        "benchmarks/src/backend.rs": "4c6e56dec4610ebfc34c50708eca0c3c994dd231b5a9da36945f0bc7f896cc5b",
+        "benchmarks/src/bin/checkpoint_soak.rs": "f437e6eafd3e543ff073b35f2e57c34d585ce72a513553a0c32e7ab0173dac8f",
+        "benchmarks/src/bin/kevy_characterize.rs": "eb43f8cfd885196cec0b2f973476479eed65abd24255a277948e4b4f16a8d0f5",
+        "benchmarks/src/bin/soak.rs": "8fb01d7e1abffb3139f16637d14a9a3d4130217dd17afc2cb09053777398dbee",
+        "benchmarks/src/config.rs": "7baccc45570391899808cec76516c0ffecce18760aae76f57009d356439c4ae0",
+        "benchmarks/src/kevy_reference.rs": "26e3b6f22cceead5a19ed4c80d06fa1cb2e2787e3d08746b39c6e47493eb4c2f",
+        "benchmarks/src/main.rs": "a78e117ba212858db8ffdafc15d931d75161c5d358fd9d7b78e1138d0b13680c",
+        "benchmarks/src/resources.rs": "ae7275299d1846bbeb00bbc772f321bfa347a5eda836e0f4089b8ce8c33360ae",
+        "benchmarks/src/resp.rs": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8",
+        "benchmarks/src/runner.rs": "99c5706f4e0868f4763547dff2dd9501e02ac02ac61a9902e43bd0e45c596525"
+      }
+    }
+  },
+  "current_source_sha256": {
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+    "tests/crash.rs": "b0da47ff209a0e8bf94887f9ce1ef5b6bedc237da708e6c14d791d14e4d65b68",
+    "tests/linearizability.rs": "3e00451eb91e5d75b13f7714e4fd773e2048640837efb1c9714ea8237e465e20",
+    "tests/persistence.rs": "b9be22fe75e94c700017a62461929494206912c34512a0e7337baa59aede5be9",
+    "tests/round7_durable_rejected_drop.rs": "3f18637931695337fed11efb2d2138c2f428c16fa7787234f100ca052487fc8e",
+    "tests/round7_rejected_candidate_drop.rs": "20aeb2778688c71c03f3afdc897e2a5d0a9b380e5333fa016582e2565ca836c8",
+    "tests/state.rs": "c208ba504bd96c2576f65dd87431391903c2781f952b33eed6f4bad46dcec32b",
+    "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+    "docs/semantics.md": "072dd53ac36b3152321c8f7eca04c77dcc7b0727582f1da20ce4ac87defa81fc",
+    "docs/design.md": "0c4b253571f9069907c1308b6d9b334623ca1b9c5fb4b6dd4a3252b830b6e1b1"
+  },
+  "artifacts": {
+    "research/42-baseline-round7/.gitignore": {
+      "bytes": 34,
+      "sha256": "c614477b2270f501f833bb1fc0742a46748aab0e7296c43b6828d9b94ce79196"
+    },
+    "research/42-baseline-round7/DECISIONS.md": {
+      "bytes": 4835,
+      "sha256": "2a28744678bea7b8d55dd431b1aa692add7a44c07fc4a57e834a076fb1139446"
+    },
+    "research/42-baseline-round7/PLAN.md": {
+      "bytes": 3326,
+      "sha256": "670fce30da6eec25fd822d4ce74b1fdd3e5a1d31cc8ab969c37929e377fac611"
+    },
+    "research/42-baseline-round7/POST_MEASUREMENT.md": {
+      "bytes": 5438,
+      "sha256": "984b040496e9d70da93e433ba91a511c3c47ba9c2c10860077eef04a59725f03"
+    },
+    "research/42-baseline-round7/REPORT.zh_CN.md": {
+      "bytes": 32608,
+      "sha256": "3940812a7a52593cb9dee394f16c615951448347228f695002b51151cc45e879"
+    },
+    "research/42-baseline-round7/RESUME.md": {
+      "bytes": 7199,
+      "sha256": "31455e6ca015d054cad85d801eaccd647d9ff1930860600313742f0374a9eda4"
+    },
+    "research/42-baseline-round7/audit/BENCH_REVIEW.md": {
+      "bytes": 4418,
+      "sha256": "82f7255e262292d377d46949457c84695c3754e621aa2ea57e240b67f37f9cbf"
+    },
+    "research/42-baseline-round7/audit/CODEGEN.json": {
+      "bytes": 14284,
+      "sha256": "d88dd76adc5cfd8cba634a91b4ad2920edb9d13478008ea367d1e4c61e2035d5"
+    },
+    "research/42-baseline-round7/audit/CODEGEN.md": {
+      "bytes": 5962,
+      "sha256": "290038b1c5764b9e8d7c712937f6a66c588bd09667a2f9590e9a822d22f25981"
+    },
+    "research/42-baseline-round7/audit/DEPLOYMENT_BUILD.json": {
+      "bytes": 4763,
+      "sha256": "1057bf8302df043cd31d75301d688e70037a41aa3356728e4611be92e2cea31a"
+    },
+    "research/42-baseline-round7/audit/DEPLOYMENT_BUILD.log": {
+      "bytes": 74,
+      "sha256": "b9a7a833dc2c4cfd96d04ea905991469415cd771566d425408db5d814c6577c6"
+    },
+    "research/42-baseline-round7/audit/DEPLOYMENT_CHECKS.json": {
+      "bytes": 11845,
+      "sha256": "03e8a2a53fb156ed9f0b467d67db3c8768764f549a0db4e565f90f5d272fd979"
+    },
+    "research/42-baseline-round7/audit/DEPLOYMENT_REVIEW.md": {
+      "bytes": 14432,
+      "sha256": "d67d5af1aa50bd5abb6d23a927d3ceaa11d9cdbbe2107392747c8f7900d26d09"
+    },
+    "research/42-baseline-round7/audit/DEPLOYMENT_SMOKE.json": {
+      "bytes": 1430,
+      "sha256": "c6395755a5d3a19b3f3974f44db089a99066f51862b4544b4fbd8ab4aeed970f"
+    },
+    "research/42-baseline-round7/audit/DEPLOYMENT_STRICT_SMOKE.json": {
+      "bytes": 1355,
+      "sha256": "5231031f552d290274f25689f66f89fefff43007409d79d9a99c449ec6a9bf02"
+    },
+    "research/42-baseline-round7/audit/EXPIRY_REVIEW.md": {
+      "bytes": 11082,
+      "sha256": "d820a1ebe71574fd4aea490f80718c0d222666cd0d3075c39539caa2d61e945a"
+    },
+    "research/42-baseline-round7/audit/HOST.json": {
+      "bytes": 1397,
+      "sha256": "391413e0280cc0fc2b9d6ce22b5858da2e221e18b1eb346bc15b1e9a8fb5ac28"
+    },
+    "research/42-baseline-round7/audit/NUMERIC_CHECKS.json": {
+      "bytes": 2313,
+      "sha256": "975cdf57360e5c22c3b7e0fa13de1d9e37712505df4a373a78a679f08eed38a8"
+    },
+    "research/42-baseline-round7/audit/NUMERIC_REVIEW.md": {
+      "bytes": 8492,
+      "sha256": "bf5ca17e4e5cf85ae1b9dd5203fabad5cbe5e04c4a16fbce5826febe01ec7cf3"
+    },
+    "research/42-baseline-round7/audit/ORDINARY_READ_CODEGEN.json": {
+      "bytes": 16805,
+      "sha256": "015b788e6c1341e1a59262e6c6b7bf4d3b553408d2d23f0724145c0f3cd954bf"
+    },
+    "research/42-baseline-round7/audit/ORDINARY_READ_CODEGEN.md": {
+      "bytes": 8351,
+      "sha256": "03591635f0b1b8f62904d5a47773fc55fbed8c6176aa3ce99d0fb6ed5bc351c2"
+    },
+    "research/42-baseline-round7/audit/POST_ADOPTION_REVIEW.md": {
+      "bytes": 10479,
+      "sha256": "1282dc77b7a4e0456b7900b0c5f39e328c1688fe3809366b6b0da8c38060af15"
+    },
+    "research/42-baseline-round7/audit/POST_ADOPTION_VALIDATION.json": {
+      "bytes": 3451,
+      "sha256": "011200449c127dd052609347b65ddf16203b511f1e0fb0e45ee3f1bdb3a972c6"
+    },
+    "research/42-baseline-round7/audit/POST_ADOPTION_VALIDATION.log": {
+      "bytes": 5004,
+      "sha256": "568ac6bc9b14f1e05e2409da8afaf591e49255ba98d6edf0d350b06945b984eb"
+    },
+    "research/42-baseline-round7/audit/PQ_REFRESH.md": {
+      "bytes": 35639,
+      "sha256": "cf2f2a14e440abc2a1b6fa536d2564cf2eebc49679f4c1989e3eeab07da40104"
+    },
+    "research/42-baseline-round7/audit/REPORT_REVIEW.md": {
+      "bytes": 7310,
+      "sha256": "7dca041aa34b848fdc8fa5ba67c8632159023342a76951cb0def828f3ae1768e"
+    },
+    "research/42-baseline-round7/audit/VALIDATION.json": {
+      "bytes": 2253,
+      "sha256": "81e4bfff55d7ab34a62bf62a9b63886087cc8f41259430e609e4da05aca01769"
+    },
+    "research/42-baseline-round7/baseline_store.rs": {
+      "bytes": 18055,
+      "sha256": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4"
+    },
+    "research/42-baseline-round7/bench/.gitignore": {
+      "bytes": 23,
+      "sha256": "337613937fda3acd2ba7834aa3e1b1eacfe04c9cafb336dfd6dfb7b6827d8f3e"
+    },
+    "research/42-baseline-round7/bench/Cargo.lock": {
+      "bytes": 8452,
+      "sha256": "12fe0f9842661051c9abcfcb6470889ca1bc63ef8a82f2366a94ccc724ff8bbd"
+    },
+    "research/42-baseline-round7/bench/Cargo.toml": {
+      "bytes": 476,
+      "sha256": "bfb449026e760b61cd593be14a9ed9b40c594f12b0d827c5321c2165a1e902ed"
+    },
+    "research/42-baseline-round7/bench/README.md": {
+      "bytes": 7880,
+      "sha256": "7854c6b8fdfa8fae9f45ea88cd65b772f7a6158264a580df14c9cb17da209d9a"
+    },
+    "research/42-baseline-round7/bench/runner-smoke.json": {
+      "bytes": 2486,
+      "sha256": "5b81c15a918deb0d7198072f0b2b36242ae49b8b4460e683d9137cb2f6633ef7"
+    },
+    "research/42-baseline-round7/bench/runner.py": {
+      "bytes": 15657,
+      "sha256": "c7683631a8636f832d7f7bc2d3a01186817337eec6a053acf6811c9a5698d168"
+    },
+    "research/42-baseline-round7/bench/rust-toolchain.toml": {
+      "bytes": 87,
+      "sha256": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d"
+    },
+    "research/42-baseline-round7/bench/semantic-smoke.json": {
+      "bytes": 862,
+      "sha256": "60cb5fe60330bfe124e955dbd572dfa4ca16dad554b3f08677de261ad9d6d9b6"
+    },
+    "research/42-baseline-round7/bench/src/main.rs": {
+      "bytes": 28209,
+      "sha256": "7178da69d9318b4672a73eb84c91bf0a96af2b6b9ce56a08234a96b9778807fb"
+    },
+    "research/42-baseline-round7/deployment.py": {
+      "bytes": 24328,
+      "sha256": "c08331d579446281442fd3f7518de78160054e018a447bedde39111fe27d62e6"
+    },
+    "research/42-baseline-round7/results/complete-paths/build-receipt.json": {
+      "bytes": 3724,
+      "sha256": "127999238098d92a77f45addbc2c0aa62b68d6cf6e84fa1a40cf90e597d90f22"
+    },
+    "research/42-baseline-round7/results/complete-paths/build.log": {
+      "bytes": 74,
+      "sha256": "9d4884817284ccd145bfdfea8a98000309b205484a7b197a65b7ca435d38dc8c"
+    },
+    "research/42-baseline-round7/results/complete-paths/manifest.json": {
+      "bytes": 125085,
+      "sha256": "bfee7c5de3ae28724062552ac1daacc97ebf2c5b00650a1fbb607cea9dc99ffe"
+    },
+    "research/42-baseline-round7/results/complete-paths/receipt.json": {
+      "bytes": 435,
+      "sha256": "df18d9a50ab469d5fcee36940b263523c7ec6338185e7309c863e0c31e11a82e"
+    },
+    "research/42-baseline-round7/results/complete-paths/runs.jsonl.gz": {
+      "bytes": 71334,
+      "sha256": "fbb647fd7353c346e7a617f66ecb091a37b3fafda4227cc262523bbdf63471d3"
+    },
+    "research/42-baseline-round7/results/complete-paths/summary.csv": {
+      "bytes": 139139,
+      "sha256": "b739a233651d4630a3aaf1bd47e5ee85ebf3d97b99bcf1a868e387beb067249e"
+    },
+    "research/42-baseline-round7/results/deployment/README.md": {
+      "bytes": 5814,
+      "sha256": "e98efc935e2c7227413d6e38a197b100ced4ff2562b17eab1db7014bf3f821c9"
+    },
+    "research/42-baseline-round7/results/deployment/manifest.json": {
+      "bytes": 44494,
+      "sha256": "1ef1df4dfe4a73ab21d68328f23048f931029c4f64cbfc56542b6d3320b8d366"
+    },
+    "research/42-baseline-round7/results/deployment/receipt.json": {
+      "bytes": 380,
+      "sha256": "e18d3ceba836f27826d2251a079f3573794709cda1d369559323e06e9f0c59ab"
+    },
+    "research/42-baseline-round7/results/deployment/runs.jsonl.gz": {
+      "bytes": 29612,
+      "sha256": "6b6ee4bbe04e6fb6fdd392530e1ea3123d578e8da743c92855b134c6589a97b8"
+    },
+    "research/42-baseline-round7/results/deployment/summary.csv": {
+      "bytes": 27934,
+      "sha256": "c05d34aa207bc2f6081cea33cdc25d1f333cbe93afb82dd661e91fdd06bb329d"
+    },
+    "research/42-baseline-round7/tx_store.rs": {
+      "bytes": 20209,
+      "sha256": "ae55cb16b4bbef37dfc2a50f234dff60934034c00df75d3368d4cc070ef2182e"
+    }
+  },
+  "excluded": [
+    "this integrity file (no circular identity)",
+    "uncompressed runs.jsonl copies",
+    "target directories and actual ELF binaries",
+    "temporary full disassembly and per-operation latency vectors"
+  ],
+  "note": "Measured-source maps always bind their original commits. Current source/artifact hashes do not retroactively relabel the measurements."
+}

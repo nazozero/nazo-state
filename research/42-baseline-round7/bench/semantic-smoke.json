@@ -1,0 +1,34 @@
+{
+  "label": "semantic smoke only; not performance evidence",
+  "successful_cases": 155,
+  "native_cases": 66,
+  "bytes_cases": 80,
+  "lifecycle_cases": 9,
+  "native_keys": 64,
+  "byte_keys": 64,
+  "native_and_byte_ops_per_worker": 64,
+  "lifecycle_initial_objects": 32,
+  "engines_native": [
+    "baseline",
+    "tx",
+    "candidate"
+  ],
+  "engines_bytes": [
+    "baseline",
+    "tx",
+    "candidate",
+    "kevy"
+  ],
+  "shards": 16,
+  "byte_workers": [
+    1,
+    4
+  ],
+  "phases": [
+    "throughput",
+    "latency"
+  ],
+  "binary_sha256": "6ed35c576e97cf6ebf1fb423a3c3922f23085e733baea50539f90c402bfce17e",
+  "all_child_exit_codes": 0,
+  "note": "All children completed and JSON parsed. Initial receipt write hit disk full; this compact receipt was written after removing only this harness debug build cache. No benchmark rerun or observation selection."
+}

@@ -1,0 +1,10 @@
+{
+  "completed_rows": 108,
+  "expected_rows": 108,
+  "all_child_checks": "passed",
+  "strong_exact_state_or_crash_equivalence": false,
+  "source_unchanged": true,
+  "runs_sha256": "465a538701efdbfbc38a9855c57cf0c6494df7a6e6d61f10ada3d3fd05551414",
+  "summary_sha256": "c05d34aa207bc2f6081cea33cdc25d1f333cbe93afb82dd661e91fdd06bb329d",
+  "completed_utc": "2026-11-29T15:04:30Z"
+}

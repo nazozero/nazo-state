@@ -1,0 +1,509 @@
+{
+  "schema": 1,
+  "review_kind": "Read-only actual ELF inspection; no compile/test/performance execution",
+  "elf": {
+    "path": "research/42-baseline-round7/bench/target/release/nazo-round7-bench",
+    "sha256": "6ed35c576e97cf6ebf1fb423a3c3922f23085e733baea50539f90c402bfce17e",
+    "build_id_sha1": "b7dedce0fad3d7e987b8d527d5a8ff5588d35077",
+    "size_bytes": 20582192,
+    "compiler_comment": "rustc version 1.100.0 (0ef1bc386 2026-11-09)"
+  },
+  "source_files_observed": {
+    "src/store.rs": "76577504c74a7b9f96e0f78a0ae52a83de09290e0b70ccf7e2703882a78b6196",
+    "research/42-baseline-round7/baseline_store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+    "research/42-baseline-round7/tx_store.rs": "ae55cb16b4bbef37dfc2a50f234dff60934034c00df75d3368d4cc070ef2182e",
+    "research/42-baseline-round7/bench/src/main.rs": "7178da69d9318b4672a73eb84c91bf0a96af2b6b9ce56a08234a96b9778807fb"
+  },
+  "scope": {
+    "mode": "native",
+    "workload": "read",
+    "key": "u64",
+    "value": "u64",
+    "hasher": "BuildHasherDefault<DefaultHasher>",
+    "timed_workers": 1
+  },
+  "normalization": {
+    "preserved": "mnemonics, registers, constants, field offsets, direct external call destinations, resolved RIP-relative data destinations",
+    "normalized": "internal jump destinations to SELF+offset; RIP-relative displacements to resolved absolute ELF destination; presentation-only symbol strings and whitespace",
+    "excluded_from_common_digest": "Only closure offset 0x154: bounds-panic source-location address. All three different original references remain recorded.",
+    "result": "All 118 instruction records have matching operation/operand forms except that one cold data reference. The other 117 records have an identical normalized digest. This is not byte identity or equal execution time."
+  },
+  "common_hash": {
+    "entry": "0x2174f0",
+    "end": "0x217652",
+    "write_call": "0x21755a",
+    "write_target": "0x227200",
+    "input_bytes": 8,
+    "meaning": "Each iteration calls the same retained hash_one function with the actual u64 trace key; the same write helper is shared."
+  },
+  "common_layout_observed": {
+    "shard_stride_bytes": 128,
+    "shard_lock_offset": 0,
+    "control_pointer_offset": 8,
+    "bucket_mask_offset": 16,
+    "record_stride_bytes": 40,
+    "record_key_offset": 8,
+    "record_value_offset": 16,
+    "record_deadline_seconds_offset": 24,
+    "record_deadline_nanos_offset": 32,
+    "finite_deadline_or_none_test": "32-bit nanos == 0xffffffff bypasses the clock; exact clock comparison otherwise",
+    "expiry_gate_or_origin_read_by_closure": false,
+    "full_resident_hash_prefilter": false
+  },
+  "concrete_differences": {
+    "native_run_stack_frame_reserved_bytes": {
+      "baseline": 680,
+      "tx": 680,
+      "candidate": 712
+    },
+    "throughput_checksum_stack_offset": {
+      "baseline": "0x40",
+      "tx": "0x40",
+      "candidate": "0x20"
+    },
+    "closure_link_address_mod_64": {
+      "baseline": 32,
+      "tx": 0,
+      "candidate": 48
+    },
+    "throughput_loop_address_mod_64": {
+      "baseline": 16,
+      "tx": 16,
+      "candidate": 0
+    },
+    "interpretation": "These are static layout/code-location differences, not demonstrated causes of the throughput regression."
+  },
+  "backends": [
+    {
+      "backend": "baseline",
+      "closure_start": "0x219c60",
+      "closure_end": "0x219df4",
+      "closure_bytes": 404,
+      "instruction_records": 118,
+      "normalized_except_cold_bounds_location_sha256": "0f287dbc0552c2c95c18dbef14030c84c799ed5727cd830dab5330f7953dd829",
+      "cold_bounds_location_difference": {
+        "address": "0x219db4",
+        "offset": "0x154",
+        "instruction": "lea    0x5c2f5(%rip),%rdx        # 2760b0 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x1578>",
+        "normalized": "lea ABS[2760b0],%rdx"
+      },
+      "call_sites": {
+        "warmup": {
+          "address": "0x1c97e2",
+          "dwarf_const_workload": 0,
+          "source_line": 314
+        },
+        "latency": {
+          "address": "0x1c9936",
+          "dwarf_const_workload": 0,
+          "source_line": 316
+        },
+        "throughput": {
+          "address": "0x1c9de2",
+          "dwarf_const_workload": 0,
+          "source_line": 316
+        }
+      },
+      "anchors": {
+        "hash_call": {
+          "address": "0x219c74",
+          "offset": "0x14",
+          "instruction": "call   2174f0"
+        },
+        "shard_stride_shift": {
+          "address": "0x219c91",
+          "offset": "0x31",
+          "instruction": "shl    $0x7,%rdi"
+        },
+        "read_lock_cas": {
+          "address": "0x219cbe",
+          "offset": "0x5e",
+          "instruction": "lock cmpxchg %rcx,(%rbx)"
+        },
+        "ctrl_load": {
+          "address": "0x219ccc",
+          "offset": "0x6c",
+          "instruction": "mov    0x8(%rbx),%rax"
+        },
+        "mask_load": {
+          "address": "0x219cd0",
+          "offset": "0x70",
+          "instruction": "mov    0x10(%rbx),%rcx"
+        },
+        "tag_group_load": {
+          "address": "0x219cef",
+          "offset": "0x8f",
+          "instruction": "movdqu (%rax,%r15,1),%xmm2"
+        },
+        "full_u64_key_compare": {
+          "address": "0x219d16",
+          "offset": "0xb6",
+          "instruction": "cmp    %r14,-0x20(%rax,%rdi,8)"
+        },
+        "deadline_discriminant": {
+          "address": "0x219d4d",
+          "offset": "0xed",
+          "instruction": "mov    -0x8(%r14),%ebp"
+        },
+        "nonexpiry_branch": {
+          "address": "0x219d54",
+          "offset": "0xf4",
+          "instruction": "je     219d81"
+        },
+        "conditional_deadline_clock_call": {
+          "address": "0x219d5f",
+          "offset": "0xff",
+          "instruction": "call   250c20"
+        },
+        "value_callback_load": {
+          "address": "0x219d81",
+          "offset": "0x121",
+          "instruction": "mov    -0x18(%r14),%rax"
+        },
+        "read_unlock_rmw": {
+          "address": "0x219d8c",
+          "offset": "0x12c",
+          "instruction": "lock xadd %rcx,(%rbx)"
+        }
+      },
+      "throughput_loop": {
+        "start": "0x1c9dd0",
+        "end": "0x1c9dfa",
+        "instructions": [
+          {
+            "address": "0x1c9dd0",
+            "instruction": "mov    0xe0(%rsp),%rax"
+          },
+          {
+            "address": "0x1c9dd8",
+            "instruction": "mov    (%rax,%r13,1),%rdx"
+          },
+          {
+            "address": "0x1c9ddc",
+            "instruction": "mov    %rbx,%rdi"
+          },
+          {
+            "address": "0x1c9ddf",
+            "instruction": "mov    %r14,%rsi"
+          },
+          {
+            "address": "0x1c9de2",
+            "instruction": "call   219c60"
+          },
+          {
+            "address": "0x1c9de7",
+            "instruction": "mov    %rax,0x40(%rsp)"
+          },
+          {
+            "address": "0x1c9dec",
+            "instruction": "add    0x40(%rsp),%r15"
+          },
+          {
+            "address": "0x1c9df1",
+            "instruction": "add    $0x8,%r13"
+          },
+          {
+            "address": "0x1c9df5",
+            "instruction": "cmp    %r13,%rbp"
+          },
+          {
+            "address": "0x1c9df8",
+            "instruction": "jne    1c9dd0"
+          }
+        ]
+      }
+    },
+    {
+      "backend": "tx",
+      "closure_start": "0x217a40",
+      "closure_end": "0x217bd4",
+      "closure_bytes": 404,
+      "instruction_records": 118,
+      "normalized_except_cold_bounds_location_sha256": "0f287dbc0552c2c95c18dbef14030c84c799ed5727cd830dab5330f7953dd829",
+      "cold_bounds_location_difference": {
+        "address": "0x217b94",
+        "offset": "0x154",
+        "instruction": "lea    0x5e425(%rip),%rdx        # 275fc0 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x1488>",
+        "normalized": "lea ABS[275fc0],%rdx"
+      },
+      "call_sites": {
+        "warmup": {
+          "address": "0x1b0b22",
+          "dwarf_const_workload": 0,
+          "source_line": 314
+        },
+        "latency": {
+          "address": "0x1b0c76",
+          "dwarf_const_workload": 0,
+          "source_line": 316
+        },
+        "throughput": {
+          "address": "0x1b1122",
+          "dwarf_const_workload": 0,
+          "source_line": 316
+        }
+      },
+      "anchors": {
+        "hash_call": {
+          "address": "0x217a54",
+          "offset": "0x14",
+          "instruction": "call   2174f0"
+        },
+        "shard_stride_shift": {
+          "address": "0x217a71",
+          "offset": "0x31",
+          "instruction": "shl    $0x7,%rdi"
+        },
+        "read_lock_cas": {
+          "address": "0x217a9e",
+          "offset": "0x5e",
+          "instruction": "lock cmpxchg %rcx,(%rbx)"
+        },
+        "ctrl_load": {
+          "address": "0x217aac",
+          "offset": "0x6c",
+          "instruction": "mov    0x8(%rbx),%rax"
+        },
+        "mask_load": {
+          "address": "0x217ab0",
+          "offset": "0x70",
+          "instruction": "mov    0x10(%rbx),%rcx"
+        },
+        "tag_group_load": {
+          "address": "0x217acf",
+          "offset": "0x8f",
+          "instruction": "movdqu (%rax,%r15,1),%xmm2"
+        },
+        "full_u64_key_compare": {
+          "address": "0x217af6",
+          "offset": "0xb6",
+          "instruction": "cmp    %r14,-0x20(%rax,%rdi,8)"
+        },
+        "deadline_discriminant": {
+          "address": "0x217b2d",
+          "offset": "0xed",
+          "instruction": "mov    -0x8(%r14),%ebp"
+        },
+        "nonexpiry_branch": {
+          "address": "0x217b34",
+          "offset": "0xf4",
+          "instruction": "je     217b61"
+        },
+        "conditional_deadline_clock_call": {
+          "address": "0x217b3f",
+          "offset": "0xff",
+          "instruction": "call   250c20"
+        },
+        "value_callback_load": {
+          "address": "0x217b61",
+          "offset": "0x121",
+          "instruction": "mov    -0x18(%r14),%rax"
+        },
+        "read_unlock_rmw": {
+          "address": "0x217b6c",
+          "offset": "0x12c",
+          "instruction": "lock xadd %rcx,(%rbx)"
+        }
+      },
+      "throughput_loop": {
+        "start": "0x1b1110",
+        "end": "0x1b113a",
+        "instructions": [
+          {
+            "address": "0x1b1110",
+            "instruction": "mov    0xe0(%rsp),%rax"
+          },
+          {
+            "address": "0x1b1118",
+            "instruction": "mov    (%rax,%r13,1),%rdx"
+          },
+          {
+            "address": "0x1b111c",
+            "instruction": "mov    %rbx,%rdi"
+          },
+          {
+            "address": "0x1b111f",
+            "instruction": "mov    %r14,%rsi"
+          },
+          {
+            "address": "0x1b1122",
+            "instruction": "call   217a40"
+          },
+          {
+            "address": "0x1b1127",
+            "instruction": "mov    %rax,0x40(%rsp)"
+          },
+          {
+            "address": "0x1b112c",
+            "instruction": "add    0x40(%rsp),%r15"
+          },
+          {
+            "address": "0x1b1131",
+            "instruction": "add    $0x8,%r13"
+          },
+          {
+            "address": "0x1b1135",
+            "instruction": "cmp    %r13,%rbp"
+          },
+          {
+            "address": "0x1b1138",
+            "instruction": "jne    1b1110"
+          }
+        ]
+      }
+    },
+    {
+      "backend": "candidate",
+      "closure_start": "0x21bbb0",
+      "closure_end": "0x21bd44",
+      "closure_bytes": 404,
+      "instruction_records": 118,
+      "normalized_except_cold_bounds_location_sha256": "0f287dbc0552c2c95c18dbef14030c84c799ed5727cd830dab5330f7953dd829",
+      "cold_bounds_location_difference": {
+        "address": "0x21bd04",
+        "offset": "0x154",
+        "instruction": "lea    0x5a175(%rip),%rdx        # 275e80 <anon.39926d97b7f0b6158fb0dcdbbb8ecda5.22.llvm.10151926192808357629+0x1348>",
+        "normalized": "lea ABS[275e80],%rdx"
+      },
+      "call_sites": {
+        "warmup": {
+          "address": "0x1e2452",
+          "dwarf_const_workload": 0,
+          "source_line": 314
+        },
+        "latency": {
+          "address": "0x1e25a6",
+          "dwarf_const_workload": 0,
+          "source_line": 316
+        },
+        "throughput": {
+          "address": "0x1e2a52",
+          "dwarf_const_workload": 0,
+          "source_line": 316
+        }
+      },
+      "anchors": {
+        "hash_call": {
+          "address": "0x21bbc4",
+          "offset": "0x14",
+          "instruction": "call   2174f0"
+        },
+        "shard_stride_shift": {
+          "address": "0x21bbe1",
+          "offset": "0x31",
+          "instruction": "shl    $0x7,%rdi"
+        },
+        "read_lock_cas": {
+          "address": "0x21bc0e",
+          "offset": "0x5e",
+          "instruction": "lock cmpxchg %rcx,(%rbx)"
+        },
+        "ctrl_load": {
+          "address": "0x21bc1c",
+          "offset": "0x6c",
+          "instruction": "mov    0x8(%rbx),%rax"
+        },
+        "mask_load": {
+          "address": "0x21bc20",
+          "offset": "0x70",
+          "instruction": "mov    0x10(%rbx),%rcx"
+        },
+        "tag_group_load": {
+          "address": "0x21bc3f",
+          "offset": "0x8f",
+          "instruction": "movdqu (%rax,%r15,1),%xmm2"
+        },
+        "full_u64_key_compare": {
+          "address": "0x21bc66",
+          "offset": "0xb6",
+          "instruction": "cmp    %r14,-0x20(%rax,%rdi,8)"
+        },
+        "deadline_discriminant": {
+          "address": "0x21bc9d",
+          "offset": "0xed",
+          "instruction": "mov    -0x8(%r14),%ebp"
+        },
+        "nonexpiry_branch": {
+          "address": "0x21bca4",
+          "offset": "0xf4",
+          "instruction": "je     21bcd1"
+        },
+        "conditional_deadline_clock_call": {
+          "address": "0x21bcaf",
+          "offset": "0xff",
+          "instruction": "call   250c20"
+        },
+        "value_callback_load": {
+          "address": "0x21bcd1",
+          "offset": "0x121",
+          "instruction": "mov    -0x18(%r14),%rax"
+        },
+        "read_unlock_rmw": {
+          "address": "0x21bcdc",
+          "offset": "0x12c",
+          "instruction": "lock xadd %rcx,(%rbx)"
+        }
+      },
+      "throughput_loop": {
+        "start": "0x1e2a40",
+        "end": "0x1e2a6a",
+        "instructions": [
+          {
+            "address": "0x1e2a40",
+            "instruction": "mov    0xe0(%rsp),%rax"
+          },
+          {
+            "address": "0x1e2a48",
+            "instruction": "mov    (%rax,%r13,1),%rdx"
+          },
+          {
+            "address": "0x1e2a4c",
+            "instruction": "mov    %rbx,%rdi"
+          },
+          {
+            "address": "0x1e2a4f",
+            "instruction": "mov    %r14,%rsi"
+          },
+          {
+            "address": "0x1e2a52",
+            "instruction": "call   21bbb0"
+          },
+          {
+            "address": "0x1e2a57",
+            "instruction": "mov    %rax,0x20(%rsp)"
+          },
+          {
+            "address": "0x1e2a5c",
+            "instruction": "add    0x20(%rsp),%r15"
+          },
+          {
+            "address": "0x1e2a61",
+            "instruction": "add    $0x8,%r13"
+          },
+          {
+            "address": "0x1e2a65",
+            "instruction": "cmp    %r13,%rbp"
+          },
+          {
+            "address": "0x1e2a68",
+            "instruction": "jne    1e2a40"
+          }
+        ]
+      }
+    }
+  ],
+  "limits": [
+    "Not an equality proof for the whole native_run function, construction/destruction, arbitrary K/V or four-worker byte reads.",
+    "No dynamic branch-frequency, PMU, cache/coherence, cycles or causal performance attribution.",
+    "Operation and wrapper shapes do not imply identical code addresses, heap addresses, microarchitectural state or execution cost.",
+    "The observed 34.987 -> 38.982 ns native read median and byte regressions remain binding; no run is discarded or explained as guest noise."
+  ],
+  "replay": [
+    "sha256sum research/42-baseline-round7/bench/target/release/nazo-round7-bench",
+    "nm -S -C --defined-only research/42-baseline-round7/bench/target/release/nazo-round7-bench",
+    "objdump -d -C --no-show-raw-insn --start-address=0x219c60 --stop-address=0x219df4 research/42-baseline-round7/bench/target/release/nazo-round7-bench",
+    "objdump -d -C --no-show-raw-insn --start-address=0x217a40 --stop-address=0x217bd4 research/42-baseline-round7/bench/target/release/nazo-round7-bench",
+    "objdump -d -C --no-show-raw-insn --start-address=0x21bbb0 --stop-address=0x21bd44 research/42-baseline-round7/bench/target/release/nazo-round7-bench",
+    "addr2line -e research/42-baseline-round7/bench/target/release/nazo-round7-bench -f -C -i 0x1c9de2 0x1b1122 0x1e2a52"
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "physical_reservation": null,
+  "topology_verified": false,
+  "pmu_probe": [
+    {
+      "name": "cycles",
+      "opened": false,
+      "errno": 2,
+      "error": "No such file or directory",
+      "count": null
+    },
+    {
+      "name": "instructions",
+      "opened": false,
+      "errno": 2,
+      "error": "No such file or directory",
+      "count": null
+    },
+    {
+      "name": "cache-references",
+      "opened": false,
+      "errno": 2,
+      "error": "No such file or directory",
+      "count": null
+    },
+    {
+      "name": "cache-misses",
+      "opened": false,
+      "errno": 2,
+      "error": "No such file or directory",
+      "count": null
+    },
+    {
+      "name": "branches",
+      "opened": false,
+      "errno": 2,
+      "error": "No such file or directory",
+      "count": null
+    },
+    {
+      "name": "branch-misses",
+      "opened": false,
+      "errno": 2,
+      "error": "No such file or directory",
+      "count": null
+    }
+  ],
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "scope": "exploratory shared guest; #35 formal host gate unresolved"
+}

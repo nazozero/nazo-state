@@ -1,0 +1,77 @@
+{
+  "reviewed_source_commit": "0c3f24eae79a6b86b495834d4e7562ad46414f57",
+  "status": "pass",
+  "runs": 450,
+  "unique_configurations": 150,
+  "repeat_ids": [
+    0,
+    1,
+    2
+  ],
+  "runs_by_mode": {
+    "bytes": 180,
+    "native": 252,
+    "life": 18
+  },
+  "source_files_verified": 14,
+  "all_sources_match_fixed_commit": true,
+  "binary_sha256": "6ed35c576e97cf6ebf1fb423a3c3922f23085e733baea50539f90c402bfce17e",
+  "runs_sha256": "76314ef5f1805c4b8968e7dcc5c2bbf781242f07c9964c963d409dedeea002bb",
+  "summary_sha256": "b739a233651d4630a3aaf1bd47e5ee85ebf3d97b99bcf1a868e387beb067249e",
+  "derived_metric_equations_checked": 1296,
+  "summary_cells_recomputed": 1479,
+  "complete_operation_count_excluding_lifecycle": 358561152,
+  "latency_processes": 207,
+  "pooled_latency_samples": 34200000,
+  "worker_latency_distributions": 225,
+  "cross_control_checksum_groups": 48,
+  "nonempty_success_stderr": 0,
+  "high_water_endpoint_decreases": {
+    "runs": 42,
+    "examples": [
+      {
+        "ordinal": 0,
+        "peaks_kib": [
+          1516,
+          22340,
+          30220,
+          30380,
+          30372
+        ]
+      },
+      {
+        "ordinal": 14,
+        "peaks_kib": [
+          1440,
+          1604,
+          8568,
+          15704,
+          15704,
+          15616,
+          15616
+        ]
+      },
+      {
+        "ordinal": 25,
+        "peaks_kib": [
+          1424,
+          1472,
+          15716,
+          30012,
+          30012,
+          29932,
+          29932
+        ]
+      }
+    ]
+  },
+  "default_no_regression_established": false,
+  "limits": [
+    "Source assertions and retained final-state counts were checked; discarded per-key final states cannot be independently reconstructed.",
+    "Per-run percentile algorithm/count/order reviewed; discarded latency vectors prevent independent rank reconstruction.",
+    "Store construction is outside lifecycle stage timers; value construction, two insert/growth phases, owned removal plus Drop and empty Store drop are timed.",
+    "RSS/PSS and VmHWM are retained process observations; some reported VmHWM endpoints decrease and are not a reliable exact lifetime-peak proof.",
+    "Shared guest, three repetitions and substantial adverse ranges do not establish a universal default without regressions."
+  ],
+  "failures": []
+}
