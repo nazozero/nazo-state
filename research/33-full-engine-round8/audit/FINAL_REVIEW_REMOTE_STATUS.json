@@ -1,0 +1,32 @@
+{
+  "purpose": "Read-only final semantic review of external links and publication state; no remote mutation.",
+  "issue": {
+    "url": "https://github.com/nazozero/nazo-state/issues/33",
+    "title": "Research rounds 4–7: minimum-cost native state and coordination",
+    "state": "open",
+    "updated_at": "2026-11-29T19:19:35Z",
+    "latest_header": "<!-- nazo33-round7-latest:start -->\n## 最新 Checkpoint — 第七轮已完成，最低必要并发协调成本\n\n**最终目标：在等价语义、正确性和持久化保证下，以完整执行路径的吞吐、CPU、内存及 P95/P99/P99.9 判断能否显著超越 Kevy Embedded、Redis、Valkey。优先消除工作和结构；原创性不是评价指标。**\n\n最新固定成果：[`8250e7456092ccb880f4ef38478255d44b47d9f5`](https://github.com/nazozero/nazo-state/commit/8250e7456092ccb880f4ef38478255d44b47d9f5)，分支 `research/33-minimum-coordination-round7`，[Draft PR #48](https://github.com/nazozero/nazo-state/pull/48)。继承第六轮 `2f89aa2b9ab9fb4de1cfcd6972629aac03c8a4b9`；计时源码固定 `5caadf003f938fecbd262fdb0e618f2c823fde15`。实际 Rust **1.100.0 / Edition 2024**。\n\n- [完整中文报告](https://github.com/nazozero/nazo-state/blob/8250e7456092ccb880f4ef38478255d44b47d9f5/research/minimum-coordination/REPORT.zh_CN.md) · [恢复入口：从 R2 继续](https://github.com/nazozero/nazo-state/blob/8250e7456092ccb880f4ef38478255d44b47d9f5/research/minimum-coordination/RESUME.md) · [F 最小交付](https://github.com/nazozero/nazo-state/blob/8250e7456092ccb880f4ef38478255d44b47d9f5/research/minimum-coordination/F_HANDOFF.md)\n- [全部条件、范围及尾分位](https://github.com/nazozero/nazo-state/blob/8250e7456092ccb880f4ef38478255d44b47d9f5/research/minimum-coordination/MEASUREMENTS.md) · [原始输出与精确直方图](https://github.com/nazozero/nazo-state/blob/8250e7456092ccb880f4ef38478255d44b47d9f5/research/minimum-coordination/results/campaign)\n- [独立数值审查](https://github.com/nazozero/nazo-state/blob/8250e7456092ccb880f4ef38478255d44b47d9f5/research/minimum-coordination/review/CAMPAIGN_AUDIT.md) · [最终报告审查](https://github.com/nazozero/nazo-state/blob/8250e7456092ccb880f4ef38478255d44b47d9f5/research/minimum-coordination/review/FINAL_CLAIMS_REVIEW.md) · [语义复审](https://github.com/nazozero/nazo-state/blob/8250e7456092ccb880f4ef38478255d44b47d9f5/research/minimum-coordination/review/FINAL_SEMANTIC_REVIEW.md) · [完整性回执](https://github.com/nazozero/nazo-state/blob/8250e7456092ccb880f4ef38478255d44b47d9f5/research/minimum-coordination/review/FINAL_INTEGRITY.json)\n\n**390 个正式进程 / 258,000,000 次固定完成操作全部完成，无失败、无择优替换。** 真实非 Clone Vec/String，多核混合负载、热点读写、跨分区事务、拥有权返回与完整构造到 Drop。全部源/ELF/直方图/汇总已核验，原始 stdout 无损压缩保留约 2.26 MB；旧轮次未重跑。\n\n### 可采用结果与停止线\n\n只推荐 [两个方法的拒绝候选析构补丁](https://github.com/nazozero/nazo-state/blob/8250e7456092ccb880f4ef38478255d44b47d9f5/research/minimum-coordination/adoption/rejected-candidate-drop.patch)：**8 行新增 / 4 行删除**，复用现有返回值 R，解锁后同步析构，正常 false/Ok(false) 返回前完成；不增加锁、引用计数、队列或模式。最终表达式有单独正确性验证，**没有借用旧测量给它宣称性能提升**。Durable 最后一次健康检查先于 rejected Drop 的并发错误窗口，以及 staged-error 析构范围，均在交付中明确。\n\nBaseline 继续作通用默认。guard 数组少一次分配是真实的，但热点双键事务中位吞吐/CPU 退步，不采用初期 `minimal-baseline.patch`。显式公平释放也不作默认。Inline 纯读热点约 20.23 倍和若干 read-heavy mixed 收益保留，同时保留热点 50:50、纯写和尾延迟反例。未建立低内存的通用替代机制。\n\n本轮是原生并发组件实验；共享 guest、短固定批次与样本量限制不支持持续服务尾延迟认证。物理独占/PMU 门仍未通过，也未完成新的外部三引擎持久化强对照。main 保持 `306d40af`，未修改或合并。没有运行中或排队中的测量。\n\n下方第六轮及更早记录作为历史证据保留，不是待重跑清单。\n<!-- nazo33-round7-latest:end -->"
+  },
+  "pull_request": {
+    "url": "https://github.com/nazozero/nazo-state/pull/53",
+    "number": 53,
+    "title": "Research #33: remove redundant transaction retirement work in the complete engine",
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "base": "research/42-baseline-round7",
+    "base_sha": "ac8f72426d1563c524b933df5c50b9980f461033",
+    "head": "research/33-full-engine-round8",
+    "head_sha": "c77ee67278f170c1ff49c27ae5b2bc35b46633be",
+    "body": "## Problem\n\nThe complete transaction path already owns `[Change<V>; N]`, yet allocates separate replaced-value and removed-record vectors on every committing transaction. These allocations occur while the affected shards are locked.\n\n## Change under evaluation\n\nReuse the existing staged Put slots to retain replaced native values until all shard locks are released. Allocate removed-record storage only when an actual deletion needs it. The production change is 17 additions / 10 deletions; lock policy, guard allocation, transaction positioning, TTL summary and journal publication order are retained. The accepted rejected-candidate Drop fix is inherited from F `ac8f724`.\n\n## Evidence and scope\n\n- Inherits P7 `8250e745`, Q7 `934fb464`, and F7 `ac8f724`; no completed historical experiment is rerun.\n- Native non-Clone ownership, paused Drop, cross-shard atomicity, insertion/deletion and failed commit tests pass. Existing persistence/recovery tests pass.\n- Independent allocation census: overwrite pairs remove two allocations; actual deletion retains necessary record storage. Allocation savings alone do not authorize adoption.\n- Frozen full-engine source `68c0777e523d7790cf0be2b379184b6be9d8baa6`: 21 conditions, 282 processes, 3 repeats, separate throughput/latency, actual native and matched Kevy Embedded get_with/set paths. Formal timing is pending release-ELF admission.\n- Independent diagnostic builds separate callback admission, callback work, publication/unlock/Drop, CPU and scheduling observations. No PMU/coherence-traffic or service-SLO claim.\n\nAll results, regressions and source/binary identities will be recorded in `research/33-full-engine-round8/`. This remains a research draft against F's fixed research branch; no main merge or general lock replacement is proposed.\n\nTracks #33; handoff to #42.",
+    "updated_at": "2026-11-29T18:38:28Z"
+  },
+  "f8_commit": {
+    "sha": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+    "message": "Freeze round 8 complete-path evidence and withhold general promotion",
+    "url": "https://api.github.com/repos/nazozero/nazo-state/commits/cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+    "html_url": "https://github.com/nazozero/nazo-state/commit/cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+    "created_at": "2026-11-29T18:20:57Z"
+  },
+  "observed_at_utc": "2026-11-29 19:23:39 UTC"
+}

@@ -1,0 +1,36 @@
+{
+  "source_checkpoint": "c77ee67278f170c1ff49c27ae5b2bc35b46633be",
+  "scope": "Existing root CI/complete-baseline/CPU-profile workflows; does not substitute for isolated C2 or scheduler local build receipts. No new profile artifact selected for this analysis.",
+  "workflow_runs": [
+    {
+      "id": 46296392014,
+      "name": "Round 7 complete baseline paths",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 36,
+      "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46296392014/jobs",
+      "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46296392014/logs",
+      "workflow_id": 434691934
+    },
+    {
+      "id": 46296392016,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 369,
+      "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46296392016/jobs",
+      "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46296392016/logs",
+      "workflow_id": 433746654
+    },
+    {
+      "id": 46296392070,
+      "name": "CPU profiles (diagnostic)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 39,
+      "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46296392070/jobs",
+      "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46296392070/logs",
+      "workflow_id": 433770936
+    }
+  ]
+}

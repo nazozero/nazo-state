@@ -1,0 +1,30 @@
+{
+  "actual_archiving_or_roundtrip_executed": false,
+  "benchmark_executed": false,
+  "correction_patch_sha256": "8668552ab38a61ae7afdf9451501cf4b735d7ef381e6f445fd94c5f7eaa9c99c",
+  "initial_script_sha256": "4e1124876a51c8d656660477375e1f4ac01f4ebd536e74494ebd8cd4598edc7b",
+  "measurement_record_or_canonical_archive_read": false,
+  "numeric_audit_reexecuted": false,
+  "optimized_python_rejected": true,
+  "schemas": [
+    {
+      "audit_sha256": "534d64c7adffa09062f252e8c62faf37510b76291c378a8ae8eacb076ada6366",
+      "processes": 34,
+      "protected_small_input_files": 25,
+      "schema": "original34",
+      "source_count": 15,
+      "status": "passed"
+    },
+    {
+      "audit_sha256": "328512e0e374feb97da9ef48bbee0e84ba66eb2146f6770eecbd4962df631069",
+      "processes": 16,
+      "protected_small_input_files": 22,
+      "schema": "scheduler16",
+      "source_count": 11,
+      "status": "passed"
+    }
+  ],
+  "script_sha256": "df607f03393f692dcae0f14d753c61deb4fa0591d532ebb3a077b386c641ea58",
+  "status": "passed_static_provenance_binding_check",
+  "syntax": "passed"
+}

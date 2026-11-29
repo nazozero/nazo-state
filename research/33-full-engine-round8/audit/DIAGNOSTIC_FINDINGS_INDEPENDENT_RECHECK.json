@@ -1,0 +1,93 @@
+{
+  "status": "passed",
+  "reviewer": "/root/full_harness",
+  "not_summary_author": true,
+  "scope": "Independent numerical review of the completed derived diagnostic summary against both already-audited raw streams; not a repeated campaign audit or a measurement run.",
+  "utc": "2026-11-29T19:15:54.185136+00:00",
+  "findings_sha256": "e93fd52f81e7cd7bd84b20eb9d4b98127fcc8c2acb356ebf7b1f8eea465285c7",
+  "summarizer_sha256": "40e97b998590b4bc1861946f842a37248769c4f556f5a5b867c09601717bbc54",
+  "inputs": {
+    "original34": {
+      "audit_path": "/tmp/nazo-p8-phases-analysis-9a14c82de1a3/audit.json",
+      "audit_sha256": "534d64c7adffa09062f252e8c62faf37510b76291c378a8ae8eacb076ada6366",
+      "campaign": "/tmp/nazo-p8-phases-9a14c82de1a3",
+      "campaign_receipt_sha256": "de44c7006c5adc44e86e9cb4664e4041c33bfb9c815ad1d837e2da3255c3c9d6",
+      "archive_sha256": "5a5df27cced4ee73d4d0a36f426302ef849113974429a109d472be41b87720cd",
+      "raw_sha256": "e5546bb8e5745c9b1be7f30ada77a7a15ec347fd1fb539990cd50ae74699054f",
+      "plan_sha256": "c0d76aead5ecc0a45300093e204bc58deac616d2069932a104c4060c35755e7d",
+      "binary_sha256": "98f9460077298fed33fa328c640675da7457cd235be3b1a9840e971af215c6c1",
+      "audit_source_sha256": "800142cc1dcf00f8edd5757429c6ace05a895f3eb3ddfe2b51536c359b1650f7",
+      "record_count": 34,
+      "operations": 91600000,
+      "backend_meanings": {
+        "baseline": "F7 Baseline",
+        "candidate": "C1 retirement",
+        "kevy": "Kevy Embedded 7.0.0"
+      }
+    },
+    "scheduler16": {
+      "audit_path": "/tmp/nazo-p8-scheduler-analysis-9a14c82de1a3/INDEPENDENT_AUDIT.json",
+      "audit_sha256": "328512e0e374feb97da9ef48bbee0e84ba66eb2146f6770eecbd4962df631069",
+      "campaign": "/tmp/nazo-p8-scheduler-9a14c82de1a3",
+      "campaign_receipt_sha256": "8dccb6bc91c7ae9817756035335d1d3b5a04b2c84e514b58a4213c41ef7436ca",
+      "archive_sha256": "8e24b9248ae8130e8f2ff94fa0dedf1f987117be7f6dc458b6caf7a1d0331ce0",
+      "raw_sha256": "6249f61ad2de1ea7656a36ca9ea10c3daec8dbda90452018eb41f812e16f78e5",
+      "plan_sha256": "e8cf13c0583db81e702bf7d7065e23dff81cad59125a0984806ffdc6987b18b9",
+      "binary_sha256": "f8d6ceb11cdfb8e215226311e4f6b7ee285f4119b7a76f03fa4bad7529147163",
+      "audit_source_sha256": "ce231c051af0a0c41286f58dae09b8223cdde57eae6b53d11ddfa7cd2dc98094",
+      "record_count": 16,
+      "operations": 23600000,
+      "backend_meanings": {
+        "baseline": "F7 Baseline",
+        "retirement": "C1 retirement",
+        "candidate": "C2 retirement + reverse normal release"
+      }
+    }
+  },
+  "checked": {
+    "records": 50,
+    "roles": 100,
+    "joint_samples": 5888,
+    "workers": 128,
+    "zero_runqueue_workers": 18,
+    "positive_runqueue_workers": 110,
+    "missing_callback_roles": 12,
+    "empty_roles": 8
+  },
+  "facts": {
+    "hot_f7_c1_sum_worker_loop_wall_ns_range": [
+      82471073784,
+      95792648827
+    ],
+    "hot_f7_c1_sum_worker_runqueue_wait_ns_range": [
+      196937584,
+      517939436
+    ],
+    "all_four_hot_c2_voluntary_runtime_runqueue_lower_than_both_controls": true,
+    "disjoint_all_voluntary_zero": true,
+    "scheduler006_write_slowest_joint": {
+      "callback_ns": 475,
+      "cpu_ns": 1114297,
+      "post_ns": 1111262,
+      "pre_ns": 925,
+      "wall_ns": 1112662
+    },
+    "original_d24_read_slowest_joint": {
+      "callback_ns": 1007,
+      "cpu_ns": 459971,
+      "post_ns": 12783,
+      "pre_ns": 93382657,
+      "wall_ns": 93396447
+    },
+    "original_d24_read_max_fraction_of_top64_wall": 0.9712207909053672
+  },
+  "limits": [
+    "Only single diagnostic attempts; no normal performance or population P99.9 claims.",
+    "Pre includes hash/admission/probe/instrumentation, not exact lock wait; post does not isolate publication/unlock/Drop.",
+    "Marginal stage percentiles are not additive; reported stage fractions use the identical retained joint set.",
+    "Scheduler sums overlap in worker-time and have different boundaries from the loop and thread CPU.",
+    "No exact wall-minus-CPU blocked-time inference; no per-tail scheduler attribution without operation/worker identifiers.",
+    "No cache coherence or park/wake count measurements; shared lock is not physical-host exclusivity.",
+    "Single d24 byte-read maximum must not be attributed to a transaction-only patch."
+  ]
+}

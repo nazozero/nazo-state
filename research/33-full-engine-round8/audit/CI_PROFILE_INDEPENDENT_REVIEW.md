@@ -114,7 +114,7 @@ The additional raw-stack claims also reproduce exactly:
 | Clock owner: creation of next TTL | 149 | Nearest non-inline owner is `NazoWorker::apply` |
 | Clock owner: removed-record liveness | 135 | Nearest owner is `Store::remove` |
 | Clock owner: runner timing | 10 | Runner phase ancestry |
-| Clock owner: setup/execute | 1 | Top-level execute ancestry |
+| Clock owner: top-level execute | 1 | Execute ancestry; no particular clock call site established |
 | Kevy churn `deadline_frame` anywhere | 279/1,083 = 25.76177% | Inclusive stack incidence |
 | `deadline_unix_ms` anywhere | 97 | All 97 are inside the 279 frame stacks; none is additional |
 | Deadline-frame `realloc` / reserve / grow leaves | 20 / 12 / 10 | Separate leaf observations under that ancestry |
@@ -211,3 +211,15 @@ No further factual or numerical correction is required for the report's stated
 observational scope. The retained original ZIP, independent checker and exact
 source identities make the checks reproducible without launching another
 workload or adopting an optimization on the strength of these profiles alone.
+
+## Follow-up wording clarification
+
+During the independent review of the main report draft, the one clock sample
+whose nearest non-inline owner is `nazo_state_bench::execute` was narrowed from
+“Preload/setup” to “Top-level execute ancestry”. The retained stack does not
+identify which clock call inside that top-level execution path produced it.
+The coordinator authorized this explanation-only revision. Counts, source
+bindings, the original ZIP and the independent checker are unchanged; the
+checker is rerun against the same retained ZIP to bind the revised report.
+The exact before/after hashes and reversible diff are retained in
+[revision evidence](ci-profile/revisions/execute-ancestry-20261129/REVISION.json).

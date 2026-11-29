@@ -1,2 +1,6 @@
+# Original interrupted local output is preserved by the compact prefix and provenance archive.
+/results/campaign/
+# Rebuildable executables and local compilation products are never evidence files.
 **/target/
-**/__pycache__/
+/unlock-order/bin/
+/scheduler-diagnostic/bin/

@@ -1,0 +1,31 @@
+{
+  "started_utc": "2026-11-29T18:50:22.306538+00:00",
+  "completed_utc": "2026-11-29T18:50:22.416079+00:00",
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+    "research/33-full-engine-round8/audit/summarize_diagnostics.py",
+    "--self-test"
+  ],
+  "exit_code": 0,
+  "stdout": "{\"status\": \"passed\", \"synthetic_only\": true, \"benchmark_executed\": false, \"formal_data_read\": false, \"source_sha256\": \"40e97b998590b4bc1861946f842a37248769c4f556f5a5b867c09601717bbc54\", \"checks\": [\"within-operation composition\", \"missing stage remains null\", \"empty role has no latency\", \"scheduler raw zero retained\", \"unavailable scheduler aggregate stays null\", \"available zero distinct from null\", \"different candidate identities\"]}\n",
+  "stderr": "",
+  "result": {
+    "status": "passed",
+    "synthetic_only": true,
+    "benchmark_executed": false,
+    "formal_data_read": false,
+    "source_sha256": "40e97b998590b4bc1861946f842a37248769c4f556f5a5b867c09601717bbc54",
+    "checks": [
+      "within-operation composition",
+      "missing stage remains null",
+      "empty role has no latency",
+      "scheduler raw zero retained",
+      "unavailable scheduler aggregate stays null",
+      "available zero distinct from null",
+      "different candidate identities"
+    ]
+  },
+  "revision": "Both complete audit metadata gates must pass before opening either original archive; no result/CLI/count changes",
+  "previous_source_sha256": "1715f003da9d3d481c75ad9a3670cbb31ec35d55298fa68e3b67c4108c6401bb",
+  "previous_selftest_sha256": "b78033388b7f775ae8e9e677ec1f01dafd1571aca44517ff21195c450d9c835b"
+}

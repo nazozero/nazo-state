@@ -1,150 +1,147 @@
-# Recovery — active round-eight measurement and I/O recovery
+# Recovery — round eight complete, scoped F handoff
 
-Latest published source checkpoint is `1704eff06ff0c0e5034d3de834fe76cc67cfbb3b`.
-Scientific C1 source is fixed at `68c0777e523d7790cf0be2b379184b6be9d8baa6`
-([Draft PR #53](https://github.com/nazozero/nazo-state/pull/53)). Do not rerun any
-attempted job or modify its source, PLAN or formal binaries.
+**All formal measurement and diagnostic jobs have ended. Do not restart a controller,
+resume an attempted job, or replace an adverse repeat.** For the published fixed
+checkpoint, consult [issue #33](https://github.com/nazozero/nazo-state/issues/33)
+and [Draft PR #53](https://github.com/nazozero/nazo-state/pull/53).
+The last pre-completion checkpoint was `c77ee67278f170c1ff49c27ae5b2bc35b46633be`;
+its unfinished-work status is superseded by this completed record, not by reruns.
 
-## Current execution state
+## Decision and next action
 
-The original 282-job campaign stopped at ENOSPC after the progress record for
-163. Exactly 164 complete records (000–163) were independently recovered and all
-stdout hashes checked. Task 164 was attempted before the failed archive write;
-its engine status and output are unknown. Do not call it an engine failure or
-repeat it to repair the table. Jobs 165–281 were never started by that process.
+Read [REPORT.zh_CN.md](REPORT.zh_CN.md), [F_HANDOFF.md](F_HANDOFF.md), and
+[all C2 results](results/processed-c2/SUMMARY.md). The only new F8 production
+handoff is [f8-normal-reverse-release.patch](candidates/f8-normal-reverse-release.patch),
+6 additions / 1 deletion in two normal transaction exits. Four hot conditions
+have consistent three-repeat throughput, CPU and available P99/P99.9 improvements.
+Disjoint tails regress: **Baseline remains the general default; the patch is a
+scoped hot-transaction candidate, not a default promotion**. No automatic selection
+mode, new lock algorithm or main merge was added.
 
-The original controller did not participate in the shared host timing lock.
-Every recovered prefix result is **nonexclusive observational, ineligible for
-causal adoption claims**. See the explicit correction in
-[RUNNER_REVIEW.md](audit/RUNNER_REVIEW.md) and
-[IO_RECOVERY_PROTOCOL.md](audit/IO_RECOVERY_PROTOCOL.md). Subsequent locking does
-not retroactively change that provenance. Do not pool segments for adoption.
+F8 `cb6b816923bd6f074599e7eda7afed3dea2df7d5` already contains retirement reuse.
+Its exact port passed 61 ordinary + 2 doc tests, strict Clippy/fmt and 4 targeted
+release tests in an isolated snapshot. No F8 timing was run; do not transfer C2
+ELF performance to F8. Source differences and inherited rejected-Drop/error
+boundaries are explicit in the handoff. The next action is F's review of the fixed
+patch and its scope, not another unbounded experiment or completed-panel rerun.
 
-`audit/io_recovery_campaign.py` is now queued/running with only unchanged original
-jobs 165–281. Its output is `/tmp/nazo-p8-io-suffix-9a14c82de1a3`, progress log
-`/tmp/nazo-p8-io-progress-9a14c82de1a3.log`. The live controller is **not resumable
-by starting it again**; it rejects an existing output directory. Read its
-checkpoint/attempt records and process state first. Controller source and its
-imported `audit_campaign.py` are frozen in [IO_CONTROLLER_START.json](audit/IO_CONTROLLER_START.json).
-Runtime tool session at this checkpoint: 80884; inspect files if that handle is
-unavailable. Every complete subprocess uses the common advisory flock, preserves
-stdout before analysis, and records CPU affinity and lock identity.
+## Frozen lineage and identities
 
-Recovered prefix artifacts are in
-`/tmp/nazo-p8-recovery-9a14c82de1a3/independent/`. `runs.hist.jsonl.xz` preserves
-all 164 records, 328 role distributions and 9,309,664 exact bins in 6,400,020
-bytes. `damaged-provenance.json.xz` retains the original log, incomplete fragment
-and the 1,649 compressed suffix bytes needed to reconstruct the original damaged
-gzip from the canonical prefix. Reconstruction was actually verified byte-for-byte.
+| Identity | Commit |
+|---|---|
+| Inherited F7 complete engine | `ac8f72426d1563c524b933df5c50b9980f461033` |
+| Inherited P7 | `8250e7456092ccb880f4ef38478255d44b47d9f5` |
+| Inherited Q7 | `934fb464bcb800d6c4445d6ec83d191ff4fdcc5e` |
+| C1 measured source | `68c0777e523d7790cf0be2b379184b6be9d8baa6` |
+| C2 source/binding checkpoint | `1704eff06ff0c0e5034d3de834fe76cc67cfbb3b` |
 
-The separately named `unlock-order/` control changes only two normal exits, on
-top of C1: six added / one removed production lines. Its three-backend normal
-panel has 144 processes / 180,000,000 operations, with F7, C1 and C1+reverse release
-in one ELF. Plan SHA is `027f15c32ef1857638931bbe53ad5e52e1af8f5338c2edb5fcb2044370b8be91`.
-The first admission stopped before compilation at a formatting check; that
-failure and the formatting-only revision are preserved. Corrected validation
-passed: 59 ordinary + 2 doc tests, 4 release lifetime tests, strict Clippy, fmt
-and 15 tiny correctness admissions. The actual ELF's reverse iteration and
-lock-external native frees were inspected. See `unlock-order/validation/`.
+Branch: `research/33-full-engine-round8`; base: `research/42-baseline-round7`.
+Exact toolchain: Rust 1.100.0, Edition 2024.
 
-**The C2 normal controller is now queued/running: do not start it again.** Tool
-session 12066; output `/tmp/nazo-p8-c2-9a14c82de1a3`, log
-`/tmp/nazo-p8-c2-progress-9a14c82de1a3.log`. Its new independent plan has no data
-dependency on the interrupted C1 campaign. The two controllers both hold the
-same lock over every complete subprocess, so their work is serialized even
-though both controllers are alive. This scheduling change does not alter either
-plan, executable or arguments. C2 binding receipt is
-`unlock-order/validation/BUILD_NORMAL_BINDING.json`, SHA
-`771dd6316ce4a45f39f553311bd577e3017829e5365a9321ea93ca13f5c9ff3c`.
-It explicitly references the historical author BUILD and later byte-equality
-commit binding; it is not another build. C2 ELF SHA:
-`be5755e312870405415326c950c9d607d2e842163403372cbb7bddfcd89dfb81`.
+| Panel | ELF SHA-256 | PLAN SHA-256 |
+|---|---|---|
+| Original C1 normal | `8c8cb5c1cc8a70685340c944b5b7c488a0cc4c192c8f7d0d7fc493ebecac1775` | `176b4f5de980318943cbf8b4f7daf375713211649e62d748eeba7f1b596ffe8f` |
+| C2 normal | `be5755e312870405415326c950c9d607d2e842163403372cbb7bddfcd89dfb81` | `027f15c32ef1857638931bbe53ad5e52e1af8f5338c2edb5fcb2044370b8be91` |
+| Original callback phases | `98f9460077298fed33fa328c640675da7457cd235be3b1a9840e971af215c6c1` | `c0d76aead5ecc0a45300093e204bc58deac616d2069932a104c4060c35755e7d` |
+| Scheduler phases | `f8d6ceb11cdfb8e215226311e4f6b7ee285f4119b7a76f03fa4bad7529147163` | `e8cf13c0583db81e702bf7d7065e23dff81cad59125a0984806ffdc6987b18b9` |
 
-An additional, separately named `scheduler-diagnostic/` is being prepared.
-The read-only environment probe found per-thread schedstat counters available.
-This diagnostic adds two bracketed snapshots per worker around completed work,
-retains existing sampled callback boundaries, and does not modify C1/C2 normal
-source. Its finite panel is 16 diagnostic processes / 23,600,000 operations.
-Author admission and independent source/build review are now complete: 4 sampler
-tests, strict Clippy, and 5 tiny correctness cases passed. The initial default
-json! macro recursion-limit failure and zero-load waiting cancellation remain
-recorded. The corrected diagnostic changes only its compilation recursion limit.
-The parent explicitly admitted the finite 16-process diagnostic after independent
-review. It cannot supply normal performance claims.
+The research branch's root production file remains C1. C2's engine is separately
+frozen under `unlock-order/`; scheduler instrumentation is in its own directory.
+No source, ELF, arguments, ordering or work amounts changed after each admission.
+C2 uses `validation/BUILD_NORMAL_BINDING.json`, not the incompatible historical
+rich BUILD description. Scheduler uses `validation/BUILD_TEST_RECEIPT.json`.
 
-A one-shot dependency queue is already alive (tool session 9166):
-`scripts/run_diagnostic_queue.py`, log
-`/tmp/nazo-p8-diagnostic-progress-9a14c82de1a3.log`. **Do not start another.**
-It waits for the two existing normal receipts, then runs the frozen 34-process
-callback diagnostic followed by the 16-process scheduler diagnostic with the
-unchanged locked runner. Outputs are `/tmp/nazo-p8-phases-9a14c82de1a3` and
-`/tmp/nazo-p8-scheduler-9a14c82de1a3`.
-[DIAGNOSTIC_QUEUE_START.json](audit/DIAGNOSTIC_QUEUE_START.json) records the
-execution decision and exact input hashes. A failed normal gate or diagnostic
-ends this queue; it never reruns a job or restarts a normal controller.
+## Completed panels, including the irrecoverable gap
 
-## Required completion order
+| Panel | Verifiable records | Completed operations | Status |
+|---|---:|---:|---|
+| C1, two protocol segments | 281 | 1,334,800,000 | 164 nonexclusive prefix + 117 locked suffix; no pooled statistics |
+| C2 normal | 144 | 180,000,000 | Complete, independent numeric audit passed |
+| Callback diagnostic | 34 | 91,600,000 | Complete, independent numeric audit passed |
+| Scheduler diagnostic | 16 | 23,600,000 | Complete, independent numeric audit passed |
 
-1. Let the current I/O suffix and C2 normal controllers finish under the shared
-   lock. Never launch the same attempt twice. Review all failures.
-2. Run `audit/audit_io_recovery.py` after the suffix receipt exists. Its output
-   explicitly accounts for 281 verifiable results plus one unavailable attempt;
-   it must not call the original measurements complete. Generate the separate
-   C1 segment tables from the audited small CSVs.
-3. Run `audit/audit_locked_c2.py` after C2's receipt is complete, using its normal
-   binding receipt. The normal controller is already active, not a future command.
-4. Let the already-running dependency queue execute the frozen 34-process
-   `DIAGNOSTIC_PLAN.json` and then the admitted 16-process scheduler diagnostic.
-   Never start a second copy. No normal performance claim may use these timings.
-5. Independently audit the complete callback and scheduler evidence with
-   `audit/audit_original_phases.py` and `audit/audit_scheduler_diagnostic.py`.
-   Preserve joint top-64 samples, raw counter text and observation windows. Do
-   not add marginal phase percentiles or label a wall-minus-CPU residual as exact
-   blocked time or as per-operation tail attribution.
-6. Independently audit all exact distributions/CSV/identities, compact the
-   remaining records losslessly, complete Chinese findings and F_HANDOFF, and
-   publish a fixed research checkpoint. No production adoption decision has yet
-   been made; preserve negative throughput, CPU and tail results.
+Original C1 attempted all 282 jobs. 000–163 were recovered complete; task 164 was
+attempted but ENOSPC destroyed its archive output. Its engine status and two million
+planned operations are unknown. It was not rerun. 165–281 were executed exactly once
+as the original unstarted suffix. The pair at the gap remains unavailable.
 
-Shared cooperative lock: `/tmp/nazo-state-round5-timing.lock`, held for complete
-setup → measurement → destruction. Build/test/heavy-archive work also coordinates.
-This is not proof of physical exclusivity, fixed frequency or PMU availability.
+The original runner did not participate in the common timing flock; every prefix
+row remains nonexclusive and ineligible for causal adoption. Later locking and
+byte restoration do not change that provenance. The locked suffix has only one
+throughput repeat per condition/backend. See [all C1 results](MEASUREMENTS_C1.md).
 
-## Inherited source admission
+The C1 suffix used 715.5045148140416 active subprocess seconds; C2 used
+689.3856221720125; callback diagnostics 145.113 (rounded); scheduler diagnostics
+99.81334286501078. Lock waits are excluded. All later full child lifecycles held
+`/tmp/nazo-state-round5-timing.lock`; build/test/heavy archive work also coordinated.
+This advisory protocol is not physical host exclusivity, fixed frequency or PMU proof.
 
-Parent complete engine: `ac8f72426d1563c524b933df5c50b9980f461033`.
-Inherited P7: `8250e7456092ccb880f4ef38478255d44b47d9f5`.
-Branch: `research/33-full-engine-round8`.
+Controller/watcher sessions 80884, 12066, 27600, 91545, 9166, 49666 and 4350 are
+historical, not restart targets. The dependency queue completed both diagnostics on
+2026-11-30 at 03:04:34 Asia/Shanghai (2026-11-29 19:04:34 UTC).
 
-The complete transaction retirement candidate, native lifetime tests, full public
-engine harness, exact finite PLAN and independent allocation census are present.
-Production code changes only retirement storage (17 added / 10 removed lines),
-plus a targeted private error test. Normal timing has no census or phase hooks.
-No eighth-round throughput, CPU or tail conclusion exists at this checkpoint.
+## Evidence restoration
 
-The independent allocation census has 144 consistent counts and 342 exact native
-destructions. Replacement-only pairs delete two retirement allocations; actual
-deletion retains one. This is not a performance adoption decision.
+Extract into new directories; do not overwrite originals or call restored data a rerun.
 
-PLAN.json fixes 21 cases, 282 processes, three repeats and separate throughput /
-latency passes: 1,336,800,000 completed operations if all processes succeed.
-The runner retains every run and checks source / ELF before and after timing.
-Source reviews and the actual release ELF admission must pass before execution.
-Independent phases diagnostics preserve the 64 slowest joint observations per
-role; marginal phase percentiles must never be added as a tail attribution.
+- [C1 prefix](results/original-prefix/RESTORE.md): all 164 stdout records and exact
+  histograms, plus damaged suffix/progress provenance. The original damaged gzip
+  was actually reconstructed byte-for-byte.
+- [C1 suffix](results/io-suffix-archive/README.md): 706 original files restored and
+  compared byte-for-byte, including stdout/stderr, attempts and lock records.
+- [C2 method](audit/C2_ARCHIVE_METHOD.md) and [roundtrip](results/c2-archive/ROUNDTRIP_CHECK.json):
+  149 original campaign files and 34 source/audit files restored and compared.
+- [Callback originals](results/phases-archive/README.md) and
+  [scheduler originals](results/scheduler-archive/README.md): ordinary tar.xz,
+  respectively 39 and 21 original files, all restored and byte-compared. Audit,
+  plan and build receipts are copied unchanged. Scientific manifest fields are
+  rebound; unconstrained manifest metadata is only bound at archive time.
+- [Original CI ZIP](audit/ci-profile/original-artifact.zip): all 7,006 user-CPU samples
+  independently checked. No replacement artifact or new profile is necessary.
 
-Do not repeat the seventh-round 390-process P campaign, F's 450/108 observations,
-or Q's completed 403/31 processes. Read their fixed checkpoints instead.
-Do not adopt the rejected guard array, fair unlock, general lock replacement or
-full-hash prefilter. Preserve the existing rejected-value Drop fix.
+Compact normal packages preserve exact distributions, not lossy bins. Restore
+scripts and version requirements are included. Exact original gzip reproduction
+uses the recorded Python/zlib; raw JSONL identity is checked separately. ELFs are
+not committed. Future rebuilt binaries have their own identities and cannot acquire
+historical measurements without new evidence.
 
-Environment-specific toolchain:
-`/workspace/scratch/2e9d55551e95/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin`.
-Cargo cache for all current dependencies, including Kevy 7:
-`/workspace/scratch/f24e11454917/toolchain/cargo`.
-Current guest allows affinity CPUs 0–8. Physical exclusivity/topology and PMU
-remain unverified; fresh diagnostics will record actual availability.
+## Interpretation gates
 
-No main merge is authorized. GitHub issue #33 and F's #42 are the authorized
-research checkpoint and delivery channels. This repository-backed work is
-preserved in the independent research branch, not duplicated elsewhere.
+Normal performance uses only the normal ELF, separate throughput/latency passes,
+and direct matching-repeat ratios. Products of median ratios are not substituted.
+All negative repeats, finish imbalance and missing roles remain visible.
+
+Original34 `candidate` means C1; scheduler `retirement` means C1 and `candidate`
+means C2. Diagnostic timing is not normal performance. Systematic 1/1024 sampling
+can alias roles/keys. Top64 stores real joint samples, not additive marginal P99s.
+Schedstat counters have separate snapshot/accounting windows; worker sums overlap.
+No exact blocked residual, per-tail scheduler attribution or hardware coherence
+traffic was measured. See [full findings](audit/DIAGNOSTIC_FINDINGS.md).
+
+Census covers single public operations on preallocated capacity: 144 consistent
+rows and 342 exact owner destructions; final Store Drop is outside allocation
+counting. Allocation savings did not prove a general speed or RSS benefit. Native
+callback construction is inside locks; byte adapter construction is a different
+path. Kevy's borrowed reads, native/durable differences and detached final table
+cleanup remain separate contracts.
+
+## Preserved failures and stopping rules
+
+Keep the ENOSPC output gap; original unlocked-prefix protocol defect; C2 formatting
+admission failure; scheduler cancelled zero-load lock wait and initial json!
+recursion-limit compile failure; local perf unavailability; CI permission fallback
+and Invalid HEADER warning; F7 patch failure against changed F8; and all adverse
+observations. A repaired admission is not an original successful admission.
+
+Do not replay P7's 390-process campaign, F7's 450/108, Q7's 403/31, F8's 135/564 or
+this round's panels. Do not adopt rejected guard arrays, forced fair unlock,
+generic lock substitution or full-hash prefilters without a new concrete reason.
+The accepted two-method lock-external synchronous rejected-candidate Drop fix remains.
+
+Environment-specific toolchain, if a later task needs it:
+`/workspace/scratch/2e9d55551e95/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin`;
+Cargo cache `/workspace/scratch/f24e11454917/toolchain/cargo`. Analysis uses CPU 0;
+recorded worker affinity was guest CPUs 1–8. Physical NUMA/PMU remains unverified.
+
+Issue #33 is the research record; issue #42 is the authorized F handoff. Main was
+not modified or merged by this task.

@@ -1,0 +1,729 @@
+{
+  "actual_archive_execution": "Performed by root before this review; only small roundtrip receipts read here.",
+  "correction": {
+    "document": "RESUME.md",
+    "initial_sha256": "80ddcd60663f250e2684740092c15ae84891d217c6db4d1f1e18a95e2cdf41b6",
+    "issue": "Claimed completion checkpoint already linked while remote still showed old checkpoint.",
+    "resolution": "Neutral consultation wording; actual publication is a later root task."
+  },
+  "documents": {
+    "F_HANDOFF.md": {
+      "bytes": 7257,
+      "sha256": "474075b3b6c307e6cc09b4e42c08fcc2957fbb3ae5c9c387588a8578cc32bcf6"
+    },
+    "README.md": {
+      "bytes": 4628,
+      "sha256": "2277cba7a29ef2dc1e27c0c8bd0e18b5216b225fa69a00621cf3ed72b4b0c3bc"
+    },
+    "REPORT.zh_CN.md": {
+      "bytes": 25544,
+      "sha256": "38640a73e54ceb4d030e0fa9dfee33454d11cd9152e10d7b814d8cd5245f8976"
+    },
+    "RESUME.md": {
+      "bytes": 9086,
+      "sha256": "52ac49937e0711d14006d36828f81d0560e040b968044ee6ea359360e106c382"
+    }
+  },
+  "evidence_sha256": {
+    "audit/CI_PROFILE_INDEPENDENT_REVIEW.md": "c4e3e524d49df9909cd56330aa6e7b2c9123c7c041a2a1ea41b1a3e6f31d8d31",
+    "audit/FINAL_REVIEW_REMOTE_STATUS.json": "60e58481f5f363a2ae55c5991655ab2a99df353abbaa64056d4b3bb153ddb2bd",
+    "audit/F_RECEIVER_COMPATIBILITY.json": "e952a7bfaed5bd5c740dcb0fa325ece7c26be8fcfc30a5da5c8acc3dd6374786",
+    "audit/KEVY_SOURCE.md": "23ee182e4307545e412d48f3618bccf2032def4184b31c6245080d2d3c5ac592",
+    "audit/ci-profile-independent-checks.json": "6e9e76c4f8892d2d2f980aa4723ae4be8b533f9b67fe653d62f9deeecfa96783",
+    "audit/f-receiver/integration-validation/attempt-01/BUILD_TEST_RECEIPT.json": "f2cce2b7b1e7237e86a1f5b45862486443f86c20c394e06c7819f5063ec2dba4",
+    "candidates/combined-retirement-reverse.patch": "75637e1a3d15b0dcd13a3f4b190e2122aa169431e84a2d157940d558f652b16c",
+    "candidates/f8-normal-reverse-release.patch": "b431dde9641ff46c6c1339f9dd7a31198d115797cdd1f9d0ec4d48fbefa11945",
+    "results/c2-archive/ROUNDTRIP_CHECK.json": "18dd4459e4b01495418739cbc69d159f8b59162a2625ad9ab8cd954a90f5a020",
+    "results/io-suffix-archive/ROUNDTRIP_CHECK.json": "1045e17f84c30bc313167355bb0ee697c1889667afebe88e5a9045ff94f6d10b",
+    "results/phases-archive/ROUNDTRIP_CHECK.json": "210f7876fe1fd59a7e892246dcd6c28dd67594e7cc8a20f53bcefa581044b83e",
+    "results/processed-c2/INDEPENDENT_AUDIT.json": "95905c291fae5172cfdeb5fadb0debd3d070023c913debde8f14321fda162ba4",
+    "results/scheduler-archive/ROUNDTRIP_CHECK.json": "dc9f6a855b7271d074a9222e6b7cfa34729c855495f85bf5dd2b026f68044c93"
+  },
+  "external_link_occurrences": 3,
+  "large_raw_records_read": false,
+  "links": [
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "源码与生命周期审查",
+      "repository_path": "research/33-full-engine-round8/audit/RETIREMENT_INDEPENDENT_REVIEW.md",
+      "sha256": "b0fdfe91a9dc5a21273bd87197350e3f0e3c4f46216b6258e2459940c7d98393",
+      "target": "audit/RETIREMENT_INDEPENDENT_REVIEW.md"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "独立源码审查",
+      "repository_path": "research/33-full-engine-round8/audit/UNLOCK_ORDER_INDEPENDENT_REVIEW.md",
+      "sha256": "ab140446e278c353e6890e525361a1b01d0ebc404d8e4f33d92c4ae31b8c1f76",
+      "target": "audit/UNLOCK_ORDER_INDEPENDENT_REVIEW.md"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "C2 实际 ELF",
+      "repository_path": "research/33-full-engine-round8/unlock-order/validation/ELF_REVIEW.md",
+      "sha256": "c00416de8f1e3ac647988e56b63747dc549189f79e92c012eb1ff06696d22d86",
+      "target": "unlock-order/validation/ELF_REVIEW.md"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "C2 计划",
+      "repository_path": "research/33-full-engine-round8/unlock-order/PLAN.json",
+      "sha256": "027f15c32ef1857638931bbe53ad5e52e1af8f5338c2edb5fcb2044370b8be91",
+      "target": "unlock-order/PLAN.json"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "汇总方法",
+      "repository_path": "research/33-full-engine-round8/audit/C2_SUMMARY_METHOD.md",
+      "sha256": "de0334073badac1ac9483a6f29bed8a0125334696c102a6a3b4102496ead7649",
+      "target": "audit/C2_SUMMARY_METHOD.md"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "完整 harness 审查",
+      "repository_path": "research/33-full-engine-round8/audit/HARNESS_REVIEW.md",
+      "sha256": "659c01adffdfa8167431d75a469b2214ce81a883f75ee14722a5275a8fa4acf4",
+      "target": "audit/HARNESS_REVIEW.md"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "诊断解释框架",
+      "repository_path": "research/33-full-engine-round8/audit/DIAGNOSTIC_INTERPRETATION_FRAMEWORK.md",
+      "sha256": "dd2044a4a22ca5f34758ee2ba501a33c543ecb5a59e19036530ab3432d4471fd",
+      "target": "audit/DIAGNOSTIC_INTERPRETATION_FRAMEWORK.md"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "独立调度审查",
+      "repository_path": "research/33-full-engine-round8/audit/SCHEDULER_STATIC_REVIEW.md",
+      "sha256": "ed6b8a9d3f43aef52faaa69eba1869a843f88f6b25123c118853887c2c1e3118",
+      "target": "audit/SCHEDULER_STATIC_REVIEW.md"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "事故与恢复协议",
+      "repository_path": "research/33-full-engine-round8/audit/IO_RECOVERY_PROTOCOL.md",
+      "sha256": "4a615b31191ac20d3a8b85f357ee0f03f769062fe66a856111eddceff0f3a920",
+      "target": "audit/IO_RECOVERY_PROTOCOL.md"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "逐字节恢复说明",
+      "repository_path": "research/33-full-engine-round8/results/original-prefix/RESTORE.md",
+      "sha256": "0a4d2b811c923d634abb13e8356c11119c47ac0ce95f22fbe638e6bf47051039",
+      "target": "results/original-prefix/RESTORE.md"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "C2 完整数表",
+      "repository_path": "research/33-full-engine-round8/results/processed-c2/SUMMARY.md",
+      "sha256": "6338d2ecbc5e53a10af169b530998fe97ba6cf433036bec58a1dd0d0245cfe93",
+      "target": "results/processed-c2/SUMMARY.md"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "全部原值及配对",
+      "repository_path": "research/33-full-engine-round8/results/processed-c2/summary.json",
+      "sha256": "f5e6d46963704354c4a31711cb71d732f8ffe77a29894471638e3095e89f8a0e",
+      "target": "results/processed-c2/summary.json"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "独立审计",
+      "repository_path": "research/33-full-engine-round8/results/processed-c2/INDEPENDENT_AUDIT.json",
+      "sha256": "95905c291fae5172cfdeb5fadb0debd3d070023c913debde8f14321fda162ba4",
+      "target": "results/processed-c2/INDEPENDENT_AUDIT.json"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "C1 全部正负结果及缺口",
+      "repository_path": "research/33-full-engine-round8/MEASUREMENTS_C1.md",
+      "sha256": "707b5f54dbd84991b57d1b941435f0914d165992987aa255f9a15f31ef188e2d",
+      "target": "MEASUREMENTS_C1.md"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "续段恢复",
+      "repository_path": "research/33-full-engine-round8/results/io-suffix-archive/ROUNDTRIP_CHECK.json",
+      "sha256": "1045e17f84c30bc313167355bb0ee697c1889667afebe88e5a9045ff94f6d10b",
+      "target": "results/io-suffix-archive/ROUNDTRIP_CHECK.json"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "C2 恢复",
+      "repository_path": "research/33-full-engine-round8/results/c2-archive/ROUNDTRIP_CHECK.json",
+      "sha256": "18dd4459e4b01495418739cbc69d159f8b59162a2625ad9ab8cd954a90f5a020",
+      "target": "results/c2-archive/ROUNDTRIP_CHECK.json"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "完整计数及作用域",
+      "repository_path": "research/33-full-engine-round8/census/README.md",
+      "sha256": "2fbf0ede698678324bd7c6c2e743ba6e1597fffa1b4cf8905b4976b51a145410",
+      "target": "census/README.md"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "正常 ELF 审查",
+      "repository_path": "research/33-full-engine-round8/audit/TIMING_ELF.md",
+      "sha256": "11ce51875782c57adc6ccb2e32011cbfbb75627c6c13c63ba21eb7c27be42ec0",
+      "target": "audit/TIMING_ELF.md"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "完整诊断和所有反例",
+      "repository_path": "research/33-full-engine-round8/audit/DIAGNOSTIC_FINDINGS.md",
+      "sha256": "ac9086a2d2ed4909677b851d84efc93a0554e705c5218377795f7f945df89390",
+      "target": "audit/DIAGNOSTIC_FINDINGS.md"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "派生数字独立复核",
+      "repository_path": "research/33-full-engine-round8/audit/DIAGNOSTIC_FINDINGS_INDEPENDENT_RECHECK.json",
+      "sha256": "8dce2a05041c1ad2250e987afded87f8f4929abaf894fb80d84a429a1c38f870",
+      "target": "audit/DIAGNOSTIC_FINDINGS_INDEPENDENT_RECHECK.json"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "正常完整摘要",
+      "repository_path": "research/33-full-engine-round8/results/processed-c2/summary.json",
+      "sha256": "f5e6d46963704354c4a31711cb71d732f8ffe77a29894471638e3095e89f8a0e",
+      "target": "results/processed-c2/summary.json"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "来源与独立复算",
+      "repository_path": "research/33-full-engine-round8/audit/CI_PROFILE_INDEPENDENT_REVIEW.md",
+      "sha256": "c4e3e524d49df9909cd56330aa6e7b2c9123c7c041a2a1ea41b1a3e6f31d8d31",
+      "target": "audit/CI_PROFILE_INDEPENDENT_REVIEW.md"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "CPU 栈解释",
+      "repository_path": "research/33-full-engine-round8/audit/CI_PROFILE_REVIEW.md",
+      "sha256": "3e6327e5f6aee5dcd3aba8126f64024ed062f95c0cdafdf87966a1ef3445b84e",
+      "target": "audit/CI_PROFILE_REVIEW.md"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "本地环境记录",
+      "repository_path": "research/33-full-engine-round8/audit/HOST.json",
+      "sha256": "ead8f99c441a619cbbc6aa774f7af40fc6188fa33d85f2b97570dc31303f13b1",
+      "target": "audit/HOST.json"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "时钟归因和源码边界",
+      "repository_path": "research/33-full-engine-round8/audit/CI_PROFILE_REVIEW.md",
+      "sha256": "3e6327e5f6aee5dcd3aba8126f64024ed062f95c0cdafdf87966a1ef3445b84e",
+      "target": "audit/CI_PROFILE_REVIEW.md"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "源码级对照",
+      "repository_path": "research/33-full-engine-round8/audit/KEVY_SOURCE.md",
+      "sha256": "23ee182e4307545e412d48f3618bccf2032def4184b31c6245080d2d3c5ac592",
+      "target": "audit/KEVY_SOURCE.md"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "全部字节结果",
+      "repository_path": "research/33-full-engine-round8/MEASUREMENTS_C1.md",
+      "sha256": "707b5f54dbd84991b57d1b941435f0914d165992987aa255f9a15f31ef188e2d",
+      "target": "MEASUREMENTS_C1.md"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "计数与限制",
+      "repository_path": "research/33-full-engine-round8/audit/CI_PROFILE_REVIEW.md",
+      "sha256": "3e6327e5f6aee5dcd3aba8126f64024ed062f95c0cdafdf87966a1ef3445b84e",
+      "target": "audit/CI_PROFILE_REVIEW.md"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "C2 构建和验证",
+      "repository_path": "research/33-full-engine-round8/unlock-order/validation/BUILD_NORMAL_BINDING.json",
+      "sha256": "771dd6316ce4a45f39f553311bd577e3017829e5365a9321ea93ca13f5c9ff3c",
+      "target": "unlock-order/validation/BUILD_NORMAL_BINDING.json"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "F 接收端兼容性",
+      "repository_path": "research/33-full-engine-round8/audit/F_RECEIVER_COMPATIBILITY.md",
+      "sha256": "7b4538eeb3c98c3d7ba0ff040d69844b967a71a3606977e74b73046084e6a4ef",
+      "target": "audit/F_RECEIVER_COMPATIBILITY.md"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "F8 集成 gate",
+      "repository_path": "research/33-full-engine-round8/audit/F_RECEIVER_INTEGRATION_GATE.md",
+      "sha256": "03a73c24b1537dbb9d2863801bf618e0010df65fe4048f0c053f54a2969243ca",
+      "target": "audit/F_RECEIVER_INTEGRATION_GATE.md"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "F8 专用补丁",
+      "repository_path": "research/33-full-engine-round8/candidates/f8-normal-reverse-release.patch",
+      "sha256": "b431dde9641ff46c6c1339f9dd7a31198d115797cdd1f9d0ec4d48fbefa11945",
+      "target": "candidates/f8-normal-reverse-release.patch"
+    },
+    {
+      "document": "REPORT.zh_CN.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "F_HANDOFF.md",
+      "repository_path": "research/33-full-engine-round8/F_HANDOFF.md",
+      "sha256": "474075b3b6c307e6cc09b4e42c08fcc2957fbb3ae5c9c387588a8578cc32bcf6",
+      "target": "F_HANDOFF.md"
+    },
+    {
+      "document": "F_HANDOFF.md",
+      "kind": "external",
+      "label": "`cb6b816923bd6f074599e7eda7afed3dea2df7d5`",
+      "target": "https://github.com/nazozero/nazo-state/commit/cb6b816923bd6f074599e7eda7afed3dea2df7d5"
+    },
+    {
+      "document": "F_HANDOFF.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "f8-normal-reverse-release.patch",
+      "repository_path": "research/33-full-engine-round8/candidates/f8-normal-reverse-release.patch",
+      "sha256": "b431dde9641ff46c6c1339f9dd7a31198d115797cdd1f9d0ec4d48fbefa11945",
+      "target": "candidates/f8-normal-reverse-release.patch"
+    },
+    {
+      "document": "F_HANDOFF.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "全部 8 条件、24 组比较、绝对值及全部负向",
+      "repository_path": "research/33-full-engine-round8/results/processed-c2/SUMMARY.md",
+      "sha256": "6338d2ecbc5e53a10af169b530998fe97ba6cf433036bec58a1dd0d0245cfe93",
+      "target": "results/processed-c2/SUMMARY.md"
+    },
+    {
+      "document": "F_HANDOFF.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "逐轮原值",
+      "repository_path": "research/33-full-engine-round8/results/processed-c2/summary.json",
+      "sha256": "f5e6d46963704354c4a31711cb71d732f8ffe77a29894471638e3095e89f8a0e",
+      "target": "results/processed-c2/summary.json"
+    },
+    {
+      "document": "F_HANDOFF.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "独立审计",
+      "repository_path": "research/33-full-engine-round8/results/processed-c2/INDEPENDENT_AUDIT.json",
+      "sha256": "95905c291fae5172cfdeb5fadb0debd3d070023c913debde8f14321fda162ba4",
+      "target": "results/processed-c2/INDEPENDENT_AUDIT.json"
+    },
+    {
+      "document": "F_HANDOFF.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "实际构建测试回执",
+      "repository_path": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/BUILD_TEST_RECEIPT.json",
+      "sha256": "f2cce2b7b1e7237e86a1f5b45862486443f86c20c394e06c7819f5063ec2dba4",
+      "target": "audit/f-receiver/integration-validation/attempt-01/BUILD_TEST_RECEIPT.json"
+    },
+    {
+      "document": "F_HANDOFF.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "集成说明",
+      "repository_path": "research/33-full-engine-round8/audit/F_RECEIVER_INTEGRATION_GATE.md",
+      "sha256": "03a73c24b1537dbb9d2863801bf618e0010df65fe4048f0c053f54a2969243ca",
+      "target": "audit/F_RECEIVER_INTEGRATION_GATE.md"
+    },
+    {
+      "document": "F_HANDOFF.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "源码差异证明",
+      "repository_path": "research/33-full-engine-round8/audit/F_RECEIVER_COMPATIBILITY.md",
+      "sha256": "7b4538eeb3c98c3d7ba0ff040d69844b967a71a3606977e74b73046084e6a4ef",
+      "target": "audit/F_RECEIVER_COMPATIBILITY.md"
+    },
+    {
+      "document": "F_HANDOFF.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "`unlock-order/`",
+      "repository_path": "research/33-full-engine-round8/unlock-order/README.md",
+      "sha256": "d7d121cd424ed47be183c517935cf7f77413fbe0d565058e16dd811c202a9c60",
+      "target": "unlock-order/README.md"
+    },
+    {
+      "document": "F_HANDOFF.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "23+/11− 组合",
+      "repository_path": "research/33-full-engine-round8/candidates/combined-retirement-reverse.patch",
+      "sha256": "75637e1a3d15b0dcd13a3f4b190e2122aa169431e84a2d157940d558f652b16c",
+      "target": "candidates/combined-retirement-reverse.patch"
+    },
+    {
+      "document": "F_HANDOFF.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "完整报告",
+      "repository_path": "research/33-full-engine-round8/REPORT.zh_CN.md",
+      "sha256": "38640a73e54ceb4d030e0fa9dfee33454d11cd9152e10d7b814d8cd5245f8976",
+      "target": "REPORT.zh_CN.md"
+    },
+    {
+      "document": "F_HANDOFF.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "全部观察与缺口",
+      "repository_path": "research/33-full-engine-round8/MEASUREMENTS_C1.md",
+      "sha256": "707b5f54dbd84991b57d1b941435f0914d165992987aa255f9a15f31ef188e2d",
+      "target": "MEASUREMENTS_C1.md"
+    },
+    {
+      "document": "README.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "Chinese findings and decision",
+      "repository_path": "research/33-full-engine-round8/REPORT.zh_CN.md",
+      "sha256": "38640a73e54ceb4d030e0fa9dfee33454d11cd9152e10d7b814d8cd5245f8976",
+      "target": "REPORT.zh_CN.md"
+    },
+    {
+      "document": "README.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "Minimal F8 handoff",
+      "repository_path": "research/33-full-engine-round8/F_HANDOFF.md",
+      "sha256": "474075b3b6c307e6cc09b4e42c08fcc2957fbb3ae5c9c387588a8578cc32bcf6",
+      "target": "F_HANDOFF.md"
+    },
+    {
+      "document": "README.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "exact patch",
+      "repository_path": "research/33-full-engine-round8/candidates/f8-normal-reverse-release.patch",
+      "sha256": "b431dde9641ff46c6c1339f9dd7a31198d115797cdd1f9d0ec4d48fbefa11945",
+      "target": "candidates/f8-normal-reverse-release.patch"
+    },
+    {
+      "document": "README.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "All C2 absolute/paired results and negative repeats",
+      "repository_path": "research/33-full-engine-round8/results/processed-c2/SUMMARY.md",
+      "sha256": "6338d2ecbc5e53a10af169b530998fe97ba6cf433036bec58a1dd0d0245cfe93",
+      "target": "results/processed-c2/SUMMARY.md"
+    },
+    {
+      "document": "README.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "All C1 observations, protocol segments and missing attempt",
+      "repository_path": "research/33-full-engine-round8/MEASUREMENTS_C1.md",
+      "sha256": "707b5f54dbd84991b57d1b941435f0914d165992987aa255f9a15f31ef188e2d",
+      "target": "MEASUREMENTS_C1.md"
+    },
+    {
+      "document": "README.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "Diagnostic interpretation",
+      "repository_path": "research/33-full-engine-round8/audit/DIAGNOSTIC_FINDINGS.md",
+      "sha256": "ac9086a2d2ed4909677b851d84efc93a0554e705c5218377795f7f945df89390",
+      "target": "audit/DIAGNOSTIC_FINDINGS.md"
+    },
+    {
+      "document": "README.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "Recovery state and immutable inputs",
+      "repository_path": "research/33-full-engine-round8/RESUME.md",
+      "sha256": "52ac49937e0711d14006d36828f81d0560e040b968044ee6ea359360e106c382",
+      "target": "RESUME.md"
+    },
+    {
+      "document": "RESUME.md",
+      "kind": "external",
+      "label": "issue #33",
+      "target": "https://github.com/nazozero/nazo-state/issues/33"
+    },
+    {
+      "document": "RESUME.md",
+      "kind": "external",
+      "label": "Draft PR #53",
+      "target": "https://github.com/nazozero/nazo-state/pull/53"
+    },
+    {
+      "document": "RESUME.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "REPORT.zh_CN.md",
+      "repository_path": "research/33-full-engine-round8/REPORT.zh_CN.md",
+      "sha256": "38640a73e54ceb4d030e0fa9dfee33454d11cd9152e10d7b814d8cd5245f8976",
+      "target": "REPORT.zh_CN.md"
+    },
+    {
+      "document": "RESUME.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "F_HANDOFF.md",
+      "repository_path": "research/33-full-engine-round8/F_HANDOFF.md",
+      "sha256": "474075b3b6c307e6cc09b4e42c08fcc2957fbb3ae5c9c387588a8578cc32bcf6",
+      "target": "F_HANDOFF.md"
+    },
+    {
+      "document": "RESUME.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "all C2 results",
+      "repository_path": "research/33-full-engine-round8/results/processed-c2/SUMMARY.md",
+      "sha256": "6338d2ecbc5e53a10af169b530998fe97ba6cf433036bec58a1dd0d0245cfe93",
+      "target": "results/processed-c2/SUMMARY.md"
+    },
+    {
+      "document": "RESUME.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "f8-normal-reverse-release.patch",
+      "repository_path": "research/33-full-engine-round8/candidates/f8-normal-reverse-release.patch",
+      "sha256": "b431dde9641ff46c6c1339f9dd7a31198d115797cdd1f9d0ec4d48fbefa11945",
+      "target": "candidates/f8-normal-reverse-release.patch"
+    },
+    {
+      "document": "RESUME.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "all C1 results",
+      "repository_path": "research/33-full-engine-round8/MEASUREMENTS_C1.md",
+      "sha256": "707b5f54dbd84991b57d1b941435f0914d165992987aa255f9a15f31ef188e2d",
+      "target": "MEASUREMENTS_C1.md"
+    },
+    {
+      "document": "RESUME.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "C1 prefix",
+      "repository_path": "research/33-full-engine-round8/results/original-prefix/RESTORE.md",
+      "sha256": "0a4d2b811c923d634abb13e8356c11119c47ac0ce95f22fbe638e6bf47051039",
+      "target": "results/original-prefix/RESTORE.md"
+    },
+    {
+      "document": "RESUME.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "C1 suffix",
+      "repository_path": "research/33-full-engine-round8/results/io-suffix-archive/README.md",
+      "sha256": "c8534e9223b1046a91f3ea2599c72013dc9276526e06c9b75616d603b31dd192",
+      "target": "results/io-suffix-archive/README.md"
+    },
+    {
+      "document": "RESUME.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "C2 method",
+      "repository_path": "research/33-full-engine-round8/audit/C2_ARCHIVE_METHOD.md",
+      "sha256": "076fc549d375fc0bd1c01dd6750c412b94686f305ba62e5f62991eebd5d2baf7",
+      "target": "audit/C2_ARCHIVE_METHOD.md"
+    },
+    {
+      "document": "RESUME.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "roundtrip",
+      "repository_path": "research/33-full-engine-round8/results/c2-archive/ROUNDTRIP_CHECK.json",
+      "sha256": "18dd4459e4b01495418739cbc69d159f8b59162a2625ad9ab8cd954a90f5a020",
+      "target": "results/c2-archive/ROUNDTRIP_CHECK.json"
+    },
+    {
+      "document": "RESUME.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "Callback originals",
+      "repository_path": "research/33-full-engine-round8/results/phases-archive/README.md",
+      "sha256": "c78007556ee71d7da266a84ae3ecf590ba9f655be8f84c7305410bb6167ccc34",
+      "target": "results/phases-archive/README.md"
+    },
+    {
+      "document": "RESUME.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "scheduler originals",
+      "repository_path": "research/33-full-engine-round8/results/scheduler-archive/README.md",
+      "sha256": "c78007556ee71d7da266a84ae3ecf590ba9f655be8f84c7305410bb6167ccc34",
+      "target": "results/scheduler-archive/README.md"
+    },
+    {
+      "document": "RESUME.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "Original CI ZIP",
+      "repository_path": "research/33-full-engine-round8/audit/ci-profile/original-artifact.zip",
+      "sha256": "bc432035ac0f4b3dc002e3e4e7082e0ce32721b743fc44b674a566b3315a196b",
+      "target": "audit/ci-profile/original-artifact.zip"
+    },
+    {
+      "document": "RESUME.md",
+      "exists": true,
+      "git_ignored": false,
+      "kind": "local",
+      "label": "full findings",
+      "repository_path": "research/33-full-engine-round8/audit/DIAGNOSTIC_FINDINGS.md",
+      "sha256": "ac9086a2d2ed4909677b851d84efc93a0554e705c5218377795f7f945df89390",
+      "target": "audit/DIAGNOSTIC_FINDINGS.md"
+    }
+  ],
+  "local_link_occurrences": 64,
+  "measurement_or_benchmark_executed": false,
+  "numeric_audit_reexecuted": false,
+  "production_source_modified": false,
+  "remaining_semantic_blockers": [],
+  "remote_write_performed": false,
+  "review_scope": "Four final documents; source/semantic/provenance/claim boundaries and path status. Numeric recomputation remains the separate full_harness review.",
+  "reviewed_at_utc": "2026-11-29T19:24:53.959379+00:00",
+  "semantic_checks": [
+    "Hot-condition candidate scope; disjoint/other adverse repeats retained; no general promotion or automatic mode.",
+    "Normal C1/C2, callback diagnostic, scheduler diagnostic, CI profile and F8 correctness identities separated.",
+    "Same-repeat direct ratios and missing roles are described without multiplying medians or making SLO claims.",
+    "Normal success release/Drop order distinguished from error, panic and unwind RAII paths.",
+    "P7 rejected-candidate synchronous Drop retained; Durable healthy-check-before-Drop concurrency window retained.",
+    "F8 patch is source-bound port with correctness gate; no unmeasured F8 performance transfer.",
+    "Borrowed byte get/set contracts, per-key mapping differences, native callbacks and Kevy detached cleanup separated.",
+    "TTL ancestry is inclusive, live-return mix differs, no speculative Kevy patch or eliminated-side-effect claim.",
+    "No PMU/coherence/per-tail scheduler/park-event attribution asserted beyond retained observations.",
+    "C1 unknown attempted job164 and original nonexclusive prefix retained; locked suffix is not pooled or used as three repeats.",
+    "Exact archive identities and actual 39/21 diagnostic roundtrip receipts retained with manifest metadata limit.",
+    "All 64 local Markdown destinations exist and are not ignored; all 3 external destination objects were read.",
+    "Premature publication statement corrected to neutral lookup instruction; PR53 observed draft/open/unmerged.",
+    "Final CPU/wall wording correctly distinguishes average parallel utilization from cumulative CPU for fixed work."
+  ],
+  "status": "passed_final_static_semantic_and_link_review"
+}

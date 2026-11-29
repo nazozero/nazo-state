@@ -1,0 +1,153 @@
+[
+  {
+    "snapshot": "f7",
+    "command": [
+      "git",
+      "apply",
+      "--check",
+      "--verbose",
+      "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/candidates/combined-retirement-reverse.patch"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": "Checking patch src/store.rs...\n"
+  },
+  {
+    "snapshot": "f7",
+    "command": [
+      "git",
+      "apply",
+      "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/candidates/combined-retirement-reverse.patch"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "snapshot": "f7",
+    "command": [
+      "git",
+      "apply",
+      "--reverse",
+      "--check",
+      "--verbose",
+      "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/candidates/combined-retirement-reverse.patch"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": "Checking patch src/store.rs...\n"
+  },
+  {
+    "snapshot": "f7",
+    "command": [
+      "git",
+      "apply",
+      "--reverse",
+      "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/candidates/combined-retirement-reverse.patch"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "snapshot": "f8",
+    "command": [
+      "git",
+      "apply",
+      "--check",
+      "--verbose",
+      "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/candidates/combined-retirement-reverse.patch"
+    ],
+    "exit_code": 1,
+    "stdout": "",
+    "stderr": "Checking patch src/store.rs...\nerror: while searching for:\n                    .at(now)\n            })\n        });\n        let (changes, result) = update(entries);\n        if changes.iter().all(|c| matches!(c, Change::Keep)) {\n            return Ok(result);\n        }\n        before_publish(&keys, &changes).map_err(TxError::Commit)?;\n        // Drop replaced values/keys only after every change has published and all\n        // locks have been released, including when a value has an expensive Drop.\n        let mut retired_values = Vec::with_capacity(N);\n        let mut retired_records = Vec::with_capacity(N);\n        let mut keys = keys.map(Some);\n        // Bucket indices remain valid while only values/deadlines change. Any\n        // insertion or removal invalidates this shard's saved indices, even if\n        // the current HashTable implementation happens not to relocate entries.\n        let mut stable = [true; N];\n        for (i, change) in changes.into_iter().enumerate() {\n            if matches!(change, Change::Keep) {\n                continue;\n            }\n\nerror: patch failed: src/store.rs:445\nerror: src/store.rs: patch does not apply\n"
+  },
+  {
+    "snapshot": "f8",
+    "command": [
+      "git",
+      "apply",
+      "--reverse",
+      "--check",
+      "--verbose",
+      "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/candidates/combined-retirement-reverse.patch"
+    ],
+    "exit_code": 1,
+    "stdout": "",
+    "stderr": "Checking patch src/store.rs...\nerror: while searching for:\n                    .at(now)\n            })\n        });\n        let (mut changes, result) = update(entries);\n        if changes.iter().all(|c| matches!(c, Change::Keep)) {\n            for (_, guard) in locked.into_iter().rev() {\n                drop(guard);\n            }\n            return Ok(result);\n        }\n        before_publish(&keys, &changes).map_err(TxError::Commit)?;\n        // Reuse staged Put slots for replaced values. Removed records need\n        // storage only if a Delete actually finds one. Both retire after unlock.\n        let mut retired_records = Vec::new();\n        let mut keys = keys.map(Some);\n        // Bucket indices remain valid while only values/deadlines change. Any\n        // insertion or removal invalidates this shard's saved indices, even if\n        // the current HashTable implementation happens not to relocate entries.\n        let mut stable = [true; N];\n        for (i, change) in changes.iter_mut().enumerate() {\n            if matches!(change, Change::Keep) {\n                continue;\n            }\n\nerror: patch failed: src/store.rs:445\nerror: src/store.rs: patch does not apply\n"
+  },
+  {
+    "snapshot": "f8",
+    "command": [
+      "git",
+      "apply",
+      "--check",
+      "--verbose",
+      "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/candidates/normal-reverse-release.patch"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": "Checking patch src/store.rs...\nHunk #2 succeeded at 514 (offset 1 line).\n"
+  },
+  {
+    "snapshot": "f8",
+    "command": [
+      "git",
+      "apply",
+      "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/candidates/normal-reverse-release.patch"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "snapshot": "f8",
+    "command": [
+      "git",
+      "apply",
+      "--reverse",
+      "--check",
+      "--verbose",
+      "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/candidates/f8-normal-reverse-release.patch"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": "Checking patch src/store.rs...\n"
+  },
+  {
+    "snapshot": "f8",
+    "command": [
+      "git",
+      "apply",
+      "--reverse",
+      "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/candidates/f8-normal-reverse-release.patch"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "snapshot": "f8",
+    "command": [
+      "git",
+      "apply",
+      "--check",
+      "--verbose",
+      "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/candidates/f8-normal-reverse-release.patch"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": "Checking patch src/store.rs...\n"
+  },
+  {
+    "snapshot": "f8",
+    "command": [
+      "git",
+      "apply",
+      "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/candidates/f8-normal-reverse-release.patch"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  }
+]

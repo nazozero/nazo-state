@@ -1,0 +1,5517 @@
+{
+  "archive_sha256": "5a5df27cced4ee73d4d0a36f426302ef849113974429a109d472be41b87720cd",
+  "archived_processes": 34,
+  "audit_source_sha256": "800142cc1dcf00f8edd5757429c6ace05a895f3eb3ddfe2b51536c359b1650f7",
+  "audited_at_utc": "2026-11-29T19:03:04.653533+00:00",
+  "binary_sha256": "98f9460077298fed33fa328c640675da7457cd235be3b1a9840e971af215c6c1",
+  "build_receipt_sha256": "ff82404c2ab6e8f3834533a4676346965961b4cf8ec60bb147473190fb967feb",
+  "campaign_receipt_sha256": "de44c7006c5adc44e86e9cb4664e4041c33bfb9c815ad1d837e2da3255c3c9d6",
+  "diagnostic_only": true,
+  "imported_runner_or_harness": false,
+  "independent": true,
+  "ledger_sha256": "6b277d88e6320e0e2f8faf80d9e180dba5ef7628a6be36a2b00c41da7aabfac1",
+  "limitations": [
+    "Systematic sampling can alias deterministic role/key traces.",
+    "Sampled P99 is diagnostic; no sampled role has 100k observations for admitted P99.9.",
+    "Pre-callback includes hash/admission/lookup, post includes publish/unlock/Drop; neither isolates lock wait.",
+    "CPU and wall sampling intervals differ and include clock overhead; subtraction is not exact blocked time.",
+    "Top64 has no worker/op identifier and cannot be joined to scheduler snapshots.",
+    "Common advisory lock is not physical-host exclusivity or PMU/coherence evidence."
+  ],
+  "lock_dev": 39,
+  "lock_inode": 4954,
+  "metrics": {
+    "arithmetic_formula_checks": 68,
+    "csv_cells": 1802,
+    "csv_null_cells": 340,
+    "csv_numeric_cells": 1292,
+    "histogram_bins": 164279,
+    "histograms": 408,
+    "joint_stage_checks": 3328,
+    "latency_observations": 377752,
+    "maximum_finish_spread_fraction": 0.48178718235593726,
+    "maximum_process_minus_worker_cpu_ns": 107589711,
+    "maximum_start_lag_fraction": 0.015152220279008373,
+    "minimum_phase_ns": 26157237,
+    "minimum_process_minus_worker_cpu_ns": 244861,
+    "p999_roles_admitted": 0,
+    "percentile_checks": 1704,
+    "sampled_operations": 89648
+  },
+  "numeric_core_sha256": "d282a429d8bb67f817792e3013757179d7cf21fe5f1221ffd0a7a4c7c7b3053f",
+  "observations": [
+    {
+      "backend": "kevy",
+      "case": "bytes-hot4096",
+      "id": "d00",
+      "involuntary_switches": 8,
+      "operations": 4000000,
+      "phase_cpu_ns": 6427298812,
+      "phase_ns": 2513007198,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 297093,
+            "operation_cpu_ns": 5431174,
+            "operation_wall_ns": 25615215,
+            "post_callback_ns": 449120,
+            "pre_callback_ns": 24869002
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 45987,
+              "p50_ns": 65,
+              "p95_ns": 270,
+              "p999_ns": null,
+              "p99_ns": 339,
+              "samples": 1954
+            },
+            "operation_cpu_ns": {
+              "max_ns": 115644,
+              "p50_ns": 1211,
+              "p95_ns": 8715,
+              "p999_ns": null,
+              "p99_ns": 26630,
+              "samples": 1954
+            },
+            "operation_wall_ns": {
+              "max_ns": 2085361,
+              "p50_ns": 327,
+              "p95_ns": 59170,
+              "p999_ns": null,
+              "p99_ns": 199297,
+              "samples": 1954
+            },
+            "post_callback_ns": {
+              "max_ns": 47776,
+              "p50_ns": 67,
+              "p95_ns": 308,
+              "p999_ns": null,
+              "p99_ns": 1043,
+              "samples": 1954
+            },
+            "pre_callback_ns": {
+              "max_ns": 2084816,
+              "p50_ns": 189,
+              "p95_ns": 57961,
+              "p999_ns": null,
+              "p99_ns": 199002,
+              "samples": 1954
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 1954,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 472,
+            "cpu_ns": 85036,
+            "post_ns": 73,
+            "pre_ns": 2084816,
+            "wall_ns": 2085361
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.0034413002612957854,
+            "post_ns": 0.007849843867245134,
+            "pre_ns": 0.9887088558714591
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 61170,
+            "cpu_ns": 1302636,
+            "post_ns": 139533,
+            "pre_ns": 17574555,
+            "wall_ns": 17775258
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": null,
+            "operation_cpu_ns": 12156633,
+            "operation_wall_ns": 23889380,
+            "post_callback_ns": null,
+            "pre_callback_ns": null
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "operation_cpu_ns": {
+              "max_ns": 620225,
+              "p50_ns": 1462,
+              "p95_ns": 22414,
+              "p999_ns": null,
+              "p99_ns": 63959,
+              "samples": 1958
+            },
+            "operation_wall_ns": {
+              "max_ns": 2554304,
+              "p50_ns": 541,
+              "p95_ns": 39501,
+              "p999_ns": null,
+              "p99_ns": 118054,
+              "samples": 1958
+            },
+            "post_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "pre_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            }
+          },
+          "missing_callbacks": 1958,
+          "samples": 1958,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": null,
+            "cpu_ns": 172132,
+            "post_ns": null,
+            "pre_ns": null,
+            "wall_ns": 2554304
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": null,
+            "post_ns": null,
+            "pre_ns": null
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": null,
+            "cpu_ns": 4257205,
+            "post_ns": null,
+            "pre_ns": null,
+            "wall_ns": 15597192
+          }
+        }
+      },
+      "voluntary_switches": 292476,
+      "worker_cpu_ns": 6425870995
+    },
+    {
+      "backend": "baseline",
+      "case": "bytes-hot4096",
+      "id": "d01",
+      "involuntary_switches": 51,
+      "operations": 4000000,
+      "phase_cpu_ns": 9034135282,
+      "phase_ns": 1758315142,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 339249,
+            "operation_cpu_ns": 4510096,
+            "operation_wall_ns": 4530300,
+            "post_callback_ns": 365827,
+            "pre_callback_ns": 3825224
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 66317,
+              "p50_ns": 126,
+              "p95_ns": 260,
+              "p999_ns": null,
+              "p99_ns": 331,
+              "samples": 1954
+            },
+            "operation_cpu_ns": {
+              "max_ns": 186132,
+              "p50_ns": 1282,
+              "p95_ns": 6672,
+              "p999_ns": null,
+              "p99_ns": 14636,
+              "samples": 1954
+            },
+            "operation_wall_ns": {
+              "max_ns": 185572,
+              "p50_ns": 786,
+              "p95_ns": 6439,
+              "p999_ns": null,
+              "p99_ns": 31231,
+              "samples": 1954
+            },
+            "post_callback_ns": {
+              "max_ns": 9936,
+              "p50_ns": 121,
+              "p95_ns": 505,
+              "p999_ns": null,
+              "p99_ns": 943,
+              "samples": 1954
+            },
+            "pre_callback_ns": {
+              "max_ns": 177304,
+              "p50_ns": 436,
+              "p95_ns": 5978,
+              "p999_ns": null,
+              "p99_ns": 30547,
+              "samples": 1954
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 1954,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 267,
+            "cpu_ns": 186132,
+            "post_ns": 8001,
+            "pre_ns": 177304,
+            "wall_ns": 185572
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.036098912661573446,
+            "post_ns": 0.016540912162819867,
+            "pre_ns": 0.9473601751756067
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 77879,
+            "cpu_ns": 996520,
+            "post_ns": 35685,
+            "pre_ns": 2043814,
+            "wall_ns": 2157378
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": null,
+            "operation_cpu_ns": 7660837,
+            "operation_wall_ns": 9140820,
+            "post_callback_ns": null,
+            "pre_callback_ns": null
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "operation_cpu_ns": {
+              "max_ns": 301700,
+              "p50_ns": 2002,
+              "p95_ns": 14219,
+              "p999_ns": null,
+              "p99_ns": 28852,
+              "samples": 1958
+            },
+            "operation_wall_ns": {
+              "max_ns": 449616,
+              "p50_ns": 1506,
+              "p95_ns": 21093,
+              "p999_ns": null,
+              "p99_ns": 59424,
+              "samples": 1958
+            },
+            "post_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "pre_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            }
+          },
+          "missing_callbacks": 1958,
+          "samples": 1958,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": null,
+            "cpu_ns": 11897,
+            "post_ns": null,
+            "pre_ns": null,
+            "wall_ns": 449616
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": null,
+            "post_ns": null,
+            "pre_ns": null
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": null,
+            "cpu_ns": 1899413,
+            "post_ns": null,
+            "pre_ns": null,
+            "wall_ns": 4046911
+          }
+        }
+      },
+      "voluntary_switches": 152874,
+      "worker_cpu_ns": 9033764305
+    },
+    {
+      "backend": "candidate",
+      "case": "bytes-hot4096",
+      "id": "d02",
+      "involuntary_switches": 195,
+      "operations": 4000000,
+      "phase_cpu_ns": 9640793018,
+      "phase_ns": 1806222693,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 279048,
+            "operation_cpu_ns": 4419486,
+            "operation_wall_ns": 5536750,
+            "post_callback_ns": 359576,
+            "pre_callback_ns": 4898126
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 5257,
+              "p50_ns": 129,
+              "p95_ns": 254,
+              "p999_ns": null,
+              "p99_ns": 330,
+              "samples": 1954
+            },
+            "operation_cpu_ns": {
+              "max_ns": 77141,
+              "p50_ns": 1323,
+              "p95_ns": 6548,
+              "p999_ns": null,
+              "p99_ns": 15603,
+              "samples": 1954
+            },
+            "operation_wall_ns": {
+              "max_ns": 292329,
+              "p50_ns": 862,
+              "p95_ns": 7244,
+              "p999_ns": null,
+              "p99_ns": 37214,
+              "samples": 1954
+            },
+            "post_callback_ns": {
+              "max_ns": 2734,
+              "p50_ns": 136,
+              "p95_ns": 462,
+              "p999_ns": null,
+              "p99_ns": 767,
+              "samples": 1954
+            },
+            "pre_callback_ns": {
+              "max_ns": 291801,
+              "p50_ns": 448,
+              "p95_ns": 6700,
+              "p999_ns": null,
+              "p99_ns": 36938,
+              "samples": 1954
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 1954,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 287,
+            "cpu_ns": 13647,
+            "post_ns": 241,
+            "pre_ns": 291801,
+            "wall_ns": 292329
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.0044366684416238325,
+            "post_ns": 0.005395145311034076,
+            "pre_ns": 0.990168186247342
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 12248,
+            "cpu_ns": 882844,
+            "post_ns": 14894,
+            "pre_ns": 2733488,
+            "wall_ns": 2760630
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": null,
+            "operation_cpu_ns": 8969461,
+            "operation_wall_ns": 10203072,
+            "post_callback_ns": null,
+            "pre_callback_ns": null
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "operation_cpu_ns": {
+              "max_ns": 429699,
+              "p50_ns": 2316,
+              "p95_ns": 16217,
+              "p999_ns": null,
+              "p99_ns": 28649,
+              "samples": 1958
+            },
+            "operation_wall_ns": {
+              "max_ns": 429144,
+              "p50_ns": 1829,
+              "p95_ns": 23470,
+              "p999_ns": null,
+              "p99_ns": 51219,
+              "samples": 1958
+            },
+            "post_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "pre_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            }
+          },
+          "missing_callbacks": 1958,
+          "samples": 1958,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": null,
+            "cpu_ns": 429699,
+            "post_ns": null,
+            "pre_ns": null,
+            "wall_ns": 429144
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": null,
+            "post_ns": null,
+            "pre_ns": null
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": null,
+            "cpu_ns": 2178570,
+            "post_ns": null,
+            "pre_ns": null,
+            "wall_ns": 3695233
+          }
+        }
+      },
+      "voluntary_switches": 178267,
+      "worker_cpu_ns": 9640449375
+    },
+    {
+      "backend": "candidate",
+      "case": "pair-vec64-shard",
+      "id": "d03",
+      "involuntary_switches": 245,
+      "operations": 1000000,
+      "phase_cpu_ns": 18332635327,
+      "phase_ns": 14973178475,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 138084,
+            "operation_cpu_ns": 8935622,
+            "operation_wall_ns": 45303330,
+            "post_callback_ns": 5487546,
+            "pre_callback_ns": 39677700
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 22654,
+              "p50_ns": 231,
+              "p95_ns": 403,
+              "p999_ns": null,
+              "p99_ns": 459,
+              "samples": 490
+            },
+            "operation_cpu_ns": {
+              "max_ns": 113724,
+              "p50_ns": 15612,
+              "p95_ns": 38293,
+              "p999_ns": null,
+              "p99_ns": 82353,
+              "samples": 490
+            },
+            "operation_wall_ns": {
+              "max_ns": 2903709,
+              "p50_ns": 29893,
+              "p95_ns": 343141,
+              "p999_ns": null,
+              "p99_ns": 715353,
+              "samples": 490
+            },
+            "post_callback_ns": {
+              "max_ns": 100568,
+              "p50_ns": 8353,
+              "p95_ns": 20878,
+              "p999_ns": null,
+              "p99_ns": 60521,
+              "samples": 490
+            },
+            "pre_callback_ns": {
+              "max_ns": 2884396,
+              "p50_ns": 21339,
+              "p95_ns": 335918,
+              "p999_ns": null,
+              "p99_ns": 708172,
+              "samples": 490
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 490,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 239,
+            "cpu_ns": 38293,
+            "post_ns": 19074,
+            "pre_ns": 2884396,
+            "wall_ns": 2903709
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.0005709418138519226,
+            "post_ns": 0.044793723371290374,
+            "pre_ns": 0.9546353348148577
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 14812,
+            "cpu_ns": 2296717,
+            "post_ns": 1162088,
+            "pre_ns": 24766199,
+            "wall_ns": 25943099
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": 96840,
+            "operation_cpu_ns": 9616866,
+            "operation_wall_ns": 42297790,
+            "post_callback_ns": 6224084,
+            "pre_callback_ns": 35976866
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 2063,
+              "p50_ns": 169,
+              "p95_ns": 349,
+              "p999_ns": null,
+              "p99_ns": 608,
+              "samples": 494
+            },
+            "operation_cpu_ns": {
+              "max_ns": 547174,
+              "p50_ns": 16307,
+              "p95_ns": 36567,
+              "p999_ns": null,
+              "p99_ns": 71768,
+              "samples": 494
+            },
+            "operation_wall_ns": {
+              "max_ns": 712371,
+              "p50_ns": 30064,
+              "p95_ns": 349718,
+              "p999_ns": null,
+              "p99_ns": 532600,
+              "samples": 494
+            },
+            "post_callback_ns": {
+              "max_ns": 540331,
+              "p50_ns": 8980,
+              "p95_ns": 20658,
+              "p999_ns": null,
+              "p99_ns": 57419,
+              "samples": 494
+            },
+            "pre_callback_ns": {
+              "max_ns": 700612,
+              "p50_ns": 21255,
+              "p95_ns": 336577,
+              "p999_ns": null,
+              "p99_ns": 507219,
+              "samples": 494
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 494,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 240,
+            "cpu_ns": 23853,
+            "post_ns": 11519,
+            "pre_ns": 700612,
+            "wall_ns": 712371
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.0007818540868745419,
+            "post_ns": 0.06247386900109369,
+            "pre_ns": 0.9367442769120318
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 17137,
+            "cpu_ns": 2577554,
+            "post_ns": 1369328,
+            "pre_ns": 20531947,
+            "wall_ns": 21918412
+          }
+        }
+      },
+      "voluntary_switches": 1270172,
+      "worker_cpu_ns": 18332024735
+    },
+    {
+      "backend": "baseline",
+      "case": "pair-vec64-shard",
+      "id": "d04",
+      "involuntary_switches": 84,
+      "operations": 1000000,
+      "phase_cpu_ns": 18014355136,
+      "phase_ns": 14840557753,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 121507,
+            "operation_cpu_ns": 9194317,
+            "operation_wall_ns": 40910681,
+            "post_callback_ns": 6114681,
+            "pre_callback_ns": 34674493
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 561,
+              "p50_ns": 240,
+              "p95_ns": 419,
+              "p999_ns": null,
+              "p99_ns": 459,
+              "samples": 490
+            },
+            "operation_cpu_ns": {
+              "max_ns": 964512,
+              "p50_ns": 15762,
+              "p95_ns": 32070,
+              "p999_ns": null,
+              "p99_ns": 80580,
+              "samples": 490
+            },
+            "operation_wall_ns": {
+              "max_ns": 4765490,
+              "p50_ns": 28229,
+              "p95_ns": 324661,
+              "p999_ns": null,
+              "p99_ns": 572679,
+              "samples": 490
+            },
+            "post_callback_ns": {
+              "max_ns": 918584,
+              "p50_ns": 8441,
+              "p95_ns": 19408,
+              "p999_ns": null,
+              "p99_ns": 40694,
+              "samples": 490
+            },
+            "pre_callback_ns": {
+              "max_ns": 3846619,
+              "p50_ns": 19550,
+              "p95_ns": 317293,
+              "p999_ns": null,
+              "p99_ns": 555176,
+              "samples": 490
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 490,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 287,
+            "cpu_ns": 964512,
+            "post_ns": 918584,
+            "pre_ns": 3846619,
+            "wall_ns": 4765490
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.0007069531462572155,
+            "post_ns": 0.07048174296595032,
+            "pre_ns": 0.9288113038877924
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 17130,
+            "cpu_ns": 2750650,
+            "post_ns": 1707825,
+            "pre_ns": 22505788,
+            "wall_ns": 24230743
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": 154221,
+            "operation_cpu_ns": 9355391,
+            "operation_wall_ns": 48158520,
+            "post_callback_ns": 5607816,
+            "pre_callback_ns": 42396483
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 63003,
+              "p50_ns": 165,
+              "p95_ns": 309,
+              "p999_ns": null,
+              "p99_ns": 430,
+              "samples": 494
+            },
+            "operation_cpu_ns": {
+              "max_ns": 115898,
+              "p50_ns": 16342,
+              "p95_ns": 40690,
+              "p999_ns": null,
+              "p99_ns": 87029,
+              "samples": 494
+            },
+            "operation_wall_ns": {
+              "max_ns": 2046957,
+              "p50_ns": 32347,
+              "p95_ns": 381870,
+              "p999_ns": null,
+              "p99_ns": 723421,
+              "samples": 494
+            },
+            "post_callback_ns": {
+              "max_ns": 95742,
+              "p50_ns": 8869,
+              "p95_ns": 19632,
+              "p999_ns": null,
+              "p99_ns": 58941,
+              "samples": 494
+            },
+            "pre_callback_ns": {
+              "max_ns": 2038502,
+              "p50_ns": 22813,
+              "p95_ns": 368188,
+              "p999_ns": null,
+              "p99_ns": 664555,
+              "samples": 494
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 494,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 224,
+            "cpu_ns": 26763,
+            "post_ns": 8231,
+            "pre_ns": 2038502,
+            "wall_ns": 2046957
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.0005227263713465457,
+            "post_ns": 0.03696307989566843,
+            "pre_ns": 0.962514193732985
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 13404,
+            "cpu_ns": 2184649,
+            "post_ns": 947825,
+            "pre_ns": 24681250,
+            "wall_ns": 25642479
+          }
+        }
+      },
+      "voluntary_switches": 1252391,
+      "worker_cpu_ns": 18013732076
+    },
+    {
+      "backend": "baseline",
+      "case": "pair-inline4096-hot",
+      "id": "d05",
+      "involuntary_switches": 136,
+      "operations": 400000,
+      "phase_cpu_ns": 14228739264,
+      "phase_ns": 12060455451,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 35040,
+            "operation_cpu_ns": 5732065,
+            "operation_wall_ns": 42704143,
+            "post_callback_ns": 2390357,
+            "pre_callback_ns": 40278746
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 7156,
+              "p50_ns": 89,
+              "p95_ns": 243,
+              "p999_ns": null,
+              "p99_ns": 5866,
+              "samples": 195
+            },
+            "operation_cpu_ns": {
+              "max_ns": 1811244,
+              "p50_ns": 16559,
+              "p95_ns": 41310,
+              "p999_ns": null,
+              "p99_ns": 340904,
+              "samples": 195
+            },
+            "operation_wall_ns": {
+              "max_ns": 25586311,
+              "p50_ns": 28500,
+              "p95_ns": 363210,
+              "p999_ns": null,
+              "p99_ns": 1537693,
+              "samples": 195
+            },
+            "post_callback_ns": {
+              "max_ns": 323010,
+              "p50_ns": 9084,
+              "p95_ns": 24806,
+              "p999_ns": null,
+              "p99_ns": 128677,
+              "samples": 195
+            },
+            "pre_callback_ns": {
+              "max_ns": 25546417,
+              "p50_ns": 18600,
+              "p95_ns": 351940,
+              "p999_ns": null,
+              "p99_ns": 1522796,
+              "samples": 195
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 195,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 7156,
+            "cpu_ns": 1811244,
+            "post_ns": 32738,
+            "pre_ns": 25546417,
+            "wall_ns": 25586311
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.0005634301122766582,
+            "post_ns": 0.030989025637584905,
+            "pre_ns": 0.9684475442501385
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 22875,
+            "cpu_ns": 4029160,
+            "post_ns": 1258140,
+            "pre_ns": 39318519,
+            "wall_ns": 40599534
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": 57767,
+            "operation_cpu_ns": 4875905,
+            "operation_wall_ns": 17944826,
+            "post_callback_ns": 3227776,
+            "pre_callback_ns": 14659283
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 17327,
+              "p50_ns": 206,
+              "p95_ns": 313,
+              "p999_ns": null,
+              "p99_ns": 403,
+              "samples": 197
+            },
+            "operation_cpu_ns": {
+              "max_ns": 388202,
+              "p50_ns": 17919,
+              "p95_ns": 48998,
+              "p999_ns": null,
+              "p99_ns": 363002,
+              "samples": 197
+            },
+            "operation_wall_ns": {
+              "max_ns": 1685821,
+              "p50_ns": 30908,
+              "p95_ns": 328161,
+              "p999_ns": null,
+              "p99_ns": 1152883,
+              "samples": 197
+            },
+            "post_callback_ns": {
+              "max_ns": 372026,
+              "p50_ns": 10582,
+              "p95_ns": 33291,
+              "p999_ns": null,
+              "p99_ns": 255633,
+              "samples": 197
+            },
+            "pre_callback_ns": {
+              "max_ns": 1607397,
+              "p50_ns": 18746,
+              "p95_ns": 279564,
+              "p999_ns": null,
+              "p99_ns": 903175,
+              "samples": 197
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 197,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 17327,
+            "cpu_ns": 130554,
+            "post_ns": 61097,
+            "pre_ns": 1607397,
+            "wall_ns": 1685821
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.002096570206379085,
+            "post_ns": 0.12759308584592655,
+            "pre_ns": 0.8703103439476944
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 32044,
+            "cpu_ns": 3041713,
+            "post_ns": 1950134,
+            "pre_ns": 13301832,
+            "wall_ns": 15284010
+          }
+        }
+      },
+      "voluntary_switches": 402284,
+      "worker_cpu_ns": 14121149553
+    },
+    {
+      "backend": "candidate",
+      "case": "pair-inline4096-hot",
+      "id": "d06",
+      "involuntary_switches": 109,
+      "operations": 400000,
+      "phase_cpu_ns": 7690245841,
+      "phase_ns": 6660576985,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 22253,
+            "operation_cpu_ns": 4125988,
+            "operation_wall_ns": 24188462,
+            "post_callback_ns": 2472901,
+            "pre_callback_ns": 21693308
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 271,
+              "p50_ns": 76,
+              "p95_ns": 227,
+              "p999_ns": null,
+              "p99_ns": 245,
+              "samples": 195
+            },
+            "operation_cpu_ns": {
+              "max_ns": 314698,
+              "p50_ns": 16258,
+              "p95_ns": 39412,
+              "p999_ns": null,
+              "p99_ns": 256292,
+              "samples": 195
+            },
+            "operation_wall_ns": {
+              "max_ns": 1120937,
+              "p50_ns": 34079,
+              "p95_ns": 488432,
+              "p999_ns": null,
+              "p99_ns": 1119077,
+              "samples": 195
+            },
+            "post_callback_ns": {
+              "max_ns": 306841,
+              "p50_ns": 8426,
+              "p95_ns": 19199,
+              "p999_ns": null,
+              "p99_ns": 153560,
+              "samples": 195
+            },
+            "pre_callback_ns": {
+              "max_ns": 1107246,
+              "p50_ns": 24648,
+              "p95_ns": 480699,
+              "p999_ns": null,
+              "p99_ns": 1105715,
+              "samples": 195
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 195,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 229,
+            "cpu_ns": 32448,
+            "post_ns": 13462,
+            "pre_ns": 1107246,
+            "wall_ns": 1120937
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.0005292458329598483,
+            "post_ns": 0.05938893237023325,
+            "pre_ns": 0.9400818217968069
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 10557,
+            "cpu_ns": 2326529,
+            "post_ns": 1184646,
+            "pre_ns": 18752049,
+            "wall_ns": 19947252
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": 40978,
+            "operation_cpu_ns": 4436397,
+            "operation_wall_ns": 43706630,
+            "post_callback_ns": 3112281,
+            "pre_callback_ns": 40553371
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 605,
+              "p50_ns": 204,
+              "p95_ns": 294,
+              "p999_ns": null,
+              "p99_ns": 546,
+              "samples": 197
+            },
+            "operation_cpu_ns": {
+              "max_ns": 646968,
+              "p50_ns": 18573,
+              "p95_ns": 36083,
+              "p999_ns": null,
+              "p99_ns": 79446,
+              "samples": 197
+            },
+            "operation_wall_ns": {
+              "max_ns": 16093110,
+              "p50_ns": 32886,
+              "p95_ns": 375311,
+              "p999_ns": null,
+              "p99_ns": 7814084,
+              "samples": 197
+            },
+            "post_callback_ns": {
+              "max_ns": 645271,
+              "p50_ns": 11280,
+              "p95_ns": 20821,
+              "p999_ns": null,
+              "p99_ns": 57841,
+              "samples": 197
+            },
+            "pre_callback_ns": {
+              "max_ns": 16077430,
+              "p50_ns": 21931,
+              "p95_ns": 352501,
+              "p999_ns": null,
+              "p99_ns": 7798290,
+              "samples": 197
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 197,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 414,
+            "cpu_ns": 79446,
+            "post_ns": 15266,
+            "pre_ns": 16077430,
+            "wall_ns": 16093110
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.0003687144974957559,
+            "post_ns": 0.04010459707886568,
+            "pre_ns": 0.9595266884236385
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 14531,
+            "cpu_ns": 2423837,
+            "post_ns": 1580518,
+            "pre_ns": 37814847,
+            "wall_ns": 39409896
+          }
+        }
+      },
+      "voluntary_switches": 496791,
+      "worker_cpu_ns": 7687956124
+    },
+    {
+      "backend": "candidate",
+      "case": "point-shard90",
+      "id": "d07",
+      "involuntary_switches": 56,
+      "operations": 4000000,
+      "phase_cpu_ns": 5827658494,
+      "phase_ns": 1021292936,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 296571,
+            "operation_cpu_ns": 7919054,
+            "operation_wall_ns": 7949340,
+            "post_callback_ns": 1149093,
+            "pre_callback_ns": 6503676
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 1898,
+              "p50_ns": 48,
+              "p95_ns": 207,
+              "p999_ns": null,
+              "p99_ns": 234,
+              "samples": 3520
+            },
+            "operation_cpu_ns": {
+              "max_ns": 239628,
+              "p50_ns": 1440,
+              "p95_ns": 5735,
+              "p999_ns": null,
+              "p99_ns": 12775,
+              "samples": 3520
+            },
+            "operation_wall_ns": {
+              "max_ns": 238447,
+              "p50_ns": 1022,
+              "p95_ns": 5249,
+              "p999_ns": null,
+              "p99_ns": 28853,
+              "samples": 3520
+            },
+            "post_callback_ns": {
+              "max_ns": 237823,
+              "p50_ns": 204,
+              "p95_ns": 690,
+              "p999_ns": null,
+              "p99_ns": 1034,
+              "samples": 3520
+            },
+            "pre_callback_ns": {
+              "max_ns": 149790,
+              "p50_ns": 655,
+              "p95_ns": 4742,
+              "p999_ns": null,
+              "p99_ns": 28139,
+              "samples": 3520
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 3520,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 181,
+            "cpu_ns": 239628,
+            "post_ns": 237823,
+            "pre_ns": 443,
+            "wall_ns": 238447
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.0022738481909188256,
+            "post_ns": 0.10723225169103805,
+            "pre_ns": 0.8904939001180431
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 6141,
+            "cpu_ns": 1048628,
+            "post_ns": 289603,
+            "pre_ns": 2404964,
+            "wall_ns": 2700708
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": 41238,
+            "operation_cpu_ns": 1462910,
+            "operation_wall_ns": 1372147,
+            "post_callback_ns": 655925,
+            "pre_callback_ns": 674984
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 479,
+              "p50_ns": 95,
+              "p95_ns": 236,
+              "p999_ns": null,
+              "p99_ns": 298,
+              "samples": 392
+            },
+            "operation_cpu_ns": {
+              "max_ns": 86303,
+              "p50_ns": 2196,
+              "p95_ns": 15831,
+              "p999_ns": null,
+              "p99_ns": 30584,
+              "samples": 392
+            },
+            "operation_wall_ns": {
+              "max_ns": 85543,
+              "p50_ns": 1680,
+              "p95_ns": 16660,
+              "p999_ns": null,
+              "p99_ns": 30630,
+              "samples": 392
+            },
+            "post_callback_ns": {
+              "max_ns": 82887,
+              "p50_ns": 442,
+              "p95_ns": 10321,
+              "p999_ns": null,
+              "p99_ns": 26909,
+              "samples": 392
+            },
+            "pre_callback_ns": {
+              "max_ns": 34960,
+              "p50_ns": 1047,
+              "p95_ns": 3989,
+              "p999_ns": null,
+              "p99_ns": 25511,
+              "samples": 392
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 392,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 261,
+            "cpu_ns": 86303,
+            "post_ns": 82887,
+            "pre_ns": 2395,
+            "wall_ns": 85543
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.010607119977211749,
+            "post_ns": 0.5830346879056765,
+            "pre_ns": 0.40635819211711177
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 9421,
+            "cpu_ns": 821836,
+            "post_ns": 517838,
+            "pre_ns": 360918,
+            "wall_ns": 888177
+          }
+        }
+      },
+      "voluntary_switches": 51082,
+      "worker_cpu_ns": 5827256689
+    },
+    {
+      "backend": "baseline",
+      "case": "point-shard90",
+      "id": "d08",
+      "involuntary_switches": 29,
+      "operations": 4000000,
+      "phase_cpu_ns": 6175112955,
+      "phase_ns": 1065647586,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 317061,
+            "operation_cpu_ns": 8155787,
+            "operation_wall_ns": 8220520,
+            "post_callback_ns": 1048654,
+            "pre_callback_ns": 6854805
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 16732,
+              "p50_ns": 50,
+              "p95_ns": 208,
+              "p999_ns": null,
+              "p99_ns": 232,
+              "samples": 3520
+            },
+            "operation_cpu_ns": {
+              "max_ns": 315728,
+              "p50_ns": 1494,
+              "p95_ns": 5018,
+              "p999_ns": null,
+              "p99_ns": 11965,
+              "samples": 3520
+            },
+            "operation_wall_ns": {
+              "max_ns": 303473,
+              "p50_ns": 1077,
+              "p95_ns": 4608,
+              "p999_ns": null,
+              "p99_ns": 30444,
+              "samples": 3520
+            },
+            "post_callback_ns": {
+              "max_ns": 57899,
+              "p50_ns": 218,
+              "p95_ns": 670,
+              "p999_ns": null,
+              "p99_ns": 1087,
+              "samples": 3520
+            },
+            "pre_callback_ns": {
+              "max_ns": 302890,
+              "p50_ns": 685,
+              "p95_ns": 4155,
+              "p999_ns": null,
+              "p99_ns": 29844,
+              "samples": 3520
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 3520,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 91,
+            "cpu_ns": 12231,
+            "post_ns": 492,
+            "pre_ns": 302890,
+            "wall_ns": 303473
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.0022586411863914388,
+            "post_ns": 0.05352556570963604,
+            "pre_ns": 0.9442157931039725
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 6834,
+            "cpu_ns": 1177945,
+            "post_ns": 161953,
+            "pre_ns": 2856926,
+            "wall_ns": 3025713
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": 42720,
+            "operation_cpu_ns": 1759071,
+            "operation_wall_ns": 2264512,
+            "post_callback_ns": 858301,
+            "pre_callback_ns": 1363491
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 359,
+              "p50_ns": 96,
+              "p95_ns": 248,
+              "p999_ns": null,
+              "p99_ns": 321,
+              "samples": 392
+            },
+            "operation_cpu_ns": {
+              "max_ns": 49978,
+              "p50_ns": 2375,
+              "p95_ns": 21422,
+              "p999_ns": null,
+              "p99_ns": 34708,
+              "samples": 392
+            },
+            "operation_wall_ns": {
+              "max_ns": 462350,
+              "p50_ns": 1919,
+              "p95_ns": 24074,
+              "p999_ns": null,
+              "p99_ns": 53606,
+              "samples": 392
+            },
+            "post_callback_ns": {
+              "max_ns": 49878,
+              "p50_ns": 506,
+              "p95_ns": 17837,
+              "p999_ns": null,
+              "p99_ns": 28590,
+              "samples": 392
+            },
+            "pre_callback_ns": {
+              "max_ns": 461383,
+              "p50_ns": 1178,
+              "p95_ns": 4637,
+              "p999_ns": null,
+              "p99_ns": 41078,
+              "samples": 392
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 392,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 355,
+            "cpu_ns": 12151,
+            "post_ns": 612,
+            "pre_ns": 461383,
+            "wall_ns": 462350
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.005333983012103275,
+            "post_ns": 0.42055090353473373,
+            "pre_ns": 0.574115113453163
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 8867,
+            "cpu_ns": 1004079,
+            "post_ns": 699107,
+            "pre_ns": 954386,
+            "wall_ns": 1662360
+          }
+        }
+      },
+      "voluntary_switches": 51014,
+      "worker_cpu_ns": 6174754980
+    },
+    {
+      "backend": "baseline",
+      "case": "point-uniform90",
+      "id": "d09",
+      "involuntary_switches": 36,
+      "operations": 4000000,
+      "phase_cpu_ns": 1483734907,
+      "phase_ns": 253564811,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 579665,
+            "operation_cpu_ns": 3704418,
+            "operation_wall_ns": 2089129,
+            "post_callback_ns": 193587,
+            "pre_callback_ns": 1315877
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 23428,
+              "p50_ns": 136,
+              "p95_ns": 332,
+              "p999_ns": null,
+              "p99_ns": 426,
+              "samples": 3520
+            },
+            "operation_cpu_ns": {
+              "max_ns": 231691,
+              "p50_ns": 834,
+              "p95_ns": 1437,
+              "p999_ns": null,
+              "p99_ns": 2011,
+              "samples": 3520
+            },
+            "operation_wall_ns": {
+              "max_ns": 226898,
+              "p50_ns": 438,
+              "p95_ns": 799,
+              "p999_ns": null,
+              "p99_ns": 1145,
+              "samples": 3520
+            },
+            "post_callback_ns": {
+              "max_ns": 36866,
+              "p50_ns": 32,
+              "p95_ns": 120,
+              "p999_ns": null,
+              "p99_ns": 240,
+              "samples": 3520
+            },
+            "pre_callback_ns": {
+              "max_ns": 226741,
+              "p50_ns": 248,
+              "p95_ns": 501,
+              "p999_ns": null,
+              "p99_ns": 743,
+              "samples": 3520
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 3520,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 117,
+            "cpu_ns": 228328,
+            "post_ns": 40,
+            "pre_ns": 226741,
+            "wall_ns": 226898
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.11125295169391879,
+            "post_ns": 0.08787766669443212,
+            "pre_ns": 0.8008693816116491
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 57432,
+            "cpu_ns": 643945,
+            "post_ns": 45365,
+            "pre_ns": 413432,
+            "wall_ns": 516229
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": 21533,
+            "operation_cpu_ns": 488955,
+            "operation_wall_ns": 281660,
+            "post_callback_ns": 155671,
+            "pre_callback_ns": 104456
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 373,
+              "p50_ns": 50,
+              "p95_ns": 81,
+              "p999_ns": null,
+              "p99_ns": 180,
+              "samples": 392
+            },
+            "operation_cpu_ns": {
+              "max_ns": 23945,
+              "p50_ns": 1123,
+              "p95_ns": 1752,
+              "p999_ns": null,
+              "p99_ns": 2476,
+              "samples": 392
+            },
+            "operation_wall_ns": {
+              "max_ns": 23096,
+              "p50_ns": 622,
+              "p95_ns": 1015,
+              "p999_ns": null,
+              "p99_ns": 1762,
+              "samples": 392
+            },
+            "post_callback_ns": {
+              "max_ns": 22893,
+              "p50_ns": 313,
+              "p95_ns": 509,
+              "p999_ns": null,
+              "p99_ns": 789,
+              "samples": 392
+            },
+            "pre_callback_ns": {
+              "max_ns": 1097,
+              "p50_ns": 236,
+              "p95_ns": 494,
+              "p999_ns": null,
+              "p99_ns": 881,
+              "samples": 392
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 392,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 70,
+            "cpu_ns": 23945,
+            "post_ns": 22893,
+            "pre_ns": 133,
+            "wall_ns": 23096
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.050868878357030016,
+            "post_ns": 0.618855788761002,
+            "pre_ns": 0.330275332881968
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 4508,
+            "cpu_ns": 127724,
+            "post_ns": 54843,
+            "pre_ns": 29269,
+            "wall_ns": 88620
+          }
+        }
+      },
+      "voluntary_switches": 1193,
+      "worker_cpu_ns": 1482570025
+    },
+    {
+      "backend": "candidate",
+      "case": "point-uniform90",
+      "id": "d10",
+      "involuntary_switches": 6,
+      "operations": 4000000,
+      "phase_cpu_ns": 1471412752,
+      "phase_ns": 235316276,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 525778,
+            "operation_cpu_ns": 3352847,
+            "operation_wall_ns": 1744613,
+            "post_callback_ns": 150274,
+            "pre_callback_ns": 1068561
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 657,
+              "p50_ns": 132,
+              "p95_ns": 315,
+              "p999_ns": null,
+              "p99_ns": 391,
+              "samples": 3520
+            },
+            "operation_cpu_ns": {
+              "max_ns": 118833,
+              "p50_ns": 799,
+              "p95_ns": 1343,
+              "p999_ns": null,
+              "p99_ns": 1689,
+              "samples": 3520
+            },
+            "operation_wall_ns": {
+              "max_ns": 133989,
+              "p50_ns": 424,
+              "p95_ns": 767,
+              "p999_ns": null,
+              "p99_ns": 1010,
+              "samples": 3520
+            },
+            "post_callback_ns": {
+              "max_ns": 515,
+              "p50_ns": 32,
+              "p95_ns": 111,
+              "p999_ns": null,
+              "p99_ns": 232,
+              "samples": 3520
+            },
+            "pre_callback_ns": {
+              "max_ns": 133719,
+              "p50_ns": 240,
+              "p95_ns": 470,
+              "p999_ns": null,
+              "p99_ns": 718,
+              "samples": 3520
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 3520,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 231,
+            "cpu_ns": 7901,
+            "post_ns": 39,
+            "pre_ns": 133719,
+            "wall_ns": 133989
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.07298257579597875,
+            "post_ns": 0.0340511619976313,
+            "pre_ns": 0.89296626220639
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 15837,
+            "cpu_ns": 219606,
+            "post_ns": 7389,
+            "pre_ns": 193771,
+            "wall_ns": 216997
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": 21931,
+            "operation_cpu_ns": 513914,
+            "operation_wall_ns": 254429,
+            "post_callback_ns": 126590,
+            "pre_callback_ns": 105908
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 360,
+              "p50_ns": 49,
+              "p95_ns": 85,
+              "p999_ns": null,
+              "p99_ns": 263,
+              "samples": 392
+            },
+            "operation_cpu_ns": {
+              "max_ns": 71380,
+              "p50_ns": 1078,
+              "p95_ns": 1641,
+              "p999_ns": null,
+              "p99_ns": 2002,
+              "samples": 392
+            },
+            "operation_wall_ns": {
+              "max_ns": 1579,
+              "p50_ns": 619,
+              "p95_ns": 1000,
+              "p999_ns": null,
+              "p99_ns": 1234,
+              "samples": 392
+            },
+            "post_callback_ns": {
+              "max_ns": 752,
+              "p50_ns": 303,
+              "p95_ns": 556,
+              "p999_ns": null,
+              "p99_ns": 676,
+              "samples": 392
+            },
+            "pre_callback_ns": {
+              "max_ns": 1277,
+              "p50_ns": 252,
+              "p95_ns": 508,
+              "p999_ns": null,
+              "p99_ns": 694,
+              "samples": 392
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 392,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 42,
+            "cpu_ns": 1877,
+            "post_ns": 260,
+            "pre_ns": 1277,
+            "wall_ns": 1579
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.08094426946069294,
+            "post_ns": 0.4813106640097705,
+            "pre_ns": 0.43774506652953654
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 5037,
+            "cpu_ns": 163649,
+            "post_ns": 29951,
+            "pre_ns": 27240,
+            "wall_ns": 62228
+          }
+        }
+      },
+      "voluntary_switches": 835,
+      "worker_cpu_ns": 1471075591
+    },
+    {
+      "backend": "candidate",
+      "case": "pair-vec4096-hot",
+      "id": "d11",
+      "involuntary_switches": 52,
+      "operations": 400000,
+      "phase_cpu_ns": 7248124370,
+      "phase_ns": 6176293960,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 42466,
+            "operation_cpu_ns": 3601341,
+            "operation_wall_ns": 18544735,
+            "post_callback_ns": 2181339,
+            "pre_callback_ns": 16320930
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 12377,
+              "p50_ns": 107,
+              "p95_ns": 330,
+              "p999_ns": null,
+              "p99_ns": 653,
+              "samples": 195
+            },
+            "operation_cpu_ns": {
+              "max_ns": 126237,
+              "p50_ns": 15569,
+              "p95_ns": 38516,
+              "p999_ns": null,
+              "p99_ns": 116774,
+              "samples": 195
+            },
+            "operation_wall_ns": {
+              "max_ns": 1392363,
+              "p50_ns": 28846,
+              "p95_ns": 412784,
+              "p999_ns": null,
+              "p99_ns": 1019716,
+              "samples": 195
+            },
+            "post_callback_ns": {
+              "max_ns": 96587,
+              "p50_ns": 8221,
+              "p95_ns": 18850,
+              "p999_ns": null,
+              "p99_ns": 94565,
+              "samples": 195
+            },
+            "pre_callback_ns": {
+              "max_ns": 1298643,
+              "p50_ns": 20042,
+              "p95_ns": 394985,
+              "p999_ns": null,
+              "p99_ns": 1009370,
+              "samples": 195
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 195,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 12377,
+            "cpu_ns": 126237,
+            "post_ns": 81343,
+            "pre_ns": 1298643,
+            "wall_ns": 1392363
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.0016923961945777889,
+            "post_ns": 0.05887057757473733,
+            "pre_ns": 0.9394370262306849
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 27313,
+            "cpu_ns": 1957760,
+            "post_ns": 950092,
+            "pre_ns": 15161251,
+            "wall_ns": 16138656
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": 180207,
+            "operation_cpu_ns": 3567079,
+            "operation_wall_ns": 19165464,
+            "post_callback_ns": 2143632,
+            "pre_callback_ns": 16841625
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 31980,
+              "p50_ns": 550,
+              "p95_ns": 1187,
+              "p999_ns": null,
+              "p99_ns": 18735,
+              "samples": 197
+            },
+            "operation_cpu_ns": {
+              "max_ns": 133564,
+              "p50_ns": 16020,
+              "p95_ns": 36949,
+              "p999_ns": null,
+              "p99_ns": 95984,
+              "samples": 197
+            },
+            "operation_wall_ns": {
+              "max_ns": 2032788,
+              "p50_ns": 29636,
+              "p95_ns": 350932,
+              "p999_ns": null,
+              "p99_ns": 1371716,
+              "samples": 197
+            },
+            "post_callback_ns": {
+              "max_ns": 80388,
+              "p50_ns": 8713,
+              "p95_ns": 20022,
+              "p999_ns": null,
+              "p99_ns": 50839,
+              "samples": 197
+            },
+            "pre_callback_ns": {
+              "max_ns": 2018040,
+              "p50_ns": 20789,
+              "p95_ns": 338002,
+              "p999_ns": null,
+              "p99_ns": 1332492,
+              "samples": 197
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 197,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 621,
+            "cpu_ns": 30987,
+            "post_ns": 14127,
+            "pre_ns": 2018040,
+            "wall_ns": 2032788
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.004982645928445133,
+            "post_ns": 0.05161739922305734,
+            "pre_ns": 0.9433999548484975
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 81066,
+            "cpu_ns": 1730356,
+            "post_ns": 839798,
+            "pre_ns": 15348805,
+            "wall_ns": 16269669
+          }
+        }
+      },
+      "voluntary_switches": 485312,
+      "worker_cpu_ns": 7247506714
+    },
+    {
+      "backend": "baseline",
+      "case": "pair-vec4096-hot",
+      "id": "d12",
+      "involuntary_switches": 41,
+      "operations": 400000,
+      "phase_cpu_ns": 8335397383,
+      "phase_ns": 7755893341,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 30896,
+            "operation_cpu_ns": 3276783,
+            "operation_wall_ns": 25269707,
+            "post_callback_ns": 2076118,
+            "pre_callback_ns": 23162693
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 993,
+              "p50_ns": 92,
+              "p95_ns": 322,
+              "p999_ns": null,
+              "p99_ns": 755,
+              "samples": 195
+            },
+            "operation_cpu_ns": {
+              "max_ns": 91057,
+              "p50_ns": 15423,
+              "p95_ns": 35607,
+              "p999_ns": null,
+              "p99_ns": 72202,
+              "samples": 195
+            },
+            "operation_wall_ns": {
+              "max_ns": 3596301,
+              "p50_ns": 30053,
+              "p95_ns": 458077,
+              "p999_ns": null,
+              "p99_ns": 2563737,
+              "samples": 195
+            },
+            "post_callback_ns": {
+              "max_ns": 89611,
+              "p50_ns": 8804,
+              "p95_ns": 19022,
+              "p999_ns": null,
+              "p99_ns": 66713,
+              "samples": 195
+            },
+            "pre_callback_ns": {
+              "max_ns": 3581085,
+              "p50_ns": 20931,
+              "p95_ns": 445098,
+              "p999_ns": null,
+              "p99_ns": 2550995,
+              "samples": 195
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 195,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 253,
+            "cpu_ns": 40034,
+            "post_ns": 14963,
+            "pre_ns": 3581085,
+            "wall_ns": 3596301
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.0007592380587181101,
+            "post_ns": 0.036429706451187926,
+            "pre_ns": 0.9628110554900939
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 17099,
+            "cpu_ns": 1596027,
+            "post_ns": 820443,
+            "pre_ns": 21683721,
+            "wall_ns": 22521263
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": 188867,
+            "operation_cpu_ns": 4116117,
+            "operation_wall_ns": 24627899,
+            "post_callback_ns": 2140227,
+            "pre_callback_ns": 22298805
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 17355,
+              "p50_ns": 694,
+              "p95_ns": 1539,
+              "p999_ns": null,
+              "p99_ns": 12597,
+              "samples": 197
+            },
+            "operation_cpu_ns": {
+              "max_ns": 491170,
+              "p50_ns": 17079,
+              "p95_ns": 38483,
+              "p999_ns": null,
+              "p99_ns": 103869,
+              "samples": 197
+            },
+            "operation_wall_ns": {
+              "max_ns": 3793340,
+              "p50_ns": 30900,
+              "p95_ns": 400089,
+              "p999_ns": null,
+              "p99_ns": 2323316,
+              "samples": 197
+            },
+            "post_callback_ns": {
+              "max_ns": 88420,
+              "p50_ns": 9103,
+              "p95_ns": 21117,
+              "p999_ns": null,
+              "p99_ns": 32596,
+              "samples": 197
+            },
+            "pre_callback_ns": {
+              "max_ns": 3775235,
+              "p50_ns": 20745,
+              "p95_ns": 361137,
+              "p999_ns": null,
+              "p99_ns": 2303425,
+              "samples": 197
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 197,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 1619,
+            "cpu_ns": 491170,
+            "post_ns": 16486,
+            "pre_ns": 3775235,
+            "wall_ns": 3793340
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.003821135959036539,
+            "post_ns": 0.040366134460383514,
+            "pre_ns": 0.95581272958058
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 82343,
+            "cpu_ns": 2235001,
+            "post_ns": 869864,
+            "pre_ns": 20597144,
+            "wall_ns": 21549351
+          }
+        }
+      },
+      "voluntary_switches": 460257,
+      "worker_cpu_ns": 8334613511
+    },
+    {
+      "backend": "candidate",
+      "case": "bytes-mixed4096",
+      "id": "d13",
+      "involuntary_switches": 10,
+      "operations": 4000000,
+      "phase_cpu_ns": 6495295295,
+      "phase_ns": 1425123769,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 533144,
+            "operation_cpu_ns": 3460309,
+            "operation_wall_ns": 1480241,
+            "post_callback_ns": 129191,
+            "pre_callback_ns": 817906
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 64010,
+              "p50_ns": 218,
+              "p95_ns": 344,
+              "p999_ns": null,
+              "p99_ns": 426,
+              "samples": 1954
+            },
+            "operation_cpu_ns": {
+              "max_ns": 141255,
+              "p50_ns": 1491,
+              "p95_ns": 2028,
+              "p999_ns": null,
+              "p99_ns": 2775,
+              "samples": 1954
+            },
+            "operation_wall_ns": {
+              "max_ns": 89992,
+              "p50_ns": 646,
+              "p95_ns": 962,
+              "p999_ns": null,
+              "p99_ns": 1127,
+              "samples": 1954
+            },
+            "post_callback_ns": {
+              "max_ns": 503,
+              "p50_ns": 43,
+              "p95_ns": 185,
+              "p999_ns": null,
+              "p99_ns": 224,
+              "samples": 1954
+            },
+            "pre_callback_ns": {
+              "max_ns": 89715,
+              "p50_ns": 348,
+              "p95_ns": 592,
+              "p999_ns": null,
+              "p99_ns": 778,
+              "samples": 1954
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 1954,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 211,
+            "cpu_ns": 4841,
+            "post_ns": 66,
+            "pre_ns": 89715,
+            "wall_ns": 89992
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.39234396371751495,
+            "post_ns": 0.023781585199049743,
+            "pre_ns": 0.5838744510834353
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 109001,
+            "cpu_ns": 556047,
+            "post_ns": 6607,
+            "pre_ns": 162212,
+            "wall_ns": 277820
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": null,
+            "operation_cpu_ns": 7055687,
+            "operation_wall_ns": 10103541,
+            "post_callback_ns": null,
+            "pre_callback_ns": null
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "operation_cpu_ns": {
+              "max_ns": 163374,
+              "p50_ns": 2328,
+              "p95_ns": 11714,
+              "p999_ns": null,
+              "p99_ns": 24894,
+              "samples": 1958
+            },
+            "operation_wall_ns": {
+              "max_ns": 2071849,
+              "p50_ns": 1433,
+              "p95_ns": 16157,
+              "p999_ns": null,
+              "p99_ns": 34992,
+              "samples": 1958
+            },
+            "post_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "pre_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            }
+          },
+          "missing_callbacks": 1958,
+          "samples": 1958,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": null,
+            "cpu_ns": 27618,
+            "post_ns": null,
+            "pre_ns": null,
+            "wall_ns": 2071849
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": null,
+            "post_ns": null,
+            "pre_ns": null
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": null,
+            "cpu_ns": 1208031,
+            "post_ns": null,
+            "pre_ns": null,
+            "wall_ns": 5692814
+          }
+        }
+      },
+      "voluntary_switches": 109316,
+      "worker_cpu_ns": 6494585876
+    },
+    {
+      "backend": "kevy",
+      "case": "bytes-mixed4096",
+      "id": "d14",
+      "involuntary_switches": 10,
+      "operations": 4000000,
+      "phase_cpu_ns": 7693834682,
+      "phase_ns": 1657087633,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 515754,
+            "operation_cpu_ns": 3716353,
+            "operation_wall_ns": 2744599,
+            "post_callback_ns": 132659,
+            "pre_callback_ns": 2096186
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 15314,
+              "p50_ns": 240,
+              "p95_ns": 356,
+              "p999_ns": null,
+              "p99_ns": 463,
+              "samples": 1954
+            },
+            "operation_cpu_ns": {
+              "max_ns": 84568,
+              "p50_ns": 1604,
+              "p95_ns": 2326,
+              "p999_ns": null,
+              "p99_ns": 6900,
+              "samples": 1954
+            },
+            "operation_wall_ns": {
+              "max_ns": 122225,
+              "p50_ns": 750,
+              "p95_ns": 1235,
+              "p999_ns": null,
+              "p99_ns": 24427,
+              "samples": 1954
+            },
+            "post_callback_ns": {
+              "max_ns": 6299,
+              "p50_ns": 47,
+              "p95_ns": 190,
+              "p999_ns": null,
+              "p99_ns": 238,
+              "samples": 1954
+            },
+            "pre_callback_ns": {
+              "max_ns": 121987,
+              "p50_ns": 440,
+              "p95_ns": 831,
+              "p999_ns": null,
+              "p99_ns": 24040,
+              "samples": 1954
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 1954,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 197,
+            "cpu_ns": 61190,
+            "post_ns": 41,
+            "pre_ns": 121987,
+            "wall_ns": 122225
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.04287279452635023,
+            "post_ns": 0.010540246907539266,
+            "pre_ns": 0.9465869585661105
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 56075,
+            "cpu_ns": 464555,
+            "post_ns": 13786,
+            "pre_ns": 1238078,
+            "wall_ns": 1307939
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": null,
+            "operation_cpu_ns": 8811591,
+            "operation_wall_ns": 11126076,
+            "post_callback_ns": null,
+            "pre_callback_ns": null
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "operation_cpu_ns": {
+              "max_ns": 472452,
+              "p50_ns": 2852,
+              "p95_ns": 12940,
+              "p999_ns": null,
+              "p99_ns": 30042,
+              "samples": 1958
+            },
+            "operation_wall_ns": {
+              "max_ns": 630266,
+              "p50_ns": 1951,
+              "p95_ns": 21394,
+              "p999_ns": null,
+              "p99_ns": 67369,
+              "samples": 1958
+            },
+            "post_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "pre_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            }
+          },
+          "missing_callbacks": 1958,
+          "samples": 1958,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": null,
+            "cpu_ns": 17232,
+            "post_ns": null,
+            "pre_ns": null,
+            "wall_ns": 630266
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": null,
+            "post_ns": null,
+            "pre_ns": null
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": null,
+            "cpu_ns": 2036359,
+            "post_ns": null,
+            "pre_ns": null,
+            "wall_ns": 5278191
+          }
+        }
+      },
+      "voluntary_switches": 128568,
+      "worker_cpu_ns": 7691724721
+    },
+    {
+      "backend": "baseline",
+      "case": "bytes-mixed4096",
+      "id": "d15",
+      "involuntary_switches": 17,
+      "operations": 4000000,
+      "phase_cpu_ns": 6249775575,
+      "phase_ns": 1256499203,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 568842,
+            "operation_cpu_ns": 3367449,
+            "operation_wall_ns": 2156664,
+            "post_callback_ns": 130969,
+            "pre_callback_ns": 1456853
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 52167,
+              "p50_ns": 233,
+              "p95_ns": 357,
+              "p999_ns": null,
+              "p99_ns": 454,
+              "samples": 1954
+            },
+            "operation_cpu_ns": {
+              "max_ns": 67900,
+              "p50_ns": 1495,
+              "p95_ns": 2087,
+              "p999_ns": null,
+              "p99_ns": 5045,
+              "samples": 1954
+            },
+            "operation_wall_ns": {
+              "max_ns": 676769,
+              "p50_ns": 646,
+              "p95_ns": 979,
+              "p999_ns": null,
+              "p99_ns": 1271,
+              "samples": 1954
+            },
+            "post_callback_ns": {
+              "max_ns": 458,
+              "p50_ns": 39,
+              "p95_ns": 170,
+              "p999_ns": null,
+              "p99_ns": 233,
+              "samples": 1954
+            },
+            "pre_callback_ns": {
+              "max_ns": 676477,
+              "p50_ns": 344,
+              "p95_ns": 604,
+              "p999_ns": null,
+              "p99_ns": 833,
+              "samples": 1954
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 1954,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 184,
+            "cpu_ns": 5701,
+            "post_ns": 108,
+            "pre_ns": 676477,
+            "wall_ns": 676769
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.1309084824732449,
+            "post_ns": 0.009035272313068325,
+            "pre_ns": 0.8600562452136867
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 122052,
+            "cpu_ns": 389456,
+            "post_ns": 8424,
+            "pre_ns": 801870,
+            "wall_ns": 932346
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": null,
+            "operation_cpu_ns": 8895913,
+            "operation_wall_ns": 12249103,
+            "post_callback_ns": null,
+            "pre_callback_ns": null
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "operation_cpu_ns": {
+              "max_ns": 830325,
+              "p50_ns": 2388,
+              "p95_ns": 12556,
+              "p999_ns": null,
+              "p99_ns": 32289,
+              "samples": 1958
+            },
+            "operation_wall_ns": {
+              "max_ns": 1723406,
+              "p50_ns": 1498,
+              "p95_ns": 19766,
+              "p999_ns": null,
+              "p99_ns": 69723,
+              "samples": 1958
+            },
+            "post_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "pre_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            }
+          },
+          "missing_callbacks": 1958,
+          "samples": 1958,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": null,
+            "cpu_ns": 12905,
+            "post_ns": null,
+            "pre_ns": null,
+            "wall_ns": 1723406
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": null,
+            "post_ns": null,
+            "pre_ns": null
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": null,
+            "cpu_ns": 2644044,
+            "post_ns": null,
+            "pre_ns": null,
+            "wall_ns": 7056378
+          }
+        }
+      },
+      "voluntary_switches": 106073,
+      "worker_cpu_ns": 6249404087
+    },
+    {
+      "backend": "candidate",
+      "case": "pair-vec64-disjoint",
+      "id": "d16",
+      "involuntary_switches": 5,
+      "operations": 1000000,
+      "phase_cpu_ns": 182520958,
+      "phase_ns": 26157237,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 22710,
+            "operation_cpu_ns": 306207,
+            "operation_wall_ns": 131156,
+            "post_callback_ns": 29597,
+            "pre_callback_ns": 78849
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 256,
+              "p50_ns": 45,
+              "p95_ns": 59,
+              "p999_ns": null,
+              "p99_ns": 89,
+              "samples": 490
+            },
+            "operation_cpu_ns": {
+              "max_ns": 2235,
+              "p50_ns": 582,
+              "p95_ns": 976,
+              "p999_ns": null,
+              "p99_ns": 1304,
+              "samples": 490
+            },
+            "operation_wall_ns": {
+              "max_ns": 1919,
+              "p50_ns": 264,
+              "p95_ns": 306,
+              "p999_ns": null,
+              "p99_ns": 934,
+              "samples": 490
+            },
+            "post_callback_ns": {
+              "max_ns": 368,
+              "p50_ns": 59,
+              "p95_ns": 74,
+              "p999_ns": null,
+              "p99_ns": 146,
+              "samples": 490
+            },
+            "pre_callback_ns": {
+              "max_ns": 1383,
+              "p50_ns": 157,
+              "p95_ns": 186,
+              "p999_ns": null,
+              "p99_ns": 659,
+              "samples": 490
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 490,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 256,
+            "cpu_ns": 2235,
+            "post_ns": 368,
+            "pre_ns": 1295,
+            "wall_ns": 1919
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.15362160899855992,
+            "post_ns": 0.22294010041645584,
+            "pre_ns": 0.6234382905849842
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 3947,
+            "cpu_ns": 52178,
+            "post_ns": 5728,
+            "pre_ns": 16018,
+            "wall_ns": 25693
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": 28409,
+            "operation_cpu_ns": 424200,
+            "operation_wall_ns": 181448,
+            "post_callback_ns": 46686,
+            "pre_callback_ns": 106353
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 843,
+              "p50_ns": 52,
+              "p95_ns": 78,
+              "p999_ns": null,
+              "p99_ns": 125,
+              "samples": 494
+            },
+            "operation_cpu_ns": {
+              "max_ns": 50373,
+              "p50_ns": 626,
+              "p95_ns": 951,
+              "p999_ns": null,
+              "p99_ns": 3102,
+              "samples": 494
+            },
+            "operation_wall_ns": {
+              "max_ns": 30537,
+              "p50_ns": 306,
+              "p95_ns": 365,
+              "p999_ns": null,
+              "p99_ns": 954,
+              "samples": 494
+            },
+            "post_callback_ns": {
+              "max_ns": 688,
+              "p50_ns": 95,
+              "p95_ns": 118,
+              "p999_ns": null,
+              "p99_ns": 186,
+              "samples": 494
+            },
+            "pre_callback_ns": {
+              "max_ns": 30245,
+              "p50_ns": 155,
+              "p95_ns": 183,
+              "p999_ns": null,
+              "p99_ns": 326,
+              "samples": 494
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 494,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 106,
+            "cpu_ns": 31018,
+            "post_ns": 186,
+            "pre_ns": 30245,
+            "wall_ns": 30537
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.1106453599781002,
+            "post_ns": 0.14926088146728717,
+            "pre_ns": 0.7400937585546127
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 6467,
+            "cpu_ns": 158963,
+            "post_ns": 8724,
+            "pre_ns": 43257,
+            "wall_ns": 58448
+          }
+        }
+      },
+      "voluntary_switches": 0,
+      "worker_cpu_ns": 182209510
+    },
+    {
+      "backend": "baseline",
+      "case": "pair-vec64-disjoint",
+      "id": "d17",
+      "involuntary_switches": 5,
+      "operations": 1000000,
+      "phase_cpu_ns": 214397149,
+      "phase_ns": 30135774,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 22826,
+            "operation_cpu_ns": 386504,
+            "operation_wall_ns": 131045,
+            "post_callback_ns": 30894,
+            "pre_callback_ns": 77325
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 218,
+              "p50_ns": 45,
+              "p95_ns": 61,
+              "p999_ns": null,
+              "p99_ns": 126,
+              "samples": 490
+            },
+            "operation_cpu_ns": {
+              "max_ns": 65724,
+              "p50_ns": 604,
+              "p95_ns": 975,
+              "p999_ns": null,
+              "p99_ns": 1403,
+              "samples": 490
+            },
+            "operation_wall_ns": {
+              "max_ns": 1436,
+              "p50_ns": 266,
+              "p95_ns": 319,
+              "p999_ns": null,
+              "p99_ns": 879,
+              "samples": 490
+            },
+            "post_callback_ns": {
+              "max_ns": 671,
+              "p50_ns": 59,
+              "p95_ns": 99,
+              "p999_ns": null,
+              "p99_ns": 180,
+              "samples": 490
+            },
+            "pre_callback_ns": {
+              "max_ns": 1062,
+              "p50_ns": 159,
+              "p95_ns": 182,
+              "p999_ns": null,
+              "p99_ns": 440,
+              "samples": 490
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 490,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 144,
+            "cpu_ns": 1771,
+            "post_ns": 230,
+            "pre_ns": 1062,
+            "wall_ns": 1436
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.16648349411812594,
+            "post_ns": 0.2669027557292303,
+            "pre_ns": 0.5666137501526438
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 4090,
+            "cpu_ns": 122325,
+            "post_ns": 6557,
+            "pre_ns": 13920,
+            "wall_ns": 24567
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": 28471,
+            "operation_cpu_ns": 362111,
+            "operation_wall_ns": 176039,
+            "post_callback_ns": 70581,
+            "pre_callback_ns": 76987
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 611,
+              "p50_ns": 53,
+              "p95_ns": 81,
+              "p999_ns": null,
+              "p99_ns": 130,
+              "samples": 494
+            },
+            "operation_cpu_ns": {
+              "max_ns": 2691,
+              "p50_ns": 699,
+              "p95_ns": 1070,
+              "p999_ns": null,
+              "p99_ns": 1879,
+              "samples": 494
+            },
+            "operation_wall_ns": {
+              "max_ns": 2345,
+              "p50_ns": 357,
+              "p95_ns": 434,
+              "p999_ns": null,
+              "p99_ns": 571,
+              "samples": 494
+            },
+            "post_callback_ns": {
+              "max_ns": 1277,
+              "p50_ns": 138,
+              "p95_ns": 193,
+              "p999_ns": null,
+              "p99_ns": 351,
+              "samples": 494
+            },
+            "pre_callback_ns": {
+              "max_ns": 845,
+              "p50_ns": 159,
+              "p95_ns": 180,
+              "p999_ns": null,
+              "p99_ns": 199,
+              "samples": 494
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 494,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 609,
+            "cpu_ns": 2691,
+            "post_ns": 1277,
+            "pre_ns": 459,
+            "wall_ns": 2345
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.17660896314614874,
+            "post_ns": 0.43681766089631463,
+            "pre_ns": 0.38657337595753666
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 5856,
+            "cpu_ns": 65993,
+            "post_ns": 14484,
+            "pre_ns": 12818,
+            "wall_ns": 33158
+          }
+        }
+      },
+      "voluntary_switches": 0,
+      "worker_cpu_ns": 213930524
+    },
+    {
+      "backend": "baseline",
+      "case": "point-hot50",
+      "id": "d18",
+      "involuntary_switches": 35,
+      "operations": 4000000,
+      "phase_cpu_ns": 5728599131,
+      "phase_ns": 1115516441,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 216901,
+            "operation_cpu_ns": 4335911,
+            "operation_wall_ns": 5627207,
+            "post_callback_ns": 312613,
+            "pre_callback_ns": 5097693
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 630,
+              "p50_ns": 105,
+              "p95_ns": 220,
+              "p999_ns": null,
+              "p99_ns": 273,
+              "samples": 1954
+            },
+            "operation_cpu_ns": {
+              "max_ns": 139267,
+              "p50_ns": 1165,
+              "p95_ns": 6374,
+              "p999_ns": null,
+              "p99_ns": 18799,
+              "samples": 1954
+            },
+            "operation_wall_ns": {
+              "max_ns": 371334,
+              "p50_ns": 691,
+              "p95_ns": 6753,
+              "p999_ns": null,
+              "p99_ns": 43771,
+              "samples": 1954
+            },
+            "post_callback_ns": {
+              "max_ns": 6250,
+              "p50_ns": 113,
+              "p95_ns": 464,
+              "p999_ns": null,
+              "p99_ns": 725,
+              "samples": 1954
+            },
+            "pre_callback_ns": {
+              "max_ns": 371086,
+              "p50_ns": 379,
+              "p95_ns": 6272,
+              "p999_ns": null,
+              "p99_ns": 43307,
+              "samples": 1954
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 1954,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 140,
+            "cpu_ns": 4369,
+            "post_ns": 108,
+            "pre_ns": 371086,
+            "wall_ns": 371334
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.003572023196927881,
+            "post_ns": 0.00433455300239759,
+            "pre_ns": 0.9920934238006746
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 11950,
+            "cpu_ns": 1234692,
+            "post_ns": 14501,
+            "pre_ns": 3318992,
+            "wall_ns": 3345443
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": 132590,
+            "operation_cpu_ns": 5713986,
+            "operation_wall_ns": 8533320,
+            "post_callback_ns": 2153034,
+            "pre_callback_ns": 6247696
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 629,
+              "p50_ns": 64,
+              "p95_ns": 108,
+              "p999_ns": null,
+              "p99_ns": 148,
+              "samples": 1958
+            },
+            "operation_cpu_ns": {
+              "max_ns": 115675,
+              "p50_ns": 1335,
+              "p95_ns": 11954,
+              "p999_ns": null,
+              "p99_ns": 23338,
+              "samples": 1958
+            },
+            "operation_wall_ns": {
+              "max_ns": 1060838,
+              "p50_ns": 872,
+              "p95_ns": 16561,
+              "p999_ns": null,
+              "p99_ns": 56421,
+              "samples": 1958
+            },
+            "post_callback_ns": {
+              "max_ns": 223305,
+              "p50_ns": 233,
+              "p95_ns": 7831,
+              "p999_ns": null,
+              "p99_ns": 17220,
+              "samples": 1958
+            },
+            "pre_callback_ns": {
+              "max_ns": 1059825,
+              "p50_ns": 414,
+              "p95_ns": 6072,
+              "p999_ns": null,
+              "p99_ns": 40404,
+              "samples": 1958
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 1958,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 330,
+            "cpu_ns": 8023,
+            "post_ns": 683,
+            "pre_ns": 1059825,
+            "wall_ns": 1060838
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.0014898961815481837,
+            "post_ns": 0.13429038583568292,
+            "pre_ns": 0.8642197179827689
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 7288,
+            "cpu_ns": 1371360,
+            "post_ns": 656897,
+            "pre_ns": 4227431,
+            "wall_ns": 4891616
+          }
+        }
+      },
+      "voluntary_switches": 126225,
+      "worker_cpu_ns": 5728314468
+    },
+    {
+      "backend": "candidate",
+      "case": "point-hot50",
+      "id": "d19",
+      "involuntary_switches": 24,
+      "operations": 4000000,
+      "phase_cpu_ns": 5753021375,
+      "phase_ns": 1132511196,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 236840,
+            "operation_cpu_ns": 4484640,
+            "operation_wall_ns": 4553207,
+            "post_callback_ns": 328854,
+            "pre_callback_ns": 3987513
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 20884,
+              "p50_ns": 102,
+              "p95_ns": 227,
+              "p999_ns": null,
+              "p99_ns": 279,
+              "samples": 1954
+            },
+            "operation_cpu_ns": {
+              "max_ns": 440694,
+              "p50_ns": 1124,
+              "p95_ns": 6289,
+              "p999_ns": null,
+              "p99_ns": 15008,
+              "samples": 1954
+            },
+            "operation_wall_ns": {
+              "max_ns": 440076,
+              "p50_ns": 630,
+              "p95_ns": 5791,
+              "p999_ns": null,
+              "p99_ns": 29733,
+              "samples": 1954
+            },
+            "post_callback_ns": {
+              "max_ns": 8434,
+              "p50_ns": 110,
+              "p95_ns": 490,
+              "p999_ns": null,
+              "p99_ns": 799,
+              "samples": 1954
+            },
+            "pre_callback_ns": {
+              "max_ns": 439863,
+              "p50_ns": 360,
+              "p95_ns": 5482,
+              "p999_ns": null,
+              "p99_ns": 29320,
+              "samples": 1954
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 1954,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 79,
+            "cpu_ns": 440694,
+            "post_ns": 134,
+            "pre_ns": 439863,
+            "wall_ns": 440076
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.012960413685931793,
+            "post_ns": 0.011171669721983045,
+            "pre_ns": 0.9758679165920852
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 32076,
+            "cpu_ns": 1479705,
+            "post_ns": 27649,
+            "pre_ns": 2415196,
+            "wall_ns": 2474921
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": 133708,
+            "operation_cpu_ns": 6046689,
+            "operation_wall_ns": 6496062,
+            "post_callback_ns": 2179020,
+            "pre_callback_ns": 4183334
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 744,
+              "p50_ns": 63,
+              "p95_ns": 110,
+              "p999_ns": null,
+              "p99_ns": 171,
+              "samples": 1958
+            },
+            "operation_cpu_ns": {
+              "max_ns": 103473,
+              "p50_ns": 1265,
+              "p95_ns": 12855,
+              "p999_ns": null,
+              "p99_ns": 26150,
+              "samples": 1958
+            },
+            "operation_wall_ns": {
+              "max_ns": 102997,
+              "p50_ns": 768,
+              "p95_ns": 19424,
+              "p999_ns": null,
+              "p99_ns": 48244,
+              "samples": 1958
+            },
+            "post_callback_ns": {
+              "max_ns": 99582,
+              "p50_ns": 222,
+              "p95_ns": 7704,
+              "p999_ns": null,
+              "p99_ns": 19176,
+              "samples": 1958
+            },
+            "pre_callback_ns": {
+              "max_ns": 94544,
+              "p50_ns": 369,
+              "p95_ns": 6640,
+              "p999_ns": null,
+              "p99_ns": 34887,
+              "samples": 1958
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 1958,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 211,
+            "cpu_ns": 103473,
+            "post_ns": 8242,
+            "pre_ns": 94544,
+            "wall_ns": 102997
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.00294683582727755,
+            "post_ns": 0.22604022173690014,
+            "pre_ns": 0.7710129424358223
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 8077,
+            "cpu_ns": 1588984,
+            "post_ns": 619555,
+            "pre_ns": 2113274,
+            "wall_ns": 2740906
+          }
+        }
+      },
+      "voluntary_switches": 121971,
+      "worker_cpu_ns": 5752510475
+    },
+    {
+      "backend": "kevy",
+      "case": "bytes-mixed64",
+      "id": "d20",
+      "involuntary_switches": 36,
+      "operations": 4000000,
+      "phase_cpu_ns": 2684998648,
+      "phase_ns": 463030512,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 384605,
+            "operation_cpu_ns": 3125615,
+            "operation_wall_ns": 1273984,
+            "post_callback_ns": 99736,
+            "pre_callback_ns": 789643
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 1883,
+              "p50_ns": 186,
+              "p95_ns": 316,
+              "p999_ns": null,
+              "p99_ns": 412,
+              "samples": 1954
+            },
+            "operation_cpu_ns": {
+              "max_ns": 212115,
+              "p50_ns": 1359,
+              "p95_ns": 1941,
+              "p999_ns": null,
+              "p99_ns": 2488,
+              "samples": 1954
+            },
+            "operation_wall_ns": {
+              "max_ns": 23026,
+              "p50_ns": 610,
+              "p95_ns": 977,
+              "p999_ns": null,
+              "p99_ns": 1335,
+              "samples": 1954
+            },
+            "post_callback_ns": {
+              "max_ns": 298,
+              "p50_ns": 36,
+              "p95_ns": 148,
+              "p999_ns": null,
+              "p99_ns": 222,
+              "samples": 1954
+            },
+            "pre_callback_ns": {
+              "max_ns": 22714,
+              "p50_ns": 360,
+              "p95_ns": 661,
+              "p999_ns": null,
+              "p99_ns": 984,
+              "samples": 1954
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 1954,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 162,
+            "cpu_ns": 23700,
+            "post_ns": 150,
+            "pre_ns": 22714,
+            "wall_ns": 23026
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.19487104905953073,
+            "post_ns": 0.06424277680822184,
+            "pre_ns": 0.7408861741322474
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 20099,
+            "cpu_ns": 455047,
+            "post_ns": 6626,
+            "pre_ns": 76415,
+            "wall_ns": 103140
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": null,
+            "operation_cpu_ns": 3679186,
+            "operation_wall_ns": 2906117,
+            "post_callback_ns": null,
+            "pre_callback_ns": null
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "operation_cpu_ns": {
+              "max_ns": 74190,
+              "p50_ns": 1629,
+              "p95_ns": 2447,
+              "p999_ns": null,
+              "p99_ns": 4540,
+              "samples": 1958
+            },
+            "operation_wall_ns": {
+              "max_ns": 366070,
+              "p50_ns": 878,
+              "p95_ns": 1448,
+              "p999_ns": null,
+              "p99_ns": 2227,
+              "samples": 1958
+            },
+            "post_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "pre_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            }
+          },
+          "missing_callbacks": 1958,
+          "samples": 1958,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": null,
+            "cpu_ns": 21081,
+            "post_ns": null,
+            "pre_ns": null,
+            "wall_ns": 366070
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": null,
+            "post_ns": null,
+            "pre_ns": null
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": null,
+            "cpu_ns": 343195,
+            "post_ns": null,
+            "pre_ns": null,
+            "wall_ns": 1231713
+          }
+        }
+      },
+      "voluntary_switches": 4100,
+      "worker_cpu_ns": 2684662044
+    },
+    {
+      "backend": "baseline",
+      "case": "bytes-mixed64",
+      "id": "d21",
+      "involuntary_switches": 73,
+      "operations": 4000000,
+      "phase_cpu_ns": 2336473907,
+      "phase_ns": 361772960,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 409327,
+            "operation_cpu_ns": 2422312,
+            "operation_wall_ns": 1895487,
+            "post_callback_ns": 128258,
+            "pre_callback_ns": 1357902
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 62352,
+              "p50_ns": 167,
+              "p95_ns": 294,
+              "p999_ns": null,
+              "p99_ns": 381,
+              "samples": 1954
+            },
+            "operation_cpu_ns": {
+              "max_ns": 75449,
+              "p50_ns": 1064,
+              "p95_ns": 1651,
+              "p999_ns": null,
+              "p99_ns": 2092,
+              "samples": 1954
+            },
+            "operation_wall_ns": {
+              "max_ns": 222048,
+              "p50_ns": 612,
+              "p95_ns": 918,
+              "p999_ns": null,
+              "p99_ns": 1283,
+              "samples": 1954
+            },
+            "post_callback_ns": {
+              "max_ns": 21905,
+              "p50_ns": 34,
+              "p95_ns": 135,
+              "p999_ns": null,
+              "p99_ns": 235,
+              "samples": 1954
+            },
+            "pre_callback_ns": {
+              "max_ns": 221778,
+              "p50_ns": 388,
+              "p95_ns": 619,
+              "p999_ns": null,
+              "p99_ns": 1028,
+              "samples": 1954
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 1954,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 235,
+            "cpu_ns": 5626,
+            "post_ns": 35,
+            "pre_ns": 221778,
+            "wall_ns": 222048
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.10252341585860857,
+            "post_ns": 0.04764135488395645,
+            "pre_ns": 0.849835229257435
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 75724,
+            "cpu_ns": 286499,
+            "post_ns": 35188,
+            "pre_ns": 627690,
+            "wall_ns": 738602
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": null,
+            "operation_cpu_ns": 2444547,
+            "operation_wall_ns": 1313476,
+            "post_callback_ns": null,
+            "pre_callback_ns": null
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "operation_cpu_ns": {
+              "max_ns": 101114,
+              "p50_ns": 1110,
+              "p95_ns": 1709,
+              "p999_ns": null,
+              "p99_ns": 2127,
+              "samples": 1958
+            },
+            "operation_wall_ns": {
+              "max_ns": 30068,
+              "p50_ns": 615,
+              "p95_ns": 989,
+              "p999_ns": null,
+              "p99_ns": 1412,
+              "samples": 1958
+            },
+            "post_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "pre_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            }
+          },
+          "missing_callbacks": 1958,
+          "samples": 1958,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": null,
+            "cpu_ns": 5336,
+            "post_ns": null,
+            "pre_ns": null,
+            "wall_ns": 30068
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": null,
+            "post_ns": null,
+            "pre_ns": null
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": null,
+            "cpu_ns": 162332,
+            "post_ns": null,
+            "pre_ns": null,
+            "wall_ns": 135138
+          }
+        }
+      },
+      "voluntary_switches": 2487,
+      "worker_cpu_ns": 2336201215
+    },
+    {
+      "backend": "candidate",
+      "case": "bytes-mixed64",
+      "id": "d22",
+      "involuntary_switches": 17,
+      "operations": 4000000,
+      "phase_cpu_ns": 2395339447,
+      "phase_ns": 369303273,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 452562,
+            "operation_cpu_ns": 2525767,
+            "operation_wall_ns": 1780708,
+            "post_callback_ns": 108409,
+            "pre_callback_ns": 1219737
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 55759,
+              "p50_ns": 169,
+              "p95_ns": 289,
+              "p999_ns": null,
+              "p99_ns": 384,
+              "samples": 1954
+            },
+            "operation_cpu_ns": {
+              "max_ns": 87318,
+              "p50_ns": 1053,
+              "p95_ns": 1549,
+              "p999_ns": null,
+              "p99_ns": 2075,
+              "samples": 1954
+            },
+            "operation_wall_ns": {
+              "max_ns": 255039,
+              "p50_ns": 612,
+              "p95_ns": 914,
+              "p999_ns": null,
+              "p99_ns": 1237,
+              "samples": 1954
+            },
+            "post_callback_ns": {
+              "max_ns": 9677,
+              "p50_ns": 33,
+              "p95_ns": 131,
+              "p999_ns": null,
+              "p99_ns": 237,
+              "samples": 1954
+            },
+            "pre_callback_ns": {
+              "max_ns": 254652,
+              "p50_ns": 385,
+              "p95_ns": 614,
+              "p999_ns": null,
+              "p99_ns": 982,
+              "samples": 1954
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 1954,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 201,
+            "cpu_ns": 10058,
+            "post_ns": 186,
+            "pre_ns": 254652,
+            "wall_ns": 255039
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.18850008791981712,
+            "post_ns": 0.025274549610754992,
+            "pre_ns": 0.7862253624694279
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 117920,
+            "cpu_ns": 310588,
+            "post_ns": 15811,
+            "pre_ns": 491839,
+            "wall_ns": 625570
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": null,
+            "operation_cpu_ns": 2369996,
+            "operation_wall_ns": 1981364,
+            "post_callback_ns": null,
+            "pre_callback_ns": null
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "operation_cpu_ns": {
+              "max_ns": 58762,
+              "p50_ns": 1091,
+              "p95_ns": 1654,
+              "p999_ns": null,
+              "p99_ns": 2226,
+              "samples": 1958
+            },
+            "operation_wall_ns": {
+              "max_ns": 590731,
+              "p50_ns": 610,
+              "p95_ns": 1019,
+              "p999_ns": null,
+              "p99_ns": 1394,
+              "samples": 1958
+            },
+            "post_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "pre_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            }
+          },
+          "missing_callbacks": 1958,
+          "samples": 1958,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": null,
+            "cpu_ns": 18649,
+            "post_ns": null,
+            "pre_ns": null,
+            "wall_ns": 590731
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": null,
+            "post_ns": null,
+            "pre_ns": null
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": null,
+            "cpu_ns": 272565,
+            "post_ns": null,
+            "pre_ns": null,
+            "wall_ns": 809542
+          }
+        }
+      },
+      "voluntary_switches": 2644,
+      "worker_cpu_ns": 2394966892
+    },
+    {
+      "backend": "baseline",
+      "case": "bytes-hot64",
+      "id": "d23",
+      "involuntary_switches": 43,
+      "operations": 4000000,
+      "phase_cpu_ns": 6302248351,
+      "phase_ns": 1306890860,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 202200,
+            "operation_cpu_ns": 4678556,
+            "operation_wall_ns": 5058569,
+            "post_callback_ns": 330282,
+            "pre_callback_ns": 4526087
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 431,
+              "p50_ns": 75,
+              "p95_ns": 226,
+              "p999_ns": null,
+              "p99_ns": 273,
+              "samples": 1954
+            },
+            "operation_cpu_ns": {
+              "max_ns": 784521,
+              "p50_ns": 1040,
+              "p95_ns": 6701,
+              "p999_ns": null,
+              "p99_ns": 14757,
+              "samples": 1954
+            },
+            "operation_wall_ns": {
+              "max_ns": 783180,
+              "p50_ns": 492,
+              "p95_ns": 6150,
+              "p999_ns": null,
+              "p99_ns": 30999,
+              "samples": 1954
+            },
+            "post_callback_ns": {
+              "max_ns": 17319,
+              "p50_ns": 89,
+              "p95_ns": 489,
+              "p999_ns": null,
+              "p99_ns": 877,
+              "samples": 1954
+            },
+            "pre_callback_ns": {
+              "max_ns": 765581,
+              "p50_ns": 255,
+              "p95_ns": 5847,
+              "p999_ns": null,
+              "p99_ns": 30420,
+              "samples": 1954
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 1954,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 280,
+            "cpu_ns": 784521,
+            "post_ns": 17319,
+            "pre_ns": 765581,
+            "wall_ns": 783180
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.003502940114061268,
+            "post_ns": 0.014455656492053342,
+            "pre_ns": 0.9820414033938853
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 10677,
+            "cpu_ns": 1696617,
+            "post_ns": 44061,
+            "pre_ns": 2993273,
+            "wall_ns": 3048011
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": null,
+            "operation_cpu_ns": 8738112,
+            "operation_wall_ns": 7990794,
+            "post_callback_ns": null,
+            "pre_callback_ns": null
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "operation_cpu_ns": {
+              "max_ns": 3378522,
+              "p50_ns": 1037,
+              "p95_ns": 10767,
+              "p999_ns": null,
+              "p99_ns": 23660,
+              "samples": 1958
+            },
+            "operation_wall_ns": {
+              "max_ns": 1925060,
+              "p50_ns": 491,
+              "p95_ns": 12631,
+              "p999_ns": null,
+              "p99_ns": 43338,
+              "samples": 1958
+            },
+            "post_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "pre_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            }
+          },
+          "missing_callbacks": 1958,
+          "samples": 1958,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": null,
+            "cpu_ns": 11522,
+            "post_ns": null,
+            "pre_ns": null,
+            "wall_ns": 1925060
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": null,
+            "post_ns": null,
+            "pre_ns": null
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": null,
+            "cpu_ns": 1496490,
+            "post_ns": null,
+            "pre_ns": null,
+            "wall_ns": 5160892
+          }
+        }
+      },
+      "voluntary_switches": 109758,
+      "worker_cpu_ns": 6301978264
+    },
+    {
+      "backend": "candidate",
+      "case": "bytes-hot64",
+      "id": "d24",
+      "involuntary_switches": 31,
+      "operations": 4000000,
+      "phase_cpu_ns": 6101295899,
+      "phase_ns": 1344681262,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 215481,
+            "operation_cpu_ns": 4395935,
+            "operation_wall_ns": 98011534,
+            "post_callback_ns": 321340,
+            "pre_callback_ns": 97474713
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 3032,
+              "p50_ns": 96,
+              "p95_ns": 229,
+              "p999_ns": null,
+              "p99_ns": 286,
+              "samples": 1954
+            },
+            "operation_cpu_ns": {
+              "max_ns": 459971,
+              "p50_ns": 1071,
+              "p95_ns": 5642,
+              "p999_ns": null,
+              "p99_ns": 14591,
+              "samples": 1954
+            },
+            "operation_wall_ns": {
+              "max_ns": 93396447,
+              "p50_ns": 563,
+              "p95_ns": 5127,
+              "p999_ns": null,
+              "p99_ns": 30718,
+              "samples": 1954
+            },
+            "post_callback_ns": {
+              "max_ns": 17008,
+              "p50_ns": 105,
+              "p95_ns": 418,
+              "p999_ns": null,
+              "p99_ns": 804,
+              "samples": 1954
+            },
+            "pre_callback_ns": {
+              "max_ns": 93382657,
+              "p50_ns": 300,
+              "p95_ns": 4784,
+              "p999_ns": null,
+              "p99_ns": 30165,
+              "samples": 1954
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 1954,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 1007,
+            "cpu_ns": 459971,
+            "post_ns": 12783,
+            "pre_ns": 93382657,
+            "wall_ns": 93396447
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.00012246790559915528,
+            "post_ns": 0.0004963813370017897,
+            "pre_ns": 0.9993811507573991
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 11777,
+            "cpu_ns": 1606189,
+            "post_ns": 47734,
+            "pre_ns": 96104459,
+            "wall_ns": 96163970
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": null,
+            "operation_cpu_ns": 4971238,
+            "operation_wall_ns": 4859946,
+            "post_callback_ns": null,
+            "pre_callback_ns": null
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "operation_cpu_ns": {
+              "max_ns": 196741,
+              "p50_ns": 1076,
+              "p95_ns": 10747,
+              "p999_ns": null,
+              "p99_ns": 23731,
+              "samples": 1958
+            },
+            "operation_wall_ns": {
+              "max_ns": 196331,
+              "p50_ns": 553,
+              "p95_ns": 12062,
+              "p999_ns": null,
+              "p99_ns": 33435,
+              "samples": 1958
+            },
+            "post_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "pre_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            }
+          },
+          "missing_callbacks": 1958,
+          "samples": 1958,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": null,
+            "cpu_ns": 196741,
+            "post_ns": null,
+            "pre_ns": null,
+            "wall_ns": 196331
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": null,
+            "post_ns": null,
+            "pre_ns": null
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": null,
+            "cpu_ns": 1437264,
+            "post_ns": null,
+            "pre_ns": null,
+            "wall_ns": 2274919
+          }
+        }
+      },
+      "voluntary_switches": 106671,
+      "worker_cpu_ns": 6099071546
+    },
+    {
+      "backend": "kevy",
+      "case": "bytes-hot64",
+      "id": "d25",
+      "involuntary_switches": 12,
+      "operations": 4000000,
+      "phase_cpu_ns": 4314777503,
+      "phase_ns": 1312911615,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 193800,
+            "operation_cpu_ns": 4235899,
+            "operation_wall_ns": 9963625,
+            "post_callback_ns": 404948,
+            "pre_callback_ns": 9364877
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 974,
+              "p50_ns": 56,
+              "p95_ns": 244,
+              "p999_ns": null,
+              "p99_ns": 294,
+              "samples": 1954
+            },
+            "operation_cpu_ns": {
+              "max_ns": 123980,
+              "p50_ns": 1113,
+              "p95_ns": 6785,
+              "p999_ns": null,
+              "p99_ns": 18370,
+              "samples": 1954
+            },
+            "operation_wall_ns": {
+              "max_ns": 535388,
+              "p50_ns": 321,
+              "p95_ns": 29619,
+              "p999_ns": null,
+              "p99_ns": 98184,
+              "samples": 1954
+            },
+            "post_callback_ns": {
+              "max_ns": 91350,
+              "p50_ns": 101,
+              "p95_ns": 313,
+              "p999_ns": null,
+              "p99_ns": 708,
+              "samples": 1954
+            },
+            "pre_callback_ns": {
+              "max_ns": 534875,
+              "p50_ns": 150,
+              "p95_ns": 28881,
+              "p999_ns": null,
+              "p99_ns": 97947,
+              "samples": 1954
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 1954,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 282,
+            "cpu_ns": 18777,
+            "post_ns": 231,
+            "pre_ns": 534875,
+            "wall_ns": 535388
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.0018378085985607134,
+            "post_ns": 0.018515474319644183,
+            "pre_ns": 0.9796467170817951
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 11504,
+            "cpu_ns": 900300,
+            "post_ns": 115900,
+            "pre_ns": 6132225,
+            "wall_ns": 6259629
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": null,
+            "operation_cpu_ns": 7256955,
+            "operation_wall_ns": 7544679,
+            "post_callback_ns": null,
+            "pre_callback_ns": null
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "operation_cpu_ns": {
+              "max_ns": 102376,
+              "p50_ns": 1237,
+              "p95_ns": 15743,
+              "p999_ns": null,
+              "p99_ns": 42827,
+              "samples": 1958
+            },
+            "operation_wall_ns": {
+              "max_ns": 164450,
+              "p50_ns": 419,
+              "p95_ns": 21118,
+              "p999_ns": null,
+              "p99_ns": 59644,
+              "samples": 1958
+            },
+            "post_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "pre_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            }
+          },
+          "missing_callbacks": 1958,
+          "samples": 1958,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": null,
+            "cpu_ns": 43375,
+            "post_ns": null,
+            "pre_ns": null,
+            "wall_ns": 164450
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": null,
+            "post_ns": null,
+            "pre_ns": null
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": null,
+            "cpu_ns": 2227063,
+            "post_ns": null,
+            "pre_ns": null,
+            "wall_ns": 3522948
+          }
+        }
+      },
+      "voluntary_switches": 190466,
+      "worker_cpu_ns": 4314316400
+    },
+    {
+      "backend": "candidate",
+      "case": "txchurn-vec64-disjoint",
+      "id": "d26",
+      "involuntary_switches": 5,
+      "operations": 1000000,
+      "phase_cpu_ns": 209995056,
+      "phase_ns": 30254576,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 20338,
+            "operation_cpu_ns": 315667,
+            "operation_wall_ns": 132859,
+            "post_callback_ns": 31226,
+            "pre_callback_ns": 81295
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 117,
+              "p50_ns": 40,
+              "p95_ns": 60,
+              "p999_ns": null,
+              "p99_ns": 81,
+              "samples": 490
+            },
+            "operation_cpu_ns": {
+              "max_ns": 2370,
+              "p50_ns": 596,
+              "p95_ns": 982,
+              "p999_ns": null,
+              "p99_ns": 1187,
+              "samples": 490
+            },
+            "operation_wall_ns": {
+              "max_ns": 2002,
+              "p50_ns": 267,
+              "p95_ns": 350,
+              "p999_ns": null,
+              "p99_ns": 699,
+              "samples": 490
+            },
+            "post_callback_ns": {
+              "max_ns": 468,
+              "p50_ns": 60,
+              "p95_ns": 110,
+              "p999_ns": null,
+              "p99_ns": 147,
+              "samples": 490
+            },
+            "pre_callback_ns": {
+              "max_ns": 1458,
+              "p50_ns": 163,
+              "p95_ns": 206,
+              "p999_ns": null,
+              "p99_ns": 479,
+              "samples": 490
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 490,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 76,
+            "cpu_ns": 2370,
+            "post_ns": 468,
+            "pre_ns": 1458,
+            "wall_ns": 2002
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.14141572154868987,
+            "post_ns": 0.2568635119280407,
+            "pre_ns": 0.6017207665232694
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 3616,
+            "cpu_ns": 57667,
+            "post_ns": 6568,
+            "pre_ns": 15386,
+            "wall_ns": 25570
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": 30565,
+            "operation_cpu_ns": 365224,
+            "operation_wall_ns": 187761,
+            "post_callback_ns": 79029,
+            "pre_callback_ns": 78167
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 849,
+              "p50_ns": 57,
+              "p95_ns": 79,
+              "p999_ns": null,
+              "p99_ns": 112,
+              "samples": 494
+            },
+            "operation_cpu_ns": {
+              "max_ns": 9753,
+              "p50_ns": 676,
+              "p95_ns": 1061,
+              "p999_ns": null,
+              "p99_ns": 1339,
+              "samples": 494
+            },
+            "operation_wall_ns": {
+              "max_ns": 9430,
+              "p50_ns": 356,
+              "p95_ns": 440,
+              "p999_ns": null,
+              "p99_ns": 580,
+              "samples": 494
+            },
+            "post_callback_ns": {
+              "max_ns": 7735,
+              "p50_ns": 132,
+              "p95_ns": 195,
+              "p999_ns": null,
+              "p99_ns": 244,
+              "samples": 494
+            },
+            "pre_callback_ns": {
+              "max_ns": 846,
+              "p50_ns": 160,
+              "p95_ns": 191,
+              "p999_ns": null,
+              "p99_ns": 232,
+              "samples": 494
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 494,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 849,
+            "cpu_ns": 9753,
+            "post_ns": 7735,
+            "pre_ns": 846,
+            "wall_ns": 9430
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.1374353829040068,
+            "post_ns": 0.5760682269286976,
+            "pre_ns": 0.28649639016729556
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 6301,
+            "cpu_ns": 76793,
+            "post_ns": 26411,
+            "pre_ns": 13135,
+            "wall_ns": 45847
+          }
+        }
+      },
+      "voluntary_switches": 0,
+      "worker_cpu_ns": 209490341
+    },
+    {
+      "backend": "baseline",
+      "case": "txchurn-vec64-disjoint",
+      "id": "d27",
+      "involuntary_switches": 3,
+      "operations": 1000000,
+      "phase_cpu_ns": 195120083,
+      "phase_ns": 27277797,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 19680,
+            "operation_cpu_ns": 292877,
+            "operation_wall_ns": 127226,
+            "post_callback_ns": 28691,
+            "pre_callback_ns": 78855
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 213,
+              "p50_ns": 39,
+              "p95_ns": 57,
+              "p999_ns": null,
+              "p99_ns": 82,
+              "samples": 490
+            },
+            "operation_cpu_ns": {
+              "max_ns": 2354,
+              "p50_ns": 574,
+              "p95_ns": 897,
+              "p999_ns": null,
+              "p99_ns": 1176,
+              "samples": 490
+            },
+            "operation_wall_ns": {
+              "max_ns": 2061,
+              "p50_ns": 255,
+              "p95_ns": 317,
+              "p999_ns": null,
+              "p99_ns": 718,
+              "samples": 490
+            },
+            "post_callback_ns": {
+              "max_ns": 342,
+              "p50_ns": 57,
+              "p95_ns": 82,
+              "p999_ns": null,
+              "p99_ns": 150,
+              "samples": 490
+            },
+            "pre_callback_ns": {
+              "max_ns": 1644,
+              "p50_ns": 157,
+              "p95_ns": 196,
+              "p999_ns": null,
+              "p99_ns": 473,
+              "samples": 490
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 490,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 75,
+            "cpu_ns": 2354,
+            "post_ns": 342,
+            "pre_ns": 1644,
+            "wall_ns": 2061
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.14668737483140556,
+            "post_ns": 0.22401602158008746,
+            "pre_ns": 0.6292966035885069
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 3589,
+            "cpu_ns": 51386,
+            "post_ns": 5481,
+            "pre_ns": 15397,
+            "wall_ns": 24467
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": 31467,
+            "operation_cpu_ns": 348331,
+            "operation_wall_ns": 183480,
+            "post_callback_ns": 75078,
+            "pre_callback_ns": 76935
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 1276,
+              "p50_ns": 56,
+              "p95_ns": 83,
+              "p999_ns": null,
+              "p99_ns": 295,
+              "samples": 494
+            },
+            "operation_cpu_ns": {
+              "max_ns": 6238,
+              "p50_ns": 667,
+              "p95_ns": 1009,
+              "p999_ns": null,
+              "p99_ns": 1782,
+              "samples": 494
+            },
+            "operation_wall_ns": {
+              "max_ns": 5851,
+              "p50_ns": 350,
+              "p95_ns": 425,
+              "p999_ns": null,
+              "p99_ns": 636,
+              "samples": 494
+            },
+            "post_callback_ns": {
+              "max_ns": 4754,
+              "p50_ns": 131,
+              "p95_ns": 179,
+              "p999_ns": null,
+              "p99_ns": 300,
+              "samples": 494
+            },
+            "pre_callback_ns": {
+              "max_ns": 751,
+              "p50_ns": 156,
+              "p95_ns": 188,
+              "p999_ns": null,
+              "p99_ns": 218,
+              "samples": 494
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 494,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 492,
+            "cpu_ns": 6238,
+            "post_ns": 4754,
+            "pre_ns": 605,
+            "wall_ns": 5851
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.17397420867526378,
+            "post_ns": 0.5258616647127784,
+            "pre_ns": 0.3001641266119578
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 7420,
+            "cpu_ns": 70705,
+            "post_ns": 22428,
+            "pre_ns": 12802,
+            "wall_ns": 42650
+          }
+        }
+      },
+      "voluntary_switches": 0,
+      "worker_cpu_ns": 194875222
+    },
+    {
+      "backend": "candidate",
+      "case": "point-hotread",
+      "id": "d28",
+      "involuntary_switches": 25,
+      "operations": 4000000,
+      "phase_cpu_ns": 2848385014,
+      "phase_ns": 409060231,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 128177,
+            "operation_cpu_ns": 11142480,
+            "operation_wall_ns": 6524084,
+            "post_callback_ns": 1174531,
+            "pre_callback_ns": 5221376
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 246,
+              "p50_ns": 32,
+              "p95_ns": 42,
+              "p999_ns": null,
+              "p99_ns": 52,
+              "samples": 3912
+            },
+            "operation_cpu_ns": {
+              "max_ns": 2570588,
+              "p50_ns": 1176,
+              "p95_ns": 3317,
+              "p999_ns": null,
+              "p99_ns": 6498,
+              "samples": 3912
+            },
+            "operation_wall_ns": {
+              "max_ns": 2569244,
+              "p50_ns": 676,
+              "p95_ns": 2511,
+              "p999_ns": null,
+              "p99_ns": 4395,
+              "samples": 3912
+            },
+            "post_callback_ns": {
+              "max_ns": 45723,
+              "p50_ns": 239,
+              "p95_ns": 771,
+              "p999_ns": null,
+              "p99_ns": 1263,
+              "samples": 3912
+            },
+            "pre_callback_ns": {
+              "max_ns": 2569090,
+              "p50_ns": 339,
+              "p95_ns": 1960,
+              "p999_ns": null,
+              "p99_ns": 3730,
+              "samples": 3912
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 3912,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 93,
+            "cpu_ns": 2570588,
+            "post_ns": 61,
+            "pre_ns": 2569090,
+            "wall_ns": 2569244
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.0006560558095372171,
+            "post_ns": 0.043370987219252755,
+            "pre_ns": 0.95597295697121
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 2153,
+            "cpu_ns": 3328176,
+            "post_ns": 142332,
+            "pre_ns": 3137248,
+            "wall_ns": 3281733
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": 0,
+            "operation_cpu_ns": 0,
+            "operation_wall_ns": 0,
+            "post_callback_ns": 0,
+            "pre_callback_ns": 0
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "operation_cpu_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "operation_wall_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "post_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "pre_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 0,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": null,
+          "top_joint_count": 0,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": null,
+            "post_ns": null,
+            "pre_ns": null
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 0,
+            "cpu_ns": 0,
+            "post_ns": 0,
+            "pre_ns": 0,
+            "wall_ns": 0
+          }
+        }
+      },
+      "voluntary_switches": 0,
+      "worker_cpu_ns": 2848066505
+    },
+    {
+      "backend": "baseline",
+      "case": "point-hotread",
+      "id": "d29",
+      "involuntary_switches": 31,
+      "operations": 4000000,
+      "phase_cpu_ns": 2801225749,
+      "phase_ns": 397276393,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 128781,
+            "operation_cpu_ns": 6508400,
+            "operation_wall_ns": 4303555,
+            "post_callback_ns": 1426814,
+            "pre_callback_ns": 2747960
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 80,
+              "p50_ns": 32,
+              "p95_ns": 42,
+              "p999_ns": null,
+              "p99_ns": 53,
+              "samples": 3912
+            },
+            "operation_cpu_ns": {
+              "max_ns": 121251,
+              "p50_ns": 1205,
+              "p95_ns": 3309,
+              "p999_ns": null,
+              "p99_ns": 5154,
+              "samples": 3912
+            },
+            "operation_wall_ns": {
+              "max_ns": 120131,
+              "p50_ns": 694,
+              "p95_ns": 2533,
+              "p999_ns": null,
+              "p99_ns": 4401,
+              "samples": 3912
+            },
+            "post_callback_ns": {
+              "max_ns": 119561,
+              "p50_ns": 232,
+              "p95_ns": 760,
+              "p999_ns": null,
+              "p99_ns": 1230,
+              "samples": 3912
+            },
+            "pre_callback_ns": {
+              "max_ns": 84887,
+              "p50_ns": 370,
+              "p95_ns": 2036,
+              "p999_ns": null,
+              "p99_ns": 3585,
+              "samples": 3912
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 3912,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 37,
+            "cpu_ns": 121251,
+            "post_ns": 119561,
+            "pre_ns": 533,
+            "wall_ns": 120131
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.002252718936121604,
+            "post_ns": 0.41666374450766935,
+            "pre_ns": 0.581083536556209
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 2120,
+            "cpu_ns": 985101,
+            "post_ns": 392116,
+            "pre_ns": 546849,
+            "wall_ns": 941085
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": 0,
+            "operation_cpu_ns": 0,
+            "operation_wall_ns": 0,
+            "post_callback_ns": 0,
+            "pre_callback_ns": 0
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "operation_cpu_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "operation_wall_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "post_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "pre_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 0,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": null,
+          "top_joint_count": 0,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": null,
+            "post_ns": null,
+            "pre_ns": null
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 0,
+            "cpu_ns": 0,
+            "post_ns": 0,
+            "pre_ns": 0,
+            "wall_ns": 0
+          }
+        }
+      },
+      "voluntary_switches": 0,
+      "worker_cpu_ns": 2800842997
+    },
+    {
+      "backend": "candidate",
+      "case": "pair-scalar-hot8",
+      "id": "d30",
+      "involuntary_switches": 168,
+      "operations": 1000000,
+      "phase_cpu_ns": 17498743542,
+      "phase_ns": 14882704218,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 0,
+            "operation_cpu_ns": 0,
+            "operation_wall_ns": 0,
+            "post_callback_ns": 0,
+            "pre_callback_ns": 0
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "operation_cpu_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "operation_wall_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "post_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "pre_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 0,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": null,
+          "top_joint_count": 0,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": null,
+            "post_ns": null,
+            "pre_ns": null
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 0,
+            "cpu_ns": 0,
+            "post_ns": 0,
+            "pre_ns": 0,
+            "wall_ns": 0
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": 58991,
+            "operation_cpu_ns": 17087200,
+            "operation_wall_ns": 99857022,
+            "post_callback_ns": 10031496,
+            "pre_callback_ns": 89766535
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 98,
+              "p50_ns": 60,
+              "p95_ns": 81,
+              "p999_ns": null,
+              "p99_ns": 87,
+              "samples": 984
+            },
+            "operation_cpu_ns": {
+              "max_ns": 283491,
+              "p50_ns": 15117,
+              "p95_ns": 38114,
+              "p999_ns": null,
+              "p99_ns": 95312,
+              "samples": 984
+            },
+            "operation_wall_ns": {
+              "max_ns": 5256437,
+              "p50_ns": 27544,
+              "p95_ns": 372461,
+              "p999_ns": null,
+              "p99_ns": 952423,
+              "samples": 984
+            },
+            "post_callback_ns": {
+              "max_ns": 239064,
+              "p50_ns": 8202,
+              "p95_ns": 18670,
+              "p999_ns": null,
+              "p99_ns": 37211,
+              "samples": 984
+            },
+            "pre_callback_ns": {
+              "max_ns": 5239898,
+              "p50_ns": 19098,
+              "p95_ns": 345126,
+              "p999_ns": null,
+              "p99_ns": 944506,
+              "samples": 984
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 984,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 58,
+            "cpu_ns": 54309,
+            "post_ns": 16481,
+            "pre_ns": 5239898,
+            "wall_ns": 5256437
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 8.13784511231763e-05,
+            "post_ns": 0.019086506233203702,
+            "pre_ns": 0.9808321153156732
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 4157,
+            "cpu_ns": 2955376,
+            "post_ns": 974983,
+            "pre_ns": 50103179,
+            "wall_ns": 51082319
+          }
+        }
+      },
+      "voluntary_switches": 1183951,
+      "worker_cpu_ns": 17498282600
+    },
+    {
+      "backend": "baseline",
+      "case": "pair-scalar-hot8",
+      "id": "d31",
+      "involuntary_switches": 39,
+      "operations": 1000000,
+      "phase_cpu_ns": 16633619849,
+      "phase_ns": 13519641313,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 0,
+            "operation_cpu_ns": 0,
+            "operation_wall_ns": 0,
+            "post_callback_ns": 0,
+            "pre_callback_ns": 0
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "operation_cpu_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "operation_wall_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "post_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            },
+            "pre_callback_ns": {
+              "max_ns": null,
+              "p50_ns": null,
+              "p95_ns": null,
+              "p999_ns": null,
+              "p99_ns": null,
+              "samples": 0
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 0,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": null,
+          "top_joint_count": 0,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": null,
+            "post_ns": null,
+            "pre_ns": null
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 0,
+            "cpu_ns": 0,
+            "post_ns": 0,
+            "pre_ns": 0,
+            "wall_ns": 0
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": 49306,
+            "operation_cpu_ns": 17054402,
+            "operation_wall_ns": 79810595,
+            "post_callback_ns": 10712763,
+            "pre_callback_ns": 69048526
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 89,
+              "p50_ns": 48,
+              "p95_ns": 76,
+              "p999_ns": null,
+              "p99_ns": 85,
+              "samples": 984
+            },
+            "operation_cpu_ns": {
+              "max_ns": 344857,
+              "p50_ns": 15078,
+              "p95_ns": 34496,
+              "p999_ns": null,
+              "p99_ns": 98827,
+              "samples": 984
+            },
+            "operation_wall_ns": {
+              "max_ns": 4950106,
+              "p50_ns": 27732,
+              "p95_ns": 350037,
+              "p999_ns": null,
+              "p99_ns": 597629,
+              "samples": 984
+            },
+            "post_callback_ns": {
+              "max_ns": 315630,
+              "p50_ns": 8260,
+              "p95_ns": 18296,
+              "p999_ns": null,
+              "p99_ns": 66241,
+              "samples": 984
+            },
+            "pre_callback_ns": {
+              "max_ns": 4939217,
+              "p50_ns": 19581,
+              "p95_ns": 338633,
+              "p999_ns": null,
+              "p99_ns": 589780,
+              "samples": 984
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 984,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 33,
+            "cpu_ns": 52279,
+            "post_ns": 10856,
+            "pre_ns": 4939217,
+            "wall_ns": 4950106
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 9.467142624198298e-05,
+            "post_ns": 0.031022011077878133,
+            "pre_ns": 0.9688833174958799
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 3296,
+            "cpu_ns": 2837894,
+            "post_ns": 1080036,
+            "pre_ns": 33731819,
+            "wall_ns": 34815151
+          }
+        }
+      },
+      "voluntary_switches": 1187845,
+      "worker_cpu_ns": 16632366340
+    },
+    {
+      "backend": "baseline",
+      "case": "pair-vec64-hot",
+      "id": "d32",
+      "involuntary_switches": 77,
+      "operations": 1000000,
+      "phase_cpu_ns": 17821159705,
+      "phase_ns": 14659973034,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 103670,
+            "operation_cpu_ns": 8317864,
+            "operation_wall_ns": 38091996,
+            "post_callback_ns": 5292912,
+            "pre_callback_ns": 32695414
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 741,
+              "p50_ns": 198,
+              "p95_ns": 448,
+              "p999_ns": null,
+              "p99_ns": 494,
+              "samples": 490
+            },
+            "operation_cpu_ns": {
+              "max_ns": 132973,
+              "p50_ns": 15405,
+              "p95_ns": 34609,
+              "p999_ns": null,
+              "p99_ns": 76325,
+              "samples": 490
+            },
+            "operation_wall_ns": {
+              "max_ns": 1945509,
+              "p50_ns": 27512,
+              "p95_ns": 284192,
+              "p999_ns": null,
+              "p99_ns": 689352,
+              "samples": 490
+            },
+            "post_callback_ns": {
+              "max_ns": 131857,
+              "p50_ns": 8336,
+              "p95_ns": 18976,
+              "p999_ns": null,
+              "p99_ns": 58688,
+              "samples": 490
+            },
+            "pre_callback_ns": {
+              "max_ns": 1936467,
+              "p50_ns": 19299,
+              "p95_ns": 273334,
+              "p999_ns": null,
+              "p99_ns": 667315,
+              "samples": 490
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 490,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 246,
+            "cpu_ns": 28260,
+            "post_ns": 8796,
+            "pre_ns": 1936467,
+            "wall_ns": 1945509
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.0009410392887195361,
+            "post_ns": 0.03764768585843426,
+            "pre_ns": 0.9614112748528462
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 20008,
+            "cpu_ns": 1942270,
+            "post_ns": 800450,
+            "pre_ns": 20441141,
+            "wall_ns": 21261599
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": 102824,
+            "operation_cpu_ns": 9005885,
+            "operation_wall_ns": 39380403,
+            "post_callback_ns": 5808968,
+            "pre_callback_ns": 33468611
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 1374,
+              "p50_ns": 185,
+              "p95_ns": 368,
+              "p999_ns": null,
+              "p99_ns": 526,
+              "samples": 494
+            },
+            "operation_cpu_ns": {
+              "max_ns": 802547,
+              "p50_ns": 15182,
+              "p95_ns": 34242,
+              "p999_ns": null,
+              "p99_ns": 91957,
+              "samples": 494
+            },
+            "operation_wall_ns": {
+              "max_ns": 966294,
+              "p50_ns": 27435,
+              "p95_ns": 363320,
+              "p999_ns": null,
+              "p99_ns": 609136,
+              "samples": 494
+            },
+            "post_callback_ns": {
+              "max_ns": 793369,
+              "p50_ns": 8376,
+              "p95_ns": 18487,
+              "p999_ns": null,
+              "p99_ns": 57602,
+              "samples": 494
+            },
+            "pre_callback_ns": {
+              "max_ns": 732735,
+              "p50_ns": 18536,
+              "p95_ns": 343880,
+              "p999_ns": null,
+              "p99_ns": 586987,
+              "samples": 494
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 494,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 284,
+            "cpu_ns": 802547,
+            "post_ns": 793369,
+            "pre_ns": 172641,
+            "wall_ns": 966294
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.0007221174931205304,
+            "post_ns": 0.06924907293619537,
+            "pre_ns": 0.9300288095706841
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 16436,
+            "cpu_ns": 2875870,
+            "post_ns": 1576167,
+            "pre_ns": 21168236,
+            "wall_ns": 22760839
+          }
+        }
+      },
+      "voluntary_switches": 1209438,
+      "worker_cpu_ns": 17819532709
+    },
+    {
+      "backend": "candidate",
+      "case": "pair-vec64-hot",
+      "id": "d33",
+      "involuntary_switches": 216,
+      "operations": 1000000,
+      "phase_cpu_ns": 17168471443,
+      "phase_ns": 14232619546,
+      "roles": {
+        "read": {
+          "all_sample_sum_ns": {
+            "callback_ns": 95528,
+            "operation_cpu_ns": 8808174,
+            "operation_wall_ns": 37321366,
+            "post_callback_ns": 5159026,
+            "pre_callback_ns": 32066812
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 998,
+              "p50_ns": 171,
+              "p95_ns": 415,
+              "p999_ns": null,
+              "p99_ns": 449,
+              "samples": 490
+            },
+            "operation_cpu_ns": {
+              "max_ns": 379460,
+              "p50_ns": 15493,
+              "p95_ns": 38651,
+              "p999_ns": null,
+              "p99_ns": 90212,
+              "samples": 490
+            },
+            "operation_wall_ns": {
+              "max_ns": 1683053,
+              "p50_ns": 27667,
+              "p95_ns": 305050,
+              "p999_ns": null,
+              "p99_ns": 622513,
+              "samples": 490
+            },
+            "post_callback_ns": {
+              "max_ns": 157002,
+              "p50_ns": 8214,
+              "p95_ns": 18721,
+              "p999_ns": null,
+              "p99_ns": 52620,
+              "samples": 490
+            },
+            "pre_callback_ns": {
+              "max_ns": 1672327,
+              "p50_ns": 19508,
+              "p95_ns": 288053,
+              "p999_ns": null,
+              "p99_ns": 603955,
+              "samples": 490
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 490,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 277,
+            "cpu_ns": 225704,
+            "post_ns": 10449,
+            "pre_ns": 1672327,
+            "wall_ns": 1683053
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.0008120282434402841,
+            "post_ns": 0.039377386342820175,
+            "pre_ns": 0.9598105854137395
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 17439,
+            "cpu_ns": 2421589,
+            "post_ns": 845663,
+            "pre_ns": 20612752,
+            "wall_ns": 21475854
+          }
+        },
+        "write": {
+          "all_sample_sum_ns": {
+            "callback_ns": 87673,
+            "operation_cpu_ns": 9343822,
+            "operation_wall_ns": 42425789,
+            "post_callback_ns": 5465105,
+            "pre_callback_ns": 36873011
+          },
+          "distributions": {
+            "callback_ns": {
+              "max_ns": 1463,
+              "p50_ns": 159,
+              "p95_ns": 297,
+              "p999_ns": null,
+              "p99_ns": 430,
+              "samples": 494
+            },
+            "operation_cpu_ns": {
+              "max_ns": 610552,
+              "p50_ns": 15337,
+              "p95_ns": 35975,
+              "p999_ns": null,
+              "p99_ns": 90013,
+              "samples": 494
+            },
+            "operation_wall_ns": {
+              "max_ns": 1254103,
+              "p50_ns": 28265,
+              "p95_ns": 355825,
+              "p999_ns": null,
+              "p99_ns": 551330,
+              "samples": 494
+            },
+            "post_callback_ns": {
+              "max_ns": 214144,
+              "p50_ns": 8461,
+              "p95_ns": 19428,
+              "p999_ns": null,
+              "p99_ns": 60581,
+              "samples": 494
+            },
+            "pre_callback_ns": {
+              "max_ns": 1245539,
+              "p50_ns": 19484,
+              "p95_ns": 338821,
+              "p999_ns": null,
+              "p99_ns": 540446,
+              "samples": 494
+            }
+          },
+          "missing_callbacks": 0,
+          "samples": 494,
+          "scope": "Top64 weights describe these observed joint samples only; no population-tail or off-CPU decomposition.",
+          "slowest_actual_joint": {
+            "callback_ns": 403,
+            "cpu_ns": 21505,
+            "post_ns": 8161,
+            "pre_ns": 1245539,
+            "wall_ns": 1254103
+          },
+          "top_joint_count": 64,
+          "top_joint_stage_wall_fractions": {
+            "callback_ns": 0.000635058798066205,
+            "post_ns": 0.046987029620452404,
+            "pre_ns": 0.9523779115814814
+          },
+          "top_joint_sum_ns": {
+            "callback_ns": 14659,
+            "cpu_ns": 2921584,
+            "post_ns": 1084597,
+            "pre_ns": 21983646,
+            "wall_ns": 23082902
+          }
+        }
+      },
+      "voluntary_switches": 1216380,
+      "worker_cpu_ns": 17167885335
+    }
+  ],
+  "plan_sha256": "c0d76aead5ecc0a45300093e204bc58deac616d2069932a104c4060c35755e7d",
+  "raw_sha256": "e5546bb8e5745c9b1be7f30ada77a7a15ec347fd1fb539990cd50ae74699054f",
+  "runner_sha256": "a197177e30dd2880bc4617400a93df91f2b94d50f9290aef14c6e942d8bbf7aa",
+  "source_sha256": {
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "research/33-full-engine-round8/PLAN.json": "176b4f5de980318943cbf8b4f7daf375713211649e62d748eeba7f1b596ffe8f",
+    "research/33-full-engine-round8/harness/Cargo.lock": "9d732082de712c40b8b28775d9ce083a8f40ef38fb50296411844f027b715f30",
+    "research/33-full-engine-round8/harness/Cargo.toml": "c7e7f9e47a5c66b4a7adc02117cea77d63b90c3c13990c93a0d5e7cd1768bd75",
+    "research/33-full-engine-round8/harness/rust-toolchain.toml": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+    "research/33-full-engine-round8/harness/src/baseline.rs": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+    "research/33-full-engine-round8/harness/src/main.rs": "1a4e3b57fafed56da4cde1348e95e6f5f7880c9fb28e1ec850510414f6e9e962",
+    "research/33-full-engine-round8/harness/src/phases.rs": "86e5853c4a2795bbcfc93d617423a85a470bb52f182a5e07ffeefbef0374e377",
+    "research/33-full-engine-round8/scripts/run_campaign.py": "314fa355081e8d4c2aafc5ccb682f5069de750e9e39f18a4f8830b899218daf2",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "df582df8ad5d5e9d7067ce7f709736d3406cef93131e7239bc74002b01f9613b"
+  },
+  "status": "passed",
+  "summary_sha256": "4f003706e65b5a363cb291327d8b98af7adbf2e2c1c04ae2e1936f125e8051af",
+  "total_completed_operations": 91600000
+}

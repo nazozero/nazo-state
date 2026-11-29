@@ -1,0 +1,39 @@
+{
+  "status": "explanation-only-revision-rechecked",
+  "created_utc": "2026-11-29T19:00:24.425772+00:00",
+  "authorization": "coordinator requested explanation-only narrowing and checker rebind",
+  "reason": "One top-level execute clock sample does not identify a preload or particular clock call site.",
+  "changes": {
+    "CI_PROFILE_REVIEW.md": {
+      "before_sha256": "f3c8159930c6823d27a6215a8d305a1129e62096c1064f5d35ffc370af646954",
+      "after_sha256": "3e6327e5f6aee5dcd3aba8126f64024ed062f95c0cdafdf87966a1ef3445b84e"
+    },
+    "CI_PROFILE_INDEPENDENT_REVIEW.md": {
+      "before_sha256": "01fee9b762c7b3910ae195714d6dbf94943a78f858884ae1d2e3588d47205ee0",
+      "after_sha256": "c4e3e524d49df9909cd56330aa6e7b2c9123c7c041a2a1ea41b1a3e6f31d8d31"
+    }
+  },
+  "patch_sha256": "30f10ca5c2249d2427b8df3f8d8061be9f91615f7512fe60a7d8df0a014a90b3",
+  "previous_independent_check_sha256": "a0548b53db27638af0ede68f40e9d4c2aea82d70d3ad6842038bc0986007694c",
+  "unchanged_evidence_sha256": {
+    "ci-profile/original-artifact.zip": "bc432035ac0f4b3dc002e3e4e7082e0ce32721b743fc44b674a566b3315a196b",
+    "ci-profile/derived-summary.json": "c36369eec423f83ba23740a0aae53f1eb926463c9d9cfe48f1df76b026d1ecf4",
+    "ci-profile/source-binding.json": "d47d1618f9c5650e6cd4bd2247062604223ac8cc37958dd8648fa96b0f9539d0",
+    "check_ci_profile_independent.py": "225366a0d7a493cd7f653c9351116058492b6a7b15402407552f8c94ebd05928"
+  },
+  "counts_changed": false,
+  "source_changed": false,
+  "benchmark_executed": false,
+  "new_profile_executed": false,
+  "completed_utc": "2026-11-29T19:01:30.084724+00:00",
+  "independent_check_sha256": "6e9e76c4f8892d2d2f980aa4723ae4be8b533f9b67fe653d62f9deeecfa96783",
+  "independent_check_changed_fields": [
+    "reviewed_report_sha256"
+  ],
+  "all_numerical_and_source_checks_identical": true,
+  "total_raw_samples": 7006,
+  "exclusive_rows_checked": 88,
+  "source_blobs_checked": 22,
+  "explanation_patch_forward_reverse_byte_identity": true,
+  "checker_rerun_completed": true
+}

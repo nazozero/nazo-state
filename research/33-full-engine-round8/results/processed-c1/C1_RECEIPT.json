@@ -1,0 +1,54 @@
+{
+  "aggregate_rows": 188,
+  "aggregation": "unweighted median/min/max of available per-run metrics; no concatenated histograms",
+  "benchmark": "C1 original fixed normal executable",
+  "benchmark_execution": false,
+  "binary_sha256": "8c8cb5c1cc8a70685340c944b5b7c488a0cc4c192c8f7d0d7fc493ebecac1775",
+  "generated_at_utc": "2026-11-29T18:46:35.604436+00:00",
+  "generator_sha256": "3c57fb6b53dd60536edf00eb7fba18aaa1b6692e63c0709cb426a7c9da3e1503",
+  "grouping": [
+    "segment",
+    "case",
+    "backend",
+    "pass"
+  ],
+  "independent_gap_audit_sha256": "efa877c5099d5fd57808bf0eb21b087d88301d2d5e1251f3330c2869a4fd732c",
+  "input_sha256": {
+    "attempt-ledger.json": "a6b3d3141c7a854d8dde5a0470c1161c543cfdfecab540a5795669942274646b",
+    "paired_summary.csv": "7a53eb88038972c0081f2231a020b08f7e728c501d0d9b14d620a47fa80decdd",
+    "summary.csv": "f093aad8c3bb8cc3e9b9a5dff62e2fe643f8598871c3126683a897b05fda9996"
+  },
+  "io_recovery_locked": {
+    "observations": 117,
+    "throughput_repeat_count": 1,
+    "throughput_repeats": [
+      2
+    ]
+  },
+  "large_raw_record_files_read": false,
+  "markdown_sha256": "707b5f54dbd84991b57d1b941435f0914d165992987aa255f9a15f31ef188e2d",
+  "no_cross_segment_adoption_pooling": true,
+  "no_measurements_imputed": true,
+  "observed_rows": 281,
+  "original_nonexclusive": {
+    "adoption_eligible": false,
+    "observations": 164,
+    "throughput_repeats": [
+      0,
+      1
+    ]
+  },
+  "output_sha256": {
+    "C1_OBSERVATIONS.csv": "f093aad8c3bb8cc3e9b9a5dff62e2fe643f8598871c3126683a897b05fda9996",
+    "C1_PAIRS.csv": "7a53eb88038972c0081f2231a020b08f7e728c501d0d9b14d620a47fa80decdd",
+    "C1_SUMMARY.csv": "3d2b5f121af0b297d546d534c55b385bd5ff9d33430dd1c98978de409396883b"
+  },
+  "paired_rows": 186,
+  "plan_sha256": "176b4f5de980318943cbf8b4f7daf375713211649e62d748eeba7f1b596ffe8f",
+  "schema": 1,
+  "source_commit": "68c0777e523d7790cf0be2b379184b6be9d8baa6",
+  "unavailable_attempts": [
+    "164"
+  ],
+  "unavailable_pairs": 1
+}

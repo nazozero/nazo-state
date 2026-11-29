@@ -13,7 +13,34 @@ and persistence. This task does not replace the shard lock, introduce a particip
 protocol or add a production mode. Main and other researchers' branches are not
 modified or merged.
 
-## Concrete hypothesis
+## Completed result and handoff
+
+The eight-condition, three-control normal panel completed all 144 processes and
+180 million operations. All available primary throughput/CPU/P99/P99.9 metrics
+improved in each of three repeats for four hot transaction conditions after
+reversing the two normal guard-release exits. Disjoint tails regressed, including
+all four Vec64 role-tail metrics in all three repeats against the retirement-only
+control. The general default is **not promoted**.
+
+The handoff to F8 is only 6 additions / 1 deletion, with the receiver's exact
+source and completed correctness gate separated from the measured C2 ELF.
+The source at this research branch's root remains the frozen C1 candidate; C2
+has its own frozen engine and patch. No new automatic mode is introduced.
+
+- [Chinese findings and decision](REPORT.zh_CN.md)
+- [Minimal F8 handoff](F_HANDOFF.md) and [exact patch](candidates/f8-normal-reverse-release.patch)
+- [All C2 absolute/paired results and negative repeats](results/processed-c2/SUMMARY.md)
+- [All C1 observations, protocol segments and missing attempt](MEASUREMENTS_C1.md)
+- [Diagnostic interpretation](audit/DIAGNOSTIC_FINDINGS.md)
+- [Recovery state and immutable inputs](RESUME.md)
+
+Both diagnostic panels completed (34 + 16 processes, 115.2 million operations)
+with independent audits. Original C1 has 281 verifiable records and one attempted
+but unavailable result. Its 164 nonexclusive prefix observations are ineligible
+for causal adoption, and are never pooled with the 117 locked suffix records.
+Original distributions and failure provenance have byte-exact restoration checks.
+
+## Concrete hypothesis tested
 
 The complete transaction path allocates both a `Vec<V>` and a `Vec<Record<K,V>>`
 after callback/commit, even for an overwrite-only pair. The callback has already
@@ -44,6 +71,7 @@ Neither is silently bundled with the retirement experiment.
   cannot supply uninstrumented performance claims or PMU/cache-traffic claims.
 - Retain all planned repeats, failures and regressions. No selective reruns.
 
-Read [RESUME.md](RESUME.md) for the latest state. A final report and F handoff
-will name only improvements admitted by complete-path evidence and preserve any
-negative decision.
+The report and handoff distinguish measured facts, source mechanisms and
+unobserved coherence/scheduling details. Allocation savings alone did not admit
+C1; hot-path C2 evidence did not erase the disjoint regressions. All finite panels
+have ended. Do not rerun their jobs or select replacement repeats.

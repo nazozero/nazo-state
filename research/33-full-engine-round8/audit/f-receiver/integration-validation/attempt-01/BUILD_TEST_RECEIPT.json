@@ -1,0 +1,1131 @@
+{
+  "schema": "nazo-f8-recipient-correctness-gate-v1",
+  "status": "passed",
+  "requested_utc": "2026-11-29T18:36:50.818845+00:00",
+  "pid": 2,
+  "ppid": 1,
+  "host": "d22354f82ffc",
+  "process_status": [
+    "Name:\tpython3",
+    "Pid:\t2",
+    "PPid:\t1",
+    "NSpid:\t2",
+    "Threads:\t1",
+    "Cpus_allowed_list:\t0-8",
+    "Mems_allowed_list:\t0"
+  ],
+  "process_visibility": "executor PID namespace; not an inventory of all host namespaces",
+  "based_on_f8_commit": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+  "source_directory": "/tmp/nazo-p8-f8-integration-9a14c82de1a3",
+  "target_directory": "/tmp/nazo-state-p8-retirement-9a14c82de1a3",
+  "source_identity": "exported exact F8 files plus the bound two-normal-exit patch and separately copied P8 tests; not a new Git commit",
+  "static_compatibility_receipt": "research/33-full-engine-round8/audit/F_RECEIVER_COMPATIBILITY.json",
+  "static_compatibility_sha256": "e952a7bfaed5bd5c740dcb0fa325ece7c26be8fcfc30a5da5c8acc3dd6374786",
+  "patch": "research/33-full-engine-round8/candidates/f8-normal-reverse-release.patch",
+  "patch_sha256": "b431dde9641ff46c6c1339f9dd7a31198d115797cdd1f9d0ec4d48fbefa11945",
+  "source_sha256": {
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "14feab68b899a60bfd8957aabb74bf7449ba0f9cc700644035849028212b8a93",
+    "tests/crash.rs": "b0da47ff209a0e8bf94887f9ce1ef5b6bedc237da708e6c14d791d14e4d65b68",
+    "tests/linearizability.rs": "3e00451eb91e5d75b13f7714e4fd773e2048640837efb1c9714ea8237e465e20",
+    "tests/persistence.rs": "b9be22fe75e94c700017a62461929494206912c34512a0e7337baa59aede5be9",
+    "tests/round7_durable_rejected_drop.rs": "3f18637931695337fed11efb2d2138c2f428c16fa7787234f100ca052487fc8e",
+    "tests/round7_rejected_candidate_drop.rs": "20aeb2778688c71c03f3afdc897e2a5d0a9b380e5333fa016582e2565ca836c8",
+    "tests/round8_transaction_retirement.rs": "f7b5602e0c5ee074a626deddea163bd41b57a19c34e06be59024726999dd6e05",
+    "tests/state.rs": "c208ba504bd96c2576f65dd87431391903c2781f952b33eed6f4bad46dcec32b",
+    "tests/p8_round8_retirement.rs": "cde12b3dcd937774b51782820f018deef49a21ee048fbe44d062573747105924"
+  },
+  "protected_frozen_sha256": {
+    "/workspace/scratch/9a14c82de1a3/bin/bench-full-engine-normal": "8c8cb5c1cc8a70685340c944b5b7c488a0cc4c192c8f7d0d7fc493ebecac1775",
+    "/workspace/scratch/9a14c82de1a3/bin/bench-full-engine-phases": "98f9460077298fed33fa328c640675da7457cd235be3b1a9840e971af215c6c1",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/DIAGNOSTIC_PLAN.json": "c0d76aead5ecc0a45300093e204bc58deac616d2069932a104c4060c35755e7d",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/PLAN.json": "176b4f5de980318943cbf8b4f7daf375713211649e62d748eeba7f1b596ffe8f",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/harness/Cargo.lock": "9d732082de712c40b8b28775d9ce083a8f40ef38fb50296411844f027b715f30",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/harness/Cargo.toml": "c7e7f9e47a5c66b4a7adc02117cea77d63b90c3c13990c93a0d5e7cd1768bd75",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/harness/rust-toolchain.toml": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/harness/src/baseline.rs": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/harness/src/main.rs": "1a4e3b57fafed56da4cde1348e95e6f5f7880c9fb28e1ec850510414f6e9e962",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/harness/src/phases.rs": "86e5853c4a2795bbcfc93d617423a85a470bb52f182a5e07ffeefbef0374e377",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/scheduler-diagnostic/PLAN.json": "e8cf13c0583db81e702bf7d7065e23dff81cad59125a0984806ffdc6987b18b9",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/scheduler-diagnostic/bin/bench-scheduler-diagnostic-phases": "f8d6ceb11cdfb8e215226311e4f6b7ee285f4119b7a76f03fa4bad7529147163",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/scheduler-diagnostic/harness/Cargo.lock": "3554fddfbf8756ac24542f88594ebdc751de55f0f6946a70aea45e0ae79c3fb9",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/scheduler-diagnostic/harness/Cargo.toml": "45656fa59599395b3e069a0ddf7a6b5c2d773be2ddba4deae5095dd766cc17c2",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/scheduler-diagnostic/harness/rust-toolchain.toml": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/scheduler-diagnostic/harness/src/main.rs": "1fbd82aedee3ebfdd06a921d0391375eb25cd6d1c615bf8aeb6603f2a2019e7a",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/scheduler-diagnostic/harness/src/scheduler.rs": "5d66d757720d0fb6f55d761543dcdb349be13a073a0c80776ba05ca37fe6d5e0",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/PLAN.json": "027f15c32ef1857638931bbe53ad5e52e1af8f5338c2edb5fcb2044370b8be91",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/bin/bench-unlock-order-normal": "be5755e312870405415326c950c9d607d2e842163403372cbb7bddfcd89dfb81",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/src/store.rs": "6780fea4f099b91fabbf5dbc486741b60f6d93d0ff43d22ef4549493feb56468",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/tests/crash.rs": "b0da47ff209a0e8bf94887f9ce1ef5b6bedc237da708e6c14d791d14e4d65b68",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/tests/linearizability.rs": "3e00451eb91e5d75b13f7714e4fd773e2048640837efb1c9714ea8237e465e20",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/tests/persistence.rs": "b9be22fe75e94c700017a62461929494206912c34512a0e7337baa59aede5be9",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/tests/round7_durable_rejected_drop.rs": "3f18637931695337fed11efb2d2138c2f428c16fa7787234f100ca052487fc8e",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/tests/round7_rejected_candidate_drop.rs": "20aeb2778688c71c03f3afdc897e2a5d0a9b380e5333fa016582e2565ca836c8",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/tests/round8_retirement.rs": "cde12b3dcd937774b51782820f018deef49a21ee048fbe44d062573747105924",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/engine/tests/state.rs": "c208ba504bd96c2576f65dd87431391903c2781f952b33eed6f4bad46dcec32b",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/harness/Cargo.lock": "9d732082de712c40b8b28775d9ce083a8f40ef38fb50296411844f027b715f30",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/harness/Cargo.toml": "ff2b26e76a30666df9d161797be5ab8a3efabfd971ed3d310800b286ed4e262f",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/harness/rust-toolchain.toml": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/harness/src/baseline.rs": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/harness/src/main.rs": "f8262250cde5da0e6a238edba1ec68ea4e9be2740bf3ce69a507fc0d215f50dc",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/harness/src/phases.rs": "86e5853c4a2795bbcfc93d617423a85a470bb52f182a5e07ffeefbef0374e377",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/research/33-full-engine-round8/unlock-order/harness/src/retirement.rs": "df582df8ad5d5e9d7067ce7f709736d3406cef93131e7239bc74002b01f9613b",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "/workspace/scratch/9a14c82de1a3/nazo-state/src/store.rs": "df582df8ad5d5e9d7067ce7f709736d3406cef93131e7239bc74002b01f9613b"
+  },
+  "controller_initial_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "lock_path": "/tmp/nazo-state-round5-timing.lock",
+  "lock_scope": "entire source-check/build/test/artifact-binding window",
+  "protocol": "cooperative shared advisory flock; not physical host exclusivity",
+  "features_requested": "--all-features",
+  "declared_crate_features": [
+    "default",
+    "persistence"
+  ],
+  "benchmarks_executed": false,
+  "performance_transfer_from_c2": false,
+  "copied_p8_test_count": 4,
+  "original_f8_test_files_unchanged": true,
+  "driver_sha256": "d27baeabfb7f204e5267257bd0bb0714ca87b66218939090bbd6457f1a513fd9",
+  "steps": [
+    {
+      "name": "fmt",
+      "command": [
+        "/workspace/scratch/2e9d55551e95/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "cwd": "/tmp/nazo-p8-f8-integration-9a14c82de1a3",
+      "start_utc": "2026-11-29T18:37:26.704164+00:00",
+      "child_initial_affinity": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "timeout_seconds": 300,
+      "pid": 7,
+      "child_observed_affinity_after_spawn": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "exit_code": 0,
+      "end_utc": "2026-11-29T18:37:27.080183+00:00",
+      "seconds": 0.37560203499742784,
+      "log": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/fmt.log",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "test_result_lines": [],
+      "own_compiler_artifacts": []
+    },
+    {
+      "name": "all-features",
+      "command": [
+        "/workspace/scratch/2e9d55551e95/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--all-features",
+        "--message-format=json-render-diagnostics"
+      ],
+      "cwd": "/tmp/nazo-p8-f8-integration-9a14c82de1a3",
+      "start_utc": "2026-11-29T18:37:27.081121+00:00",
+      "child_initial_affinity": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "timeout_seconds": 300,
+      "pid": 18,
+      "child_observed_affinity_after_spawn": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "exit_code": 0,
+      "end_utc": "2026-11-29T18:37:36.540041+00:00",
+      "seconds": 9.458656110000447,
+      "log": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/all-features.log",
+      "log_sha256": "839e882148331862ebb5ea13aec12ff07d969b0ec57b54f783abf877062107f6",
+      "test_result_lines": [
+        "test result: ok. 24 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.60s",
+        "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s"
+      ],
+      "own_compiler_artifacts": [
+        {
+          "package_id": "path+file:///tmp/nazo-p8-f8-integration-9a14c82de1a3#nazo-state@0.1.0",
+          "manifest_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/Cargo.toml",
+          "target": {
+            "kind": [
+              "lib"
+            ],
+            "crate_types": [
+              "lib"
+            ],
+            "name": "nazo_state",
+            "src_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/src/lib.rs",
+            "edition": "2024",
+            "doc": true,
+            "doctest": true,
+            "test": true
+          },
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 2,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": false
+          },
+          "features": [
+            "default",
+            "persistence"
+          ],
+          "fresh": false,
+          "executable": null,
+          "files_sha256": {
+            "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/7840f579ac2bfc89/out/libnazo_state-7840f579ac2bfc89.rlib": "cfaad79dc99373802e1c3f21f514b6cac9e863cd39ed44033d71ded79a5458e0",
+            "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/7840f579ac2bfc89/out/libnazo_state-7840f579ac2bfc89.rmeta": "9682f0285caf60f4b2d910d688a8bf31dc68215c5b1d973fb1fc561a17ae914b"
+          }
+        },
+        {
+          "package_id": "path+file:///tmp/nazo-p8-f8-integration-9a14c82de1a3#nazo-state@0.1.0",
+          "manifest_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/Cargo.toml",
+          "target": {
+            "kind": [
+              "lib"
+            ],
+            "crate_types": [
+              "lib"
+            ],
+            "name": "nazo_state",
+            "src_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/src/lib.rs",
+            "edition": "2024",
+            "doc": true,
+            "doctest": true,
+            "test": true
+          },
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 2,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "features": [
+            "default",
+            "persistence"
+          ],
+          "fresh": false,
+          "executable": "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/85c7fbd64e67ecb2/out/nazo_state-85c7fbd64e67ecb2",
+          "files_sha256": {
+            "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/85c7fbd64e67ecb2/out/nazo_state-85c7fbd64e67ecb2": "07959012171faebb802f1bec25552709c93d7646132a39bfc40c7b9063d142fe"
+          },
+          "depfile": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/all-features-nazo_state-85c7fbd64e67ecb2.d",
+          "depfile_sha256": "3e4f337c564e32ebd5c55f2449be8a42efd7fb37fa74fb61037d5bb05c5680bc"
+        },
+        {
+          "package_id": "path+file:///tmp/nazo-p8-f8-integration-9a14c82de1a3#nazo-state@0.1.0",
+          "manifest_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/Cargo.toml",
+          "target": {
+            "kind": [
+              "test"
+            ],
+            "crate_types": [
+              "bin"
+            ],
+            "name": "round8_transaction_retirement",
+            "src_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/tests/round8_transaction_retirement.rs",
+            "edition": "2024",
+            "doc": false,
+            "doctest": false,
+            "test": true
+          },
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 2,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "features": [
+            "default",
+            "persistence"
+          ],
+          "fresh": false,
+          "executable": "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/61ebc39ab9a00dea/out/round8_transaction_retirement-61ebc39ab9a00dea",
+          "files_sha256": {
+            "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/61ebc39ab9a00dea/out/round8_transaction_retirement-61ebc39ab9a00dea": "8f070ca104cfae668f60d7d392fa0b73dc8908cb2b65212f7681aad80cbcae75"
+          },
+          "depfile": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/all-features-round8_transaction_retirement-61ebc39ab9a00dea.d",
+          "depfile_sha256": "b8cbb34bef516dabf809857446737443aaf0e08603e4febb477801390fee8790"
+        },
+        {
+          "package_id": "path+file:///tmp/nazo-p8-f8-integration-9a14c82de1a3#nazo-state@0.1.0",
+          "manifest_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/Cargo.toml",
+          "target": {
+            "kind": [
+              "test"
+            ],
+            "crate_types": [
+              "bin"
+            ],
+            "name": "linearizability",
+            "src_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/tests/linearizability.rs",
+            "edition": "2024",
+            "doc": false,
+            "doctest": false,
+            "test": true
+          },
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 2,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "features": [
+            "default",
+            "persistence"
+          ],
+          "fresh": false,
+          "executable": "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/aea65c14255bccb4/out/linearizability-aea65c14255bccb4",
+          "files_sha256": {
+            "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/aea65c14255bccb4/out/linearizability-aea65c14255bccb4": "e7dff621fa8091a2fc90e6fd15b823be185946a977ac05103082ed06798c73b2"
+          },
+          "depfile": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/all-features-linearizability-aea65c14255bccb4.d",
+          "depfile_sha256": "aca1ef58fc0eabb597b1ef58a6bc5e5a40c2509a358de29ce1e96aba43dcf819"
+        },
+        {
+          "package_id": "path+file:///tmp/nazo-p8-f8-integration-9a14c82de1a3#nazo-state@0.1.0",
+          "manifest_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/Cargo.toml",
+          "target": {
+            "kind": [
+              "test"
+            ],
+            "crate_types": [
+              "bin"
+            ],
+            "name": "p8_round8_retirement",
+            "src_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/tests/p8_round8_retirement.rs",
+            "edition": "2024",
+            "doc": false,
+            "doctest": false,
+            "test": true
+          },
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 2,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "features": [
+            "default",
+            "persistence"
+          ],
+          "fresh": false,
+          "executable": "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/e4f344fcba41d5eb/out/p8_round8_retirement-e4f344fcba41d5eb",
+          "files_sha256": {
+            "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/e4f344fcba41d5eb/out/p8_round8_retirement-e4f344fcba41d5eb": "4e62a348e5addf2fc439335da7ccd262526e690929c6aaaed574fdbd6098dc74"
+          },
+          "depfile": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/all-features-p8_round8_retirement-e4f344fcba41d5eb.d",
+          "depfile_sha256": "7faf97f2fd6d38fdff40edd1e9b049b6e54ce48238e21405ccf9c69709ce1aa2"
+        },
+        {
+          "package_id": "path+file:///tmp/nazo-p8-f8-integration-9a14c82de1a3#nazo-state@0.1.0",
+          "manifest_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/Cargo.toml",
+          "target": {
+            "kind": [
+              "test"
+            ],
+            "crate_types": [
+              "bin"
+            ],
+            "name": "round7_durable_rejected_drop",
+            "src_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/tests/round7_durable_rejected_drop.rs",
+            "edition": "2024",
+            "doc": false,
+            "doctest": false,
+            "test": true
+          },
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 2,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "features": [
+            "default",
+            "persistence"
+          ],
+          "fresh": false,
+          "executable": "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/475cc6c651fea8ee/out/round7_durable_rejected_drop-475cc6c651fea8ee",
+          "files_sha256": {
+            "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/475cc6c651fea8ee/out/round7_durable_rejected_drop-475cc6c651fea8ee": "c53b322ab0c0c1119055be5c8b09e0763f359e6e5e1442842aa9870805d0a3ec"
+          },
+          "depfile": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/all-features-round7_durable_rejected_drop-475cc6c651fea8ee.d",
+          "depfile_sha256": "cc939c419cad0021f854a5086b15cce2c795f656c4d35fa4960d95c7cc30b520"
+        },
+        {
+          "package_id": "path+file:///tmp/nazo-p8-f8-integration-9a14c82de1a3#nazo-state@0.1.0",
+          "manifest_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/Cargo.toml",
+          "target": {
+            "kind": [
+              "test"
+            ],
+            "crate_types": [
+              "bin"
+            ],
+            "name": "round7_rejected_candidate_drop",
+            "src_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/tests/round7_rejected_candidate_drop.rs",
+            "edition": "2024",
+            "doc": false,
+            "doctest": false,
+            "test": true
+          },
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 2,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "features": [
+            "default",
+            "persistence"
+          ],
+          "fresh": false,
+          "executable": "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/703ee83386f28f88/out/round7_rejected_candidate_drop-703ee83386f28f88",
+          "files_sha256": {
+            "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/703ee83386f28f88/out/round7_rejected_candidate_drop-703ee83386f28f88": "eefb93f31b7862cc456f2ce583e3aa599d971b3af389bfbebcceba536740d2c1"
+          },
+          "depfile": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/all-features-round7_rejected_candidate_drop-703ee83386f28f88.d",
+          "depfile_sha256": "e27b61aec4dd6fc190ee77a3c3626ee80c6bba40db6b0dcab93abcb25bee1db1"
+        },
+        {
+          "package_id": "path+file:///tmp/nazo-p8-f8-integration-9a14c82de1a3#nazo-state@0.1.0",
+          "manifest_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/Cargo.toml",
+          "target": {
+            "kind": [
+              "test"
+            ],
+            "crate_types": [
+              "bin"
+            ],
+            "name": "crash",
+            "src_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/tests/crash.rs",
+            "edition": "2024",
+            "doc": false,
+            "doctest": false,
+            "test": true
+          },
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 2,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "features": [
+            "default",
+            "persistence"
+          ],
+          "fresh": false,
+          "executable": "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/60f167d71986b455/out/crash-60f167d71986b455",
+          "files_sha256": {
+            "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/60f167d71986b455/out/crash-60f167d71986b455": "7a89afc7298636e2cd666a9676a231cbe1f1bcdc68d0844841169ddda98b458c"
+          },
+          "depfile": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/all-features-crash-60f167d71986b455.d",
+          "depfile_sha256": "990b0b9eeb9757f5d5ee5be15a29e288968920888807943437b0724724404889"
+        },
+        {
+          "package_id": "path+file:///tmp/nazo-p8-f8-integration-9a14c82de1a3#nazo-state@0.1.0",
+          "manifest_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/Cargo.toml",
+          "target": {
+            "kind": [
+              "test"
+            ],
+            "crate_types": [
+              "bin"
+            ],
+            "name": "persistence",
+            "src_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/tests/persistence.rs",
+            "edition": "2024",
+            "doc": false,
+            "doctest": false,
+            "test": true
+          },
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 2,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "features": [
+            "default",
+            "persistence"
+          ],
+          "fresh": false,
+          "executable": "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/c9532b16e8f5a92e/out/persistence-c9532b16e8f5a92e",
+          "files_sha256": {
+            "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/c9532b16e8f5a92e/out/persistence-c9532b16e8f5a92e": "ff255e8a150bc76644962a1bd2709a9a51501fb2dad663ed11f362a73514566b"
+          },
+          "depfile": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/all-features-persistence-c9532b16e8f5a92e.d",
+          "depfile_sha256": "300d3a8c8fc919e6647b41508f4dab0be536bbfb0d6ec41058e0405c6e1ee7c2"
+        },
+        {
+          "package_id": "path+file:///tmp/nazo-p8-f8-integration-9a14c82de1a3#nazo-state@0.1.0",
+          "manifest_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/Cargo.toml",
+          "target": {
+            "kind": [
+              "test"
+            ],
+            "crate_types": [
+              "bin"
+            ],
+            "name": "state",
+            "src_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/tests/state.rs",
+            "edition": "2024",
+            "doc": false,
+            "doctest": false,
+            "test": true
+          },
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 2,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "features": [
+            "default",
+            "persistence"
+          ],
+          "fresh": false,
+          "executable": "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/62047496b4b26952/out/state-62047496b4b26952",
+          "files_sha256": {
+            "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/62047496b4b26952/out/state-62047496b4b26952": "cb6fa7153459feb0be77d3e824a8f3a3d7b035b837d9c81ac150505362b6ad13"
+          },
+          "depfile": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/all-features-state-62047496b4b26952.d",
+          "depfile_sha256": "9cbf890cd6cd785b10512830248176ef5633c0a903cf1885ad01ed491207dc40"
+        }
+      ]
+    },
+    {
+      "name": "strict-clippy",
+      "command": [
+        "/workspace/scratch/2e9d55551e95/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "clippy",
+        "--offline",
+        "--locked",
+        "--all-features",
+        "--all-targets",
+        "--message-format=json-render-diagnostics",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/tmp/nazo-p8-f8-integration-9a14c82de1a3",
+      "start_utc": "2026-11-29T18:37:36.689020+00:00",
+      "child_initial_affinity": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "timeout_seconds": 300,
+      "pid": 1107,
+      "child_observed_affinity_after_spawn": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "exit_code": 0,
+      "end_utc": "2026-11-29T18:37:37.718048+00:00",
+      "seconds": 1.0284515890016337,
+      "log": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/strict-clippy.log",
+      "log_sha256": "0b24c234d1097761d5778fde1ee48e8d0ee5a800e3d0b1096bc94e4c088d5610",
+      "test_result_lines": [],
+      "own_compiler_artifacts": [
+        {
+          "package_id": "path+file:///tmp/nazo-p8-f8-integration-9a14c82de1a3#nazo-state@0.1.0",
+          "manifest_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/Cargo.toml",
+          "target": {
+            "kind": [
+              "lib"
+            ],
+            "crate_types": [
+              "lib"
+            ],
+            "name": "nazo_state",
+            "src_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/src/lib.rs",
+            "edition": "2024",
+            "doc": true,
+            "doctest": true,
+            "test": true
+          },
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 2,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": false
+          },
+          "features": [
+            "default",
+            "persistence"
+          ],
+          "fresh": false,
+          "executable": null,
+          "files_sha256": {
+            "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/9a9c8480a3fd2a4d/out/libnazo_state-9a9c8480a3fd2a4d.rmeta": "b50c08feb6b0145f7467f1275197154fb1fa37bf5c0158ab3067121ad16d30ea"
+          }
+        },
+        {
+          "package_id": "path+file:///tmp/nazo-p8-f8-integration-9a14c82de1a3#nazo-state@0.1.0",
+          "manifest_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/Cargo.toml",
+          "target": {
+            "kind": [
+              "lib"
+            ],
+            "crate_types": [
+              "lib"
+            ],
+            "name": "nazo_state",
+            "src_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/src/lib.rs",
+            "edition": "2024",
+            "doc": true,
+            "doctest": true,
+            "test": true
+          },
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 2,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "features": [
+            "default",
+            "persistence"
+          ],
+          "fresh": false,
+          "executable": null,
+          "files_sha256": {
+            "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/5a0ccd28a83e3449/out/libnazo_state-5a0ccd28a83e3449.rmeta": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "package_id": "path+file:///tmp/nazo-p8-f8-integration-9a14c82de1a3#nazo-state@0.1.0",
+          "manifest_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/Cargo.toml",
+          "target": {
+            "kind": [
+              "test"
+            ],
+            "crate_types": [
+              "bin"
+            ],
+            "name": "p8_round8_retirement",
+            "src_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/tests/p8_round8_retirement.rs",
+            "edition": "2024",
+            "doc": false,
+            "doctest": false,
+            "test": true
+          },
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 2,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "features": [
+            "default",
+            "persistence"
+          ],
+          "fresh": false,
+          "executable": null,
+          "files_sha256": {
+            "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/3e8af0c90721454d/out/libp8_round8_retirement-3e8af0c90721454d.rmeta": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "package_id": "path+file:///tmp/nazo-p8-f8-integration-9a14c82de1a3#nazo-state@0.1.0",
+          "manifest_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/Cargo.toml",
+          "target": {
+            "kind": [
+              "test"
+            ],
+            "crate_types": [
+              "bin"
+            ],
+            "name": "linearizability",
+            "src_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/tests/linearizability.rs",
+            "edition": "2024",
+            "doc": false,
+            "doctest": false,
+            "test": true
+          },
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 2,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "features": [
+            "default",
+            "persistence"
+          ],
+          "fresh": false,
+          "executable": null,
+          "files_sha256": {
+            "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/2f9a5ed03a15a1ab/out/liblinearizability-2f9a5ed03a15a1ab.rmeta": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "package_id": "path+file:///tmp/nazo-p8-f8-integration-9a14c82de1a3#nazo-state@0.1.0",
+          "manifest_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/Cargo.toml",
+          "target": {
+            "kind": [
+              "test"
+            ],
+            "crate_types": [
+              "bin"
+            ],
+            "name": "round7_rejected_candidate_drop",
+            "src_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/tests/round7_rejected_candidate_drop.rs",
+            "edition": "2024",
+            "doc": false,
+            "doctest": false,
+            "test": true
+          },
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 2,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "features": [
+            "default",
+            "persistence"
+          ],
+          "fresh": false,
+          "executable": null,
+          "files_sha256": {
+            "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/31d8ae75a5ba50c1/out/libround7_rejected_candidate_drop-31d8ae75a5ba50c1.rmeta": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "package_id": "path+file:///tmp/nazo-p8-f8-integration-9a14c82de1a3#nazo-state@0.1.0",
+          "manifest_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/Cargo.toml",
+          "target": {
+            "kind": [
+              "test"
+            ],
+            "crate_types": [
+              "bin"
+            ],
+            "name": "crash",
+            "src_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/tests/crash.rs",
+            "edition": "2024",
+            "doc": false,
+            "doctest": false,
+            "test": true
+          },
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 2,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "features": [
+            "default",
+            "persistence"
+          ],
+          "fresh": false,
+          "executable": null,
+          "files_sha256": {
+            "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/cf34d324cf9577ad/out/libcrash-cf34d324cf9577ad.rmeta": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "package_id": "path+file:///tmp/nazo-p8-f8-integration-9a14c82de1a3#nazo-state@0.1.0",
+          "manifest_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/Cargo.toml",
+          "target": {
+            "kind": [
+              "test"
+            ],
+            "crate_types": [
+              "bin"
+            ],
+            "name": "round7_durable_rejected_drop",
+            "src_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/tests/round7_durable_rejected_drop.rs",
+            "edition": "2024",
+            "doc": false,
+            "doctest": false,
+            "test": true
+          },
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 2,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "features": [
+            "default",
+            "persistence"
+          ],
+          "fresh": false,
+          "executable": null,
+          "files_sha256": {
+            "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/3c058bc15868c526/out/libround7_durable_rejected_drop-3c058bc15868c526.rmeta": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "package_id": "path+file:///tmp/nazo-p8-f8-integration-9a14c82de1a3#nazo-state@0.1.0",
+          "manifest_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/Cargo.toml",
+          "target": {
+            "kind": [
+              "test"
+            ],
+            "crate_types": [
+              "bin"
+            ],
+            "name": "persistence",
+            "src_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/tests/persistence.rs",
+            "edition": "2024",
+            "doc": false,
+            "doctest": false,
+            "test": true
+          },
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 2,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "features": [
+            "default",
+            "persistence"
+          ],
+          "fresh": false,
+          "executable": null,
+          "files_sha256": {
+            "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/4c955ed88398f421/out/libpersistence-4c955ed88398f421.rmeta": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "package_id": "path+file:///tmp/nazo-p8-f8-integration-9a14c82de1a3#nazo-state@0.1.0",
+          "manifest_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/Cargo.toml",
+          "target": {
+            "kind": [
+              "test"
+            ],
+            "crate_types": [
+              "bin"
+            ],
+            "name": "state",
+            "src_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/tests/state.rs",
+            "edition": "2024",
+            "doc": false,
+            "doctest": false,
+            "test": true
+          },
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 2,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "features": [
+            "default",
+            "persistence"
+          ],
+          "fresh": false,
+          "executable": null,
+          "files_sha256": {
+            "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/9f04042e7102e2ec/out/libstate-9f04042e7102e2ec.rmeta": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "package_id": "path+file:///tmp/nazo-p8-f8-integration-9a14c82de1a3#nazo-state@0.1.0",
+          "manifest_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/Cargo.toml",
+          "target": {
+            "kind": [
+              "test"
+            ],
+            "crate_types": [
+              "bin"
+            ],
+            "name": "round8_transaction_retirement",
+            "src_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/tests/round8_transaction_retirement.rs",
+            "edition": "2024",
+            "doc": false,
+            "doctest": false,
+            "test": true
+          },
+          "profile": {
+            "opt_level": "0",
+            "debuginfo": 2,
+            "debug_assertions": true,
+            "overflow_checks": true,
+            "test": true
+          },
+          "features": [
+            "default",
+            "persistence"
+          ],
+          "fresh": false,
+          "executable": null,
+          "files_sha256": {
+            "/tmp/nazo-state-p8-retirement-9a14c82de1a3/debug/build/nazo-state/a662d9dcff600f9c/out/libround8_transaction_retirement-a662d9dcff600f9c.rmeta": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "name": "release-p8-retirement",
+      "command": [
+        "/workspace/scratch/2e9d55551e95/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--release",
+        "--all-features",
+        "--test",
+        "p8_round8_retirement",
+        "--message-format=json-render-diagnostics"
+      ],
+      "cwd": "/tmp/nazo-p8-f8-integration-9a14c82de1a3",
+      "start_utc": "2026-11-29T18:37:37.721247+00:00",
+      "child_initial_affinity": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "timeout_seconds": 300,
+      "pid": 1153,
+      "child_observed_affinity_after_spawn": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "exit_code": 0,
+      "end_utc": "2026-11-29T18:37:47.425533+00:00",
+      "seconds": 9.703249510996102,
+      "log": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/release-p8-retirement.log",
+      "log_sha256": "b4476dfa48e283bec52adb073283a3a2dcde958c1baa07f414365d2f6b679982",
+      "test_result_lines": [
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+      ],
+      "own_compiler_artifacts": [
+        {
+          "package_id": "path+file:///tmp/nazo-p8-f8-integration-9a14c82de1a3#nazo-state@0.1.0",
+          "manifest_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/Cargo.toml",
+          "target": {
+            "kind": [
+              "lib"
+            ],
+            "crate_types": [
+              "lib"
+            ],
+            "name": "nazo_state",
+            "src_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/src/lib.rs",
+            "edition": "2024",
+            "doc": true,
+            "doctest": true,
+            "test": true
+          },
+          "profile": {
+            "opt_level": "3",
+            "debuginfo": 1,
+            "debug_assertions": false,
+            "overflow_checks": false,
+            "test": false
+          },
+          "features": [
+            "default",
+            "persistence"
+          ],
+          "fresh": false,
+          "executable": null,
+          "files_sha256": {
+            "/tmp/nazo-state-p8-retirement-9a14c82de1a3/release/build/nazo-state/404090ec83f45627/out/libnazo_state-404090ec83f45627.rlib": "e88d74e196fd9097d17d8bcda63ecea5c629b267385767b4950e750fbb2ef02e",
+            "/tmp/nazo-state-p8-retirement-9a14c82de1a3/release/build/nazo-state/404090ec83f45627/out/libnazo_state-404090ec83f45627.rmeta": "47263164aa9ec3b9fdb515363cf15368e3705354933f3bf34de3ba7e260d6bc7"
+          }
+        },
+        {
+          "package_id": "path+file:///tmp/nazo-p8-f8-integration-9a14c82de1a3#nazo-state@0.1.0",
+          "manifest_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/Cargo.toml",
+          "target": {
+            "kind": [
+              "test"
+            ],
+            "crate_types": [
+              "bin"
+            ],
+            "name": "p8_round8_retirement",
+            "src_path": "/tmp/nazo-p8-f8-integration-9a14c82de1a3/tests/p8_round8_retirement.rs",
+            "edition": "2024",
+            "doc": false,
+            "doctest": false,
+            "test": true
+          },
+          "profile": {
+            "opt_level": "3",
+            "debuginfo": 1,
+            "debug_assertions": false,
+            "overflow_checks": false,
+            "test": true
+          },
+          "features": [
+            "default",
+            "persistence"
+          ],
+          "fresh": false,
+          "executable": "/tmp/nazo-state-p8-retirement-9a14c82de1a3/release/build/nazo-state/833d20d2a4a7233b/out/p8_round8_retirement-833d20d2a4a7233b",
+          "files_sha256": {
+            "/tmp/nazo-state-p8-retirement-9a14c82de1a3/release/build/nazo-state/833d20d2a4a7233b/out/p8_round8_retirement-833d20d2a4a7233b": "e1a5f176b50aa55a822084f2ede2bd1979e3bc001061dc9fe0afeca82f772866"
+          },
+          "depfile": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/release-p8-retirement-p8_round8_retirement-833d20d2a4a7233b.d",
+          "depfile_sha256": "e7c7f9ee57c0bfdec427845d5276473dee790d46766fb470ae8fbd2af9a9a1d5"
+        }
+      ]
+    }
+  ],
+  "build_env": {
+    "CARGO_HOME": "/workspace/scratch/f24e11454917/toolchain/cargo",
+    "CARGO_TARGET_DIR": "/tmp/nazo-state-p8-retirement-9a14c82de1a3",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_BUILD_JOBS": "2",
+    "RUSTC": "/workspace/scratch/2e9d55551e95/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "RUSTDOC": "/workspace/scratch/2e9d55551e95/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustdoc",
+    "RUSTFLAGS": ""
+  },
+  "lock_acquired_utc": "2026-11-29T18:37:26.504991+00:00",
+  "lock_device": 39,
+  "lock_inode": 4954,
+  "space_before": {
+    "/tmp/nazo-p8-f8-integration-9a14c82de1a3": {
+      "total": 5225709568,
+      "used": 4241518592,
+      "free": 984190976
+    },
+    "/workspace/scratch/9a14c82de1a3/nazo-state": {
+      "total": 20957446144,
+      "used": 18328748032,
+      "free": 1538179072
+    }
+  },
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "source_unchanged": true,
+  "protected_frozen_unchanged": true,
+  "lock_path_stable": true,
+  "space_after": {
+    "/tmp/nazo-p8-f8-integration-9a14c82de1a3": {
+      "total": 5225709568,
+      "used": 4274790400,
+      "free": 950919168
+    },
+    "/workspace/scratch/9a14c82de1a3/nazo-state": {
+      "total": 20957446144,
+      "used": 18328961024,
+      "free": 1537966080
+    }
+  },
+  "lock_release_begin_utc": "2026-11-29T18:37:47.513555+00:00",
+  "lock_released_utc": "2026-11-29T18:37:47.513744+00:00"
+}

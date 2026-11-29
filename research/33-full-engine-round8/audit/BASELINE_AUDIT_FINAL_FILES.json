@@ -1,0 +1,468 @@
+{
+  "schema": "baseline-audit-final-files-v1",
+  "created_utc": "2026-11-29T19:26:23.939849+00:00",
+  "scope": "Final files owned by this agent or independent reviews referenced by its completed scheduler, original-phase-auditor, F8-gate and diagnostic-findings deliveries; not an inventory of other agents changes. Immutable formal ELF binaries remain at their bound paths and are excluded from this source/text list.",
+  "findings_frozen": true,
+  "measurement_after_final_audits": false,
+  "final_findings_hashes": {
+    "DIAGNOSTIC_FINDINGS.json": "c3d4a9d4b4b1426f963378f6b6218f0fd446619b1261b50669e815f147e6d3f5",
+    "DIAGNOSTIC_FINDINGS.md": "ac9086a2d2ed4909677b851d84efc93a0554e705c5218377795f7f945df89390",
+    "DIAGNOSTIC_INTERPRETATION_FINAL_BINDING.json": "494719e3b00f9215e6d613a57dc3ca645cbf48e06a7535f4a1a209c35931ce0b"
+  },
+  "files": [
+    {
+      "group": "final_diagnostic_findings_and_reviews",
+      "path": "research/33-full-engine-round8/audit/summarize_diagnostics.py",
+      "bytes": 24184,
+      "sha256": "40e97b998590b4bc1861946f842a37248769c4f556f5a5b867c09601717bbc54",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "final_diagnostic_findings_and_reviews",
+      "path": "research/33-full-engine-round8/audit/DIAGNOSTIC_SUMMARIZER_SELFTEST.json",
+      "bytes": 1343,
+      "sha256": "b78033388b7f775ae8e9e677ec1f01dafd1571aca44517ff21195c450d9c835b",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "final_diagnostic_findings_and_reviews",
+      "path": "research/33-full-engine-round8/audit/DIAGNOSTIC_SUMMARIZER_SELFTEST_v2.json",
+      "bytes": 1667,
+      "sha256": "4f5e209bfcc8b9bbf5bd855073f3faec8d96b37923fb5f687f736548317feaf5",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "final_diagnostic_findings_and_reviews",
+      "path": "research/33-full-engine-round8/audit/DIAGNOSTIC_SUMMARIZER_INDEPENDENT_REVIEW.json",
+      "bytes": 1171,
+      "sha256": "58781ae2a807be147dfcdfadafa078b0bbc9fee993a2ec438d79ff265b7f058d",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "final_diagnostic_findings_and_reviews",
+      "path": "research/33-full-engine-round8/audit/DIAGNOSTIC_SUMMARIZER_INDEPENDENT_REVIEW.md",
+      "bytes": 4674,
+      "sha256": "f2f12f338053b70f12e4a06ff84e6500d49b4bcf398921ede3b7110a77b018c2",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "final_diagnostic_findings_and_reviews",
+      "path": "research/33-full-engine-round8/audit/DIAGNOSTIC_FINDINGS.json",
+      "bytes": 1688873,
+      "sha256": "c3d4a9d4b4b1426f963378f6b6218f0fd446619b1261b50669e815f147e6d3f5",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "final_diagnostic_findings_and_reviews",
+      "path": "research/33-full-engine-round8/audit/DIAGNOSTIC_FINDINGS.md",
+      "bytes": 36727,
+      "sha256": "ac9086a2d2ed4909677b851d84efc93a0554e705c5218377795f7f945df89390",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "final_diagnostic_findings_and_reviews",
+      "path": "research/33-full-engine-round8/audit/DIAGNOSTIC_FINDINGS_INDEPENDENT_RECHECK.json",
+      "bytes": 4323,
+      "sha256": "8dce2a05041c1ad2250e987afded87f8f4929abaf894fb80d84a429a1c38f870",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "final_diagnostic_findings_and_reviews",
+      "path": "research/33-full-engine-round8/audit/DIAGNOSTIC_INTERPRETATION_FINAL_BINDING.json",
+      "bytes": 2502,
+      "sha256": "494719e3b00f9215e6d613a57dc3ca645cbf48e06a7535f4a1a209c35931ce0b",
+      "tracked_at_manifest_creation": false
+    },
+    {
+      "group": "original_phase_auditor_and_interpretation_preparation",
+      "path": "research/33-full-engine-round8/audit/ORIGINAL_PHASE_AUDITOR_REVIEW.json",
+      "bytes": 6948,
+      "sha256": "aaeffb321becc86e8d5825df8b64e35d5a37ffe41ff8dffde6291b67f2ddc8f6",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "original_phase_auditor_and_interpretation_preparation",
+      "path": "research/33-full-engine-round8/audit/ORIGINAL_PHASE_AUDITOR_REVIEW.md",
+      "bytes": 5505,
+      "sha256": "e7c1a98dee9904df2c0f053df3e1ae63a24bce57b944c580e4760d8e49074e1c",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "original_phase_auditor_and_interpretation_preparation",
+      "path": "research/33-full-engine-round8/audit/DIAGNOSTIC_INTERPRETATION_FRAMEWORK.md",
+      "bytes": 10387,
+      "sha256": "dd2044a4a22ca5f34758ee2ba501a33c543ecb5a59e19036530ab3432d4471fd",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "f8_recipient_gate",
+      "path": "research/33-full-engine-round8/audit/F_RECEIVER_INTEGRATION_GATE.md",
+      "bytes": 5219,
+      "sha256": "03a73c24b1537dbb9d2863801bf618e0010df65fe4048f0c053f54a2969243ca",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "f8_recipient_gate",
+      "path": "research/33-full-engine-round8/audit/f-receiver/validate_f8_locked.py",
+      "bytes": 10632,
+      "sha256": "d27baeabfb7f204e5267257bd0bb0714ca87b66218939090bbd6457f1a513fd9",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "f8_recipient_gate",
+      "path": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/BUILD_TEST_RECEIPT.json",
+      "bytes": 49575,
+      "sha256": "f2cce2b7b1e7237e86a1f5b45862486443f86c20c394e06c7819f5063ec2dba4",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "f8_recipient_gate",
+      "path": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/all-features-crash-60f167d71986b455.d",
+      "bytes": 343,
+      "sha256": "990b0b9eeb9757f5d5ee5be15a29e288968920888807943437b0724724404889",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "f8_recipient_gate",
+      "path": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/all-features-linearizability-aea65c14255bccb4.d",
+      "bytes": 322,
+      "sha256": "aca1ef58fc0eabb597b1ef58a6bc5e5a40c2509a358de29ce1e96aba43dcf819",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "f8_recipient_gate",
+      "path": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/all-features-nazo_state-85c7fbd64e67ecb2.d",
+      "bytes": 445,
+      "sha256": "3e4f337c564e32ebd5c55f2449be8a42efd7fb37fa74fb61037d5bb05c5680bc",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "f8_recipient_gate",
+      "path": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/all-features-p8_round8_retirement-e4f344fcba41d5eb.d",
+      "bytes": 347,
+      "sha256": "7faf97f2fd6d38fdff40edd1e9b049b6e54ce48238e21405ccf9c69709ce1aa2",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "f8_recipient_gate",
+      "path": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/all-features-persistence-c9532b16e8f5a92e.d",
+      "bytes": 302,
+      "sha256": "300d3a8c8fc919e6647b41508f4dab0be536bbfb0d6ec41058e0405c6e1ee7c2",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "f8_recipient_gate",
+      "path": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/all-features-round7_durable_rejected_drop-475cc6c651fea8ee.d",
+      "bytes": 387,
+      "sha256": "cc939c419cad0021f854a5086b15cce2c795f656c4d35fa4960d95c7cc30b520",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "f8_recipient_gate",
+      "path": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/all-features-round7_rejected_candidate_drop-703ee83386f28f88.d",
+      "bytes": 397,
+      "sha256": "e27b61aec4dd6fc190ee77a3c3626ee80c6bba40db6b0dcab93abcb25bee1db1",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "f8_recipient_gate",
+      "path": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/all-features-round8_transaction_retirement-61ebc39ab9a00dea.d",
+      "bytes": 392,
+      "sha256": "b8cbb34bef516dabf809857446737443aaf0e08603e4febb477801390fee8790",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "f8_recipient_gate",
+      "path": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/all-features-state-62047496b4b26952.d",
+      "bytes": 272,
+      "sha256": "9cbf890cd6cd785b10512830248176ef5633c0a903cf1885ad01ed491207dc40",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "f8_recipient_gate",
+      "path": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/all-features.log",
+      "bytes": 51022,
+      "sha256": "839e882148331862ebb5ea13aec12ff07d969b0ec57b54f783abf877062107f6",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "f8_recipient_gate",
+      "path": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/fmt.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "f8_recipient_gate",
+      "path": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/release-p8-retirement-p8_round8_retirement-833d20d2a4a7233b.d",
+      "bytes": 351,
+      "sha256": "e7c7f9ee57c0bfdec427845d5276473dee790d46766fb470ae8fbd2af9a9a1d5",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "f8_recipient_gate",
+      "path": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/release-p8-retirement.log",
+      "bytes": 37552,
+      "sha256": "b4476dfa48e283bec52adb073283a3a2dcde958c1baa07f414365d2f6b679982",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "f8_recipient_gate",
+      "path": "research/33-full-engine-round8/audit/f-receiver/integration-validation/attempt-01/strict-clippy.log",
+      "bytes": 39771,
+      "sha256": "0b24c234d1097761d5778fde1ee48e8d0ee5a800e3d0b1096bc94e4c088d5610",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/.gitignore",
+      "bytes": 37,
+      "sha256": "beb5a148438e2c8e946077767985835b31fd9b14514748088177eed016a206eb",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/PLAN.json",
+      "bytes": 12522,
+      "sha256": "e8cf13c0583db81e702bf7d7065e23dff81cad59125a0984806ffdc6987b18b9",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/README.md",
+      "bytes": 8661,
+      "sha256": "4a34dbcc6f389c7e0a64b5cd7e1fa6d0a9b3cf3bba74478f6b30418029335695",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/freeze_plan.py",
+      "bytes": 4537,
+      "sha256": "1367160d075a6462f52de2dc8c1937f3ebced9ab7a3749529dece3407b3023e6",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/harness/Cargo.lock",
+      "bytes": 8467,
+      "sha256": "3554fddfbf8756ac24542f88594ebdc751de55f0f6946a70aea45e0ae79c3fb9",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/harness/Cargo.toml",
+      "bytes": 628,
+      "sha256": "45656fa59599395b3e069a0ddf7a6b5c2d773be2ddba4deae5095dd766cc17c2",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/harness/rust-toolchain.toml",
+      "bytes": 52,
+      "sha256": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/harness/src/main.rs",
+      "bytes": 33854,
+      "sha256": "1fbd82aedee3ebfdd06a921d0391375eb25cd6d1c615bf8aeb6603f2a2019e7a",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/harness/src/scheduler.rs",
+      "bytes": 6907,
+      "sha256": "5d66d757720d0fb6f55d761543dcdb349be13a073a0c80776ba05ca37fe6d5e0",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/main-diagnostic.patch",
+      "bytes": 6631,
+      "sha256": "3fc380adcd533e0a7dc3f95b957d0180b5a9c23fba9d772c040de7e7c72772aa",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validate_locked.py",
+      "bytes": 10605,
+      "sha256": "b2f1a8e0a3cdb1737ee6da92eec93ea9cd2fb7225759c20984a47b455859f975",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validation/BUILD.json",
+      "bytes": 8017,
+      "sha256": "0ebdf6845af935e92e0cf6f54ffd13ffe12461ca921299e86bc93c2fd53bcace",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validation/BUILD_TEST_RECEIPT.json",
+      "bytes": 19319,
+      "sha256": "33845f4b1aa7183147dd88fd2dcff303bb6e3f780840eb29ccc105bae6aeb662",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validation/READONLY_PROBE.json",
+      "bytes": 788,
+      "sha256": "889e49f4670e48288cb4c2cc166ef76271d7bea64ab4906b838f86a3e1f4fe31",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validation/attempt-00-cancelled-before-lock/BUILD_TEST_RECEIPT.json",
+      "bytes": 4463,
+      "sha256": "cb8d738e67ad8009af5402dc65f72cd035cd175414a8e9fb036301ffcd798fd5",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validation/attempt-00-cancelled-before-lock/CANCELLATION.json",
+      "bytes": 603,
+      "sha256": "2ee2800ad3d24d224f60f2f9b904dbe3e22c81f956839e0c73cac11fd833f30c",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validation/attempt-01-json-macro-limit/BUILD_TEST_RECEIPT.json",
+      "bytes": 9721,
+      "sha256": "6f75dcecef50fb70010d5bd601fdc270a3cc6c3a805ce36ea72ad266a526b90a",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validation/attempt-01-json-macro-limit/PLAN.json",
+      "bytes": 12522,
+      "sha256": "9e86a71afefae5f7c31997b2ad3d435673d2323168d302f881a11c7071e7f621",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validation/attempt-01-json-macro-limit/REVISION.json",
+      "bytes": 596,
+      "sha256": "332a7c794d6d48c427ea59b390f46b3a25739d3eb828fe1ea0e1e7a0ea98b982",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validation/attempt-01-json-macro-limit/format-new-files.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validation/attempt-01-json-macro-limit/harness-fmt-check.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validation/attempt-01-json-macro-limit/main.rs",
+      "bytes": 33826,
+      "sha256": "c353d067335d9b3e7419953bb259ef3de1744a1f72e1a3b93edecaf2eabf7b91",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validation/attempt-01-json-macro-limit/sampler-tests.log",
+      "bytes": 1675,
+      "sha256": "56dc080be9254c6b6d6dc434aaf162318bbba01ff7da67db0fce3337614c1b9c",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validation/attempt-01-json-macro-limit/scheduler.rs",
+      "bytes": 6907,
+      "sha256": "5d66d757720d0fb6f55d761543dcdb349be13a073a0c80776ba05ca37fe6d5e0",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validation/build-dependencies.d",
+      "bytes": 985,
+      "sha256": "37069786dd1d4e9b396b1c77c171e0a5335fa498dfc225031349ed994412a719",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validation/format-new-files.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validation/harness-clippy.log",
+      "bytes": 975,
+      "sha256": "6b7de47ab7d710b7e65dbe2a0c2931cb97fe2a35f93bf676ee1bd613741c7a6d",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validation/harness-fmt-check.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validation/phases-build.log",
+      "bytes": 233,
+      "sha256": "7eb071b12dd30c313e1b087cf4b660efdb4832efe27584e542636fe8e292e50b",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validation/sampler-tests.log",
+      "bytes": 873,
+      "sha256": "8b4c76790e9a88becfacd7f050505873b1b362bf16262424777e3f43062973a6",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validation/smoke-00.log",
+      "bytes": 9559,
+      "sha256": "c878d2f6cc734d5122717becc5a62e0af35d18ae4d20bad835556c4782f3da08",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validation/smoke-01.log",
+      "bytes": 9558,
+      "sha256": "5b5553a24fd38140de2ffd3f2c3df0967ec3f518dbe449c6def474feaced6054",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validation/smoke-02.log",
+      "bytes": 9552,
+      "sha256": "e5b7ae231dcb0263ceaa76232bf3c72078ed1c719a3790c709bc8db5990f5463",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validation/smoke-03.log",
+      "bytes": 7632,
+      "sha256": "c8e4a9ca996ab044265e2b76748ce547be87db40001158a103c11b224056f014",
+      "tracked_at_manifest_creation": true
+    },
+    {
+      "group": "scheduler_diagnostic_author_sources_and_admission",
+      "path": "research/33-full-engine-round8/scheduler-diagnostic/validation/smoke-04.log",
+      "bytes": 19609,
+      "sha256": "6f1a22c0ad94ccc062a949225e6fb56fe66e1db57a7b743bb832fe174c2d9481",
+      "tracked_at_manifest_creation": true
+    }
+  ],
+  "counts": {
+    "files": 64,
+    "bytes": 2235947,
+    "untracked_at_manifest_creation": 1
+  },
+  "excluded": "Formal ELF binaries and build caches, Python bytecode; their provenance stays in unchanged build receipts."
+}

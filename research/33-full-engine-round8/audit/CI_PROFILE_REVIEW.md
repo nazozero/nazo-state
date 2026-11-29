@@ -224,7 +224,12 @@ them into:
 | Byte-job creation of next TTL | 149 | `Instant::now() + job.ttl`, `backend.rs:130–134` |
 | Validation of removed TTL-bearing entry | 135 | `remove` → `Record::live`, `store.rs:323,77–79` |
 | Runner timing | 10 | End checks and sampled operation timing |
-| Preload/setup | 1 | Top-level execution path |
+| Top-level `execute` ancestry | 1 | Top-level execution path; no particular clock call site established |
+
+The one top-level `execute` stack does not localize the sample to preload.
+`execute` also reads wall time when creating a run directory; the retained
+ancestry does not select a particular clock call site. This is a wording
+clarification only; the original counts and sample denominator are unchanged.
 
 Thus most observed clock CPU is not histogram instrumentation. A freshly created
 deadline and a fresh liveness decision serve different semantics. Combining the
