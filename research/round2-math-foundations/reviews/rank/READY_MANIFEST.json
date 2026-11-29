@@ -1,0 +1,107 @@
+{
+  "prepared_utc": "2026-11-29T02:14:30.818113+00:00",
+  "purpose": "scratch-only rank-coupled quotient prototype; parent checkpoint required before open rank search",
+  "toolchain": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "scope": "same independent research branch; no other concurrent candidates read",
+  "base_source_sha256": "24c306025b96933aeb312e89b8b3248d5b7c720b98433cb386207e0e33a44c8c",
+  "source_and_binary_sha256": {
+    "src/origin.rs": "207a2c60441d79f5b52b3ddbcbb864a6e80cf6e579f6c9421d24225cfb6c59ca",
+    "Cargo.toml": "fce92f95c57f258562a7447f9bf5109bd3f67592e2136ff2ff5486b3d0d8a687",
+    "Cargo.lock": "bdd3dc58292e24604f3425442b89483787eaee5b45bdc58b6f51b9d2fddc14be",
+    "target/release/origin": "6757703c1ee22edad27ed9e12a699f74f749a318c6e28af121a7e88cf26d08e4"
+  },
+  "build_results": [
+    {
+      "name": "tests",
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "+1.100.0",
+        "test",
+        "--locked",
+        "--offline",
+        "--bin",
+        "origin"
+      ],
+      "exit_code": 0,
+      "finished_utc": "2026-11-29T02:12:06.921485+00:00"
+    },
+    {
+      "name": "clippy",
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "+1.100.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--bin",
+        "origin",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "finished_utc": "2026-11-29T02:12:12.570697+00:00"
+    },
+    {
+      "name": "release-build",
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "+1.100.0",
+        "build",
+        "--locked",
+        "--offline",
+        "--release",
+        "--bin",
+        "origin"
+      ],
+      "exit_code": 0,
+      "finished_utc": "2026-11-29T02:12:24.181715+00:00"
+    }
+  ],
+  "tiny_control_count": 13,
+  "original_formula": {
+    "counts": {
+      "canonical_singletons": true,
+      "clauses": 31579,
+      "closure_clauses": 20424,
+      "decoder_pair_clauses": 11152,
+      "states": 3393,
+      "visible_patterns": 557
+    },
+    "sha256": "0c51dc6c378f26187076d9ebddf2ff2a6d60f80d41d991b1461909df11e22cce",
+    "bytes": 758102
+  },
+  "rank_formula": {
+    "counts": {
+      "canonical_singletons": true,
+      "clauses": 31579,
+      "concrete_counts": {
+        "canonical_singletons": true,
+        "clauses": 31579,
+        "closure_clauses": 20424,
+        "decoder_pair_clauses": 11152,
+        "states": 3393,
+        "visible_patterns": 557
+      },
+      "concrete_states": 3393,
+      "encoding": "concrete clauses with exact-rank variable substitution; no clause deduplication",
+      "finite_alphabet_bound": 4,
+      "rank_equivariant": true,
+      "states": 1053,
+      "visible_patterns": 137
+    },
+    "sha256": "1755edca6b0c1a484f74c2656c79737be251985ae9188923569eb627b9cd7353",
+    "bytes": 643942
+  },
+  "all_original_clauses_substituted_and_compared": 31579,
+  "rank_open_search_started": false,
+  "positive_rank_anchor_obtained": false,
+  "independent_formal_source_review": {
+    "path": "/workspace/scratch/cc4c10fe9090/rank-origin-code-review.md",
+    "sha256": "7f0b83c0d491a0f6f9470afbc328e4055d1613efdb0f0b5f00e454a0f5bb6acd",
+    "reviewed_source_sha256": "207a2c60441d79f5b52b3ddbcbb864a6e80cf6e579f6c9421d24225cfb6c59ca",
+    "verdict": "no blocking correctness issue found",
+    "reviewer_ran_search": false
+  }
+}

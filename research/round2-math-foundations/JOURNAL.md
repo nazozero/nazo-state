@@ -166,3 +166,30 @@
   rank-equivariant question: prove its finite-to-arbitrary-universe bridge,
   independently review the quotient/embedding-lift implementation, checkpoint
   it, and only then run a separately declared finite certificate search.
+
+## CP9 — rank-equivariant bridge, search freeze, allocator counterfamily
+
+- Proved and independently reviewed the finite-to-arbitrary-ordered-universe
+  equivalence for uniformly rank-equivariant inductive families. Legal updates
+  need at mostm distinct union labels. Counts:1,053 normalized states,137 visible
+  patterns,7,034 distinct all-gap operation contexts. Actual survivor identities
+  are compared before normalization; the wrong order has an explicit counterexample.
+- Proved layout multiplicity≥ceil(L/(2d+1)) for equal-bit runs oflengthL in
+  full all-distinct-residue homewords. At m4,d1 the full layer needs≥18 layouts.
+  This is a necessary condition, not an impossibility proof or one-layout rule.
+- Added rank model by literal-for-literal substitution in all31,579 existing
+  clauses, with explicit model/result scope and full embedding positive checks.
+  Another agent reviewed exact source;13 small authorcontrols and7 tests passed.
+  Root rebuilt on Rust1.100, passed tests/Clippy, matched the exact643,942-byte
+  CNF hash and replayed the183-byte rank-negative anchor. No open rank solve yet.
+- Next single declared invocation: run_origin.py rank-open, m4/u4/d1,300s,
+  32MiB per-file limit, frozen-input proof required for any restricted UNSAT claim.
+- Separately screened sunflower-inspired allocation. All495 size-countprofiles
+  and554,075 bounded partitions checked. Root reproduced stdout/stderr exactly.
+  A symbolic family proves fewer exact types can cost MORE representative bytes:
+  for{a,a+1,a+2,a+2,(a+3)x4},a≥4, minimumR=5a+9 versus raw4a+6.
+  Independent review tightened the parameter range and supplied a=3 counterexample.
+  This is a partition cost metric, not an arbitrary-allocator space lowerbound.
+- Park variable-size allocator integration: generic Rust V has fixed native
+  representation per monomorphization; no owned variable-length arena and no
+  bounded donor-replenishment/copy/remap invariant currently justify the transfer.

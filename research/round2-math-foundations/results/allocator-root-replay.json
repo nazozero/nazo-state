@@ -1,0 +1,18 @@
+{
+  "kind": "root independent rebuild of fixed allocator mathematical audit; not timing",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "command": [
+    "rustc",
+    "+1.100.0",
+    "--edition=2024",
+    "-F",
+    "unsafe_code",
+    "-O",
+    "prototype/src/allocator_audit.rs"
+  ],
+  "source_sha256": "668c67b7528d54e1dbc0799df54a186730c6e98004bbccd1d06eff1991630250",
+  "csv_sha256": "a3e646f36bef7a6729c12283d4a72899d1af1aaf4e7b93fed34e8bcf715cfae1",
+  "stderr_sha256": "3622aa5068944774aad9e6b62a75f110400ad376295018e3832c3c20f00a7d72",
+  "csv_and_stderr_byte_equal_to_author_run": true,
+  "reviewed_symbolic_reserve_family": "a>=4; minimum5a+9 vs singleton4a+6; a=3 counterexample"
+}

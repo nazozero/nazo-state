@@ -80,11 +80,30 @@ ordered CNF (SHA256 0c51dc6c378f26187076d9ebddf2ff2a6d60f80d41d991b1461909df11e2
 Integrity checks pass and the completed-certificate checker rejects its partial
 result. Both open-case attempts therefore leave the unrestricted model open.
 
-Next: finish the precise rank-equivariant finite-to-arbitrary-universe proof,
-independently review a literal-substitution quotient of the original formula
-and its full-embedding positive checker, then commit/push its source/build and
-predeclared search protocol before executing any solver. That is a restricted
-new mathematical question, not another unsupported retry of the same problem.
+CP9 completes the separately reviewed rank-equivariant bridge and source freeze.
+Read RANK_MODEL.md, RANK_MODEL_REVIEW.md, RANK_CODE_REVIEW.md,
+reviews/rank/READY_MANIFEST.json and results/origin/rank-root-build-record.json.
+The independently reviewed source is207a2c60...; root reproduced the exact
+643,942-byte CNF SHA1755edca6b0c1a484f74c2656c79737be251985ae9188923569eb627b9cd7353.
+
+After CP9 is pushed, execute once from repo root:
+
+```sh
+python3 research/round2-math-foundations/run_origin.py rank-open
+```
+
+This is one300s proof-producing search with32MiB per-file cap in a new directory.
+Before rerunning anything, inspect its manifest and process state. Positive
+results need complete embedding closure and independent replay; negative results
+need input-bound proof replay and retain the rank-equivariant restriction.
+Timeout/resource failure leaves this new model undecided. The original finite
+four-residue model remains undecided regardless of a restricted negative result.
+
+CP9 also saves ALLOCATOR_TRANSFER_REVIEW.md, ALLOCATOR_RESERVE_REVIEW.md and
+results/allocator-* with the standard-library Rust audit at
+prototype/src/allocator_audit.rs. The symbolic two-type representative-cost
+counterfamily is independently reviewed. Allocator integration is parked until
+a real variable-length component and a charged online repair invariant exist.
 
 CP7 saves the verified48-state permutation/three-record-face construction in
 PERMUTATION_RELAXATION.md, prototype/src/permutation_audit.rs and
@@ -92,7 +111,7 @@ results/origin/permutation-*.json. It covers128 primitive transitions and is
 only a necessary subsystem, not complete-model feasibility. The rank-equivariant
 finite-to-unbounded bridge is the next separately reviewed analytical work.
 
-No long process is running at CP8. No concurrent/durable/full-engine candidate
+No long process is running at the CP9 source freeze. No concurrent/durable/full-engine candidate
 exists. This guest cannot establish exclusive physical CPU resources: formal
 Baseline/Valkey/Kevy performance comparisons are blocked. Affinity is not
 isolation. Keep the programme open, checkpoint each effective step, and never

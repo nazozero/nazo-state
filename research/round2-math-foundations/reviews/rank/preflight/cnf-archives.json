@@ -1,0 +1,30 @@
+{
+  "kind": "lossless exact CNF exports; duplicate contents deduplicate in Git",
+  "restore": "xz -dk <file.cnf.xz> or Python lzma.decompress",
+  "files": [
+    {
+      "original": "rank-m4-1.cnf",
+      "archive": "rank-m4-1.cnf.xz",
+      "raw_bytes": 643942,
+      "raw_sha256": "1755edca6b0c1a484f74c2656c79737be251985ae9188923569eb627b9cd7353",
+      "xz_bytes": 47956,
+      "xz_sha256": "8aa95d0211ba7b2364fd98ffc22a3d14102618cde0c5fd2d14ae929d2581c345"
+    },
+    {
+      "original": "rank-m4-2.cnf",
+      "archive": "rank-m4-2.cnf.xz",
+      "raw_bytes": 643942,
+      "raw_sha256": "1755edca6b0c1a484f74c2656c79737be251985ae9188923569eb627b9cd7353",
+      "xz_bytes": 47956,
+      "xz_sha256": "8aa95d0211ba7b2364fd98ffc22a3d14102618cde0c5fd2d14ae929d2581c345"
+    },
+    {
+      "original": "original-m4.cnf",
+      "archive": "original-m4.cnf.xz",
+      "raw_bytes": 758102,
+      "raw_sha256": "0c51dc6c378f26187076d9ebddf2ff2a6d60f80d41d991b1461909df11e22cce",
+      "xz_bytes": 114576,
+      "xz_sha256": "8c859844122ddfb3765d9896a424e171f9ff4dc40976b9b77c749dbd6e0a1121"
+    }
+  ]
+}

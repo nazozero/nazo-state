@@ -1,0 +1,2 @@
+   Compiling nazo-state-round2-math v0.0.0 (/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/prototype)
+    Finished `release` profile [optimized + debuginfo] target(s) in 3.37s

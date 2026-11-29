@@ -1,0 +1,49 @@
+{
+  "classification": "finite_feasible_witness_verified",
+  "counts": {
+    "canonical_singletons": true,
+    "clauses": 20,
+    "closure_clauses": 14,
+    "decoder_pair_clauses": 3,
+    "states": 7,
+    "visible_patterns": 4
+  },
+  "mode": "witness",
+  "model": {
+    "explicit_origin_bits": 0,
+    "key_encoding": "2*residue+home; empty=-1",
+    "moves": 0,
+    "opaque_payload_identity_preserved": true,
+    "representation": "finite_alphabet",
+    "residues": 1,
+    "slots": 2
+  },
+  "negative_proof_enabled": false,
+  "scope": "finite existence only; no general dictionary, efficiency or novelty claim",
+  "selected_states": [
+    [
+      -1,
+      -1
+    ],
+    [
+      -1,
+      1
+    ],
+    [
+      0,
+      -1
+    ],
+    [
+      0,
+      1
+    ]
+  ],
+  "solver": "varisat 0.2.2",
+  "verification": {
+    "max_survivor_moves_needed": 0,
+    "method": "independent keyset/position closure checker",
+    "operations_verified": 8,
+    "selected_states": 4,
+    "verified": true
+  }
+}

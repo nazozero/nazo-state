@@ -1,0 +1,9 @@
+profiles_checked=495
+profiles_by_population=[1, 4, 10, 20, 35, 56, 84, 120, 165]
+independent_cardinality3_partitions_checked=554075
+minimum_two_type_reserve_vs_raw_classes_less_equal_greater=[87, 316, 92]
+same_comparison_all_four_classes_present=[58, 5, 7]
+pair_only_counterexample=[8, 8, 8, 8, 8, 10, 10, 11]
+pair_only_partitions_checked=764
+pair_only_minimum_types=3
+unsafe_used=false; external_crates=0; benchmark=false; result=PASS

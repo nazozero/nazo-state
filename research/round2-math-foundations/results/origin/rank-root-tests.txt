@@ -1,0 +1,15 @@
+   Compiling nazo-state-round2-math v0.0.0 (/workspace/scratch/cc4c10fe9090/nazo-state/research/round2-math-foundations/prototype)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.48s
+     Running unittests src/origin.rs (research/round2-math-foundations/prototype/target/debug/build/nazo-state-round2-math/556b98ccf9b64ea1/out/origin-556b98ccf9b64ea1)
+
+running 7 tests
+test tests::certificate_scopes_are_explicit_and_disjoint ... ok
+test tests::dedicated_key_slots_are_valid ... ok
+test tests::rank_normalization_preserves_home_positions_and_order_only ... ok
+test tests::rejected_ambiguous_and_nonclosed_witnesses ... ok
+test tests::proof_must_be_bound_to_expected_input_and_contradiction ... ok
+test tests::action_generator_matches_independent_position_definition ... ok
+test tests::counts_match_independent_combinatorics ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+

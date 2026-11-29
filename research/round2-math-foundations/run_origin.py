@@ -21,11 +21,11 @@ def digest(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("suite", choices=["anchors", "open-case", "witness-open"])
+    parser.add_argument("suite", choices=["anchors", "open-case", "witness-open", "rank-open"])
     args = parser.parse_args()
     # No adaptive retries or parameter changes within these declared suites.
     cases = [(2, 3, 0), (2, 3, 1), (4, 2, 0), (4, 3, 0), (4, 3, 1)] if args.suite == "anchors" else [(4, 4, 1)]
-    mode = "witness" if args.suite == "witness-open" else "solve"
+    mode = {"witness-open": "witness", "rank-open": "rank-solve"}.get(args.suite, "solve")
     out = ROOT / "results/origin" / args.suite
     out.mkdir(parents=True, exist_ok=True)
     if (out / "manifest.json").exists():
@@ -34,12 +34,14 @@ def main():
         "suite": args.suite,
         "kind": "finite certificate search; not engine timing",
         "mode": mode,
-        "negative_proof_enabled": mode == "solve",
+        "negative_proof_enabled": mode in ("solve", "rank-solve"),
+        "representation": "uniform_rank_equivariant" if args.suite == "rank-open" else "finite_alphabet",
         "git_source": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO, text=True).strip(),
         "rustc": subprocess.check_output([str(pathlib.Path.home() / ".cargo/bin/rustc"), "+1.100.0", "-Vv"], text=True),
         "source_sha256": {str(p.relative_to(ROOT)): digest(p) for p in sorted((ROOT / "prototype/src").glob("*.rs"))},
         "lockfile_sha256": digest(ROOT / "prototype/Cargo.lock"),
         "model_document_sha256": digest(ROOT / "FINITE_MODEL.md"),
+        "rank_model_document_sha256": digest(ROOT / "RANK_MODEL.md") if args.suite == "rank-open" else None,
         "runner_sha256": digest(pathlib.Path(__file__)),
         "binary_sha256": digest(BINARY),
         "proof_file_limit_bytes": LIMIT,
@@ -70,9 +72,10 @@ def main():
                "wall_budget_seconds": 60 if args.suite == "anchors" else 300, "status": "started"}
         manifest["trials"].append(row)
         save()
-        if mode == "witness":
+        if mode in ("witness", "rank-solve"):
             cnf = out / f"{name}.cnf"
-            export = [str(BINARY), "cnf", str(m), str(u), str(d), str(cnf), "canonical"]
+            export_mode = "rank-cnf" if mode == "rank-solve" else "cnf"
+            export = [str(BINARY), export_mode, str(m), str(u), str(d), str(cnf), "canonical"]
             exported = subprocess.run(export, capture_output=True, text=True, check=True)
             row["formula"] = {"command": export, "counts": json.loads(exported.stdout),
                               "bytes": cnf.stat().st_size, "sha256": digest(cnf)}

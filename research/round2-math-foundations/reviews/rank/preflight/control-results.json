@@ -1,0 +1,495 @@
+{
+  "utc": "2026-11-29T02:13:09.059905+00:00",
+  "scope": "tiny original/rank controls and pure m4 CNF export; no m4 SAT solving",
+  "runs": [
+    {
+      "name": "original-positive",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/target/release/origin",
+        "witness",
+        "2",
+        "1",
+        "0",
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/validation/original-positive.json",
+        "canonical"
+      ],
+      "exit_code": 0,
+      "expected_success": true
+    },
+    {
+      "name": "original-positive-check",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/target/release/origin",
+        "check",
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/validation/original-positive.json"
+      ],
+      "exit_code": 0,
+      "expected_success": true
+    },
+    {
+      "name": "rank-negative-unproved",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/target/release/origin",
+        "rank-witness",
+        "2",
+        "2",
+        "0",
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/validation/rank-negative-unproved.json",
+        "canonical"
+      ],
+      "exit_code": 0,
+      "expected_success": true
+    },
+    {
+      "name": "rank-negative-unproved-check",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/target/release/origin",
+        "check",
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/validation/rank-negative-unproved.json"
+      ],
+      "exit_code": 1,
+      "expected_success": false
+    },
+    {
+      "name": "rank-negative-proved",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/target/release/origin",
+        "rank-solve",
+        "2",
+        "2",
+        "0",
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/validation/rank-negative-proved.json",
+        "canonical"
+      ],
+      "exit_code": 0,
+      "expected_success": true
+    },
+    {
+      "name": "rank-negative-proved-check",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/target/release/origin",
+        "check",
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/validation/rank-negative-proved.json"
+      ],
+      "exit_code": 0,
+      "expected_success": true
+    },
+    {
+      "name": "wrong-scope",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/target/release/origin",
+        "check",
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/validation/wrong-scope.json"
+      ],
+      "exit_code": 1,
+      "expected_success": false
+    },
+    {
+      "name": "wrong-class",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/target/release/origin",
+        "check",
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/validation/wrong-class.json"
+      ],
+      "exit_code": 1,
+      "expected_success": false
+    },
+    {
+      "name": "nonclosed-rank-positive",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/target/release/origin",
+        "check",
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/validation/nonclosed-rank-positive.json"
+      ],
+      "exit_code": 1,
+      "expected_success": false
+    },
+    {
+      "name": "rank-wrong-universe",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/target/release/origin",
+        "rank-cnf",
+        "4",
+        "3",
+        "1",
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/validation/bad-universe.cnf",
+        "canonical"
+      ],
+      "exit_code": 1,
+      "expected_success": false
+    },
+    {
+      "name": "original-m4",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/target/release/origin",
+        "cnf",
+        "4",
+        "4",
+        "1",
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/validation/original-m4.cnf",
+        "canonical"
+      ],
+      "exit_code": 0,
+      "expected_success": true
+    },
+    {
+      "name": "rank-m4-1",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/target/release/origin",
+        "rank-cnf",
+        "4",
+        "4",
+        "1",
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/validation/rank-m4-1.cnf",
+        "canonical"
+      ],
+      "exit_code": 0,
+      "expected_success": true
+    },
+    {
+      "name": "rank-m4-2",
+      "command": [
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/target/release/origin",
+        "rank-cnf",
+        "4",
+        "4",
+        "1",
+        "/workspace/scratch/cc4c10fe9090/rank-origin-prototype/validation/rank-m4-2.cnf",
+        "canonical"
+      ],
+      "exit_code": 0,
+      "expected_success": true
+    }
+  ],
+  "exports": {
+    "original-m4": {
+      "counts": {
+        "canonical_singletons": true,
+        "clauses": 31579,
+        "closure_clauses": 20424,
+        "decoder_pair_clauses": 11152,
+        "states": 3393,
+        "visible_patterns": 557
+      },
+      "sha256": "0c51dc6c378f26187076d9ebddf2ff2a6d60f80d41d991b1461909df11e22cce",
+      "bytes": 758102
+    },
+    "rank-m4-1": {
+      "counts": {
+        "canonical_singletons": true,
+        "clauses": 31579,
+        "concrete_counts": {
+          "canonical_singletons": true,
+          "clauses": 31579,
+          "closure_clauses": 20424,
+          "decoder_pair_clauses": 11152,
+          "states": 3393,
+          "visible_patterns": 557
+        },
+        "concrete_states": 3393,
+        "encoding": "concrete clauses with exact-rank variable substitution; no clause deduplication",
+        "finite_alphabet_bound": 4,
+        "rank_equivariant": true,
+        "states": 1053,
+        "visible_patterns": 137
+      },
+      "sha256": "1755edca6b0c1a484f74c2656c79737be251985ae9188923569eb627b9cd7353",
+      "bytes": 643942
+    },
+    "rank-m4-2": {
+      "counts": {
+        "canonical_singletons": true,
+        "clauses": 31579,
+        "concrete_counts": {
+          "canonical_singletons": true,
+          "clauses": 31579,
+          "closure_clauses": 20424,
+          "decoder_pair_clauses": 11152,
+          "states": 3393,
+          "visible_patterns": 557
+        },
+        "concrete_states": 3393,
+        "encoding": "concrete clauses with exact-rank variable substitution; no clause deduplication",
+        "finite_alphabet_bound": 4,
+        "rank_equivariant": true,
+        "states": 1053,
+        "visible_patterns": 137
+      },
+      "sha256": "1755edca6b0c1a484f74c2656c79737be251985ae9188923569eb627b9cd7353",
+      "bytes": 643942
+    }
+  },
+  "literal_substitution_check": {
+    "all_clauses_checked": 31579,
+    "clause_order_preserved": true,
+    "literal_order_and_polarity_preserved": true,
+    "variables_before": 3393,
+    "variables_after": 1053,
+    "no_deduplication": true
+  },
+  "positive_control": {
+    "classification": "finite_feasible_witness_verified",
+    "counts": {
+      "canonical_singletons": true,
+      "clauses": 20,
+      "closure_clauses": 14,
+      "decoder_pair_clauses": 3,
+      "states": 7,
+      "visible_patterns": 4
+    },
+    "mode": "witness",
+    "model": {
+      "explicit_origin_bits": 0,
+      "key_encoding": "2*residue+home; empty=-1",
+      "moves": 0,
+      "opaque_payload_identity_preserved": true,
+      "representation": "finite_alphabet",
+      "residues": 1,
+      "slots": 2
+    },
+    "negative_proof_enabled": false,
+    "scope": "finite existence only; no general dictionary, efficiency or novelty claim",
+    "selected_states": [
+      [
+        -1,
+        -1
+      ],
+      [
+        -1,
+        1
+      ],
+      [
+        0,
+        -1
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "solver": "varisat 0.2.2",
+    "verification": {
+      "max_survivor_moves_needed": 0,
+      "method": "independent keyset/position closure checker",
+      "operations_verified": 8,
+      "selected_states": 4,
+      "verified": true
+    }
+  },
+  "rank_negative_control": {
+    "classification": "rank_equivariant_unsat_with_checked_proof",
+    "counts": {
+      "canonical_singletons": true,
+      "clauses": 81,
+      "concrete_counts": {
+        "canonical_singletons": true,
+        "clauses": 81,
+        "closure_clauses": 60,
+        "decoder_pair_clauses": 18,
+        "states": 21,
+        "visible_patterns": 9
+      },
+      "concrete_states": 21,
+      "encoding": "concrete clauses with exact-rank variable substitution; no clause deduplication",
+      "finite_alphabet_bound": 2,
+      "rank_equivariant": true,
+      "states": 15,
+      "visible_patterns": 6
+    },
+    "mode": "rank-solve",
+    "model": {
+      "explicit_origin_bits": 0,
+      "key_encoding": "2*residue+home; empty=-1",
+      "moves": 0,
+      "opaque_payload_identity_preserved": true,
+      "representation": "uniform_rank_equivariant",
+      "residues": 2,
+      "slots": 2
+    },
+    "negative_proof_enabled": true,
+    "proof_file": "rank-negative-proved.proof",
+    "scope": "uniform rank-equivariant inductive representation families only; no unrestricted impossibility, efficiency or novelty claim",
+    "solver": "varisat 0.2.2",
+    "verification": {
+      "additional_assumptions_allowed": false,
+      "checked_empty_clause": true,
+      "checked_steps": 112,
+      "checker": "varisat-checker 0.2.2",
+      "input_axioms_frozen_before_proof": true,
+      "verified": true
+    }
+  },
+  "no_positive_rank_anchor_claimed": true,
+  "hashes": {
+    "src/origin.rs": "207a2c60441d79f5b52b3ddbcbb864a6e80cf6e579f6c9421d24225cfb6c59ca",
+    "Cargo.toml": "fce92f95c57f258562a7447f9bf5109bd3f67592e2136ff2ff5486b3d0d8a687",
+    "Cargo.lock": "bdd3dc58292e24604f3425442b89483787eaee5b45bdc58b6f51b9d2fddc14be",
+    "target/release/origin": "6757703c1ee22edad27ed9e12a699f74f749a318c6e28af121a7e88cf26d08e4"
+  },
+  "artifacts": {
+    "build-results.json": {
+      "bytes": 897,
+      "sha256": "261d1107b06f539a18e9f6dcec36c2f3757d1f451b9d5b4c30541fb72e4be4a7"
+    },
+    "clippy.log": {
+      "bytes": 992,
+      "sha256": "11ba1ae7035c1bf55befc1c0b066740bdfc45983a89237c4a65d99cff0c4003f"
+    },
+    "nonclosed-rank-positive.json": {
+      "bytes": 192,
+      "sha256": "321d56a3fff8a8ebe62bd4225874f29bc8165fc4077b400c451f2778644b0a66"
+    },
+    "nonclosed-rank-positive.stderr": {
+      "bytes": 56,
+      "sha256": "d6618f9b93634c76a25e17a37ad2a63d23e5907febd503a679853f0a1e2947cc"
+    },
+    "nonclosed-rank-positive.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "original-m4.cnf": {
+      "bytes": 758102,
+      "sha256": "0c51dc6c378f26187076d9ebddf2ff2a6d60f80d41d991b1461909df11e22cce"
+    },
+    "original-m4.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "original-m4.stdout": {
+      "bytes": 136,
+      "sha256": "e352bf7f71a8fe3ffaab35b52128ce43d29e2200dd08f0db28591cc90f9a3e7f"
+    },
+    "original-positive-check.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "original-positive-check.stdout": {
+      "bytes": 147,
+      "sha256": "b47f268d94cda26d87bfe70539ebd32d41f94471b044ac16323b44954f61ed54"
+    },
+    "original-positive.json": {
+      "bytes": 990,
+      "sha256": "da91b219f05b555a2296615bd35bd679474a0a5bd6a01bafa3d900db76a7bf49"
+    },
+    "original-positive.stderr": {
+      "bytes": 129,
+      "sha256": "39a05855c1d359602324c07dbafba5e9ef7cbca18c73000c86f56de61fbffe76"
+    },
+    "original-positive.stdout": {
+      "bytes": 689,
+      "sha256": "ca80d742e1b1826aebcdbc506d85229ce6b34fdfc5c2fd35ee32d4dc9b6d69ac"
+    },
+    "rank-m4-1.cnf": {
+      "bytes": 643942,
+      "sha256": "1755edca6b0c1a484f74c2656c79737be251985ae9188923569eb627b9cd7353"
+    },
+    "rank-m4-1.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rank-m4-1.stdout": {
+      "bytes": 403,
+      "sha256": "1847c33c382a6643ecb12529f368971499c7ad40a0299d3cbc9e26c02a993c15"
+    },
+    "rank-m4-2.cnf": {
+      "bytes": 643942,
+      "sha256": "1755edca6b0c1a484f74c2656c79737be251985ae9188923569eb627b9cd7353"
+    },
+    "rank-m4-2.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rank-m4-2.stdout": {
+      "bytes": 403,
+      "sha256": "1847c33c382a6643ecb12529f368971499c7ad40a0299d3cbc9e26c02a993c15"
+    },
+    "rank-negative-proved-check.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rank-negative-proved-check.stdout": {
+      "bytes": 179,
+      "sha256": "95a0166a528ad8d3cfb07b89df326dea396a4aedf11999f5c000578b52941312"
+    },
+    "rank-negative-proved.json": {
+      "bytes": 1324,
+      "sha256": "ffa3f205346b498c7e6a10a50d10b09a06dc3d000235d6bb373fba111693248a"
+    },
+    "rank-negative-proved.proof": {
+      "bytes": 183,
+      "sha256": "c8504cbe1d6ced9769394bbc3635c6748aac56652473274f7dce19c1a6ae9bc0"
+    },
+    "rank-negative-proved.stderr": {
+      "bytes": 389,
+      "sha256": "38eea6faddebede6331713912b202433087e0cb7a48e794316358d2666680533"
+    },
+    "rank-negative-proved.stdout": {
+      "bytes": 1093,
+      "sha256": "eb75a785ca932035b4908c6cfe6c4a0d1fe59aa03f5ae695affc5bd0dd746509"
+    },
+    "rank-negative-unproved-check.stderr": {
+      "bytes": 62,
+      "sha256": "e8019968b59a783df955d491b33a881a867db3ef2b3681059b2a9b7439966f6a"
+    },
+    "rank-negative-unproved-check.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rank-negative-unproved.json": {
+      "bytes": 1097,
+      "sha256": "4d17fa7c90eea1957e12d13d8376d8cb86790f8bc01230a2f63a95f62edd9d87"
+    },
+    "rank-negative-unproved.stderr": {
+      "bytes": 389,
+      "sha256": "38eea6faddebede6331713912b202433087e0cb7a48e794316358d2666680533"
+    },
+    "rank-negative-unproved.stdout": {
+      "bytes": 909,
+      "sha256": "1326420512266d5f08a9955b8de44c8c92976263304e9cc9bafe56d014ab8592"
+    },
+    "rank-wrong-universe.stderr": {
+      "bytes": 31,
+      "sha256": "0d65096287923278d2a2717d1aad39dd15961e81ac6c64d15d76d4887b11deba"
+    },
+    "rank-wrong-universe.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "release-build.log": {
+      "bytes": 1406,
+      "sha256": "b4ebf5ccb17241672a2cc07406ce0e48bdc8ab0b6b3672b80aa903afb9e9b0aa"
+    },
+    "review_rank_controls.py": {
+      "bytes": 5369,
+      "sha256": "5010c4bb3fc4b5e366a8e4eb50ba56f94dd284b732705ae48d38941c2f3ed4ba"
+    },
+    "tests.log": {
+      "bytes": 774,
+      "sha256": "7334e86146bd9765355749d630fe676ea5cdccd745c9765b55063907ae77bd96"
+    },
+    "wrong-class.json": {
+      "bytes": 1152,
+      "sha256": "715d8730addba93407d7792f920da440169c9c29d0ebce6695a05ed2499849d6"
+    },
+    "wrong-class.stderr": {
+      "bytes": 62,
+      "sha256": "e8019968b59a783df955d491b33a881a867db3ef2b3681059b2a9b7439966f6a"
+    },
+    "wrong-class.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "wrong-scope.json": {
+      "bytes": 1153,
+      "sha256": "ccb11d773269338a675902d25de80b9dd492b59142cca14bd07850a7d7a91e43"
+    },
+    "wrong-scope.stderr": {
+      "bytes": 62,
+      "sha256": "e8019968b59a783df955d491b33a881a867db3ef2b3681059b2a9b7439966f6a"
+    },
+    "wrong-scope.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}

@@ -236,6 +236,165 @@ fn encode(m: usize, u: usize, moves: usize, canonical: bool) -> Instance {
     }
 }
 
+// Rank is a mathematical representative only. Concrete transitions are encoded
+// before this projection, so normalization cannot erase survivor identity.
+fn rank_normalize(s: &[i16]) -> State {
+    let residues: BTreeSet<_> = s.iter().filter(|&&k| k != EMPTY).map(|&k| k / 2).collect();
+    let ranks: BTreeMap<_, _> = residues
+        .into_iter()
+        .enumerate()
+        .map(|(i, q)| (q, i as i16))
+        .collect();
+    s.iter()
+        .map(|&k| {
+            if k == EMPTY {
+                EMPTY
+            } else {
+                2 * ranks[&(k / 2)] + k % 2
+            }
+        })
+        .collect()
+}
+
+fn rank_encode(m: usize, moves: usize, canonical: bool) -> Instance {
+    let concrete = encode(m, m, moves, canonical);
+    let normalized: Vec<_> = concrete
+        .states
+        .iter()
+        .map(|s| rank_normalize(s))
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let indices: BTreeMap<_, _> = normalized
+        .iter()
+        .cloned()
+        .enumerate()
+        .map(|(i, s)| (s, i))
+        .collect();
+    let variable_map: Vec<_> = concrete
+        .states
+        .iter()
+        .map(|s| indices[&rank_normalize(s)])
+        .collect();
+    let mut formula = CnfFormula::new();
+    let literals: Vec<_> = (0..normalized.len()).map(|_| formula.new_lit()).collect();
+    // Keep every concrete clause, in its original order. No transition is
+    // regenerated and no duplicate or tautological clause is removed.
+    for clause in concrete.formula.iter() {
+        let substituted: Vec<_> = clause
+            .iter()
+            .map(|lit| {
+                let mapped = literals[variable_map[lit.var().index()]];
+                if lit.is_positive() { mapped } else { !mapped }
+            })
+            .collect();
+        formula.add_clause(&substituted);
+    }
+    let normalized_visible = normalized
+        .iter()
+        .map(|s| visible(s))
+        .collect::<BTreeSet<_>>()
+        .len();
+    Instance {
+        stats: json!({"states":normalized.len(),"visible_patterns":normalized_visible,
+            "clauses":formula.iter().count(),"canonical_singletons":canonical,
+            "concrete_states":concrete.states.len(),"concrete_counts":concrete.stats,
+            "encoding":"concrete clauses with exact-rank variable substitution; no clause deduplication",
+            "rank_equivariant":true,"finite_alphabet_bound":m}),
+        states: normalized,
+        formula,
+    }
+}
+
+fn binomial(n: usize, k: usize) -> usize {
+    (0..k).fold(1, |acc, i| acc * (n - i) / (i + 1))
+}
+
+// The selected normalized shapes are expanded to every concrete [m] embedding.
+// The existing checker then evaluates actual exact-key positions, independently
+// of the CNF and successor generator. Per-shape binomial counts check that no
+// order-preserving embedding was omitted by the concrete enumeration.
+fn verify_rank(m: usize, moves: usize, selected: &[State]) -> Result<Value> {
+    ensure!(
+        (2..=4).contains(&m) && moves <= 1,
+        "outside bounded rank model"
+    );
+    let mut shapes = BTreeSet::new();
+    let mut projections = BTreeSet::new();
+    for s in selected {
+        ensure!(s.len() == m, "wrong normalized slot count");
+        ensure!(
+            s.iter()
+                .all(|&k| k == EMPTY || (0..2 * m as i16).contains(&k)),
+            "invalid normalized exact key"
+        );
+        ensure!(
+            keyset(s).len() == s.iter().filter(|&&k| k != EMPTY).count(),
+            "duplicate normalized exact key"
+        );
+        ensure!(
+            rank_normalize(s) == *s,
+            "certificate state is not rank normalized"
+        );
+        ensure!(shapes.insert(s.clone()), "duplicate normalized state");
+        ensure!(
+            projections.insert(visible(s)),
+            "ambiguous normalized decoder"
+        );
+    }
+    let lifted: Vec<_> = states(m, m)
+        .into_iter()
+        .filter(|s| shapes.contains(&rank_normalize(s)))
+        .collect();
+    let mut embedding_counts = BTreeMap::<State, usize>::new();
+    for s in &lifted {
+        *embedding_counts.entry(rank_normalize(s)).or_default() += 1;
+    }
+    for s in &shapes {
+        let ranks = s
+            .iter()
+            .filter(|&&k| k != EMPTY)
+            .map(|&k| k / 2)
+            .collect::<BTreeSet<_>>()
+            .len();
+        ensure!(
+            embedding_counts.get(s).copied().unwrap_or(0) == binomial(m, ranks),
+            "incomplete concrete embeddings"
+        );
+    }
+    let concrete_verification = verify(m, m, moves, &lifted)?;
+    Ok(json!({"verified":true,"rank_equivariant":true,
+        "normalized_states":selected.len(),"lifted_states":lifted.len(),
+        "normalized_decoder_invariant":true,"all_order_preserving_embeddings_verified":true,
+        "finite_alphabet_bound":m,"concrete_verification":concrete_verification,
+        "method":"normalized decoder plus complete finite lift and independent keyset/position closure"}))
+}
+
+fn certificate_scope(input: &Value) -> Result<bool> {
+    match input["model"].get("representation") {
+        None => Ok(false), // Historical finite certificates predate this field.
+        Some(Value::String(kind)) if kind == "finite_alphabet" => Ok(false),
+        Some(Value::String(kind)) if kind == "uniform_rank_equivariant" => Ok(true),
+        Some(other) => bail!("unknown representation scope: {other}"),
+    }
+}
+
+fn positive_class(rank: bool) -> &'static str {
+    if rank {
+        "rank_equivariant_feasible_witness_verified"
+    } else {
+        "finite_feasible_witness_verified"
+    }
+}
+
+fn negative_class(rank: bool) -> &'static str {
+    if rank {
+        "rank_equivariant_unsat_with_checked_proof"
+    } else {
+        "finite_unsat_with_checked_proof"
+    }
+}
+
 #[derive(Default)]
 struct Contradiction {
     empty: bool,
@@ -322,12 +481,23 @@ fn main() -> Result<()> {
             (2..=4).contains(&m) && (1..=4).contains(&u) && d <= 1,
             "outside bounded model"
         );
-        if input["classification"] == "finite_feasible_witness_verified" {
+        let rank = certificate_scope(&input)?;
+        ensure!(!rank || u == m, "rank model requires u=m");
+        if input["classification"] == positive_class(rank) {
             let selected: Vec<State> = serde_json::from_value(input["selected_states"].clone())?;
-            println!("{}", verify(m, u, d, &selected)?);
-        } else if input["classification"] == "finite_unsat_with_checked_proof" {
+            let verification = if rank {
+                verify_rank(m, d, &selected)?
+            } else {
+                verify(m, u, d, &selected)?
+            };
+            println!("{verification}");
+        } else if input["classification"] == negative_class(rank) {
             let canonical = input["counts"]["canonical_singletons"].as_bool().unwrap();
-            let instance = encode(m, u, d, canonical);
+            let instance = if rank {
+                rank_encode(m, d, canonical)
+            } else {
+                encode(m, u, d, canonical)
+            };
             let p = Path::new(&args[2]).with_extension("proof");
             println!("{}", check_proof(&instance.formula, &p)?);
         } else {
@@ -337,14 +507,19 @@ fn main() -> Result<()> {
     }
     ensure!(
         args.len() == 6 || args.len() == 7,
-        "usage: origin solve|witness|cnf m u moves output [canonical] | origin check result.json"
+        "usage: origin solve|witness|cnf|rank-solve|rank-witness|rank-cnf m u moves output [canonical] | origin check result.json"
     );
     ensure!(
-        matches!(args[1].as_str(), "solve" | "witness" | "cnf"),
-        "expected solve, witness or cnf"
+        matches!(
+            args[1].as_str(),
+            "solve" | "witness" | "cnf" | "rank-solve" | "rank-witness" | "rank-cnf"
+        ),
+        "expected solve, witness, cnf or rank-prefixed version"
     );
     ensure!(args.len() == 6 || args[6] == "canonical", "unknown option");
-    let proof_enabled = args[1] == "solve";
+    let rank = args[1].starts_with("rank-");
+    let action = args[1].strip_prefix("rank-").unwrap_or(&args[1]);
+    let proof_enabled = action == "solve";
     let m: usize = args[2].parse()?;
     let u: usize = args[3].parse()?;
     let d: usize = args[4].parse()?;
@@ -352,17 +527,23 @@ fn main() -> Result<()> {
         (2..=4).contains(&m) && (1..=4).contains(&u) && d <= 1,
         "outside preregistered finite scope"
     );
+    ensure!(!rank || u == m, "rank model requires u=m");
     let canonical = args.get(6).is_some_and(|s| s == "canonical");
     let output = Path::new(&args[5]);
     let proof_path = output.with_extension("proof");
-    let instance = encode(m, u, d, canonical);
-    if args[1] == "cnf" {
+    let instance = if rank {
+        rank_encode(m, d, canonical)
+    } else {
+        encode(m, u, d, canonical)
+    };
+    if action == "cnf" {
         write_cnf(output, &instance.formula)?;
         println!("{}", instance.stats);
         return Ok(());
     }
     let model = json!({"slots":m,"residues":u,"moves":d,"explicit_origin_bits":0,
-        "key_encoding":"2*residue+home; empty=-1","opaque_payload_identity_preserved":true});
+        "key_encoding":"2*residue+home; empty=-1","opaque_payload_identity_preserved":true,
+        "representation":if rank { "uniform_rank_equivariant" } else { "finite_alphabet" }});
     write_json(
         output,
         &json!({"model":model,"counts":instance.stats,
@@ -384,7 +565,7 @@ fn main() -> Result<()> {
     }
     let mut report = json!({"model":model,"counts":instance.stats,"solver":"varisat 0.2.2",
         "mode":args[1],"negative_proof_enabled":proof_enabled,
-        "scope":"finite existence only; no general dictionary, efficiency or novelty claim"});
+        "scope":if rank { "uniform rank-equivariant inductive representation families only; no unrestricted impossibility, efficiency or novelty claim" } else { "finite existence only; no general dictionary, efficiency or novelty claim" }});
     if sat {
         let chosen: BTreeSet<_> = solver
             .model()
@@ -400,16 +581,20 @@ fn main() -> Result<()> {
             .filter(|(i, _)| chosen.contains(i))
             .map(|(_, s)| s)
             .collect();
-        report["verification"] = verify(m, u, d, &selected)?;
+        report["verification"] = if rank {
+            verify_rank(m, d, &selected)?
+        } else {
+            verify(m, u, d, &selected)?
+        };
         report["selected_states"] = json!(selected);
-        report["classification"] = json!("finite_feasible_witness_verified");
+        report["classification"] = json!(positive_class(rank));
         // The compact satisfying assignment is the complete necessary certificate.
         if proof_enabled {
             fs::remove_file(&proof_path)?;
         }
     } else if proof_enabled {
         report["verification"] = check_proof(&instance.formula, &proof_path)?;
-        report["classification"] = json!("finite_unsat_with_checked_proof");
+        report["classification"] = json!(negative_class(rank));
         report["proof_file"] = json!(proof_path.file_name().unwrap().to_str().unwrap());
     } else {
         report["classification"] = json!("solver_reported_unsat_without_certificate_no_verdict");
@@ -424,6 +609,42 @@ fn main() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn rank_normalization_preserves_home_positions_and_order_only() {
+        assert_eq!(rank_normalize(&[14, EMPTY, 7, 6]), vec![2, EMPTY, 1, 0]);
+        assert_eq!(rank_normalize(&[26, EMPTY, 3, 2]), vec![2, EMPTY, 1, 0]);
+        assert_eq!(rank_normalize(&[EMPTY; 4]), vec![EMPTY; 4]);
+        assert!(
+            verify_rank(4, 1, &[vec![2, EMPTY, EMPTY, EMPTY]])
+                .unwrap_err()
+                .to_string()
+                .contains("not rank normalized")
+        );
+        assert!(
+            verify_rank(
+                4,
+                1,
+                &[vec![0, EMPTY, EMPTY, EMPTY], vec![1, EMPTY, EMPTY, EMPTY]]
+            )
+            .unwrap_err()
+            .to_string()
+            .contains("ambiguous normalized decoder")
+        );
+    }
+
+    #[test]
+    fn certificate_scopes_are_explicit_and_disjoint() {
+        assert!(!certificate_scope(&json!({"model":{}})).unwrap());
+        assert!(
+            certificate_scope(&json!({"model":{"representation":"uniform_rank_equivariant"}}))
+                .unwrap()
+        );
+        assert!(certificate_scope(&json!({"model":{"representation":true}})).is_err());
+        assert!(certificate_scope(&json!({"model":{"representation":"unknown"}})).is_err());
+        assert_ne!(positive_class(false), positive_class(true));
+        assert_ne!(negative_class(false), negative_class(true));
+    }
+
     #[test]
     fn proof_must_be_bound_to_expected_input_and_contradiction() {
         fn produce(clauses: &[&[Lit]]) -> Vec<u8> {
