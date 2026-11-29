@@ -1,0 +1,169 @@
+{
+  "parent_sha": "35379f847c97405391c0cd38ada2b287a19476a8",
+  "run_local_tree_commit": "24156c2df829e18aa8977a100860351cff721138",
+  "remote_equivalent_tree_commit": "c9244a490a0d3877670143b9a2c198309dd3987f",
+  "all_commands_passed": true,
+  "commands": [
+    {
+      "name": "format",
+      "status": "passed",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "clippy",
+      "status": "passed",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "tests",
+      "status": "passed",
+      "stdout_sha256": "b1c2b98cd91d40bbbf162951524960da5ce8780f62143dd6e998981e948a7b83"
+    },
+    {
+      "name": "build",
+      "status": "passed",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "seal-histories",
+      "status": "passed",
+      "stdout_sha256": "339205216e5fca652c86bce155cd58ee2cbc6d318c240ef1a061d3af88174b1d"
+    },
+    {
+      "name": "seal-history-check",
+      "status": "passed",
+      "stdout_sha256": "068841c2404dd99e7638c8acc03927b22f206a93d6eb7893d1c2b46b0a28065b"
+    },
+    {
+      "name": "seal-costs",
+      "status": "passed",
+      "stdout_sha256": "fa498e55f358d521d9b11a200b3fc3518dcb43c97b08e924f5af27a7299246a2"
+    },
+    {
+      "name": "local-seal",
+      "status": "passed",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "lifetime-algebra",
+      "status": "passed",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "planes-algebra",
+      "status": "passed",
+      "stdout_sha256": "a5cd974daecb3de2de61b4bc4e66f39eb2fcd91d06e6a79e5b2190a93e06009d"
+    }
+  ],
+  "sources": [
+    {
+      "path": "research/local-residual-publication/checker/algebra_sweep.py",
+      "sha256": "cb7596a9c4245e2ee5386f6a250e93fbc9ce1f0b43977a526e86b0c8bb4cad91"
+    },
+    {
+      "path": "research/local-residual-publication/checker/anchor_controls.py",
+      "sha256": "f5a08785918bc123486d43ca10091046a057c62dfccaddfa18dcfe6b6c2da563"
+    },
+    {
+      "path": "research/local-residual-publication/checker/controls.py",
+      "sha256": "6f2cdcfe53265356687f447ce7b64777cd263821c06eeeb51238ea797f46bfeb"
+    },
+    {
+      "path": "research/local-residual-publication/checker/explore_anchor.py",
+      "sha256": "110a537150be40417c272a9b9b86f55cc288ecf99fb1e1a667eb7e8ca1c288c8"
+    },
+    {
+      "path": "research/local-residual-publication/checker/explore_sc.py",
+      "sha256": "1593d8a2af761c64ea5c1027fce543aa63e5ba11c0e371093a0225141676211a"
+    },
+    {
+      "path": "research/local-residual-publication/checker/group_cell.py",
+      "sha256": "5995e49d40fb11c4ea506a1cb7d691903e3732687cfd33abf685b774ff734346"
+    },
+    {
+      "path": "research/local-residual-publication/checker/lifetime_algebra.py",
+      "sha256": "c446e93a5e72b386eeae2ab235c99b381fa155056920596a8428960231d45198"
+    },
+    {
+      "path": "research/local-residual-publication/checker/local_seal.py",
+      "sha256": "89d216316647bee34ade6c80cbad533098dfa55f8feb1eef7e788bd8efb47088"
+    },
+    {
+      "path": "research/local-residual-publication/checker/multiwriter_sc.py",
+      "sha256": "d6715dd9758eea8a78f5d5150c4cb3e46952c7ae63d41771ed18a5512dabbba8"
+    },
+    {
+      "path": "research/local-residual-publication/checker/observable_boundary.py",
+      "sha256": "75c5f6f438ed2573d2f23d26fdeff6cc99dbf55603e152313d27feb11017af11"
+    },
+    {
+      "path": "research/local-residual-publication/checker/paired_chords.py",
+      "sha256": "cf3bcf62727ef58019e3f8628a1e232bc3af1308e9c4d37dbd5e54504024dcc2"
+    },
+    {
+      "path": "research/local-residual-publication/checker/planes_algebra.py",
+      "sha256": "a52ff4d52419e3ddbb0c45f20f06a5a714eb9df74d6aa6b7ba67e6db758ecca5"
+    },
+    {
+      "path": "research/local-residual-publication/checker/replace_controls.py",
+      "sha256": "214e285c25f0375b2874a5de0add052a337a97e8eddefb2ab3562a90a4f71672"
+    },
+    {
+      "path": "research/local-residual-publication/checker/verify_histories.py",
+      "sha256": "02fc0a4dbf3606f0c236b31577a5cdd47ce810c1fccf882906628f4ee4146238"
+    },
+    {
+      "path": "research/local-residual-publication/prototype/Cargo.lock",
+      "sha256": "4227237e913fd674cbf431599d6bd22d706087fc21c07929a9a5c2026632507c"
+    },
+    {
+      "path": "research/local-residual-publication/prototype/Cargo.toml",
+      "sha256": "e3f62f630778a7134a050a525a72951d30f43d1f193a2084066292cff7351d83"
+    },
+    {
+      "path": "research/local-residual-publication/prototype/atomic_lowering.rs",
+      "sha256": "526b3328b407ffbce56083fac7c81fb97254ea9238b52329c8ec9aaab7e02f3d"
+    },
+    {
+      "path": "research/local-residual-publication/prototype/rust-toolchain.toml",
+      "sha256": "c2fc27f24988f62d5483262746c3d4465e1026da01ffcb8456de49368769e9a0"
+    },
+    {
+      "path": "research/local-residual-publication/prototype/src/anchor.rs",
+      "sha256": "19e100485e8e7c5aeecf0531355688a830045acf1c15a42e4d98141a96b0847c"
+    },
+    {
+      "path": "research/local-residual-publication/prototype/src/bin/anchor_evidence.rs",
+      "sha256": "5c665c52d1a69b7fa907430c19f60b2df1b8e883d87b1fde12ade54bc0558bf9"
+    },
+    {
+      "path": "research/local-residual-publication/prototype/src/bin/replacement_evidence.rs",
+      "sha256": "53350e2d9949e8cabe180745a82dd25fccb32095fe6c100ebc44bc7e93fdbbac"
+    },
+    {
+      "path": "research/local-residual-publication/prototype/src/bin/seal_evidence.rs",
+      "sha256": "6d54292d08439a7d4abd77299e85728c5fe25f9ad6efe385f7f3317764f3053f"
+    },
+    {
+      "path": "research/local-residual-publication/prototype/src/lib.rs",
+      "sha256": "2635456209fc8204f172f7bf2a4c2d00d7caba17718c568a521c602d2a03e7e9"
+    },
+    {
+      "path": "research/local-residual-publication/prototype/src/main.rs",
+      "sha256": "9f061e8213ab470edadebf1ebb3094a16835ec5f458c3b27f77a735323697569"
+    },
+    {
+      "path": "research/local-residual-publication/prototype/src/seal.rs",
+      "sha256": "70201b655c278f30e9299461708bb2dc2a71a96efbc278d39ffe707cb623f1da"
+    },
+    {
+      "path": "research/local-residual-publication/theory/verify_batch.py",
+      "sha256": "025ce37647f4ee220e6b2c5481f1aadf73205b57c8c1f2361d7de2f46c96c5b6"
+    },
+    {
+      "path": "research/local-residual-publication/verify.py",
+      "sha256": "05e7f248036e53d06cf01231eb04659040c522bf6824ce48f3e8537109eeea59"
+    }
+  ],
+  "note": "local C1 commit and remote C1 commit have identical trees; original parent source untouched"
+}

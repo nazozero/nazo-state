@@ -7,7 +7,7 @@
 - Parent: 35379f847c97405391c0cd38ada2b287a19476a8 (Issue #25 C11)
 - Source entry: research/local-residual-publication/prototype/src/seal.rs
 - Exact compiler: /home/agent/.cargo/bin/cargo +1.100.0
-- Current stage: C1, frozen hypotheses and experimental contract; not results.
+- Current stage: C2, proof and candidate sources frozen before first timing campaign.
 
 ## Hypotheses and bounded next actions
 
@@ -54,3 +54,28 @@ optimized assembly. First reproduce the parent focused gate:
     PATH=/home/agent/.cargo/bin:$PATH python3 research/local-residual-publication/verify.py --out /tmp/nazo33-parent --focus-seal
 
 Do not rerun large unrelated mathematical searches. Do not inspect #19 live.
+
+## C2 source freeze
+
+Parent focused gate: ten commands passed. New crate: 21 tests passed; earlier
+Clippy pass preceded the last quiescent-rebase tests, so rerun exact final lint.
+Prefix model: three finite reads-from spaces; all-Release accepted projections
+are prefixes, seal-only/Relaxed controls exhibit nonprefix witnesses. This is
+not a complete weak-memory model checker. Native bridge pays lock/Arc costs.
+
+First timing campaign (after optimized build and exact-source lint):
+
+    python3 research/hardware-local-seal/scripts/run_campaign.py
+
+Runner will execute primitives/scalar/groups/native and 1W1R/1W3R hot/uniform
+tracks, three repeats, subprocess timeout 60s, total budget 300s. CPU0 main and
+CPU1..3 readers pinned by taskset. PMU cycles attempt was denied; no hardware
+coherence counter claim. Sequential throughput pass has no per-operation
+clock; latency has a separate sampled pass. Threaded runs are saturated, so
+writer/read rates must be reported jointly. Do not interpret unequal offered
+write load as a controlled-latency comparison.
+
+A pre-run independent review corrected the old noncoprime key stride (which
+visited only one third of two domains) to 104729, coprime to all tested sizes.
+Mixed group inputs now use per-member deterministic mixing; their generation
+cost is charged equally. Retain this failure as experimental-design evidence.
