@@ -98,6 +98,12 @@ branch heads. Baseline code is in the repository root.
     pre-phase claims and tables were independently reviewed; corrections to
     publication-boundary quantification, Box payload address evidence and median
     scope are retained in `REPORT_REVIEW.md`. No original foundation is claimed.
+18. `sources/TRANSACTION_CERTIFICATES.md` freezes a second local-to-global
+    question after reading original SSN, ESSN and transactional-memory lower
+    bounds. It distinguishes an exact transitive graph certificate from an
+    unsafe one-hop approximation. The bounded graph check is not yet run at
+    this checkpoint. Dynamic-directory modeling and its separate prior-art
+    review are also in progress; do not infer results from unfinished files.
 
 ## Next executable actions
 
@@ -113,6 +119,9 @@ branch heads. Baseline code is in the repository root.
 3. Keep exact source/binary/compiler hashes with every measurement. Do not use
    a later source tree to explain older results. Re-run correctness and Clippy
    only when a substantive implementation/review change requires it.
+   For the graph question, enumerate all directed simple graphs on at most four
+   vertices, retain exact verdicts and counterexamples, and review the scope
+   before treating this known certificate as a validated control.
 4. Evaluate whether any proposed mathematical transfer remains beyond known
    techniques. Retain failed originality/performance hypotheses and specific
    next research questions. No broad-engine speedup or merge is authorized by
