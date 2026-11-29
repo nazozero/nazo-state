@@ -1,0 +1,20 @@
+[package]
+name = "baseline-hash-filter"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[workspace]
+
+[lib]
+doctest = false
+
+[dependencies]
+hashbrown = { version = "=0.17.2", default-features = false, features = ["inline-more"] }
+parking_lot = "=0.13.0"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+debug = 1

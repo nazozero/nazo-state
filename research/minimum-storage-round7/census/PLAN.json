@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "binary": "storage-census",
+  "classification": "separate logical and requested-allocation census; no performance measurements",
+  "arguments": ["--mode", "{mode}", "--key", "{key}", "--value", "{value}", "--scenario", "{scenario}", "--n", "{n}"],
+  "cases": [
+    {
+      "reason": "matched source-level operation census for short and long keys",
+      "modes": ["direct", "lean", "cached-eq", "cached-filter", "recompute-filter", "lazy"],
+      "keys": ["u64", "bytes64"],
+      "value": "u64", "scenario": "lifecycle", "n": 4096
+    },
+    {
+      "reason": "longer-key hash bytes under identical live field/layout",
+      "modes": ["cached-filter", "recompute-filter"],
+      "keys": ["bytes256"],
+      "value": "u64", "scenario": "lifecycle", "n": 4096
+    },
+    {
+      "reason": "hit-only capacity evolution and resident rehash callbacks",
+      "modes": ["direct", "lean", "cached-eq", "cached-filter", "recompute-filter", "lazy"],
+      "keys": ["bytes64"],
+      "value": "u64", "scenario": "full-capacity", "n": 56
+    },
+    {
+      "reason": "complete collisions still perform exact equality",
+      "modes": ["direct", "cached-eq", "cached-filter"],
+      "keys": ["bytes64"],
+      "value": "u64", "scenario": "collision", "n": 128
+    },
+    {
+      "reason": "real owned payload, key allocation, retention and exactly-once Drop",
+      "modes": ["direct", "cached-filter", "baseline", "baseline-filter"],
+      "keys": ["bytes64"],
+      "value": "owned64", "scenario": "lifecycle", "n": 4096
+    },
+    {
+      "reason": "large inline versus boxed payload requested allocations",
+      "modes": ["direct", "cached-filter"],
+      "keys": ["u64"],
+      "value": "inline256", "scenario": "lifecycle", "n": 4096
+    },
+    {
+      "reason": "large inline versus boxed payload requested allocations",
+      "modes": ["direct", "cached-filter"],
+      "keys": ["u64"],
+      "value": "boxed256", "scenario": "lifecycle", "n": 4096
+    }
+  ],
+  "expected_processes": 31,
+  "expected_rows": 311,
+  "limits": [
+    "counters alter execution and must not be used for throughput or latency",
+    "requested allocation bytes are not RSS/PSS, usable bytes, fragmentation, or allocator-internal transient bytes",
+    "Baseline reserve/shrink/capacity are unsupported and emitted explicitly as such",
+    "full-hash collisions use a deliberately constant hasher finish value"
+  ]
+}

@@ -1,0 +1,854 @@
+{
+  "review_type": "raw-evidence recomputation by census implementation author; not external/non-author review",
+  "source": "d8d6a885664d5447c167e8bba61d02aa0d710bfa",
+  "status": "passed",
+  "source_files_checked_against_worktree_and_git": 36,
+  "planned_unique_processes": 31,
+  "archive_members": 62,
+  "observations": 311,
+  "all_final_requested_live_zero": true,
+  "all_final_created_equals_destroyed": true,
+  "total_values_created_and_destroyed": 362656,
+  "total_allocations_and_deallocations": 322259,
+  "all_reallocations_zero": true,
+  "archive_parsed_rows_equal_observations": true,
+  "manifest_sha256": "ebc425b8a54eb998ea027fb8ee5fd6761a940f564b9a44819c2fed393bc727d0",
+  "observations_sha256": "c6a39d647caabc3d2eeb346f97fa421dd74eb4fcb652576a552afee22e8a9e33",
+  "raw_sha256": "84c1164ab99143c6bd7cfa84bf887fae8def51e418b23b32ada25fbee7c38aab",
+  "binary_sha256": "f3c64f63f00e4f75b185d6186effae9c81882d677ccd880439ea25496d872970",
+  "reuse_pairs": [
+    {
+      "key": "u64",
+      "cached_total_hash_calls": 45056,
+      "recompute_total_hash_calls": 71164,
+      "saved_hash_input_bytes": 208864,
+      "phases": [
+        {
+          "phase": "empty",
+          "cached_hash_calls": 0,
+          "recompute_hash_calls": 0,
+          "cached_hash_bytes": 0,
+          "recompute_hash_bytes": 0,
+          "eq_calls_each": 0
+        },
+        {
+          "phase": "build-from-empty",
+          "cached_hash_calls": 4096,
+          "recompute_hash_calls": 11260,
+          "cached_hash_bytes": 32768,
+          "recompute_hash_bytes": 90080,
+          "eq_calls_each": 0
+        },
+        {
+          "phase": "hit",
+          "cached_hash_calls": 4096,
+          "recompute_hash_calls": 4096,
+          "cached_hash_bytes": 32768,
+          "recompute_hash_bytes": 32768,
+          "eq_calls_each": 4096
+        },
+        {
+          "phase": "miss",
+          "cached_hash_calls": 4096,
+          "recompute_hash_calls": 4096,
+          "cached_hash_bytes": 32768,
+          "recompute_hash_bytes": 32768,
+          "eq_calls_each": 0
+        },
+        {
+          "phase": "delete-reinsert-pair",
+          "cached_hash_calls": 4096,
+          "recompute_hash_calls": 4096,
+          "cached_hash_bytes": 32768,
+          "recompute_hash_bytes": 32768,
+          "eq_calls_each": 2048
+        },
+        {
+          "phase": "reserve-additional-n",
+          "cached_hash_calls": 0,
+          "recompute_hash_calls": 4096,
+          "cached_hash_bytes": 0,
+          "recompute_hash_bytes": 32768,
+          "eq_calls_each": 0
+        },
+        {
+          "phase": "grow-to-four-n",
+          "cached_hash_calls": 12288,
+          "recompute_hash_calls": 26624,
+          "cached_hash_bytes": 98304,
+          "recompute_hash_bytes": 212992,
+          "eq_calls_each": 0
+        },
+        {
+          "phase": "delete-to-one-eighth-n",
+          "cached_hash_calls": 15872,
+          "recompute_hash_calls": 15872,
+          "cached_hash_bytes": 126976,
+          "recompute_hash_bytes": 126976,
+          "eq_calls_each": 15872
+        },
+        {
+          "phase": "shrink-to-fit",
+          "cached_hash_calls": 0,
+          "recompute_hash_calls": 512,
+          "cached_hash_bytes": 0,
+          "recompute_hash_bytes": 4096,
+          "eq_calls_each": 0
+        },
+        {
+          "phase": "clear-retained-table",
+          "cached_hash_calls": 512,
+          "recompute_hash_calls": 512,
+          "cached_hash_bytes": 4096,
+          "recompute_hash_bytes": 4096,
+          "eq_calls_each": 512
+        },
+        {
+          "phase": "destroy",
+          "cached_hash_calls": 0,
+          "recompute_hash_calls": 0,
+          "cached_hash_bytes": 0,
+          "recompute_hash_bytes": 0,
+          "eq_calls_each": 0
+        }
+      ]
+    },
+    {
+      "key": "bytes64",
+      "cached_total_hash_calls": 45056,
+      "recompute_total_hash_calls": 71164,
+      "saved_hash_input_bytes": 1879776,
+      "phases": [
+        {
+          "phase": "empty",
+          "cached_hash_calls": 0,
+          "recompute_hash_calls": 0,
+          "cached_hash_bytes": 0,
+          "recompute_hash_bytes": 0,
+          "eq_calls_each": 0
+        },
+        {
+          "phase": "build-from-empty",
+          "cached_hash_calls": 4096,
+          "recompute_hash_calls": 11260,
+          "cached_hash_bytes": 294912,
+          "recompute_hash_bytes": 810720,
+          "eq_calls_each": 0
+        },
+        {
+          "phase": "hit",
+          "cached_hash_calls": 4096,
+          "recompute_hash_calls": 4096,
+          "cached_hash_bytes": 294912,
+          "recompute_hash_bytes": 294912,
+          "eq_calls_each": 4096
+        },
+        {
+          "phase": "miss",
+          "cached_hash_calls": 4096,
+          "recompute_hash_calls": 4096,
+          "cached_hash_bytes": 294912,
+          "recompute_hash_bytes": 294912,
+          "eq_calls_each": 0
+        },
+        {
+          "phase": "delete-reinsert-pair",
+          "cached_hash_calls": 4096,
+          "recompute_hash_calls": 4096,
+          "cached_hash_bytes": 294912,
+          "recompute_hash_bytes": 294912,
+          "eq_calls_each": 2048
+        },
+        {
+          "phase": "reserve-additional-n",
+          "cached_hash_calls": 0,
+          "recompute_hash_calls": 4096,
+          "cached_hash_bytes": 0,
+          "recompute_hash_bytes": 294912,
+          "eq_calls_each": 0
+        },
+        {
+          "phase": "grow-to-four-n",
+          "cached_hash_calls": 12288,
+          "recompute_hash_calls": 26624,
+          "cached_hash_bytes": 884736,
+          "recompute_hash_bytes": 1916928,
+          "eq_calls_each": 0
+        },
+        {
+          "phase": "delete-to-one-eighth-n",
+          "cached_hash_calls": 15872,
+          "recompute_hash_calls": 15872,
+          "cached_hash_bytes": 1142784,
+          "recompute_hash_bytes": 1142784,
+          "eq_calls_each": 15872
+        },
+        {
+          "phase": "shrink-to-fit",
+          "cached_hash_calls": 0,
+          "recompute_hash_calls": 512,
+          "cached_hash_bytes": 0,
+          "recompute_hash_bytes": 36864,
+          "eq_calls_each": 0
+        },
+        {
+          "phase": "clear-retained-table",
+          "cached_hash_calls": 512,
+          "recompute_hash_calls": 512,
+          "cached_hash_bytes": 36864,
+          "recompute_hash_bytes": 36864,
+          "eq_calls_each": 512
+        },
+        {
+          "phase": "destroy",
+          "cached_hash_calls": 0,
+          "recompute_hash_calls": 0,
+          "cached_hash_bytes": 0,
+          "recompute_hash_bytes": 0,
+          "eq_calls_each": 0
+        }
+      ]
+    },
+    {
+      "key": "bytes256",
+      "cached_total_hash_calls": 45056,
+      "recompute_total_hash_calls": 71164,
+      "saved_hash_input_bytes": 6892512,
+      "phases": [
+        {
+          "phase": "empty",
+          "cached_hash_calls": 0,
+          "recompute_hash_calls": 0,
+          "cached_hash_bytes": 0,
+          "recompute_hash_bytes": 0,
+          "eq_calls_each": 0
+        },
+        {
+          "phase": "build-from-empty",
+          "cached_hash_calls": 4096,
+          "recompute_hash_calls": 11260,
+          "cached_hash_bytes": 1081344,
+          "recompute_hash_bytes": 2972640,
+          "eq_calls_each": 0
+        },
+        {
+          "phase": "hit",
+          "cached_hash_calls": 4096,
+          "recompute_hash_calls": 4096,
+          "cached_hash_bytes": 1081344,
+          "recompute_hash_bytes": 1081344,
+          "eq_calls_each": 4096
+        },
+        {
+          "phase": "miss",
+          "cached_hash_calls": 4096,
+          "recompute_hash_calls": 4096,
+          "cached_hash_bytes": 1081344,
+          "recompute_hash_bytes": 1081344,
+          "eq_calls_each": 0
+        },
+        {
+          "phase": "delete-reinsert-pair",
+          "cached_hash_calls": 4096,
+          "recompute_hash_calls": 4096,
+          "cached_hash_bytes": 1081344,
+          "recompute_hash_bytes": 1081344,
+          "eq_calls_each": 2048
+        },
+        {
+          "phase": "reserve-additional-n",
+          "cached_hash_calls": 0,
+          "recompute_hash_calls": 4096,
+          "cached_hash_bytes": 0,
+          "recompute_hash_bytes": 1081344,
+          "eq_calls_each": 0
+        },
+        {
+          "phase": "grow-to-four-n",
+          "cached_hash_calls": 12288,
+          "recompute_hash_calls": 26624,
+          "cached_hash_bytes": 3244032,
+          "recompute_hash_bytes": 7028736,
+          "eq_calls_each": 0
+        },
+        {
+          "phase": "delete-to-one-eighth-n",
+          "cached_hash_calls": 15872,
+          "recompute_hash_calls": 15872,
+          "cached_hash_bytes": 4190208,
+          "recompute_hash_bytes": 4190208,
+          "eq_calls_each": 15872
+        },
+        {
+          "phase": "shrink-to-fit",
+          "cached_hash_calls": 0,
+          "recompute_hash_calls": 512,
+          "cached_hash_bytes": 0,
+          "recompute_hash_bytes": 135168,
+          "eq_calls_each": 0
+        },
+        {
+          "phase": "clear-retained-table",
+          "cached_hash_calls": 512,
+          "recompute_hash_calls": 512,
+          "cached_hash_bytes": 135168,
+          "recompute_hash_bytes": 135168,
+          "eq_calls_each": 512
+        },
+        {
+          "phase": "destroy",
+          "cached_hash_calls": 0,
+          "recompute_hash_calls": 0,
+          "cached_hash_bytes": 0,
+          "recompute_hash_bytes": 0,
+          "eq_calls_each": 0
+        }
+      ]
+    }
+  ],
+  "prefilter_eq": [
+    {
+      "key": "u64",
+      "phases": [
+        {
+          "phase": "build-from-empty",
+          "without_fullhash_filter_eq_calls": 393,
+          "with_fullhash_filter_eq_calls": 0
+        },
+        {
+          "phase": "hit",
+          "without_fullhash_filter_eq_calls": 4118,
+          "with_fullhash_filter_eq_calls": 4096
+        },
+        {
+          "phase": "miss",
+          "without_fullhash_filter_eq_calls": 268,
+          "with_fullhash_filter_eq_calls": 0
+        },
+        {
+          "phase": "delete-reinsert-pair",
+          "without_fullhash_filter_eq_calls": 2183,
+          "with_fullhash_filter_eq_calls": 2048
+        },
+        {
+          "phase": "grow-to-four-n",
+          "without_fullhash_filter_eq_calls": 968,
+          "with_fullhash_filter_eq_calls": 0
+        }
+      ]
+    },
+    {
+      "key": "bytes64",
+      "phases": [
+        {
+          "phase": "build-from-empty",
+          "without_fullhash_filter_eq_calls": 387,
+          "with_fullhash_filter_eq_calls": 0
+        },
+        {
+          "phase": "hit",
+          "without_fullhash_filter_eq_calls": 4116,
+          "with_fullhash_filter_eq_calls": 4096
+        },
+        {
+          "phase": "miss",
+          "without_fullhash_filter_eq_calls": 250,
+          "with_fullhash_filter_eq_calls": 0
+        },
+        {
+          "phase": "delete-reinsert-pair",
+          "without_fullhash_filter_eq_calls": 2214,
+          "with_fullhash_filter_eq_calls": 2048
+        },
+        {
+          "phase": "grow-to-four-n",
+          "without_fullhash_filter_eq_calls": 964,
+          "with_fullhash_filter_eq_calls": 0
+        }
+      ]
+    }
+  ],
+  "full_capacity": [
+    {
+      "mode": "direct",
+      "capacity_before": 56,
+      "capacity_after_first_hit": 112,
+      "table_bytes_before": 2128,
+      "table_bytes_after": 4240,
+      "first_hit_hash_calls": 57,
+      "first_hit_hash_input_bytes": 4104,
+      "first_hit_eq_calls": 1,
+      "first_hit_allocations": 2,
+      "first_hit_deallocations": 2,
+      "first_hit_requested_live_delta": 2112
+    },
+    {
+      "mode": "lean",
+      "capacity_before": 56,
+      "capacity_after_first_hit": 112,
+      "table_bytes_before": 2128,
+      "table_bytes_after": 4240,
+      "first_hit_hash_calls": 57,
+      "first_hit_hash_input_bytes": 4104,
+      "first_hit_eq_calls": 1,
+      "first_hit_allocations": 2,
+      "first_hit_deallocations": 2,
+      "first_hit_requested_live_delta": 2112
+    },
+    {
+      "mode": "cached-eq",
+      "capacity_before": 56,
+      "capacity_after_first_hit": 112,
+      "table_bytes_before": 2640,
+      "table_bytes_after": 5264,
+      "first_hit_hash_calls": 1,
+      "first_hit_hash_input_bytes": 72,
+      "first_hit_eq_calls": 1,
+      "first_hit_allocations": 2,
+      "first_hit_deallocations": 2,
+      "first_hit_requested_live_delta": 2624
+    },
+    {
+      "mode": "cached-filter",
+      "capacity_before": 56,
+      "capacity_after_first_hit": 112,
+      "table_bytes_before": 2640,
+      "table_bytes_after": 5264,
+      "first_hit_hash_calls": 1,
+      "first_hit_hash_input_bytes": 72,
+      "first_hit_eq_calls": 1,
+      "first_hit_allocations": 2,
+      "first_hit_deallocations": 2,
+      "first_hit_requested_live_delta": 2624
+    },
+    {
+      "mode": "recompute-filter",
+      "capacity_before": 56,
+      "capacity_after_first_hit": 112,
+      "table_bytes_before": 2640,
+      "table_bytes_after": 5264,
+      "first_hit_hash_calls": 57,
+      "first_hit_hash_input_bytes": 4104,
+      "first_hit_eq_calls": 1,
+      "first_hit_allocations": 2,
+      "first_hit_deallocations": 2,
+      "first_hit_requested_live_delta": 2624
+    },
+    {
+      "mode": "lazy",
+      "capacity_before": 56,
+      "capacity_after_first_hit": 56,
+      "table_bytes_before": 2640,
+      "table_bytes_after": 2640,
+      "first_hit_hash_calls": 1,
+      "first_hit_hash_input_bytes": 72,
+      "first_hit_eq_calls": 1,
+      "first_hit_allocations": 1,
+      "first_hit_deallocations": 1,
+      "first_hit_requested_live_delta": 0
+    }
+  ],
+  "complete_collisions": [
+    {
+      "mode": "direct",
+      "phase_eq_calls": {
+        "build-from-empty": 8128,
+        "hit": 8256,
+        "miss": 16384,
+        "delete-reinsert-pair": 10976,
+        "grow-to-four-n": 122688
+      }
+    },
+    {
+      "mode": "cached-eq",
+      "phase_eq_calls": {
+        "build-from-empty": 8128,
+        "hit": 8256,
+        "miss": 16384,
+        "delete-reinsert-pair": 10976,
+        "grow-to-four-n": 122688
+      }
+    },
+    {
+      "mode": "cached-filter",
+      "phase_eq_calls": {
+        "build-from-empty": 8128,
+        "hit": 8256,
+        "miss": 16384,
+        "delete-reinsert-pair": 10976,
+        "grow-to-four-n": 122688
+      }
+    }
+  ],
+  "memory": [
+    {
+      "mode": "direct",
+      "key": "bytes64",
+      "value": "owned64",
+      "record_bytes": 56,
+      "lifetime_allocations": 34831,
+      "lifetime_requested_peak_bytes": 4636832,
+      "stages": [
+        {
+          "phase": "build-from-empty",
+          "resident": 4096,
+          "requested_live_bytes": 991248,
+          "table_requested_bytes": 466960,
+          "supported": true
+        },
+        {
+          "phase": "grow-to-four-n",
+          "resident": 16384,
+          "requested_live_bytes": 3964944,
+          "table_requested_bytes": 1867792,
+          "supported": true
+        },
+        {
+          "phase": "delete-to-one-eighth-n",
+          "resident": 512,
+          "requested_live_bytes": 1933328,
+          "table_requested_bytes": 1867792,
+          "supported": true
+        },
+        {
+          "phase": "shrink-to-fit",
+          "resident": 512,
+          "requested_live_bytes": 123920,
+          "table_requested_bytes": 58384,
+          "supported": true
+        },
+        {
+          "phase": "clear-retained-table",
+          "resident": 0,
+          "requested_live_bytes": 58384,
+          "table_requested_bytes": 58384,
+          "supported": true
+        }
+      ]
+    },
+    {
+      "mode": "cached-filter",
+      "key": "bytes64",
+      "value": "owned64",
+      "record_bytes": 64,
+      "lifetime_allocations": 34831,
+      "lifetime_requested_peak_bytes": 5030048,
+      "stages": [
+        {
+          "phase": "build-from-empty",
+          "resident": 4096,
+          "requested_live_bytes": 1056784,
+          "table_requested_bytes": 532496,
+          "supported": true
+        },
+        {
+          "phase": "grow-to-four-n",
+          "resident": 16384,
+          "requested_live_bytes": 4227088,
+          "table_requested_bytes": 2129936,
+          "supported": true
+        },
+        {
+          "phase": "delete-to-one-eighth-n",
+          "resident": 512,
+          "requested_live_bytes": 2195472,
+          "table_requested_bytes": 2129936,
+          "supported": true
+        },
+        {
+          "phase": "shrink-to-fit",
+          "resident": 512,
+          "requested_live_bytes": 132112,
+          "table_requested_bytes": 66576,
+          "supported": true
+        },
+        {
+          "phase": "clear-retained-table",
+          "resident": 0,
+          "requested_live_bytes": 66576,
+          "table_requested_bytes": 66576,
+          "supported": true
+        }
+      ]
+    },
+    {
+      "mode": "baseline",
+      "key": "bytes64",
+      "value": "owned64",
+      "record_bytes": null,
+      "lifetime_allocations": 34831,
+      "lifetime_requested_peak_bytes": 5816608,
+      "stages": [
+        {
+          "phase": "build-from-empty",
+          "resident": 4096,
+          "requested_live_bytes": 1187984,
+          "table_requested_bytes": null,
+          "supported": true
+        },
+        {
+          "phase": "grow-to-four-n",
+          "resident": 16384,
+          "requested_live_bytes": 4751504,
+          "table_requested_bytes": null,
+          "supported": true
+        },
+        {
+          "phase": "delete-to-one-eighth-n",
+          "resident": 512,
+          "requested_live_bytes": 2719888,
+          "table_requested_bytes": null,
+          "supported": true
+        },
+        {
+          "phase": "shrink-to-fit",
+          "resident": 512,
+          "requested_live_bytes": 2719888,
+          "table_requested_bytes": null,
+          "supported": false
+        },
+        {
+          "phase": "clear-retained-table",
+          "resident": 0,
+          "requested_live_bytes": 2654352,
+          "table_requested_bytes": null,
+          "supported": true
+        }
+      ]
+    },
+    {
+      "mode": "baseline-filter",
+      "key": "bytes64",
+      "value": "owned64",
+      "record_bytes": null,
+      "lifetime_allocations": 34831,
+      "lifetime_requested_peak_bytes": 5816608,
+      "stages": [
+        {
+          "phase": "build-from-empty",
+          "resident": 4096,
+          "requested_live_bytes": 1187984,
+          "table_requested_bytes": null,
+          "supported": true
+        },
+        {
+          "phase": "grow-to-four-n",
+          "resident": 16384,
+          "requested_live_bytes": 4751504,
+          "table_requested_bytes": null,
+          "supported": true
+        },
+        {
+          "phase": "delete-to-one-eighth-n",
+          "resident": 512,
+          "requested_live_bytes": 2719888,
+          "table_requested_bytes": null,
+          "supported": true
+        },
+        {
+          "phase": "shrink-to-fit",
+          "resident": 512,
+          "requested_live_bytes": 2719888,
+          "table_requested_bytes": null,
+          "supported": false
+        },
+        {
+          "phase": "clear-retained-table",
+          "resident": 0,
+          "requested_live_bytes": 2654352,
+          "table_requested_bytes": null,
+          "supported": true
+        }
+      ]
+    },
+    {
+      "mode": "direct",
+      "key": "u64",
+      "value": "inline256",
+      "record_bytes": 264,
+      "lifetime_allocations": 15,
+      "lifetime_requested_peak_bytes": 13025312,
+      "stages": [
+        {
+          "phase": "build-from-empty",
+          "resident": 4096,
+          "requested_live_bytes": 2170896,
+          "table_requested_bytes": 2170896,
+          "supported": true
+        },
+        {
+          "phase": "grow-to-four-n",
+          "resident": 16384,
+          "requested_live_bytes": 8683536,
+          "table_requested_bytes": 8683536,
+          "supported": true
+        },
+        {
+          "phase": "delete-to-one-eighth-n",
+          "resident": 512,
+          "requested_live_bytes": 8683536,
+          "table_requested_bytes": 8683536,
+          "supported": true
+        },
+        {
+          "phase": "shrink-to-fit",
+          "resident": 512,
+          "requested_live_bytes": 271376,
+          "table_requested_bytes": 271376,
+          "supported": true
+        },
+        {
+          "phase": "clear-retained-table",
+          "resident": 0,
+          "requested_live_bytes": 271376,
+          "table_requested_bytes": 271376,
+          "supported": true
+        }
+      ]
+    },
+    {
+      "mode": "cached-filter",
+      "key": "u64",
+      "value": "inline256",
+      "record_bytes": 272,
+      "lifetime_allocations": 15,
+      "lifetime_requested_peak_bytes": 13418528,
+      "stages": [
+        {
+          "phase": "build-from-empty",
+          "resident": 4096,
+          "requested_live_bytes": 2236432,
+          "table_requested_bytes": 2236432,
+          "supported": true
+        },
+        {
+          "phase": "grow-to-four-n",
+          "resident": 16384,
+          "requested_live_bytes": 8945680,
+          "table_requested_bytes": 8945680,
+          "supported": true
+        },
+        {
+          "phase": "delete-to-one-eighth-n",
+          "resident": 512,
+          "requested_live_bytes": 8945680,
+          "table_requested_bytes": 8945680,
+          "supported": true
+        },
+        {
+          "phase": "shrink-to-fit",
+          "resident": 512,
+          "requested_live_bytes": 279568,
+          "table_requested_bytes": 279568,
+          "supported": true
+        },
+        {
+          "phase": "clear-retained-table",
+          "resident": 0,
+          "requested_live_bytes": 279568,
+          "table_requested_bytes": 279568,
+          "supported": true
+        }
+      ]
+    },
+    {
+      "mode": "direct",
+      "key": "u64",
+      "value": "boxed256",
+      "record_bytes": 16,
+      "lifetime_allocations": 16399,
+      "lifetime_requested_peak_bytes": 4751376,
+      "stages": [
+        {
+          "phase": "build-from-empty",
+          "resident": 4096,
+          "requested_live_bytes": 1187856,
+          "table_requested_bytes": 139280,
+          "supported": true
+        },
+        {
+          "phase": "grow-to-four-n",
+          "resident": 16384,
+          "requested_live_bytes": 4751376,
+          "table_requested_bytes": 557072,
+          "supported": true
+        },
+        {
+          "phase": "delete-to-one-eighth-n",
+          "resident": 512,
+          "requested_live_bytes": 688144,
+          "table_requested_bytes": 557072,
+          "supported": true
+        },
+        {
+          "phase": "shrink-to-fit",
+          "resident": 512,
+          "requested_live_bytes": 148496,
+          "table_requested_bytes": 17424,
+          "supported": true
+        },
+        {
+          "phase": "clear-retained-table",
+          "resident": 0,
+          "requested_live_bytes": 17424,
+          "table_requested_bytes": 17424,
+          "supported": true
+        }
+      ]
+    },
+    {
+      "mode": "cached-filter",
+      "key": "u64",
+      "value": "boxed256",
+      "record_bytes": 24,
+      "lifetime_allocations": 16399,
+      "lifetime_requested_peak_bytes": 5013520,
+      "stages": [
+        {
+          "phase": "build-from-empty",
+          "resident": 4096,
+          "requested_live_bytes": 1253392,
+          "table_requested_bytes": 204816,
+          "supported": true
+        },
+        {
+          "phase": "grow-to-four-n",
+          "resident": 16384,
+          "requested_live_bytes": 5013520,
+          "table_requested_bytes": 819216,
+          "supported": true
+        },
+        {
+          "phase": "delete-to-one-eighth-n",
+          "resident": 512,
+          "requested_live_bytes": 950288,
+          "table_requested_bytes": 819216,
+          "supported": true
+        },
+        {
+          "phase": "shrink-to-fit",
+          "resident": 512,
+          "requested_live_bytes": 156688,
+          "table_requested_bytes": 25616,
+          "supported": true
+        },
+        {
+          "phase": "clear-retained-table",
+          "resident": 0,
+          "requested_live_bytes": 25616,
+          "table_requested_bytes": 25616,
+          "supported": true
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "No new engine/census/benchmark runs in this review.",
+    "Counters are logical source operations and requested bytes, not timings/PMU/RSS/PSS.",
+    "Census sequential traces differ from shuffled timing traces.",
+    "Baseline reserve/shrink/capacity unsupported; no capacity observations fabricated.",
+    "No direct Kevy/Redis/Valkey, persistence or concurrent-engine conclusion."
+  ],
+  "observations_sha256_before_whitespace_compaction": "f91589f14e6184350f71e6263ddbd8b3c557a7a2002181d5e9f240b1f0a6e447",
+  "format_compaction_note": "Root compacted only JSON whitespace after this author review; review/C2_ROOT_AUDIT.json independently reconstructed identical observation values from the unchanged raw archive and verified final bytes."
+}

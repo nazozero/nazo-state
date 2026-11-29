@@ -1,0 +1,532 @@
+{
+  "schema": 1,
+  "seed_formula": "7 + 17 * round_index",
+  "order": "balanced cyclic control order, a fresh process per control/round",
+  "physical_exclusivity": false,
+  "pmu": false,
+  "cpu": 0,
+  "jobs": [
+    {
+      "id": "map-fold-u64-owned64-n65536-batch",
+      "kind": "map",
+      "key": "u64",
+      "value": "owned64",
+      "n": 65536,
+      "ops": 262144,
+      "maps": [
+        "direct",
+        "lean",
+        "cached",
+        "filtered",
+        "recompute"
+      ],
+      "rounds": 5,
+      "hasher": "fold",
+      "sampling": "batch",
+      "shards": 0,
+      "reason": "same 131072 physical buckets; 50% vs about 85% occupancy; separate reuse/filter/representation"
+    },
+    {
+      "id": "map-fold-u64-owned64-n111411-batch",
+      "kind": "map",
+      "key": "u64",
+      "value": "owned64",
+      "n": 111411,
+      "ops": 262144,
+      "maps": [
+        "direct",
+        "lean",
+        "cached",
+        "filtered",
+        "recompute"
+      ],
+      "rounds": 5,
+      "hasher": "fold",
+      "sampling": "batch",
+      "shards": 0,
+      "reason": "same 131072 physical buckets; 50% vs about 85% occupancy; separate reuse/filter/representation"
+    },
+    {
+      "id": "map-fold-bytes256-owned64-n65536-batch",
+      "kind": "map",
+      "key": "bytes256",
+      "value": "owned64",
+      "n": 65536,
+      "ops": 262144,
+      "maps": [
+        "direct",
+        "lean",
+        "cached",
+        "filtered",
+        "recompute"
+      ],
+      "rounds": 5,
+      "hasher": "fold",
+      "sampling": "batch",
+      "shards": 0,
+      "reason": "same 131072 physical buckets; 50% vs about 85% occupancy; separate reuse/filter/representation"
+    },
+    {
+      "id": "map-fold-bytes256-owned64-n111411-batch",
+      "kind": "map",
+      "key": "bytes256",
+      "value": "owned64",
+      "n": 111411,
+      "ops": 262144,
+      "maps": [
+        "direct",
+        "lean",
+        "cached",
+        "filtered",
+        "recompute"
+      ],
+      "rounds": 5,
+      "hasher": "fold",
+      "sampling": "batch",
+      "shards": 0,
+      "reason": "same 131072 physical buckets; 50% vs about 85% occupancy; separate reuse/filter/representation"
+    },
+    {
+      "id": "map-fold-bytes16-owned64-n65536-batch",
+      "kind": "map",
+      "key": "bytes16",
+      "value": "owned64",
+      "n": 65536,
+      "ops": 262144,
+      "maps": [
+        "direct",
+        "cached",
+        "filtered",
+        "recompute"
+      ],
+      "rounds": 4,
+      "hasher": "fold",
+      "sampling": "batch",
+      "shards": 0,
+      "reason": "key-length boundary; no synthetic hasher"
+    },
+    {
+      "id": "map-fold-bytes64-owned64-n65536-batch",
+      "kind": "map",
+      "key": "bytes64",
+      "value": "owned64",
+      "n": 65536,
+      "ops": 262144,
+      "maps": [
+        "direct",
+        "cached",
+        "filtered",
+        "recompute"
+      ],
+      "rounds": 4,
+      "hasher": "fold",
+      "sampling": "batch",
+      "shards": 0,
+      "reason": "key-length boundary; no synthetic hasher"
+    },
+    {
+      "id": "map-fold-bytes1024-owned64-n65536-batch",
+      "kind": "map",
+      "key": "bytes1024",
+      "value": "owned64",
+      "n": 65536,
+      "ops": 262144,
+      "maps": [
+        "direct",
+        "cached",
+        "filtered",
+        "recompute"
+      ],
+      "rounds": 4,
+      "hasher": "fold",
+      "sampling": "batch",
+      "shards": 0,
+      "reason": "key-length boundary; no synthetic hasher"
+    },
+    {
+      "id": "map-fold-front256-owned64-n111411-batch",
+      "kind": "map",
+      "key": "front256",
+      "value": "owned64",
+      "n": 111411,
+      "ops": 262144,
+      "maps": [
+        "cached",
+        "filtered"
+      ],
+      "rounds": 6,
+      "hasher": "fold",
+      "sampling": "batch",
+      "shards": 0,
+      "reason": "early differing bytes vs long common prefix full-hash-filter boundary"
+    },
+    {
+      "id": "map-sip-u64-owned64-n65536-batch",
+      "kind": "map",
+      "key": "u64",
+      "value": "owned64",
+      "n": 65536,
+      "ops": 262144,
+      "maps": [
+        "direct",
+        "cached",
+        "filtered",
+        "recompute"
+      ],
+      "rounds": 4,
+      "hasher": "sip",
+      "sampling": "batch",
+      "shards": 0,
+      "reason": "fixed DefaultHasher algorithm control, not production seed/security policy"
+    },
+    {
+      "id": "map-sip-bytes64-owned64-n65536-batch",
+      "kind": "map",
+      "key": "bytes64",
+      "value": "owned64",
+      "n": 65536,
+      "ops": 262144,
+      "maps": [
+        "direct",
+        "cached",
+        "filtered",
+        "recompute"
+      ],
+      "rounds": 4,
+      "hasher": "sip",
+      "sampling": "batch",
+      "shards": 0,
+      "reason": "fixed DefaultHasher algorithm control, not production seed/security policy"
+    },
+    {
+      "id": "map-sip-bytes256-owned64-n65536-batch",
+      "kind": "map",
+      "key": "bytes256",
+      "value": "owned64",
+      "n": 65536,
+      "ops": 262144,
+      "maps": [
+        "direct",
+        "cached",
+        "filtered",
+        "recompute"
+      ],
+      "rounds": 4,
+      "hasher": "sip",
+      "sampling": "batch",
+      "shards": 0,
+      "reason": "fixed DefaultHasher algorithm control, not production seed/security policy"
+    },
+    {
+      "id": "map-sip-bytes1024-owned64-n65536-batch",
+      "kind": "map",
+      "key": "bytes1024",
+      "value": "owned64",
+      "n": 65536,
+      "ops": 262144,
+      "maps": [
+        "direct",
+        "cached",
+        "filtered",
+        "recompute"
+      ],
+      "rounds": 4,
+      "hasher": "sip",
+      "sampling": "batch",
+      "shards": 0,
+      "reason": "fixed DefaultHasher algorithm control, not production seed/security policy"
+    },
+    {
+      "id": "map-fold-bytes256-owned64-n524288-batch",
+      "kind": "map",
+      "key": "bytes256",
+      "value": "owned64",
+      "n": 524288,
+      "ops": 1048576,
+      "maps": [
+        "cached",
+        "filtered",
+        "recompute"
+      ],
+      "rounds": 3,
+      "hasher": "fold",
+      "sampling": "batch",
+      "shards": 0,
+      "reason": "larger working set, resident-hash and filter mechanism boundary"
+    },
+    {
+      "id": "map-fold-u64-inline256-n111411-batch",
+      "kind": "map",
+      "key": "u64",
+      "value": "inline256",
+      "n": 111411,
+      "ops": 262144,
+      "maps": [
+        "direct",
+        "cached",
+        "lazy"
+      ],
+      "rounds": 3,
+      "hasher": "fold",
+      "sampling": "batch",
+      "shards": 0,
+      "reason": "actual native movement/ownership representation tradeoff"
+    },
+    {
+      "id": "map-fold-u64-boxed256-n111411-batch",
+      "kind": "map",
+      "key": "u64",
+      "value": "boxed256",
+      "n": 111411,
+      "ops": 262144,
+      "maps": [
+        "direct",
+        "cached",
+        "lazy"
+      ],
+      "rounds": 3,
+      "hasher": "fold",
+      "sampling": "batch",
+      "shards": 0,
+      "reason": "actual native movement/ownership representation tradeoff"
+    },
+    {
+      "id": "map-fold-u64-owned64-n114688-batch",
+      "kind": "map",
+      "key": "u64",
+      "value": "owned64",
+      "n": 114688,
+      "ops": 262144,
+      "maps": [
+        "cached",
+        "lazy"
+      ],
+      "rounds": 6,
+      "hasher": "fold",
+      "sampling": "batch",
+      "shards": 0,
+      "reason": "full nominal capacity: hit replacement must expose eager entry reserve vs lazy update"
+    },
+    {
+      "id": "engine-fold-u64-owned64-n65536-batch",
+      "kind": "engine",
+      "key": "u64",
+      "value": "owned64",
+      "n": 65536,
+      "ops": 262144,
+      "maps": [
+        "baseline",
+        "filter"
+      ],
+      "rounds": 6,
+      "hasher": "fold",
+      "sampling": "batch",
+      "shards": 256,
+      "reason": "complete Store API; same hasher, locks, TTL, native owned values and transactions"
+    },
+    {
+      "id": "engine-fold-bytes64-owned64-n65536-batch",
+      "kind": "engine",
+      "key": "bytes64",
+      "value": "owned64",
+      "n": 65536,
+      "ops": 262144,
+      "maps": [
+        "baseline",
+        "filter"
+      ],
+      "rounds": 6,
+      "hasher": "fold",
+      "sampling": "batch",
+      "shards": 256,
+      "reason": "complete Store API; same hasher, locks, TTL, native owned values and transactions"
+    },
+    {
+      "id": "engine-fold-bytes256-owned64-n65536-batch",
+      "kind": "engine",
+      "key": "bytes256",
+      "value": "owned64",
+      "n": 65536,
+      "ops": 262144,
+      "maps": [
+        "baseline",
+        "filter"
+      ],
+      "rounds": 6,
+      "hasher": "fold",
+      "sampling": "batch",
+      "shards": 256,
+      "reason": "complete Store API; same hasher, locks, TTL, native owned values and transactions"
+    },
+    {
+      "id": "engine-fold-front256-owned64-n65536-batch",
+      "kind": "engine",
+      "key": "front256",
+      "value": "owned64",
+      "n": 65536,
+      "ops": 262144,
+      "maps": [
+        "baseline",
+        "filter"
+      ],
+      "rounds": 6,
+      "hasher": "fold",
+      "sampling": "batch",
+      "shards": 256,
+      "reason": "complete Store API; same hasher, locks, TTL, native owned values and transactions"
+    },
+    {
+      "id": "engine-fold-bytes1024-owned64-n65536-batch",
+      "kind": "engine",
+      "key": "bytes1024",
+      "value": "owned64",
+      "n": 65536,
+      "ops": 262144,
+      "maps": [
+        "baseline",
+        "filter"
+      ],
+      "rounds": 6,
+      "hasher": "fold",
+      "sampling": "batch",
+      "shards": 256,
+      "reason": "complete Store API; same hasher, locks, TTL, native owned values and transactions"
+    },
+    {
+      "id": "engine-fold-bytes256-owned64-n111411-batch",
+      "kind": "engine",
+      "key": "bytes256",
+      "value": "owned64",
+      "n": 111411,
+      "ops": 262144,
+      "maps": [
+        "baseline",
+        "filter"
+      ],
+      "rounds": 6,
+      "hasher": "fold",
+      "sampling": "batch",
+      "shards": 256,
+      "reason": "higher capacity pressure in complete engine"
+    },
+    {
+      "id": "engine-sip-bytes64-owned64-n65536-batch",
+      "kind": "engine",
+      "key": "bytes64",
+      "value": "owned64",
+      "n": 65536,
+      "ops": 262144,
+      "maps": [
+        "baseline",
+        "filter"
+      ],
+      "rounds": 6,
+      "hasher": "sip",
+      "sampling": "batch",
+      "shards": 256,
+      "reason": "complete fixed DefaultHasher algorithm control"
+    },
+    {
+      "id": "engine-sip-bytes256-owned64-n65536-batch",
+      "kind": "engine",
+      "key": "bytes256",
+      "value": "owned64",
+      "n": 65536,
+      "ops": 262144,
+      "maps": [
+        "baseline",
+        "filter"
+      ],
+      "rounds": 6,
+      "hasher": "sip",
+      "sampling": "batch",
+      "shards": 256,
+      "reason": "complete fixed DefaultHasher algorithm control"
+    },
+    {
+      "id": "engine-fold-u64-inline256-n65536-batch",
+      "kind": "engine",
+      "key": "u64",
+      "value": "inline256",
+      "n": 65536,
+      "ops": 262144,
+      "maps": [
+        "baseline",
+        "filter"
+      ],
+      "rounds": 6,
+      "hasher": "fold",
+      "sampling": "batch",
+      "shards": 256,
+      "reason": "large native inline complete paths"
+    },
+    {
+      "id": "engine-fold-u64-owned64-n65536-tail",
+      "kind": "engine",
+      "key": "u64",
+      "value": "owned64",
+      "n": 65536,
+      "ops": 131072,
+      "maps": [
+        "baseline",
+        "filter"
+      ],
+      "rounds": 4,
+      "hasher": "fold",
+      "sampling": "tail",
+      "shards": 256,
+      "reason": "separate closed-loop individual-operation sample; retain exact integer-ns histogram"
+    },
+    {
+      "id": "engine-fold-bytes256-owned64-n65536-tail",
+      "kind": "engine",
+      "key": "bytes256",
+      "value": "owned64",
+      "n": 65536,
+      "ops": 131072,
+      "maps": [
+        "baseline",
+        "filter"
+      ],
+      "rounds": 4,
+      "hasher": "fold",
+      "sampling": "tail",
+      "shards": 256,
+      "reason": "separate closed-loop individual-operation sample; retain exact integer-ns histogram"
+    },
+    {
+      "id": "engine-fold-front256-owned64-n65536-tail",
+      "kind": "engine",
+      "key": "front256",
+      "value": "owned64",
+      "n": 65536,
+      "ops": 131072,
+      "maps": [
+        "baseline",
+        "filter"
+      ],
+      "rounds": 4,
+      "hasher": "fold",
+      "sampling": "tail",
+      "shards": 256,
+      "reason": "separate closed-loop individual-operation sample; retain exact integer-ns histogram"
+    },
+    {
+      "id": "engine-sip-bytes256-owned64-n65536-tail",
+      "kind": "engine",
+      "key": "bytes256",
+      "value": "owned64",
+      "n": 65536,
+      "ops": 131072,
+      "maps": [
+        "baseline",
+        "filter"
+      ],
+      "rounds": 4,
+      "hasher": "sip",
+      "sampling": "tail",
+      "shards": 256,
+      "reason": "separate closed-loop individual-operation sample; retain exact integer-ns histogram"
+    }
+  ]
+}

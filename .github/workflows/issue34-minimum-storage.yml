@@ -1,0 +1,46 @@
+name: Issue 34 minimum storage
+
+on:
+  push:
+    paths:
+      - 'research/minimum-storage-round7/**'
+      - '.github/workflows/issue34-minimum-storage.yml'
+      - 'src/**'
+      - 'tests/state.rs'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+  pull_request:
+    paths:
+      - 'research/minimum-storage-round7/**'
+      - '.github/workflows/issue34-minimum-storage.yml'
+      - 'src/**'
+      - 'tests/state.rs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  correctness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            research/minimum-storage-round7/controls
+            research/minimum-storage-round7/baseline-filter
+            research/minimum-storage-round7/harness
+            research/minimum-storage-round7/census
+      - name: Verify research packages
+        shell: bash
+        run: |
+          for package in controls baseline-filter harness census; do
+            manifest="research/minimum-storage-round7/$package/Cargo.toml"
+            cargo fmt --manifest-path "$manifest" -- --check
+            cargo clippy --manifest-path "$manifest" --all-targets --locked -- -D warnings
+            cargo test --manifest-path "$manifest" --locked
+          done

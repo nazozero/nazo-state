@@ -1,0 +1,1328 @@
+{
+  "accepted": true,
+  "binary_sha256": "f3c64f63f00e4f75b185d6186effae9c81882d677ccd880439ea25496d872970",
+  "classification": "separate logical and requested-allocation census; no performance measurements",
+  "observations": 311,
+  "plan": {
+    "arguments": [
+      "--mode",
+      "{mode}",
+      "--key",
+      "{key}",
+      "--value",
+      "{value}",
+      "--scenario",
+      "{scenario}",
+      "--n",
+      "{n}"
+    ],
+    "binary": "storage-census",
+    "cases": [
+      {
+        "keys": [
+          "u64",
+          "bytes64"
+        ],
+        "modes": [
+          "direct",
+          "lean",
+          "cached-eq",
+          "cached-filter",
+          "recompute-filter",
+          "lazy"
+        ],
+        "n": 4096,
+        "reason": "matched source-level operation census for short and long keys",
+        "scenario": "lifecycle",
+        "value": "u64"
+      },
+      {
+        "keys": [
+          "bytes256"
+        ],
+        "modes": [
+          "cached-filter",
+          "recompute-filter"
+        ],
+        "n": 4096,
+        "reason": "longer-key hash bytes under identical live field/layout",
+        "scenario": "lifecycle",
+        "value": "u64"
+      },
+      {
+        "keys": [
+          "bytes64"
+        ],
+        "modes": [
+          "direct",
+          "lean",
+          "cached-eq",
+          "cached-filter",
+          "recompute-filter",
+          "lazy"
+        ],
+        "n": 56,
+        "reason": "hit-only capacity evolution and resident rehash callbacks",
+        "scenario": "full-capacity",
+        "value": "u64"
+      },
+      {
+        "keys": [
+          "bytes64"
+        ],
+        "modes": [
+          "direct",
+          "cached-eq",
+          "cached-filter"
+        ],
+        "n": 128,
+        "reason": "complete collisions still perform exact equality",
+        "scenario": "collision",
+        "value": "u64"
+      },
+      {
+        "keys": [
+          "bytes64"
+        ],
+        "modes": [
+          "direct",
+          "cached-filter",
+          "baseline",
+          "baseline-filter"
+        ],
+        "n": 4096,
+        "reason": "real owned payload, key allocation, retention and exactly-once Drop",
+        "scenario": "lifecycle",
+        "value": "owned64"
+      },
+      {
+        "keys": [
+          "u64"
+        ],
+        "modes": [
+          "direct",
+          "cached-filter"
+        ],
+        "n": 4096,
+        "reason": "large inline versus boxed payload requested allocations",
+        "scenario": "lifecycle",
+        "value": "inline256"
+      },
+      {
+        "keys": [
+          "u64"
+        ],
+        "modes": [
+          "direct",
+          "cached-filter"
+        ],
+        "n": 4096,
+        "reason": "large inline versus boxed payload requested allocations",
+        "scenario": "lifecycle",
+        "value": "boxed256"
+      }
+    ],
+    "classification": "separate logical and requested-allocation census; no performance measurements",
+    "expected_processes": 31,
+    "expected_rows": 311,
+    "limits": [
+      "counters alter execution and must not be used for throughput or latency",
+      "requested allocation bytes are not RSS/PSS, usable bytes, fragmentation, or allocator-internal transient bytes",
+      "Baseline reserve/shrink/capacity are unsupported and emitted explicitly as such",
+      "full-hash collisions use a deliberately constant hasher finish value"
+    ],
+    "schema": 1
+  },
+  "raw_sha256": "84c1164ab99143c6bd7cfa84bf887fae8def51e418b23b32ada25fbee7c38aab",
+  "runs": [
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "direct",
+        "--key",
+        "u64",
+        "--value",
+        "u64",
+        "--scenario",
+        "lifecycle",
+        "--n",
+        "4096"
+      ],
+      "context": {
+        "key": "u64",
+        "keys": [
+          "u64",
+          "bytes64"
+        ],
+        "mode": "direct",
+        "modes": [
+          "direct",
+          "lean",
+          "cached-eq",
+          "cached-filter",
+          "recompute-filter",
+          "lazy"
+        ],
+        "n": 4096,
+        "reason": "matched source-level operation census for short and long keys",
+        "scenario": "lifecycle",
+        "value": "u64"
+      },
+      "exit_code": 0,
+      "name": "000-direct-u64-u64-lifecycle",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "b70794fd32c2c67a793ff7519ea1e350697ab4d7a6d423d5d21031e43839ed57"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "lean",
+        "--key",
+        "u64",
+        "--value",
+        "u64",
+        "--scenario",
+        "lifecycle",
+        "--n",
+        "4096"
+      ],
+      "context": {
+        "key": "u64",
+        "keys": [
+          "u64",
+          "bytes64"
+        ],
+        "mode": "lean",
+        "modes": [
+          "direct",
+          "lean",
+          "cached-eq",
+          "cached-filter",
+          "recompute-filter",
+          "lazy"
+        ],
+        "n": 4096,
+        "reason": "matched source-level operation census for short and long keys",
+        "scenario": "lifecycle",
+        "value": "u64"
+      },
+      "exit_code": 0,
+      "name": "001-lean-u64-u64-lifecycle",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "edb3bf3539ba97794eac02c6f58959ff58e486a2fd42290a0ff98c146275629f"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "cached-eq",
+        "--key",
+        "u64",
+        "--value",
+        "u64",
+        "--scenario",
+        "lifecycle",
+        "--n",
+        "4096"
+      ],
+      "context": {
+        "key": "u64",
+        "keys": [
+          "u64",
+          "bytes64"
+        ],
+        "mode": "cached-eq",
+        "modes": [
+          "direct",
+          "lean",
+          "cached-eq",
+          "cached-filter",
+          "recompute-filter",
+          "lazy"
+        ],
+        "n": 4096,
+        "reason": "matched source-level operation census for short and long keys",
+        "scenario": "lifecycle",
+        "value": "u64"
+      },
+      "exit_code": 0,
+      "name": "002-cached-eq-u64-u64-lifecycle",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "9fee930dffe7dc86ffd0cbf7a315b64cbf1d8703b323535ca54a6050648b30fc"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "cached-filter",
+        "--key",
+        "u64",
+        "--value",
+        "u64",
+        "--scenario",
+        "lifecycle",
+        "--n",
+        "4096"
+      ],
+      "context": {
+        "key": "u64",
+        "keys": [
+          "u64",
+          "bytes64"
+        ],
+        "mode": "cached-filter",
+        "modes": [
+          "direct",
+          "lean",
+          "cached-eq",
+          "cached-filter",
+          "recompute-filter",
+          "lazy"
+        ],
+        "n": 4096,
+        "reason": "matched source-level operation census for short and long keys",
+        "scenario": "lifecycle",
+        "value": "u64"
+      },
+      "exit_code": 0,
+      "name": "003-cached-filter-u64-u64-lifecycle",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "b9f733f1726a58ebb21cee2781b5d8f9c02a0b3cfc9d5c32c671b0bec02a0c31"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "recompute-filter",
+        "--key",
+        "u64",
+        "--value",
+        "u64",
+        "--scenario",
+        "lifecycle",
+        "--n",
+        "4096"
+      ],
+      "context": {
+        "key": "u64",
+        "keys": [
+          "u64",
+          "bytes64"
+        ],
+        "mode": "recompute-filter",
+        "modes": [
+          "direct",
+          "lean",
+          "cached-eq",
+          "cached-filter",
+          "recompute-filter",
+          "lazy"
+        ],
+        "n": 4096,
+        "reason": "matched source-level operation census for short and long keys",
+        "scenario": "lifecycle",
+        "value": "u64"
+      },
+      "exit_code": 0,
+      "name": "004-recompute-filter-u64-u64-lifecycle",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "69755c65dab8ce2eb0645b11e2d3bb06adada8be8ac9fe2e65bdee98ccb845d5"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "lazy",
+        "--key",
+        "u64",
+        "--value",
+        "u64",
+        "--scenario",
+        "lifecycle",
+        "--n",
+        "4096"
+      ],
+      "context": {
+        "key": "u64",
+        "keys": [
+          "u64",
+          "bytes64"
+        ],
+        "mode": "lazy",
+        "modes": [
+          "direct",
+          "lean",
+          "cached-eq",
+          "cached-filter",
+          "recompute-filter",
+          "lazy"
+        ],
+        "n": 4096,
+        "reason": "matched source-level operation census for short and long keys",
+        "scenario": "lifecycle",
+        "value": "u64"
+      },
+      "exit_code": 0,
+      "name": "005-lazy-u64-u64-lifecycle",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "5553313f02693e639c12e29cadf72b32eb1051515dcdaf6578c74346536eed2f"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "direct",
+        "--key",
+        "bytes64",
+        "--value",
+        "u64",
+        "--scenario",
+        "lifecycle",
+        "--n",
+        "4096"
+      ],
+      "context": {
+        "key": "bytes64",
+        "keys": [
+          "u64",
+          "bytes64"
+        ],
+        "mode": "direct",
+        "modes": [
+          "direct",
+          "lean",
+          "cached-eq",
+          "cached-filter",
+          "recompute-filter",
+          "lazy"
+        ],
+        "n": 4096,
+        "reason": "matched source-level operation census for short and long keys",
+        "scenario": "lifecycle",
+        "value": "u64"
+      },
+      "exit_code": 0,
+      "name": "006-direct-bytes64-u64-lifecycle",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "a83dbc7c7aa872211985dd08e5140faa5d4f7c2580d70e93847ed4e1cf007453"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "lean",
+        "--key",
+        "bytes64",
+        "--value",
+        "u64",
+        "--scenario",
+        "lifecycle",
+        "--n",
+        "4096"
+      ],
+      "context": {
+        "key": "bytes64",
+        "keys": [
+          "u64",
+          "bytes64"
+        ],
+        "mode": "lean",
+        "modes": [
+          "direct",
+          "lean",
+          "cached-eq",
+          "cached-filter",
+          "recompute-filter",
+          "lazy"
+        ],
+        "n": 4096,
+        "reason": "matched source-level operation census for short and long keys",
+        "scenario": "lifecycle",
+        "value": "u64"
+      },
+      "exit_code": 0,
+      "name": "007-lean-bytes64-u64-lifecycle",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "ba22a914ffd254801465ab4d5d9099f0ae4f3cb74c7af491d132e99e46b60761"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "cached-eq",
+        "--key",
+        "bytes64",
+        "--value",
+        "u64",
+        "--scenario",
+        "lifecycle",
+        "--n",
+        "4096"
+      ],
+      "context": {
+        "key": "bytes64",
+        "keys": [
+          "u64",
+          "bytes64"
+        ],
+        "mode": "cached-eq",
+        "modes": [
+          "direct",
+          "lean",
+          "cached-eq",
+          "cached-filter",
+          "recompute-filter",
+          "lazy"
+        ],
+        "n": 4096,
+        "reason": "matched source-level operation census for short and long keys",
+        "scenario": "lifecycle",
+        "value": "u64"
+      },
+      "exit_code": 0,
+      "name": "008-cached-eq-bytes64-u64-lifecycle",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "d2c4a707a967052000dbf1743292a12f371c1406e87e1c89c4095b79871bdc94"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "cached-filter",
+        "--key",
+        "bytes64",
+        "--value",
+        "u64",
+        "--scenario",
+        "lifecycle",
+        "--n",
+        "4096"
+      ],
+      "context": {
+        "key": "bytes64",
+        "keys": [
+          "u64",
+          "bytes64"
+        ],
+        "mode": "cached-filter",
+        "modes": [
+          "direct",
+          "lean",
+          "cached-eq",
+          "cached-filter",
+          "recompute-filter",
+          "lazy"
+        ],
+        "n": 4096,
+        "reason": "matched source-level operation census for short and long keys",
+        "scenario": "lifecycle",
+        "value": "u64"
+      },
+      "exit_code": 0,
+      "name": "009-cached-filter-bytes64-u64-lifecycle",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "ffd6728e3900c180d23c8f4242b3a6737790aa34349ccbccdb32460ec19e5842"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "recompute-filter",
+        "--key",
+        "bytes64",
+        "--value",
+        "u64",
+        "--scenario",
+        "lifecycle",
+        "--n",
+        "4096"
+      ],
+      "context": {
+        "key": "bytes64",
+        "keys": [
+          "u64",
+          "bytes64"
+        ],
+        "mode": "recompute-filter",
+        "modes": [
+          "direct",
+          "lean",
+          "cached-eq",
+          "cached-filter",
+          "recompute-filter",
+          "lazy"
+        ],
+        "n": 4096,
+        "reason": "matched source-level operation census for short and long keys",
+        "scenario": "lifecycle",
+        "value": "u64"
+      },
+      "exit_code": 0,
+      "name": "010-recompute-filter-bytes64-u64-lifecycle",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "ce2ff0b1882dbdd1db7f7bc9930655b81333cc5259072d4c86d3e19c5a26c0ec"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "lazy",
+        "--key",
+        "bytes64",
+        "--value",
+        "u64",
+        "--scenario",
+        "lifecycle",
+        "--n",
+        "4096"
+      ],
+      "context": {
+        "key": "bytes64",
+        "keys": [
+          "u64",
+          "bytes64"
+        ],
+        "mode": "lazy",
+        "modes": [
+          "direct",
+          "lean",
+          "cached-eq",
+          "cached-filter",
+          "recompute-filter",
+          "lazy"
+        ],
+        "n": 4096,
+        "reason": "matched source-level operation census for short and long keys",
+        "scenario": "lifecycle",
+        "value": "u64"
+      },
+      "exit_code": 0,
+      "name": "011-lazy-bytes64-u64-lifecycle",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "d63aa8ecda39f2cc5b706ad57d966202877de9199b7e23b4b2ea05b62363446d"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "cached-filter",
+        "--key",
+        "bytes256",
+        "--value",
+        "u64",
+        "--scenario",
+        "lifecycle",
+        "--n",
+        "4096"
+      ],
+      "context": {
+        "key": "bytes256",
+        "keys": [
+          "bytes256"
+        ],
+        "mode": "cached-filter",
+        "modes": [
+          "cached-filter",
+          "recompute-filter"
+        ],
+        "n": 4096,
+        "reason": "longer-key hash bytes under identical live field/layout",
+        "scenario": "lifecycle",
+        "value": "u64"
+      },
+      "exit_code": 0,
+      "name": "012-cached-filter-bytes256-u64-lifecycle",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "a383a709526c1765006ffcaf87fd1fd9fe532571c36f099266199cf9ff8fb4f5"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "recompute-filter",
+        "--key",
+        "bytes256",
+        "--value",
+        "u64",
+        "--scenario",
+        "lifecycle",
+        "--n",
+        "4096"
+      ],
+      "context": {
+        "key": "bytes256",
+        "keys": [
+          "bytes256"
+        ],
+        "mode": "recompute-filter",
+        "modes": [
+          "cached-filter",
+          "recompute-filter"
+        ],
+        "n": 4096,
+        "reason": "longer-key hash bytes under identical live field/layout",
+        "scenario": "lifecycle",
+        "value": "u64"
+      },
+      "exit_code": 0,
+      "name": "013-recompute-filter-bytes256-u64-lifecycle",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "b455ac72e1ac85f7bc3b02cc971b39497f5573d6545631f6690eb35d1510a780"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "direct",
+        "--key",
+        "bytes64",
+        "--value",
+        "u64",
+        "--scenario",
+        "full-capacity",
+        "--n",
+        "56"
+      ],
+      "context": {
+        "key": "bytes64",
+        "keys": [
+          "bytes64"
+        ],
+        "mode": "direct",
+        "modes": [
+          "direct",
+          "lean",
+          "cached-eq",
+          "cached-filter",
+          "recompute-filter",
+          "lazy"
+        ],
+        "n": 56,
+        "reason": "hit-only capacity evolution and resident rehash callbacks",
+        "scenario": "full-capacity",
+        "value": "u64"
+      },
+      "exit_code": 0,
+      "name": "014-direct-bytes64-u64-full-capacity",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "88eae10838ac81a5ad64503fe61fee5e37083ab683383d642757656ccb07bcae"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "lean",
+        "--key",
+        "bytes64",
+        "--value",
+        "u64",
+        "--scenario",
+        "full-capacity",
+        "--n",
+        "56"
+      ],
+      "context": {
+        "key": "bytes64",
+        "keys": [
+          "bytes64"
+        ],
+        "mode": "lean",
+        "modes": [
+          "direct",
+          "lean",
+          "cached-eq",
+          "cached-filter",
+          "recompute-filter",
+          "lazy"
+        ],
+        "n": 56,
+        "reason": "hit-only capacity evolution and resident rehash callbacks",
+        "scenario": "full-capacity",
+        "value": "u64"
+      },
+      "exit_code": 0,
+      "name": "015-lean-bytes64-u64-full-capacity",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "9a7168591c1a4748fb81c5f6705719b31d9aaf66c02f9a30de9fd7cfe57e7d03"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "cached-eq",
+        "--key",
+        "bytes64",
+        "--value",
+        "u64",
+        "--scenario",
+        "full-capacity",
+        "--n",
+        "56"
+      ],
+      "context": {
+        "key": "bytes64",
+        "keys": [
+          "bytes64"
+        ],
+        "mode": "cached-eq",
+        "modes": [
+          "direct",
+          "lean",
+          "cached-eq",
+          "cached-filter",
+          "recompute-filter",
+          "lazy"
+        ],
+        "n": 56,
+        "reason": "hit-only capacity evolution and resident rehash callbacks",
+        "scenario": "full-capacity",
+        "value": "u64"
+      },
+      "exit_code": 0,
+      "name": "016-cached-eq-bytes64-u64-full-capacity",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "559aa498737d0f8c5a74b8244962310f1f3aa0ba939910001cffb9223c04b357"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "cached-filter",
+        "--key",
+        "bytes64",
+        "--value",
+        "u64",
+        "--scenario",
+        "full-capacity",
+        "--n",
+        "56"
+      ],
+      "context": {
+        "key": "bytes64",
+        "keys": [
+          "bytes64"
+        ],
+        "mode": "cached-filter",
+        "modes": [
+          "direct",
+          "lean",
+          "cached-eq",
+          "cached-filter",
+          "recompute-filter",
+          "lazy"
+        ],
+        "n": 56,
+        "reason": "hit-only capacity evolution and resident rehash callbacks",
+        "scenario": "full-capacity",
+        "value": "u64"
+      },
+      "exit_code": 0,
+      "name": "017-cached-filter-bytes64-u64-full-capacity",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "a4a7579a0a60a8c1d4e62e072358765445b173e445a5ec66399bd1a4bd247852"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "recompute-filter",
+        "--key",
+        "bytes64",
+        "--value",
+        "u64",
+        "--scenario",
+        "full-capacity",
+        "--n",
+        "56"
+      ],
+      "context": {
+        "key": "bytes64",
+        "keys": [
+          "bytes64"
+        ],
+        "mode": "recompute-filter",
+        "modes": [
+          "direct",
+          "lean",
+          "cached-eq",
+          "cached-filter",
+          "recompute-filter",
+          "lazy"
+        ],
+        "n": 56,
+        "reason": "hit-only capacity evolution and resident rehash callbacks",
+        "scenario": "full-capacity",
+        "value": "u64"
+      },
+      "exit_code": 0,
+      "name": "018-recompute-filter-bytes64-u64-full-capacity",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "a28bde32fdc46fc82dd89d27afb106afd6cd83bee093eef2dbd4500791e83a8e"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "lazy",
+        "--key",
+        "bytes64",
+        "--value",
+        "u64",
+        "--scenario",
+        "full-capacity",
+        "--n",
+        "56"
+      ],
+      "context": {
+        "key": "bytes64",
+        "keys": [
+          "bytes64"
+        ],
+        "mode": "lazy",
+        "modes": [
+          "direct",
+          "lean",
+          "cached-eq",
+          "cached-filter",
+          "recompute-filter",
+          "lazy"
+        ],
+        "n": 56,
+        "reason": "hit-only capacity evolution and resident rehash callbacks",
+        "scenario": "full-capacity",
+        "value": "u64"
+      },
+      "exit_code": 0,
+      "name": "019-lazy-bytes64-u64-full-capacity",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "f6d3835b1379f7d79a8050114fd81db2d0cfcf2c31f7695392c8051ab8f7fb3e"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "direct",
+        "--key",
+        "bytes64",
+        "--value",
+        "u64",
+        "--scenario",
+        "collision",
+        "--n",
+        "128"
+      ],
+      "context": {
+        "key": "bytes64",
+        "keys": [
+          "bytes64"
+        ],
+        "mode": "direct",
+        "modes": [
+          "direct",
+          "cached-eq",
+          "cached-filter"
+        ],
+        "n": 128,
+        "reason": "complete collisions still perform exact equality",
+        "scenario": "collision",
+        "value": "u64"
+      },
+      "exit_code": 0,
+      "name": "020-direct-bytes64-u64-collision",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "1e00077f520939bae55e53ed0f8dcbd4a9687307ae76cfcf067e2b366e76bb2c"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "cached-eq",
+        "--key",
+        "bytes64",
+        "--value",
+        "u64",
+        "--scenario",
+        "collision",
+        "--n",
+        "128"
+      ],
+      "context": {
+        "key": "bytes64",
+        "keys": [
+          "bytes64"
+        ],
+        "mode": "cached-eq",
+        "modes": [
+          "direct",
+          "cached-eq",
+          "cached-filter"
+        ],
+        "n": 128,
+        "reason": "complete collisions still perform exact equality",
+        "scenario": "collision",
+        "value": "u64"
+      },
+      "exit_code": 0,
+      "name": "021-cached-eq-bytes64-u64-collision",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "af7a81e1fdf1f400179cb6528c268e25ed0d6229a8104ad014c2d1ee5841d0ec"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "cached-filter",
+        "--key",
+        "bytes64",
+        "--value",
+        "u64",
+        "--scenario",
+        "collision",
+        "--n",
+        "128"
+      ],
+      "context": {
+        "key": "bytes64",
+        "keys": [
+          "bytes64"
+        ],
+        "mode": "cached-filter",
+        "modes": [
+          "direct",
+          "cached-eq",
+          "cached-filter"
+        ],
+        "n": 128,
+        "reason": "complete collisions still perform exact equality",
+        "scenario": "collision",
+        "value": "u64"
+      },
+      "exit_code": 0,
+      "name": "022-cached-filter-bytes64-u64-collision",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "12eec6003360d26d80224b615f38cad7d83216f62372f64bb89de4174ff8e344"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "direct",
+        "--key",
+        "bytes64",
+        "--value",
+        "owned64",
+        "--scenario",
+        "lifecycle",
+        "--n",
+        "4096"
+      ],
+      "context": {
+        "key": "bytes64",
+        "keys": [
+          "bytes64"
+        ],
+        "mode": "direct",
+        "modes": [
+          "direct",
+          "cached-filter",
+          "baseline",
+          "baseline-filter"
+        ],
+        "n": 4096,
+        "reason": "real owned payload, key allocation, retention and exactly-once Drop",
+        "scenario": "lifecycle",
+        "value": "owned64"
+      },
+      "exit_code": 0,
+      "name": "023-direct-bytes64-owned64-lifecycle",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "9eab09449fb43bc12bea68b24b4f05ea9acc821ac2a52f0df60f53eb1f74eb80"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "cached-filter",
+        "--key",
+        "bytes64",
+        "--value",
+        "owned64",
+        "--scenario",
+        "lifecycle",
+        "--n",
+        "4096"
+      ],
+      "context": {
+        "key": "bytes64",
+        "keys": [
+          "bytes64"
+        ],
+        "mode": "cached-filter",
+        "modes": [
+          "direct",
+          "cached-filter",
+          "baseline",
+          "baseline-filter"
+        ],
+        "n": 4096,
+        "reason": "real owned payload, key allocation, retention and exactly-once Drop",
+        "scenario": "lifecycle",
+        "value": "owned64"
+      },
+      "exit_code": 0,
+      "name": "024-cached-filter-bytes64-owned64-lifecycle",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "62a646f897b3ee6f772844ba702dba22deb37222628bba272eab4121bfea01fc"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "baseline",
+        "--key",
+        "bytes64",
+        "--value",
+        "owned64",
+        "--scenario",
+        "lifecycle",
+        "--n",
+        "4096"
+      ],
+      "context": {
+        "key": "bytes64",
+        "keys": [
+          "bytes64"
+        ],
+        "mode": "baseline",
+        "modes": [
+          "direct",
+          "cached-filter",
+          "baseline",
+          "baseline-filter"
+        ],
+        "n": 4096,
+        "reason": "real owned payload, key allocation, retention and exactly-once Drop",
+        "scenario": "lifecycle",
+        "value": "owned64"
+      },
+      "exit_code": 0,
+      "name": "025-baseline-bytes64-owned64-lifecycle",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "d35c1a4ad0a579c5f5a2eda892875445e91f87d17cb7f8385cbcbcb0fe6fc367"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "baseline-filter",
+        "--key",
+        "bytes64",
+        "--value",
+        "owned64",
+        "--scenario",
+        "lifecycle",
+        "--n",
+        "4096"
+      ],
+      "context": {
+        "key": "bytes64",
+        "keys": [
+          "bytes64"
+        ],
+        "mode": "baseline-filter",
+        "modes": [
+          "direct",
+          "cached-filter",
+          "baseline",
+          "baseline-filter"
+        ],
+        "n": 4096,
+        "reason": "real owned payload, key allocation, retention and exactly-once Drop",
+        "scenario": "lifecycle",
+        "value": "owned64"
+      },
+      "exit_code": 0,
+      "name": "026-baseline-filter-bytes64-owned64-lifecycle",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "f23dee95747edce16c021301dd3259cac147cb2d897edc6217234607dd19c3fa"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "direct",
+        "--key",
+        "u64",
+        "--value",
+        "inline256",
+        "--scenario",
+        "lifecycle",
+        "--n",
+        "4096"
+      ],
+      "context": {
+        "key": "u64",
+        "keys": [
+          "u64"
+        ],
+        "mode": "direct",
+        "modes": [
+          "direct",
+          "cached-filter"
+        ],
+        "n": 4096,
+        "reason": "large inline versus boxed payload requested allocations",
+        "scenario": "lifecycle",
+        "value": "inline256"
+      },
+      "exit_code": 0,
+      "name": "027-direct-u64-inline256-lifecycle",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "3940b1ef1176958c7977718a1f975ee30d3ca554596b597fd3046e1e782e0543"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "cached-filter",
+        "--key",
+        "u64",
+        "--value",
+        "inline256",
+        "--scenario",
+        "lifecycle",
+        "--n",
+        "4096"
+      ],
+      "context": {
+        "key": "u64",
+        "keys": [
+          "u64"
+        ],
+        "mode": "cached-filter",
+        "modes": [
+          "direct",
+          "cached-filter"
+        ],
+        "n": 4096,
+        "reason": "large inline versus boxed payload requested allocations",
+        "scenario": "lifecycle",
+        "value": "inline256"
+      },
+      "exit_code": 0,
+      "name": "028-cached-filter-u64-inline256-lifecycle",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "c656154b16ab7c615e30755ec9018140f4254c5e29d1939c227bea6242432e3b"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "direct",
+        "--key",
+        "u64",
+        "--value",
+        "boxed256",
+        "--scenario",
+        "lifecycle",
+        "--n",
+        "4096"
+      ],
+      "context": {
+        "key": "u64",
+        "keys": [
+          "u64"
+        ],
+        "mode": "direct",
+        "modes": [
+          "direct",
+          "cached-filter"
+        ],
+        "n": 4096,
+        "reason": "large inline versus boxed payload requested allocations",
+        "scenario": "lifecycle",
+        "value": "boxed256"
+      },
+      "exit_code": 0,
+      "name": "029-direct-u64-boxed256-lifecycle",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "53d124f131cb22d25fa08df319a943e713b07f54f2284a86b88f9bad1cf205a4"
+    },
+    {
+      "command": [
+        "/tmp/nazo-q7-target/release/storage-census",
+        "--mode",
+        "cached-filter",
+        "--key",
+        "u64",
+        "--value",
+        "boxed256",
+        "--scenario",
+        "lifecycle",
+        "--n",
+        "4096"
+      ],
+      "context": {
+        "key": "u64",
+        "keys": [
+          "u64"
+        ],
+        "mode": "cached-filter",
+        "modes": [
+          "direct",
+          "cached-filter"
+        ],
+        "n": 4096,
+        "reason": "large inline versus boxed payload requested allocations",
+        "scenario": "lifecycle",
+        "value": "boxed256"
+      },
+      "exit_code": 0,
+      "name": "030-cached-filter-u64-boxed256-lifecycle",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "325d4cabf120f87d5eeff37ec16202b0160566b48f7b6c39cf085fead8f4eddc"
+    }
+  ],
+  "source": "d8d6a885664d5447c167e8bba61d02aa0d710bfa",
+  "source_sha256": {
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "Cargo.toml": "6dce571e7f406e3ad5849ea703b86a967045af688f28852fd11557c364b98f39",
+    "research/minimum-storage-round7/baseline-filter/Cargo.lock": "07b8ce5079d4d07abf0aecea0b08577a1133a6ef82dc06d463a9ec04ea2a419a",
+    "research/minimum-storage-round7/baseline-filter/Cargo.toml": "80657bf074c0f7b02304f9c5b602523cae8ec657f083f6ad72682fe475aaca1f",
+    "research/minimum-storage-round7/baseline-filter/build.rs": "67d72a3dad610def8d8f9c1e19cd4ca043cbc99a14b094436f73c5e6ea11f157",
+    "research/minimum-storage-round7/baseline-filter/rust-toolchain.toml": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+    "research/minimum-storage-round7/baseline-filter/src/lib.rs": "fa52c695eaac6eecc4ecda4faece9b77444a62d7329791b5c8f25d291e7a34d3",
+    "research/minimum-storage-round7/baseline-filter/tests/prefilter.rs": "1ad9f43784414df456c47d8243e1b550172a5d3c5b345425b72633359026e9f3",
+    "research/minimum-storage-round7/baseline-filter/tests/upstream_state.rs": "0db17a125b3658ecab94b92e9c1aeddac6c748be7c512c48525206d113db491b",
+    "research/minimum-storage-round7/census/Cargo.lock": "79f6eb7fd6b70ea5ae3a633e0ca9544613ff0074eb84afcad7c90f952c43ab16",
+    "research/minimum-storage-round7/census/Cargo.toml": "ff2e7bc340d006e47453c39c8c35b04da546393c416201c83819429f2c9b120f",
+    "research/minimum-storage-round7/census/PLAN.json": "1d64d982c59029526b9accf8624b96dd2a335ce5c3e787a8f3fa482f5037072c",
+    "research/minimum-storage-round7/census/rust-toolchain.toml": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+    "research/minimum-storage-round7/census/src/count.rs": "71015dbb4b9eb9da433b37c1c5c38aab7250cb6c38d86445173a422ea3c95fce",
+    "research/minimum-storage-round7/census/src/main.rs": "dbcba030f1ead5ec69a03e7cd1ebf77f7ee3d75f08b1223c35f1ed63d9ddc438",
+    "research/minimum-storage-round7/census/verify_smoke.py": "54dc4b08965d2ea6a73b007b082e82f332cd7f140e2364a2b462fd83ff1cae37",
+    "research/minimum-storage-round7/controls/Cargo.lock": "a78c75e8cd6185d7cd258b7704f037f7eedfb2f366b55ab885de470d83a89689",
+    "research/minimum-storage-round7/controls/Cargo.toml": "0e5df6c8edc280f69e08aff5a0be94744c6ce24998352e66f378970a02c3b30e",
+    "research/minimum-storage-round7/controls/rust-toolchain.toml": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+    "research/minimum-storage-round7/controls/src/lib.rs": "63da94336d35928fdf46a6deb0b0908d5a69fe14c8b7056a5071ff8f4111cb74",
+    "research/minimum-storage-round7/controls/src/tests.rs": "1aa95ba529aec7897581892dde44fe40fc01ab2c0a95c2683370c8fcb9fd3344",
+    "research/minimum-storage-round7/harness/Cargo.lock": "e7bdd0b54cd6ed7f88119f1bee091e615d98f66be386d4ff1c72bcabfcff9ff6",
+    "research/minimum-storage-round7/harness/Cargo.toml": "0978d4bc02a965968a5218a38028ab591fe36b482e352d6961df5fea78d5de19",
+    "research/minimum-storage-round7/harness/rust-toolchain.toml": "a921a3e0e157bbc4e9d73cd384c6fd00250409b08edb739626416140ba2e1463",
+    "research/minimum-storage-round7/harness/src/bin/enginebench.rs": "daa9264b1746bd26342958b7854fb9678daa7d70bb7b1dc10d6420b14a351326",
+    "research/minimum-storage-round7/harness/src/bin/mapbench.rs": "276b7be2a00f6b70eff7605c5cda295e37ac6e45925ab0b89cbe6cda514f7788",
+    "research/minimum-storage-round7/harness/src/lib.rs": "3613dd7f95c0235c16389c0ad640a4e2f2f2f9be6816fa61125e6864f12c3a0d",
+    "research/minimum-storage-round7/measurement/plan.json": "00ee860f7d58566de9e77e0be27e9855fb09a4b55c00010de0efd33bde423e6c",
+    "research/minimum-storage-round7/measurement/run.py": "6adfa70ba5c30e54a8c625237406842d1d21023076eeed2e89089a2f545af49c",
+    "research/minimum-storage-round7/measurement/run_census.py": "413c55a020f2e90d25e4291ea55a7c8fcb0fdc19f5a632c0790224dac71b3aee",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+    "tests/state.rs": "69a7d1f6ce33b5b4341dcbb583c7e7edc4ca4385f08b5439386b238daffb4504"
+  },
+  "status": "complete"
+}

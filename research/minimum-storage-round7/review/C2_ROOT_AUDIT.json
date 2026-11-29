@@ -1,0 +1,37 @@
+{
+  "passed": true,
+  "author": "root; separate from census implementation author",
+  "source": "d8d6a885664d5447c167e8bba61d02aa0d710bfa",
+  "processes": 31,
+  "observations": 311,
+  "streams": 62,
+  "source_files": 36,
+  "totals": {
+    "created": 362656,
+    "destroyed": 362656,
+    "allocations": 322259,
+    "deallocations": 322259
+  },
+  "mechanisms": [
+    {
+      "key": "bytes64",
+      "hashes_reuse": 45056,
+      "hashes_recompute": 71164,
+      "resident_hashes_removed": 26108,
+      "hasher_input_bytes_removed": 1879776
+    },
+    {
+      "key": "bytes256",
+      "hashes_reuse": 45056,
+      "hashes_recompute": 71164,
+      "resident_hashes_removed": 26108,
+      "hasher_input_bytes_removed": 6892512
+    }
+  ],
+  "raw_sha256": "84c1164ab99143c6bd7cfa84bf887fae8def51e418b23b32ada25fbee7c38aab",
+  "observations_sha256": "c6a39d647caabc3d2eeb346f97fa421dd74eb4fcb652576a552afee22e8a9e33",
+  "script_sha256": "409107d809eb6d3256586be52fc1dd87b5f16299d8b012f657cd019a384a612d",
+  "binary_verified": true,
+  "recorded_binary_sha256": "f3c64f63f00e4f75b185d6186effae9c81882d677ccd880439ea25496d872970",
+  "limits": "Logical counters and requested allocation lifecycle, not PMU or timing attribution; independent sequential census trace."
+}

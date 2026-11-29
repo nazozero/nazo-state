@@ -1,0 +1,56 @@
+--- a/src/store.rs
++++ b/src/store.rs
+@@ -134,7 +134,7 @@
+         let table = self.shard.read();
+         let entry = table
+             .entries
+-            .find(self.hash, |e| e.key.borrow() == self.query);
++            .find(self.hash, |e| e.hash == self.hash && e.key.borrow() == self.query);
+         read(entry.filter(|e| e.live()).map(|e| &e.value))
+     }
+ }
+@@ -293,7 +293,7 @@
+         let mut table = self.shards[self.shard_for(hash)].0.write();
+         let removed = table
+             .entries
+-            .find_entry(hash, |e| e.key.borrow() == key)
++            .find_entry(hash, |e| e.hash == hash && e.key.borrow() == key)
+             .ok()
+             .map(|e| e.remove().0);
+         let live = removed.as_ref().is_some_and(Record::live);
+@@ -310,7 +310,7 @@
+     ) -> Result<(R, Option<V>), E> {
+         let hash = self.hash_builder.hash_one(&key);
+         let mut table = self.shards[self.shard_for(hash)].0.write();
+-        let index = table.entries.find_bucket_index(hash, |e| e.key == key);
++        let index = table.entries.find_bucket_index(hash, |e| e.hash == hash && e.key == key);
+         let current = index.map(|i| table.entries.get_bucket(i).unwrap());
+         let live = current.is_some_and(Record::live);
+         let (change, result) = update(current.filter(|_| live).map(|e| EntryRef {
+@@ -408,7 +408,7 @@
+             locked[positions[i]]
+                 .1
+                 .entries
+-                .find(hashes[i], |e| e.key == keys[i])
++                .find(hashes[i], |e| e.hash == hashes[i] && e.key == keys[i])
+                 .and_then(|e| e.at(now))
+         });
+         let (changes, result) = update(entries);
+@@ -428,7 +428,7 @@
+                 Change::Delete => {
+                     if let Ok(entry) = table
+                         .entries
+-                        .find_entry(hashes[i], |e| &e.key == keys[i].as_ref().unwrap())
++                        .find_entry(hashes[i], |e| e.hash == hashes[i] && &e.key == keys[i].as_ref().unwrap())
+                     {
+                         retired_records.push(entry.remove().0);
+                     }
+@@ -437,7 +437,7 @@
+                     table.note_expiry(expires_at);
+                     if let Some(entry) = table
+                         .entries
+-                        .find_mut(hashes[i], |e| &e.key == keys[i].as_ref().unwrap())
++                        .find_mut(hashes[i], |e| e.hash == hashes[i] && &e.key == keys[i].as_ref().unwrap())
+                     {
+                         entry.expires_at = expires_at;
+                         retired_values.push(std::mem::replace(&mut entry.value, value));
