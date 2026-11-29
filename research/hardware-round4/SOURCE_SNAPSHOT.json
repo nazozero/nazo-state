@@ -1,0 +1,238 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "timezone": "Asia/Shanghai",
+  "research_issue": 32,
+  "base_sha": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "note": "Snapshot of current remote branches; predecessor audits sometimes used older pins. Audit files identify which proofs were individually reread. Historical timing is never reclassified as formally isolated evidence.",
+  "inputs": [
+    {
+      "issue": 2,
+      "issue_url": "https://github.com/nazozero/nazo-state/issues/2",
+      "issue_updated_at": "2026-11-28T17:50:25Z",
+      "issue_body_sha256": "34096b9d43b7417c21b569f2fb609b6b229bfd959b5a2fa882b18e902a9aab46",
+      "branch": "research/concurrency-transactions-20261129",
+      "snapshot_sha": "176f2823da04b5c55d5f4d38bcc2077657a9303b",
+      "tree_sha": "e6afd3fb28d3722ab617fa9457bb760e53deaa60",
+      "recovery_paths": [
+        "research/concurrency/RESULTS.md",
+        "research/concurrency/STATUS.md"
+      ]
+    },
+    {
+      "issue": 3,
+      "issue_url": "https://github.com/nazozero/nazo-state/issues/3",
+      "issue_updated_at": "2026-11-28T18:20:07Z",
+      "issue_body_sha256": "1d6293381ea3dccef771249707d9c25748c8868d946487fd5123ae5027946265",
+      "branch": "research/data-layout-20261129",
+      "snapshot_sha": "5fc11dd75f7d51daad150d85bee7c238cb87e671",
+      "tree_sha": "7f61d434ce5f33582fee0a5893951cbc823c28e6",
+      "recovery_paths": [
+        "research/data-layout/PRELIMINARY_RESULTS.md",
+        "research/data-layout/STATUS.md",
+        "research/data-layout/theory/RESULTS.md"
+      ]
+    },
+    {
+      "issue": 4,
+      "issue_url": "https://github.com/nazozero/nazo-state/issues/4",
+      "issue_updated_at": "2026-11-28T18:04:19Z",
+      "issue_body_sha256": "9e607c9bbe31e5235a39436bf19f5c8a31c14f241a09aa1d99a30967b644694a",
+      "branch": "research/independent-state-model-20261129",
+      "snapshot_sha": "077272bbb76d34bf13019087d81b9240439d0a9b",
+      "tree_sha": "8519b34134e3c21433bef6427795f172e06ccc09",
+      "recovery_paths": [
+        "research/independent-state-model/RESUME.md"
+      ]
+    },
+    {
+      "issue": 5,
+      "issue_url": "https://github.com/nazozero/nazo-state/issues/5",
+      "issue_updated_at": "2026-11-28T18:01:14Z",
+      "issue_body_sha256": "2e83996b9e24bfaf54f754de245b928c1d9c75c3fb2c7f92013265a50f902591",
+      "branch": "research/spacetime-model-20261129",
+      "snapshot_sha": "9353124e2b9ad346e434d823a42eb5c6b073d64f",
+      "tree_sha": "cec6802f302e57e453b956ea25194455485efb41",
+      "recovery_paths": [
+        "research/spacetime/REPORT.md",
+        "research/spacetime/STATUS.md"
+      ]
+    },
+    {
+      "issue": 16,
+      "issue_url": "https://github.com/nazozero/nazo-state/issues/16",
+      "issue_updated_at": "2026-11-29T03:06:17Z",
+      "issue_body_sha256": "f76ad3864383cc0c79ee16a65fa89355f9a723777fc9b684d339f5b022ec8989",
+      "branch": "research/round2-math-foundations-20261129",
+      "snapshot_sha": "01e9e2854fe21bc0289307db580907ab8b51921b",
+      "tree_sha": "1317394920f24e60416b02e118c493dc3cde6c8b",
+      "recovery_paths": [
+        "research/round2-math-foundations/RANK_THEOREM_STATUS.md",
+        "research/round2-math-foundations/RESUME.md",
+        "research/round2-math-foundations/reviews/rank-cuts/READY_MANIFEST.json",
+        "research/round2-math-foundations/reviews/rank/READY_MANIFEST.json"
+      ]
+    },
+    {
+      "issue": 17,
+      "issue_url": "https://github.com/nazozero/nazo-state/issues/17",
+      "issue_updated_at": "2026-11-29T03:22:37Z",
+      "issue_body_sha256": "8917500ca23a92759b50d3fa0ba2c472e4b995454a3f9309952ad4a2e1e0d3c0",
+      "branch": "research/math-physics-round2-20261129",
+      "snapshot_sha": "1a39d0574fcad0a918adee4995b790296e4b6292",
+      "tree_sha": "39d5452632dde8785554e61c194f64d08fbe82b9",
+      "recovery_paths": [
+        "research/math-physics-round2/REPORT.md",
+        "research/math-physics-round2/RESUME.md"
+      ]
+    },
+    {
+      "issue": 18,
+      "issue_url": "https://github.com/nazozero/nazo-state/issues/18",
+      "issue_updated_at": "2026-11-29T02:18:34Z",
+      "issue_body_sha256": "c49fbb2607b7f451876e1068d12f42736e490e6a032c99a76cd704e2d28f7869",
+      "branch": "research/number-theory-algebra-round2-20261129",
+      "snapshot_sha": "ab9326a93272ba72ffbbf5184d9ee17a2ba768be",
+      "tree_sha": "edd42f2b60ca3a783215e5439b0934401f270cfb",
+      "recovery_paths": [
+        "research/number-theory-algebra/RESULTS.md",
+        "research/number-theory-algebra/RESUME.md"
+      ]
+    },
+    {
+      "issue": 19,
+      "issue_url": "https://github.com/nazozero/nazo-state/issues/19",
+      "issue_updated_at": "2026-11-29T06:35:59Z",
+      "issue_body_sha256": "5a3482ab5dcabc0fbc29458db95957c26a471b820ee85cd4138a3784465f3c7f",
+      "branch": "research/round2-complexity-20261129",
+      "snapshot_sha": "6a6953abc6a8b16599e3af9fb6bd069d6e64a429",
+      "tree_sha": "9a5238963f1739bdf6414a1a57ef49b0179ad856",
+      "recovery_paths": [
+        "research/round2-complexity/RESUME.md",
+        "research/round2-complexity/STAGE-REPORT.md",
+        "research/round2-complexity/issue24/EXTENSIONS-RESULTS.md",
+        "research/round2-complexity/issue24/RESUME.md",
+        "research/round2-complexity/issue24/STAGE-REPORT.md"
+      ]
+    },
+    {
+      "issue": 21,
+      "issue_url": "https://github.com/nazozero/nazo-state/issues/21",
+      "issue_updated_at": "2026-11-29T04:55:07Z",
+      "issue_body_sha256": "181a5b1916634ee3aa6634705f41fbe94b7a9fe9559540ae0dbb981b14c1cc05",
+      "branch": "research/cross-track-audit-20261129",
+      "snapshot_sha": "4662232a24f5dddaa9c056c5cea6d7eb23076feb",
+      "tree_sha": "c4aa5a5d2967ab20927df97744cb8bd351b79c84",
+      "recovery_paths": [
+        "research/cross-track-audit/REPORT.zh_CN.md",
+        "research/cross-track-audit/RESUME.md",
+        "research/cross-track-audit/lifecycle/RESUME.md"
+      ]
+    },
+    {
+      "issue": 24,
+      "issue_url": "https://github.com/nazozero/nazo-state/issues/24",
+      "issue_updated_at": "2026-11-29T06:35:57Z",
+      "issue_body_sha256": "d8de4130fb024283821c4917f3e1751ff57a012d52c681022df31f4ee237719e",
+      "branch": "research/round2-complexity-20261129",
+      "snapshot_sha": "6a6953abc6a8b16599e3af9fb6bd069d6e64a429",
+      "tree_sha": "9a5238963f1739bdf6414a1a57ef49b0179ad856",
+      "recovery_paths": [
+        "research/round2-complexity/RESUME.md",
+        "research/round2-complexity/STAGE-REPORT.md",
+        "research/round2-complexity/issue24/EXTENSIONS-RESULTS.md",
+        "research/round2-complexity/issue24/RESUME.md",
+        "research/round2-complexity/issue24/STAGE-REPORT.md"
+      ]
+    },
+    {
+      "issue": 25,
+      "issue_url": "https://github.com/nazozero/nazo-state/issues/25",
+      "issue_updated_at": "2026-11-29T07:11:17Z",
+      "issue_body_sha256": "89bda100474dc56ad7b49fc11337a7fdfe9ca2e69fd9051a30b4a8555d518c8b",
+      "branch": "research/issue-25-local-residual-publication",
+      "snapshot_sha": "35379f847c97405391c0cd38ada2b287a19476a8",
+      "tree_sha": "f64dd3b38c037fc16e8495f5065ed9c5b0f62d6d",
+      "recovery_paths": [
+        "research/cross-track-audit/REPORT.zh_CN.md",
+        "research/cross-track-audit/RESUME.md",
+        "research/cross-track-audit/lifecycle/RESUME.md",
+        "research/local-residual-publication/REPORT.zh_CN.md",
+        "research/local-residual-publication/RESUME.md"
+      ]
+    },
+    {
+      "issue": 26,
+      "issue_url": "https://github.com/nazozero/nazo-state/issues/26",
+      "issue_updated_at": "2026-11-29T06:11:15Z",
+      "issue_body_sha256": "8f653d206cd685f47ae27ffcd16561bf705bafd0c2378fb5bb929cbd30943041",
+      "branch": "research/exact-orbits-issue26-20261129",
+      "snapshot_sha": "9ab062fb5cf074a67ec35a49772ce7c636f48e9d",
+      "tree_sha": "d1cf2ab06dc2d79f433063ef277d9f611c08bf68",
+      "recovery_paths": [
+        "research/cross-track-audit/REPORT.zh_CN.md",
+        "research/cross-track-audit/RESUME.md",
+        "research/cross-track-audit/lifecycle/RESUME.md",
+        "research/exact-orbits/MANIFEST.json",
+        "research/exact-orbits/REPORT.zh_CN.md",
+        "research/exact-orbits/RESUME.md",
+        "research/exact-orbits/games/MANIFEST.json",
+        "research/exact-orbits/games/PEER_REVIEW_MANIFEST.json",
+        "research/exact-orbits/games/SELECTOR_MANIFEST.json",
+        "research/exact-orbits/orbits/MANIFEST.json"
+      ]
+    },
+    {
+      "issue": 27,
+      "issue_url": "https://github.com/nazozero/nazo-state/issues/27",
+      "issue_updated_at": "2026-11-29T06:15:24Z",
+      "issue_body_sha256": "d59b03b300f97f65812a633d2f5313aedc5823cd5f4d0d0e7c651a06cc48a1ab",
+      "branch": "research/27-sparse-retrieval",
+      "snapshot_sha": "ca70bb978bfed51b37d5b40d297453f15a1aa377",
+      "tree_sha": "ef97916cf42e5447b1bb5f88b361c5c32c03c1cd",
+      "recovery_paths": [
+        "research/cross-track-audit/REPORT.zh_CN.md",
+        "research/cross-track-audit/RESUME.md",
+        "research/cross-track-audit/lifecycle/RESUME.md",
+        "research/sparse-retrieval/MANIFEST.json",
+        "research/sparse-retrieval/REPORT.zh_CN.md",
+        "research/sparse-retrieval/RESUME.md",
+        "research/sparse-retrieval/graph/MANIFEST.json"
+      ]
+    },
+    {
+      "issue": 28,
+      "issue_url": "https://github.com/nazozero/nazo-state/issues/28",
+      "issue_updated_at": "2026-11-29T05:59:24Z",
+      "issue_body_sha256": "9846001874b1ab5ac8dbb9dae168b59e8acc9f9d9f7fbe0b3a8c00cc0af961b8",
+      "branch": "research/issue28-marked-layout-20261129",
+      "snapshot_sha": "16a49082ccec43d00c354bae1e640487ecfb5a52",
+      "tree_sha": "4bca8a2bfb02a3bd8fddee1403816b3c57b7449c",
+      "recovery_paths": [
+        "research/cross-track-audit/REPORT.zh_CN.md",
+        "research/cross-track-audit/RESUME.md",
+        "research/cross-track-audit/lifecycle/RESUME.md",
+        "research/issue28-marked-layout/REPORT.zh_CN.md",
+        "research/issue28-marked-layout/RESUME.md"
+      ]
+    },
+    {
+      "issue": 29,
+      "issue_url": "https://github.com/nazozero/nazo-state/issues/29",
+      "issue_updated_at": "2026-11-29T06:15:11Z",
+      "issue_body_sha256": "ed8eb401e802235a637ceb27401cd043dc3f5db8cf748dc930a8cadaaabb73c6",
+      "branch": "research/dependency-frontier-20261129",
+      "snapshot_sha": "286d1a54f1ae5d2bee0e42585e72e1dbc4adb9a0",
+      "tree_sha": "034e63f5c42f42a56dead190755bfa4abba5d804",
+      "recovery_paths": [
+        "research/cross-track-audit/REPORT.zh_CN.md",
+        "research/cross-track-audit/RESUME.md",
+        "research/cross-track-audit/lifecycle/RESUME.md",
+        "research/dependency-frontier/REPORT.zh_CN.md",
+        "research/dependency-frontier/RESUME.md",
+        "research/dependency-frontier/certificates/RESUME.md",
+        "research/dependency-frontier/math/RESULTS.md"
+      ]
+    }
+  ]
+}
