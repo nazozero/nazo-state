@@ -1,0 +1,8 @@
+{
+  "issue": 34,
+  "baseline": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "issue26": "9ab062fb5cf074a67ec35a49772ce7c636f48e9d",
+  "issue28": "16a49082ccec43d00c354bae1e640487ecfb5a52",
+  "rust": "1.100.0",
+  "edition": "2024"
+}
