@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "scope": "fixed pair/group coherent algebra; no Rust change or reader-history expansion",
+  "source_checkpoint": "2d6879b4761c690710e86ee385fc2321a452296d",
+  "source_status": "",
+  "timeout_seconds_per_command": 60,
+  "sources": [
+    {
+      "path": "research/local-residual-publication/checker/paired_chords.py",
+      "sha256": "cf3bcf62727ef58019e3f8628a1e232bc3af1308e9c4d37dbd5e54504024dcc2"
+    },
+    {
+      "path": "research/local-residual-publication/checker/group_cell.py",
+      "sha256": "5995e49d40fb11c4ea506a1cb7d691903e3732687cfd33abf685b774ff734346"
+    },
+    {
+      "path": "research/local-residual-publication/theory/PAIRED_CHORDS.md",
+      "sha256": "4cdf38f56ef07e6e9ff48e4f9e6b93c5e5987612525b9089e97e8d70fa7e52fd"
+    },
+    {
+      "path": "research/local-residual-publication/theory/FIXED_GROUP_CELL.md",
+      "sha256": "48cc0d9eed5b5f459ddf06b1f3e18128273950cfd2c45548f8854310dba0a49e"
+    },
+    {
+      "path": "research/local-residual-publication/theory/LOCAL_SEAL.md",
+      "sha256": "01ed8346038a30a3e39aa5920776ca951dddaa8cc4fd7d9f26b89d91db919772"
+    },
+    {
+      "path": "research/local-residual-publication/sources/CHORD_REVIEW.md",
+      "sha256": "9b8224c9000758a422739f7f8c11ff0ecc8f59b065863ad9b8f586c86b79191a"
+    },
+    {
+      "path": "research/local-residual-publication/sources/GROUP_REVIEW.md",
+      "sha256": "161ce9d5cecfafd4d9088ec726aabd3151b323152f9b5fceffa62373ab040310"
+    },
+    {
+      "path": "research/local-residual-publication/HYPOTHESIS_CHORD.md",
+      "sha256": "46f6dff490aafca85b66398d983a84749abe677b1dece9498b0dcf5b2cae5414"
+    }
+  ],
+  "commands": [
+    {
+      "name": "paired-chords",
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/checker/paired_chords.py",
+        "--out",
+        "/workspace/scratch/3890b4079ed4/verification25-groups/paired-chords.json"
+      ],
+      "status": "passed",
+      "returncode": 0,
+      "result_path": "paired-chords.json",
+      "result_sha256": "50d052570c894d7ce8198b05b2b54f72f3f7fee5273513fb56ed06f1fe572d63"
+    },
+    {
+      "name": "group-cell",
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/workspace/scratch/3890b4079ed4/nazo-state/research/local-residual-publication/checker/group_cell.py",
+        "--out",
+        "/workspace/scratch/3890b4079ed4/verification25-groups/group-cell.json"
+      ],
+      "status": "passed",
+      "returncode": 0,
+      "result_path": "group-cell.json",
+      "result_sha256": "e2cdef8ac9eefe2534aabdeac059bdb07506f4d85d2e984a0c7f2af41f5a4a11"
+    }
+  ],
+  "complete": true
+}

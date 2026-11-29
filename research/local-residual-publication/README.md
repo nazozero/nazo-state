@@ -8,7 +8,7 @@ Start with the [Chinese research report](REPORT.zh_CN.md), the
 [recovery entry](RESUME.md), and the [evidence contract](CONTRACT.md).
 Tracking issue: https://github.com/nazozero/nazo-state/issues/25.
 
-## Strongest accepted construction
+## Accepted scalar prototype and extended theory
 
 Observable residual coverage makes commit phase locally inferable. For a fixed
 linear decoder, every changed observable row must see the final committing cell
@@ -30,6 +30,13 @@ writers; their limited coherent-state control is not a Rust multiwriter engine.
 No unrestricted reclamation, dynamic key directory or general overlapping
 transaction claim follows from the scalar prototype.
 
+The same observable-coverage condition now has a parameterized fixed-group
+construction: one paid redundant group cell introduces a kernel parameter that
+changes repair support without changing the logical update. A nonzero mode
+minimizes the exact support within its stated one-cell family. Pair and group
+proofs have independent finite coherent-state evidence; the Rust tree type has
+not been extended to those interfaces.
+
 | Material | Purpose |
 |---|---|
 | [Local seal theorem](theory/LOCAL_SEAL.md) | Pure local phase inference; general observable coverage criterion; complete reader proof |
@@ -38,6 +45,9 @@ transaction claim follows from the scalar prototype.
 | [Anchor theorem](theory/ANCHOR.md) | Final data edge as commit; one counterpart settlement for swaps |
 | [Observable boundary](theory/OBSERVABLE_BOUNDARY.md) | Hidden-root replacement with an address-bearing anchor and zero settlement |
 | [Batch construction](theory/BATCH.md) | Prepared multi-state updates; residual-cover/matching cost formula |
+| [Fixed pair chords](theory/PAIRED_CHORDS.md) | Fundamental-cycle shift, paired commit coverage and restricted exact support optimum |
+| [Fixed group cell](theory/FIXED_GROUP_CELL.md) | Arbitrary prepared fixed-group changes; mode-selected kernel parameter |
+| [Group review](sources/GROUP_REVIEW.md) | Independent derivation, one-store uniform-delta boundary and full preparation costs |
 | [Writer planes](theory/COLORED_PLANES.md) | Fixed owner domains, overlapping tree paths, owner selection and restricted vector reads |
 | [Plane review](sources/PLANE_REVIEW.md) | Sparse O(N(1+log K)) slot proof and complete addressing costs |
 | [Lifetime information](theory/LIFETIME_INFORMATION.md) | Silent-borrow indistinguishability; bounded lease algebra and explicit obligations |
@@ -76,11 +86,26 @@ acceptance. Unchanged large models need not be rerun merely for documentation.
 | `results/verification-manifest.json` | C8 `a9a3f969c2b460b81127ea04f86b3196514ccb48` | Ten focused seal acceptance commands |
 | `results/checkpoint6-verification-manifest.json` | C6 `4b73c51bee0afc3814e1ccd09a294ef6521e39a4` | Seventeen observable replacement/oracle commands |
 | `results/checkpoint5-verification-manifest.json` | C5 `b77046b589a97f2d6d25d206fdb6044bfe5232a7` | Sixteen earlier anchor/batch/colored acceptance commands |
+| `results/group-verification-manifest.json` | C10 `2d6879b4761c690710e86ee385fc2321a452296d` | Two fixed pair/group finite algebra checks; no Rust changes |
 
 The manifests bind source hashes, compiler, commands, output hashes and
 completion. Old receipt contents remain recoverable at their commits. The
 current per-variant history receipts total 1,504 histories, including 96 actual
 threaded histories; duplicate C5/C6 runs are not added to inflate that count.
+
+Replay the small C10 extensions separately without rerunning Rust:
+
+```sh
+python3 research/local-residual-publication/checker/paired_chords.py --out /tmp/issue25-paired-chords.json
+python3 research/local-residual-publication/checker/group_cell.py --out /tmp/issue25-group-cell.json
+```
+
+Each script has a 10-second /20,000-image internal budget. The pair receipt has
+1,062 mixed request prefixes and 7,653 visible checks. The group receipt covers
+1,088 two-bit delta vectors, 3,264 nonzero epsilon candidates and 47,950 visible
+checks, including one short mixed sequence. These are coherent algebra, not
+reader-load SC or Rust group transaction acceptance. A one-store nontrivial
+group request requires one identical nonzero delta at every member.
 
 ### Exact history input archives
 
@@ -125,8 +150,8 @@ object bytes are separate costs. Operation counts are not timing results.
 Mathematical discoveries, parameterized constructions and experimental
 prototypes are accepted at their stated restrictions. Mature algorithm and
 complete engine requirements remain separate. The next exact research actions
-are in `RESUME.md`: commit-cell coverage for two nonadjacent changed positions,
-sparse owner-slot addressing, finite generation reuse, native acquisition and
-retirement, and coherent dynamic layout observation. FnOnce, exact TTL, panic
+are in `RESUME.md`: a minimal Rust fixed-group interface with exact addressing
+and preparation costs, sparse owner slots, finite generation reuse, native
+acquisition and retirement, and coherent dynamic layout observation. FnOnce, exact TTL, panic
 staging and stable-log-before-publication remain final engine requirements.
 The issue remains open; no automatic merge to main has been made.

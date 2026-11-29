@@ -1,26 +1,36 @@
-# Recovery entry — local-seal accepted, group publication source frozen
+# Recovery entry — local seal and fixed-group research accepted
 
 Fixed parent: `e4743a0748e783bebbd7746edddb78c878ee7ef4`.
 Branch: `research/issue-25-local-residual-publication`.
 Tracking Issue: https://github.com/nazozero/nazo-state/issues/25.
 The Issue records the exact latest pushed results commit. No main merge.
 
-## New checkpoint awaiting its finite run
+## Accepted fixed-group extension
 
-After the accepted C9 results checkpoint
-`469ab19faa2f0be27a2032b155667f7803f1b263`, the commit-coverage criterion yielded
-an explicit redundant-coordinate construction. A fixed leaf-pair chord, then
-one fixed leaf-group cell, provides a shared final data cell for multi-state
-publication. A one-dimensional kernel parameter changes physical repair support
-without changing the intended logical residual; its nonzero mode minimizes the
-stated one-group correction family. These are new M/C results and independent
-finite checker sources, not additions to the Rust tree API.
+The local-seal coverage criterion yielded an explicit redundant-coordinate
+construction beyond one visible target. Fixed pair chords and fixed leaf-group
+cells introduce kernel freedom; selecting a nonzero mode minimizes the support
+of the stated one-group final-cell family. The group cell is installed last and
+observed by every changed member. Complete footprints, serialized fresh tags,
+preparation, directory state and extra coded storage are charged.
 
-Freeze all new proof/review/checker sources before running `paired_chords.py`
-and `group_cell.py`; use60second subprocess limits and their10second /20,000-image
-internal limits. Record source hashes, exact commands and all negative controls.
-`HYPOTHESIS_CHORD.md` preserves the candidate and acceptance scope. Existing
-Rust code and its accepted C8 source hashes remain unchanged.
+Frozen C10 source `2d6879b4761c690710e86ee385fc2321a452296d` passed both small
+finite checks. Pair: 1,062 request prefixes, 1,659 coherent images, 7,653 visible
+checks. Group: 1,088 two-bit delta vectors, 3,264 nonzero parameters, 6,071 images,
+47,950 visible checks. The group cases are n6/three members and n9/five members;
+one four-operation mixed sequence is additionally checked. All source/result
+hashes match `results/group-verification-manifest.json`.
+
+These are M/C constructions with finite algebra evidence, not new Rust pair or
+group APIs. No interleaved reader-load histories were added by these scripts.
+The two group enumeration cases have six uniform-delta one-store requests; the
+mixed sequence has one more. An arbitrary independent multi-state assignment
+still needs its prepared tree corrections. Its most-frequent nonzero parameter
+optimum is confined to the stated fixed-cell family, not all publication methods.
+
+`HYPOTHESIS_CHORD.md` is the preserved pre-experiment record; the report and
+receipts give the later outcome. The accepted scalar Rust code remains unchanged
+from C8. The Issue records the exact latest pushed results checkpoint.
 
 ## Current accepted scalar state
 
@@ -47,10 +57,11 @@ marker erasure, hidden-root misuse, unsupported swap and generation wrap.
 Neither the negative state spaces nor arbitrary n3..9 concurrent histories
 are claimed exhausted.
 
-All tested code hashes still match the C8 manifest. This results checkpoint
-adds evidence, input archives, reviews and documentation; it does not alter the
-accepted scalar protocol. Earlier counter/anchor/replacement results remain
-bound to their own source checkpoints.
+All 25 source hashes recorded by the C8 manifest still match. The subsequent
+results checkpoints add separately bound mathematical constructions, evidence,
+input archives, reviews and documentation; they do not alter the accepted
+scalar protocol. Earlier counter/anchor/replacement results remain bound to
+their own source checkpoints.
 
 ## Published recovery history
 
@@ -65,6 +76,7 @@ bound to their own source checkpoints.
 | C7 | `35883b216a5143bc8a04cea11f81552a5b946688` | Observable replacement accepted; seal hypothesis and lifetime information |
 | C8 | `a9a3f969c2b460b81127ea04f86b3196514ccb48` | Pure local seal proof/source/controls frozen before acceptance |
 | C9 | `469ab19faa2f0be27a2032b155667f7803f1b263` | Local seal accepted; exact inputs archived; extended report and recovery |
+| C10 | `2d6879b4761c690710e86ee385fc2321a452296d` | Kernel-steered pair/group proofs and independent sources frozen |
 
 ## Evidence and replay
 
@@ -72,6 +84,8 @@ bound to their own source checkpoints.
 - `results/verification-manifest.json`: ten-command C8 acceptance, source and
   compiler hashes, exact commands, output hashes and completion.
 - `results/checkpoint6-verification-manifest.json`: earlier 17-command acceptance.
+- `results/group-verification-manifest.json`: two C10 finite pair/group checks,
+  including all eight bound source/proof/review files and both result hashes.
 - `results/checkpoint5-verification-manifest.json`: earlier 16-command acceptance,
   including prepared batch and fixed-edge-color models.
 - `results/history-archive.json` and `results/history-inputs/*.jsonl.gz`: all
@@ -93,13 +107,14 @@ not an instruction to rerun unchanged matrices on every continuation.
 
 ## Concrete next research actions
 
-1. **Commit coverage beyond one visible target.** Freeze a minimal case with
-   two nonadjacent visible targets, a hidden root and one prepared atomic update.
-   Compute `R_Q` and each cell's observed support. Under the current local-seal
-   grammar, accept only `R_Q subseteq N(final_cell)`; otherwise preserve the
-   exact failure. Explore a charged basis transformation, redundant cell or
-   revised local summary that changes this condition. Compare read/write/space
-   costs; do not reject a slow first correct construction against engine speed.
+1. **Implement the accepted fixed-group construction.** Start with the n6 or
+   n9 fixed group and a dedicated Rust type using complete augmented rows.
+   Count the permanent group word, member-to-cell lookup, exact old operands,
+   subtree corrections, nonzero-mode computation, support storage and final
+   installation. Preserve the existing tree type. Extend the independent
+   abstract array specification with one atomic group assignment and check
+   actual histories, including single/group alternation and paused readers.
+   Do not inherit existing scalar history acceptance merely from the theorem.
 2. **Sparse writer planes.** Use the exact allocation rule
    `slot(e,k) exists iff subtree(e) contains an owner-k target`. Implement a tiny
    fixed n6/K2 sorted-owner directory and charge owner keys, offsets, lookups,

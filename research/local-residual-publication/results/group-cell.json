@@ -1,0 +1,274 @@
+{
+  "schema": 1,
+  "scope": "one fixed odd leaf-group cell; 2-bit coherent algebra",
+  "delta_alphabet": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "epsilon_alphabet": [
+    1,
+    2,
+    3
+  ],
+  "reader_interleavings": false,
+  "rust_implementation_checked": false,
+  "fresh_serial_generations": true,
+  "dynamic_groups": false,
+  "operand_scope": "prepared exact deltas at serial quiescent boundaries",
+  "optimality_scope": "only the fixed-f, epsilon-nonzero affine family",
+  "all_zero_request": "normalize to zero stores; family minimum still checked",
+  "limits": {
+    "seconds": 10.0,
+    "max_images": 20000
+  },
+  "cases": [
+    {
+      "vertices": 6,
+      "hidden_root": 0,
+      "group": [
+        2,
+        4,
+        5
+      ],
+      "initial_visible": [
+        1,
+        2,
+        3,
+        0,
+        1
+      ],
+      "final_column": [
+        0,
+        2,
+        4,
+        5
+      ],
+      "group_parity": 1,
+      "p": [
+        0,
+        1,
+        0,
+        1,
+        1
+      ],
+      "max_visible_incidence": 3,
+      "parameterized_16bit_group_payload_bits": 48,
+      "tests_enumerate_only_2bit_values": true,
+      "request_depth": 1,
+      "counts": {
+        "delta_vectors": 64,
+        "epsilon_candidates": 192,
+        "nonzero_requests": 63,
+        "noops": 1,
+        "installation_stores": 204,
+        "one_store_requests": 3
+      },
+      "actual_store_histogram": {
+        "0": 1,
+        "4": 30,
+        "2": 9,
+        "3": 21,
+        "1": 3
+      },
+      "checked_images": 206,
+      "complete_delta_epsilon_space": true
+    },
+    {
+      "vertices": 9,
+      "hidden_root": 0,
+      "group": [
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "initial_visible": [
+        1,
+        2,
+        3,
+        0,
+        1,
+        2,
+        3,
+        0
+      ],
+      "final_column": [
+        0,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "group_parity": 1,
+      "p": [
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "max_visible_incidence": 3,
+      "parameterized_16bit_group_payload_bits": 80,
+      "tests_enumerate_only_2bit_values": true,
+      "request_depth": 1,
+      "counts": {
+        "delta_vectors": 1024,
+        "epsilon_candidates": 3072,
+        "nonzero_requests": 1023,
+        "noops": 1,
+        "installation_stores": 5853,
+        "one_store_requests": 3
+      },
+      "actual_store_histogram": {
+        "0": 1,
+        "5": 333,
+        "7": 228,
+        "6": 312,
+        "3": 63,
+        "8": 48,
+        "4": 36,
+        "1": 3
+      },
+      "checked_images": 5855,
+      "complete_delta_epsilon_space": true
+    }
+  ],
+  "mixed_sequence": [
+    {
+      "kind": "single",
+      "vertex": 1,
+      "delta": 3,
+      "generation": 1,
+      "stores": 1,
+      "visible_after": [
+        2,
+        2,
+        3,
+        0,
+        1,
+        2,
+        3,
+        0
+      ]
+    },
+    {
+      "kind": "group",
+      "deltas": [
+        1,
+        0,
+        2,
+        3,
+        1
+      ],
+      "epsilon": 1,
+      "generation": 2,
+      "stores": 6,
+      "visible_after": [
+        2,
+        2,
+        3,
+        1,
+        1,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "kind": "single",
+      "vertex": 4,
+      "delta": 1,
+      "generation": 3,
+      "stores": 2,
+      "visible_after": [
+        2,
+        2,
+        3,
+        0,
+        1,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "kind": "group",
+      "deltas": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "epsilon": 2,
+      "generation": 4,
+      "stores": 1,
+      "visible_after": [
+        2,
+        2,
+        3,
+        2,
+        3,
+        2,
+        2,
+        3
+      ]
+    }
+  ],
+  "controls": {
+    "n6_zero_request": {
+      "family_minimum": 4,
+      "actual_normalized_stores": 0,
+      "generation_consumed": false
+    },
+    "n9_zero_request": {
+      "family_minimum": 7,
+      "actual_normalized_stores": 0,
+      "generation_consumed": false
+    },
+    "zero_mode_is_not_admissible": {
+      "vertices": 6,
+      "group": [
+        2,
+        4,
+        5
+      ],
+      "deltas": [
+        1,
+        0,
+        0
+      ],
+      "family": {
+        "F": 0,
+        "S_size": 3,
+        "nonzero_frequencies": {
+          "1": 1
+        },
+        "family_minimum": 3,
+        "candidate_costs": {
+          "1": 3,
+          "2": 4,
+          "3": 4
+        }
+      },
+      "if_zero_were_wrongly_admitted": 2,
+      "ordinary_single_tree_stores": 1,
+      "meaning": "nonzero-family optimum is not a universal publication lower bound"
+    }
+  },
+  "unexpected": [],
+  "checked_images": 6071,
+  "visible_label_checks": 47950,
+  "complete": true,
+  "source_sha256": {
+    "group_cell.py": "5995e49d40fb11c4ea506a1cb7d691903e3732687cfd33abf685b774ff734346"
+  },
+  "coherent_image_sha256": "a474c0efc236abc65002bcdd1300c73f3bc507c912edaa7f793a8988a8772e0d"
+}

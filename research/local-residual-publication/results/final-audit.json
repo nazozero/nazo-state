@@ -1,15 +1,26 @@
 {
-  "schema": 1,
+  "schema": 2,
+  "audit_parent_checkpoint": "2d6879b4761c690710e86ee385fc2321a452296d",
   "accepted_code_checkpoint": "a9a3f969c2b460b81127ea04f86b3196514ccb48",
   "tested_source_files": 25,
   "source_hash_mismatches": [],
   "acceptance_complete": true,
   "acceptance_commands": 10,
+  "fixed_group_extension": {
+    "source_checkpoint": "2d6879b4761c690710e86ee385fc2321a452296d",
+    "source_files": 8,
+    "source_hash_mismatches": [],
+    "result_hash_mismatches": [],
+    "acceptance_complete": true,
+    "acceptance_commands": 2,
+    "scope": "fixed pair/group coherent algebra; no Rust change or reader-history expansion"
+  },
   "archive_files": 6,
   "archive_errors": [],
   "archive_compressed_bytes": 57518,
   "fixed_parent": "e4743a0748e783bebbd7746edddb78c878ee7ef4",
+  "fixed_parent_is_ancestor": true,
   "branch": "research/issue-25-local-residual-publication",
   "changes_outside_isolated_directory": [],
-  "note": "Source and archive integrity check before final results commit; no new performance or full-engine claim."
+  "note": "Integrity audit before the results commit. C8 scalar code and C10 pair/group source/proof/review hashes are unchanged. Existing acceptance and exact input archives were checked without rerunning model or Rust matrices. No new timing, unrestricted concurrency, reclamation or full-engine claim."
 }

@@ -183,3 +183,20 @@ accepted actual-thread observations, are compressed in
 source and uncompressed hashes. C5/C6 repetitions are not additional scenarios.
 The latest source-bound acceptance manifest is
 `../results/verification-manifest.json`; replay instructions are in `../README.md`.
+
+## Accepted fixed pair/group extension
+
+`paired_chords.py` and `group_cell.py` are standalone coherent-state controls
+for the C10 mathematical extension. The accepted Rust tree code is unchanged.
+The first checks 1,062 mixed single/pair request prefixes on n5/n6, including
+old chord terms, missing-footprint and early-seal controls. The second compares
+cut formulas, independent route encoding and exact candidate supports for
+1,088 two-bit group delta vectors /3,264 nonzero parameters on n6/n9, then
+checks the selected split states and one four-operation mixed sequence.
+
+Both scripts have explicit 10-second /20,000-image budgets. See
+`../results/group-verification-manifest.json`, `paired-chords.json` and
+`group-cell.json` for source binding and outcomes. Their bounds are not reader
+SC exploration, 16-bit exhaustive coverage or native/Rust group publication.
+The one-group nonzero-mode formula is a restricted-family optimum: its saved
+single-change control costs3 in that family while an ordinary single uses1.
