@@ -1,0 +1,37 @@
+{
+  "completed_rows": 48,
+  "expected_rows": 48,
+  "runs_sha256": "e42ee6d23bbfd9f9b59a07a7a9c98f6940537dc60ea81c54ff151ae7558252ba",
+  "source_sha256": {
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "benchmarks/src/kevy_reference.rs": "26e3b6f22cceead5a19ed4c80d06fa1cb2e2787e3d08746b39c6e47493eb4c2f",
+    "benchmarks/src/resources.rs": "ae7275299d1846bbeb00bbc772f321bfa347a5eda836e0f4089b8ce8c33360ae",
+    "research/42-baseline-round7/baseline_store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+    "research/42-complete-engine-round8/audit/control_store.rs": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+    "research/42-complete-engine-round8/bench/Cargo.lock": "4b9dda62f12e45ba028e9e57eda368f5fba05c57e40754feb2ef8a1df69c516d",
+    "research/42-complete-engine-round8/bench/Cargo.toml": "a9aa06332f2d38504e9203f6767d667c463d2476e40f241f25aa9843089e1969",
+    "research/42-complete-engine-round8/bench/rust-toolchain.toml": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+    "research/42-complete-engine-round8/bench/src/config.rs": "1bb4b81db246aa6c90d61302bd962306a5ec026a2b08f0ff5237b50652bde5bf",
+    "research/42-complete-engine-round8/bench/src/engines.rs": "e67b13a08a73b814f841757315681d04a6efcdf64f98ba80dba53546eb25bfb8",
+    "research/42-complete-engine-round8/bench/src/main.rs": "b873fb7386a3b99b66017cecae877cf4506a7dbfe977ef4993f42287a18fef84",
+    "research/42-complete-engine-round8/bench/src/resp.rs": "b2327535505a35f5969e6df00821b1d27d48f4543cb862042c6c1ede36732125",
+    "research/42-complete-engine-round8/run_external.py": "81a02181a68d2761f0a6a0df863bd971c0457a23ea593f33efe5c5df98eb5e31",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae"
+  },
+  "elf_sha256": "eecf462bc55ace653be0c1639999e5ba80f1b20a8686bb4d5ca05bec9e1587b4",
+  "elf": "/tmp/nazo42-r8-external-target/release/nazo-complete-r8-bench",
+  "server_sha256": {
+    "redis": "cbe53b6da9309e370f02eb197193bf0590b9840d2222561c22b934df4e8d2164",
+    "valkey": "8cc017f08079d4561883d5e6bf5302f85e22ec420c9456dd659776a881db4937"
+  },
+  "qualification_sha256": "c657c5b7b55b836d8de87387c46aac536b224d988de0a1aeca89f5b371264a25",
+  "build_receipt_sha256": "00d3192a3f58fa434aa74c1c7c68a11809513fb43e3ae6931aeac9b6d24837b2",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "head": "07b1222ac2105819efd50929e14a01e288ea2a23",
+  "all_completed_commands_succeeded": true
+}

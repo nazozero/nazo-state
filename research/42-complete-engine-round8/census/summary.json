@@ -1,0 +1,223 @@
+{
+  "observations": [
+    {
+      "candidate": "lazy-min4",
+      "engine": "f7",
+      "case": "replace",
+      "transactions": 256,
+      "allocations_per_transaction": 3.0,
+      "requested_bytes_per_transaction": 128.0,
+      "exact_state_and_lifetime_verified": true
+    },
+    {
+      "candidate": "lazy-min4",
+      "engine": "f7",
+      "case": "new",
+      "transactions": 256,
+      "allocations_per_transaction": 3.0,
+      "requested_bytes_per_transaction": 128.0,
+      "exact_state_and_lifetime_verified": true
+    },
+    {
+      "candidate": "lazy-min4",
+      "engine": "f7",
+      "case": "delete",
+      "transactions": 256,
+      "allocations_per_transaction": 3.0,
+      "requested_bytes_per_transaction": 128.0,
+      "exact_state_and_lifetime_verified": true
+    },
+    {
+      "candidate": "lazy-min4",
+      "engine": "f7",
+      "case": "mixed_replace_delete",
+      "transactions": 256,
+      "allocations_per_transaction": 3.0,
+      "requested_bytes_per_transaction": 128.0,
+      "exact_state_and_lifetime_verified": true
+    },
+    {
+      "candidate": "lazy-min4",
+      "engine": "f7",
+      "case": "keep",
+      "transactions": 256,
+      "allocations_per_transaction": 1.0,
+      "requested_bytes_per_transaction": 32.0,
+      "exact_state_and_lifetime_verified": true
+    },
+    {
+      "candidate": "lazy-min4",
+      "engine": "f7",
+      "case": "delete_absent",
+      "transactions": 256,
+      "allocations_per_transaction": 3.0,
+      "requested_bytes_per_transaction": 128.0,
+      "exact_state_and_lifetime_verified": true
+    },
+    {
+      "candidate": "lazy-min4",
+      "engine": "current",
+      "case": "replace",
+      "transactions": 256,
+      "allocations_per_transaction": 1.0,
+      "requested_bytes_per_transaction": 32.0,
+      "exact_state_and_lifetime_verified": true
+    },
+    {
+      "candidate": "lazy-min4",
+      "engine": "current",
+      "case": "new",
+      "transactions": 256,
+      "allocations_per_transaction": 1.0,
+      "requested_bytes_per_transaction": 32.0,
+      "exact_state_and_lifetime_verified": true
+    },
+    {
+      "candidate": "lazy-min4",
+      "engine": "current",
+      "case": "delete",
+      "transactions": 256,
+      "allocations_per_transaction": 2.0,
+      "requested_bytes_per_transaction": 192.0,
+      "exact_state_and_lifetime_verified": true
+    },
+    {
+      "candidate": "lazy-min4",
+      "engine": "current",
+      "case": "mixed_replace_delete",
+      "transactions": 256,
+      "allocations_per_transaction": 2.0,
+      "requested_bytes_per_transaction": 192.0,
+      "exact_state_and_lifetime_verified": true
+    },
+    {
+      "candidate": "lazy-min4",
+      "engine": "current",
+      "case": "keep",
+      "transactions": 256,
+      "allocations_per_transaction": 1.0,
+      "requested_bytes_per_transaction": 32.0,
+      "exact_state_and_lifetime_verified": true
+    },
+    {
+      "candidate": "lazy-min4",
+      "engine": "current",
+      "case": "delete_absent",
+      "transactions": 256,
+      "allocations_per_transaction": 1.0,
+      "requested_bytes_per_transaction": 32.0,
+      "exact_state_and_lifetime_verified": true
+    },
+    {
+      "candidate": "final",
+      "engine": "f7",
+      "case": "replace",
+      "transactions": 256,
+      "allocations_per_transaction": 3.0,
+      "requested_bytes_per_transaction": 128.0,
+      "exact_state_and_lifetime_verified": true
+    },
+    {
+      "candidate": "final",
+      "engine": "f7",
+      "case": "new",
+      "transactions": 256,
+      "allocations_per_transaction": 3.0,
+      "requested_bytes_per_transaction": 128.0,
+      "exact_state_and_lifetime_verified": true
+    },
+    {
+      "candidate": "final",
+      "engine": "f7",
+      "case": "delete",
+      "transactions": 256,
+      "allocations_per_transaction": 3.0,
+      "requested_bytes_per_transaction": 128.0,
+      "exact_state_and_lifetime_verified": true
+    },
+    {
+      "candidate": "final",
+      "engine": "f7",
+      "case": "mixed_replace_delete",
+      "transactions": 256,
+      "allocations_per_transaction": 3.0,
+      "requested_bytes_per_transaction": 128.0,
+      "exact_state_and_lifetime_verified": true
+    },
+    {
+      "candidate": "final",
+      "engine": "f7",
+      "case": "keep",
+      "transactions": 256,
+      "allocations_per_transaction": 1.0,
+      "requested_bytes_per_transaction": 32.0,
+      "exact_state_and_lifetime_verified": true
+    },
+    {
+      "candidate": "final",
+      "engine": "f7",
+      "case": "delete_absent",
+      "transactions": 256,
+      "allocations_per_transaction": 3.0,
+      "requested_bytes_per_transaction": 128.0,
+      "exact_state_and_lifetime_verified": true
+    },
+    {
+      "candidate": "final",
+      "engine": "current",
+      "case": "replace",
+      "transactions": 256,
+      "allocations_per_transaction": 1.0,
+      "requested_bytes_per_transaction": 32.0,
+      "exact_state_and_lifetime_verified": true
+    },
+    {
+      "candidate": "final",
+      "engine": "current",
+      "case": "new",
+      "transactions": 256,
+      "allocations_per_transaction": 1.0,
+      "requested_bytes_per_transaction": 32.0,
+      "exact_state_and_lifetime_verified": true
+    },
+    {
+      "candidate": "final",
+      "engine": "current",
+      "case": "delete",
+      "transactions": 256,
+      "allocations_per_transaction": 2.0,
+      "requested_bytes_per_transaction": 112.0,
+      "exact_state_and_lifetime_verified": true
+    },
+    {
+      "candidate": "final",
+      "engine": "current",
+      "case": "mixed_replace_delete",
+      "transactions": 256,
+      "allocations_per_transaction": 2.0,
+      "requested_bytes_per_transaction": 112.0,
+      "exact_state_and_lifetime_verified": true
+    },
+    {
+      "candidate": "final",
+      "engine": "current",
+      "case": "keep",
+      "transactions": 256,
+      "allocations_per_transaction": 1.0,
+      "requested_bytes_per_transaction": 32.0,
+      "exact_state_and_lifetime_verified": true
+    },
+    {
+      "candidate": "final",
+      "engine": "current",
+      "case": "delete_absent",
+      "transactions": 256,
+      "allocations_per_transaction": 1.0,
+      "requested_bytes_per_transaction": 32.0,
+      "exact_state_and_lifetime_verified": true
+    }
+  ],
+  "initial_and_final_rows": 48,
+  "progress_checks_per_source_pair": 12,
+  "all_counting_and_lifetime_checks_passed": true
+}

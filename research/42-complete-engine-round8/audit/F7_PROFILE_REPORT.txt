@@ -1,0 +1,4 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+Error:
+The /tmp/nazo42-r8-f7-tx-profile.data data has no samples!

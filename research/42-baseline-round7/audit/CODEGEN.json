@@ -1,0 +1,302 @@
+{
+  "schema_version": 1,
+  "review_kind": "independent actual release ELF inspection; no build, execution or measurement",
+  "reviewer": "P evidence/review agent; not implementation or harness author",
+  "elf": {
+    "path": "research/42-baseline-round7/bench/target/release/nazo-round7-bench",
+    "sha256": "6ed35c576e97cf6ebf1fb423a3c3922f23085e733baea50539f90c402bfce17e",
+    "size_bytes": 20582192,
+    "format": "ELF64 x86-64 little-endian PIE",
+    "build_id_sha1": "b7dedce0fad3d7e987b8d527d5a8ff5588d35077",
+    "compiler_comment": "rustc version 1.100.0 (0ef1bc386 2026-11-09)",
+    "linker_comment": "Linker: LLD 23.1.5"
+  },
+  "review_checkout_head": "b1a529b0fc13b23823af0c8e9f7706a549172fe3",
+  "source_files_at_review": {
+    "src/store.rs": "76577504c74a7b9f96e0f78a0ae52a83de09290e0b70ccf7e2703882a78b6196",
+    "research/42-baseline-round7/baseline_store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+    "research/42-baseline-round7/tx_store.rs": "ae55cb16b4bbef37dfc2a50f234dff60934034c00df75d3368d4cc070ef2182e",
+    "research/42-baseline-round7/bench/src/main.rs": "7178da69d9318b4672a73eb84c91bf0a96af2b6b9ce56a08234a96b9778807fb",
+    "research/42-baseline-round7/bench/Cargo.toml": "bfb449026e760b61cd593be14a9ed9b40c594f12b0d827c5321c2165a1e902ed",
+    "research/42-baseline-round7/bench/Cargo.lock": "12fe0f9842661051c9abcfcb6470889ca1bc63ef8a82f2366a94ccc724ff8bbd"
+  },
+  "tools": {
+    "nm": "GNU nm (GNU Binutils for Debian) 2.44",
+    "objdump": "GNU objdump (GNU Binutils for Debian) 2.44"
+  },
+  "symbols": [
+    {
+      "backend": "baseline",
+      "symbol": "<nazo_round7_bench::baseline::Store<u64, u64, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as nazo_round7_bench::Native<u64>>::sweep_all",
+      "address": "0x228fe0",
+      "size": "0x7a4",
+      "end": "0x229784",
+      "anchors": {
+        "once_per_call_cursor": {
+          "address": "0x229002",
+          "instruction": "lock xadd %r15,0x10(%rdi)"
+        },
+        "read_lock_slow_call": {
+          "address": "0x2290a5",
+          "instruction": "call   223260 <<parking_lot::raw_rwlock::RawRwLock>::lock_shared_slow>"
+        },
+        "read_lock_acquire": {
+          "address": "0x2290b4",
+          "instruction": "lock cmpxchg %rcx,0x0(%r13)"
+        },
+        "native_option_check": {
+          "address": "0x2290bc",
+          "instruction": "mov    0x30(%r13),%eax"
+        },
+        "unready_read_unlock": {
+          "address": "0x229047",
+          "instruction": "lock xadd %rax,0x0(%r13)"
+        },
+        "write_lock_acquire": {
+          "address": "0x22910d",
+          "instruction": "lock cmpxchg %rcx,0x0(%r13)"
+        }
+      },
+      "call_sites": {
+        "no_due_warmup": {
+          "address": "0x1c46bb",
+          "instruction": "call   228fe0 <<nazo_round7_bench::baseline::Store<u64, u64, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as nazo_round7_bench::Native<u64>>::sweep_all>"
+        },
+        "no_due_latency_loop": {
+          "address": "0x1c4829",
+          "instruction": "call   228fe0 <<nazo_round7_bench::baseline::Store<u64, u64, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as nazo_round7_bench::Native<u64>>::sweep_all>"
+        },
+        "no_due_throughput_loop": {
+          "address": "0x1c48fb",
+          "instruction": "call   228fe0 <<nazo_round7_bench::baseline::Store<u64, u64, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as nazo_round7_bench::Native<u64>>::sweep_all>"
+        },
+        "sparse_closure": {
+          "address": "0x21b95f",
+          "instruction": "call   228fe0 <<nazo_round7_bench::baseline::Store<u64, u64, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as nazo_round7_bench::Native<u64>>::sweep_all>"
+        },
+        "dense_closure": {
+          "address": "0x21ba93",
+          "instruction": "call   228fe0 <<nazo_round7_bench::baseline::Store<u64, u64, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as nazo_round7_bench::Native<u64>>::sweep_all>"
+        }
+      }
+    },
+    {
+      "backend": "tx",
+      "symbol": "<nazo_round7_bench::tx::Store<u64, u64, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as nazo_round7_bench::Native<u64>>::sweep_all",
+      "address": "0x22b260",
+      "size": "0x7a4",
+      "end": "0x22ba04",
+      "anchors": {
+        "once_per_call_cursor": {
+          "address": "0x22b282",
+          "instruction": "lock xadd %r15,0x10(%rdi)"
+        },
+        "read_lock_slow_call": {
+          "address": "0x22b325",
+          "instruction": "call   223260 <<parking_lot::raw_rwlock::RawRwLock>::lock_shared_slow>"
+        },
+        "read_lock_acquire": {
+          "address": "0x22b334",
+          "instruction": "lock cmpxchg %rcx,0x0(%r13)"
+        },
+        "native_option_check": {
+          "address": "0x22b33c",
+          "instruction": "mov    0x30(%r13),%eax"
+        },
+        "unready_read_unlock": {
+          "address": "0x22b2c7",
+          "instruction": "lock xadd %rax,0x0(%r13)"
+        },
+        "write_lock_acquire": {
+          "address": "0x22b38d",
+          "instruction": "lock cmpxchg %rcx,0x0(%r13)"
+        }
+      },
+      "call_sites": {
+        "no_due_warmup": {
+          "address": "0x1ab9fb",
+          "instruction": "call   22b260 <<nazo_round7_bench::tx::Store<u64, u64, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as nazo_round7_bench::Native<u64>>::sweep_all>"
+        },
+        "no_due_latency_loop": {
+          "address": "0x1abb69",
+          "instruction": "call   22b260 <<nazo_round7_bench::tx::Store<u64, u64, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as nazo_round7_bench::Native<u64>>::sweep_all>"
+        },
+        "no_due_throughput_loop": {
+          "address": "0x1abc3b",
+          "instruction": "call   22b260 <<nazo_round7_bench::tx::Store<u64, u64, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as nazo_round7_bench::Native<u64>>::sweep_all>"
+        },
+        "sparse_closure": {
+          "address": "0x219a0f",
+          "instruction": "call   22b260 <<nazo_round7_bench::tx::Store<u64, u64, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as nazo_round7_bench::Native<u64>>::sweep_all>"
+        },
+        "dense_closure": {
+          "address": "0x219b43",
+          "instruction": "call   22b260 <<nazo_round7_bench::tx::Store<u64, u64, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as nazo_round7_bench::Native<u64>>::sweep_all>"
+        }
+      }
+    },
+    {
+      "backend": "candidate",
+      "symbol": "<nazo_state::store::Store<u64, u64, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as nazo_round7_bench::Native<u64>>::sweep_all",
+      "address": "0x22d540",
+      "size": "0x7ac",
+      "end": "0x22dcec",
+      "anchors": {
+        "once_per_call_cursor": {
+          "address": "0x22d562",
+          "instruction": "lock xadd %r15,0x10(%rdi)"
+        },
+        "clock_call": {
+          "address": "0x22d56d",
+          "instruction": "call   250c20 <<std::sys::pal::unix::time::Timespec>::now>"
+        },
+        "origin_subtraction": {
+          "address": "0x22d5af",
+          "instruction": "call   250b60 <<std::sys::pal::unix::time::Timespec>::sub_timespec>"
+        },
+        "finite_tick_clamp": {
+          "address": "0x22d5cc",
+          "instruction": "cmp    $0xfffffffffffffffe,%r13"
+        },
+        "unready_gate_load": {
+          "address": "0x22d64c",
+          "instruction": "mov    0x28(%rbp,%rdi,1),%rax"
+        },
+        "unready_gate_compare": {
+          "address": "0x22d651",
+          "instruction": "cmp    %r13,%rax"
+        },
+        "unready_branch": {
+          "address": "0x22d654",
+          "instruction": "ja     22d620 <<nazo_state::store::Store<u64, u64, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as nazo_round7_bench::Native<u64>>::sweep_all+0xe0>"
+        },
+        "write_lock_acquire": {
+          "address": "0x22d660",
+          "instruction": "lock cmpxchg %rcx,0x0(%rbp)"
+        },
+        "locked_gate_recheck": {
+          "address": "0x22d668",
+          "instruction": "mov    0x28(%rbp),%rax"
+        },
+        "write_lock_slow_call": {
+          "address": "0x22d68f",
+          "instruction": "call   223960 <<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow>"
+        },
+        "exact_native_deadline_compare": {
+          "address": "0x22d766",
+          "instruction": "cmp    0x98(%rsp),%rsi"
+        },
+        "gate_repair_store": {
+          "address": "0x22dbd0",
+          "instruction": "mov    %rcx,0x28(%rbp)"
+        },
+        "write_unlock": {
+          "address": "0x22dbe2",
+          "instruction": "lock xadd %rax,0x0(%rbp)"
+        }
+      },
+      "call_sites": {
+        "no_due_warmup": {
+          "address": "0x1dd32b",
+          "instruction": "call   22d540 <<nazo_state::store::Store<u64, u64, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as nazo_round7_bench::Native<u64>>::sweep_all>"
+        },
+        "no_due_latency_loop": {
+          "address": "0x1dd499",
+          "instruction": "call   22d540 <<nazo_state::store::Store<u64, u64, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as nazo_round7_bench::Native<u64>>::sweep_all>"
+        },
+        "no_due_throughput_loop": {
+          "address": "0x1dd56b",
+          "instruction": "call   22d540 <<nazo_state::store::Store<u64, u64, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as nazo_round7_bench::Native<u64>>::sweep_all>"
+        },
+        "sparse_closure": {
+          "address": "0x21dc7f",
+          "instruction": "call   22d540 <<nazo_state::store::Store<u64, u64, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as nazo_round7_bench::Native<u64>>::sweep_all>"
+        },
+        "dense_closure": {
+          "address": "0x21ddb3",
+          "instruction": "call   22d540 <<nazo_state::store::Store<u64, u64, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as nazo_round7_bench::Native<u64>>::sweep_all>"
+        }
+      },
+      "unready_loop_excerpt": [
+        {
+          "address": "0x22d620",
+          "instruction": "inc    %r12"
+        },
+        {
+          "address": "0x22d623",
+          "instruction": "cmp    %r14,%r12"
+        },
+        {
+          "address": "0x22d626",
+          "instruction": "jae    22dc48 <<nazo_state::store::Store<u64, u64, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as nazo_round7_bench::Native<u64>>::sweep_all+0x708>"
+        },
+        {
+          "address": "0x22d62c",
+          "instruction": "lea    (%r15,%r12,1),%rax"
+        },
+        {
+          "address": "0x22d630",
+          "instruction": "mov    0x8(%rbx),%rcx"
+        },
+        {
+          "address": "0x22d634",
+          "instruction": "lea    -0x1(%rcx),%rdi"
+        },
+        {
+          "address": "0x22d638",
+          "instruction": "and    %rax,%rdi"
+        },
+        {
+          "address": "0x22d63b",
+          "instruction": "cmp    $0x1,%rcx"
+        },
+        {
+          "address": "0x22d63f",
+          "instruction": "jb     22dc6a <<nazo_state::store::Store<u64, u64, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as nazo_round7_bench::Native<u64>>::sweep_all+0x72a>"
+        },
+        {
+          "address": "0x22d645",
+          "instruction": "mov    (%rbx),%rbp"
+        },
+        {
+          "address": "0x22d648",
+          "instruction": "shl    $0x7,%rdi"
+        },
+        {
+          "address": "0x22d64c",
+          "instruction": "mov    0x28(%rbp,%rdi,1),%rax"
+        },
+        {
+          "address": "0x22d651",
+          "instruction": "cmp    %r13,%rax"
+        },
+        {
+          "address": "0x22d654",
+          "instruction": "ja     22d620 <<nazo_state::store::Store<u64, u64, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> as nazo_round7_bench::Native<u64>>::sweep_all+0xe0>"
+        }
+      ],
+      "contains_shared_lock_slow_call": false
+    }
+  ],
+  "findings": {
+    "unready_candidate_per_shard_path": "One gate MOV, comparison and taken branch; bypasses shard lock RMW, lock slow calls, table scan and native record loads.",
+    "unready_baseline_and_tx_per_shard_path": "Shared-lock acquisition uses LOCK CMPXCHG, with a shared slow path; the unready return releases the read lock with LOCK XADD.",
+    "due_candidate": "Exclusive LOCK CMPXCHG/slow path is retained, followed by a locked gate recheck, native deadline scan, gate store and write unlock.",
+    "remaining_per_call_work": "All three retain cursor LOCK XADD. Candidate also calls now and converts from the store origin before looping over shard gates.",
+    "ordinary_read": "No independent machine-code equivalence result. Read operations are inlined into large workload functions; no identical-instruction, identical-cost or zero-regression claim is made."
+  },
+  "limits": [
+    "Inspection is specific to the identified ELF and u64/u64 sweep monomorphizations.",
+    "No PMU, cycles, cache/coherence traffic, energy, latency or throughput is inferred.",
+    "No new performance execution, test execution or compilation was performed.",
+    "Source hashes identify the checkout observed during inspection; compiler-input provenance is supplied by the author build/measurement receipt.",
+    "Full disassembly and symbol dump remain temporary under /tmp/nazo-round7-codegen-review and are not committed."
+  ],
+  "replay": [
+    "sha256sum research/42-baseline-round7/bench/target/release/nazo-round7-bench",
+    "nm -S -C --defined-only research/42-baseline-round7/bench/target/release/nazo-round7-bench",
+    "objdump -d -C --no-show-raw-insn --start-address=0x22d540 --stop-address=0x22dcec research/42-baseline-round7/bench/target/release/nazo-round7-bench",
+    "objdump -d -C --no-show-raw-insn --start-address=0x228fe0 --stop-address=0x229784 research/42-baseline-round7/bench/target/release/nazo-round7-bench",
+    "objdump -d -C --no-show-raw-insn --start-address=0x22b260 --stop-address=0x22ba04 research/42-baseline-round7/bench/target/release/nazo-round7-bench"
+  ]
+}

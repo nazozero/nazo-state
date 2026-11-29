@@ -1,0 +1,22 @@
+{
+  "repository": "nazozero/nazo-state",
+  "parents": {
+    "main": "306d40af3cbf2fa591ddc7735064078ce2000903",
+    "F7": "ac8f72426d1563c524b933df5c50b9980f461033",
+    "P7": "8250e7456092ccb880f4ef38478255d44b47d9f5",
+    "Q7": "934fb464bcb800d6c4445d6ec83d191ff4fdcc5e"
+  },
+  "prior_evidence": {
+    "complete-paths": {
+      "retained_observations": 450,
+      "runs_sha256": "76314ef5f1805c4b8968e7dcc5c2bbf781242f07c9964c963d409dedeea002bb",
+      "new_timing_runs": 0
+    },
+    "deployment": {
+      "retained_observations": 108,
+      "runs_sha256": "465a538701efdbfbc38a9855c57cf0c6494df7a6e6d61f10ada3d3fd05551414",
+      "new_timing_runs": 0
+    }
+  },
+  "policy": "frozen parent evidence is verified, not replayed or relabeled"
+}

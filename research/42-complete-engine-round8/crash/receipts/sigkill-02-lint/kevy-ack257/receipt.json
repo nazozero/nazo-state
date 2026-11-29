@@ -1,0 +1,91 @@
+{
+  "acknowledged_count": 257,
+  "cleanup_returncodes": {
+    "recovery_server": null,
+    "server": null,
+    "writer": -9
+  },
+  "data_retained": false,
+  "engine": "kevy",
+  "finished_utc": "2026-11-29T17:25:23.997586+00:00",
+  "keys": 32,
+  "kill": {
+    "observed_ack_count_at_signal": 257,
+    "owner_pid": 670,
+    "owner_returncode": -9,
+    "sent_at_utc": "2026-11-29T17:25:23.979649+00:00",
+    "signal": "SIGKILL",
+    "signal_number": 9
+  },
+  "last_by_key": [
+    257,
+    226,
+    227,
+    228,
+    229,
+    230,
+    231,
+    232,
+    233,
+    234,
+    235,
+    236,
+    237,
+    238,
+    239,
+    240,
+    241,
+    242,
+    243,
+    244,
+    245,
+    246,
+    247,
+    248,
+    249,
+    250,
+    251,
+    252,
+    253,
+    254,
+    255,
+    256
+  ],
+  "payload_bytes": 256,
+  "recover_command": [
+    "/tmp/nazo-round8-crash-target/release/nazo-crash-r8",
+    "recover",
+    "--engine",
+    "kevy",
+    "--directory",
+    "/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/crash/data/sigkill-02-lint/kevy-ack257",
+    "--ledger",
+    "/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/crash/receipts/sigkill-02-lint/kevy-ack257/acknowledged.json"
+  ],
+  "recovery_returncode": 0,
+  "requested_cut": 257,
+  "started_utc": "2026-11-29T17:25:23.303227+00:00",
+  "store_directory": "/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/crash/data/sigkill-02-lint/kevy-ack257",
+  "trailing_incomplete_record_hex": "",
+  "unacknowledged_values_recovered": [
+    1
+  ],
+  "verified": true,
+  "writer_command": [
+    "/tmp/nazo-round8-crash-target/release/nazo-crash-r8",
+    "writer",
+    "--engine",
+    "kevy",
+    "--directory",
+    "/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/crash/data/sigkill-02-lint/kevy-ack257"
+  ],
+  "writer_configuration": {
+    "engine": "kevy",
+    "shards": 256,
+    "sync": "AppendFsync::Always",
+    "version": "7.0.0"
+  },
+  "writer_pid": 670,
+  "writer_returncode": -9,
+  "writer_stdout_sha256": "f437485a8ad79fff26545d76ec711c0681ea2aff7b7ac7eaa67bb7c1c758c5c4"
+}

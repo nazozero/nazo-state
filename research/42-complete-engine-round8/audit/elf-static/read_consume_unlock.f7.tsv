@@ -1,0 +1,15 @@
+address	offset	bytes	instruction
+0x1997e3	0x1f33	49 8b 77 c8	mov    rsi,QWORD PTR [r15-0x38]
+0x1997e7	0x1f37	49 8b 57 d0	mov    rdx,QWORD PTR [r15-0x30]
+0x1997eb	0x1f3b	4c 8b 44 24 18	mov    r8,QWORD PTR [rsp+0x18]
+0x1997f0	0x1f40	0f b6 44 24 54	movzx  eax,BYTE PTR [rsp+0x54]
+0x1997f5	0x1f45	89 04 24	mov    DWORD PTR [rsp],eax
+0x1997f8	0x1f48	48 8d 7c 24 60	lea    rdi,[rsp+0x60]
+0x1997fd	0x1f4d	48 8b 4c 24 38	mov    rcx,QWORD PTR [rsp+0x38]
+0x199802	0x1f52	41 b9 01 00 00 00	mov    r9d,0x1
+0x199808	0x1f58	e8 d3 67 03 00	call   1cffe0
+0x19980d	0x1f5d	48 c7 c0 f0 ff ff ff	mov    rax,0xfffffffffffffff0
+0x199814	0x1f64	f0 49 0f c1 06	lock xadd QWORD PTR [r14],rax
+0x199819	0x1f69	48 83 e0 f2	and    rax,0xfffffffffffffff2
+0x19981d	0x1f6d	48 83 f8 12	cmp    rax,0x12
+0x199821	0x1f71	0f 84 74 06 00 00	je     199e9b

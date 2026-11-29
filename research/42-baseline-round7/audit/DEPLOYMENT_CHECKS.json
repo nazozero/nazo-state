@@ -1,0 +1,424 @@
+{
+  "status": "pass_with_contract_limits",
+  "reviewer": "q_evidence; transaction optimization author, not benchmark or deployment runner author; internal cross-review",
+  "audit_method": "Independent Python equations and explicit matrix reconstructed from retained JSON/CSV; did not import deployment.py; no engine, compiler or performance execution.",
+  "launch_source_commit": "2a89e185e5b1f630621e81775e3ee1d3c162e8b6",
+  "declared_measured_source_commit": "b1a529b0fc13b23823af0c8e9f7706a549172fe3",
+  "build_receipt_git_head": "0c3f24eae79a6b86b495834d4e7562ad46414f57",
+  "all_source_commit_maps_match": {
+    "b1a529b0fc13b23823af0c8e9f7706a549172fe3": true,
+    "2a89e185e5b1f630621e81775e3ee1d3c162e8b6": true,
+    "0c3f24eae79a6b86b495834d4e7562ad46414f57": true
+  },
+  "source_files_verified": 20,
+  "hashes": {
+    "harness_elf_sha256": "acf2ba8894bc53540e1cdd1532e067149dcd5a22be918af656e8cfbfc8260795",
+    "server_elf_sha256": {
+      "valkey": "8cc017f08079d4561883d5e6bf5302f85e22ec420c9456dd659776a881db4937",
+      "redis": "cbe53b6da9309e370f02eb197193bf0590b9840d2222561c22b934df4e8d2164"
+    },
+    "script_sha256": "c08331d579446281442fd3f7518de78160054e018a447bedde39111fe27d62e6",
+    "build_receipt_sha256": "1057bf8302df043cd31d75301d688e70037a41aa3356728e4611be92e2cea31a",
+    "build_log_sha256": "b9a7a833dc2c4cfd96d04ea905991469415cd771566d425408db5d814c6577c6",
+    "runs_decompressed_sha256": "465a538701efdbfbc38a9855c57cf0c6494df7a6e6d61f10ada3d3fd05551414",
+    "runs_gzip_sha256": "6b6ee4bbe04e6fb6fdd392530e1ea3123d578e8da743c92855b134c6589a97b8",
+    "summary_sha256": "c05d34aa207bc2f6081cea33cdc25d1f333cbe93afb82dd661e91fdd06bb329d",
+    "manifest_sha256": "1ef1df4dfe4a73ab21d68328f23048f931029c4f64cbfc56542b6d3320b8d366",
+    "receipt_sha256": "e18d3ceba836f27826d2251a079f3573794709cda1d369559323e06e9f0c59ab"
+  },
+  "runs": 108,
+  "unique_configurations": 36,
+  "runs_by_scenario": {
+    "memory": 72,
+    "ack_sync": 24,
+    "pipeline32": 12
+  },
+  "repeat_ids": [
+    0,
+    1,
+    2
+  ],
+  "all_raw_source_revisions": {
+    "2a89e185e5b1f630621e81775e3ee1d3c162e8b6": 108
+  },
+  "raw_source_dirty_counts": {
+    "True": 108
+  },
+  "completed_operations": 411314226,
+  "latency_samples": 398050628,
+  "summary_rows": 288,
+  "check_counts": {
+    "run_count": 1,
+    "raw_hash": 1,
+    "summary_hash": 1,
+    "build_receipt_hash": 1,
+    "embedded_build_receipt": 1,
+    "build_log_hash": 1,
+    "build_source_maps": 1,
+    "script_current_hash": 1,
+    "script_frozen_hash": 1,
+    "source_commit_map": 3,
+    "source_current_hash": 20,
+    "source_map_coverage": 1,
+    "elf_binding": 1,
+    "server_elf_binding": 2,
+    "build_command": 1,
+    "build_rustc": 1,
+    "edition": 1,
+    "independent_plan_and_shuffle": 1,
+    "rows_plan_order": 1,
+    "reference_identity": 108,
+    "config_fields": 2052,
+    "argv_and_dedicated_directory": 108,
+    "server_path": 108,
+    "server_resource_presence": 108,
+    "report_metadata": 108,
+    "server_version_identity": 108,
+    "source_revision_at_run": 108,
+    "status_operations_invariant": 108,
+    "weak_byte_invariant_scope": 108,
+    "closed_loop_only": 108,
+    "elapsed_window": 108,
+    "raw_throughput_equation": 108,
+    "claimed_equation": 108,
+    "rejected_equation": 108,
+    "latency_sample_operation_count": 108,
+    "quantile_order": 108,
+    "raw_latency_unit": 108,
+    "cpu_monotonic_endpoints": 168,
+    "process_cpu_delta_equation": 168,
+    "process_cpu_core_equation": 168,
+    "process_memory_peak_bounds": 336,
+    "total_cpu_cores_equation": 108,
+    "total_memory_peak_bounds": 216,
+    "normalized_schema": 108,
+    "normalized_nonfloat_values": 1080,
+    "normalized_float_equations": 324,
+    "group_count": 1,
+    "summary_row_count": 1,
+    "three_repeats": 36,
+    "summary_unique_coverage": 288,
+    "summary_metadata": 288,
+    "summary_numeric_cell": 807,
+    "summary_null_cell": 57,
+    "summary_full_coverage": 1,
+    "failure_artifact_absent": 1,
+    "receipt_scope": 1
+  },
+  "failures": [],
+  "nonempty_stderr_ordinals": [],
+  "p999_admitted_runs": 53,
+  "p999_suppressed_runs": 55,
+  "p999_admitted_summary_groups": 17,
+  "p999_summary_valid_repetition_counts": {
+    "3": 17,
+    "0": 18,
+    "2": 1
+  },
+  "latency_sample_ranges": [
+    {
+      "scenario": "ack_sync",
+      "reference": "kevy",
+      "threads": 1,
+      "min": 1239,
+      "max": 1598
+    },
+    {
+      "scenario": "ack_sync",
+      "reference": "kevy",
+      "threads": 4,
+      "min": 3057,
+      "max": 4063
+    },
+    {
+      "scenario": "ack_sync",
+      "reference": "nazo",
+      "threads": 1,
+      "min": 1327,
+      "max": 1726
+    },
+    {
+      "scenario": "ack_sync",
+      "reference": "nazo",
+      "threads": 4,
+      "min": 3458,
+      "max": 3715
+    },
+    {
+      "scenario": "ack_sync",
+      "reference": "redis",
+      "threads": 1,
+      "min": 598,
+      "max": 1572
+    },
+    {
+      "scenario": "ack_sync",
+      "reference": "redis",
+      "threads": 4,
+      "min": 1910,
+      "max": 2910
+    },
+    {
+      "scenario": "ack_sync",
+      "reference": "valkey",
+      "threads": 1,
+      "min": 1081,
+      "max": 1445
+    },
+    {
+      "scenario": "ack_sync",
+      "reference": "valkey",
+      "threads": 4,
+      "min": 2486,
+      "max": 2966
+    },
+    {
+      "scenario": "memory",
+      "reference": "kevy",
+      "threads": 1,
+      "min": 4909312,
+      "max": 6656576
+    },
+    {
+      "scenario": "memory",
+      "reference": "kevy",
+      "threads": 4,
+      "min": 7866112,
+      "max": 25516800
+    },
+    {
+      "scenario": "memory",
+      "reference": "nazo",
+      "threads": 1,
+      "min": 5046144,
+      "max": 8256448
+    },
+    {
+      "scenario": "memory",
+      "reference": "nazo",
+      "threads": 4,
+      "min": 11506496,
+      "max": 21650944
+    },
+    {
+      "scenario": "memory",
+      "reference": "redis",
+      "threads": 1,
+      "min": 35605,
+      "max": 58751
+    },
+    {
+      "scenario": "memory",
+      "reference": "redis",
+      "threads": 4,
+      "min": 104046,
+      "max": 154473
+    },
+    {
+      "scenario": "memory",
+      "reference": "valkey",
+      "threads": 1,
+      "min": 35356,
+      "max": 55922
+    },
+    {
+      "scenario": "memory",
+      "reference": "valkey",
+      "threads": 4,
+      "min": 95583,
+      "max": 139431
+    },
+    {
+      "scenario": "pipeline32",
+      "reference": "redis",
+      "threads": 4,
+      "min": 31377,
+      "max": 37637
+    },
+    {
+      "scenario": "pipeline32",
+      "reference": "valkey",
+      "threads": 4,
+      "min": 31035,
+      "max": 43232
+    }
+  ],
+  "memory_observations": {
+    "VmHWM_endpoint_decreases": [],
+    "pss_above_non_atomic_rss_observations": []
+  },
+  "throughput_range_top_6": [
+    {
+      "scenario": "ack_sync",
+      "reference": "redis",
+      "workload": "write",
+      "threads": 1,
+      "min": 597.8938863909373,
+      "max": 1571.1924432216103,
+      "max_over_min": 2.627878422885018
+    },
+    {
+      "scenario": "memory",
+      "reference": "redis",
+      "workload": "write",
+      "threads": 1,
+      "min": 17802.328216433878,
+      "max": 29375.2709463248,
+      "max_over_min": 1.6500802922624234
+    },
+    {
+      "scenario": "memory",
+      "reference": "nazo",
+      "workload": "mixed50",
+      "threads": 1,
+      "min": 2566227.6012713443,
+      "max": 4128196.5763901426,
+      "max_over_min": 1.6086634616294273
+    },
+    {
+      "scenario": "memory",
+      "reference": "valkey",
+      "workload": "write",
+      "threads": 1,
+      "min": 17677.692956151044,
+      "max": 27960.68267421233,
+      "max_over_min": 1.5816929699801843
+    },
+    {
+      "scenario": "memory",
+      "reference": "nazo",
+      "workload": "write",
+      "threads": 1,
+      "min": 2522651.2533040894,
+      "max": 3866726.36360421,
+      "max_over_min": 1.5328025855891467
+    },
+    {
+      "scenario": "ack_sync",
+      "reference": "redis",
+      "workload": "write",
+      "threads": 4,
+      "min": 1905.4839896062454,
+      "max": 2905.548304842412,
+      "max_over_min": 1.5248348034888621
+    }
+  ],
+  "contract": {
+    "all_success_no_operation_errors": true,
+    "strong_exact_final_state": false,
+    "crash_recovery_equivalence": false,
+    "default_no_regression_established": false,
+    "raw_histogram_rank_recomputable": false,
+    "raw_periodic_memory_peaks_recomputable": false,
+    "pipeline_latency_unit": "entire 32-request batch, not divided by 32",
+    "cpu_scope": "client plus direct server PID incl. threads; endpoint delta includes harness accounting/join; not recursive descendants",
+    "storage_mount": {
+      "path": "/workspace/scratch/7aa62d3af272/r7-durable-data",
+      "mountpoint": "/workspace",
+      "filesystem": "ext4",
+      "source": "/dev/vdb"
+    }
+  },
+  "projection_checksum_audit": {
+    "counts": {
+      "mixed_checksum_range_and_divisibility": 24,
+      "pure_read_projection_equations": 30,
+      "pure_write_zero_checksum": 54
+    },
+    "failure_ordinals": [],
+    "scope": "Only retained length/first/last-byte projection and zero-write checksum; does not validate full payloads or final state."
+  },
+  "derived_float_equations_checked": 1092,
+  "summary_numeric_values_checked": 807,
+  "summary_required_nulls_checked": 57,
+  "adverse_comparisons": [
+    {
+      "scenario": "memory",
+      "workload": "read",
+      "threads": 4,
+      "control": "kevy",
+      "operations_per_second": {
+        "nazo_median": 10059327.786281077,
+        "kevy_median": 12547117.250339188,
+        "nazo_relative_percent": -19.82757803583016
+      },
+      "cpu_ns_per_completed_operation": {
+        "nazo_median": 397.1412984005395,
+        "kevy_median": 318.39691814098916,
+        "nazo_relative_percent": 24.731514588555648
+      },
+      "p95_ns": {
+        "nazo_median": 436,
+        "kevy_median": 339,
+        "nazo_relative_percent": 28.613569321533916
+      },
+      "p99_ns": {
+        "nazo_median": 560,
+        "kevy_median": 409,
+        "nazo_relative_percent": 36.91931540342299
+      },
+      "p999_ns": {
+        "nazo_median": 3247,
+        "kevy_median": 746,
+        "nazo_relative_percent": 335.25469168900804
+      }
+    },
+    {
+      "scenario": "memory",
+      "workload": "mixed50",
+      "threads": 4,
+      "control": "kevy",
+      "operations_per_second": {
+        "nazo_median": 6072458.171876199,
+        "kevy_median": 7099826.381148089,
+        "nazo_relative_percent": -14.470328626624218
+      },
+      "cpu_ns_per_completed_operation": {
+        "nazo_median": 630.7076572849863,
+        "kevy_median": 513.3872232638638,
+        "nazo_relative_percent": 22.85223096812905
+      },
+      "p95_ns": {
+        "nazo_median": 755,
+        "kevy_median": 812,
+        "nazo_relative_percent": -7.019704433497543
+      },
+      "p99_ns": {
+        "nazo_median": 929,
+        "kevy_median": 1143,
+        "nazo_relative_percent": -18.722659667541553
+      },
+      "p999_ns": {
+        "nazo_median": 23071,
+        "kevy_median": 18463,
+        "nazo_relative_percent": 24.958024156420944
+      }
+    },
+    {
+      "scenario": "ack_sync",
+      "workload": "write",
+      "threads": 1,
+      "control": "kevy",
+      "operations_per_second": {
+        "nazo_median": 1475.4354231598925,
+        "kevy_median": 1526.9340364496254,
+        "nazo_relative_percent": -3.3726809449788453
+      },
+      "cpu_ns_per_completed_operation": {
+        "nazo_median": 47425.47425474255,
+        "kevy_median": 52390.30779305829,
+        "nazo_relative_percent": -9.47662601626017
+      },
+      "p95_ns": {
+        "nazo_median": 1051647,
+        "kevy_median": 1027583,
+        "nazo_relative_percent": 2.341805966038746
+      },
+      "p99_ns": {
+        "nazo_median": 1839103,
+        "kevy_median": 1842175,
+        "nazo_relative_percent": -0.16675940125123745
+      }
+    }
+  ]
+}

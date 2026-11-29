@@ -1,0 +1,46 @@
+name: Round 7 complete baseline paths
+
+on:
+  push:
+    paths:
+      - 'src/**'
+      - 'research/42-baseline-round7/**'
+      - '.github/workflows/round7.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'research/42-baseline-round7/**'
+      - '.github/workflows/round7.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  controls:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: research/42-baseline-round7/bench
+      - run: cargo fmt --manifest-path research/42-baseline-round7/bench/Cargo.toml -- --check
+      - run: cargo clippy --manifest-path research/42-baseline-round7/bench/Cargo.toml --all-targets --locked -- -D warnings
+      - run: cargo test --manifest-path research/42-baseline-round7/bench/Cargo.toml --locked
+      - name: Check exact states through the complete candidate paths
+        shell: bash
+        run: |
+          cargo build --release --manifest-path research/42-baseline-round7/bench/Cargo.toml --locked
+          binary=research/42-baseline-round7/bench/target/release/nazo-round7-bench
+          for engine in baseline tx candidate; do
+            for work in read miss ttl-read overwrite churn tx2 tx-churn renew sparse-expire no-due-sweep dense-expire; do
+              "$binary" native "$engine" "$work" 256 16 1 32 throughput
+            done
+          done
+          for engine in baseline candidate kevy; do
+            for work in read miss write mixed50 ttl-read; do
+              "$binary" bytes "$engine" "$work" 256 256 4 128 throughput
+            done
+          done

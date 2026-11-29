@@ -1,0 +1,719 @@
+0x000000000018eda2
+<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:351
+0x000000000018ee31
+<core::option::Option<&nazo_complete_r8_bench::f7::Record<[u8; 16], alloc::vec::Vec<u8>>>>::unwrap
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:1016
+<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>::{closure#1}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:339
+<core::option::Option<usize>>::map::<&nazo_complete_r8_bench::f7::Record<[u8; 16], alloc::vec::Vec<u8>>, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate<(), !, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>::{closure#1}>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:1165
+<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:339
+0x000000000018ee40
+<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:336
+0x000000000018ee51
+<core::option::Option<&mut nazo_complete_r8_bench::f7::Record<[u8; 16], alloc::vec::Vec<u8>>>>::unwrap
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:1016
+<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:355
+0x000000000018ee60
+<core::option::Option<hashbrown::table::OccupiedEntry<nazo_complete_r8_bench::f7::Record<[u8; 16], alloc::vec::Vec<u8>>>>>::unwrap
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:1016
+<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>::{closure#5}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:374
+<core::option::Option<usize>>::map::<alloc::vec::Vec<u8>, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate<(), !, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>::{closure#5}>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:1165
+<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:373
+0x0000000000190612
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:351
+0x00000000001906a1
+<core::option::Option<&nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::unwrap
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:1016
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>::{closure#1}
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:339
+<core::option::Option<usize>>::map::<&nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>::{closure#1}>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:1165
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:339
+0x00000000001906b0
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:336
+0x00000000001906c1
+<core::option::Option<&mut nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::unwrap
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:1016
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:355
+0x00000000001906d0
+<core::option::Option<hashbrown::table::OccupiedEntry<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>>::unwrap
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:1016
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>::{closure#5}
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:374
+<core::option::Option<usize>>::map::<alloc::vec::Vec<u8>, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>::{closure#5}>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:1165
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:373
+0x00000000001982aa
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:93
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x0000000000198441
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:?
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x0000000000198470
+<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::prepare_read::<[u8; 16]>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:249
+<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:238
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:108
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x00000000001984c4
+<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::lock_shared::{closure#0}
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:104
+<core::option::Option<lock_api::GuardNoSend>>::unwrap_or_else::<<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::lock_shared::{closure#0}>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:1067
+<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::lock_shared
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:104
+<lock_api::rwlock::RwLock<parking_lot::raw_rwlock::RawRwLock, nazo_complete_r8_bench::f7::Table<[u8; 16], alloc::vec::Vec<u8>>>>::read
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.5.0/src/rwlock.rs:596
+<nazo_complete_r8_bench::f7::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:152
+<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:238
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:108
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x0000000000199287
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:118
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x0000000000199290
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:?
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x0000000000199321
+<u8 as <[_]>::to_vec_in::ConvertVec>::to_vec::<alloc::alloc::Global>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/slice.rs:449
+<[u8]>::to_vec_in::<alloc::alloc::Global>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/slice.rs:400
+<[u8]>::to_vec
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/slice.rs:376
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:122
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x0000000000199452
+<usize>::checked_add
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/num/uint_macros.rs:968
+<parking_lot::raw_rwlock::RawRwLock>::try_lock_shared_fast
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:443
+<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::lock_shared
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:103
+<lock_api::rwlock::RwLock<parking_lot::raw_rwlock::RawRwLock, nazo_complete_r8_bench::f7::Table<[u8; 16], alloc::vec::Vec<u8>>>>::read
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.5.0/src/rwlock.rs:596
+<nazo_complete_r8_bench::f7::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:152
+<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:238
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:108
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x0000000000199521
+<core::option::Option<&nazo_complete_r8_bench::f7::Record<[u8; 16], alloc::vec::Vec<u8>>>>::filter::<<nazo_complete_r8_bench::f7::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>::{closure#1}>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:1587
+<nazo_complete_r8_bench::f7::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:156
+<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:238
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:108
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x00000000001995f0
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/cmp.rs:?
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019961f
+<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::prepare_read::<[u8; 16]>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:249
+<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:238
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:118
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x0000000000199673
+<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::lock_shared::{closure#0}
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:104
+<core::option::Option<lock_api::GuardNoSend>>::unwrap_or_else::<<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::lock_shared::{closure#0}>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:1067
+<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::lock_shared
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:104
+<lock_api::rwlock::RwLock<parking_lot::raw_rwlock::RawRwLock, nazo_complete_r8_bench::f7::Table<[u8; 16], alloc::vec::Vec<u8>>>>::read
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.5.0/src/rwlock.rs:596
+<nazo_complete_r8_bench::f7::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:152
+<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:238
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:118
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019976a
+<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:262
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:122
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x00000000001997a2
+<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:260
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:122
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x00000000001997d8
+<core::result::Result<u64, nazo_complete_r8_bench::f7::DuplicateKey>>::map_err::<alloc::string::String, nazo_complete_r8_bench::engines::err<nazo_complete_r8_bench::f7::DuplicateKey>>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/result.rs:969
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:104
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x00000000001997e3
+<alloc::raw_vec::RawVecInner>::non_null::<u8>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/raw_vec/mod.rs:635
+<alloc::raw_vec::RawVecInner>::ptr::<u8>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/raw_vec/mod.rs:630
+<alloc::raw_vec::RawVec<u8>>::ptr
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/raw_vec/mod.rs:313
+<alloc::vec::Vec<u8>>::as_ptr
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/vec/mod.rs:1890
+<alloc::vec::Vec<u8>>::as_slice
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/vec/mod.rs:1785
+<<alloc::vec::Vec<u8>>::as_slice as core::ops::function::FnOnce<(&alloc::vec::Vec<u8>,)>>::call_once
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ops/function.rs:250
+<core::option::Option<&alloc::vec::Vec<u8>>>::map::<&[u8], <alloc::vec::Vec<u8>>::as_slice>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:1165
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:109
+<nazo_complete_r8_bench::f7::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:156
+<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:238
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:108
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x0000000000199808
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:109
+<nazo_complete_r8_bench::f7::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:156
+<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:238
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:108
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x0000000000199821
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:?
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x0000000000199ae4
+<usize>::checked_add
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/num/uint_macros.rs:968
+<parking_lot::raw_rwlock::RawRwLock>::try_lock_shared_fast
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:443
+<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::lock_shared
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:103
+<lock_api::rwlock::RwLock<parking_lot::raw_rwlock::RawRwLock, nazo_complete_r8_bench::f7::Table<[u8; 16], alloc::vec::Vec<u8>>>>::read
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.5.0/src/rwlock.rs:596
+<nazo_complete_r8_bench::f7::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:152
+<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:238
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:118
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x0000000000199bb3
+<core::option::Option<&nazo_complete_r8_bench::f7::Record<[u8; 16], alloc::vec::Vec<u8>>>>::filter::<<nazo_complete_r8_bench::f7::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>::{closure#1}>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:1587
+<nazo_complete_r8_bench::f7::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:156
+<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:238
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:118
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x0000000000199d5f
+<alloc::raw_vec::RawVecInner>::non_null::<u8>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/raw_vec/mod.rs:635
+<alloc::raw_vec::RawVecInner>::ptr::<u8>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/raw_vec/mod.rs:630
+<alloc::raw_vec::RawVec<u8>>::ptr
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/raw_vec/mod.rs:313
+<alloc::vec::Vec<u8>>::as_ptr
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/vec/mod.rs:1890
+<alloc::vec::Vec<u8>>::as_slice
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/vec/mod.rs:1785
+<<alloc::vec::Vec<u8>>::as_slice as core::ops::function::FnOnce<(&alloc::vec::Vec<u8>,)>>::call_once
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ops/function.rs:250
+<core::option::Option<&alloc::vec::Vec<u8>>>::map::<&[u8], <alloc::vec::Vec<u8>>::as_slice>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:1165
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:119
+<nazo_complete_r8_bench::f7::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:156
+<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:238
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:118
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x0000000000199d84
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:119
+<nazo_complete_r8_bench::f7::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:156
+<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:238
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:118
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x0000000000199d89
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:119
+<nazo_complete_r8_bench::f7::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:156
+<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/../../audit/control_store.rs:238
+<nazo_complete_r8_bench::engines::F7Worker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:118
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019df82
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:93
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019e10d
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:?
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019e137
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::prepare_read::<[u8; 16]>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:249
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:238
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:108
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019e18b
+<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::lock_shared::{closure#0}
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:104
+<core::option::Option<lock_api::GuardNoSend>>::unwrap_or_else::<<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::lock_shared::{closure#0}>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:1067
+<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::lock_shared
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:104
+<lock_api::rwlock::RwLock<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<[u8; 16], alloc::vec::Vec<u8>>>>::read
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.5.0/src/rwlock.rs:596
+<nazo_state::store::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:152
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:238
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:108
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019eeff
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:118
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019ef08
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:?
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019ef99
+<u8 as <[_]>::to_vec_in::ConvertVec>::to_vec::<alloc::alloc::Global>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/slice.rs:449
+<[u8]>::to_vec_in::<alloc::alloc::Global>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/slice.rs:400
+<[u8]>::to_vec
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/slice.rs:376
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:122
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019f06c
+<usize>::checked_add
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/num/uint_macros.rs:968
+<parking_lot::raw_rwlock::RawRwLock>::try_lock_shared_fast
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:443
+<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::lock_shared
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:103
+<lock_api::rwlock::RwLock<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<[u8; 16], alloc::vec::Vec<u8>>>>::read
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.5.0/src/rwlock.rs:596
+<nazo_state::store::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:152
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:238
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:108
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019f0bd
+<hashbrown::control::bitmask::BitMask>::lowest_set_bit
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hashbrown-0.17.2/src/control/bitmask.rs:40
+<hashbrown::control::bitmask::BitMaskIter as core::iter::traits::iterator::Iterator>::next
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hashbrown-0.17.2/src/control/bitmask.rs:103
+<hashbrown::raw::RawTableInner>::find_inner
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hashbrown-0.17.2/src/raw.rs:2036
+<hashbrown::raw::RawTable<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::find::<<nazo_state::store::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>::{closure#0}>
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hashbrown-0.17.2/src/raw.rs:1205
+<hashbrown::raw::RawTable<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::get::<<nazo_state::store::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>::{closure#0}>
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hashbrown-0.17.2/src/raw.rs:1220
+<hashbrown::table::HashTable<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::find::<<nazo_state::store::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>::{closure#0}>
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hashbrown-0.17.2/src/table.rs:229
+<nazo_state::store::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:155
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:238
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:108
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019f13e
+<core::option::Option<&nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::filter::<<nazo_state::store::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>::{closure#1}>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:1587
+<nazo_state::store::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:156
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:238
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:108
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019f14b
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:?
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019f175
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::prepare_read::<[u8; 16]>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:249
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:238
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:118
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019f1c9
+<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::lock_shared::{closure#0}
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:104
+<core::option::Option<lock_api::GuardNoSend>>::unwrap_or_else::<<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::lock_shared::{closure#0}>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:1067
+<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::lock_shared
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:104
+<lock_api::rwlock::RwLock<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<[u8; 16], alloc::vec::Vec<u8>>>>::read
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.5.0/src/rwlock.rs:596
+<nazo_state::store::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:152
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:238
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:118
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019f2be
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:262
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:122
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019f2f6
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:260
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:122
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019f32c
+<core::result::Result<u64, nazo_state::store::DuplicateKey>>::map_err::<alloc::string::String, nazo_complete_r8_bench::engines::err<nazo_state::store::DuplicateKey>>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/result.rs:969
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:104
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019f33a
+<alloc::raw_vec::RawVecInner>::non_null::<u8>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/raw_vec/mod.rs:635
+<alloc::raw_vec::RawVecInner>::ptr::<u8>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/raw_vec/mod.rs:630
+<alloc::raw_vec::RawVec<u8>>::ptr
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/raw_vec/mod.rs:313
+<alloc::vec::Vec<u8>>::as_ptr
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/vec/mod.rs:1890
+<alloc::vec::Vec<u8>>::as_slice
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/vec/mod.rs:1785
+<<alloc::vec::Vec<u8>>::as_slice as core::ops::function::FnOnce<(&alloc::vec::Vec<u8>,)>>::call_once
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ops/function.rs:250
+<core::option::Option<&alloc::vec::Vec<u8>>>::map::<&[u8], <alloc::vec::Vec<u8>>::as_slice>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:1165
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:109
+<nazo_state::store::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:156
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:238
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:108
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019f35d
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:109
+<nazo_state::store::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:156
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#1}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:238
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:108
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019f376
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:?
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019f381
+<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::unlock_shared
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:122
+<lock_api::rwlock::RwLockReadGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<[u8; 16], alloc::vec::Vec<u8>>> as core::ops::drop::Drop>::drop
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.5.0/src/rwlock.rs:1602
+core::ptr::drop_glue::<lock_api::rwlock::RwLockReadGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<[u8; 16], alloc::vec::Vec<u8>>>>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/mod.rs:848
+<nazo_state::store::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#2}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:157
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#2}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:238
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:111
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019f41b
+<usize>::checked_add
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/num/uint_macros.rs:968
+<parking_lot::raw_rwlock::RawRwLock>::try_lock_shared_fast
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:443
+<parking_lot::raw_rwlock::RawRwLock as lock_api::rwlock::RawRwLock>::lock_shared
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot-0.13.0/src/raw_rwlock.rs:103
+<lock_api::rwlock::RwLock<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<[u8; 16], alloc::vec::Vec<u8>>>>::read
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/lock_api-0.5.0/src/rwlock.rs:596
+<nazo_state::store::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:152
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:238
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:118
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019f46c
+<hashbrown::control::bitmask::BitMask>::lowest_set_bit
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hashbrown-0.17.2/src/control/bitmask.rs:40
+<hashbrown::control::bitmask::BitMaskIter as core::iter::traits::iterator::Iterator>::next
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hashbrown-0.17.2/src/control/bitmask.rs:103
+<hashbrown::raw::RawTableInner>::find_inner
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hashbrown-0.17.2/src/raw.rs:2036
+<hashbrown::raw::RawTable<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::find::<<nazo_state::store::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>::{closure#0}>
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hashbrown-0.17.2/src/raw.rs:1205
+<hashbrown::raw::RawTable<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::get::<<nazo_state::store::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>::{closure#0}>
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hashbrown-0.17.2/src/raw.rs:1220
+<hashbrown::table::HashTable<nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::find::<<nazo_state::store::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>::{closure#0}>
+/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hashbrown-0.17.2/src/table.rs:229
+<nazo_state::store::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:155
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:238
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:118
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019f4ed
+<core::option::Option<&nazo_state::store::Record<[u8; 16], alloc::vec::Vec<u8>>>>::filter::<<nazo_state::store::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>::{closure#1}>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:1587
+<nazo_state::store::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:156
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:238
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:118
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019f838
+<alloc::raw_vec::RawVecInner>::non_null::<u8>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/raw_vec/mod.rs:635
+<alloc::raw_vec::RawVecInner>::ptr::<u8>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/raw_vec/mod.rs:630
+<alloc::raw_vec::RawVec<u8>>::ptr
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/raw_vec/mod.rs:313
+<alloc::vec::Vec<u8>>::as_ptr
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/vec/mod.rs:1890
+<alloc::vec::Vec<u8>>::as_slice
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/vec/mod.rs:1785
+<<alloc::vec::Vec<u8>>::as_slice as core::ops::function::FnOnce<(&alloc::vec::Vec<u8>,)>>::call_once
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ops/function.rs:250
+<core::option::Option<&alloc::vec::Vec<u8>>>::map::<&[u8], <alloc::vec::Vec<u8>>::as_slice>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/option.rs:1165
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:119
+<nazo_state::store::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:156
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:238
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:118
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019f85b
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:119
+<nazo_state::store::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:156
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:238
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:118
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166
+0x000000000019f860
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:119
+<nazo_state::store::PreparedRead<[u8; 16], alloc::vec::Vec<u8>, [u8; 16]>>::read::<core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:156
+<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::read::<[u8; 16], core::result::Result<u64, alloc::string::String>, <nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply::{closure#3}>
+/workspace/scratch/15124f6f5496/nazo-state/src/store.rs:238
+<nazo_complete_r8_bench::engines::NazoWorker as nazo_complete_r8_bench::engines::Worker>::apply
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/engines.rs:118
+nazo_complete_r8_bench::phase::<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}
+/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/bench/src/main.rs:167
+std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>
+/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166

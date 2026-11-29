@@ -1,0 +1,12 @@
+   Compiling nazo-crash-r8 v0.1.0 (/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/crash)
+    Finished `release` profile [optimized + debuginfo] target(s) in 1.98s
+     Running unittests src/main.rs (/tmp/nazo-round8-crash-target/release/build/nazo-crash-r8/50041ff696236991/out/nazo_crash_r8-50041ff696236991)
+
+running 4 tests
+test tests::oracle_accepts_a_later_unacknowledged_complete_value ... ok
+test tests::oracle_rejects_another_keys_valid_payload ... ok
+test tests::oracle_rejects_missing_or_stale_acknowledged_values ... ok
+test tests::oracle_rejects_payload_corruption_and_truncation ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+

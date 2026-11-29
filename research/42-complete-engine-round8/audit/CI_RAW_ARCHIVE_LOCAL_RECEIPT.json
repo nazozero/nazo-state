@@ -1,0 +1,48 @@
+{
+  "archive_name": "nazo-round8-ci-evidence.zip",
+  "archive_local_path": "/workspace/scratch/15124f6f5496/nazo-round8-ci-evidence.zip",
+  "archive_sha256": "8a922eb1be9eed9f6c11ae889f2093087e5eb2a56b7c0d1dd9c855152d5cb983",
+  "archive_bytes": 2190643,
+  "all_original_and_archived_hashes_match": true,
+  "manifest": {
+    "scope": "Original downloaded GitHub Actions ZIPs, byte-for-byte. Source/ELF/host/workload scopes inside each artifact and the Git-backed audit reports remain separate. No pooled samples or performance reassignment to the formal F8 ELF.",
+    "files": [
+      {
+        "member": "f8-initial-profile.zip",
+        "original_path": "/tmp/nazo42-r8-ci-profile.zip",
+        "sha256": "b6fd8637a0dfe652fb238298250f02a320be003889871174199b64df799a1e88",
+        "bytes": 248764,
+        "run_id": 46283961063,
+        "artifact_id": 15319426036,
+        "run_url": "https://github.com/nazozero/nazo-state/actions/runs/46283961063"
+      },
+      {
+        "member": "f8-instruction-profile.zip",
+        "original_path": "/tmp/nazo42-r8-ci-instructions.zip",
+        "sha256": "9f25ea0a3ba06820da61b29de0884cdf308b8af6c46237bf62242c03d8c61a40",
+        "bytes": 778243,
+        "run_id": 46286540070,
+        "artifact_id": 15320485540,
+        "run_url": "https://github.com/nazozero/nazo-state/actions/runs/46286540070"
+      },
+      {
+        "member": "d49-formal-75-plus-8.zip",
+        "original_path": "/workspace/scratch/15124f6f5496/p-audit/d49/formal-46287709266.zip",
+        "sha256": "cbbeb3d53d4b910f3598951789bc35bbae71fde4a64731bd483535ecdb90e64c",
+        "bytes": 1144094,
+        "run_id": 46287709266,
+        "artifact_id": 15320674588,
+        "run_url": "https://github.com/nazozero/nazo-state/actions/runs/46287709266"
+      },
+      {
+        "member": "d49-followup-profile.zip",
+        "original_path": "/workspace/scratch/15124f6f5496/p-audit/d49/profile-46289607711.zip",
+        "sha256": "d5a8c981f43cfe996f2dd1006a93386eb990fa74a99d1b1fd39f41083a0c7532",
+        "bytes": 17124,
+        "run_id": 46289607711,
+        "artifact_id": null,
+        "run_url": "https://github.com/nazozero/nazo-state/actions/runs/46289607711"
+      }
+    ]
+  }
+}

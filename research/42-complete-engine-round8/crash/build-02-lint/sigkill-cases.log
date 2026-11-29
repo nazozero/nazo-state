@@ -1,0 +1,12 @@
+{"engine": "nazo", "cut": 17, "verified": true, "acknowledged_count": 17, "error": null, "receipt": "nazo-ack17/receipt.json"}
+{"engine": "nazo", "cut": 257, "verified": true, "acknowledged_count": 257, "error": null, "receipt": "nazo-ack257/receipt.json"}
+{"engine": "nazo", "cut": 4097, "verified": true, "acknowledged_count": 4097, "error": null, "receipt": "nazo-ack4097/receipt.json"}
+{"engine": "kevy", "cut": 17, "verified": true, "acknowledged_count": 18, "error": null, "receipt": "kevy-ack17/receipt.json"}
+{"engine": "kevy", "cut": 257, "verified": true, "acknowledged_count": 257, "error": null, "receipt": "kevy-ack257/receipt.json"}
+{"engine": "kevy", "cut": 4097, "verified": true, "acknowledged_count": 4099, "error": null, "receipt": "kevy-ack4097/receipt.json"}
+{"engine": "redis", "cut": 17, "verified": true, "acknowledged_count": 17, "error": null, "receipt": "redis-ack17/receipt.json"}
+{"engine": "redis", "cut": 257, "verified": true, "acknowledged_count": 257, "error": null, "receipt": "redis-ack257/receipt.json"}
+{"engine": "redis", "cut": 4097, "verified": true, "acknowledged_count": 4097, "error": null, "receipt": "redis-ack4097/receipt.json"}
+{"engine": "valkey", "cut": 17, "verified": true, "acknowledged_count": 17, "error": null, "receipt": "valkey-ack17/receipt.json"}
+{"engine": "valkey", "cut": 257, "verified": true, "acknowledged_count": 257, "error": null, "receipt": "valkey-ack257/receipt.json"}
+{"engine": "valkey", "cut": 4097, "verified": true, "acknowledged_count": 4097, "error": null, "receipt": "valkey-ack4097/receipt.json"}

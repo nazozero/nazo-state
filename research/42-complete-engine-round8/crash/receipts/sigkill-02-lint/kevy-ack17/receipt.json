@@ -1,0 +1,91 @@
+{
+  "acknowledged_count": 18,
+  "cleanup_returncodes": {
+    "recovery_server": null,
+    "server": null,
+    "writer": -9
+  },
+  "data_retained": false,
+  "engine": "kevy",
+  "finished_utc": "2026-11-29T17:25:23.296482+00:00",
+  "keys": 32,
+  "kill": {
+    "observed_ack_count_at_signal": 17,
+    "owner_pid": 667,
+    "owner_returncode": -9,
+    "sent_at_utc": "2026-11-29T17:25:23.256933+00:00",
+    "signal": "SIGKILL",
+    "signal_number": 9
+  },
+  "last_by_key": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "payload_bytes": 256,
+  "recover_command": [
+    "/tmp/nazo-round8-crash-target/release/nazo-crash-r8",
+    "recover",
+    "--engine",
+    "kevy",
+    "--directory",
+    "/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/crash/data/sigkill-02-lint/kevy-ack17",
+    "--ledger",
+    "/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/crash/receipts/sigkill-02-lint/kevy-ack17/acknowledged.json"
+  ],
+  "recovery_returncode": 0,
+  "requested_cut": 17,
+  "started_utc": "2026-11-29T17:25:22.805891+00:00",
+  "store_directory": "/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/crash/data/sigkill-02-lint/kevy-ack17",
+  "trailing_incomplete_record_hex": "",
+  "unacknowledged_values_recovered": [
+    18
+  ],
+  "verified": true,
+  "writer_command": [
+    "/tmp/nazo-round8-crash-target/release/nazo-crash-r8",
+    "writer",
+    "--engine",
+    "kevy",
+    "--directory",
+    "/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/crash/data/sigkill-02-lint/kevy-ack17"
+  ],
+  "writer_configuration": {
+    "engine": "kevy",
+    "shards": 256,
+    "sync": "AppendFsync::Always",
+    "version": "7.0.0"
+  },
+  "writer_pid": 667,
+  "writer_returncode": -9,
+  "writer_stdout_sha256": "3db6bd2ff1dd25e464d14b87521d1884b09a60bb25cde9be60e38197f04ac2e3"
+}

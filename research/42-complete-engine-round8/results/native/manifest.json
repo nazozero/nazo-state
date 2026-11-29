@@ -1,0 +1,1224 @@
+{
+  "smoke": false,
+  "runs": [
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "no-due-sweep",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "read",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 0,
+      "mode": "life",
+      "engine": "f7",
+      "workload": "owned64",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "tx2",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "no-due-sweep",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 20000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "no-due-sweep",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 0,
+      "mode": "life",
+      "engine": "candidate",
+      "workload": "scalar",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "tx2",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "no-due-sweep",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 20000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "tx2",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "sparse-expire",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 20000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "sparse-expire",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "tx-churn",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 0,
+      "mode": "life",
+      "engine": "baseline",
+      "workload": "owned64",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "read",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "read",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 0,
+      "mode": "life",
+      "engine": "f7",
+      "workload": "scalar",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 0,
+      "mode": "life",
+      "engine": "candidate",
+      "workload": "owned64",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 0,
+      "mode": "life",
+      "engine": "candidate",
+      "workload": "inline4096",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "read",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "overwrite",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "sparse-expire",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 0,
+      "mode": "life",
+      "engine": "baseline",
+      "workload": "scalar",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 0,
+      "mode": "life",
+      "engine": "baseline",
+      "workload": "inline4096",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "no-due-sweep",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 20000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "tx-churn",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "tx-churn",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "overwrite",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "read",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "overwrite",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "sparse-expire",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 20000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "read",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "sparse-expire",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 20000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "overwrite",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "tx-churn",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "tx-churn",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "no-due-sweep",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "tx-churn",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "tx2",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "tx2",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "overwrite",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 0,
+      "mode": "life",
+      "engine": "f7",
+      "workload": "inline4096",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "overwrite",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "sparse-expire",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 0,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "tx2",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "tx2",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "read",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "sparse-expire",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 20000
+    },
+    {
+      "rep": 1,
+      "mode": "life",
+      "engine": "candidate",
+      "workload": "inline4096",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "no-due-sweep",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "tx-churn",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "tx2",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "tx2",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 1,
+      "mode": "life",
+      "engine": "candidate",
+      "workload": "owned64",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 1,
+      "mode": "life",
+      "engine": "baseline",
+      "workload": "owned64",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "no-due-sweep",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "read",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "sparse-expire",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "read",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 1,
+      "mode": "life",
+      "engine": "baseline",
+      "workload": "scalar",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "no-due-sweep",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 20000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "tx2",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 1,
+      "mode": "life",
+      "engine": "f7",
+      "workload": "owned64",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "sparse-expire",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 20000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "tx-churn",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "sparse-expire",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "no-due-sweep",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 20000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "tx-churn",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "read",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 1,
+      "mode": "life",
+      "engine": "f7",
+      "workload": "inline4096",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "sparse-expire",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 20000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "overwrite",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "tx-churn",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "read",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 1,
+      "mode": "life",
+      "engine": "baseline",
+      "workload": "inline4096",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "overwrite",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "overwrite",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "no-due-sweep",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "tx-churn",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "tx-churn",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 1,
+      "mode": "life",
+      "engine": "f7",
+      "workload": "scalar",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "sparse-expire",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 1,
+      "mode": "life",
+      "engine": "candidate",
+      "workload": "scalar",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "overwrite",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "tx2",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "overwrite",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "read",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "tx2",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "no-due-sweep",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 20000
+    },
+    {
+      "rep": 1,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "overwrite",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "tx-churn",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "sparse-expire",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "no-due-sweep",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 20000
+    },
+    {
+      "rep": 2,
+      "mode": "life",
+      "engine": "candidate",
+      "workload": "inline4096",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "overwrite",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "sparse-expire",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 20000
+    },
+    {
+      "rep": 2,
+      "mode": "life",
+      "engine": "candidate",
+      "workload": "owned64",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "read",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "read",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 2,
+      "mode": "life",
+      "engine": "f7",
+      "workload": "inline4096",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "tx-churn",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "read",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "tx-churn",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "no-due-sweep",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 20000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "tx-churn",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "sparse-expire",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "tx2",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "sparse-expire",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 20000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "sparse-expire",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "overwrite",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "no-due-sweep",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 20000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "overwrite",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "read",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "tx-churn",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 2,
+      "mode": "life",
+      "engine": "baseline",
+      "workload": "scalar",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "tx2",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "tx2",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "tx2",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "overwrite",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "no-due-sweep",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 2,
+      "mode": "life",
+      "engine": "candidate",
+      "workload": "scalar",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 2,
+      "mode": "life",
+      "engine": "f7",
+      "workload": "owned64",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "tx2",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "read",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "read",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "tx2",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 2,
+      "mode": "life",
+      "engine": "baseline",
+      "workload": "owned64",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "candidate",
+      "workload": "no-due-sweep",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "tx-churn",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "overwrite",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "overwrite",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 2000000
+    },
+    {
+      "rep": 2,
+      "mode": "life",
+      "engine": "baseline",
+      "workload": "inline4096",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "f7",
+      "workload": "no-due-sweep",
+      "keys": 65536,
+      "phase": "latency",
+      "ops": 100000
+    },
+    {
+      "rep": 2,
+      "mode": "life",
+      "engine": "f7",
+      "workload": "scalar",
+      "keys": 4096,
+      "phase": "throughput",
+      "ops": 1
+    },
+    {
+      "rep": 2,
+      "mode": "native",
+      "engine": "baseline",
+      "workload": "sparse-expire",
+      "keys": 65536,
+      "phase": "throughput",
+      "ops": 20000
+    }
+  ],
+  "affinity": [
+    0
+  ],
+  "purpose": "new candidate full-path acceptance and native ownership control"
+}

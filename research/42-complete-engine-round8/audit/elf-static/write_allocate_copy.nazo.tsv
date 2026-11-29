@@ -1,0 +1,35 @@
+address	offset	bytes	instruction
+0x19ef08	0x19b8	48 8b 74 24 38	mov    rsi,QWORD PTR [rsp+0x38]
+0x19ef0d	0x19bd	48 8b 46 10	mov    rax,QWORD PTR [rsi+0x10]
+0x19ef11	0x19c1	48 8b 7c 24 18	mov    rdi,QWORD PTR [rsp+0x18]
+0x19ef16	0x19c6	48 39 c7	cmp    rdi,rax
+0x19ef19	0x19c9	0f 83 fb 0f 00 00	jae    19ff1a
+0x19ef1f	0x19cf	48 8b 46 08	mov    rax,QWORD PTR [rsi+0x8]
+0x19ef23	0x19d3	48 89 f9	mov    rcx,rdi
+0x19ef26	0x19d6	48 c1 e1 04	shl    rcx,0x4
+0x19ef2a	0x19da	f3 0f 6f 04 08	movdqu xmm0,XMMWORD PTR [rax+rcx*1]
+0x19ef2f	0x19df	66 0f 7f 84 24 30 01 00 00	movdqa XMMWORD PTR [rsp+0x130],xmm0
+0x19ef38	0x19e8	49 8d 1c 7f	lea    rbx,[r15+rdi*2]
+0x19ef3c	0x19ec	48 8b 56 40	mov    rdx,QWORD PTR [rsi+0x40]
+0x19ef40	0x19f0	4c 8b 76 60	mov    r14,QWORD PTR [rsi+0x60]
+0x19ef44	0x19f4	49 0f af de	imul   rbx,r14
+0x19ef48	0x19f8	48 89 de	mov    rsi,rbx
+0x19ef4b	0x19fb	4c 01 f6	add    rsi,r14
+0x19ef4e	0x19fe	0f 82 df 0c 00 00	jb     19fc33
+0x19ef54	0x1a04	48 39 d6	cmp    rsi,rdx
+0x19ef57	0x1a07	0f 87 d6 0c 00 00	ja     19fc33
+0x19ef5d	0x1a0d	48 8b 44 24 38	mov    rax,QWORD PTR [rsp+0x38]
+0x19ef62	0x1a12	48 03 58 38	add    rbx,QWORD PTR [rax+0x38]
+0x19ef66	0x1a16	4d 85 f6	test   r14,r14
+0x19ef69	0x1a19	0f 88 ad 0e 00 00	js     19fe1c
+0x19ef6f	0x1a1f	0f 84 43 03 00 00	je     19f2b8
+0x19ef75	0x1a25	4c 89 f7	mov    rdi,r14
+0x19ef78	0x1a28	ff 15 fa de 08 00	call   QWORD PTR [rip+0x8defa]
+0x19ef7e	0x1a2e	48 85 c0	test   rax,rax
+0x19ef81	0x1a31	0f 84 ff 0d 00 00	je     19fd86
+0x19ef87	0x1a37	49 89 c7	mov    r15,rax
+0x19ef8a	0x1a3a	48 89 c7	mov    rdi,rax
+0x19ef8d	0x1a3d	48 89 de	mov    rsi,rbx
+0x19ef90	0x1a40	4c 89 f2	mov    rdx,r14
+0x19ef93	0x1a43	ff 15 ff de 08 00	call   QWORD PTR [rip+0x8deff]
+0x19ef99	0x1a49	e9 20 03 00 00	jmp    19f2be

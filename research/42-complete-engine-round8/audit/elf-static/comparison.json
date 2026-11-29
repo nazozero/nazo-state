@@ -1,0 +1,4555 @@
+{
+  "scope": "static extraction only; no benchmark execution or compilation",
+  "elf_path": "/tmp/nazo42-r8-external-target/release/nazo-complete-r8-bench",
+  "elf_sha256": "eecf462bc55ace653be0c1639999e5ba80f1b20a8686bb4d5ca05bec9e1587b4",
+  "elf_size": 34074488,
+  "elf_type": 3,
+  "cpu_affinity": [
+    8
+  ],
+  "build_receipt_sha256": "00d3192a3f58fa434aa74c1c7c68a11809513fb43e3ae6931aeac9b6d24837b2",
+  "sources": {
+    "Cargo.toml": {
+      "expected": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+      "actual": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+      "matches": true
+    },
+    "Cargo.lock": {
+      "expected": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+      "actual": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+      "matches": true
+    },
+    "research/42-complete-engine-round8/bench/Cargo.toml": {
+      "expected": "a9aa06332f2d38504e9203f6767d667c463d2476e40f241f25aa9843089e1969",
+      "actual": "a9aa06332f2d38504e9203f6767d667c463d2476e40f241f25aa9843089e1969",
+      "matches": true
+    },
+    "research/42-complete-engine-round8/bench/Cargo.lock": {
+      "expected": "4b9dda62f12e45ba028e9e57eda368f5fba05c57e40754feb2ef8a1df69c516d",
+      "actual": "4b9dda62f12e45ba028e9e57eda368f5fba05c57e40754feb2ef8a1df69c516d",
+      "matches": true
+    },
+    "src/commit.rs": {
+      "expected": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+      "actual": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+      "matches": true
+    },
+    "src/durable.rs": {
+      "expected": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+      "actual": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+      "matches": true
+    },
+    "src/journal.rs": {
+      "expected": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+      "actual": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+      "matches": true
+    },
+    "src/lib.rs": {
+      "expected": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+      "actual": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+      "matches": true
+    },
+    "src/store.rs": {
+      "expected": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae",
+      "actual": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae",
+      "matches": true
+    },
+    "research/42-complete-engine-round8/bench/src/config.rs": {
+      "expected": "1bb4b81db246aa6c90d61302bd962306a5ec026a2b08f0ff5237b50652bde5bf",
+      "actual": "1bb4b81db246aa6c90d61302bd962306a5ec026a2b08f0ff5237b50652bde5bf",
+      "matches": true
+    },
+    "research/42-complete-engine-round8/bench/src/engines.rs": {
+      "expected": "e67b13a08a73b814f841757315681d04a6efcdf64f98ba80dba53546eb25bfb8",
+      "actual": "e67b13a08a73b814f841757315681d04a6efcdf64f98ba80dba53546eb25bfb8",
+      "matches": true
+    },
+    "research/42-complete-engine-round8/bench/src/main.rs": {
+      "expected": "b873fb7386a3b99b66017cecae877cf4506a7dbfe977ef4993f42287a18fef84",
+      "actual": "b873fb7386a3b99b66017cecae877cf4506a7dbfe977ef4993f42287a18fef84",
+      "matches": true
+    },
+    "research/42-complete-engine-round8/bench/src/resp.rs": {
+      "expected": "b2327535505a35f5969e6df00821b1d27d48f4543cb862042c6c1ede36732125",
+      "actual": "b2327535505a35f5969e6df00821b1d27d48f4543cb862042c6c1ede36732125",
+      "matches": true
+    },
+    "benchmarks/src/kevy_reference.rs": {
+      "expected": "26e3b6f22cceead5a19ed4c80d06fa1cb2e2787e3d08746b39c6e47493eb4c2f",
+      "actual": "26e3b6f22cceead5a19ed4c80d06fa1cb2e2787e3d08746b39c6e47493eb4c2f",
+      "matches": true
+    },
+    "benchmarks/src/resources.rs": {
+      "expected": "ae7275299d1846bbeb00bbc772f321bfa347a5eda836e0f4089b8ce8c33360ae",
+      "actual": "ae7275299d1846bbeb00bbc772f321bfa347a5eda836e0f4089b8ce8c33360ae",
+      "matches": true
+    },
+    "research/42-complete-engine-round8/audit/control_store.rs": {
+      "expected": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+      "actual": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+      "matches": true
+    },
+    "research/42-baseline-round7/baseline_store.rs": {
+      "expected": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+      "actual": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+      "matches": true
+    }
+  },
+  "method": {
+    "raw": "Numeric instruction operands and exact bytes retained; redundant angle-bracket symbol display names removed, full selected symbol names below.",
+    "normalization": [
+      "Only direct branches/calls into the current symbol use SELF+byte_offset.",
+      "External direct branch/call addresses stay absolute TARGET:address.",
+      "RIP-relative operands resolve to exact absolute link-time destinations modulo 2^64.",
+      "Instruction lengths, registers, stack/member offsets, constants, opcode names, nops and ordering are retained.",
+      "No register alpha-renaming, panic-data merging, external-callee equivalence merging or basic-block remapping is used."
+    ],
+    "not_claimed": "These static instructions are not dynamic instruction counts, samples, cycles or regression causation."
+  },
+  "tools": {
+    "nm": "GNU nm (GNU Binutils for Debian) 2.44",
+    "objdump": "GNU objdump (GNU Binutils for Debian) 2.44",
+    "addr2line": "GNU addr2line (GNU Binutils for Debian) 2.44",
+    "readelf": "GNU readelf (GNU Binutils for Debian) 2.44"
+  },
+  "elf_notes": "\nDisplaying notes found in: .note.ABI-tag\n  Owner                Data size \tDescription\n  GNU                  0x00000010\tNT_GNU_ABI_TAG (ABI version tag)\n    OS: Linux, ABI: 3.2.0\n\nDisplaying notes found in: .note.gnu.build-id\n  Owner                Data size \tDescription\n  GNU                  0x00000014\tNT_GNU_BUILD_ID (unique build ID bitstring)\n    Build ID: b69108732cabde5bd1af9437b8c79e6f17f61f18\n",
+  "symbols": {
+    "f7_insert_mutate": {
+      "address": "0x18e960",
+      "size": 1485,
+      "mangled": "_RINvMsa_NtCseuXEcNdfipB_22nazo_complete_r8_bench2f7INtB6_5StoreAhj10_INtNtCs3BN1jqgSbDf_5alloc3vec3VechEE6mutateuzNCNvB2_6insert0NCB1Q_s_0EB8_",
+      "demangled": "<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>",
+      "instruction_count": 384,
+      "raw_bytes_sha256": "62bb9e190455ccca983bc555c4d09eec4ea215b89ea969bd4a24ddcb9cbeade7",
+      "raw_tsv_sha256": "fa0b8eb8b64603107e10bed31255d071ed6f84195291872e705926dc94c66369",
+      "normalized_tsv_sha256": "b9cf451df7c8bea1b93031528694cd2d6291a03da888aa78b9f866f852c0230a",
+      "extraction_command": [
+        "objdump",
+        "-d",
+        "-w",
+        "-C",
+        "-Mintel",
+        "--start-address=1632608",
+        "--stop-address=1634093",
+        "/tmp/nazo42-r8-external-target/release/nazo-complete-r8-bench"
+      ],
+      "external_calls_or_tail_jumps": [
+        {
+          "site": "0x18e985",
+          "kind": "direct",
+          "target": "0x1ab1a0",
+          "target_symbols": [
+            {
+              "size": 403,
+              "type": "t",
+              "name": "<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>"
+            }
+          ]
+        },
+        {
+          "site": "0x18eaa5",
+          "kind": "direct",
+          "target": "0x1fb660",
+          "target_symbols": [
+            {
+              "size": 269,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::now"
+            }
+          ]
+        },
+        {
+          "site": "0x18eb1f",
+          "kind": "direct",
+          "target": "0x1cba10",
+          "target_symbols": [
+            {
+              "size": 1416,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x18ec3e",
+          "kind": "direct",
+          "target": "0x1cba10",
+          "target_symbols": [
+            {
+              "size": 1416,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x18ed63",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x18ed87",
+          "kind": "direct",
+          "target": "0x1cb260",
+          "target_symbols": [
+            {
+              "size": 1965,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x18ed94",
+          "kind": "direct",
+          "target": "0x1cba10",
+          "target_symbols": [
+            {
+              "size": 1416,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x18edae",
+          "kind": "RIP-indirect",
+          "cell": "0x22d048",
+          "relocation": {
+            "type": 8,
+            "addend": 448352,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d760",
+          "target_symbols": [
+            {
+              "size": 18,
+              "type": "T",
+              "name": "core::panicking::panic"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x18ee01",
+          "kind": "direct",
+          "target": "0x18cc50",
+          "target_symbols": [
+            {
+              "size": 1269,
+              "type": "t",
+              "name": "<hashbrown::raw::RawTable<nazo_complete_r8_bench::f7::Record<[u8; 16], alloc::vec::Vec<u8>>>>::reserve_rehash::<<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate<(), !, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#0}, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#1}>::{closure#4}>"
+            }
+          ]
+        },
+        {
+          "site": "0x18ee1e",
+          "kind": "direct",
+          "target": "0x1cd4f0",
+          "target_symbols": [
+            {
+              "size": 76,
+              "type": "t",
+              "name": "<hashbrown::raw::RawTableInner>::find_insert_index"
+            }
+          ]
+        },
+        {
+          "site": "0x18ee38",
+          "kind": "RIP-indirect",
+          "cell": "0x22d130",
+          "relocation": {
+            "type": 8,
+            "addend": 447760,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d510",
+          "target_symbols": [
+            {
+              "size": 25,
+              "type": "T",
+              "name": "core::option::unwrap_failed"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x18ee49",
+          "kind": "RIP-indirect",
+          "cell": "0x22ced0",
+          "relocation": {
+            "type": 8,
+            "addend": 447935,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d5bf",
+          "target_symbols": [
+            {
+              "size": 61,
+              "type": "T",
+              "name": "core::panicking::panic_bounds_check"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x18ee58",
+          "kind": "RIP-indirect",
+          "cell": "0x22d130",
+          "relocation": {
+            "type": 8,
+            "addend": 447760,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d510",
+          "target_symbols": [
+            {
+              "size": 25,
+              "type": "T",
+              "name": "core::option::unwrap_failed"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x18ee67",
+          "kind": "RIP-indirect",
+          "cell": "0x22d130",
+          "relocation": {
+            "type": 8,
+            "addend": 447760,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d510",
+          "target_symbols": [
+            {
+              "size": 25,
+              "type": "T",
+              "name": "core::option::unwrap_failed"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x18ee88",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x18eea0",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x18eed2",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x18ef0d",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x18ef16",
+          "kind": "direct",
+          "target": "0x223490",
+          "target_symbols": []
+        },
+        {
+          "site": "0x18ef20",
+          "kind": "direct",
+          "target": "0x1cba10",
+          "target_symbols": [
+            {
+              "size": 1416,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x18ef27",
+          "kind": "RIP-indirect",
+          "cell": "0x22cfb0",
+          "relocation": {
+            "type": 8,
+            "addend": 447915,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d5ab",
+          "target_symbols": [
+            {
+              "size": 20,
+              "type": "T",
+              "name": "core::panicking::panic_in_cleanup"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        }
+      ]
+    },
+    "nazo_insert_mutate": {
+      "address": "0x1901d0",
+      "size": 1485,
+      "mangled": "_RINvMsa_NtCsjaB27PyLGgT_10nazo_state5storeINtB6_5StoreAhj10_INtNtCs3BN1jqgSbDf_5alloc3vec3VechEE6mutateuzNCNvB2_6insert0NCB1H_s_0ECseuXEcNdfipB_22nazo_complete_r8_bench",
+      "demangled": "<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>",
+      "instruction_count": 384,
+      "raw_bytes_sha256": "2055721ec54b2fb2a9569864e91616b42a788295ed2cb9cf72c7d4948e255dfe",
+      "raw_tsv_sha256": "63f78573c91b6986d9ff16d79a6b17087545eb672ea3c1a53177c11a39cee7e2",
+      "normalized_tsv_sha256": "a761a3369cfcc53b11ed64028a8e4efd3d1f6dd47f236ea8ba194480470d4786",
+      "extraction_command": [
+        "objdump",
+        "-d",
+        "-w",
+        "-C",
+        "-Mintel",
+        "--start-address=1638864",
+        "--stop-address=1640349",
+        "/tmp/nazo42-r8-external-target/release/nazo-complete-r8-bench"
+      ],
+      "external_calls_or_tail_jumps": [
+        {
+          "site": "0x1901f5",
+          "kind": "direct",
+          "target": "0x1ab1a0",
+          "target_symbols": [
+            {
+              "size": 403,
+              "type": "t",
+              "name": "<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>"
+            }
+          ]
+        },
+        {
+          "site": "0x190315",
+          "kind": "direct",
+          "target": "0x1fb660",
+          "target_symbols": [
+            {
+              "size": 269,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::now"
+            }
+          ]
+        },
+        {
+          "site": "0x19038f",
+          "kind": "direct",
+          "target": "0x1cba10",
+          "target_symbols": [
+            {
+              "size": 1416,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x1904ae",
+          "kind": "direct",
+          "target": "0x1cba10",
+          "target_symbols": [
+            {
+              "size": 1416,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x1905d3",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x1905f7",
+          "kind": "direct",
+          "target": "0x1cb260",
+          "target_symbols": [
+            {
+              "size": 1965,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x190604",
+          "kind": "direct",
+          "target": "0x1cba10",
+          "target_symbols": [
+            {
+              "size": 1416,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x19061e",
+          "kind": "RIP-indirect",
+          "cell": "0x22d048",
+          "relocation": {
+            "type": 8,
+            "addend": 448352,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d760",
+          "target_symbols": [
+            {
+              "size": 18,
+              "type": "T",
+              "name": "core::panicking::panic"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x190671",
+          "kind": "direct",
+          "target": "0x18cc50",
+          "target_symbols": [
+            {
+              "size": 1269,
+              "type": "t",
+              "name": "<hashbrown::raw::RawTable<nazo_complete_r8_bench::f7::Record<[u8; 16], alloc::vec::Vec<u8>>>>::reserve_rehash::<<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate<(), !, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#0}, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#1}>::{closure#4}>"
+            }
+          ]
+        },
+        {
+          "site": "0x19068e",
+          "kind": "direct",
+          "target": "0x1cd4f0",
+          "target_symbols": [
+            {
+              "size": 76,
+              "type": "t",
+              "name": "<hashbrown::raw::RawTableInner>::find_insert_index"
+            }
+          ]
+        },
+        {
+          "site": "0x1906a8",
+          "kind": "RIP-indirect",
+          "cell": "0x22d130",
+          "relocation": {
+            "type": 8,
+            "addend": 447760,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d510",
+          "target_symbols": [
+            {
+              "size": 25,
+              "type": "T",
+              "name": "core::option::unwrap_failed"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x1906b9",
+          "kind": "RIP-indirect",
+          "cell": "0x22ced0",
+          "relocation": {
+            "type": 8,
+            "addend": 447935,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d5bf",
+          "target_symbols": [
+            {
+              "size": 61,
+              "type": "T",
+              "name": "core::panicking::panic_bounds_check"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x1906c8",
+          "kind": "RIP-indirect",
+          "cell": "0x22d130",
+          "relocation": {
+            "type": 8,
+            "addend": 447760,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d510",
+          "target_symbols": [
+            {
+              "size": 25,
+              "type": "T",
+              "name": "core::option::unwrap_failed"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x1906d7",
+          "kind": "RIP-indirect",
+          "cell": "0x22d130",
+          "relocation": {
+            "type": 8,
+            "addend": 447760,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d510",
+          "target_symbols": [
+            {
+              "size": 25,
+              "type": "T",
+              "name": "core::option::unwrap_failed"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x1906f8",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x190710",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x190742",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19077d",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x190786",
+          "kind": "direct",
+          "target": "0x223490",
+          "target_symbols": []
+        },
+        {
+          "site": "0x190790",
+          "kind": "direct",
+          "target": "0x1cba10",
+          "target_symbols": [
+            {
+              "size": 1416,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x190797",
+          "kind": "RIP-indirect",
+          "cell": "0x22cfb0",
+          "relocation": {
+            "type": 8,
+            "addend": 447915,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d5ab",
+          "target_symbols": [
+            {
+              "size": 20,
+              "type": "T",
+              "name": "core::panicking::panic_in_cleanup"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        }
+      ]
+    },
+    "f7_worker": {
+      "address": "0x1978b0",
+      "size": 12197,
+      "mangled": "_RINvNtNtCsh0g7Hz38UNf_3std3sys9backtrace28___rust_begin_short_backtraceNCNCINvCseuXEcNdfipB_22nazo_complete_r8_bench5phaseNtNtB1e_7engines2F7E00uEB1e_",
+      "demangled": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::F7>::{closure#0}::{closure#0}, ()>",
+      "instruction_count": 2460,
+      "raw_bytes_sha256": "50965d073a53a3f8ade174b2d42010e33d6119dc38601888bfe57ddc3a25a993",
+      "raw_tsv_sha256": "a27066dd85b504a5fcaec3a9f9329ef6dbaf79b779bfbfc5ecfd330f5a7ef99e",
+      "normalized_tsv_sha256": "b05edf1b3e7bd2f850616cbbec6c405bb56185810ece6a48f2b93c0ffe34f714",
+      "extraction_command": [
+        "objdump",
+        "-d",
+        "-w",
+        "-C",
+        "-Mintel",
+        "--start-address=1669296",
+        "--stop-address=1681493",
+        "/tmp/nazo42-r8-external-target/release/nazo-complete-r8-bench"
+      ],
+      "external_calls_or_tail_jumps": [
+        {
+          "site": "0x1978fa",
+          "kind": "RIP-indirect",
+          "cell": "0x22cec0",
+          "relocation": {
+            "type": 8,
+            "addend": 428054,
+            "symbol": null
+          },
+          "link_time_pointer": "0x68816",
+          "target_symbols": [
+            {
+              "size": 21,
+              "type": "T",
+              "name": "alloc::raw_vec::handle_error"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x197941",
+          "kind": "RIP-indirect",
+          "cell": "0x22cea0",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "calloc"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x197a02",
+          "kind": "direct",
+          "target": "0x1c1750",
+          "target_symbols": [
+            {
+              "size": 268,
+              "type": "t",
+              "name": "<hdrhistogram::Histogram<u64>>::resize"
+            }
+          ]
+        },
+        {
+          "site": "0x197bab",
+          "kind": "RIP-indirect",
+          "cell": "0x22cec0",
+          "relocation": {
+            "type": 8,
+            "addend": 428054,
+            "symbol": null
+          },
+          "link_time_pointer": "0x68816",
+          "target_symbols": [
+            {
+              "size": 21,
+              "type": "T",
+              "name": "alloc::raw_vec::handle_error"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x197bc6",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce78",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "malloc"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x197c3c",
+          "kind": "direct",
+          "target": "0x1c1860",
+          "target_symbols": [
+            {
+              "size": 389,
+              "type": "t",
+              "name": "<core::time::Duration>::from_secs_f64"
+            }
+          ]
+        },
+        {
+          "site": "0x197cb1",
+          "kind": "RIP-indirect",
+          "cell": "0x22d9b0",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "clock_gettime"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x197ec4",
+          "kind": "direct",
+          "target": "0x1fb660",
+          "target_symbols": [
+            {
+              "size": 269,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::now"
+            }
+          ]
+        },
+        {
+          "site": "0x1980a7",
+          "kind": "direct",
+          "target": "0x1cc1d0",
+          "target_symbols": [
+            {
+              "size": 100,
+              "type": "t",
+              "name": "<alloc::raw_vec::RawVec<nazo_complete_r8_bench::engines::KevyWorker>>::grow_one"
+            }
+          ]
+        },
+        {
+          "site": "0x19819d",
+          "kind": "direct",
+          "target": "0x1cc1d0",
+          "target_symbols": [
+            {
+              "size": 100,
+              "type": "t",
+              "name": "<alloc::raw_vec::RawVec<nazo_complete_r8_bench::engines::KevyWorker>>::grow_one"
+            }
+          ]
+        },
+        {
+          "site": "0x1981d7",
+          "kind": "direct",
+          "target": "0x1fb660",
+          "target_symbols": [
+            {
+              "size": 269,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::now"
+            }
+          ]
+        },
+        {
+          "site": "0x19825e",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce78",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "malloc"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19832e",
+          "kind": "direct",
+          "target": "0x1ab1a0",
+          "target_symbols": [
+            {
+              "size": 403,
+              "type": "t",
+              "name": "<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>"
+            }
+          ]
+        },
+        {
+          "site": "0x19833f",
+          "kind": "direct",
+          "target": "0x1ab1a0",
+          "target_symbols": [
+            {
+              "size": 403,
+              "type": "t",
+              "name": "<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>"
+            }
+          ]
+        },
+        {
+          "site": "0x1983c4",
+          "kind": "direct",
+          "target": "0x1a8f10",
+          "target_symbols": [
+            {
+              "size": 127,
+              "type": "t",
+              "name": "<alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>"
+            }
+          ]
+        },
+        {
+          "site": "0x198470",
+          "kind": "direct",
+          "target": "0x1ab1a0",
+          "target_symbols": [
+            {
+              "size": 403,
+              "type": "t",
+              "name": "<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>"
+            }
+          ]
+        },
+        {
+          "site": "0x1984bf",
+          "kind": "direct",
+          "target": "0x1cab60",
+          "target_symbols": [
+            {
+              "size": 1155,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::lock_shared_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x19850a",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce78",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "malloc"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x198671",
+          "kind": "direct",
+          "target": "0x1fb660",
+          "target_symbols": [
+            {
+              "size": 269,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::now"
+            }
+          ]
+        },
+        {
+          "site": "0x198e72",
+          "kind": "direct",
+          "target": "0x1cc010",
+          "target_symbols": [
+            {
+              "size": 100,
+              "type": "t",
+              "name": "<alloc::raw_vec::RawVec<nazo_complete_r8_bench::f7::Record<[u8; 16], i64>>>::grow_one"
+            }
+          ]
+        },
+        {
+          "site": "0x198f25",
+          "kind": "direct",
+          "target": "0x1fb5a0",
+          "target_symbols": [
+            {
+              "size": 191,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::sub_timespec"
+            }
+          ]
+        },
+        {
+          "site": "0x198fff",
+          "kind": "RIP-indirect",
+          "cell": "0x22e0a8",
+          "relocation": {
+            "type": 8,
+            "addend": 1283360,
+            "symbol": null
+          },
+          "link_time_pointer": "0x139520",
+          "target_symbols": [
+            {
+              "size": 100,
+              "type": "T",
+              "name": "<alloc::raw_vec::RawVec<alloc::sync::Arc<kevy_ranktree::RankTree<(kevy_store::value::Score, kevy_bytes::SmallBytes)>>>>::grow_one"
+            },
+            {
+              "size": 100,
+              "type": "T",
+              "name": "<alloc::raw_vec::RawVec<alloc::sync::Arc<kevy_store::seg_map::Bucket<kevy_bytes::SmallBytes>>>>::grow_one"
+            },
+            {
+              "size": 100,
+              "type": "T",
+              "name": "<alloc::raw_vec::RawVec<alloc::sync::Arc<kevy_store::seg_map::Bucket<f64>>>>::grow_one"
+            },
+            {
+              "size": 100,
+              "type": "T",
+              "name": "<alloc::raw_vec::RawVec<alloc::sync::Arc<kevy_store::seg_map::Bucket<()>>>>::grow_one"
+            },
+            {
+              "size": 100,
+              "type": "T",
+              "name": "<alloc::raw_vec::RawVec<alloc::sync::Arc<alloc::collections::vec_deque::VecDeque<alloc::vec::Vec<u8>>>>>::grow_one"
+            },
+            {
+              "size": 100,
+              "type": "T",
+              "name": "<alloc::raw_vec::RawVec<i64>>::grow_one"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x199161",
+          "kind": "direct",
+          "target": "0x18d150",
+          "target_symbols": [
+            {
+              "size": 1236,
+              "type": "t",
+              "name": "<hashbrown::raw::RawTable<nazo_complete_r8_bench::f7::Record<[u8; 16], i64>>>::reserve_rehash::<<nazo_complete_r8_bench::f7::Store<[u8; 16], i64>>::mutate<(), !, <nazo_complete_r8_bench::f7::Store<[u8; 16], i64>>::insert::{closure#0}, <nazo_complete_r8_bench::f7::Store<[u8; 16], i64>>::insert::{closure#1}>::{closure#4}>"
+            }
+          ]
+        },
+        {
+          "site": "0x199177",
+          "kind": "direct",
+          "target": "0x1cd4f0",
+          "target_symbols": [
+            {
+              "size": 76,
+              "type": "t",
+              "name": "<hashbrown::raw::RawTableInner>::find_insert_index"
+            }
+          ]
+        },
+        {
+          "site": "0x1991a8",
+          "kind": "direct",
+          "target": "0x191830",
+          "target_symbols": [
+            {
+              "size": 203,
+              "type": "t",
+              "name": "core::ptr::drop_glue::<alloc::vec::Vec<(usize, lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_complete_r8_bench::f7::Table<[u8; 16], i64>>)>>"
+            }
+          ]
+        },
+        {
+          "site": "0x1991cd",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x1991e6",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19922e",
+          "kind": "direct",
+          "target": "0x1ab1a0",
+          "target_symbols": [
+            {
+              "size": 403,
+              "type": "t",
+              "name": "<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>"
+            }
+          ]
+        },
+        {
+          "site": "0x19927d",
+          "kind": "direct",
+          "target": "0x1cab60",
+          "target_symbols": [
+            {
+              "size": 1155,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::lock_shared_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x199300",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce78",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "malloc"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19931b",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce98",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "memcpy"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x199366",
+          "kind": "direct",
+          "target": "0x1ab1a0",
+          "target_symbols": [
+            {
+              "size": 403,
+              "type": "t",
+              "name": "<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>"
+            }
+          ]
+        },
+        {
+          "site": "0x199511",
+          "kind": "direct",
+          "target": "0x1fb660",
+          "target_symbols": [
+            {
+              "size": 269,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::now"
+            }
+          ]
+        },
+        {
+          "site": "0x1995ca",
+          "kind": "direct",
+          "target": "0x1fb660",
+          "target_symbols": [
+            {
+              "size": 269,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::now"
+            }
+          ]
+        },
+        {
+          "site": "0x19961f",
+          "kind": "direct",
+          "target": "0x1ab1a0",
+          "target_symbols": [
+            {
+              "size": 403,
+              "type": "t",
+              "name": "<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>"
+            }
+          ]
+        },
+        {
+          "site": "0x19966e",
+          "kind": "direct",
+          "target": "0x1cab60",
+          "target_symbols": [
+            {
+              "size": 1155,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::lock_shared_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x199737",
+          "kind": "direct",
+          "target": "0x1fb660",
+          "target_symbols": [
+            {
+              "size": 269,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::now"
+            }
+          ]
+        },
+        {
+          "site": "0x1997a2",
+          "kind": "direct",
+          "target": "0x18e960",
+          "target_symbols": [
+            {
+              "size": 1485,
+              "type": "t",
+              "name": "<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>"
+            }
+          ]
+        },
+        {
+          "site": "0x1997c0",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x199808",
+          "kind": "direct",
+          "target": "0x1cffe0",
+          "target_symbols": [
+            {
+              "size": 460,
+              "type": "t",
+              "name": "nazo_complete_r8_bench::config::checked_value"
+            }
+          ]
+        },
+        {
+          "site": "0x19984c",
+          "kind": "direct",
+          "target": "0x1fb660",
+          "target_symbols": [
+            {
+              "size": 269,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::now"
+            }
+          ]
+        },
+        {
+          "site": "0x199890",
+          "kind": "direct",
+          "target": "0x1fb5a0",
+          "target_symbols": [
+            {
+              "size": 191,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::sub_timespec"
+            }
+          ]
+        },
+        {
+          "site": "0x1998dc",
+          "kind": "direct",
+          "target": "0x1c1260",
+          "target_symbols": [
+            {
+              "size": 616,
+              "type": "t",
+              "name": "<hdrhistogram::Histogram<u64>>::record_n_inner"
+            }
+          ]
+        },
+        {
+          "site": "0x199ba3",
+          "kind": "direct",
+          "target": "0x1fb660",
+          "target_symbols": [
+            {
+              "size": 269,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::now"
+            }
+          ]
+        },
+        {
+          "site": "0x199bdd",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce78",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "malloc"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x199c62",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x199c95",
+          "kind": "direct",
+          "target": "0x1cffe0",
+          "target_symbols": [
+            {
+              "size": 460,
+              "type": "t",
+              "name": "nazo_complete_r8_bench::config::checked_value"
+            }
+          ]
+        },
+        {
+          "site": "0x199d2f",
+          "kind": "direct",
+          "target": "0x66ca0",
+          "target_symbols": [
+            {
+              "size": 77,
+              "type": "T",
+              "name": "__rustc::__rust_alloc"
+            }
+          ]
+        },
+        {
+          "site": "0x199d49",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce98",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "memcpy"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x199d84",
+          "kind": "direct",
+          "target": "0x1cffe0",
+          "target_symbols": [
+            {
+              "size": 460,
+              "type": "t",
+              "name": "nazo_complete_r8_bench::config::checked_value"
+            }
+          ]
+        },
+        {
+          "site": "0x199d99",
+          "kind": "direct",
+          "target": "0x1fb660",
+          "target_symbols": [
+            {
+              "size": 269,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::now"
+            }
+          ]
+        },
+        {
+          "site": "0x199dda",
+          "kind": "RIP-indirect",
+          "cell": "0x22e170",
+          "relocation": {
+            "type": 8,
+            "addend": 2219952,
+            "symbol": null
+          },
+          "link_time_pointer": "0x21dfb0",
+          "target_symbols": [
+            {
+              "size": 68,
+              "type": "T",
+              "name": "<std::time::Instant as core::ops::arith::Add<core::time::Duration>>::add"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x199e37",
+          "kind": "direct",
+          "target": "0x18e2c0",
+          "target_symbols": [
+            {
+              "size": 1693,
+              "type": "t",
+              "name": "<nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#0}, <nazo_complete_r8_bench::f7::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#1}>"
+            }
+          ]
+        },
+        {
+          "site": "0x199e55",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x199e83",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x199e91",
+          "kind": "direct",
+          "target": "0x1cb260",
+          "target_symbols": [
+            {
+              "size": 1965,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x199e9e",
+          "kind": "direct",
+          "target": "0x1caff0",
+          "target_symbols": [
+            {
+              "size": 618,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::unlock_shared_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x199eab",
+          "kind": "direct",
+          "target": "0x1cb260",
+          "target_symbols": [
+            {
+              "size": 1965,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x199eb8",
+          "kind": "direct",
+          "target": "0x1cb260",
+          "target_symbols": [
+            {
+              "size": 1965,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x199ed8",
+          "kind": "direct",
+          "target": "0x1cba10",
+          "target_symbols": [
+            {
+              "size": 1416,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x199ef1",
+          "kind": "RIP-indirect",
+          "cell": "0x22d130",
+          "relocation": {
+            "type": 8,
+            "addend": 447760,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d510",
+          "target_symbols": [
+            {
+              "size": 25,
+              "type": "T",
+              "name": "core::option::unwrap_failed"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x199f0f",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x199f56",
+          "kind": "RIP-indirect",
+          "cell": "0x22d9b0",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "clock_gettime"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x199fa2",
+          "kind": "direct",
+          "target": "0x1fb660",
+          "target_symbols": [
+            {
+              "size": 269,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::now"
+            }
+          ]
+        },
+        {
+          "site": "0x199fec",
+          "kind": "direct",
+          "target": "0x1fb5a0",
+          "target_symbols": [
+            {
+              "size": 191,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::sub_timespec"
+            }
+          ]
+        },
+        {
+          "site": "0x19a06d",
+          "kind": "direct",
+          "target": "0x1c6ff0",
+          "target_symbols": [
+            {
+              "size": 4521,
+              "type": "t",
+              "name": "<std::sync::mpmc::Sender<nazo_complete_r8_bench::Counts>>::send"
+            }
+          ]
+        },
+        {
+          "site": "0x19a08d",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19a0a6",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19a0bf",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19a0d8",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19a0e4",
+          "kind": "direct",
+          "target": "0x192370",
+          "target_symbols": [
+            {
+              "size": 306,
+              "type": "t",
+              "name": "core::ptr::drop_glue::<std::sync::mpsc::Sender<nazo_complete_r8_bench::Counts>>"
+            }
+          ]
+        },
+        {
+          "site": "0x19a109",
+          "kind": "RIP-indirect",
+          "cell": "0x22cec0",
+          "relocation": {
+            "type": 8,
+            "addend": 428054,
+            "symbol": null
+          },
+          "link_time_pointer": "0x68816",
+          "target_symbols": [
+            {
+              "size": 21,
+              "type": "T",
+              "name": "alloc::raw_vec::handle_error"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a13d",
+          "kind": "RIP-indirect",
+          "cell": "0x22cfe0",
+          "relocation": {
+            "type": 8,
+            "addend": 447792,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d530",
+          "target_symbols": [
+            {
+              "size": 82,
+              "type": "T",
+              "name": "core::result::unwrap_failed"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a154",
+          "kind": "RIP-indirect",
+          "cell": "0x22d130",
+          "relocation": {
+            "type": 8,
+            "addend": 447760,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d510",
+          "target_symbols": [
+            {
+              "size": 25,
+              "type": "T",
+              "name": "core::option::unwrap_failed"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a172",
+          "kind": "RIP-indirect",
+          "cell": "0x22d150",
+          "relocation": {
+            "type": 8,
+            "addend": 447696,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d4d0",
+          "target_symbols": [
+            {
+              "size": 52,
+              "type": "T",
+              "name": "core::option::expect_failed"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a187",
+          "kind": "RIP-indirect",
+          "cell": "0x22cf00",
+          "relocation": {
+            "type": 8,
+            "addend": 450432,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6df80",
+          "target_symbols": [
+            {
+              "size": 200,
+              "type": "T",
+              "name": "core::slice::index::slice_index_fail"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a1b2",
+          "kind": "RIP-indirect",
+          "cell": "0x22d130",
+          "relocation": {
+            "type": 8,
+            "addend": 447760,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d510",
+          "target_symbols": [
+            {
+              "size": 25,
+              "type": "T",
+              "name": "core::option::unwrap_failed"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a1e7",
+          "kind": "RIP-indirect",
+          "cell": "0x22e0f8",
+          "relocation": {
+            "type": 8,
+            "addend": 2035186,
+            "symbol": null
+          },
+          "link_time_pointer": "0x1f0df2",
+          "target_symbols": [
+            {
+              "size": 53,
+              "type": "T",
+              "name": "core::panicking::assert_failed::<i32, i32>"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a201",
+          "kind": "RIP-indirect",
+          "cell": "0x22cf00",
+          "relocation": {
+            "type": 8,
+            "addend": 450432,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6df80",
+          "target_symbols": [
+            {
+              "size": 200,
+              "type": "T",
+              "name": "core::slice::index::slice_index_fail"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a228",
+          "kind": "RIP-indirect",
+          "cell": "0x22d1a0",
+          "relocation": {
+            "type": 8,
+            "addend": 451200,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6e280",
+          "target_symbols": [
+            {
+              "size": 25,
+              "type": "T",
+              "name": "core::panicking::panic_const::panic_const_rem_by_zero"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a259",
+          "kind": "RIP-indirect",
+          "cell": "0x22ced0",
+          "relocation": {
+            "type": 8,
+            "addend": 447935,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d5bf",
+          "target_symbols": [
+            {
+              "size": 61,
+              "type": "T",
+              "name": "core::panicking::panic_bounds_check"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a278",
+          "kind": "RIP-indirect",
+          "cell": "0x22ced0",
+          "relocation": {
+            "type": 8,
+            "addend": 447935,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d5bf",
+          "target_symbols": [
+            {
+              "size": 61,
+              "type": "T",
+              "name": "core::panicking::panic_bounds_check"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a29f",
+          "kind": "RIP-indirect",
+          "cell": "0x22d130",
+          "relocation": {
+            "type": 8,
+            "addend": 447760,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d510",
+          "target_symbols": [
+            {
+              "size": 25,
+              "type": "T",
+              "name": "core::option::unwrap_failed"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a2c5",
+          "kind": "RIP-indirect",
+          "cell": "0x22ced0",
+          "relocation": {
+            "type": 8,
+            "addend": 447935,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d5bf",
+          "target_symbols": [
+            {
+              "size": 61,
+              "type": "T",
+              "name": "core::panicking::panic_bounds_check"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a318",
+          "kind": "RIP-indirect",
+          "cell": "0x22d198",
+          "relocation": {
+            "type": 8,
+            "addend": 451168,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6e260",
+          "target_symbols": [
+            {
+              "size": 25,
+              "type": "T",
+              "name": "core::panicking::panic_const::panic_const_div_by_zero"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a358",
+          "kind": "RIP-indirect",
+          "cell": "0x22cfe0",
+          "relocation": {
+            "type": 8,
+            "addend": 447792,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d530",
+          "target_symbols": [
+            {
+              "size": 82,
+              "type": "T",
+              "name": "core::result::unwrap_failed"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a38f",
+          "kind": "RIP-indirect",
+          "cell": "0x22cec0",
+          "relocation": {
+            "type": 8,
+            "addend": 428054,
+            "symbol": null
+          },
+          "link_time_pointer": "0x68816",
+          "target_symbols": [
+            {
+              "size": 21,
+              "type": "T",
+              "name": "alloc::raw_vec::handle_error"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a3b2",
+          "kind": "RIP-indirect",
+          "cell": "0x22d1a0",
+          "relocation": {
+            "type": 8,
+            "addend": 451200,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6e280",
+          "target_symbols": [
+            {
+              "size": 25,
+              "type": "T",
+              "name": "core::panicking::panic_const::panic_const_rem_by_zero"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a3e4",
+          "kind": "RIP-indirect",
+          "cell": "0x22cec0",
+          "relocation": {
+            "type": 8,
+            "addend": 428054,
+            "symbol": null
+          },
+          "link_time_pointer": "0x68816",
+          "target_symbols": [
+            {
+              "size": 21,
+              "type": "T",
+              "name": "alloc::raw_vec::handle_error"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a3f9",
+          "kind": "RIP-indirect",
+          "cell": "0x22cec0",
+          "relocation": {
+            "type": 8,
+            "addend": 428054,
+            "symbol": null
+          },
+          "link_time_pointer": "0x68816",
+          "target_symbols": [
+            {
+              "size": 21,
+              "type": "T",
+              "name": "alloc::raw_vec::handle_error"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a42f",
+          "kind": "RIP-indirect",
+          "cell": "0x22ced0",
+          "relocation": {
+            "type": 8,
+            "addend": 447935,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d5bf",
+          "target_symbols": [
+            {
+              "size": 61,
+              "type": "T",
+              "name": "core::panicking::panic_bounds_check"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a476",
+          "kind": "RIP-indirect",
+          "cell": "0x22cfe0",
+          "relocation": {
+            "type": 8,
+            "addend": 447792,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d530",
+          "target_symbols": [
+            {
+              "size": 82,
+              "type": "T",
+              "name": "core::result::unwrap_failed"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a4b9",
+          "kind": "RIP-indirect",
+          "cell": "0x22ced0",
+          "relocation": {
+            "type": 8,
+            "addend": 447935,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d5bf",
+          "target_symbols": [
+            {
+              "size": 61,
+              "type": "T",
+              "name": "core::panicking::panic_bounds_check"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a4dd",
+          "kind": "RIP-indirect",
+          "cell": "0x22cec0",
+          "relocation": {
+            "type": 8,
+            "addend": 428054,
+            "symbol": null
+          },
+          "link_time_pointer": "0x68816",
+          "target_symbols": [
+            {
+              "size": 21,
+              "type": "T",
+              "name": "alloc::raw_vec::handle_error"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a50d",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19a534",
+          "kind": "direct",
+          "target": "0x1cba10",
+          "target_symbols": [
+            {
+              "size": 1416,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::unlock_exclusive_or_upgradable_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x19a546",
+          "kind": "RIP-indirect",
+          "cell": "0x22cfb0",
+          "relocation": {
+            "type": 8,
+            "addend": 447915,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d5ab",
+          "target_symbols": [
+            {
+              "size": 20,
+              "type": "T",
+              "name": "core::panicking::panic_in_cleanup"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a560",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19a58d",
+          "kind": "direct",
+          "target": "0x1caff0",
+          "target_symbols": [
+            {
+              "size": 618,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::unlock_shared_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x19a59f",
+          "kind": "RIP-indirect",
+          "cell": "0x22cfb0",
+          "relocation": {
+            "type": 8,
+            "addend": 447915,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d5ab",
+          "target_symbols": [
+            {
+              "size": 20,
+              "type": "T",
+              "name": "core::panicking::panic_in_cleanup"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a5c1",
+          "kind": "direct",
+          "target": "0x1caff0",
+          "target_symbols": [
+            {
+              "size": 618,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::unlock_shared_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x19a5d3",
+          "kind": "RIP-indirect",
+          "cell": "0x22cfb0",
+          "relocation": {
+            "type": 8,
+            "addend": 447915,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d5ab",
+          "target_symbols": [
+            {
+              "size": 20,
+              "type": "T",
+              "name": "core::panicking::panic_in_cleanup"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a5f9",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19a62a",
+          "kind": "direct",
+          "target": "0x1caff0",
+          "target_symbols": [
+            {
+              "size": 618,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::unlock_shared_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x19a63c",
+          "kind": "RIP-indirect",
+          "cell": "0x22cfb0",
+          "relocation": {
+            "type": 8,
+            "addend": 447915,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d5ab",
+          "target_symbols": [
+            {
+              "size": 20,
+              "type": "T",
+              "name": "core::panicking::panic_in_cleanup"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a697",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19a6af",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19a71b",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19a734",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19a757",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19a773",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19a79b",
+          "kind": "direct",
+          "target": "0x191830",
+          "target_symbols": [
+            {
+              "size": 203,
+              "type": "t",
+              "name": "core::ptr::drop_glue::<alloc::vec::Vec<(usize, lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_complete_r8_bench::f7::Table<[u8; 16], i64>>)>>"
+            }
+          ]
+        },
+        {
+          "site": "0x19a7b3",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19a7e1",
+          "kind": "RIP-indirect",
+          "cell": "0x22cfb0",
+          "relocation": {
+            "type": 8,
+            "addend": 447915,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d5ab",
+          "target_symbols": [
+            {
+              "size": 20,
+              "type": "T",
+              "name": "core::panicking::panic_in_cleanup"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19a7fd",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19a816",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19a82f",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19a842",
+          "kind": "direct",
+          "target": "0x192370",
+          "target_symbols": [
+            {
+              "size": 306,
+              "type": "t",
+              "name": "core::ptr::drop_glue::<std::sync::mpsc::Sender<nazo_complete_r8_bench::Counts>>"
+            }
+          ]
+        },
+        {
+          "site": "0x19a84a",
+          "kind": "direct",
+          "target": "0x223490",
+          "target_symbols": []
+        },
+        {
+          "site": "0x19a84f",
+          "kind": "RIP-indirect",
+          "cell": "0x22cfb0",
+          "relocation": {
+            "type": 8,
+            "addend": 447915,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d5ab",
+          "target_symbols": [
+            {
+              "size": 20,
+              "type": "T",
+              "name": "core::panicking::panic_in_cleanup"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        }
+      ]
+    },
+    "nazo_worker": {
+      "address": "0x19d550",
+      "size": 11474,
+      "mangled": "_RINvNtNtCsh0g7Hz38UNf_3std3sys9backtrace28___rust_begin_short_backtraceNCNCINvCseuXEcNdfipB_22nazo_complete_r8_bench5phaseNtNtB1e_7engines4NazoE00uEB1e_",
+      "demangled": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_complete_r8_bench::phase<nazo_complete_r8_bench::engines::Nazo>::{closure#0}::{closure#0}, ()>",
+      "instruction_count": 2294,
+      "raw_bytes_sha256": "6b9e7e1385833c0d49f0a61e7dcd6faef8c99b8e5869767901bb8a68764d9da5",
+      "raw_tsv_sha256": "97fc7223501deda4732cad9ec7436d2f2949a33bb28839c973816e9e687a20db",
+      "normalized_tsv_sha256": "9d8f06a60ff0e5577641dee4180094cd204e714caa5a146945b8937d036f9341",
+      "extraction_command": [
+        "objdump",
+        "-d",
+        "-w",
+        "-C",
+        "-Mintel",
+        "--start-address=1693008",
+        "--stop-address=1704482",
+        "/tmp/nazo42-r8-external-target/release/nazo-complete-r8-bench"
+      ],
+      "external_calls_or_tail_jumps": [
+        {
+          "site": "0x19d5a1",
+          "kind": "RIP-indirect",
+          "cell": "0x22cec0",
+          "relocation": {
+            "type": 8,
+            "addend": 428054,
+            "symbol": null
+          },
+          "link_time_pointer": "0x68816",
+          "target_symbols": [
+            {
+              "size": 21,
+              "type": "T",
+              "name": "alloc::raw_vec::handle_error"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19d5e3",
+          "kind": "RIP-indirect",
+          "cell": "0x22cea0",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "calloc"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19d6a4",
+          "kind": "direct",
+          "target": "0x1c1750",
+          "target_symbols": [
+            {
+              "size": 268,
+              "type": "t",
+              "name": "<hdrhistogram::Histogram<u64>>::resize"
+            }
+          ]
+        },
+        {
+          "site": "0x19d848",
+          "kind": "RIP-indirect",
+          "cell": "0x22cec0",
+          "relocation": {
+            "type": 8,
+            "addend": 428054,
+            "symbol": null
+          },
+          "link_time_pointer": "0x68816",
+          "target_symbols": [
+            {
+              "size": 21,
+              "type": "T",
+              "name": "alloc::raw_vec::handle_error"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19d85e",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce78",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "malloc"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19d8e3",
+          "kind": "direct",
+          "target": "0x1c1860",
+          "target_symbols": [
+            {
+              "size": 389,
+              "type": "t",
+              "name": "<core::time::Duration>::from_secs_f64"
+            }
+          ]
+        },
+        {
+          "site": "0x19d958",
+          "kind": "RIP-indirect",
+          "cell": "0x22d9b0",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "clock_gettime"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19db7b",
+          "kind": "direct",
+          "target": "0x1fb660",
+          "target_symbols": [
+            {
+              "size": 269,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::now"
+            }
+          ]
+        },
+        {
+          "site": "0x19dd6c",
+          "kind": "direct",
+          "target": "0x1cc1d0",
+          "target_symbols": [
+            {
+              "size": 100,
+              "type": "t",
+              "name": "<alloc::raw_vec::RawVec<nazo_complete_r8_bench::engines::KevyWorker>>::grow_one"
+            }
+          ]
+        },
+        {
+          "site": "0x19de6d",
+          "kind": "direct",
+          "target": "0x1cc1d0",
+          "target_symbols": [
+            {
+              "size": 100,
+              "type": "t",
+              "name": "<alloc::raw_vec::RawVec<nazo_complete_r8_bench::engines::KevyWorker>>::grow_one"
+            }
+          ]
+        },
+        {
+          "site": "0x19dea7",
+          "kind": "direct",
+          "target": "0x1fb660",
+          "target_symbols": [
+            {
+              "size": 269,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::now"
+            }
+          ]
+        },
+        {
+          "site": "0x19df2e",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce78",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "malloc"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19dffe",
+          "kind": "direct",
+          "target": "0x1ab1a0",
+          "target_symbols": [
+            {
+              "size": 403,
+              "type": "t",
+              "name": "<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>"
+            }
+          ]
+        },
+        {
+          "site": "0x19e00f",
+          "kind": "direct",
+          "target": "0x1ab1a0",
+          "target_symbols": [
+            {
+              "size": 403,
+              "type": "t",
+              "name": "<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>"
+            }
+          ]
+        },
+        {
+          "site": "0x19e08f",
+          "kind": "direct",
+          "target": "0x1a8f10",
+          "target_symbols": [
+            {
+              "size": 127,
+              "type": "t",
+              "name": "<alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>"
+            }
+          ]
+        },
+        {
+          "site": "0x19e137",
+          "kind": "direct",
+          "target": "0x1ab1a0",
+          "target_symbols": [
+            {
+              "size": 403,
+              "type": "t",
+              "name": "<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>"
+            }
+          ]
+        },
+        {
+          "site": "0x19e186",
+          "kind": "direct",
+          "target": "0x1cab60",
+          "target_symbols": [
+            {
+              "size": 1155,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::lock_shared_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x19e1d7",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce78",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "malloc"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19e338",
+          "kind": "direct",
+          "target": "0x1fb660",
+          "target_symbols": [
+            {
+              "size": 269,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::now"
+            }
+          ]
+        },
+        {
+          "site": "0x19e9ff",
+          "kind": "direct",
+          "target": "0x1fb5a0",
+          "target_symbols": [
+            {
+              "size": 191,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::sub_timespec"
+            }
+          ]
+        },
+        {
+          "site": "0x19ece9",
+          "kind": "direct",
+          "target": "0x1cc010",
+          "target_symbols": [
+            {
+              "size": 100,
+              "type": "t",
+              "name": "<alloc::raw_vec::RawVec<nazo_complete_r8_bench::f7::Record<[u8; 16], i64>>>::grow_one"
+            }
+          ]
+        },
+        {
+          "site": "0x19ed3a",
+          "kind": "direct",
+          "target": "0x1cc2b0",
+          "target_symbols": [
+            {
+              "size": 316,
+              "type": "t",
+              "name": "<alloc::raw_vec::RawVecInner>::finish_grow"
+            }
+          ]
+        },
+        {
+          "site": "0x19ede5",
+          "kind": "direct",
+          "target": "0x18d150",
+          "target_symbols": [
+            {
+              "size": 1236,
+              "type": "t",
+              "name": "<hashbrown::raw::RawTable<nazo_complete_r8_bench::f7::Record<[u8; 16], i64>>>::reserve_rehash::<<nazo_complete_r8_bench::f7::Store<[u8; 16], i64>>::mutate<(), !, <nazo_complete_r8_bench::f7::Store<[u8; 16], i64>>::insert::{closure#0}, <nazo_complete_r8_bench::f7::Store<[u8; 16], i64>>::insert::{closure#1}>::{closure#4}>"
+            }
+          ]
+        },
+        {
+          "site": "0x19ee05",
+          "kind": "direct",
+          "target": "0x1cd4f0",
+          "target_symbols": [
+            {
+              "size": 76,
+              "type": "t",
+              "name": "<hashbrown::raw::RawTableInner>::find_insert_index"
+            }
+          ]
+        },
+        {
+          "site": "0x19ee43",
+          "kind": "direct",
+          "target": "0x191830",
+          "target_symbols": [
+            {
+              "size": 203,
+              "type": "t",
+              "name": "core::ptr::drop_glue::<alloc::vec::Vec<(usize, lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_complete_r8_bench::f7::Table<[u8; 16], i64>>)>>"
+            }
+          ]
+        },
+        {
+          "site": "0x19ee5b",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19eea6",
+          "kind": "direct",
+          "target": "0x1ab1a0",
+          "target_symbols": [
+            {
+              "size": 403,
+              "type": "t",
+              "name": "<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>"
+            }
+          ]
+        },
+        {
+          "site": "0x19eef5",
+          "kind": "direct",
+          "target": "0x1cab60",
+          "target_symbols": [
+            {
+              "size": 1155,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::lock_shared_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x19ef78",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce78",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "malloc"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19ef93",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce98",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "memcpy"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19efd7",
+          "kind": "direct",
+          "target": "0x1907a0",
+          "target_symbols": [
+            {
+              "size": 702,
+              "type": "t",
+              "name": "<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>"
+            }
+          ]
+        },
+        {
+          "site": "0x19f01e",
+          "kind": "direct",
+          "target": "0x1cffe0",
+          "target_symbols": [
+            {
+              "size": 460,
+              "type": "t",
+              "name": "nazo_complete_r8_bench::config::checked_value"
+            }
+          ]
+        },
+        {
+          "site": "0x19f05c",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19f12e",
+          "kind": "direct",
+          "target": "0x1fb660",
+          "target_symbols": [
+            {
+              "size": 269,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::now"
+            }
+          ]
+        },
+        {
+          "site": "0x19f175",
+          "kind": "direct",
+          "target": "0x1ab1a0",
+          "target_symbols": [
+            {
+              "size": 403,
+              "type": "t",
+              "name": "<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>"
+            }
+          ]
+        },
+        {
+          "site": "0x19f1c4",
+          "kind": "direct",
+          "target": "0x1cab60",
+          "target_symbols": [
+            {
+              "size": 1155,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::lock_shared_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x19f28b",
+          "kind": "direct",
+          "target": "0x1fb660",
+          "target_symbols": [
+            {
+              "size": 269,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::now"
+            }
+          ]
+        },
+        {
+          "site": "0x19f2f6",
+          "kind": "direct",
+          "target": "0x1901d0",
+          "target_symbols": [
+            {
+              "size": 1485,
+              "type": "t",
+              "name": "<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>"
+            }
+          ]
+        },
+        {
+          "site": "0x19f314",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19f35d",
+          "kind": "direct",
+          "target": "0x1cffe0",
+          "target_symbols": [
+            {
+              "size": 460,
+              "type": "t",
+              "name": "nazo_complete_r8_bench::config::checked_value"
+            }
+          ]
+        },
+        {
+          "site": "0x19f3ec",
+          "kind": "direct",
+          "target": "0x66ca0",
+          "target_symbols": [
+            {
+              "size": 77,
+              "type": "T",
+              "name": "__rustc::__rust_alloc"
+            }
+          ]
+        },
+        {
+          "site": "0x19f408",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce98",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "memcpy"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19f4dd",
+          "kind": "direct",
+          "target": "0x1fb660",
+          "target_symbols": [
+            {
+              "size": 269,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::now"
+            }
+          ]
+        },
+        {
+          "site": "0x19f508",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce78",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "malloc"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19f57c",
+          "kind": "direct",
+          "target": "0x1fb660",
+          "target_symbols": [
+            {
+              "size": 269,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::now"
+            }
+          ]
+        },
+        {
+          "site": "0x19f5c0",
+          "kind": "direct",
+          "target": "0x1fb5a0",
+          "target_symbols": [
+            {
+              "size": 191,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::sub_timespec"
+            }
+          ]
+        },
+        {
+          "site": "0x19f60c",
+          "kind": "direct",
+          "target": "0x1c1260",
+          "target_symbols": [
+            {
+              "size": 616,
+              "type": "t",
+              "name": "<hdrhistogram::Histogram<u64>>::record_n_inner"
+            }
+          ]
+        },
+        {
+          "site": "0x19f85b",
+          "kind": "direct",
+          "target": "0x1cffe0",
+          "target_symbols": [
+            {
+              "size": 460,
+              "type": "t",
+              "name": "nazo_complete_r8_bench::config::checked_value"
+            }
+          ]
+        },
+        {
+          "site": "0x19f874",
+          "kind": "direct",
+          "target": "0x1fb660",
+          "target_symbols": [
+            {
+              "size": 269,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::now"
+            }
+          ]
+        },
+        {
+          "site": "0x19f8ad",
+          "kind": "RIP-indirect",
+          "cell": "0x22e170",
+          "relocation": {
+            "type": 8,
+            "addend": 2219952,
+            "symbol": null
+          },
+          "link_time_pointer": "0x21dfb0",
+          "target_symbols": [
+            {
+              "size": 68,
+              "type": "T",
+              "name": "<std::time::Instant as core::ops::arith::Add<core::time::Duration>>::add"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19f90f",
+          "kind": "direct",
+          "target": "0x18fb30",
+          "target_symbols": [
+            {
+              "size": 1693,
+              "type": "t",
+              "name": "<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#1}>"
+            }
+          ]
+        },
+        {
+          "site": "0x19f92d",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19f957",
+          "kind": "direct",
+          "target": "0x1cb260",
+          "target_symbols": [
+            {
+              "size": 1965,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x19f964",
+          "kind": "direct",
+          "target": "0x1caff0",
+          "target_symbols": [
+            {
+              "size": 618,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::unlock_shared_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x19f971",
+          "kind": "direct",
+          "target": "0x1cb260",
+          "target_symbols": [
+            {
+              "size": 1965,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x19f982",
+          "kind": "RIP-indirect",
+          "cell": "0x22d130",
+          "relocation": {
+            "type": 8,
+            "addend": 447760,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d510",
+          "target_symbols": [
+            {
+              "size": 25,
+              "type": "T",
+              "name": "core::option::unwrap_failed"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19f9a0",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19f9e7",
+          "kind": "RIP-indirect",
+          "cell": "0x22d9b0",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "clock_gettime"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19fa33",
+          "kind": "direct",
+          "target": "0x1fb660",
+          "target_symbols": [
+            {
+              "size": 269,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::now"
+            }
+          ]
+        },
+        {
+          "site": "0x19fa7d",
+          "kind": "direct",
+          "target": "0x1fb5a0",
+          "target_symbols": [
+            {
+              "size": 191,
+              "type": "t",
+              "name": "<std::sys::pal::unix::time::Timespec>::sub_timespec"
+            }
+          ]
+        },
+        {
+          "site": "0x19fb02",
+          "kind": "direct",
+          "target": "0x1c6ff0",
+          "target_symbols": [
+            {
+              "size": 4521,
+              "type": "t",
+              "name": "<std::sync::mpmc::Sender<nazo_complete_r8_bench::Counts>>::send"
+            }
+          ]
+        },
+        {
+          "site": "0x19fb22",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19fb3b",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19fb54",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19fb6d",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19fb79",
+          "kind": "direct",
+          "target": "0x192370",
+          "target_symbols": [
+            {
+              "size": 306,
+              "type": "t",
+              "name": "core::ptr::drop_glue::<std::sync::mpsc::Sender<nazo_complete_r8_bench::Counts>>"
+            }
+          ]
+        },
+        {
+          "site": "0x19fb98",
+          "kind": "RIP-indirect",
+          "cell": "0x22cec0",
+          "relocation": {
+            "type": 8,
+            "addend": 428054,
+            "symbol": null
+          },
+          "link_time_pointer": "0x68816",
+          "target_symbols": [
+            {
+              "size": 21,
+              "type": "T",
+              "name": "alloc::raw_vec::handle_error"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19fbd5",
+          "kind": "RIP-indirect",
+          "cell": "0x22cfe0",
+          "relocation": {
+            "type": 8,
+            "addend": 447792,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d530",
+          "target_symbols": [
+            {
+              "size": 82,
+              "type": "T",
+              "name": "core::result::unwrap_failed"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19fbf8",
+          "kind": "RIP-indirect",
+          "cell": "0x22d048",
+          "relocation": {
+            "type": 8,
+            "addend": 448352,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d760",
+          "target_symbols": [
+            {
+              "size": 18,
+              "type": "T",
+              "name": "core::panicking::panic"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19fc0a",
+          "kind": "RIP-indirect",
+          "cell": "0x22d130",
+          "relocation": {
+            "type": 8,
+            "addend": 447760,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d510",
+          "target_symbols": [
+            {
+              "size": 25,
+              "type": "T",
+              "name": "core::option::unwrap_failed"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19fc28",
+          "kind": "RIP-indirect",
+          "cell": "0x22d150",
+          "relocation": {
+            "type": 8,
+            "addend": 447696,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d4d0",
+          "target_symbols": [
+            {
+              "size": 52,
+              "type": "T",
+              "name": "core::option::expect_failed"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19fc3d",
+          "kind": "RIP-indirect",
+          "cell": "0x22cf00",
+          "relocation": {
+            "type": 8,
+            "addend": 450432,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6df80",
+          "target_symbols": [
+            {
+              "size": 200,
+              "type": "T",
+              "name": "core::slice::index::slice_index_fail"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19fc68",
+          "kind": "RIP-indirect",
+          "cell": "0x22d130",
+          "relocation": {
+            "type": 8,
+            "addend": 447760,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d510",
+          "target_symbols": [
+            {
+              "size": 25,
+              "type": "T",
+              "name": "core::option::unwrap_failed"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19fc9d",
+          "kind": "RIP-indirect",
+          "cell": "0x22e0f8",
+          "relocation": {
+            "type": 8,
+            "addend": 2035186,
+            "symbol": null
+          },
+          "link_time_pointer": "0x1f0df2",
+          "target_symbols": [
+            {
+              "size": 53,
+              "type": "T",
+              "name": "core::panicking::assert_failed::<i32, i32>"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19fcb2",
+          "kind": "RIP-indirect",
+          "cell": "0x22cf00",
+          "relocation": {
+            "type": 8,
+            "addend": 450432,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6df80",
+          "target_symbols": [
+            {
+              "size": 200,
+              "type": "T",
+              "name": "core::slice::index::slice_index_fail"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19fcd4",
+          "kind": "RIP-indirect",
+          "cell": "0x22d1a0",
+          "relocation": {
+            "type": 8,
+            "addend": 451200,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6e280",
+          "target_symbols": [
+            {
+              "size": 25,
+              "type": "T",
+              "name": "core::panicking::panic_const::panic_const_rem_by_zero"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19fd05",
+          "kind": "RIP-indirect",
+          "cell": "0x22ced0",
+          "relocation": {
+            "type": 8,
+            "addend": 447935,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d5bf",
+          "target_symbols": [
+            {
+              "size": 61,
+              "type": "T",
+              "name": "core::panicking::panic_bounds_check"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19fd48",
+          "kind": "RIP-indirect",
+          "cell": "0x22ced0",
+          "relocation": {
+            "type": 8,
+            "addend": 447935,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d5bf",
+          "target_symbols": [
+            {
+              "size": 61,
+              "type": "T",
+              "name": "core::panicking::panic_bounds_check"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19fd6f",
+          "kind": "RIP-indirect",
+          "cell": "0x22d130",
+          "relocation": {
+            "type": 8,
+            "addend": 447760,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d510",
+          "target_symbols": [
+            {
+              "size": 25,
+              "type": "T",
+              "name": "core::option::unwrap_failed"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19fdba",
+          "kind": "RIP-indirect",
+          "cell": "0x22d198",
+          "relocation": {
+            "type": 8,
+            "addend": 451168,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6e260",
+          "target_symbols": [
+            {
+              "size": 25,
+              "type": "T",
+              "name": "core::panicking::panic_const::panic_const_div_by_zero"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19fdfa",
+          "kind": "RIP-indirect",
+          "cell": "0x22cfe0",
+          "relocation": {
+            "type": 8,
+            "addend": 447792,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d530",
+          "target_symbols": [
+            {
+              "size": 82,
+              "type": "T",
+              "name": "core::result::unwrap_failed"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19fe27",
+          "kind": "RIP-indirect",
+          "cell": "0x22cec0",
+          "relocation": {
+            "type": 8,
+            "addend": 428054,
+            "symbol": null
+          },
+          "link_time_pointer": "0x68816",
+          "target_symbols": [
+            {
+              "size": 21,
+              "type": "T",
+              "name": "alloc::raw_vec::handle_error"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19fe3f",
+          "kind": "RIP-indirect",
+          "cell": "0x22cec0",
+          "relocation": {
+            "type": 8,
+            "addend": 428054,
+            "symbol": null
+          },
+          "link_time_pointer": "0x68816",
+          "target_symbols": [
+            {
+              "size": 21,
+              "type": "T",
+              "name": "alloc::raw_vec::handle_error"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19fe62",
+          "kind": "RIP-indirect",
+          "cell": "0x22d1a0",
+          "relocation": {
+            "type": 8,
+            "addend": 451200,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6e280",
+          "target_symbols": [
+            {
+              "size": 25,
+              "type": "T",
+              "name": "core::panicking::panic_const::panic_const_rem_by_zero"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19feb0",
+          "kind": "RIP-indirect",
+          "cell": "0x22ced0",
+          "relocation": {
+            "type": 8,
+            "addend": 447935,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d5bf",
+          "target_symbols": [
+            {
+              "size": 61,
+              "type": "T",
+              "name": "core::panicking::panic_bounds_check"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19fef7",
+          "kind": "RIP-indirect",
+          "cell": "0x22cfe0",
+          "relocation": {
+            "type": 8,
+            "addend": 447792,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d530",
+          "target_symbols": [
+            {
+              "size": 82,
+              "type": "T",
+              "name": "core::result::unwrap_failed"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19ff35",
+          "kind": "RIP-indirect",
+          "cell": "0x22ced0",
+          "relocation": {
+            "type": 8,
+            "addend": 447935,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d5bf",
+          "target_symbols": [
+            {
+              "size": 61,
+              "type": "T",
+              "name": "core::panicking::panic_bounds_check"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19ff47",
+          "kind": "RIP-indirect",
+          "cell": "0x22cec0",
+          "relocation": {
+            "type": 8,
+            "addend": 428054,
+            "symbol": null
+          },
+          "link_time_pointer": "0x68816",
+          "target_symbols": [
+            {
+              "size": 21,
+              "type": "T",
+              "name": "alloc::raw_vec::handle_error"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19ff8c",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x19ffb9",
+          "kind": "direct",
+          "target": "0x1caff0",
+          "target_symbols": [
+            {
+              "size": 618,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::unlock_shared_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x19ffcb",
+          "kind": "RIP-indirect",
+          "cell": "0x22cfb0",
+          "relocation": {
+            "type": 8,
+            "addend": 447915,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d5ab",
+          "target_symbols": [
+            {
+              "size": 20,
+              "type": "T",
+              "name": "core::panicking::panic_in_cleanup"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x19ffed",
+          "kind": "direct",
+          "target": "0x1caff0",
+          "target_symbols": [
+            {
+              "size": 618,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::unlock_shared_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x19ffff",
+          "kind": "RIP-indirect",
+          "cell": "0x22cfb0",
+          "relocation": {
+            "type": 8,
+            "addend": 447915,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d5ab",
+          "target_symbols": [
+            {
+              "size": 20,
+              "type": "T",
+              "name": "core::panicking::panic_in_cleanup"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x1a0020",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x1a0051",
+          "kind": "direct",
+          "target": "0x1caff0",
+          "target_symbols": [
+            {
+              "size": 618,
+              "type": "t",
+              "name": "<parking_lot::raw_rwlock::RawRwLock>::unlock_shared_slow"
+            }
+          ]
+        },
+        {
+          "site": "0x1a0063",
+          "kind": "RIP-indirect",
+          "cell": "0x22cfb0",
+          "relocation": {
+            "type": 8,
+            "addend": 447915,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d5ab",
+          "target_symbols": [
+            {
+              "size": 20,
+              "type": "T",
+              "name": "core::panicking::panic_in_cleanup"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x1a009d",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x1a00b5",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x1a00f8",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x1a0119",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x1a0137",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x1a015f",
+          "kind": "direct",
+          "target": "0x191830",
+          "target_symbols": [
+            {
+              "size": 203,
+              "type": "t",
+              "name": "core::ptr::drop_glue::<alloc::vec::Vec<(usize, lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_complete_r8_bench::f7::Table<[u8; 16], i64>>)>>"
+            }
+          ]
+        },
+        {
+          "site": "0x1a0177",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x1a01a9",
+          "kind": "RIP-indirect",
+          "cell": "0x22cfb0",
+          "relocation": {
+            "type": 8,
+            "addend": 447915,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d5ab",
+          "target_symbols": [
+            {
+              "size": 20,
+              "type": "T",
+              "name": "core::panicking::panic_in_cleanup"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        },
+        {
+          "site": "0x1a01ca",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x1a01e3",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x1a01fc",
+          "kind": "RIP-indirect",
+          "cell": "0x22ce88",
+          "relocation": {
+            "type": 6,
+            "addend": 0,
+            "symbol": "free"
+          },
+          "link_time_pointer": "0x0",
+          "target_symbols": [],
+          "resolution": "dynamic symbol; runtime address is not in the ELF"
+        },
+        {
+          "site": "0x1a020f",
+          "kind": "direct",
+          "target": "0x192370",
+          "target_symbols": [
+            {
+              "size": 306,
+              "type": "t",
+              "name": "core::ptr::drop_glue::<std::sync::mpsc::Sender<nazo_complete_r8_bench::Counts>>"
+            }
+          ]
+        },
+        {
+          "site": "0x1a0217",
+          "kind": "direct",
+          "target": "0x223490",
+          "target_symbols": []
+        },
+        {
+          "site": "0x1a021c",
+          "kind": "RIP-indirect",
+          "cell": "0x22cfb0",
+          "relocation": {
+            "type": 8,
+            "addend": 447915,
+            "symbol": null
+          },
+          "link_time_pointer": "0x6d5ab",
+          "target_symbols": [
+            {
+              "size": 20,
+              "type": "T",
+              "name": "core::panicking::panic_in_cleanup"
+            }
+          ],
+          "resolution": "link-time pointer/relative relocation"
+        }
+      ]
+    }
+  },
+  "insert_mutate_comparison": {
+    "raw_bytes_equal": false,
+    "instruction_count_each": 384,
+    "instructions_with_raw_byte_differences": 27,
+    "strict_normalized_differences": [
+      {
+        "offset": "0x442",
+        "f7": {
+          "address": "0x18eda2",
+          "bytes": "48 8d 15 c7 a8 09 00",
+          "normalized": "lea    rdx,[RIP->0x229670]",
+          "location": {
+            "address": "0x229670",
+            "raw_24_bytes": "000000000000000020000000000000005f0100001d000000",
+            "file_address": "0x12060",
+            "file": "src/../../audit/control_store.rs",
+            "line": 351,
+            "column": 29
+          }
+        },
+        "nazo": {
+          "address": "0x190612",
+          "bytes": "48 8d 15 4f 92 09 00",
+          "normalized": "lea    rdx,[RIP->0x229868]",
+          "location": {
+            "address": "0x229868",
+            "raw_24_bytes": "000000000000000037000000000000005f0100001d000000",
+            "file_address": "0x15ff6",
+            "file": "/workspace/scratch/15124f6f5496/nazo-state/src/store.rs",
+            "line": 351,
+            "column": 29
+          }
+        }
+      },
+      {
+        "offset": "0x4d1",
+        "f7": {
+          "address": "0x18ee31",
+          "bytes": "48 8d 3d 20 a8 09 00",
+          "normalized": "lea    rdi,[RIP->0x229658]",
+          "location": {
+            "address": "0x229658",
+            "raw_24_bytes": "000000000000000020000000000000005301000041000000",
+            "file_address": "0x12060",
+            "file": "src/../../audit/control_store.rs",
+            "line": 339,
+            "column": 65
+          }
+        },
+        "nazo": {
+          "address": "0x1906a1",
+          "bytes": "48 8d 3d a8 91 09 00",
+          "normalized": "lea    rdi,[RIP->0x229850]",
+          "location": {
+            "address": "0x229850",
+            "raw_24_bytes": "000000000000000037000000000000005301000041000000",
+            "file_address": "0x15ff6",
+            "file": "/workspace/scratch/15124f6f5496/nazo-state/src/store.rs",
+            "line": 339,
+            "column": 65
+          }
+        }
+      },
+      {
+        "offset": "0x4e0",
+        "f7": {
+          "address": "0x18ee40",
+          "bytes": "48 8d 15 f9 a7 09 00",
+          "normalized": "lea    rdx,[RIP->0x229640]",
+          "location": {
+            "address": "0x229640",
+            "raw_24_bytes": "000000000000000020000000000000005001000016000000",
+            "file_address": "0x12060",
+            "file": "src/../../audit/control_store.rs",
+            "line": 336,
+            "column": 22
+          }
+        },
+        "nazo": {
+          "address": "0x1906b0",
+          "bytes": "48 8d 15 81 91 09 00",
+          "normalized": "lea    rdx,[RIP->0x229838]",
+          "location": {
+            "address": "0x229838",
+            "raw_24_bytes": "000000000000000037000000000000005001000016000000",
+            "file_address": "0x15ff6",
+            "file": "/workspace/scratch/15124f6f5496/nazo-state/src/store.rs",
+            "line": 336,
+            "column": 22
+          }
+        }
+      },
+      {
+        "offset": "0x4f1",
+        "f7": {
+          "address": "0x18ee51",
+          "bytes": "48 8d 3d 30 a8 09 00",
+          "normalized": "lea    rdi,[RIP->0x229688]",
+          "location": {
+            "address": "0x229688",
+            "raw_24_bytes": "000000000000000020000000000000006301000045000000",
+            "file_address": "0x12060",
+            "file": "src/../../audit/control_store.rs",
+            "line": 355,
+            "column": 69
+          }
+        },
+        "nazo": {
+          "address": "0x1906c1",
+          "bytes": "48 8d 3d b8 91 09 00",
+          "normalized": "lea    rdi,[RIP->0x229880]",
+          "location": {
+            "address": "0x229880",
+            "raw_24_bytes": "000000000000000037000000000000006301000045000000",
+            "file_address": "0x15ff6",
+            "file": "/workspace/scratch/15124f6f5496/nazo-state/src/store.rs",
+            "line": 355,
+            "column": 69
+          }
+        }
+      },
+      {
+        "offset": "0x500",
+        "f7": {
+          "address": "0x18ee60",
+          "bytes": "48 8d 3d a9 ae 09 00",
+          "normalized": "lea    rdi,[RIP->0x229d10]",
+          "location": {
+            "address": "0x229d10",
+            "raw_24_bytes": "00000000000000002000000000000000760100004b000000",
+            "file_address": "0x12060",
+            "file": "src/../../audit/control_store.rs",
+            "line": 374,
+            "column": 75
+          }
+        },
+        "nazo": {
+          "address": "0x1906d0",
+          "bytes": "48 8d 3d e1 96 09 00",
+          "normalized": "lea    rdi,[RIP->0x229db8]",
+          "location": {
+            "address": "0x229db8",
+            "raw_24_bytes": "00000000000000003700000000000000760100004b000000",
+            "file_address": "0x15ff6",
+            "file": "/workspace/scratch/15124f6f5496/nazo-state/src/store.rs",
+            "line": 374,
+            "column": 75
+          }
+        }
+      }
+    ],
+    "strict_normalized_equal_instructions": 379
+  },
+  "workload_jump_tables": {
+    "f7": {
+      "address": "0x25e58",
+      "raw_28_bytes": "e9251700a733170038341700383417002f341700e9251700ce341700",
+      "targets_by_discriminant_0_to_6": [
+        "0x198441",
+        "0x1991ff",
+        "0x199290",
+        "0x199290",
+        "0x199287",
+        "0x198441",
+        "0x199326"
+      ]
+    },
+    "nazo": {
+      "address": "0x25ec4",
+      "raw_28_bytes": "49821700b88f170044901700449017003b90170049821700da901700",
+      "targets_by_discriminant_0_to_6": [
+        "0x19e10d",
+        "0x19ee7c",
+        "0x19ef08",
+        "0x19ef08",
+        "0x19eeff",
+        "0x19e10d",
+        "0x19ef9e"
+      ]
+    }
+  },
+  "focus": {
+    "read_entry": {
+      "f7": {
+        "start": "0x198441",
+        "end_exclusive": "0x1984c9",
+        "instructions": 35,
+        "bytes": 136
+      },
+      "nazo": {
+        "start": "0x19e10d",
+        "end_exclusive": "0x19e190",
+        "instructions": 34,
+        "bytes": 131
+      }
+    },
+    "read_probe": {
+      "f7": {
+        "start": "0x199452",
+        "end_exclusive": "0x199527",
+        "instructions": 56,
+        "bytes": 213
+      },
+      "nazo": {
+        "start": "0x19f06c",
+        "end_exclusive": "0x19f144",
+        "instructions": 57,
+        "bytes": 216
+      }
+    },
+    "read_consume_unlock": {
+      "f7": {
+        "start": "0x1997e3",
+        "end_exclusive": "0x199827",
+        "instructions": 14,
+        "bytes": 68
+      },
+      "nazo": {
+        "start": "0x19f33a",
+        "end_exclusive": "0x19f386",
+        "instructions": 16,
+        "bytes": 76
+      }
+    },
+    "mixed_read_entry": {
+      "f7": {
+        "start": "0x1995f0",
+        "end_exclusive": "0x199678",
+        "instructions": 35,
+        "bytes": 136
+      },
+      "nazo": {
+        "start": "0x19f14b",
+        "end_exclusive": "0x19f1ce",
+        "instructions": 34,
+        "bytes": 131
+      }
+    },
+    "mixed_read_probe": {
+      "f7": {
+        "start": "0x199ae4",
+        "end_exclusive": "0x199bb9",
+        "instructions": 56,
+        "bytes": 213
+      },
+      "nazo": {
+        "start": "0x19f41b",
+        "end_exclusive": "0x19f4f3",
+        "instructions": 57,
+        "bytes": 216
+      }
+    },
+    "mixed_read_consume": {
+      "f7": {
+        "start": "0x199d5f",
+        "end_exclusive": "0x199d8e",
+        "instructions": 10,
+        "bytes": 47
+      },
+      "nazo": {
+        "start": "0x19f838",
+        "end_exclusive": "0x19f865",
+        "instructions": 10,
+        "bytes": 45
+      }
+    },
+    "write_allocate_copy": {
+      "f7": {
+        "start": "0x199290",
+        "end_exclusive": "0x199326",
+        "instructions": 34,
+        "bytes": 150
+      },
+      "nazo": {
+        "start": "0x19ef08",
+        "end_exclusive": "0x19ef9e",
+        "instructions": 34,
+        "bytes": 150
+      }
+    },
+    "write_mutate_drop": {
+      "f7": {
+        "start": "0x19976a",
+        "end_exclusive": "0x1997da",
+        "instructions": 17,
+        "bytes": 112
+      },
+      "nazo": {
+        "start": "0x19f2be",
+        "end_exclusive": "0x19f331",
+        "instructions": 17,
+        "bytes": 115
+      }
+    }
+  },
+  "dwarf": {
+    "command": [
+      "addr2line",
+      "-a",
+      "-f",
+      "-i",
+      "-C",
+      "-e",
+      "/tmp/nazo42-r8-external-target/release/nazo-complete-r8-bench"
+    ],
+    "stdin_addresses": [
+      "0x18eda2",
+      "0x18ee31",
+      "0x18ee40",
+      "0x18ee51",
+      "0x18ee60",
+      "0x190612",
+      "0x1906a1",
+      "0x1906b0",
+      "0x1906c1",
+      "0x1906d0",
+      "0x1982aa",
+      "0x198441",
+      "0x198470",
+      "0x1984c4",
+      "0x199287",
+      "0x199290",
+      "0x199321",
+      "0x199452",
+      "0x199521",
+      "0x1995f0",
+      "0x19961f",
+      "0x199673",
+      "0x19976a",
+      "0x1997a2",
+      "0x1997d8",
+      "0x1997e3",
+      "0x199808",
+      "0x199821",
+      "0x199ae4",
+      "0x199bb3",
+      "0x199d5f",
+      "0x199d84",
+      "0x199d89",
+      "0x19df82",
+      "0x19e10d",
+      "0x19e137",
+      "0x19e18b",
+      "0x19eeff",
+      "0x19ef08",
+      "0x19ef99",
+      "0x19f06c",
+      "0x19f0bd",
+      "0x19f13e",
+      "0x19f14b",
+      "0x19f175",
+      "0x19f1c9",
+      "0x19f2be",
+      "0x19f2f6",
+      "0x19f32c",
+      "0x19f33a",
+      "0x19f35d",
+      "0x19f376",
+      "0x19f381",
+      "0x19f41b",
+      "0x19f46c",
+      "0x19f4ed",
+      "0x19f838",
+      "0x19f85b",
+      "0x19f860"
+    ],
+    "sha256": "5906d55bb4268155cf77ac86a20b43b2a70862aef437924cfc08f508f204fe77"
+  },
+  "script_sha256": "b5d931e1304547da29f47745b53ba5a4b8d1c025dadeab49d276bca7e4095153",
+  "artifacts": {
+    "dwarf_focus.txt": {
+      "sha256": "5906d55bb4268155cf77ac86a20b43b2a70862aef437924cfc08f508f204fe77",
+      "bytes": 79251
+    },
+    "f7_insert_mutate.normalized.tsv": {
+      "sha256": "b9cf451df7c8bea1b93031528694cd2d6291a03da888aa78b9f866f852c0230a",
+      "bytes": 11223
+    },
+    "f7_insert_mutate.raw.tsv": {
+      "sha256": "fa0b8eb8b64603107e10bed31255d071ed6f84195291872e705926dc94c66369",
+      "bytes": 18008
+    },
+    "f7_worker.normalized.tsv": {
+      "sha256": "b05edf1b3e7bd2f850616cbbec6c405bb56185810ece6a48f2b93c0ffe34f714",
+      "bytes": 78278
+    },
+    "f7_worker.raw.tsv": {
+      "sha256": "a27066dd85b504a5fcaec3a9f9329ef6dbaf79b779bfbfc5ecfd330f5a7ef99e",
+      "bytes": 129720
+    },
+    "mixed_read_consume.f7.tsv": {
+      "sha256": "190696b588b072266b7f45ab794ecdd5313809ba9715389ef4c2e8184340360c",
+      "bytes": 584
+    },
+    "mixed_read_consume.nazo.tsv": {
+      "sha256": "e5db3a331c8d86712237810da4fa1d68a3044dabb11b783cf54c23d1f79a3204",
+      "bytes": 561
+    },
+    "mixed_read_entry.f7.tsv": {
+      "sha256": "33eb1e24aa8739bbb8d349c7e9a86c498c1fc90cdc7a3207d7d453d8021a6cf7",
+      "bytes": 1713
+    },
+    "mixed_read_entry.nazo.tsv": {
+      "sha256": "9acba5ffc4f55d97a95980a060de32a5418f5d25e28686a7fdc418754a9fe85c",
+      "bytes": 1650
+    },
+    "mixed_read_probe.f7.tsv": {
+      "sha256": "9ca9f50a360ccc3d4622b53fe3bb39b9c1e7fb2889d7dd5d20e5ae1349d01a43",
+      "bytes": 2617
+    },
+    "mixed_read_probe.nazo.tsv": {
+      "sha256": "4406e7c2bb148feb079ed53e089f69eaf80bf2983ac12e83c5664e2311df29d8",
+      "bytes": 2674
+    },
+    "nazo_insert_mutate.normalized.tsv": {
+      "sha256": "a761a3369cfcc53b11ed64028a8e4efd3d1f6dd47f236ea8ba194480470d4786",
+      "bytes": 11223
+    },
+    "nazo_insert_mutate.raw.tsv": {
+      "sha256": "63f78573c91b6986d9ff16d79a6b17087545eb672ea3c1a53177c11a39cee7e2",
+      "bytes": 18008
+    },
+    "nazo_worker.normalized.tsv": {
+      "sha256": "9d8f06a60ff0e5577641dee4180094cd204e714caa5a146945b8937d036f9341",
+      "bytes": 73377
+    },
+    "nazo_worker.raw.tsv": {
+      "sha256": "97fc7223501deda4732cad9ec7436d2f2949a33bb28839c973816e9e687a20db",
+      "bytes": 121665
+    },
+    "read_consume_unlock.f7.tsv": {
+      "sha256": "e25c8f70e307fc7a844daaee7e0d38d1fca61890578e46d7c0505ca0b2260b3c",
+      "bytes": 817
+    },
+    "read_consume_unlock.nazo.tsv": {
+      "sha256": "9a8f31bb1911fed19dc0f4a02fb096a21bf05576034f2864e9e98bd0f3cd4ca0",
+      "bytes": 902
+    },
+    "read_entry.f7.tsv": {
+      "sha256": "ed03a2e776c3a84a25871b953c1dc8bea8ab9ec80d587a4f6e35bd291fef9dc2",
+      "bytes": 1678
+    },
+    "read_entry.nazo.tsv": {
+      "sha256": "ab2b8aaa4f481cc48f887fe2b0be14afdd513493dcda8f819f879a917d0cb11c",
+      "bytes": 1616
+    },
+    "read_probe.f7.tsv": {
+      "sha256": "89914c695449e9acb57650ec282560872dbfab517b04edc7483086010c9b12d5",
+      "bytes": 2617
+    },
+    "read_probe.nazo.tsv": {
+      "sha256": "1d9446908a3a55e889375e871b216d305d71079e5f228bbc8bcdaa89e1dc5f56",
+      "bytes": 2674
+    },
+    "write_allocate_copy.f7.tsv": {
+      "sha256": "f69d543b1aa88fd6a8607bd15a8a89e49f079aa835c90a23de4df4bdd59c085a",
+      "bytes": 1747
+    },
+    "write_allocate_copy.nazo.tsv": {
+      "sha256": "99ef49bc52aaef21bfd2e9c44e1db360611768c8d5cb3c4cb78b8275f455fd5f",
+      "bytes": 1747
+    },
+    "write_mutate_drop.f7.tsv": {
+      "sha256": "72b6e772b41c7ed1cc7d4abd32d8c36258156c6c022c8cadd357c0662bcf4a61",
+      "bytes": 1098
+    },
+    "write_mutate_drop.nazo.tsv": {
+      "sha256": "62cbc9422b7694244ac9f52c96c8766e823b0d25575f4161eb150397bd7badd5",
+      "bytes": 1107
+    }
+  }
+}

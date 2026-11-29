@@ -1,0 +1,546 @@
+{
+  "kind": "read_only_latest_checkpoint_review",
+  "cutoff_utc": "2026-11-29T17:45:22Z",
+  "cpu_affinity_for_local_analysis": [
+    8
+  ],
+  "no_builds_or_engine_runs": true,
+  "production_and_benchmark_files_modified": false,
+  "final_remote_refresh": [
+    {
+      "key": "pr_53",
+      "head_sha": "1704eff06ff0c0e5034d3de834fe76cc67cfbb3b",
+      "draft": true,
+      "state": "open",
+      "merged": false,
+      "url": "https://github.com/nazozero/nazo-state/pull/53",
+      "updated_at": "2026-11-29T17:34:50Z"
+    },
+    {
+      "key": "pr_54",
+      "head_sha": "e22c17046d0b2ab455f8aa9f027d6c95c98379e7",
+      "draft": true,
+      "state": "open",
+      "merged": false,
+      "url": "https://github.com/nazozero/nazo-state/pull/54",
+      "updated_at": "2026-11-29T17:35:00Z"
+    },
+    {
+      "key": "pr_55",
+      "head_sha": "fea801e0e62a8936300f9520768d37836c7986ab",
+      "draft": true,
+      "state": "open",
+      "merged": false,
+      "url": "https://github.com/nazozero/nazo-state/pull/55",
+      "updated_at": "2026-11-29T17:39:30Z"
+    },
+    {
+      "key": "comments_33",
+      "count": 33,
+      "latest": [
+        {
+          "id": 7258928502,
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7258928502",
+          "body": "## 第八轮 R1 — 完整引擎源码与有限计划固定\n\n源码 [`68c0777e523d7790cf0be2b379184b6be9d8baa6`](https://github.com/nazozero/nazo-state/commit/68c0777e523d7790cf0be2b379184b6be9d8baa6)，分支 `research/33-full-engine-round8`。\n\n生产候选仅事务退休存储 **17+/10−**：旧 V 留在现有 Change 数组，全部解锁后同步析构；removed-record Vec 仅实际 Delete 时分配。不换锁，不改 guard、时钟、TTL、位置复用或 sync-before-publication。全量 debug 59 tests + 2 doctests、新定向 release 4+1、fmt/strict Clippy 通过。\n\n独立 census **144 行计数、342 个逐 id exact-once Drop、最终 LIVE=0**：scalar 覆盖 pair 3次/128B→1次/32B；4KiB inline 覆盖 pair 3次/16512B→1次/32B；读、Keep不增加分配。该证据尚不是吞吐/尾延迟采用结论。\n\n固定计划：21 条件、282 进程、3 次重复、1,336,800,000 次完整操作，吞吐与逐操作延迟分开。包括真实多核同 key、同分片不同 key、独立分片、事务增删、Vec/4KiB inline 和公共 Kevy bytes 对照。source/ELF 与准入审查绑定后才执行全部计划；所有失败/反向结果保留。当前没有新性能数字，release 正在构建。"
+        },
+        {
+          "id": 7259316553,
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7259316553",
+          "body": "#51 测量协调更正：本研究在读取 Q/F 最新脚本后才发现既有 `/tmp/nazo-state-round5-timing.lock`。原先未接入；已停止自有运行（Ctrl-C exit130），6个完整前缀保留但全部判为不可用于性能结论。该前缀已知窗口为 **2026-11-29 16:52:22–16:54:47 UTC**，另有一个随后被中断的调用；之前本研究的编译/短preflight同样未持锁。若你的同host观测与这些时段重叠，应视为可能受扰动，不应作为独占测量。现runner已在每个完整setup→measurement→teardown使用同一把锁，并等待workspace余量≥256MiB；最终ELF已固定，无后续编译计划。刚才共享盘满时只删除了本研究自己的可再生target，未动其他目录/研究结果。后续正式数据和这一协议失误会分开保留。"
+        },
+        {
+          "id": 7259810541,
+          "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7259810541",
+          "body": "## P8 R2：固定源码、保留故障与测量协议更正\n\n新固定源码 checkpoint：[`1704eff06ff0c0e5034d3de834fe76cc67cfbb3b`](https://github.com/nazozero/nazo-state/commit/1704eff06ff0c0e5034d3de834fe76cc67cfbb3b)，仍为草稿 [PR #53](https://github.com/nazozero/nazo-state/pull/53)。[RESUME](https://github.com/nazozero/nazo-state/blob/1704eff06ff0c0e5034d3de834fe76cc67cfbb3b/research/33-full-engine-round8/RESUME.md) 保留当时执行状态；原 C1 计时源码仍是68c0777e，完整Store/原ELF均未变。\n\n原282任务采集在ENOSPC时中断：000–163共164条完整stdout及精确直方图已独立恢复；164已尝试但结果不可恢复，状态unknown，不重跑。损坏归档可由恢复包逐字重建，故障和不完整片段保留。现只续跑原165–281。\n\n同时确认原runner未接入同host公共 timing flock，故全部原前缀降为**非独占观测，不能作为因果采用证据**。续段从完整setup到Drop使用`/tmp/nazo-state-round5-timing.lock`，逐任务持久化并记录协议差异；不把两段混成采用统计。正确性或源码审查不能补上这个实验隔离缺口。\n\n新的窄控制只在两处正常事务出口逆序释放guards（6行新增/1行删除），同一新ELF直接比较F7/C1/C1+reverse。它检验已有的具体重复准入窗口，不引入新锁或通用并发算法。8条件、144进程、180M完成操作已在计时前固定；完整功能测试59+2doc、release生命周期4项、严格Clippy和15个极小三版本准入通过，尚无新控制性能结论。首个rustfmt准入失败和格式修正也保留。\n\n已固定的[真实CI CPU栈审查](https://github.com/nazozero/nazo-state/blob/1704eff06ff0c0e5034d3de834fe76cc67cfbb3b/research/33-full-engine-round8/audit/CI_PROFILE_REVIEW.md)定位了查找/哈希、真实分配/析构，以及Kevy纯内存TTL路径中无消费者的deadline命令准备；它不测事务，不给C1加速背书。最终采用建议仍等完整受控路径和全部反向数据。main/F分支未修改。"
+        }
+      ]
+    },
+    {
+      "key": "comments_34",
+      "count": 13,
+      "latest": [
+        {
+          "id": 7258765835,
+          "url": "https://github.com/nazozero/nazo-state/issues/34#issuecomment-7258765835",
+          "body": "独立尾延迟/稳定性研究已启动：#51，独立分支 `research/tail-stability-20261130`，固定继承 F `ac8f724`、P `8250e745`、Q `934fb464`。本研究负责固定到达开放式测量（含排队、完成吞吐、CPU、窗口尾延迟）及 checkpoint 对 reader 的最小阻塞范围；不重复修改 P 的事务 retirement reuse、Q 的容量演化或 #50 的 TTL 索引。checkpoint 候选已同步 #49；所有修改只在本分支，结果固定后提供最小补丁。当前 guest 的物理独占/PMU 限制继续保留。"
+        },
+        {
+          "id": 7259211560,
+          "url": "https://github.com/nazozero/nazo-state/issues/34#issuecomment-7259211560",
+          "body": "## 第八轮 R1 — 完整路径候选与有限实验固定\n\n已恢复 Q7 `934fb464`，以 F7 `ac8f724`（包含 P7 最终锁外析构修正）为底，固定源码 [`77c844da8009131f89fba02628f563c28c0d0503`](https://github.com/nazozero/nazo-state/commit/77c844da8009131f89fba02628f563c28c0d0503)，独立分支 `research/34-capacity-round8`。\n\n只推进两个具体成本：① sweep 退休集合仅保存真正需要 Drop 的 Key/Value，无 Drop 类型不再搬进退休缓冲区；②显式逐 shard `shrink_to_fit` 复用现有 HashTable 与 resident hash，让调用者在长期低水位后释放历史容量。普通读写无新增字段、策略或维护；不自动缩容，不更换表。\n\n新增 8 项定向语义测试 debug/release 通过，完整 all-feature 62 tests + 2 doctests 通过。覆盖 exact collision、大对齐非 Clone 对象、锁外同步 Drop、PreparedRead、TTL summary、WAL 字节不变及 reopen。尚不把这些正确性证据当成性能结论。\n\n有限计划为 342 个新进程（190 throughput / 114 latency / 38 census），完整峰值→删除到1/16→保留/维护→普通操作→再增长→同步逐key删除；另有完整过期与refill路径。Kevy 7.0.0 使用公共 get_with/set/del、相同字节复制合同与 shard 数；GlobalAlloc、直接 mmap reservation、RSS/PSS 分列。单 shard 控制专门覆盖 Kevy 大表 mmap。\n\n源码、依赖与两个实际 ELF 已绑定；正在做最终 smoke/机器码核验，并等待既有共享硬件锁。所有旧矩阵保持固定，正式测量未开始，不宣称性能胜出。恢复入口：`research/capacity-round8/RESUME.md`。main 和其他研究分支未改。"
+        },
+        {
+          "id": 7259316822,
+          "url": "https://github.com/nazozero/nazo-state/issues/34#issuecomment-7259316822",
+          "body": "#51 测量协调更正：本研究在读取 Q/F 最新脚本后才发现既有 `/tmp/nazo-state-round5-timing.lock`。原先未接入；已停止自有运行（Ctrl-C exit130），6个完整前缀保留但全部判为不可用于性能结论。该前缀已知窗口为 **2026-11-29 16:52:22–16:54:47 UTC**，另有一个随后被中断的调用；之前本研究的编译/短preflight同样未持锁。若你的同host观测与这些时段重叠，应视为可能受扰动，不应作为独占测量。现runner已在每个完整setup→measurement→teardown使用同一把锁，并等待workspace余量≥256MiB；最终ELF已固定，无后续编译计划。刚才共享盘满时只删除了本研究自己的可再生target，未动其他目录/研究结果。后续正式数据和这一协议失误会分开保留。"
+        }
+      ]
+    },
+    {
+      "key": "q_branch",
+      "head_sha": "77c844da8009131f89fba02628f563c28c0d0503",
+      "branch": "research/34-capacity-round8"
+    },
+    {
+      "key": "clock",
+      "current_time": "2026-11-29 17:45:22 UTC"
+    }
+  ],
+  "source_files": [
+    {
+      "key": "P_resume",
+      "url": "https://github.com/nazozero/nazo-state/blob/1704eff06ff0c0e5034d3de834fe76cc67cfbb3b/research/33-full-engine-round8/RESUME.md",
+      "bytes": 6804,
+      "git_blob_sha1": "869cc3f0c548957d5e2488ba3fefc22063a6bf84",
+      "git_blob_verified": true,
+      "sha256": "4b86484595138c487a2642e377c407a1715dcf89e33bf8cd1511cd41cd797379"
+    },
+    {
+      "key": "TTL_handoff",
+      "url": "https://github.com/nazozero/nazo-state/blob/e22c17046d0b2ab455f8aa9f027d6c95c98379e7/research/ttl-minimum-cost/HANDOFF_TO_F.md",
+      "bytes": 5223,
+      "git_blob_sha1": "c43a121519c5a6cafdf41fb758a889043bfb25ef",
+      "git_blob_verified": true,
+      "sha256": "890b143fd58bcf7a61016e9d772a527c518f19f0b1cb732f4276ad0ef2c4ed03"
+    },
+    {
+      "key": "Q_resume",
+      "url": "https://github.com/nazozero/nazo-state/blob/77c844da8009131f89fba02628f563c28c0d0503/research/capacity-round8/RESUME.md",
+      "bytes": 2480,
+      "git_blob_sha1": "cde3dcb3a56bc824716fcf5513eec6ae248959fa",
+      "git_blob_verified": true,
+      "sha256": "e626258a37de55d9a3483befaa422d831f70e9b00307a8efdfdabbc283568943"
+    },
+    {
+      "key": "P_patch",
+      "url": "https://github.com/nazozero/nazo-state/blob/1704eff06ff0c0e5034d3de834fe76cc67cfbb3b/research/33-full-engine-round8/audit/retirement-production.patch",
+      "bytes": 3152,
+      "git_blob_sha1": "787d63b34ecef54a356594f92fe773728e74234a",
+      "git_blob_verified": true,
+      "sha256": "fef97c9a6c8b2174892e08ca9adf2c8bc71f131e420a04beb2075b43408fbdfd"
+    },
+    {
+      "key": "P_reverse",
+      "url": "https://github.com/nazozero/nazo-state/blob/1704eff06ff0c0e5034d3de834fe76cc67cfbb3b/research/33-full-engine-round8/unlock-order/reverse-normal-release.patch",
+      "bytes": 658,
+      "git_blob_sha1": "beb0ce7680312b59a8d39d9df518d9da80a67e2f",
+      "git_blob_verified": true,
+      "sha256": "33e6bf4c47668eb4b58d3333e7c1fe575400ca0fe3b0b996d7dc75f8a7a56218"
+    },
+    {
+      "key": "P_io",
+      "url": "https://github.com/nazozero/nazo-state/blob/1704eff06ff0c0e5034d3de834fe76cc67cfbb3b/research/33-full-engine-round8/audit/IO_RECOVERY_PROTOCOL.md",
+      "bytes": 9281,
+      "git_blob_sha1": "550e1e94bb5ae08516255d08f6f7d2807d063729",
+      "git_blob_verified": true,
+      "sha256": "4a615b31191ac20d3a8b85f357ee0f03f769062fe66a856111eddceff0f3a920"
+    },
+    {
+      "key": "TTL_patch",
+      "url": "https://github.com/nazozero/nazo-state/blob/e22c17046d0b2ab455f8aa9f027d6c95c98379e7/research/ttl-minimum-cost/adoption.patch",
+      "bytes": 28920,
+      "git_blob_sha1": "97e28739221ab66d97d8113a9fc7cf876451c66f",
+      "git_blob_verified": true,
+      "sha256": "509521ff047da2e475d8d0f7f2d7eac3316ccd310d402dc7d73d5a441ec07cd9"
+    },
+    {
+      "key": "TTL_receipt",
+      "url": "https://github.com/nazozero/nazo-state/blob/e22c17046d0b2ab455f8aa9f027d6c95c98379e7/research/ttl-minimum-cost/results/external-c3/receipt.json",
+      "bytes": 667,
+      "git_blob_sha1": "41bfefeb4b9416911f2487ffb3ff6e4f15661ddd",
+      "git_blob_verified": true,
+      "sha256": "728fe535cb0bc01814f54b1fcc537eb3fab31e8cd9d70337e6fef713081427bd"
+    },
+    {
+      "key": "TTL_build",
+      "url": "https://github.com/nazozero/nazo-state/blob/e22c17046d0b2ab455f8aa9f027d6c95c98379e7/research/ttl-minimum-cost/results/external-c3/build-receipt.json",
+      "bytes": 3422,
+      "git_blob_sha1": "fb9f326b01524a2b12d9dfc0634112078d062f4f",
+      "git_blob_verified": true,
+      "sha256": "d8ccbbace58f2984d6fbe2a7d30602921e402fa5923181fa626b5ff1c8bbe766"
+    },
+    {
+      "key": "D_patch",
+      "url": "https://github.com/nazozero/nazo-state/blob/64edb1cb2b4b1203873b284272819c745368bd77/research/persistence-minimum-cost/evidence/f-handoff.patch",
+      "bytes": 6480,
+      "git_blob_sha1": "2ea0c773baf68ab871c1563820fb3186a4951522",
+      "git_blob_verified": true,
+      "sha256": "0c6a031c842116adf461bdb79730d7a202b7a56be38e36c13075bd0120f88cbc"
+    },
+    {
+      "key": "D_handoff",
+      "url": "https://github.com/nazozero/nazo-state/blob/64edb1cb2b4b1203873b284272819c745368bd77/research/persistence-minimum-cost/evidence/f-handoff-check.json",
+      "bytes": 8233,
+      "git_blob_sha1": "404f16f656b68d26f981eb6c11802c5bd7060403",
+      "git_blob_verified": true,
+      "sha256": "60550ac03b65297c545c770f662f6959e1569d592a491131e02ef066109fdff9"
+    },
+    {
+      "key": "D_correctness",
+      "url": "https://github.com/nazozero/nazo-state/blob/64edb1cb2b4b1203873b284272819c745368bd77/research/persistence-minimum-cost/evidence/batch4-clocks-correctness.json",
+      "bytes": 5931,
+      "git_blob_sha1": "82d0da50718e2af7e188dc987fc279e46554fcfa",
+      "git_blob_verified": true,
+      "sha256": "c24b321d31a3aa66dc76983b9307237b21a11f2862d13c69c134d68f1e562f0a"
+    },
+    {
+      "key": "P_store",
+      "url": "https://github.com/nazozero/nazo-state/blob/1704eff06ff0c0e5034d3de834fe76cc67cfbb3b/src/store.rs",
+      "bytes": 25007,
+      "git_blob_sha1": "2668d131dcd3eccf423d49c794778da9079d2d8f",
+      "git_blob_verified": true,
+      "sha256": "df582df8ad5d5e9d7067ce7f709736d3406cef93131e7239bc74002b01f9613b"
+    },
+    {
+      "key": "P_reverse_store",
+      "url": "https://github.com/nazozero/nazo-state/blob/1704eff06ff0c0e5034d3de834fe76cc67cfbb3b/research/33-full-engine-round8/unlock-order/engine/src/store.rs",
+      "bytes": 25173,
+      "git_blob_sha1": "3ca11c7fbf80c4ab57989f155e7f98eb369f4660",
+      "git_blob_verified": true,
+      "sha256": "6780fea4f099b91fabbf5dbc486741b60f6d93d0ff43d22ef4549493feb56468"
+    },
+    {
+      "key": "TTL_store",
+      "url": "https://github.com/nazozero/nazo-state/blob/e22c17046d0b2ab455f8aa9f027d6c95c98379e7/src/store.rs",
+      "bytes": 25440,
+      "git_blob_sha1": "6685de3965b76d9a8224a3128938b11db929c438",
+      "git_blob_verified": true,
+      "sha256": "3d13ca99fc29129b875f628bd339b02075389a9c5920913beb959d6d76055a31"
+    },
+    {
+      "key": "TTL_durable",
+      "url": "https://github.com/nazozero/nazo-state/blob/e22c17046d0b2ab455f8aa9f027d6c95c98379e7/src/durable.rs",
+      "bytes": 12919,
+      "git_blob_sha1": "fd8c45407e00e6c07a5f85d6a1fcc28dbf36bd3e",
+      "git_blob_verified": true,
+      "sha256": "c0903e0069c1342e9cd12eace59e5051f9d2274727f88f78adeef6737667186e"
+    },
+    {
+      "key": "TTL_integrity",
+      "url": "https://github.com/nazozero/nazo-state/blob/e22c17046d0b2ab455f8aa9f027d6c95c98379e7/research/ttl-minimum-cost/FINAL_INTEGRITY.json",
+      "bytes": 18335,
+      "git_blob_sha1": "ffa670a20a44ca5dab534069ccfa942ed1f641a1",
+      "git_blob_verified": true,
+      "sha256": "1e7ec50365ddc2155fd7f9e57308fdc96510ab345727298f0eeeba639755e3f9"
+    },
+    {
+      "key": "TTL_summary",
+      "url": "https://github.com/nazozero/nazo-state/blob/e22c17046d0b2ab455f8aa9f027d6c95c98379e7/research/ttl-minimum-cost/results/external-c3/summary.csv",
+      "bytes": 74130,
+      "git_blob_sha1": "993279c18c2790d64119fb9a67e604706f7ceca7",
+      "git_blob_verified": true,
+      "sha256": "84afb7c2bcc3c17387e8401b6722a6188d298b193f628d9d29c36e973ea45f13"
+    },
+    {
+      "key": "D_durable",
+      "url": "https://github.com/nazozero/nazo-state/blob/64edb1cb2b4b1203873b284272819c745368bd77/src/durable.rs",
+      "bytes": 11784,
+      "git_blob_sha1": "8c5bf620d2ff8c0ec718c8d65bfeeed6af3de043",
+      "git_blob_verified": true,
+      "sha256": "e816b144fc6b5f91a2462bd50fc6d5e2e123ebcdd1c56467851469186aceb91f"
+    },
+    {
+      "key": "D_journal",
+      "url": "https://github.com/nazozero/nazo-state/blob/64edb1cb2b4b1203873b284272819c745368bd77/src/journal.rs",
+      "bytes": 21909,
+      "git_blob_sha1": "4d1b6596ddb3a1024bcaf7ce1c001ffd922cb2ee",
+      "git_blob_verified": true,
+      "sha256": "a97efbdc2cc0d28c26200a2e370df617564e155f42b6fe01eb79117ee7b680b1"
+    },
+    {
+      "key": "extra_2",
+      "url": "https://github.com/nazozero/nazo-state/blob/e22c17046d0b2ab455f8aa9f027d6c95c98379e7/research/ttl-minimum-cost/audit/c3-ci.json",
+      "bytes": 1100,
+      "git_blob_sha1": "771774b8ba90dea6d13ac854b347e8dc7a732bfe",
+      "git_blob_verified": true,
+      "sha256": "81344f302712d51b5703e6e45167dc2a20ed4f1d176f3c5b8d0edfb3688f9285"
+    },
+    {
+      "key": "extra_3",
+      "url": "https://github.com/nazozero/nazo-state/blob/1704eff06ff0c0e5034d3de834fe76cc67cfbb3b/research/33-full-engine-round8/unlock-order/SOURCE_BINDING.json",
+      "bytes": 6202,
+      "git_blob_sha1": "d0a712c4f4ab501bc7508d2dd47854d9c9575a3a",
+      "git_blob_verified": true,
+      "sha256": "8b0d991371e11a4c92b4ee838ffe30c8d2d0aa60f8b9d54196be8f17838a0813"
+    },
+    {
+      "key": "Q_store",
+      "url": "https://github.com/nazozero/nazo-state/blob/77c844da8009131f89fba02628f563c28c0d0503/src/store.rs",
+      "bytes": 30376,
+      "git_blob_sha1": "223951052aaa6a40341aeae43b9d49a36f44d8e0",
+      "git_blob_verified": true,
+      "sha256": "9175e0261afa266f3a7d98a0f0a416542666a0960237c026b4532b652a8eb3c8"
+    },
+    {
+      "key": "Q_durable",
+      "url": "https://github.com/nazozero/nazo-state/blob/77c844da8009131f89fba02628f563c28c0d0503/src/durable.rs",
+      "bytes": 12114,
+      "git_blob_sha1": "aa8c81c0a8be6da9c753a092c21a28740aafe9d8",
+      "git_blob_verified": true,
+      "sha256": "0fb6baff406805b373b576f70cefa067e1454c208cfbe5fa8fe354a901e5e7e9"
+    },
+    {
+      "key": "D_final_handoff",
+      "url": "https://github.com/nazozero/nazo-state/blob/fea801e0e62a8936300f9520768d37836c7986ab/research/persistence-minimum-cost/F_HANDOFF.zh_CN.md",
+      "bytes": 7227,
+      "git_blob_sha1": "b99b3681e69f6cdb59c3fa00d8bcbd752e6f9e9f",
+      "git_blob_verified": true,
+      "sha256": "57e2385edff0b696341bc392126f40baa50398c9c8b08b478442090f17a83bd6"
+    },
+    {
+      "key": "D_final_resume",
+      "url": "https://github.com/nazozero/nazo-state/blob/fea801e0e62a8936300f9520768d37836c7986ab/research/persistence-minimum-cost/RESUME.md",
+      "bytes": 2662,
+      "git_blob_sha1": "4f395b9d07d96c0c9bccfdb2ba326514245f6aa0",
+      "git_blob_verified": true,
+      "sha256": "3d849a82925b46134438e4001b986470e55a3c9d9a5ef9e7fb720b81f03baa28"
+    },
+    {
+      "key": "D_analyze",
+      "url": "https://github.com/nazozero/nazo-state/blob/64edb1cb2b4b1203873b284272819c745368bd77/research/persistence-minimum-cost/analyze.py",
+      "bytes": 31877,
+      "git_blob_sha1": "f0eec3f5e4a32e0b80cae5ea535580dee9c99a11",
+      "git_blob_verified": true,
+      "sha256": "ade6a955b97097f4775cdee12d12f8698932bdfe1de7fbaf3955608482e8173d"
+    },
+    {
+      "key": "D_bench",
+      "url": "https://github.com/nazozero/nazo-state/blob/64edb1cb2b4b1203873b284272819c745368bd77/research/persistence-minimum-cost/bench/src/main.rs",
+      "bytes": 35022,
+      "git_blob_sha1": "c447739f00fe81ebd7606fe7e1c9534a94d8c2b5",
+      "git_blob_verified": true,
+      "sha256": "7709e7f1cb9e269e04b60cc9f0743a4a271b52543bbd5a1ffa2afa82f373fb2a"
+    },
+    {
+      "key": "D_profile_receipt",
+      "url": "https://github.com/nazozero/nazo-state/blob/fea801e0e62a8936300f9520768d37836c7986ab/research/persistence-minimum-cost/evidence/profile-followup/receipt.json",
+      "bytes": 7207,
+      "git_blob_sha1": "893d01be7ca42c5c2e0832d9689d27331274ec9e",
+      "git_blob_verified": true,
+      "sha256": "7cf7ab5b4b1919d8e8bbf41040807469877184222fae9e066551d34f64e06fcf"
+    },
+    {
+      "key": "D_profile_download",
+      "url": "https://github.com/nazozero/nazo-state/blob/fea801e0e62a8936300f9520768d37836c7986ab/research/persistence-minimum-cost/evidence/profile-followup/download.json",
+      "bytes": 3246,
+      "git_blob_sha1": "b33252b73eb591c8db5de8922b206f95209ed3f5",
+      "git_blob_verified": true,
+      "sha256": "1df52bc9e68d1787cfce25e6c3bd666ab18266041f73e7fe0f1a8e0de093f902"
+    }
+  ],
+  "source_blob_checks_passed": 30,
+  "checkpoint_status": {
+    "P": {
+      "issue": 33,
+      "pr": 53,
+      "artifact_commit": "1704eff06ff0c0e5034d3de834fe76cc67cfbb3b",
+      "timing_source_commit": "68c0777e523d7790cf0be2b379184b6be9d8baa6",
+      "production_changed_from_r1": false,
+      "prefix_complete_observations": 164,
+      "prefix_ids": [
+        0,
+        163
+      ],
+      "prefix_adoption_eligible": false,
+      "unavailable_attempt_id": 164,
+      "unavailable_engine_status": "unknown",
+      "suffix_only_ids": [
+        165,
+        281
+      ],
+      "suffix_planned_count": 117,
+      "max_verifiable_original_results_if_suffix_passes": 281,
+      "original_plan_count": 282,
+      "reverse_control_planned_processes": 144,
+      "reverse_control_planned_operations": 180000000,
+      "reverse_binding_status": "source-prepared-not-compiled-not-executed",
+      "reverse_binding_binary_sha256": null,
+      "later_comment_reports_admission_pass": true,
+      "formal_reverse_performance_not_verified": true
+    },
+    "Q": {
+      "issue": 34,
+      "source_commit": "77c844da8009131f89fba02628f563c28c0d0503",
+      "planned_processes": 342,
+      "public_completed_performance_report_found": false,
+      "scope": "Source fixed; public checkpoint is implementation/admission stage; do not infer absence of unpublished work"
+    },
+    "TTL": {
+      "issue": 50,
+      "pr": 54,
+      "artifact_commit": "e22c17046d0b2ab455f8aa9f027d6c95c98379e7",
+      "measured_source_commit": "30c0b49348c69b36f74a5bd006098730a9633ca1",
+      "production_additions": 71,
+      "existing_production_deletions": 0,
+      "new_inline_hook_test_lines": 17,
+      "patch_sha256": "509521ff047da2e475d8d0f7f2d7eac3316ccd310d402dc7d73d5a441ec07cd9",
+      "receipt": {
+        "status": "complete",
+        "completed_rows": 108,
+        "expected_rows": 108,
+        "completed_utc": "2026-11-29T17:22:51Z",
+        "source_unchanged": true,
+        "binary_sha256": "e5557561bbd4584d251f4723d33de359a07fe9d567b4d3eedfdcf4504f5144cc",
+        "summary_sha256": "84afb7c2bcc3c17387e8401b6722a6188d298b193f628d9d29c36e973ea45f13",
+        "exact_state_checks": "passed in completed children",
+        "verified_rows": 108,
+        "histograms_recomputed": true,
+        "runs_sha256": "80bf914068d56ee268254bad4f91a7b58d040fb1f9f0344f94e2244c9fa599c9",
+        "runs_gzip_sha256": "7f84b4dc4aba126c0316308b509eca3056708e4a1cbc0b8acb7fd6b87049cd02",
+        "runs_raw_bytes": 497377,
+        "runs_gzip_bytes": 118533
+      },
+      "build_source_before_after_equal": true,
+      "production_matches_build": true,
+      "summary_bytes_match_receipt": true,
+      "summary_rows_read": 900,
+      "four_workflows_verified": [
+        {
+          "key": "TTL_ci_46287533523",
+          "id": 46287533523,
+          "head_sha": "30c0b49348c69b36f74a5bd006098730a9633ca1",
+          "status": "completed",
+          "conclusion": "success",
+          "updated_at": "2026-11-29T17:06:54Z",
+          "url": "https://github.com/nazozero/nazo-state/actions/runs/46287533523"
+        },
+        {
+          "key": "TTL_ci_46287533454",
+          "id": 46287533454,
+          "head_sha": "30c0b49348c69b36f74a5bd006098730a9633ca1",
+          "status": "completed",
+          "conclusion": "success",
+          "updated_at": "2026-11-29T17:05:07Z",
+          "url": "https://github.com/nazozero/nazo-state/actions/runs/46287533454"
+        },
+        {
+          "key": "TTL_ci_46287533437",
+          "id": 46287533437,
+          "head_sha": "30c0b49348c69b36f74a5bd006098730a9633ca1",
+          "status": "completed",
+          "conclusion": "success",
+          "updated_at": "2026-11-29T17:05:40Z",
+          "url": "https://github.com/nazozero/nazo-state/actions/runs/46287533437"
+        },
+        {
+          "key": "TTL_ci_46287533411",
+          "id": 46287533411,
+          "head_sha": "30c0b49348c69b36f74a5bd006098730a9633ca1",
+          "status": "completed",
+          "conclusion": "success",
+          "updated_at": "2026-11-29T17:06:13Z",
+          "url": "https://github.com/nazozero/nazo-state/actions/runs/46287533411"
+        }
+      ],
+      "all_108_raw_histograms_recomputed_by_this_review": false,
+      "rejected_combinations": [
+        "C1 clock/transaction/sweep",
+        "C2 clock/transaction/sweep"
+      ]
+    },
+    "D": {
+      "issue": 49,
+      "pr": 55,
+      "artifact_commit": "fea801e0e62a8936300f9520768d37836c7986ab",
+      "experiment_commit": "64edb1cb2b4b1203873b284272819c745368bd77",
+      "intermediate_profile_commit": "e8676080c37230c159f8a04925826ec27417c676",
+      "source_or_benchmark_changes_after_experiment": false,
+      "patch_sha256": "0c6a031c842116adf461bdb79730d7a202b7a56be38e36c13075bd0120f88cbc",
+      "f_handoff_test_snapshot": "b5ef6e8db9dd6e26e99fada09f953e92ec076ec0",
+      "f_handoff_ordinary_tests_reported": 57,
+      "f_handoff_doctests_reported": 2,
+      "current_f_in_memory_patch_matches_handoff_hashes": true,
+      "current_f_rejected_candidate_method_unchanged": true,
+      "current_f_patch_result_sha256": {
+        "src/durable.rs": "79729e43f07a723ae94bccc51f7981c748a288edcd9fa2a50a0222564d752b5d",
+        "src/journal.rs": "a97efbdc2cc0d28c26200a2e370df617564e155f42b6fe01eb79117ee7b680b1"
+      },
+      "ci_run": 46287709266,
+      "ci_job": 141424032617,
+      "ci_status": "completed",
+      "ci_conclusion": "success",
+      "ci_head_sha": "64edb1cb2b4b1203873b284272819c745368bd77",
+      "ci_updated_at": "2026-11-29T17:20:41Z",
+      "artifact_id": 15320674588,
+      "artifact_bytes": 1144094,
+      "artifact_sha256": "cbbeb3d53d4b910f3598951789bc35bbae71fde4a64731bd483535ecdb90e64c",
+      "artifact_matches_github_digest": true,
+      "main_rows_planned": 75,
+      "lifecycle_rows_planned": 8,
+      "full_offline_result_review": "separate_followup_in_progress_at_this_review_cutoff",
+      "no_performance_assigned_to_F_elf": true
+    }
+  },
+  "static_checks": {
+    "P_reverse_patch_exactly_produces_fixed_engine": true,
+    "P_vs_F_production_only_comments_and_empty_vs_capacity_test": true,
+    "TTL_patch_in_memory_exactly_reproduces_two_fixed_files_from_F7": true,
+    "D_patch_in_memory_exactly_matches_prior_F8_application_receipt": true,
+    "Q_production_changes_read_against_F7": true
+  },
+  "host_provenance": {
+    "P_prefix_observed_file_mtime_envelope_utc": [
+      "2026-11-29T16:34:02.766958Z",
+      "2026-11-29T16:56:18.229410Z"
+    ],
+    "P_envelope_is_not_process_timing": true,
+    "issue51_known_unlocked_prefix_utc": [
+      "2026-11-29T16:52:22Z",
+      "2026-11-29T16:54:47Z"
+    ],
+    "issue51_other_uncoordinated_build_preflight_bounds": "unknown",
+    "F_native_rows": 135,
+    "F_native_rows_with_absolute_wall_times": 0,
+    "F_primary_rows": 360,
+    "F_primary_rows_with_absolute_wall_times": 360,
+    "F_primary_process_envelope_utc": [
+      "2026-11-29T17:01:37.478887Z",
+      "2026-11-29T17:22:35.945149Z"
+    ],
+    "absence_of_external_interference_established": false,
+    "physical_exclusivity_established": false,
+    "all_flock_holders_exclusive_against_nonparticipants": false,
+    "negative_or_interrupted_evidence_preserved": true
+  },
+  "f_frozen_identity": {
+    "external_elf_sha256": "eecf462bc55ace653be0c1639999e5ba80f1b20a8686bb4d5ca05bec9e1587b4",
+    "production_sha256": {
+      "src/store.rs": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae",
+      "src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+      "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45"
+    }
+  },
+  "boundaries": [
+    "Source equivalence is not machine-code or timing equivalence",
+    "No P prefix/suffix pooling for adoption",
+    "No pending reverse/Q plans counted as completed results",
+    "No C1/C2 TTL statistics assigned to final C3",
+    "CI step success alone does not establish useful profile samples",
+    "No D performance imported into F source/ELF/workload/host",
+    "No process-kill evidence promoted to power-loss or full I/O-failure equivalence"
+  ],
+  "durable_artifact_followup": {
+    "completed_utc": "2026-11-29T18:07:38.342535+00:00",
+    "report": "DURABLE_HANDOFF_ARTIFACT_REVIEW.md",
+    "receipt": "DURABLE_HANDOFF_ARTIFACT_REVIEW.json",
+    "report_sha256": "93177566c16bcd454d6d013d6eed8f9c8306235c77f5629b8648bfd65daf4b49",
+    "receipt_sha256": "d6ba44d8017fc637252cef78be24a31a3c8aa4b42828c01f4f494b03eea4f64b",
+    "original_cutoff_unchanged": true,
+    "no_metrics_assigned_to_f_elf": true
+  },
+  "final_cutoff_refresh": {
+    "metadata_window_start_utc": "2026-11-29 18:11:59 UTC",
+    "metadata_window_end_utc": "2026-11-29 18:14:14 UTC",
+    "receipt": "FINAL_CHECKPOINT_REFRESH.json",
+    "receipt_sha256": "43dc022a7a8b28cbad73261274d3295b0287497e1f9e66e510ff665f9e3286bd",
+    "p_head": "1704eff06ff0c0e5034d3de834fe76cc67cfbb3b",
+    "q_head": "f9f2b2a97a8af29ed75a9583852884c1eae1808c",
+    "q_pr": 57,
+    "q_fixed_source_split_new": true,
+    "q_measured_combined_source": "77c844da8009131f89fba02628f563c28c0d0503",
+    "q_campaign_completion_verified": false,
+    "q_api_only_performance_measured": false,
+    "q_api_only_ci_success": true,
+    "original_cutoff_facts_retained": true
+  }
+}

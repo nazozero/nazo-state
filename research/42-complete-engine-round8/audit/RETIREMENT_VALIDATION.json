@@ -1,0 +1,83 @@
+{
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "test_directory": "/workspace/scratch/15124f6f5496/p-audit/durable-tests",
+  "filesystem": "Filesystem     Type 1K-blocks     Used Available Use% Mounted on\n/dev/vdb       ext4  20466256 17271404   2129892  90% /workspace\n",
+  "target_directory": "/tmp/nazo-round8-p-target",
+  "checks": [
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--all-features",
+        "--test",
+        "round8_transaction_retirement"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 1.49,
+      "output": "   Compiling nazo-state v0.1.0 (/workspace/scratch/15124f6f5496/nazo-state)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.45s\n     Running tests/round8_transaction_retirement.rs (/tmp/nazo-round8-p-target/debug/build/nazo-state/33094064bc059047/out/round8_transaction_retirement-33094064bc059047)\n\nrunning 3 tests\ntest colliding_mixed_transaction_preserves_owners_through_growth_and_deletion ... ok\ntest replaced_and_deleted_values_drop_after_all_shards_unlock_before_return ... ok\ntest persistence::failed_encoding_drops_only_staged_values_and_keeps_the_transaction_unpublished ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--release",
+        "--all-features",
+        "--test",
+        "round8_transaction_retirement"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 10.503,
+      "output": "   Compiling nazo-state v0.1.0 (/workspace/scratch/15124f6f5496/nazo-state)\n    Finished `release` profile [optimized + debuginfo] target(s) in 10.47s\n     Running tests/round8_transaction_retirement.rs (/tmp/nazo-round8-p-target/release/build/nazo-state/ece060a0c12e4ad2/out/round8_transaction_retirement-ece060a0c12e4ad2)\n\nrunning 3 tests\ntest colliding_mixed_transaction_preserves_owners_through_growth_and_deletion ... ok\ntest replaced_and_deleted_values_drop_after_all_shards_unlock_before_return ... ok\ntest persistence::failed_encoding_drops_only_staged_values_and_keeps_the_transaction_unpublished ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\n"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "--no-default-features",
+        "--test",
+        "round8_transaction_retirement"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 0.661,
+      "output": "   Compiling nazo-state v0.1.0 (/workspace/scratch/15124f6f5496/nazo-state)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.64s\n     Running tests/round8_transaction_retirement.rs (/tmp/nazo-round8-p-target/debug/build/nazo-state/d4d5fcb66a0b9c8f/out/round8_transaction_retirement-d4d5fcb66a0b9c8f)\n\nrunning 2 tests\ntest colliding_mixed_transaction_preserves_owners_through_growth_and_deletion ... ok\ntest replaced_and_deleted_values_drop_after_all_shards_unlock_before_return ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--offline",
+        "--all-features",
+        "--test",
+        "round8_transaction_retirement",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 3.073,
+      "output": "    Checking scopeguard v1.2.0\n    Checking byteorder v1.5.0\n    Checking stable_deref_trait v1.2.1\n    Checking serde_core v1.0.229\n    Checking libc v0.2.191\n    Checking smallvec v1.16.6\n    Checking thiserror v2.0.21\n    Checking cfg-if v1.0.5\n    Checking hashbrown v0.17.2\n    Checking crc32fast v1.5.6\n    Checking lock_api v0.4.14\n    Checking lock_api v0.5.0\n    Checking cobs v0.3.0\n    Checking hash32 v0.2.1\n    Checking spin v0.9.9\n    Checking parking_lot_core v0.10.0\n    Checking parking_lot v0.13.0\n    Checking serde v1.0.229\n    Checking heapless v0.7.17\n    Checking postcard v1.2.0\n    Checking nazo-state v0.1.0 (/workspace/scratch/15124f6f5496/nazo-state)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.04s\n"
+    },
+    {
+      "command": [
+        "rustfmt",
+        "--check",
+        "--edition",
+        "2024",
+        "src/store.rs",
+        "tests/round8_transaction_retirement.rs"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 0.033,
+      "output": ""
+    }
+  ],
+  "sources": {
+    "src/store.rs": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae",
+    "tests/round8_transaction_retirement.rs": "f7b5602e0c5ee074a626deddea163bd41b57a19c34e06be59024726999dd6e05"
+  },
+  "revision": "Reuse changes for old values; reserve_exact(N) on first actual Delete only",
+  "earlier_validation": "retirement_validation_initial_vec_new.json; includes initial debug/tmpfs and environmental ENOSPC build failure"
+}

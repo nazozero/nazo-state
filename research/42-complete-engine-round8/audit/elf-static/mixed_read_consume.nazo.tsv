@@ -1,0 +1,11 @@
+address	offset	bytes	instruction
+0x19f838	0x22e8	49 8b 77 c8	mov    rsi,QWORD PTR [r15-0x38]
+0x19f83c	0x22ec	49 8b 57 d0	mov    rdx,QWORD PTR [r15-0x30]
+0x19f840	0x22f0	4c 8b 44 24 18	mov    r8,QWORD PTR [rsp+0x18]
+0x19f845	0x22f5	0f b6 44 24 4c	movzx  eax,BYTE PTR [rsp+0x4c]
+0x19f84a	0x22fa	89 04 24	mov    DWORD PTR [rsp],eax
+0x19f84d	0x22fd	48 8d 7c 24 60	lea    rdi,[rsp+0x60]
+0x19f852	0x2302	4c 89 e9	mov    rcx,r13
+0x19f855	0x2305	41 b9 01 00 00 00	mov    r9d,0x1
+0x19f85b	0x230b	e8 80 07 03 00	call   1cffe0
+0x19f860	0x2310	e9 fd fa ff ff	jmp    19f362

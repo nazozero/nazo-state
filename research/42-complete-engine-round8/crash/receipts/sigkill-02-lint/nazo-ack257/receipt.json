@@ -1,0 +1,90 @@
+{
+  "acknowledged_count": 257,
+  "cleanup_returncodes": {
+    "recovery_server": null,
+    "server": null,
+    "writer": -9
+  },
+  "data_retained": false,
+  "engine": "nazo",
+  "finished_utc": "2026-11-29T17:25:19.687078+00:00",
+  "keys": 32,
+  "kill": {
+    "observed_ack_count_at_signal": 257,
+    "owner_pid": 663,
+    "owner_returncode": -9,
+    "sent_at_utc": "2026-11-29T17:25:19.681800+00:00",
+    "signal": "SIGKILL",
+    "signal_number": 9
+  },
+  "last_by_key": [
+    257,
+    226,
+    227,
+    228,
+    229,
+    230,
+    231,
+    232,
+    233,
+    234,
+    235,
+    236,
+    237,
+    238,
+    239,
+    240,
+    241,
+    242,
+    243,
+    244,
+    245,
+    246,
+    247,
+    248,
+    249,
+    250,
+    251,
+    252,
+    253,
+    254,
+    255,
+    256
+  ],
+  "payload_bytes": 256,
+  "recover_command": [
+    "/tmp/nazo-round8-crash-target/release/nazo-crash-r8",
+    "recover",
+    "--engine",
+    "nazo",
+    "--directory",
+    "/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/crash/data/sigkill-02-lint/nazo-ack257",
+    "--ledger",
+    "/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/crash/receipts/sigkill-02-lint/nazo-ack257/acknowledged.json"
+  ],
+  "recovery_returncode": 0,
+  "requested_cut": 257,
+  "started_utc": "2026-11-29T17:25:19.501424+00:00",
+  "store_directory": "/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/crash/data/sigkill-02-lint/nazo-ack257",
+  "trailing_incomplete_record_hex": "",
+  "unacknowledged_values_recovered": [
+    1
+  ],
+  "verified": true,
+  "writer_command": [
+    "/tmp/nazo-round8-crash-target/release/nazo-crash-r8",
+    "writer",
+    "--engine",
+    "nazo",
+    "--directory",
+    "/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/crash/data/sigkill-02-lint/nazo-ack257"
+  ],
+  "writer_configuration": {
+    "engine": "nazo",
+    "shards": 256,
+    "sync": "DurableStore successful insert"
+  },
+  "writer_pid": 663,
+  "writer_returncode": -9,
+  "writer_stdout_sha256": "16901fd3ef80c1bc8be9ef8d3e8118bdacc5feeab666c03fac3065da85c57713"
+}

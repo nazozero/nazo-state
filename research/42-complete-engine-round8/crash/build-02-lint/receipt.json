@@ -1,0 +1,156 @@
+{
+  "started_utc": "2026-11-29T17:22:22.196221+00:00",
+  "scope": "lint-only helper revision; strict Clippy, oracle tests and new process-SIGKILL qualification identity; no performance inference",
+  "previous_identity": "LINT_REBIND_RETENTION.json",
+  "environment": {
+    "CARGO_HOME": "/workspace/scratch/f24e11454917/toolchain/cargo",
+    "CARGO_TARGET_DIR": "/tmp/nazo-round8-crash-target",
+    "CARGO_BUILD_JOBS": "2",
+    "CARGO_INCREMENTAL": "0",
+    "RUSTC": "/workspace/scratch/2e9d55551e95/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "RUSTDOC": "/workspace/scratch/2e9d55551e95/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustdoc",
+    "RUSTFLAGS": ""
+  },
+  "steps": [
+    {
+      "label": "rustc-version",
+      "argv": [
+        "/workspace/scratch/2e9d55551e95/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+        "--version",
+        "--verbose"
+      ],
+      "returncode": 0
+    },
+    {
+      "label": "fmt-check",
+      "argv": [
+        "/workspace/scratch/2e9d55551e95/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "fmt",
+        "--manifest-path",
+        "/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/crash/Cargo.toml",
+        "--",
+        "--check"
+      ],
+      "returncode": 0
+    },
+    {
+      "label": "clippy-all-targets",
+      "argv": [
+        "/workspace/scratch/2e9d55551e95/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--all-targets",
+        "--manifest-path",
+        "/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/crash/Cargo.toml",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "returncode": 0
+    },
+    {
+      "label": "oracle-tests",
+      "argv": [
+        "/workspace/scratch/2e9d55551e95/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "test",
+        "--release",
+        "--locked",
+        "--offline",
+        "--manifest-path",
+        "/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/crash/Cargo.toml",
+        "oracle_",
+        "--",
+        "--test-threads=1"
+      ],
+      "returncode": 0
+    },
+    {
+      "label": "release-build",
+      "argv": [
+        "/workspace/scratch/2e9d55551e95/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--offline",
+        "--manifest-path",
+        "/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/crash/Cargo.toml"
+      ],
+      "returncode": 0
+    },
+    {
+      "label": "sigkill-cases",
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/crash/run.py",
+        "--binary",
+        "/tmp/nazo-round8-crash-target/release/nazo-crash-r8",
+        "--redis",
+        "/workspace/scratch/7aa62d3af272/redis-8.12.0/src/redis-server",
+        "--valkey",
+        "/workspace/scratch/f24e11454917/toolchain/valkey-9.2.1/src/valkey-server",
+        "--out",
+        "/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/crash/receipts/sigkill-02-lint"
+      ],
+      "returncode": 0
+    }
+  ],
+  "success": true,
+  "source_sha256_before": {
+    "research/42-complete-engine-round8/crash/src/main.rs": "6649281d960d47a29e56a73befeb45908c2b8cd59ca9ce0af9cb2c8ab41fa414",
+    "research/42-complete-engine-round8/crash/run.py": "3f10a7205ea3480b76ffc662cbebba1cc14a560ca2aa0a86c9ad74784faeb71e",
+    "research/42-complete-engine-round8/crash/Cargo.toml": "410450e98091a5b0c70deccf0a42efbb6c61a6bfa79aee5eaeb159355baf9d16",
+    "research/42-complete-engine-round8/crash/Cargo.lock": "111d3f07eeb0a4ebe17300b0339b413cc022f5a1b42514adea5a9691ead72f47",
+    "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "benchmarks/src/kevy_reference.rs": "26e3b6f22cceead5a19ed4c80d06fa1cb2e2787e3d08746b39c6e47493eb4c2f",
+    "research/42-complete-engine-round8/bench/src/resp.rs": "b2327535505a35f5969e6df00821b1d27d48f4543cb862042c6c1ede36732125",
+    "research/42-complete-engine-round8/bench/src/config.rs": "1bb4b81db246aa6c90d61302bd962306a5ec026a2b08f0ff5237b50652bde5bf",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae"
+  },
+  "lock_acquired_utc": "2026-11-29T17:25:02.534007+00:00",
+  "source_sha256_after_build": {
+    "research/42-complete-engine-round8/crash/src/main.rs": "6649281d960d47a29e56a73befeb45908c2b8cd59ca9ce0af9cb2c8ab41fa414",
+    "research/42-complete-engine-round8/crash/run.py": "3f10a7205ea3480b76ffc662cbebba1cc14a560ca2aa0a86c9ad74784faeb71e",
+    "research/42-complete-engine-round8/crash/Cargo.toml": "410450e98091a5b0c70deccf0a42efbb6c61a6bfa79aee5eaeb159355baf9d16",
+    "research/42-complete-engine-round8/crash/Cargo.lock": "111d3f07eeb0a4ebe17300b0339b413cc022f5a1b42514adea5a9691ead72f47",
+    "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "benchmarks/src/kevy_reference.rs": "26e3b6f22cceead5a19ed4c80d06fa1cb2e2787e3d08746b39c6e47493eb4c2f",
+    "research/42-complete-engine-round8/bench/src/resp.rs": "b2327535505a35f5969e6df00821b1d27d48f4543cb862042c6c1ede36732125",
+    "research/42-complete-engine-round8/bench/src/config.rs": "1bb4b81db246aa6c90d61302bd962306a5ec026a2b08f0ff5237b50652bde5bf",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae"
+  },
+  "source_unchanged_during_build": true,
+  "binary": {
+    "path": "/tmp/nazo-round8-crash-target/release/nazo-crash-r8",
+    "sha256": "4ffb6d5c655bb9457622c9726ae53703416547c5e549fdc897621312460eb822"
+  },
+  "source_sha256_after_cases": {
+    "research/42-complete-engine-round8/crash/src/main.rs": "6649281d960d47a29e56a73befeb45908c2b8cd59ca9ce0af9cb2c8ab41fa414",
+    "research/42-complete-engine-round8/crash/run.py": "3f10a7205ea3480b76ffc662cbebba1cc14a560ca2aa0a86c9ad74784faeb71e",
+    "research/42-complete-engine-round8/crash/Cargo.toml": "410450e98091a5b0c70deccf0a42efbb6c61a6bfa79aee5eaeb159355baf9d16",
+    "research/42-complete-engine-round8/crash/Cargo.lock": "111d3f07eeb0a4ebe17300b0339b413cc022f5a1b42514adea5a9691ead72f47",
+    "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "benchmarks/src/kevy_reference.rs": "26e3b6f22cceead5a19ed4c80d06fa1cb2e2787e3d08746b39c6e47493eb4c2f",
+    "research/42-complete-engine-round8/bench/src/resp.rs": "b2327535505a35f5969e6df00821b1d27d48f4543cb862042c6c1ede36732125",
+    "research/42-complete-engine-round8/bench/src/config.rs": "1bb4b81db246aa6c90d61302bd962306a5ec026a2b08f0ff5237b50652bde5bf",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae"
+  },
+  "source_unchanged_during_cases": true,
+  "old_receipts_unchanged": true,
+  "finished_utc": "2026-11-29T17:25:34.390518+00:00"
+}

@@ -1,0 +1,30 @@
+{
+  "argv": [
+    "/workspace/scratch/f24e11454917/toolchain/packages/usr/bin/perf",
+    "record",
+    "-e",
+    "cpu-clock",
+    "-F",
+    "199",
+    "-g",
+    "--call-graph",
+    "dwarf,8192",
+    "-o",
+    "/tmp/nazo42-r8-f7-tx-profile.data",
+    "--",
+    "/workspace/scratch/7aa62d3af272/nazo-state/research/42-baseline-round7/bench/target/release/nazo-round7-bench",
+    "native",
+    "candidate",
+    "tx2",
+    "65536",
+    "256",
+    "1",
+    "12000000",
+    "throughput"
+  ],
+  "status": 0,
+  "elf_sha256": "6ed35c576e97cf6ebf1fb423a3c3922f23085e733baea50539f90c402bfce17e",
+  "stdout": "{\"engine\":\"candidate\",\"keys\":65536,\"mode\":\"native\",\"ops_per_worker\":12000000,\"phase\":\"throughput\",\"result\":{\"contract\":\"native u64 values; current-key exact TTL; complete shard sweep; scalar-copy renewal; full declared-key transactions\",\"examined_including_warmup\":0,\"expected_checksum\":786330484012,\"measurement\":{\"after\":{\"lifetime_rss_peak_kib\":100572,\"pss_kib\":99955,\"rss_kib\":100572},\"before\":{\"lifetime_rss_peak_kib\":100552,\"pss_kib\":99935,\"rss_kib\":100552},\"checksum\":786330484012,\"cpu_ns_per_operation\":181.46963533333334,\"elapsed_ns\":2190201986,\"latency\":null,\"ns_per_operation\":182.51683216666666,\"operations\":12000000,\"operations_per_second\":5478946.725783857,\"process_cpu_ns\":2177635624},\"memory_after_store_drop\":{\"lifetime_rss_peak_kib\":101668,\"pss_kib\":101047,\"rss_kib\":101668},\"memory_empty\":{\"lifetime_rss_peak_kib\":1484,\"pss_kib\":878,\"rss_kib\":1484},\"memory_populated\":{\"lifetime_rss_peak_kib\":6788,\"pss_kib\":6171,\"rss_kib\":6788},\"unit\":\"complete operation\",\"verified_keys\":65536,\"verified_residents\":65536,\"warmup_operations\":1000},\"schema\":1,\"shards\":256,\"threads\":1,\"trace_seed\":5573589319906701683,\"workload\":\"tx2\"}\n",
+  "stderr": "Failed to read max cpus, using default of 4096\nlibperf: Miscounted nr_mmaps 0 vs 1\nWARNING: No sample_id_all support, falling back to unordered processing\n[ perf record: Woken up 1 times to write data ]\n[ perf record: Captured and wrote 0.000 MB /tmp/nazo42-r8-f7-tx-profile.data ]\n",
+  "scope": "diagnostic software profile only; never a new comparison timing sample"
+}

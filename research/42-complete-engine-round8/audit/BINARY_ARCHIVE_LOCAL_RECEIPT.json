@@ -1,0 +1,83 @@
+{
+  "archive_name": "nazo-round8-fixed-binaries.tar.gz",
+  "archive_local_path": "/workspace/scratch/15124f6f5496/nazo-round8-fixed-binaries.tar.gz",
+  "archive_sha256": "3b6cc35a9a81094ff8ff7f1969c7346c9a7dc7d771079b924aaf5cfa4f3622c0",
+  "archive_bytes": 53217909,
+  "all_original_and_archived_hashes_match": true,
+  "manifest": {
+    "scope": "Original measured/qualified ELF bytes, not rebuilt binaries. Source and data remain in the Git research branch.",
+    "repository": "https://github.com/nazozero/nazo-state",
+    "source_receipt_commit": "9e9b16ff332ddf2f3f1a992a30137ff608fb881c",
+    "limits": [
+      "The first lazy-min4 census binary had already been overwritten; its source and counts remain, but no original ELF is claimed.",
+      "CI profiling ELFs are separately identified in the retained CI receipts; this archive does not contain those remote ELFs.",
+      "Pre-appendonly and pre-lint binaries retain their historical qualification scope, not the final performance identity."
+    ],
+    "files": [
+      {
+        "label": "external-final",
+        "member": "external-final/nazo-complete-r8-bench",
+        "sha256": "eecf462bc55ace653be0c1639999e5ba80f1b20a8686bb4d5ca05bec9e1587b4",
+        "bytes": 34074488,
+        "original_path": "/tmp/nazo42-r8-external-target/release/nazo-complete-r8-bench",
+        "source_receipt": "research/42-complete-engine-round8/bench/qualification-final.json"
+      },
+      {
+        "label": "native",
+        "member": "native/nazo-round8-native",
+        "sha256": "3d71f4edf0541d5d1a3c071d55894af775bc6455fc7dac7852b77a46db267160",
+        "bytes": 21754616,
+        "original_path": "/tmp/nazo42-r8-native-target/release/nazo-round8-native",
+        "source_receipt": "research/42-complete-engine-round8/results/native/build-receipt.json"
+      },
+      {
+        "label": "census-final",
+        "member": "census-final/round8-retirement-census",
+        "sha256": "239588e4a043e226718e66c298d4af04dbf1d23efe1398ff81ab5085d61b5e4e",
+        "bytes": 4143728,
+        "original_path": "/tmp/nazo42-r8-census-target/release/round8-retirement-census",
+        "source_receipt": "research/42-complete-engine-round8/census/final-receipt.json"
+      },
+      {
+        "label": "crash-final",
+        "member": "crash-final/nazo-crash-r8",
+        "sha256": "4ffb6d5c655bb9457622c9726ae53703416547c5e549fdc897621312460eb822",
+        "bytes": 22485656,
+        "original_path": "/tmp/nazo-round8-crash-target/release/nazo-crash-r8",
+        "source_receipt": "research/42-complete-engine-round8/crash/build-02-lint/receipt.json"
+      },
+      {
+        "label": "external-pre-appendonly",
+        "member": "external-pre-appendonly/nazo-complete-r8-bench",
+        "sha256": "bb4f4403f8b7b268086ecbed848978c16389a387b3dcce10abb0a1e690488b66",
+        "bytes": 34074024,
+        "original_path": "/tmp/nazo42-r8-qualified-pre-appendonly/nazo-complete-r8-bench",
+        "source_receipt": "research/42-complete-engine-round8/bench/qualification-before-appendonly.json"
+      },
+      {
+        "label": "crash-pre-lint",
+        "member": "crash-pre-lint/nazo-crash-r8",
+        "sha256": "1e8eb5381b6e81edf400bb67c4912afd66c4f026882c569e370fe195f4f77c82",
+        "bytes": 22485664,
+        "original_path": "/tmp/nazo-round8-crash-pre-lint-07b1222/nazo-crash-r8",
+        "source_receipt": "research/42-complete-engine-round8/crash/build-01/receipt.json"
+      },
+      {
+        "label": "redis-8.12.0",
+        "member": "redis-8.12.0/redis-server",
+        "sha256": "cbe53b6da9309e370f02eb197193bf0590b9840d2222561c22b934df4e8d2164",
+        "bytes": 26016696,
+        "original_path": "/workspace/scratch/7aa62d3af272/redis-8.12.0/src/redis-server",
+        "source_receipt": "research/42-complete-engine-round8/bench/qualification-final.json"
+      },
+      {
+        "label": "valkey-9.2.1",
+        "member": "valkey-9.2.1/valkey-server",
+        "sha256": "8cc017f08079d4561883d5e6bf5302f85e22ec420c9456dd659776a881db4937",
+        "bytes": 23143264,
+        "original_path": "/workspace/scratch/f24e11454917/toolchain/valkey-9.2.1/src/valkey-server",
+        "source_receipt": "research/42-complete-engine-round8/bench/qualification-final.json"
+      }
+    ]
+  }
+}

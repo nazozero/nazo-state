@@ -1,0 +1,178 @@
+{
+  "scope": "read-only independent reconstruction from raw compressed stdout, ledgers, exit records and recovery receipts; original full byte checks executed by pinned Rust helper",
+  "all_passed": true,
+  "case_count": 12,
+  "complete_acks": 17484,
+  "recovered_positions": 384,
+  "present_values": 328,
+  "source_build_run_and_current_identical": true,
+  "current_helper_elf_hash_matches": true,
+  "cases": [
+    {
+      "engine": "nazo",
+      "cut": 17,
+      "complete_acks": 17,
+      "owner_sigkill": true,
+      "raw_ack_sha256": "e6377f581a00e3b1c21719b4f99e68e825b702600949112e049d037bda3381f3",
+      "recovered_positions": 32,
+      "recovered_present": 18,
+      "maximum_recovered_sequence": 18,
+      "unacknowledged_recovered_keys": [
+        17
+      ],
+      "passed": true
+    },
+    {
+      "engine": "nazo",
+      "cut": 257,
+      "complete_acks": 257,
+      "owner_sigkill": true,
+      "raw_ack_sha256": "16901fd3ef80c1bc8be9ef8d3e8118bdacc5feeab666c03fac3065da85c57713",
+      "recovered_positions": 32,
+      "recovered_present": 32,
+      "maximum_recovered_sequence": 258,
+      "unacknowledged_recovered_keys": [
+        1
+      ],
+      "passed": true
+    },
+    {
+      "engine": "nazo",
+      "cut": 4097,
+      "complete_acks": 4097,
+      "owner_sigkill": true,
+      "raw_ack_sha256": "07e2ea0b28ec9878b861c314612e9f0bf46a84e2dcc2c7855bb5ba61223b1e64",
+      "recovered_positions": 32,
+      "recovered_present": 32,
+      "maximum_recovered_sequence": 4098,
+      "unacknowledged_recovered_keys": [
+        1
+      ],
+      "passed": true
+    },
+    {
+      "engine": "kevy",
+      "cut": 17,
+      "complete_acks": 17,
+      "owner_sigkill": true,
+      "raw_ack_sha256": "a5b8234d888f13a2da01cc325191721fe2c08cdc2f3dddf327f8a9e276f23859",
+      "recovered_positions": 32,
+      "recovered_present": 18,
+      "maximum_recovered_sequence": 18,
+      "unacknowledged_recovered_keys": [
+        17
+      ],
+      "passed": true
+    },
+    {
+      "engine": "kevy",
+      "cut": 257,
+      "complete_acks": 257,
+      "owner_sigkill": true,
+      "raw_ack_sha256": "f437485a8ad79fff26545d76ec711c0681ea2aff7b7ac7eaa67bb7c1c758c5c4",
+      "recovered_positions": 32,
+      "recovered_present": 32,
+      "maximum_recovered_sequence": 258,
+      "unacknowledged_recovered_keys": [
+        1
+      ],
+      "passed": true
+    },
+    {
+      "engine": "kevy",
+      "cut": 4097,
+      "complete_acks": 4097,
+      "owner_sigkill": true,
+      "raw_ack_sha256": "0fb1f3f837a4c448a47f58206bcd670de13bc1614017905dc0479bc170a1e9b8",
+      "recovered_positions": 32,
+      "recovered_present": 32,
+      "maximum_recovered_sequence": 4098,
+      "unacknowledged_recovered_keys": [
+        1
+      ],
+      "passed": true
+    },
+    {
+      "engine": "redis",
+      "cut": 17,
+      "complete_acks": 17,
+      "owner_sigkill": true,
+      "raw_ack_sha256": "85ca5ef355b3de0aefbde66467eefc23eb77b23550eeddcdddfdb00d432dba6f",
+      "recovered_positions": 32,
+      "recovered_present": 18,
+      "maximum_recovered_sequence": 18,
+      "unacknowledged_recovered_keys": [
+        17
+      ],
+      "passed": true
+    },
+    {
+      "engine": "redis",
+      "cut": 257,
+      "complete_acks": 257,
+      "owner_sigkill": true,
+      "raw_ack_sha256": "850f47093d6653d4ff5ed127d4c4956e47f63f927c37fba2dcc45d91ae77055d",
+      "recovered_positions": 32,
+      "recovered_present": 32,
+      "maximum_recovered_sequence": 258,
+      "unacknowledged_recovered_keys": [
+        1
+      ],
+      "passed": true
+    },
+    {
+      "engine": "redis",
+      "cut": 4097,
+      "complete_acks": 4097,
+      "owner_sigkill": true,
+      "raw_ack_sha256": "eaae8b6e1f4ee59bb0d7b0a0ca4760b97eb1aaa51e43db1e78d6788784d72555",
+      "recovered_positions": 32,
+      "recovered_present": 32,
+      "maximum_recovered_sequence": 4098,
+      "unacknowledged_recovered_keys": [
+        1
+      ],
+      "passed": true
+    },
+    {
+      "engine": "valkey",
+      "cut": 17,
+      "complete_acks": 17,
+      "owner_sigkill": true,
+      "raw_ack_sha256": "e6f2b26cb38f523e3361d41fa77bd8abb018b8d214b0f59b43be1a7b9da3d926",
+      "recovered_positions": 32,
+      "recovered_present": 18,
+      "maximum_recovered_sequence": 18,
+      "unacknowledged_recovered_keys": [
+        17
+      ],
+      "passed": true
+    },
+    {
+      "engine": "valkey",
+      "cut": 257,
+      "complete_acks": 257,
+      "owner_sigkill": true,
+      "raw_ack_sha256": "cfedd221d5f24a958667c3ccb02ce6aaec10ed64c613d49a3a23e6cd6bb0ed9f",
+      "recovered_positions": 32,
+      "recovered_present": 32,
+      "maximum_recovered_sequence": 257,
+      "unacknowledged_recovered_keys": [],
+      "passed": true
+    },
+    {
+      "engine": "valkey",
+      "cut": 4097,
+      "complete_acks": 4097,
+      "owner_sigkill": true,
+      "raw_ack_sha256": "70e61ff4aa74fe490175e883494d4086dc27842ed770b064ceece2b5188500ea",
+      "recovered_positions": 32,
+      "recovered_present": 32,
+      "maximum_recovered_sequence": 4098,
+      "unacknowledged_recovered_keys": [
+        1
+      ],
+      "passed": true
+    }
+  ]
+}

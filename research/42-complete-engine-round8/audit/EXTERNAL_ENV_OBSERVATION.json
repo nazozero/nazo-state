@@ -1,0 +1,35 @@
+{
+  "observed_unix": 1795971999.4188313,
+  "timing": "during primary campaign; not a fabricated campaign-start snapshot",
+  "kernel": "6.18.57",
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "files": {
+    "/proc/self/cgroup": "0::/\n",
+    "/sys/fs/cgroup/cpu.max": {
+      "error": "[Errno 2] No such file or directory: '/sys/fs/cgroup/cpu.max'"
+    },
+    "/sys/fs/cgroup/cpu.stat": {
+      "error": "[Errno 2] No such file or directory: '/sys/fs/cgroup/cpu.stat'"
+    },
+    "/sys/fs/cgroup/cpuset.cpus.effective": {
+      "error": "[Errno 2] No such file or directory: '/sys/fs/cgroup/cpuset.cpus.effective'"
+    },
+    "/sys/fs/cgroup/memory.max": {
+      "error": "[Errno 2] No such file or directory: '/sys/fs/cgroup/memory.max'"
+    },
+    "/sys/fs/cgroup/memory.current": {
+      "error": "[Errno 2] No such file or directory: '/sys/fs/cgroup/memory.current'"
+    },
+    "/proc/loadavg": "2.46 2.59 3.43 5/581 5\n"
+  }
+}

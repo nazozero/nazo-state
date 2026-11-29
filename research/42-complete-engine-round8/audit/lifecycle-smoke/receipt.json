@@ -1,0 +1,18 @@
+{
+  "purpose": "correctness smoke only; no performance conclusions",
+  "runs": 9,
+  "source_sha256": "1d1cae829760ddbeed2f64845b15d5f96352502df0e5e64fd863d02096c5bd80",
+  "store_sha256": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae",
+  "elf_sha256": "3d71f4edf0541d5d1a3c071d55894af775bc6455fc7dac7852b77a46db267160",
+  "command": [
+    "/home/agent/.cargo/bin/cargo",
+    "+1.100.0",
+    "build",
+    "--release",
+    "--locked",
+    "--offline",
+    "--manifest-path",
+    "/workspace/scratch/15124f6f5496/nazo-state/research/42-complete-engine-round8/native/Cargo.toml"
+  ],
+  "all_exact_native_payload_identity_and_lifetime_assertions_passed": true
+}
