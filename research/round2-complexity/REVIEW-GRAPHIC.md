@@ -6,12 +6,20 @@ authors. Only this investigation's sources were read; no other concurrent
 round-two candidate was inspected. This is an independent source/proof review,
 not Lean kernel checking or a general-engine approval.
 
-**Disposition at this checkpoint: reduction and verification logic accepted
-for a published finite-certificate execution. No certificate has yet been
-executed or accepted by this review. The H=5 nonexistence conclusion remains
-conditional on complete successful replay.**
+**Disposition: accepted finite obstruction after two complete replay paths.**
+The reduction and source audit below preceded execution. After source
+publication, the retained BFS and standalone GF(2) rank results both report
+successful replay of all **96 cases, 9,047 nodes and 2,582 leaves**. The rank
+review also covers all 1,365 four-edge subsets: 1,080 forests in exactly the
+six reviewed types. I inspected the completed outputs and their source and
+certificate hashes; I did not rerun either checker.
 
-## Reviewed source identities
+The exact restricted optimum is therefore **H=6** for column weight at most
+two in the stated k=3,d=1 scalar GF(2) model. The old solver result is not a
+premise. This is a finite computer-assisted proof with transparent code and
+complete retained branching trees, not a Lean kernel formalization.
+
+## Historical preflight source identities
 
 | Path relative to this directory | SHA256 |
 | --- | --- |
@@ -19,8 +27,21 @@ conditional on complete successful replay.**
 | `scripts/check_graphic_obstruction.py` | `c160b5ddc02bda1cb8c959ed211d987999f0210e859c3358c580912100b2e4c7` |
 | `scripts/review_graphic_certificate.py` | `b1dc74ea62bf87a37c2c98ca6690a3ae826337a64b27969567331d81ad867c74` |
 
-The source review does not rely on Z3's previous UNSAT report. Neither new
-program was executed for this review.
+The preflight source review did not rely on Z3's previous UNSAT report and
+preceded execution. Metadata checks suggested in Section 5 were then added
+before publication; their final source identities and replay evidence are:
+
+| Artifact | SHA256 |
+| --- | --- |
+| Final producer/BFS source | `61e50568186814a356b4c242ef1779d9e40bb1b181d3b024fe312907f97c491a` |
+| Final standalone rank source | `deefe9e14d2759620c3475234c940b29862661970c4ce1ee8344e3a1871017f6` |
+| `evidence/graphic-obstruction.json` | `b2c130cf0d592993e8956036ffaf6c1937f36b9322915937ef7f54ce02dab693` |
+| `evidence/graphic-obstruction-review.json` | `b4ce5f79539132730e1e5b5221fc8ac64ad050025f645899b5d97183807fb526` |
+| `evidence/graphic-obstruction-rank-review.json` | `3168a847655af98d7fed9929903d2171641e6af019b0323916dafc1ed0847d51` |
+
+The six labeled forest counts are 30, 360, 360, 60, 180 and 90 in
+representative order. Their sum is 1,080. Every proof leaf is a recomputed
+empty extension domain; no unvisited branch or timeout supports the result.
 
 ## 1. Decoding and the graphic equivalence
 
@@ -144,13 +165,14 @@ they would not generally be a sufficient isomorphism test for larger trees.
 The program checks all six representative signatures and rejects any missing
 signature. Its proof scope must retain the six-vertex bound.
 
-## 5. Small metadata improvement before execution
+## 5. Metadata improvement resolved before execution
 
 The BFS verifier at the reviewed hash checks case count/order and actual tree
 constraints, but does not explicitly reject a misleading `target` or `schema`
 header. The standalone rank checker already requires the exact target.
-Adding `schema == 1`, `cases_expected == 96`, and the exact target check to
-both readers is recommended for source/result provenance before the freeze.
+The suggested `schema == 1`, `cases_expected == 96`, and exact target checks
+were added to both readers before the execution freeze; I inspected the
+resulting checks and their final hashes above.
 This does not affect the mathematical completeness proof: both readers
 construct the six-vertex problem independently of those header values.
 
@@ -168,20 +190,20 @@ The obstruction document also gained its primary graphic-matroid attribution.
 These are the post-review sources to publish before execution; the earlier
 table records the source review itself and is not silently overwritten.
 
-## 6. Conditional conclusion and precise boundary
+## 6. Accepted conclusion and precise boundary
 
-If all 96 trees replay completely, they prove no H=5 fixed scalar GF(2) hint
+The complete 96-case replays prove no H=5 fixed scalar GF(2) hint
 matrix with column weight at most two meets these twenty exact recovery
 requirements. Padding any smaller code with zero rows shows H cannot be
 smaller either. A six-group weight-one upper bound is explicit: assign triple
 S color sum(S) modulo 6. Adjacent triples exchange two distinct coordinates,
 whose difference is nonzero modulo 6, so each color class is allowed for one
-parity hint. Hence successful certification would establish the exact
-restricted optimum H=6 for column weight at most two.
+parity hint. Together these establish the exact restricted optimum H=6 for
+column weight at most two.
 
-This would be a finite mathematical obstruction, independently checkable
-without the original solver, and the general bridge characterization would
-remain useful for other forbidden-set systems. It would say nothing negative
+This is a finite mathematical obstruction, independently checkable without
+the original solver, and the general bridge characterization remains useful
+for other forbidden-set systems. It says nothing negative
 about weight-three columns, nongraphic binary matroids, vector or nonlinear
 encodings, extra charged state, different access restrictions, or broader
 state-storage constructions. It is not an originality determination or a

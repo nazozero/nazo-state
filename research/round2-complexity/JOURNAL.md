@@ -114,3 +114,15 @@ If and only if a complete negative certificate is produced, replay it by both in
     python research/round2-complexity/scripts/review_graphic_certificate.py
 
 The first uses set/BFS connectivity instead of bitset production. The second imports no producer code, uses binary rank with another ground row, and checks all 1,365 four-edge subsets for six-type forest coverage. Both must consume every certified branch and reject concealed complete assignments. Partial rank-review output has `passed=false`; never call it a completed proof. These are exact finite mathematical checks, not performance experiments. New mathematical decoder/quotient work continues separately.
+
+## C11 — complete graphic obstruction certified by two independent replays
+
+All three exact mathematical operations ran from C10 `6e52febc2fc798e75fd3d7aa7ccc5819796b4321`. The bounded producer completed all 96 cases with 9,047 nodes and 2,582 leaves, without timeout or retry. Every preorder node is retained losslessly. Both BFS replay and the standalone GF(2)-rank replay passed every case. The rank check also examined all 1,365 four-edge subsets, finding 1,080 forests in the six representative classes with counts 30,360,360,60,180,90.
+
+Certificate SHA256: `b2c130cf0d592993e8956036ffaf6c1937f36b9322915937ef7f54ce02dab693`.
+BFS result SHA256: `b4ce5f79539132730e1e5b5221fc8ac64ad050025f645899b5d97183807fb526`.
+Rank result SHA256: `3168a847655af98d7fed9929903d2171641e6af019b0323916dafc1ed0847d51`.
+
+The reviewed reduction plus complete replay establishes nonexistence at H=5 in the fixed GF(2), column-weight-at-most-two, k=3,d=1 model. Padding and a six-color parity witness establish the exact optimum H=6. The earlier Z3 output remains an uncertified historical solver result; it was not used. This is a finite mathematical achievement, not a claim about all codes or engine performance. Updated `MODEL.md` §6 and the sparse-search entry distinguish the new proof from the old solver observation.
+
+Next: preserve and independently review the weighted-cut optimal-decoder theorem, dynamic derivative/residual quotient constructions and zero-cross-term extensions. Record generalization problems as focused open issues, including escaping the graphic restriction. Do not rerun the certificate producer or screen merely because the session continues.

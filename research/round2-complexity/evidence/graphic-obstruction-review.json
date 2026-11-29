@@ -1,0 +1,592 @@
+{
+  "cases": [
+    {
+      "case": 0,
+      "leaves": 111,
+      "nodes": 316,
+      "passed": true
+    },
+    {
+      "case": 1,
+      "leaves": 40,
+      "nodes": 158,
+      "passed": true
+    },
+    {
+      "case": 2,
+      "leaves": 40,
+      "nodes": 159,
+      "passed": true
+    },
+    {
+      "case": 3,
+      "leaves": 14,
+      "nodes": 46,
+      "passed": true
+    },
+    {
+      "case": 4,
+      "leaves": 40,
+      "nodes": 158,
+      "passed": true
+    },
+    {
+      "case": 5,
+      "leaves": 14,
+      "nodes": 46,
+      "passed": true
+    },
+    {
+      "case": 6,
+      "leaves": 14,
+      "nodes": 45,
+      "passed": true
+    },
+    {
+      "case": 7,
+      "leaves": 6,
+      "nodes": 23,
+      "passed": true
+    },
+    {
+      "case": 8,
+      "leaves": 40,
+      "nodes": 157,
+      "passed": true
+    },
+    {
+      "case": 9,
+      "leaves": 14,
+      "nodes": 46,
+      "passed": true
+    },
+    {
+      "case": 10,
+      "leaves": 14,
+      "nodes": 45,
+      "passed": true
+    },
+    {
+      "case": 11,
+      "leaves": 6,
+      "nodes": 23,
+      "passed": true
+    },
+    {
+      "case": 12,
+      "leaves": 14,
+      "nodes": 45,
+      "passed": true
+    },
+    {
+      "case": 13,
+      "leaves": 6,
+      "nodes": 23,
+      "passed": true
+    },
+    {
+      "case": 14,
+      "leaves": 6,
+      "nodes": 23,
+      "passed": true
+    },
+    {
+      "case": 15,
+      "leaves": 4,
+      "nodes": 12,
+      "passed": true
+    },
+    {
+      "case": 16,
+      "leaves": 30,
+      "nodes": 135,
+      "passed": true
+    },
+    {
+      "case": 17,
+      "leaves": 49,
+      "nodes": 160,
+      "passed": true
+    },
+    {
+      "case": 18,
+      "leaves": 15,
+      "nodes": 44,
+      "passed": true
+    },
+    {
+      "case": 19,
+      "leaves": 44,
+      "nodes": 161,
+      "passed": true
+    },
+    {
+      "case": 20,
+      "leaves": 4,
+      "nodes": 20,
+      "passed": true
+    },
+    {
+      "case": 21,
+      "leaves": 15,
+      "nodes": 45,
+      "passed": true
+    },
+    {
+      "case": 22,
+      "leaves": 7,
+      "nodes": 25,
+      "passed": true
+    },
+    {
+      "case": 23,
+      "leaves": 34,
+      "nodes": 137,
+      "passed": true
+    },
+    {
+      "case": 24,
+      "leaves": 4,
+      "nodes": 21,
+      "passed": true
+    },
+    {
+      "case": 25,
+      "leaves": 7,
+      "nodes": 25,
+      "passed": true
+    },
+    {
+      "case": 26,
+      "leaves": 6,
+      "nodes": 20,
+      "passed": true
+    },
+    {
+      "case": 27,
+      "leaves": 9,
+      "nodes": 36,
+      "passed": true
+    },
+    {
+      "case": 28,
+      "leaves": 2,
+      "nodes": 11,
+      "passed": true
+    },
+    {
+      "case": 29,
+      "leaves": 6,
+      "nodes": 23,
+      "passed": true
+    },
+    {
+      "case": 30,
+      "leaves": 4,
+      "nodes": 21,
+      "passed": true
+    },
+    {
+      "case": 31,
+      "leaves": 30,
+      "nodes": 132,
+      "passed": true
+    },
+    {
+      "case": 32,
+      "leaves": 52,
+      "nodes": 196,
+      "passed": true
+    },
+    {
+      "case": 33,
+      "leaves": 30,
+      "nodes": 135,
+      "passed": true
+    },
+    {
+      "case": 34,
+      "leaves": 30,
+      "nodes": 134,
+      "passed": true
+    },
+    {
+      "case": 35,
+      "leaves": 14,
+      "nodes": 42,
+      "passed": true
+    },
+    {
+      "case": 36,
+      "leaves": 47,
+      "nodes": 176,
+      "passed": true
+    },
+    {
+      "case": 37,
+      "leaves": 11,
+      "nodes": 33,
+      "passed": true
+    },
+    {
+      "case": 38,
+      "leaves": 11,
+      "nodes": 33,
+      "passed": true
+    },
+    {
+      "case": 39,
+      "leaves": 2,
+      "nodes": 11,
+      "passed": true
+    },
+    {
+      "case": 40,
+      "leaves": 24,
+      "nodes": 67,
+      "passed": true
+    },
+    {
+      "case": 41,
+      "leaves": 5,
+      "nodes": 23,
+      "passed": true
+    },
+    {
+      "case": 42,
+      "leaves": 5,
+      "nodes": 23,
+      "passed": true
+    },
+    {
+      "case": 43,
+      "leaves": 7,
+      "nodes": 20,
+      "passed": true
+    },
+    {
+      "case": 44,
+      "leaves": 26,
+      "nodes": 117,
+      "passed": true
+    },
+    {
+      "case": 45,
+      "leaves": 6,
+      "nodes": 23,
+      "passed": true
+    },
+    {
+      "case": 46,
+      "leaves": 6,
+      "nodes": 23,
+      "passed": true
+    },
+    {
+      "case": 47,
+      "leaves": 2,
+      "nodes": 9,
+      "passed": true
+    },
+    {
+      "case": 48,
+      "leaves": 93,
+      "nodes": 277,
+      "passed": true
+    },
+    {
+      "case": 49,
+      "leaves": 47,
+      "nodes": 180,
+      "passed": true
+    },
+    {
+      "case": 50,
+      "leaves": 47,
+      "nodes": 176,
+      "passed": true
+    },
+    {
+      "case": 51,
+      "leaves": 14,
+      "nodes": 40,
+      "passed": true
+    },
+    {
+      "case": 52,
+      "leaves": 47,
+      "nodes": 176,
+      "passed": true
+    },
+    {
+      "case": 53,
+      "leaves": 14,
+      "nodes": 40,
+      "passed": true
+    },
+    {
+      "case": 54,
+      "leaves": 14,
+      "nodes": 40,
+      "passed": true
+    },
+    {
+      "case": 55,
+      "leaves": 2,
+      "nodes": 11,
+      "passed": true
+    },
+    {
+      "case": 56,
+      "leaves": 93,
+      "nodes": 277,
+      "passed": true
+    },
+    {
+      "case": 57,
+      "leaves": 47,
+      "nodes": 180,
+      "passed": true
+    },
+    {
+      "case": 58,
+      "leaves": 47,
+      "nodes": 176,
+      "passed": true
+    },
+    {
+      "case": 59,
+      "leaves": 14,
+      "nodes": 40,
+      "passed": true
+    },
+    {
+      "case": 60,
+      "leaves": 47,
+      "nodes": 176,
+      "passed": true
+    },
+    {
+      "case": 61,
+      "leaves": 14,
+      "nodes": 40,
+      "passed": true
+    },
+    {
+      "case": 62,
+      "leaves": 14,
+      "nodes": 40,
+      "passed": true
+    },
+    {
+      "case": 63,
+      "leaves": 2,
+      "nodes": 11,
+      "passed": true
+    },
+    {
+      "case": 64,
+      "leaves": 35,
+      "nodes": 140,
+      "passed": true
+    },
+    {
+      "case": 65,
+      "leaves": 52,
+      "nodes": 185,
+      "passed": true
+    },
+    {
+      "case": 66,
+      "leaves": 23,
+      "nodes": 57,
+      "passed": true
+    },
+    {
+      "case": 67,
+      "leaves": 53,
+      "nodes": 191,
+      "passed": true
+    },
+    {
+      "case": 68,
+      "leaves": 6,
+      "nodes": 26,
+      "passed": true
+    },
+    {
+      "case": 69,
+      "leaves": 20,
+      "nodes": 54,
+      "passed": true
+    },
+    {
+      "case": 70,
+      "leaves": 7,
+      "nodes": 25,
+      "passed": true
+    },
+    {
+      "case": 71,
+      "leaves": 34,
+      "nodes": 137,
+      "passed": true
+    },
+    {
+      "case": 72,
+      "leaves": 35,
+      "nodes": 140,
+      "passed": true
+    },
+    {
+      "case": 73,
+      "leaves": 52,
+      "nodes": 185,
+      "passed": true
+    },
+    {
+      "case": 74,
+      "leaves": 23,
+      "nodes": 57,
+      "passed": true
+    },
+    {
+      "case": 75,
+      "leaves": 53,
+      "nodes": 191,
+      "passed": true
+    },
+    {
+      "case": 76,
+      "leaves": 6,
+      "nodes": 26,
+      "passed": true
+    },
+    {
+      "case": 77,
+      "leaves": 20,
+      "nodes": 54,
+      "passed": true
+    },
+    {
+      "case": 78,
+      "leaves": 7,
+      "nodes": 25,
+      "passed": true
+    },
+    {
+      "case": 79,
+      "leaves": 34,
+      "nodes": 137,
+      "passed": true
+    },
+    {
+      "case": 80,
+      "leaves": 46,
+      "nodes": 170,
+      "passed": true
+    },
+    {
+      "case": 81,
+      "leaves": 52,
+      "nodes": 183,
+      "passed": true
+    },
+    {
+      "case": 82,
+      "leaves": 18,
+      "nodes": 54,
+      "passed": true
+    },
+    {
+      "case": 83,
+      "leaves": 42,
+      "nodes": 160,
+      "passed": true
+    },
+    {
+      "case": 84,
+      "leaves": 9,
+      "nodes": 36,
+      "passed": true
+    },
+    {
+      "case": 85,
+      "leaves": 36,
+      "nodes": 102,
+      "passed": true
+    },
+    {
+      "case": 86,
+      "leaves": 8,
+      "nodes": 28,
+      "passed": true
+    },
+    {
+      "case": 87,
+      "leaves": 9,
+      "nodes": 36,
+      "passed": true
+    },
+    {
+      "case": 88,
+      "leaves": 60,
+      "nodes": 205,
+      "passed": true
+    },
+    {
+      "case": 89,
+      "leaves": 99,
+      "nodes": 283,
+      "passed": true
+    },
+    {
+      "case": 90,
+      "leaves": 38,
+      "nodes": 102,
+      "passed": true
+    },
+    {
+      "case": 91,
+      "leaves": 60,
+      "nodes": 204,
+      "passed": true
+    },
+    {
+      "case": 92,
+      "leaves": 48,
+      "nodes": 170,
+      "passed": true
+    },
+    {
+      "case": 93,
+      "leaves": 52,
+      "nodes": 183,
+      "passed": true
+    },
+    {
+      "case": 94,
+      "leaves": 18,
+      "nodes": 54,
+      "passed": true
+    },
+    {
+      "case": 95,
+      "leaves": 44,
+      "nodes": 161,
+      "passed": true
+    }
+  ],
+  "certificate_sha256": "b2c130cf0d592993e8956036ffaf6c1937f36b9322915937ef7f54ce02dab693",
+  "checked_utc": "2026-11-29T04:13:52.267328+00:00",
+  "method": "complete proof-tree replay; independent set-based constraints and BFS reachability",
+  "not_lean_formalization": true,
+  "passed": true,
+  "python": "3.12.14",
+  "scope": "nonexistence only for k=3,d=1,H=5,column-weight<=2,GF(2),fixed linear hints",
+  "seconds": 1.3767376490013703,
+  "solver_used": false,
+  "total_leaves": 2582,
+  "total_nodes": 9047,
+  "verifier_sha256": "61e50568186814a356b4c242ef1779d9e40bb1b181d3b024fe312907f97c491a"
+}

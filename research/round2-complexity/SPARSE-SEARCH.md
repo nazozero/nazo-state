@@ -1,6 +1,13 @@
 # Finite sparse linear-code search: k=3, d=1, H=5
 
-Current status: **one bounded call completed; Z3 reports UNSAT; no independently checked UNSAT certificate**. The preparation state was published in commit `d930cbb82ed8dc4d8a9fb1efe741c20e93fad651` before the call. This is a bounded finite exploration within round two; it is not an independent review of the parent agent's candidates or a novelty claim.
+Historical solver status: **one bounded call completed; Z3 reported UNSAT without its own independently checked certificate**. The preparation state was published in commit `d930cbb82ed8dc4d8a9fb1efe741c20e93fad651` before the call. The record below remains unchanged as a solver history.
+
+**Continuation C11:** a separate graphic reduction and complete 96-case,
+9,047-node certificate now prove nonexistence for this exact finite model.
+Both BFS and standalone GF(2)-rank replays pass; no Z3 result is a premise.
+See `GRAPHIC-OBSTRUCTION.md` and `MODEL.md` §6. The exact optimum with
+column weight at most two is H=6. This does not retroactively turn the old
+solver output into a verified solver proof, and it makes no originality claim.
 
 ## 1. Exact question
 

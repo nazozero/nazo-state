@@ -23,12 +23,12 @@ Rust 1.100.0 actually runs and the baseline passed 43 runtime tests plus 2 docte
 
 ## Next exact actions
 
-**C10 immediate action:** numerical verification is complete; do not repeat the matrix. Graphic proof/certificate source and independent rank reviewer are now frozen; after publication run the exact bounded generation command and conditional replay commands in JOURNAL C10. No unverified UNSAT premise. Continue mathematical construction/quotient work under the scientific-maturity policy.
+**C11 immediate action:** numerical verification and the full graphic certificate are complete. Do not rerun the matrix or producer. Both graph and binary-rank replays prove H_min=6 for column weight<=2 in the exact finite model. Continue independently reviewing the constructive decoding/quotient results and their generalizations under the scientific-maturity policy.
 
 1. Preserve `evidence/build-screen.json`, `screen.manifest.json`, all 228 `screen.jsonl` rows and 228 lossless `screen.samples.jsonl` records. Do not rerun the completed matrix. Its source HEAD is C5, not the later evidence commit; that is intentional.
 2. Completed at C9: independent numerical reconstruction, all samples/quantiles/counts, and complete three-repetition summaries. Teardown is unmeasured; retain that limitation. Early mathematical progress is evaluated separately from eventual full-engine equivalence.
-3. Investigate a transparent graphic-matroid obstruction for the H=5/two-update instance and assess two separate recent mathematical constructions. Do not use solver UNSAT as a mathematical premise, and publish any new finite-search source before running it.
-4. For the H=5 sparse question, obtain a checkable negative certificate or a mathematical proof before strengthening the solver result; no blind repeated solves are queued.
+3. Completed at C11: graphic-matroid obstruction with full certificate and two independent replays. Review the optimal-cut decoding relation and at least two constructive transfer directions next. Publish any new finite-search source before running it.
+4. The original H=5/weight<=2 question is settled within its finite scope. Preserve the separate question of unrestricted five-hint or nongraphic encodings; do not extrapolate the certified obstruction to these stronger models.
 5. Formal hardware comparison remains blocked by absent exclusive physical resources and usable PMU access; all missing metrics remain missing.
 
 ### Allowed pinned first-round evidence

@@ -108,3 +108,38 @@ The parity of current payloads does not prove that a requested record has a futu
 - Minimal stale-hint and mixed-publication counterexamples.
 - Source-operation counts and allocated vector capacities; separate address-list traffic from payload traffic.
 - Exploratory CPU timings only after a published source freeze. No PMU, exclusive-host or complete-engine claim is permitted by the present environment.
+
+## 6. Certified continuation: two-hint update boundary
+
+For k=3,d=1, allow each column of the fixed GF(2) hint matrix to have weight
+at most two, with all twenty input bits independent and the same forbidden
+raw slots. The exact optimum is **H=6**.
+
+The lower bound is now supported without using the old solver report. A
+weight-one/two column is a graph edge on H+1 vertices after adjoining a ground
+row; exact recovery is equivalent to the target edge being a bridge in its
+forbidden-edge subgraph. At H=5, four pairwise forbidden anchor columns must
+form one of six forest types. Their four separating decoders have two cut
+choices each, reducing every possible representation to 96 cases. A complete
+9,047-node / 2,582-leaf branching certificate excludes them all, independently
+replayed by set/BFS connectivity and a standalone binary-rank checker. The
+latter also classifies all 1,365 four-edge subsets of K6: 1,080 are forests
+and all belong to the six types. See `GRAPHIC-OBSTRUCTION.md`,
+`REVIEW-GRAPHIC.md` and the three `evidence/graphic-obstruction*.json` records.
+This is an independently checked finite certificate with a reviewed
+mathematical reduction, not a Lean formalization.
+
+Padding excludes H<5 as well. For the upper bound, color each triple S by
+sum(S) modulo 6; two triples at Johnson distance one exchange different
+coordinates, so their colors differ. One parity hint per color is valid,
+uses column weight one, and gives H=6. Thus allowing a second hint write
+cannot save a hint in this instance. No analogous assertion is made for
+other forbidden-set systems, weight-three columns, vector/nonlinear codes,
+changing representations or general state engines.
+
+The bridge equivalence is general to finite forbidden-set systems, and
+therefore remains a useful mathematical tool beyond this negative instance.
+The continuation also studies exact weighted-cut decoder optimization and
+coordinate/residual quotients separately; none is rejected by the initial
+prototype timings. Prior-art graphic representation, index coding and
+minimum-cut algorithms are credited rather than renamed as inventions.

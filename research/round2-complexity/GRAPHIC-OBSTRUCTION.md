@@ -1,9 +1,16 @@
 # Graphic formulation and the H=5 obstruction
 
-Status: the mathematical reduction below is derived; the proposed finite
-certificate producer and independent verifier have **not run** at this source
-freeze. No nonexistence theorem follows yet. The older Z3 UNSAT is neither a
-proof premise nor an input to these programs.
+Status: **proved within the stated finite model by a complete branching
+certificate and two independent replays**. The producer, graph-traversal
+verifier, and standalone GF(2)-rank verifier were published before execution
+at checkpoint `6e52febc2fc798e75fd3d7aa7ccc5819796b4321`. All 96 cases were
+completed and both verifiers passed. The older Z3 UNSAT is neither a proof
+premise nor an input to these programs. This is not a Lean formalization.
+
+**Finite theorem.** For k=3,d=1 and fixed scalar GF(2) hints with at most two
+nonzeros per column, H=5 is impossible. Therefore H>=6; the existing six-group
+parity construction has column weight one and attains H=6. Allowing a second
+hint update does not reduce the minimum hint count in this finite model.
 
 ## 1. A general bridge characterization
 
@@ -125,9 +132,9 @@ The complete byte streams are losslessly zlib compressed in JSON, with lengths
 and SHA256 digests. This is a complete finite branching certificate, not merely
 a hash of an unretained search log or a solver UNSAT claim.
 
-### Source-freeze execution plan
+### Published source-freeze execution plan (completed)
 
-Publish this document and the checker source before execution. Then run:
+The following commands were declared before execution and each ran once:
 
 ```sh
 python3 research/round2-complexity/scripts/check_graphic_obstruction.py generate --seconds 120
@@ -141,11 +148,39 @@ independently checked before acceptance. The verifier only accepts all 96
 complete negative trees. No timing measurement of storage operations, PMU
 access or exclusive-hardware claim is involved.
 
-Expected files: `evidence/graphic-obstruction.json` contains complete proof
-trees; `evidence/graphic-obstruction-review.json` records the independent
-replay. The command can be interrupted without losing completed cases. If
-this finite proof does not finish, retain the bridge theorem and 96-case
-reduction and explicitly leave the nonexistence question open.
+Retained files: `evidence/graphic-obstruction.json` contains the complete
+proof trees; `evidence/graphic-obstruction-review.json` records independent
+BFS replay; `evidence/graphic-obstruction-rank-review.json` records a second,
+standalone GF(2)-rank replay by `scripts/review_graphic_certificate.py`.
+No timeout, retry, witness, incomplete case or benchmark run occurred.
+
+| Exact finite evidence | Result |
+| --- | ---: |
+| Forest/cut cases completed and replayed | 96 |
+| Complete proof-tree nodes | 9,047 |
+| Empty-domain leaves | 2,582 |
+| Four-edge subsets independently examined for forest coverage | 1,365 |
+| Acyclic four-edge subsets | 1,080 |
+| Labeled forests by the six representative types | 30, 360, 360, 60, 180, 90 |
+| Independent BFS replay | passed |
+| Standalone binary-rank replay, ground vertex 5 | passed |
+
+The producer uses bitset connectivity with ground vertex 0. The standalone
+reviewer does not import it, obtains each recoverability decision by a rank
+increment over GF(2), omits graph vertex 5 instead, and independently checks
+all six forest types and all decoder cuts. It also reconstructs and traverses
+every proof-tree branch. This verifies the finite certificate independently
+of the original solver encoding and of the producer's pruning routine.
+
+Source SHA256 of producer/BFS verifier:
+`61e50568186814a356b4c242ef1779d9e40bb1b181d3b024fe312907f97c491a`.
+Complete certificate SHA256:
+`b2c130cf0d592993e8956036ffaf6c1937f36b9322915937ef7f54ce02dab693`.
+Standalone rank-review evidence SHA256:
+`3168a847655af98d7fed9929903d2171641e6af019b0323916dafc1ed0847d51`.
+The JSON records preserve exact commands, source identity, Python version,
+all case statistics and the complete compressed proof trees. Their runtime
+fields describe proof-check execution, not storage-engine performance.
 
 ## 4. Consequences and productive next transformations
 
@@ -163,13 +198,18 @@ three different obstacles:
    information supplied to queries. Each may escape a finite obstruction but
    needs its own charged preprocessing, maintenance and semantic argument.
 
-A successful H=5 negative certificate would establish H>=6 within the
+The accepted H=5 negative certificate establishes H>=6 within the
 column-weight<=2 model, since any smaller representation can be padded with
 zero rows. Existing six-group parity gives H=6 with column weight one, so the
-minimum would be exactly six. This would mean allowing a second hint update
-does not reduce hint count in this particular finite system. It would not
-prove that two updates never help, that column weight three cannot help, or
-that the finite coding model exhausts state storage.
+minimum is exactly six. Thus allowing a second hint update does not reduce
+hint count in this particular finite system. This does not prove that two
+updates never help, that column weight three cannot help, or that the finite
+coding model exhausts state storage.
+
+The companion [GRAPHIC-DECODING.md](GRAPHIC-DECODING.md) derives a positive
+transformation: for a fixed graphic hint representation, the minimum charged
+hint-plus-raw read cost is a weighted minimum cut. The finite obstruction and
+the general decoder-planning relation answer different mathematical questions.
 
 The mathematical local result can guide later cross-direction research even
 without an engine speedup. The primary open generalization is to characterize
