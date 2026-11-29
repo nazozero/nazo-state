@@ -373,3 +373,15 @@ implementation freeze. Raw data are in `results/partition/`, saved before the
 longer concurrent campaign. Independent arithmetic audit and comparative
 interpretation remain pending; do not label an inventory counter zero as no
 live native support. Next run the frozen180-process concurrent command above.
+
+C4 concurrent campaign also completed:180 processes /540 raw role rows /180
+summaries in99.117s, run HEAD `60ead124fec55976731a45b2a0e3c65244dca29c`.
+All frozen source/binary checks and final state gates passed; executable source
+bytes still equal the C4 implementation freeze. No benchmark is running.
+Evidence is in `results/partition-concurrent/`; preserve these raw observations
+before installing the independent C4 auditor. Both campaigns now await separate
+arithmetic review and a root-agent independent summary/hash recomputation.
+Preliminary fixed-count results already preserve counterexamples: removing the
+owner index does not remove long old-Root collision membership costs. Compare
+C4 variants inside this new campaign; do not attribute cross-campaign host
+variation in the trace control to an algorithmic improvement.
