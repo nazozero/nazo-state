@@ -1,0 +1,707 @@
+{
+  "schema": "nazo-tail-final-independent-audit-v1",
+  "reviewer": "tail_source_audit",
+  "review_cpu_affinity": [
+    8
+  ],
+  "generated_utc": "2026-11-29T19:05:18.558992+00:00",
+  "planned_runs": 93,
+  "observed_runs": 86,
+  "successful_observed_runs": 86,
+  "missing_runs": 7,
+  "complete_planned_campaign": false,
+  "observed_records_verified": true,
+  "unexpected_discrepancies": [],
+  "expected_summary_exit_code": 1,
+  "expected_summary_audit_issues": [
+    "durability/sync-kevy-durable-r2: missing receipt",
+    "durability/sync-nazo-durable-r1: missing receipt",
+    "durability/sync-nazo-durable-r2: missing receipt",
+    "durability/sync-redis-r1: missing receipt",
+    "durability/sync-redis-r2: missing receipt",
+    "durability/sync-valkey-r1: missing receipt",
+    "durability/sync-valkey-r2: missing receipt"
+  ],
+  "inventory": {
+    "checkpoint": {
+      "planned": 30,
+      "observed": 30,
+      "missing_run_ids": [],
+      "requests": 6120000,
+      "completed": 6120000,
+      "windows": 342,
+      "cpu_qualified_run_ids": []
+    },
+    "comparators": {
+      "planned": 51,
+      "observed": 51,
+      "missing_run_ids": [],
+      "requests": 8370000,
+      "completed": 8370000,
+      "windows": 462,
+      "cpu_qualified_run_ids": []
+    },
+    "durability": {
+      "planned": 12,
+      "observed": 5,
+      "missing_run_ids": [
+        "sync-redis-r1",
+        "sync-valkey-r1",
+        "sync-nazo-durable-r1",
+        "sync-redis-r2",
+        "sync-valkey-r2",
+        "sync-nazo-durable-r2",
+        "sync-kevy-durable-r2"
+      ],
+      "requests": 600000,
+      "completed": 600000,
+      "windows": 100,
+      "cpu_qualified_run_ids": [
+        "sync-nazo-durable-r0"
+      ]
+    }
+  },
+  "total_measured_requests": 15090000,
+  "total_completed_requests": 15090000,
+  "total_scheduled_windows": 904,
+  "formal_inputs": {
+    "checkpoint": {
+      "raw_sha256": "fcbd68961f6da8f0ab48f2e4ff2b964ef97ea6810b37c2bf79d0ffe37806481e",
+      "raw_bytes": 1457188,
+      "plan_sha256": "ca9de6262cacea828b48df6702f9ce00b34dc1cc96fd31656fd58f3e917c84b5"
+    },
+    "comparators": {
+      "raw_sha256": "342848aec72a813c267a318203f0500bc8861b4cce22610bff1ef3fe525a91b6",
+      "raw_bytes": 1647863,
+      "plan_sha256": "cae60387098877ad686d92cbbf997300deeff1a1ba82e7a4083d9fcfa1ee11e2"
+    },
+    "durability": {
+      "raw_sha256": "47efa4f967ba8887431c80fba3d618656136afc45031b7322d01fc8b7b2371de",
+      "raw_bytes": 333995,
+      "plan_sha256": "f294990ff5d2f168c289f29f64cbe9acc8cc89dc9ae1cf0d5abeade9e31f381d"
+    }
+  },
+  "source_counts": {
+    "45b2c4756963a4755ad6b1181cde8217d8f4c404": 5,
+    "224a684d4eb7e19c7e1a13038c6eb4f74d943d16": 81
+  },
+  "cpu_qualified_run_ids": [
+    "sync-nazo-durable-r0"
+  ],
+  "cpu_unqualified_runs": 85,
+  "native_cohort_runs": 60,
+  "external_client_cohort_runs": 26,
+  "check_counts": {
+    "inventory": 3,
+    "prefix": 1,
+    "plan_identity": 86,
+    "source_identity": 86,
+    "lock_receipt": 86,
+    "elf_identity": 86,
+    "semantic_success": 86,
+    "affinity": 86,
+    "arrival_count": 86,
+    "counter_bounds": 86,
+    "histogram_order": 8064,
+    "histogram_gate": 8064,
+    "whole_histogram_samples": 774,
+    "flatten_quantile": 4644,
+    "window_inventory": 86,
+    "window_count": 904,
+    "window_histogram_samples": 8136,
+    "window_sum": 602,
+    "cpu_scope": 86,
+    "cpu_throughput_arithmetic": 688,
+    "drain_order": 86,
+    "cpu_perop_component": 172,
+    "context_switch_arithmetic": 516,
+    "cpu_qualification": 86,
+    "cpu_bracket": 344,
+    "checkpoint_arithmetic": 688,
+    "background_count": 172,
+    "background_event": 2322,
+    "server_config": 26,
+    "server_identity": 26,
+    "server_memory": 26,
+    "repeat_group": 31,
+    "group_arithmetic": 4155,
+    "pair_usable": 15,
+    "pair_repeat": 15,
+    "pair_arithmetic": 285,
+    "paired_spread": 95,
+    "io_pair_inventory": 12,
+    "io_pair_equivalence": 12,
+    "compiler_input": 24,
+    "summary_issues": 1,
+    "summary_inventory": 1,
+    "missing_row": 7,
+    "gzip_fallback": 3,
+    "plain_priority": 3,
+    "gzip_summary": 1,
+    "gzip_summary_equal": 11,
+    "gzip_prefix": 1,
+    "published_summary": 1,
+    "io_pair_effective_configuration_and_order": 12,
+    "delivered_archive_raw_identity": 4,
+    "delivered_archive_mtime_zero": 4
+  },
+  "compiler_inputs": [
+    {
+      "variant": "candidate",
+      "path": "Cargo.toml",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 744,
+      "sha256": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+      "matches_manifest": true
+    },
+    {
+      "variant": "candidate",
+      "path": "Cargo.lock",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 8047,
+      "sha256": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+      "matches_manifest": true
+    },
+    {
+      "variant": "candidate",
+      "path": "src/lib.rs",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 974,
+      "sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+      "matches_manifest": true
+    },
+    {
+      "variant": "candidate",
+      "path": "src/store.rs",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 23277,
+      "sha256": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+      "matches_manifest": true
+    },
+    {
+      "variant": "candidate",
+      "path": "src/durable.rs",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 12038,
+      "sha256": "3e132338136a091435d8ae48c800d2856aceb2c835e992d9ed4273acfb38f289",
+      "matches_manifest": true
+    },
+    {
+      "variant": "candidate",
+      "path": "src/commit.rs",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 16364,
+      "sha256": "6be278befb8ee1cf3eb7b6bb0d16acda03159d7988251f49656777a70e5caf44",
+      "matches_manifest": true
+    },
+    {
+      "variant": "candidate",
+      "path": "src/journal.rs",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 19970,
+      "sha256": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+      "matches_manifest": true
+    },
+    {
+      "variant": "candidate",
+      "path": "benchmarks/src/resp.rs",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 6119,
+      "sha256": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8",
+      "matches_manifest": true
+    },
+    {
+      "variant": "candidate",
+      "path": "research/42-baseline-round7/baseline_store.rs",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 18055,
+      "sha256": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+      "matches_manifest": true
+    },
+    {
+      "variant": "candidate",
+      "path": "research/tail-stability/bench/Cargo.toml",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 563,
+      "sha256": "869618f656ef7608719d52f3c4b04fa07185a8f0214e6ea7512b3745bef4010f",
+      "matches_manifest": true
+    },
+    {
+      "variant": "candidate",
+      "path": "research/tail-stability/bench/Cargo.lock",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 13215,
+      "sha256": "51e485c4ea6064074f3e6b0bf01e1a20ba3e649703b02d75b46ef07daace96c0",
+      "matches_manifest": true
+    },
+    {
+      "variant": "candidate",
+      "path": "research/tail-stability/bench/src/main.rs",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 37958,
+      "sha256": "de4c05062fd252d0f06613a975704fb87d64eca23168b7ef26e79d5c5ca683b6",
+      "matches_manifest": true
+    },
+    {
+      "variant": "parent",
+      "path": "Cargo.toml",
+      "source": "ac8f72426d1563c524b933df5c50b9980f461033",
+      "bytes": 744,
+      "sha256": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+      "matches_manifest": true
+    },
+    {
+      "variant": "parent",
+      "path": "Cargo.lock",
+      "source": "ac8f72426d1563c524b933df5c50b9980f461033",
+      "bytes": 8047,
+      "sha256": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+      "matches_manifest": true
+    },
+    {
+      "variant": "parent",
+      "path": "src/lib.rs",
+      "source": "ac8f72426d1563c524b933df5c50b9980f461033",
+      "bytes": 974,
+      "sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+      "matches_manifest": true
+    },
+    {
+      "variant": "parent",
+      "path": "src/store.rs",
+      "source": "ac8f72426d1563c524b933df5c50b9980f461033",
+      "bytes": 23277,
+      "sha256": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+      "matches_manifest": true
+    },
+    {
+      "variant": "parent",
+      "path": "src/durable.rs",
+      "source": "ac8f72426d1563c524b933df5c50b9980f461033",
+      "bytes": 11685,
+      "sha256": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+      "matches_manifest": true
+    },
+    {
+      "variant": "parent",
+      "path": "src/commit.rs",
+      "source": "ac8f72426d1563c524b933df5c50b9980f461033",
+      "bytes": 16252,
+      "sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+      "matches_manifest": true
+    },
+    {
+      "variant": "parent",
+      "path": "src/journal.rs",
+      "source": "ac8f72426d1563c524b933df5c50b9980f461033",
+      "bytes": 19970,
+      "sha256": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+      "matches_manifest": true
+    },
+    {
+      "variant": "parent",
+      "path": "benchmarks/src/resp.rs",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 6119,
+      "sha256": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8",
+      "matches_manifest": true
+    },
+    {
+      "variant": "parent",
+      "path": "research/42-baseline-round7/baseline_store.rs",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 18055,
+      "sha256": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+      "matches_manifest": true
+    },
+    {
+      "variant": "parent",
+      "path": "research/tail-stability/bench/Cargo.toml",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 563,
+      "sha256": "869618f656ef7608719d52f3c4b04fa07185a8f0214e6ea7512b3745bef4010f",
+      "matches_manifest": true
+    },
+    {
+      "variant": "parent",
+      "path": "research/tail-stability/bench/Cargo.lock",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 13215,
+      "sha256": "51e485c4ea6064074f3e6b0bf01e1a20ba3e649703b02d75b46ef07daace96c0",
+      "matches_manifest": true
+    },
+    {
+      "variant": "parent",
+      "path": "research/tail-stability/bench/src/main.rs",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 37958,
+      "sha256": "de4c05062fd252d0f06613a975704fb87d64eca23168b7ef26e79d5c5ca683b6",
+      "matches_manifest": true
+    }
+  ],
+  "server_identities": {
+    "redis": {
+      "sha256": [
+        "cbe53b6da9309e370f02eb197193bf0590b9840d2222561c22b934df4e8d2164"
+      ],
+      "versions": [
+        "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=c48baed08b7d4cfe"
+      ],
+      "observed_runs": 13
+    },
+    "valkey": {
+      "sha256": [
+        "8cc017f08079d4561883d5e6bf5302f85e22ec420c9456dd659776a881db4937"
+      ],
+      "versions": [
+        "Valkey server v=9.2.1 sha=00000000:1 malloc=jemalloc-5.3.0 bits=64 build=1c365ce4e70ce510"
+      ],
+      "observed_runs": 13
+    }
+  },
+  "io_thread_pairs": [
+    {
+      "engine": "redis",
+      "work": "read",
+      "repeat": 0,
+      "run_ids": [
+        "mem-read-redis-r0",
+        "mem-read-redis-r0-io1"
+      ],
+      "execution_order_io_threads": [
+        4,
+        1
+      ]
+    },
+    {
+      "engine": "redis",
+      "work": "read",
+      "repeat": 1,
+      "run_ids": [
+        "mem-read-redis-r1-io1",
+        "mem-read-redis-r1"
+      ],
+      "execution_order_io_threads": [
+        1,
+        4
+      ]
+    },
+    {
+      "engine": "redis",
+      "work": "read",
+      "repeat": 2,
+      "run_ids": [
+        "mem-read-redis-r2",
+        "mem-read-redis-r2-io1"
+      ],
+      "execution_order_io_threads": [
+        4,
+        1
+      ]
+    },
+    {
+      "engine": "redis",
+      "work": "mixed20",
+      "repeat": 0,
+      "run_ids": [
+        "mem-mixed20-redis-r0",
+        "mem-mixed20-redis-r0-io1"
+      ],
+      "execution_order_io_threads": [
+        4,
+        1
+      ]
+    },
+    {
+      "engine": "redis",
+      "work": "mixed20",
+      "repeat": 1,
+      "run_ids": [
+        "mem-mixed20-redis-r1-io1",
+        "mem-mixed20-redis-r1"
+      ],
+      "execution_order_io_threads": [
+        1,
+        4
+      ]
+    },
+    {
+      "engine": "redis",
+      "work": "mixed20",
+      "repeat": 2,
+      "run_ids": [
+        "mem-mixed20-redis-r2",
+        "mem-mixed20-redis-r2-io1"
+      ],
+      "execution_order_io_threads": [
+        4,
+        1
+      ]
+    },
+    {
+      "engine": "valkey",
+      "work": "read",
+      "repeat": 0,
+      "run_ids": [
+        "mem-read-valkey-r0",
+        "mem-read-valkey-r0-io1"
+      ],
+      "execution_order_io_threads": [
+        4,
+        1
+      ]
+    },
+    {
+      "engine": "valkey",
+      "work": "read",
+      "repeat": 1,
+      "run_ids": [
+        "mem-read-valkey-r1-io1",
+        "mem-read-valkey-r1"
+      ],
+      "execution_order_io_threads": [
+        1,
+        4
+      ]
+    },
+    {
+      "engine": "valkey",
+      "work": "read",
+      "repeat": 2,
+      "run_ids": [
+        "mem-read-valkey-r2",
+        "mem-read-valkey-r2-io1"
+      ],
+      "execution_order_io_threads": [
+        4,
+        1
+      ]
+    },
+    {
+      "engine": "valkey",
+      "work": "mixed20",
+      "repeat": 0,
+      "run_ids": [
+        "mem-mixed20-valkey-r0",
+        "mem-mixed20-valkey-r0-io1"
+      ],
+      "execution_order_io_threads": [
+        4,
+        1
+      ]
+    },
+    {
+      "engine": "valkey",
+      "work": "mixed20",
+      "repeat": 1,
+      "run_ids": [
+        "mem-mixed20-valkey-r1-io1",
+        "mem-mixed20-valkey-r1"
+      ],
+      "execution_order_io_threads": [
+        1,
+        4
+      ]
+    },
+    {
+      "engine": "valkey",
+      "work": "mixed20",
+      "repeat": 2,
+      "run_ids": [
+        "mem-mixed20-valkey-r2",
+        "mem-mixed20-valkey-r2-io1"
+      ],
+      "execution_order_io_threads": [
+        4,
+        1
+      ]
+    }
+  ],
+  "gzip_copy_tests": {
+    "checkpoint": {
+      "compression": "gzip",
+      "stored_sha256": "5b58f6b7a4e792812277594cb7af5d213ef817742fd0664cfea10a262438a200",
+      "raw_sha256": "fcbd68961f6da8f0ab48f2e4ff2b964ef97ea6810b37c2bf79d0ffe37806481e",
+      "stored_bytes": 220791,
+      "raw_bytes": 1457188
+    },
+    "comparators": {
+      "compression": "gzip",
+      "stored_sha256": "c5a417ac1c8a63a1d90ce9b3cd9e3a37317a7397da18b3e359037c5e8538962a",
+      "raw_sha256": "342848aec72a813c267a318203f0500bc8861b4cce22610bff1ef3fe525a91b6",
+      "stored_bytes": 217745,
+      "raw_bytes": 1647863
+    },
+    "durability": {
+      "compression": "gzip",
+      "stored_sha256": "8410527281fad633a023608de4bcc98873cc4c14dc4858eab69a3a67123079d9",
+      "raw_sha256": "47efa4f967ba8887431c80fba3d618656136afc45031b7322d01fc8b7b2371de",
+      "stored_bytes": 52731,
+      "raw_bytes": 333995
+    }
+  },
+  "gzip_derived_outputs_identical": true,
+  "root_summary_derived_outputs_identical": true,
+  "summarizer_sha256": "94d3d03ea1887b96e7ede67621a4f9cde5f6a1cd94e4299676d9e91b07aae8be",
+  "missing_raw_receipts_added": false,
+  "excluded_inputs": [
+    "uncoordinated-prefix.jsonl (6 records)",
+    "smoke (8 records)"
+  ],
+  "limitations": [
+    "Saved HDR summaries and derived values were checked; individual timestamps and complete bucket counts are absent, so percentiles were not reconstructed from raw samples.",
+    "Process CPU qualifications are preserved. Native cohort and external client cohort are different scopes; external raw total includes server CPU.",
+    "Three repeats do not establish statistical significance or long-term/physical-machine stability; durability lacks all complete three-repeat groups.",
+    "Original controller state and shared-lock ownership cannot be established from this observer PID namespace. No process was signaled/restarted and no lock was removed."
+  ],
+  "control_session_observations": [
+    {
+      "observed_utc": "2026-11-29T18:58:17.138257+00:00",
+      "observer_pid_namespace": "pid:[4026532470]",
+      "visible_pids": [
+        1,
+        2,
+        5
+      ],
+      "visible_roles": [
+        "codex",
+        "current bash",
+        "current Python"
+      ],
+      "visible_campaign_controller": false,
+      "lock_device_inode": "00:27:4954",
+      "visible_proc_locks_matching_entries": 0,
+      "durability_records": 5,
+      "durability_mtime_utc": "2026-11-29T18:50:41.176196+00:00",
+      "last_complete_run_id": "sync-kevy-durable-r1",
+      "owned_server_log": "measure-work/nazo-tail-qmm6kkl0/server.log",
+      "server_log_bytes": 1617,
+      "server_log_mtime_utc": "2026-11-29T18:51:20.690485+00:00",
+      "server_log_last_message_kind": "Redis event loop off-CPU warning, no exit record observed"
+    },
+    {
+      "observed_utc": "2026-11-29T18:58:47.820923+00:00",
+      "observer_pid_namespace": "pid:[4026532470]",
+      "visible_pids": [
+        1,
+        2,
+        5
+      ],
+      "lock_probe": "LOCK_EX|LOCK_NB on read-only fd",
+      "lock_probe_result": "EAGAIN",
+      "errno": 11,
+      "lock_bytes_changed": false,
+      "interpretation": "Lock unavailable; holder and original controller state unknown, not evidence of controller death."
+    }
+  ],
+  "profile_static_review": {
+    "script_sha256": "a868b586fcf0bd1df1cf352765e7c5cf01963936cf3727597c2a8bb415573df7",
+    "ast_parsed": true,
+    "executed": false,
+    "reviewed_fixes": [
+      "track all verified owned descendant pid/start_ticks; fail closed without full role map",
+      "append interrupted run to inventory before stopping",
+      "retain raw artifact hash/read failures in receipt"
+    ]
+  },
+  "io_pair_normalization": {
+    "plan_metadata_excluded": [
+      "run_id",
+      "server_io_threads",
+      "note"
+    ],
+    "harness_ephemeral_fields_excluded": [
+      "address",
+      "server_pid",
+      "durable_dir"
+    ],
+    "server_config_excluded": [
+      "io-threads"
+    ],
+    "verified_order": "even repeat io4 then io1; odd repeat io1 then io4; adjacent receipts",
+    "all_other_effective_harness_and_captured_server_settings_equal": true
+  },
+  "audit_code_corrections": [
+    "Initial raw plan-dictionary equality treated the io1 premeasurement explanatory note as a runtime difference. Corrected to exclude note/run identity and compare effective harness configuration plus every captured server setting except io-threads; all 12 pairs passed. No measurement or plan changed."
+  ],
+  "delivered_archives": {
+    "checkpoint.jsonl": {
+      "path": "research/tail-stability/results/checkpoint.jsonl.gz",
+      "stored_bytes": 220791,
+      "stored_sha256": "5b58f6b7a4e792812277594cb7af5d213ef817742fd0664cfea10a262438a200",
+      "raw_bytes": 1457188,
+      "raw_sha256": "fcbd68961f6da8f0ab48f2e4ff2b964ef97ea6810b37c2bf79d0ffe37806481e",
+      "gzip_mtime_zero": true,
+      "matches_audited_plain_snapshot": true
+    },
+    "comparators.jsonl": {
+      "path": "research/tail-stability/results/comparators.jsonl.gz",
+      "stored_bytes": 217745,
+      "stored_sha256": "c5a417ac1c8a63a1d90ce9b3cd9e3a37317a7397da18b3e359037c5e8538962a",
+      "raw_bytes": 1647863,
+      "raw_sha256": "342848aec72a813c267a318203f0500bc8861b4cce22610bff1ef3fe525a91b6",
+      "gzip_mtime_zero": true,
+      "matches_audited_plain_snapshot": true
+    },
+    "durability.jsonl": {
+      "path": "research/tail-stability/results/durability.jsonl.gz",
+      "stored_bytes": 52731,
+      "stored_sha256": "8410527281fad633a023608de4bcc98873cc4c14dc4858eab69a3a67123079d9",
+      "raw_bytes": 333995,
+      "raw_sha256": "47efa4f967ba8887431c80fba3d618656136afc45031b7322d01fc8b7b2371de",
+      "gzip_mtime_zero": true,
+      "matches_audited_plain_snapshot": true
+    },
+    "summary.json": {
+      "path": "research/tail-stability/results/summary.json.gz",
+      "stored_bytes": 103742,
+      "stored_sha256": "209828eb5311c14ac467aa590446449d0b80f595e59e3dc421f0d3ac53d178fa",
+      "raw_bytes": 1592514,
+      "raw_sha256": "04d64bd5eebbad2d18ad3859d2eb34db898d76005af4e0670de3089620a97d3c",
+      "gzip_mtime_zero": true,
+      "matches_audited_summary_derived_values": true
+    }
+  },
+  "p999_qualification_inventory": {
+    "all": {
+      "qualified_run_histograms": 86,
+      "observed_only_run_histograms": 0,
+      "absent_run_histograms": 0
+    },
+    "read": {
+      "qualified_run_histograms": 69,
+      "observed_only_run_histograms": 17,
+      "absent_run_histograms": 0
+    },
+    "write": {
+      "qualified_run_histograms": 0,
+      "observed_only_run_histograms": 56,
+      "absent_run_histograms": 30
+    }
+  },
+  "sole_cpu_qualified_run": {
+    "warmup_backlog_ns": 0,
+    "cpu_snapshot_late_ns": 83951,
+    "process_cpu_ns_per_completed": 30648.633333333335,
+    "total_cpu_ns_per_completed": 30648.633333333335,
+    "cohort_native_cpu_ns_per_completed": 30625.916666666668
+  },
+  "control_session_loss_receipt": {
+    "path": "research/tail-stability/results/control-session-loss.json",
+    "bytes": 1758,
+    "sha256": "7ec6d2f8a879b3744b32d337789dc25f45d740d0ce8adbb40db83648ea89f0db"
+  },
+  "preserved_interrupted_attempt_log": {
+    "path": "research/tail-stability/review/interrupted-redis-r1-server.log",
+    "bytes": 1617,
+    "sha256": "f81d3131b6de409fa3f82245b42549b440f72a3549801bcbce6060616bbfc575"
+  },
+  "updated_utc": "2026-11-29T19:10:54.802125+00:00",
+  "noop_controls": {
+    "runs": 9,
+    "requests": 1890000,
+    "windows": 66,
+    "included_in_reported_totals": true
+  },
+  "non_noop_measured_requests": 13200000
+}

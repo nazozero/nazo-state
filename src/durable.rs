@@ -219,13 +219,22 @@ where
 
     /// Replace accumulated history with the current live state.
     ///
-    /// This locks all shards while encoding and syncing. It is explicit because
-    /// its latency and memory cost should be scheduled by the embedding host.
+    /// This excludes mutations and other checkpoints while encoding and syncing,
+    /// but permits reads. It is explicit because its latency and memory cost
+    /// should be scheduled by the embedding host.
     pub fn checkpoint(&self) -> io::Result<()> {
         self.healthy()?;
         // This is the same global order used by transactions. The journal is
         // always acquired AFTER shard locks, including ordinary writes.
-        let tables: Vec<_> = self.inner.shards.iter().map(|s| s.0.write()).collect();
+        // One upgradable reader per shard serializes checkpoints without
+        // excluding ordinary readers. No guard is upgraded: all mutations stay
+        // excluded until the replacement journal has been synchronized.
+        let tables: Vec<_> = self
+            .inner
+            .shards
+            .iter()
+            .map(|s| s.0.upgradable_read())
+            .collect();
         let wall = SystemTime::now();
         let monotonic = Instant::now();
         let mut operations = Vec::new();

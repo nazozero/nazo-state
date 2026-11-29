@@ -1,0 +1,13 @@
+{
+  "status": "not_admissible_for_performance_conclusions",
+  "reason": "runner did not acquire existing project shared timing lock; corrected after discovering latest Q/F coordination records",
+  "completed_rows": 6,
+  "preserved_file": "uncoordinated-prefix.jsonl",
+  "sha256": "a8c5ab9851c71e561099322a50cd51777d1070182fbf9be30d945f7b330e86a2",
+  "first_started_utc": "2026-11-29T16:52:22.744960+00:00",
+  "last_completed_utc": "2026-11-29T16:54:47.307132+00:00",
+  "next_interrupted_run": "cp-mixed20-100-candidate-r0",
+  "lock_path": "/tmp/nazo-state-round5-timing.lock",
+  "compiled_sources_and_workloads_unchanged": true,
+  "workspace_capacity_note": "Shared workspace filled after interruption; freed only owned derived build caches. All six complete rows and finalized ELFs retained."
+}

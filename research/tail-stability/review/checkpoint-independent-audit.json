@@ -1,0 +1,233 @@
+{
+  "checkpoint_raw_sha256": "fcbd68961f6da8f0ab48f2e4ff2b964ef97ea6810b37c2bf79d0ffe37806481e",
+  "raw_bytes": 1457188,
+  "run_count": 30,
+  "total_measured_requests": 6120000,
+  "scheduled_window_count": 342,
+  "checkpoint_event_count": 2322,
+  "source_counts": {
+    "45b2c4756963a4755ad6b1181cde8217d8f4c404": 5,
+    "224a684d4eb7e19c7e1a13038c6eb4f74d943d16": 25
+  },
+  "check_counts": {
+    "inventory": 2,
+    "success": 30,
+    "affinity": 30,
+    "histogram_order": 3096,
+    "histogram_gate": 3096,
+    "whole_histogram_samples": 270,
+    "flatten_quantile": 1620,
+    "window_count": 342,
+    "window_histogram_samples": 3078,
+    "cpu_throughput_arithmetic": 270,
+    "drain_order": 30,
+    "cpu_perop_component": 60,
+    "context_switch_arithmetic": 180,
+    "cpu_qualification": 30,
+    "checkpoint_arithmetic": 240,
+    "checkpoint_event": 2322,
+    "repeat_group": 10,
+    "group_arithmetic": 1338,
+    "pair_usable": 15,
+    "pair_repeat": 15,
+    "pair_arithmetic": 285,
+    "paired_spread": 95,
+    "compiler_input": 24
+  },
+  "problems": [],
+  "compiler_inputs": [
+    {
+      "variant": "candidate",
+      "path": "Cargo.toml",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 744,
+      "sha256": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+      "matches_manifest": true
+    },
+    {
+      "variant": "candidate",
+      "path": "Cargo.lock",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 8047,
+      "sha256": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+      "matches_manifest": true
+    },
+    {
+      "variant": "candidate",
+      "path": "src/lib.rs",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 974,
+      "sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+      "matches_manifest": true
+    },
+    {
+      "variant": "candidate",
+      "path": "src/store.rs",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 23277,
+      "sha256": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+      "matches_manifest": true
+    },
+    {
+      "variant": "candidate",
+      "path": "src/durable.rs",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 12038,
+      "sha256": "3e132338136a091435d8ae48c800d2856aceb2c835e992d9ed4273acfb38f289",
+      "matches_manifest": true
+    },
+    {
+      "variant": "candidate",
+      "path": "src/commit.rs",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 16364,
+      "sha256": "6be278befb8ee1cf3eb7b6bb0d16acda03159d7988251f49656777a70e5caf44",
+      "matches_manifest": true
+    },
+    {
+      "variant": "candidate",
+      "path": "src/journal.rs",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 19970,
+      "sha256": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+      "matches_manifest": true
+    },
+    {
+      "variant": "candidate",
+      "path": "benchmarks/src/resp.rs",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 6119,
+      "sha256": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8",
+      "matches_manifest": true
+    },
+    {
+      "variant": "candidate",
+      "path": "research/42-baseline-round7/baseline_store.rs",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 18055,
+      "sha256": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+      "matches_manifest": true
+    },
+    {
+      "variant": "candidate",
+      "path": "research/tail-stability/bench/Cargo.toml",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 563,
+      "sha256": "869618f656ef7608719d52f3c4b04fa07185a8f0214e6ea7512b3745bef4010f",
+      "matches_manifest": true
+    },
+    {
+      "variant": "candidate",
+      "path": "research/tail-stability/bench/Cargo.lock",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 13215,
+      "sha256": "51e485c4ea6064074f3e6b0bf01e1a20ba3e649703b02d75b46ef07daace96c0",
+      "matches_manifest": true
+    },
+    {
+      "variant": "candidate",
+      "path": "research/tail-stability/bench/src/main.rs",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 37958,
+      "sha256": "de4c05062fd252d0f06613a975704fb87d64eca23168b7ef26e79d5c5ca683b6",
+      "matches_manifest": true
+    },
+    {
+      "variant": "parent",
+      "path": "Cargo.toml",
+      "source": "ac8f72426d1563c524b933df5c50b9980f461033",
+      "bytes": 744,
+      "sha256": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+      "matches_manifest": true
+    },
+    {
+      "variant": "parent",
+      "path": "Cargo.lock",
+      "source": "ac8f72426d1563c524b933df5c50b9980f461033",
+      "bytes": 8047,
+      "sha256": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+      "matches_manifest": true
+    },
+    {
+      "variant": "parent",
+      "path": "src/lib.rs",
+      "source": "ac8f72426d1563c524b933df5c50b9980f461033",
+      "bytes": 974,
+      "sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+      "matches_manifest": true
+    },
+    {
+      "variant": "parent",
+      "path": "src/store.rs",
+      "source": "ac8f72426d1563c524b933df5c50b9980f461033",
+      "bytes": 23277,
+      "sha256": "6bdc1a9d2180d465cb3af9a3dc608e66b72e8b0d872275b1939135df79b6b4e9",
+      "matches_manifest": true
+    },
+    {
+      "variant": "parent",
+      "path": "src/durable.rs",
+      "source": "ac8f72426d1563c524b933df5c50b9980f461033",
+      "bytes": 11685,
+      "sha256": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+      "matches_manifest": true
+    },
+    {
+      "variant": "parent",
+      "path": "src/commit.rs",
+      "source": "ac8f72426d1563c524b933df5c50b9980f461033",
+      "bytes": 16252,
+      "sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+      "matches_manifest": true
+    },
+    {
+      "variant": "parent",
+      "path": "src/journal.rs",
+      "source": "ac8f72426d1563c524b933df5c50b9980f461033",
+      "bytes": 19970,
+      "sha256": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+      "matches_manifest": true
+    },
+    {
+      "variant": "parent",
+      "path": "benchmarks/src/resp.rs",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 6119,
+      "sha256": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8",
+      "matches_manifest": true
+    },
+    {
+      "variant": "parent",
+      "path": "research/42-baseline-round7/baseline_store.rs",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 18055,
+      "sha256": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+      "matches_manifest": true
+    },
+    {
+      "variant": "parent",
+      "path": "research/tail-stability/bench/Cargo.toml",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 563,
+      "sha256": "869618f656ef7608719d52f3c4b04fa07185a8f0214e6ea7512b3745bef4010f",
+      "matches_manifest": true
+    },
+    {
+      "variant": "parent",
+      "path": "research/tail-stability/bench/Cargo.lock",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 13215,
+      "sha256": "51e485c4ea6064074f3e6b0bf01e1a20ba3e649703b02d75b46ef07daace96c0",
+      "matches_manifest": true
+    },
+    {
+      "variant": "parent",
+      "path": "research/tail-stability/bench/src/main.rs",
+      "source": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "bytes": 37958,
+      "sha256": "de4c05062fd252d0f06613a975704fb87d64eca23168b7ef26e79d5c5ca683b6",
+      "matches_manifest": true
+    }
+  ],
+  "cpu_qualified_runs": 0
+}

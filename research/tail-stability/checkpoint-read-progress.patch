@@ -1,0 +1,53 @@
+diff --git a/src/commit.rs b/src/commit.rs
+index 2421097..856ce3d 100644
+--- a/src/commit.rs
++++ b/src/commit.rs
+@@ -74,14 +74,16 @@ impl Committer {
+         }
+     }
+ 
+-    /// The caller holds every store shard, so no append may be active or queued.
++    /// The caller excludes mutations on every store shard and serializes
++    /// checkpoints: no append may be active or queued, and no other checkpoint
++    /// may own the journal.
+     pub(crate) fn checkpoint(&self, payload: &[u8]) -> io::Result<()> {
+         let mut state = self.state.lock();
+         self.healthy()?;
+         if state.journal.is_none() || !state.pending.is_empty() {
+             return Err(io::Error::new(
+                 io::ErrorKind::InvalidInput,
+-                "checkpoint requires all store shards to be exclusively held",
++                "checkpoint requires all mutations and other checkpoints to be excluded",
+             ));
+         }
+         let journal = state.journal.take().unwrap();
+diff --git a/src/durable.rs b/src/durable.rs
+index 21ae6f3..336deb3 100644
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -219,13 +219,22 @@ where
+ 
+     /// Replace accumulated history with the current live state.
+     ///
+-    /// This locks all shards while encoding and syncing. It is explicit because
+-    /// its latency and memory cost should be scheduled by the embedding host.
++    /// This excludes mutations and other checkpoints while encoding and syncing,
++    /// but permits reads. It is explicit because its latency and memory cost
++    /// should be scheduled by the embedding host.
+     pub fn checkpoint(&self) -> io::Result<()> {
+         self.healthy()?;
+         // This is the same global order used by transactions. The journal is
+         // always acquired AFTER shard locks, including ordinary writes.
+-        let tables: Vec<_> = self.inner.shards.iter().map(|s| s.0.write()).collect();
++        // One upgradable reader per shard serializes checkpoints without
++        // excluding ordinary readers. No guard is upgraded: all mutations stay
++        // excluded until the replacement journal has been synchronized.
++        let tables: Vec<_> = self
++            .inner
++            .shards
++            .iter()
++            .map(|s| s.0.upgradable_read())
++            .collect();
+         let wall = SystemTime::now();
+         let monotonic = Instant::now();
+         let mut operations = Vec::new();

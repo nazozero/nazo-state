@@ -1,0 +1,105 @@
+{
+  "head": "e412862b47c5d2a94f94ee47336554539538b55b",
+  "scope": "Frozen formal measurement source; fetched after completion. Final publication may have additional CI.",
+  "runs": [
+    {
+      "id": 46287109424,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/46287109424",
+      "sha": "e412862b47c5d2a94f94ee47336554539538b55b"
+    },
+    {
+      "id": 46287109222,
+      "name": "Tail stability research controls",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/46287109222",
+      "sha": "e412862b47c5d2a94f94ee47336554539538b55b"
+    },
+    {
+      "id": 46287109209,
+      "name": "Round 7 complete baseline paths",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/46287109209",
+      "sha": "e412862b47c5d2a94f94ee47336554539538b55b"
+    },
+    {
+      "id": 46287109265,
+      "name": "CPU profiles (diagnostic)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/46287109265",
+      "sha": "e412862b47c5d2a94f94ee47336554539538b55b"
+    },
+    {
+      "id": 46287102886,
+      "name": "Tail stability research controls",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/46287102886",
+      "sha": "e412862b47c5d2a94f94ee47336554539538b55b"
+    },
+    {
+      "id": 46287102898,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/46287102898",
+      "sha": "e412862b47c5d2a94f94ee47336554539538b55b"
+    }
+  ],
+  "orchestration_resume_head": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+  "orchestration_resume_runs": [
+    {
+      "name": "Tail stability research controls",
+      "id": 46289189090,
+      "sha": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/46289189090"
+    },
+    {
+      "name": "Round 7 complete baseline paths",
+      "id": 46289189171,
+      "sha": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/46289189171"
+    },
+    {
+      "name": "CI",
+      "id": 46289189203,
+      "sha": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/46289189203"
+    },
+    {
+      "name": "CPU profiles (diagnostic)",
+      "id": 46289189088,
+      "sha": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/46289189088"
+    },
+    {
+      "name": "Tail stability research controls",
+      "id": 46289184129,
+      "sha": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/46289184129"
+    },
+    {
+      "name": "CI",
+      "id": 46289184090,
+      "sha": "224a684d4eb7e19c7e1a13038c6eb4f74d943d16",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/nazozero/nazo-state/actions/runs/46289184090"
+    }
+  ]
+}

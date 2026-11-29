@@ -1,0 +1,21 @@
+{
+  "scope": "Read-only git apply --check against observed F workspace; no file changed, no build or adoption claim.",
+  "before": {
+    "head": "9e9b16ff332ddf2f3f1a992a30137ff608fb881c",
+    "files": {
+      "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+      "src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83"
+    }
+  },
+  "after": {
+    "head": "9e9b16ff332ddf2f3f1a992a30137ff608fb881c",
+    "files": {
+      "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+      "src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83"
+    }
+  },
+  "stable_inputs_during_check": true,
+  "exit_code": 0,
+  "stderr": "",
+  "patch_sha256": "41133d04101e9944fb26e4e06e94b39f47116e09c0cd20dc98582a8493a345bb"
+}

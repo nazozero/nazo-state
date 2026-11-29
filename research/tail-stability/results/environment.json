@@ -1,0 +1,46 @@
+{
+  "cpuinfo_first": "processor\t: 0\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 207\nmodel name\t: INTEL(R) XEON(R) PLATINUM 8573C\nstepping\t: 2\nmicrocode\t: 0x1\ncpu MHz\t\t: 2300.000\ncache size\t: 266240 KB\nphysical id\t: 0\nsiblings\t: 9\ncore id\t\t: 0\ncpu cores\t: 9\napicid\t\t: 0\ninitial apicid\t: 0\nfpu\t\t: yes\nfpu_exception\t: yes\ncpuid level\t: 28\nwp\t\t: yes\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 arat avx512vbmi umip waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid cldemote movdiri movdir64b fsrm serialize tsxldtrk avx512_fp16 arch_capabilities\nbugs\t\t: spectre_v1 spectre_v2 spec_store_bypass swapgs retbleed bhi spectre_v2_user its\nbogomips\t: 4600.00\nclflush size\t: 64\ncache_alignment\t: 64\naddress sizes\t: 46 bits physical, 57 bits virtual\npower management:",
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "mounts": "tmpfs / tmpfs rw,nosuid,nodev,relatime,uid=1000,gid=1000 0 0\noverlay /usr overlay ro,nosuid,nodev,relatime,lowerdir=/run/kata-containers/erofs-multi-layer/5a499f43d34749cdaffc88b1d2836a4b/lower-0,upperdir=/run/kata-containers/erofs-multi-layer/5a499f43d34749cdaffc88b1d2836a4b/upper/upper,workdir=/run/kata-containers/erofs-multi-layer/5a499f43d34749cdaffc88b1d2836a4b/upper/work,index=off,metacopy=off 0 0\noverlay /opt overlay ro,nosuid,nodev,relatime,lowerdir=/run/kata-containers/erofs-multi-layer/5a499f43d34749cdaffc88b1d2836a4b/lower-0,upperdir=/run/kata-containers/erofs-multi-layer/5a499f43d34749cdaffc88b1d2836a4b/upper/upper,workdir=/run/kata-containers/erofs-multi-layer/5a499f43d34749cdaffc88b1d2836a4b/upper/work,index=off,metacopy=off 0 0\ntmpfs /opt/codex/browsers tmpfs ro,nosuid,nodev,relatime,mode=755,uid=1000,gid=1000 0 0\noverlay /etc overlay ro,nosuid,nodev,relatime,lowerdir=/run/kata-containers/erofs-multi-layer/5a499f43d34749cdaffc88b1d2836a4b/lower-0,upperdir=/run/kata-containers/erofs-multi-layer/5a499f43d34749cdaffc88b1d2836a4b/upper/upper,workdir=/run/kata-containers/erofs-multi-layer/5a499f43d34749cdaffc88b1d2836a4b/upper/work,index=off,metacopy=off 0 0\nproc /proc proc rw,nosuid,nodev,noexec,relatime 0 0\ntmpfs /dev tmpfs rw,nosuid,nodev,relatime,mode=755,uid=1000,gid=1000 0 0\ntmpfs /dev/null tmpfs rw,nosuid,nodev,size=65536k,mode=755 0 0\ntmpfs /dev/zero tmpfs rw,nosuid,nodev,size=65536k,mode=755 0 0\ntmpfs /dev/full tmpfs rw,nosuid,nodev,size=65536k,mode=755 0 0\ntmpfs /dev/random tmpfs rw,nosuid,nodev,size=65536k,mode=755 0 0\ntmpfs /dev/urandom tmpfs rw,nosuid,nodev,size=65536k,mode=755 0 0\ntmpfs /dev/tty tmpfs rw,nosuid,nodev,size=65536k,mode=755 0 0\ndevpts /dev/pts devpts rw,nosuid,nodev,noexec,relatime,mode=620,ptmxmode=666 0 0\ntmpfs /dev/shm tmpfs rw,nosuid,nodev,relatime,mode=755,uid=1000,gid=1000 0 0\ntmpfs /tmp tmpfs rw,nosuid,nodev,relatime,mode=755,uid=1000,gid=1000 0 0\noverlay /tmp/sites-preview-relay overlay ro,nosuid,nodev,relatime,lowerdir=/run/kata-containers/erofs-multi-layer/5a499f43d34749cdaffc88b1d2836a4b/lower-0,upperdir=/run/kata-containers/erofs-multi-layer/5a499f43d34749cdaffc88b1d2836a4b/upper/upper,workdir=/run/kata-containers/erofs-multi-layer/5a499f43d34749cdaffc88b1d2836a4b/upper/work,index=off,metacopy=off 0 0\ntmpfs /run tmpfs rw,nosuid,nodev,relatime,mode=755,uid=1000,gid=1000 0 0\ntmpfs /home/agent tmpfs rw,nosuid,nodev,relatime,mode=755,uid=1000,gid=1000 0 0\ntmpfs /home/agent/.codex tmpfs ro,nosuid,nodev,relatime,mode=755,uid=1000,gid=1000 0 0\n/dev/vdd /home/agent/.codex/config.toml ext4 ro,nosuid,nodev,relatime 0 0\n/dev/vdd /home/agent/.codex/skills ext4 ro,nosuid,nodev,relatime 0 0\n/dev/vdd /home/agent/.codex/skills/remote-skills ext4 rw,nosuid,nodev,relatime 0 0\n/dev/vdd /home/agent/.codex/plugins ext4 ro,nosuid,nodev,relatime 0 0\n/dev/vdd /home/agent/.codex/auth.json ext4 ro,nosuid,nodev,relatime 0 0\n/dev/vdd /home/agent/.codex/.arcade-git/aggregate-skills ext4 rw,nosuid,nodev,relatime 0 0\ntmpfs /home/agent/.codex/tmp tmpfs rw,nosuid,nodev,relatime,mode=755,uid=1000,gid=1000 0 0\n/dev/vdb /workspace ext4 rw,nosuid,nodev,relatime 0 0\n/dev/vdc /workspace/library-files ext4 rw,nosuid,nodev,relatime 0 0\ntmpfs /dev tmpfs rw,nosuid,nodev,relatime,mode=755,uid=1000,gid=1000 0 0\ntmpfs /dev/null tmpfs rw,nosuid,size=65536k,mode=755 0 0\ntmpfs /dev/zero tmpfs rw,nosuid,size=65536k,mode=755 0 0\ntmpfs /dev/full tmpfs rw,nosuid,size=65536k,mode=755 0 0\ntmpfs /dev/random tmpfs rw,nosuid,size=65536k,mode=755 0 0\ntmpfs /dev/urandom tmpfs rw,nosuid,size=65536k,mode=755 0 0\ntmpfs /dev/tty tmpfs rw,nosuid,size=65536k,mode=755 0 0\ndevpts /dev/pts devpts rw,nosuid,noexec,relatime,mode=620,ptmxmode=666 0 0\ntmpfs /dev/shm tmpfs rw,nosuid,nodev,relatime,mode=755,uid=1000,gid=1000 0 0\nproc /proc proc rw,nosuid,nodev,noexec,relatime 0 0\n",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "pmu_probes": [
+    {
+      "event": "hardware cycles",
+      "attr_bytes": 128,
+      "fd": -1,
+      "errno": 2,
+      "error": "No such file or directory"
+    },
+    {
+      "event": "hardware instructions",
+      "attr_bytes": 128,
+      "fd": -1,
+      "errno": 2,
+      "error": "No such file or directory"
+    },
+    {
+      "event": "software task-clock",
+      "attr_bytes": 128,
+      "fd": 3,
+      "errno": null,
+      "error": null
+    }
+  ],
+  "physical_exclusivity_verified": false,
+  "power_loss_verified": false,
+  "workspace_mount": [
+    "/dev/vdb /workspace ext4 rw,nosuid,nodev,relatime 0 0"
+  ],
+  "filesystem_warning": "WAL runs use workspace filesystem; mount type is recorded. Virtualized storage and successful sync syscalls do not prove physical power-loss durability."
+}

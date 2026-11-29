@@ -1,0 +1,24 @@
+{
+  "recorded_utc": "2026-11-29T17:21:14.003697+00:00",
+  "reason": "Use a blocking flock wait rather than periodic nonblocking acquisition while other whole-campaign lock holders are active. Acquisition happens before setup; measured work is unchanged.",
+  "controller_stop_exit": 130,
+  "stopped_while_waiting_for": "cp-mixed20-0-candidate-r0",
+  "active_owned_benchmark_at_stop": false,
+  "retained_complete_runs": [
+    "cp-read-0-parent-r0",
+    "cp-read-0-candidate-r0",
+    "cp-read-100-candidate-r0",
+    "cp-read-100-parent-r0",
+    "cp-mixed20-0-parent-r0"
+  ],
+  "retained_prefix_sha256": "16831b1ebd07a2866d9bda31241aacc426b99acac1ffb6d79ee6cf870d26ed05",
+  "replayed_runs": 0,
+  "prior_runner_sha256": "4d94f463c2efc8e4608a54d36fc19e3623484dedab960b5ecf4f61c32f3cac21",
+  "resumed_runner_sha256": "60b2e650d20a5c3747ec388e3da6d7e94b42a9c07b4234d01ca9401de8126bb8",
+  "prior_source_local": "45b2c4756963a4755ad6b1181cde8217d8f4c404",
+  "prior_source_published": "e412862b47c5d2a94f94ee47336554539538b55b",
+  "compiled_inputs_changed": false,
+  "plans_changed": false,
+  "complete_run_lock_scope_changed": false,
+  "validation": "Python AST parsed; only lock acquisition before execute and receipt label changed."
+}
