@@ -1,0 +1,641 @@
+{
+  "model": "restricted C++20 atomic-relation candidate checker",
+  "scope": "fixed SB/RF/MO graphs; no fences, consume or arbitrary code",
+  "not_claimed": [
+    "full C++20/Rust model checking",
+    "ARM/POWER execution",
+    "Miri verification",
+    "hardware timing"
+  ],
+  "sc_admission_release_narrowing": {
+    "orders": {
+      "admission": "sc",
+      "projection": "rel",
+      "clear": "rel",
+      "scan": "sc"
+    },
+    "two_sequential_borrows": false,
+    "read_from_candidates": 4,
+    "admitted_atomic_candidates": 3,
+    "rejected_sources": [
+      "I_slot"
+    ],
+    "unsafe_or_unordered_candidates": [],
+    "admitted": [
+      {
+        "scan_reads_from": "A",
+        "scan_value": "root_old",
+        "sc_order": [
+          "Q",
+          "A",
+          "V",
+          "D",
+          "cut",
+          "L"
+        ],
+        "missing_final_use_hb": []
+      },
+      {
+        "scan_reads_from": "N",
+        "scan_value": "entry_old",
+        "sc_order": [
+          "Q",
+          "A",
+          "V",
+          "D",
+          "cut",
+          "L"
+        ],
+        "missing_final_use_hb": []
+      },
+      {
+        "scan_reads_from": "E",
+        "scan_value": "empty",
+        "sc_order": [
+          "Q",
+          "A",
+          "V",
+          "D",
+          "cut",
+          "L"
+        ],
+        "missing_final_use_hb": []
+      }
+    ]
+  },
+  "two_segments_release_narrowing": {
+    "orders": {
+      "admission": "sc",
+      "projection": "rel",
+      "clear": "rel",
+      "scan": "sc"
+    },
+    "two_sequential_borrows": true,
+    "read_from_candidates": 7,
+    "admitted_atomic_candidates": 6,
+    "rejected_sources": [
+      "I_slot"
+    ],
+    "unsafe_or_unordered_candidates": [],
+    "admitted": [
+      {
+        "scan_reads_from": "A",
+        "scan_value": "root_old",
+        "sc_order": [
+          "Q",
+          "A",
+          "V",
+          "D",
+          "Q2",
+          "cut",
+          "L",
+          "A2",
+          "V2"
+        ],
+        "missing_final_use_hb": []
+      },
+      {
+        "scan_reads_from": "N",
+        "scan_value": "entry_old",
+        "sc_order": [
+          "Q",
+          "A",
+          "V",
+          "D",
+          "Q2",
+          "cut",
+          "L",
+          "A2",
+          "V2"
+        ],
+        "missing_final_use_hb": []
+      },
+      {
+        "scan_reads_from": "E",
+        "scan_value": "empty",
+        "sc_order": [
+          "Q",
+          "A",
+          "V",
+          "D",
+          "Q2",
+          "cut",
+          "L",
+          "A2",
+          "V2"
+        ],
+        "missing_final_use_hb": []
+      },
+      {
+        "scan_reads_from": "A2",
+        "scan_value": "root_new",
+        "sc_order": [
+          "Q",
+          "A",
+          "V",
+          "D",
+          "Q2",
+          "A2",
+          "V2",
+          "cut",
+          "L"
+        ],
+        "missing_final_use_hb": []
+      },
+      {
+        "scan_reads_from": "N2",
+        "scan_value": "entry_new",
+        "sc_order": [
+          "Q",
+          "A",
+          "V",
+          "D",
+          "Q2",
+          "A2",
+          "V2",
+          "cut",
+          "L"
+        ],
+        "missing_final_use_hb": []
+      },
+      {
+        "scan_reads_from": "E2",
+        "scan_value": "empty",
+        "sc_order": [
+          "Q",
+          "A",
+          "V",
+          "D",
+          "Q2",
+          "A2",
+          "V2",
+          "cut",
+          "L"
+        ],
+        "missing_final_use_hb": []
+      }
+    ]
+  },
+  "all_SC_control": {
+    "orders": {
+      "admission": "sc",
+      "projection": "sc",
+      "clear": "sc",
+      "scan": "sc"
+    },
+    "two_sequential_borrows": true,
+    "read_from_candidates": 7,
+    "admitted_atomic_candidates": 6,
+    "rejected_sources": [
+      "I_slot"
+    ],
+    "unsafe_or_unordered_candidates": [],
+    "admitted": [
+      {
+        "scan_reads_from": "A",
+        "scan_value": "root_old",
+        "sc_order": [
+          "Q",
+          "A",
+          "V",
+          "D",
+          "cut",
+          "L",
+          "N",
+          "E",
+          "Q2",
+          "A2",
+          "V2",
+          "N2",
+          "E2"
+        ],
+        "missing_final_use_hb": []
+      },
+      {
+        "scan_reads_from": "N",
+        "scan_value": "entry_old",
+        "sc_order": [
+          "Q",
+          "A",
+          "V",
+          "D",
+          "N",
+          "cut",
+          "L",
+          "E",
+          "Q2",
+          "A2",
+          "V2",
+          "N2",
+          "E2"
+        ],
+        "missing_final_use_hb": []
+      },
+      {
+        "scan_reads_from": "E",
+        "scan_value": "empty",
+        "sc_order": [
+          "Q",
+          "A",
+          "V",
+          "D",
+          "N",
+          "E",
+          "Q2",
+          "cut",
+          "L",
+          "A2",
+          "V2",
+          "N2",
+          "E2"
+        ],
+        "missing_final_use_hb": []
+      },
+      {
+        "scan_reads_from": "A2",
+        "scan_value": "root_new",
+        "sc_order": [
+          "Q",
+          "A",
+          "V",
+          "D",
+          "N",
+          "E",
+          "Q2",
+          "A2",
+          "V2",
+          "cut",
+          "L",
+          "N2",
+          "E2"
+        ],
+        "missing_final_use_hb": []
+      },
+      {
+        "scan_reads_from": "N2",
+        "scan_value": "entry_new",
+        "sc_order": [
+          "Q",
+          "A",
+          "V",
+          "D",
+          "N",
+          "E",
+          "Q2",
+          "A2",
+          "V2",
+          "N2",
+          "cut",
+          "L",
+          "E2"
+        ],
+        "missing_final_use_hb": []
+      },
+      {
+        "scan_reads_from": "E2",
+        "scan_value": "empty",
+        "sc_order": [
+          "Q",
+          "A",
+          "V",
+          "D",
+          "N",
+          "E",
+          "Q2",
+          "A2",
+          "V2",
+          "N2",
+          "E2",
+          "cut",
+          "L"
+        ],
+        "missing_final_use_hb": []
+      }
+    ]
+  },
+  "negative_mutations": {
+    "release_admission": {
+      "orders": {
+        "admission": "rel",
+        "projection": "rel",
+        "clear": "rel",
+        "scan": "sc"
+      },
+      "two_sequential_borrows": false,
+      "read_from_candidates": 4,
+      "admitted_atomic_candidates": 4,
+      "rejected_sources": [],
+      "unsafe_or_unordered_candidates": [
+        {
+          "scan_reads_from": "I_slot",
+          "scan_value": "empty",
+          "sc_order": [
+            "Q",
+            "V",
+            "D",
+            "cut",
+            "L"
+          ],
+          "missing_final_use_hb": [
+            "layout_use",
+            "native_use"
+          ]
+        }
+      ],
+      "admitted": [
+        {
+          "scan_reads_from": "I_slot",
+          "scan_value": "empty",
+          "sc_order": [
+            "Q",
+            "V",
+            "D",
+            "cut",
+            "L"
+          ],
+          "missing_final_use_hb": [
+            "layout_use",
+            "native_use"
+          ]
+        },
+        {
+          "scan_reads_from": "A",
+          "scan_value": "root_old",
+          "sc_order": [
+            "Q",
+            "V",
+            "D",
+            "cut",
+            "L"
+          ],
+          "missing_final_use_hb": []
+        },
+        {
+          "scan_reads_from": "N",
+          "scan_value": "entry_old",
+          "sc_order": [
+            "Q",
+            "V",
+            "D",
+            "cut",
+            "L"
+          ],
+          "missing_final_use_hb": []
+        },
+        {
+          "scan_reads_from": "E",
+          "scan_value": "empty",
+          "sc_order": [
+            "Q",
+            "V",
+            "D",
+            "cut",
+            "L"
+          ],
+          "missing_final_use_hb": []
+        }
+      ]
+    },
+    "acquire_scan": {
+      "orders": {
+        "admission": "sc",
+        "projection": "rel",
+        "clear": "rel",
+        "scan": "acq"
+      },
+      "two_sequential_borrows": false,
+      "read_from_candidates": 4,
+      "admitted_atomic_candidates": 4,
+      "rejected_sources": [],
+      "unsafe_or_unordered_candidates": [
+        {
+          "scan_reads_from": "I_slot",
+          "scan_value": "empty",
+          "sc_order": [
+            "Q",
+            "A",
+            "V",
+            "D",
+            "cut"
+          ],
+          "missing_final_use_hb": [
+            "layout_use",
+            "native_use"
+          ]
+        }
+      ],
+      "admitted": [
+        {
+          "scan_reads_from": "I_slot",
+          "scan_value": "empty",
+          "sc_order": [
+            "Q",
+            "A",
+            "V",
+            "D",
+            "cut"
+          ],
+          "missing_final_use_hb": [
+            "layout_use",
+            "native_use"
+          ]
+        },
+        {
+          "scan_reads_from": "A",
+          "scan_value": "root_old",
+          "sc_order": [
+            "Q",
+            "A",
+            "V",
+            "D",
+            "cut"
+          ],
+          "missing_final_use_hb": []
+        },
+        {
+          "scan_reads_from": "N",
+          "scan_value": "entry_old",
+          "sc_order": [
+            "Q",
+            "A",
+            "V",
+            "D",
+            "cut"
+          ],
+          "missing_final_use_hb": []
+        },
+        {
+          "scan_reads_from": "E",
+          "scan_value": "empty",
+          "sc_order": [
+            "Q",
+            "A",
+            "V",
+            "D",
+            "cut"
+          ],
+          "missing_final_use_hb": []
+        }
+      ]
+    },
+    "relaxed_projection": {
+      "orders": {
+        "admission": "sc",
+        "projection": "rlx",
+        "clear": "rel",
+        "scan": "sc"
+      },
+      "two_sequential_borrows": false,
+      "read_from_candidates": 4,
+      "admitted_atomic_candidates": 3,
+      "rejected_sources": [
+        "I_slot"
+      ],
+      "unsafe_or_unordered_candidates": [
+        {
+          "scan_reads_from": "N",
+          "scan_value": "entry_old",
+          "sc_order": [
+            "Q",
+            "A",
+            "V",
+            "D",
+            "cut",
+            "L"
+          ],
+          "missing_final_use_hb": [
+            "layout_use"
+          ]
+        }
+      ],
+      "admitted": [
+        {
+          "scan_reads_from": "A",
+          "scan_value": "root_old",
+          "sc_order": [
+            "Q",
+            "A",
+            "V",
+            "D",
+            "cut",
+            "L"
+          ],
+          "missing_final_use_hb": []
+        },
+        {
+          "scan_reads_from": "N",
+          "scan_value": "entry_old",
+          "sc_order": [
+            "Q",
+            "A",
+            "V",
+            "D",
+            "cut",
+            "L"
+          ],
+          "missing_final_use_hb": [
+            "layout_use"
+          ]
+        },
+        {
+          "scan_reads_from": "E",
+          "scan_value": "empty",
+          "sc_order": [
+            "Q",
+            "A",
+            "V",
+            "D",
+            "cut",
+            "L"
+          ],
+          "missing_final_use_hb": []
+        }
+      ]
+    },
+    "relaxed_clear": {
+      "orders": {
+        "admission": "sc",
+        "projection": "rel",
+        "clear": "rlx",
+        "scan": "sc"
+      },
+      "two_sequential_borrows": false,
+      "read_from_candidates": 4,
+      "admitted_atomic_candidates": 3,
+      "rejected_sources": [
+        "I_slot"
+      ],
+      "unsafe_or_unordered_candidates": [
+        {
+          "scan_reads_from": "E",
+          "scan_value": "empty",
+          "sc_order": [
+            "Q",
+            "A",
+            "V",
+            "D",
+            "cut",
+            "L"
+          ],
+          "missing_final_use_hb": [
+            "layout_use",
+            "native_use"
+          ]
+        }
+      ],
+      "admitted": [
+        {
+          "scan_reads_from": "A",
+          "scan_value": "root_old",
+          "sc_order": [
+            "Q",
+            "A",
+            "V",
+            "D",
+            "cut",
+            "L"
+          ],
+          "missing_final_use_hb": []
+        },
+        {
+          "scan_reads_from": "N",
+          "scan_value": "entry_old",
+          "sc_order": [
+            "Q",
+            "A",
+            "V",
+            "D",
+            "cut",
+            "L"
+          ],
+          "missing_final_use_hb": []
+        },
+        {
+          "scan_reads_from": "E",
+          "scan_value": "empty",
+          "sc_order": [
+            "Q",
+            "A",
+            "V",
+            "D",
+            "cut",
+            "L"
+          ],
+          "missing_final_use_hb": [
+            "layout_use",
+            "native_use"
+          ]
+        }
+      ]
+    }
+  },
+  "longer_history_floor_check": {
+    "maximum_segments": 5,
+    "slot_history_shapes": 62,
+    "source_SCorder_floor_candidates": 17454,
+    "admitted": 1755,
+    "rejected": 15699,
+    "pre_admission_source_violations": 0,
+    "meaning": "SC coherence constraints imply the modification-order floor"
+  }
+}

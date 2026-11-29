@@ -1,0 +1,141 @@
+{
+  "binaries": {
+    "release": {
+      "feature": "release-narrowing",
+      "path": "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-release",
+      "sha256": "4eae7a76bacbb4045f732ab195abdb55897b7e8b3d9342b7c1a4607b0ea29050"
+    },
+    "sc": {
+      "feature": "default",
+      "path": "/workspace/scratch/1699fe8588a6/nazo-state/research/native-lifetime/prototype/target/release/bench-sc",
+      "sha256": "18afc829b8d0b4bf1cb4fdbd2c4d6e8187be6ecd3b3bf252816504cfd36c47fa"
+    }
+  },
+  "completion_clock": "Starts immediately before the coordinator waits at the common start barrier; conservatively includes any remaining worker setup/barrier wait, through final validation and Domain drop. Per-worker windows and whole-process wall are also retained.",
+  "interpretation": [
+    "SC candidate successful uncontended point path retains 3 memory xchg operations: root announcement, Entry narrowing, guard return.",
+    "Release candidate retains 1 memory xchg for SC root announcement; narrowing is mov and guard return is movq zero.",
+    "Actual inline whole-snapshot paths similarly change from 2 xchg to 1, retain native byte reads, and leave root validation in place.",
+    "SC writer tests operation count modulo64, invokes actual CutCollector.collect inside the service interval, then reads the latency end timestamp.",
+    "Both variants are separate builds of one source checkpoint. This does not assert identical instruction placement or general binary equivalence."
+  ],
+  "observations": {
+    "release": [
+      {
+        "address": "0x35688",
+        "instruction": "xchg   %rdx,(%rax)"
+      },
+      {
+        "address": "0x3579a",
+        "instruction": "mov    %rcx,(%rax,%r13,1)"
+      },
+      {
+        "address": "0x357de",
+        "instruction": "movzbl (%rsi,%rdx,1),%edx"
+      },
+      {
+        "address": "0x35806",
+        "instruction": "movq   $0x0,(%rcx,%r13,1)"
+      },
+      {
+        "address": "0x21e97",
+        "instruction": "xchg   %rax,(%rdx)"
+      },
+      {
+        "address": "0x21f07",
+        "instruction": "movzbl (%r9,%rdx,1),%eax"
+      },
+      {
+        "address": "0x21f52",
+        "instruction": "movq   $0x0,(%rax,%r15,1)"
+      },
+      {
+        "address": "0x2202a",
+        "instruction": "call   35620 <<bench::CutClient as bench::Client>::point>"
+      }
+    ],
+    "sc": [
+      {
+        "address": "0x35667",
+        "instruction": "xchg   %rdx,(%rax)"
+      },
+      {
+        "address": "0x35776",
+        "instruction": "xchg   %rcx,(%rax,%r12,1)"
+      },
+      {
+        "address": "0x357ba",
+        "instruction": "movzbl (%rsi,%rdx,1),%edx"
+      },
+      {
+        "address": "0x357e3",
+        "instruction": "xchg   %rdx,(%rcx,%r12,1)"
+      },
+      {
+        "address": "0x21e87",
+        "instruction": "xchg   %rax,(%rdx)"
+      },
+      {
+        "address": "0x21ef7",
+        "instruction": "movzbl (%r9,%rdx,1),%eax"
+      },
+      {
+        "address": "0x21f44",
+        "instruction": "xchg   %rcx,(%rax,%rbx,1)"
+      },
+      {
+        "address": "0x22018",
+        "instruction": "call   35600 <<bench::CutClient as bench::Client>::point>"
+      },
+      {
+        "address": "0x2309f",
+        "instruction": "and    $0x3f,%eax"
+      },
+      {
+        "address": "0x230e9",
+        "instruction": "call   36260 <<bench::CutCollector as bench::Reclaimer>::collect>"
+      },
+      {
+        "address": "0x2323c",
+        "instruction": "call   *%r13"
+      }
+    ]
+  },
+  "scope": "C2 actual benchmark code; selected instruction changes and inline-collection timing boundary; no PMU inference",
+  "selected_functions_sha256": {
+    "release": "14bc201c11583b76af29b50fd779d618737412df08096242220e87e491872029",
+    "sc": "37f06656056bd9a1b69612000602f667808608f9b9f1558718a2014d7b0e958e"
+  },
+  "smoke_invariants": [
+    "all processes return success, every role pin_ok and correct",
+    "phase interval covers max worker window; lifecycle covers phase plus domain destruction",
+    "all latency-pass successful writes sampled",
+    "candidate reclaimed views and objects equal successful writes",
+    "candidate final pending views zero; retained owners N-1",
+    "inline64 pass count equals floor(successful writes/64)"
+  ],
+  "smoke_processes": 24,
+  "smoke_raw_sha256": "263acc6cb39d384934a2c2f9c564ac3654ec3d1cf04879cdb7d9f90ebbda9f5b",
+  "smoke_receipt_sha256": "734cc8103fdd30c2fed652a9efa961f8c566f0ca4bc3f95a6051b036773b5896",
+  "smoke_rows": 72,
+  "source_sha256": {
+    "research/native-lifetime/EXPERIMENTS.md": "df5c5ef8d28b4d0bffb9c1fca2321b14d7c4d21fcaa05e35d5781a98aefa9aad",
+    "research/native-lifetime/prototype/Cargo.lock": "b9067f71326b34c14fd796ab8e42fe84805f124cecf5e610c55087dd4f71c2be",
+    "research/native-lifetime/prototype/Cargo.toml": "7b85ee9bc001dfa849dadc0478e2bee49ab1d13a66cf01d6d4a2c6bb6e922bea",
+    "research/native-lifetime/prototype/rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+    "research/native-lifetime/prototype/src/bin/bench.rs": "8246bd2593e5b8f0f72e3d71247d8af2165f8ba0b8771f19b933aa08c1d0e2ed",
+    "research/native-lifetime/prototype/src/bin/lifecycle.rs": "0f6a939a34a359abec37ce2c34447d912eaaa6a0cbf335200c1944365b9f7360",
+    "research/native-lifetime/prototype/src/lib.rs": "e556332fc5198599cb94ea6c3ea7db794a922803de5147c36c4caab03d18c522",
+    "research/native-lifetime/prototype/tests/native.rs": "5373bbc2dbb873fde91305a6a23530c0d1bf6c1148ac981e207ad0b6f6ce4876",
+    "research/native-lifetime/prototype/tests/ownership_return.rs": "811951b8356d5e5337ecc253f86061220f3a9b2d300a7cff6db99b7ca1f52d8c",
+    "research/native-lifetime/prototype/tests/return_review.rs": "fb8740773ce147363753036fb25a1e0417555c05d1413131ff2d16d9377a9709",
+    "research/native-lifetime/prototype/tests/review.rs": "6e537453ccb0215100276c97e8ef3335161a4a8011ef15e373d960e132e97688",
+    "research/native-lifetime/scripts/audit_campaign.py": "b4a944f451144afa3ab9b4a88686abbfa26d0ed36ff4ce2e511e4f9afe2cb332",
+    "research/native-lifetime/scripts/run_campaign.py": "474c99d1f7890ac63ffbf1eb0b59b5a1401b95574265035edcc0cdff9e42be92",
+    "research/native-lifetime/scripts/run_followup.py": "2df4674827318c12ca53c5c18bb9a442761940c66303f1542c8da457bebe0306",
+    "research/native-lifetime/scripts/run_lifecycle.py": "3612fe1f3b5eea19218a389a30cb324bf49e5e53f6ea45bd4c84af53a43baad9",
+    "research/native-lifetime/scripts/verify.py": "bc2a20148d9f8c594a560b0a460adf6974cf5c3f95059bd1c9c48c48d2137df5",
+    "research/native-lifetime/scripts/verify_c2.py": "77e9de588f1b87ad09005557df25220802d27696ed085748fb414d8f55911e82"
+  },
+  "sources_still_match": true
+}

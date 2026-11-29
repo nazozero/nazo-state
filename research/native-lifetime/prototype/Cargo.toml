@@ -7,6 +7,10 @@ publish = false
 
 [workspace]
 
+[features]
+default = []
+release-narrowing = []
+
 [dependencies]
 arc-swap = "=1.9.5"
 

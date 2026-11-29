@@ -109,6 +109,7 @@ struct Reclaim {
     entries: usize,
     pending_roots: usize,
     pending_entries: usize,
+    detached_roots: usize,
 }
 
 trait Reclaimer {
@@ -275,6 +276,7 @@ impl Reclaimer for CutCollector<'_> {
             entries: collection.reclaimed_objects,
             pending_roots: collection.retained_views,
             pending_entries: collection.retained_objects,
+            detached_roots: collection.detached_views,
         }
     }
 }
@@ -288,7 +290,11 @@ impl Backend for CutBackend {
         CutCollector(self.0.collector())
     }
     fn label(&self) -> &'static str {
-        "cut"
+        if cfg!(feature = "release-narrowing") {
+            "cut_release"
+        } else {
+            "cut"
+        }
     }
 }
 
@@ -321,6 +327,13 @@ struct Stats {
     final_pending_roots: usize,
     final_pending_entries: usize,
     final_drain_ns: u64,
+    max_pending_roots_observed: usize,
+    max_retained_roots_observed: usize,
+    max_retained_entries_observed: usize,
+    pacing_skipped: u64,
+    phase_wall_ns: u64,
+    domain_drop_ns: u64,
+    lifecycle_wall_ns: u64,
 }
 
 impl Stats {
@@ -332,6 +345,45 @@ impl Stats {
         self.checksum = self.checksum.wrapping_add(other.checksum);
         self.pin_ok &= other.pin_ok;
         self.samples.append(&mut other.samples);
+        self.pacing_skipped += other.pacing_skipped;
+        self.absorb_collection(&other);
+    }
+
+    fn absorb_collection(&mut self, other: &Self) {
+        self.collector_passes += other.collector_passes;
+        self.collector_ns += other.collector_ns;
+        self.reclaimed_roots += other.reclaimed_roots;
+        self.reclaimed_entries += other.reclaimed_entries;
+        self.final_drain_ns += other.final_drain_ns;
+        if other.collector_passes != 0 || other.final_drain_ns != 0 {
+            self.final_pending_roots = other.final_pending_roots;
+            self.final_pending_entries = other.final_pending_entries;
+        }
+        self.max_pending_roots_observed = self
+            .max_pending_roots_observed
+            .max(other.max_pending_roots_observed);
+        self.max_retained_roots_observed = self
+            .max_retained_roots_observed
+            .max(other.max_retained_roots_observed);
+        self.max_retained_entries_observed = self
+            .max_retained_entries_observed
+            .max(other.max_retained_entries_observed);
+    }
+
+    fn take_collection(&mut self) -> Self {
+        Self {
+            collector_passes: std::mem::take(&mut self.collector_passes),
+            collector_ns: std::mem::take(&mut self.collector_ns),
+            reclaimed_roots: std::mem::take(&mut self.reclaimed_roots),
+            reclaimed_entries: std::mem::take(&mut self.reclaimed_entries),
+            final_pending_roots: std::mem::take(&mut self.final_pending_roots),
+            final_pending_entries: std::mem::take(&mut self.final_pending_entries),
+            final_drain_ns: std::mem::take(&mut self.final_drain_ns),
+            max_pending_roots_observed: std::mem::take(&mut self.max_pending_roots_observed),
+            max_retained_roots_observed: std::mem::take(&mut self.max_retained_roots_observed),
+            max_retained_entries_observed: std::mem::take(&mut self.max_retained_entries_observed),
+            ..Self::default()
+        }
     }
 
     fn print(&mut self, args: &Args, backend: &str, role: &str, correct: bool) {
@@ -354,7 +406,10 @@ impl Stats {
                 "\"samples\":{},\"p50_ns\":{},\"p95_ns\":{},\"p99_ns\":{},\"p999_ns\":{},",
                 "\"checksum\":{},\"pin_ok\":{},\"correct\":{},",
                 "\"collector_passes\":{},\"collector_ns\":{},\"reclaimed_roots\":{},\"reclaimed_entries\":{},",
-                "\"final_pending_roots\":{},\"final_pending_entries\":{},\"final_drain_ns\":{}}}"
+                "\"final_pending_roots\":{},\"final_pending_entries\":{},\"final_drain_ns\":{},",
+                "\"max_pending_roots_observed\":{},\"max_retained_roots_observed\":{},\"max_retained_entries_observed\":{},",
+                "\"offered_writes_per_s\":{},\"collector_policy\":\"{}\",\"pacing_skipped\":{},",
+                "\"phase_wall_ns\":{},\"domain_drop_ns\":{},\"lifecycle_wall_ns\":{}}}"
             ),
             backend,
             args.keys,
@@ -383,7 +438,16 @@ impl Stats {
             self.reclaimed_entries,
             self.final_pending_roots,
             self.final_pending_entries,
-            self.final_drain_ns
+            self.final_drain_ns,
+            self.max_pending_roots_observed,
+            self.max_retained_roots_observed,
+            self.max_retained_entries_observed,
+            args.offered_writes_per_s,
+            args.collector_policy,
+            self.pacing_skipped,
+            self.phase_wall_ns,
+            self.domain_drop_ns,
+            self.lifecycle_wall_ns
         );
     }
 }
@@ -396,6 +460,8 @@ struct Args {
     query: String,
     mode: String,
     duration: Duration,
+    offered_writes_per_s: u64,
+    collector_policy: String,
 }
 
 fn reader_loop(client: &mut impl Client, args: &Args, tid: usize, barrier: &Barrier) -> Stats {
@@ -435,23 +501,70 @@ fn reader_loop(client: &mut impl Client, args: &Args, tid: usize, barrier: &Barr
     stats
 }
 
-fn writer_loop(client: &mut impl Client, args: &Args, tid: usize, barrier: &Barrier) -> Stats {
+fn collect_step(stats: &mut Stats, collector: &mut dyn Reclaimer, final_drain: bool) {
+    let start = Instant::now();
+    let reclaimed = collector.collect();
+    let ns = start.elapsed().as_nanos() as u64;
+    if final_drain {
+        stats.final_drain_ns += ns;
+    } else {
+        stats.collector_ns += ns;
+        stats.collector_passes += 1;
+    }
+    stats.max_pending_roots_observed = stats
+        .max_pending_roots_observed
+        .max(stats.final_pending_roots + reclaimed.detached_roots);
+    stats.max_retained_roots_observed = stats
+        .max_retained_roots_observed
+        .max(reclaimed.pending_roots);
+    stats.max_retained_entries_observed = stats
+        .max_retained_entries_observed
+        .max(reclaimed.pending_entries);
+    stats.reclaimed_roots += reclaimed.roots;
+    stats.reclaimed_entries += reclaimed.entries;
+    stats.final_pending_roots = reclaimed.pending_roots;
+    stats.final_pending_entries = reclaimed.pending_entries;
+}
+
+fn writer_loop(
+    client: &mut impl Client,
+    args: &Args,
+    tid: usize,
+    barrier: &Barrier,
+    mut collector: Option<&mut dyn Reclaimer>,
+) -> Stats {
     let pin_ok = pin(tid + 1);
     black_box(client.point(tid % args.keys, tid));
     barrier.wait();
     let start = Instant::now();
     let latency = args.mode == "latency";
+    let period = (1_000_000_000 * args.writers as u64)
+        .checked_div(args.offered_writes_per_s)
+        .map(|ns| Duration::from_nanos(ns.max(1)))
+        .unwrap_or(Duration::ZERO);
+    let mut next_start = start;
     let mut stats = Stats {
         pin_ok,
         ..Stats::default()
     };
     while start.elapsed() < args.duration {
         for _ in 0..16 {
-            let key = 0usize; // all writers conflict on the same exact key
-            let sampled = latency && stats.operations.is_multiple_of(4);
-            let before = sampled.then(Instant::now);
-            // An update operation ends only after a successful conditional publish.
-            // Failed proposals and payload destruction belong to its cost.
+            if !period.is_zero() {
+                while Instant::now() < next_start {
+                    std::hint::spin_loop();
+                }
+                let actual_start = Instant::now();
+                stats.pacing_skipped += (actual_start
+                    .saturating_duration_since(next_start)
+                    .as_nanos()
+                    / period.as_nanos()) as u64;
+                // Reschedule from the actual start: never catch up after a pause.
+                next_start = actual_start + period;
+            }
+            let key = 0usize;
+            // Every latency-pass write is sampled; a 1/4 periodic sampler could
+            // systematically miss or oversample the 64th inline collection.
+            let before = latency.then(Instant::now);
             loop {
                 stats.attempts += 1;
                 if client.update(black_box(key), black_box(args.bytes)) {
@@ -459,20 +572,25 @@ fn writer_loop(client: &mut impl Client, args: &Args, tid: usize, barrier: &Barr
                 }
                 stats.failed += 1;
             }
+            stats.operations += 1;
+            if stats.operations.is_multiple_of(64)
+                && let Some(collector) = collector.as_deref_mut()
+            {
+                collect_step(&mut stats, collector, false);
+            }
             if let Some(before) = before {
                 stats.samples.push(before.elapsed().as_nanos() as u64);
             }
-            stats.operations += 1;
         }
     }
     stats.elapsed_ns = start.elapsed().as_nanos() as u64;
     stats
 }
 
-fn run<B: Backend>(backend: &B, args: &Args) {
+fn run<B: Backend>(backend: B, args: &Args) {
     let main_pin = pin(0);
+    let label = backend.label();
     let mut coordinator = backend.client(args.readers + args.writers);
-    // All variants pay the same 32 successful warmup updates before timing.
     for op in 0..32 {
         while !coordinator.update(op % args.keys, args.bytes) {}
     }
@@ -482,87 +600,115 @@ fn run<B: Backend>(backend: &B, args: &Args) {
     let before_versions = coordinator.total_versions();
     let barrier = Barrier::new(args.readers + args.writers + 2);
     let stop = AtomicBool::new(false);
-    let (mut reader_stats, mut writer_stats, mut collect_stats) = std::thread::scope(|scope| {
-        let mut readers = Vec::new();
-        let mut writers = Vec::new();
-        for tid in 0..args.readers {
-            let barrier = &barrier;
-            readers.push(scope.spawn(move || {
-                let mut client = backend.client(tid);
-                reader_loop(&mut client, args, tid, barrier)
-            }));
-        }
-        for index in 0..args.writers {
-            let tid = args.readers + index;
-            let barrier = &barrier;
-            writers.push(scope.spawn(move || {
-                let mut client = backend.client(tid);
-                writer_loop(&mut client, args, tid, barrier)
-            }));
-        }
-        let collector_thread = scope.spawn(|| {
-            let mut collector = backend.collector();
-            let _ = collector.collect();
-            let mut stats = Stats {
-                pin_ok: pin(0),
+    let readers_done = AtomicBool::new(false);
+    let inline = args.collector_policy == "inline64";
+    let (mut reader_stats, mut writer_stats, mut collect_stats, phase_start) =
+        std::thread::scope(|scope| {
+            let backend = &backend;
+            let mut readers = Vec::new();
+            let mut writers = Vec::new();
+            for tid in 0..args.readers {
+                let barrier = &barrier;
+                readers.push(scope.spawn(move || {
+                    let mut client = backend.client(tid);
+                    reader_loop(&mut client, args, tid, barrier)
+                }));
+            }
+            for index in 0..args.writers {
+                let tid = args.readers + index;
+                let barrier = &barrier;
+                let readers_done = &readers_done;
+                writers.push(scope.spawn(move || {
+                    let mut client = backend.client(tid);
+                    // Only one writer is admitted in inline64 mode. This sole
+                    // capability is never simultaneously owned by the background worker.
+                    let mut collector = inline.then(|| backend.collector());
+                    if let Some(collector) = collector.as_mut() {
+                        let _ = collector.collect();
+                    }
+                    let mut stats = writer_loop(
+                        &mut client,
+                        args,
+                        tid,
+                        barrier,
+                        collector.as_mut().map(|c| c as &mut dyn Reclaimer),
+                    );
+                    if let Some(collector) = collector.as_mut() {
+                        while !readers_done.load(Ordering::Acquire) {
+                            std::thread::yield_now();
+                        }
+                        collect_step(&mut stats, collector, true);
+                    }
+                    stats
+                }));
+            }
+            let collector_thread = scope.spawn(|| {
+                let mut collector = (!inline).then(|| backend.collector());
+                if let Some(collector) = collector.as_mut() {
+                    let _ = collector.collect();
+                }
+                let mut stats = Stats {
+                    pin_ok: pin(0),
+                    ..Stats::default()
+                };
+                barrier.wait();
+                let start = Instant::now();
+                while !stop.load(Ordering::Acquire) {
+                    if let Some(collector) = collector.as_mut() {
+                        collect_step(&mut stats, collector, false);
+                    }
+                    std::thread::sleep(Duration::from_micros(200));
+                }
+                stats.elapsed_ns = start.elapsed().as_nanos() as u64;
+                if let Some(collector) = collector.as_mut() {
+                    collect_step(&mut stats, collector, true);
+                }
+                stats
+            });
+            // Start before releasing the common barrier so coordinator scheduling
+            // cannot hide worker time. Any remaining setup wait is charged too.
+            let phase_start = Instant::now();
+            barrier.wait();
+            let mut r = Stats {
+                pin_ok: main_pin,
                 ..Stats::default()
             };
-            barrier.wait();
-            let start = Instant::now();
-            while !stop.load(Ordering::Acquire) {
-                let t = Instant::now();
-                let reclaimed = collector.collect();
-                stats.collector_ns += t.elapsed().as_nanos() as u64;
-                stats.collector_passes += 1;
-                stats.reclaimed_roots += reclaimed.roots;
-                stats.reclaimed_entries += reclaimed.entries;
-                stats.final_pending_roots = reclaimed.pending_roots;
-                stats.final_pending_entries = reclaimed.pending_entries;
-                std::thread::sleep(Duration::from_micros(200));
+            let mut w = Stats {
+                pin_ok: main_pin,
+                ..Stats::default()
+            };
+            for handle in readers {
+                r.merge(handle.join().unwrap());
             }
-            stats.elapsed_ns = start.elapsed().as_nanos() as u64;
-            let drain_start = Instant::now();
-            let last = collector.collect();
-            stats.final_drain_ns = drain_start.elapsed().as_nanos() as u64;
-            stats.reclaimed_roots += last.roots;
-            stats.reclaimed_entries += last.entries;
-            stats.final_pending_roots = last.pending_roots;
-            stats.final_pending_entries = last.pending_entries;
-            stats
+            readers_done.store(true, Ordering::Release);
+            for handle in writers {
+                w.merge(handle.join().unwrap());
+            }
+            stop.store(true, Ordering::Release);
+            (r, w, collector_thread.join().unwrap(), phase_start)
         });
-        barrier.wait();
-        let mut r = Stats {
-            pin_ok: main_pin,
-            ..Stats::default()
-        };
-        let mut w = Stats {
-            pin_ok: main_pin,
-            ..Stats::default()
-        };
-        for handle in readers {
-            r.merge(handle.join().unwrap());
-        }
-        for handle in writers {
-            w.merge(handle.join().unwrap());
-        }
-        stop.store(true, Ordering::Release);
-        (r, w, collector_thread.join().unwrap())
-    });
+    if inline {
+        collect_stats.absorb_collection(&writer_stats.take_collection());
+    }
+    collect_stats.phase_wall_ns = phase_start.elapsed().as_nanos() as u64;
     let after_versions = coordinator.total_versions();
     let correct = after_versions == before_versions + writer_stats.operations;
     assert!(correct, "lost or duplicated logical update");
-    // Pending roots/entries, when a protocol exposes them, remain visible.
-    reader_stats.print(args, backend.label(), "reader", correct);
-    writer_stats.print(args, backend.label(), "writer", correct);
-    collect_stats.print(args, backend.label(), "collector", correct);
+    drop(coordinator);
+    let domain_drop_start = Instant::now();
+    drop(backend);
+    collect_stats.domain_drop_ns = domain_drop_start.elapsed().as_nanos() as u64;
+    collect_stats.lifecycle_wall_ns = phase_start.elapsed().as_nanos() as u64;
+    reader_stats.print(args, label, "reader", correct);
+    writer_stats.print(args, label, "writer", correct);
+    collect_stats.print(args, label, "collector", correct);
 }
 
 fn main() {
     let argv: Vec<_> = std::env::args().collect();
-    assert_eq!(
-        argv.len(),
-        9,
-        "backend keys payload_bytes readers writers query mode milliseconds"
+    assert!(
+        (9..=11).contains(&argv.len()),
+        "backend keys payload_bytes readers writers query mode milliseconds [total_writes_per_s] [background|inline64]"
     );
     let args = Args {
         keys: argv[2].parse().unwrap(),
@@ -572,14 +718,24 @@ fn main() {
         query: argv[6].clone(),
         mode: argv[7].clone(),
         duration: Duration::from_millis(argv[8].parse().unwrap()),
+        offered_writes_per_s: argv.get(9).map_or(0, |s| s.parse().unwrap()),
+        collector_policy: argv
+            .get(10)
+            .cloned()
+            .unwrap_or_else(|| "background".to_string()),
     };
     assert!(args.keys > 0 && args.bytes > 0 && args.readers + args.writers > 0);
     assert!(args.readers + args.writers <= 8);
     assert!(matches!(args.query.as_str(), "point" | "snapshot"));
     assert!(matches!(args.mode.as_str(), "throughput" | "latency"));
+    assert!(matches!(
+        args.collector_policy.as_str(),
+        "background" | "inline64"
+    ));
+    assert!(args.collector_policy != "inline64" || args.writers == 1);
     match argv[1].as_str() {
         "cut" => run(
-            &CutBackend(Domain::new(
+            CutBackend(Domain::new(
                 (0..args.keys)
                     .map(|key| (key, Payload::new(0, args.bytes)))
                     .collect(),
@@ -590,12 +746,12 @@ fn main() {
         "arc_swap" => {
             let hash = RandomState::new();
             let root = ArcSwap::from_pointee(initial(args.keys, args.bytes, &hash));
-            run(&ArcBackend { root, hash }, &args);
+            run(ArcBackend { root, hash }, &args);
         }
         "rwlock_arc" => {
             let hash = RandomState::new();
             let root = RwLock::new(Arc::new(initial(args.keys, args.bytes, &hash)));
-            run(&LockBackend { root, hash }, &args);
+            run(LockBackend { root, hash }, &args);
         }
         _ => panic!("unknown backend"),
     }

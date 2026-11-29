@@ -115,3 +115,56 @@ engine performance claim follows. Next steps: prove/test Release narrowing,
 test explicit owned-value return, and isolate collector placement with a
 same-protocol writer-inline versus background control. Preserve C1 results;
 do not silently replace the negative cases with an improved variant.
+
+## C2 — permission narrowing and delayed native ownership return
+
+C1 byte-exact data plus independent review are fixed at
+`fe55efb4384404f890d3439da1e720752330c47c`. The immediately preceding upload
+normalized CSV line endings; `results/transfer-audit.json` records that transport
+failure and restoration to the original hashes. No numeric measurement changed.
+
+The `release-narrowing` feature keeps initial Root announcements, current-root
+loads, root CAS, collector scans and slot ownership synchronization SC. Only
+same-slot projection and final clear become Release. Two independent reviewers
+checked the C++20 SC coherence floor and last-use happens-before argument.
+The relation checker has four failing weak controls and 62 slot-history
+shapes / 17,454 candidates; it is not a complete weak-memory model checker.
+
+`remove_owned` now returns a unique Removal ticket after its conditional CAS.
+The ticket keeps its Entry alive. `try_recover` first does normal collection,
+then scans other slots and known retained Roots before transferring the raw
+Owner into owned `(K,V)`. A held Root or Entry blocks return; projecting a
+Root onto a different Entry can allow it. Wrong-domain collectors reject the
+ticket. `Missing` refers to the consumed snapshot; no implicit current retry
+or FnOnce replay is added. Arbitrary native Drop can still panic post-removal.
+
+Seventeen Rust tests pass in both SC and Release-narrowing configurations,
+including an independent inherited-Root/orphan-owner test that would reject a
+pool-membership-only extraction. Both review documents bind actual source.
+
+The new measurements separately discriminate (a) order lowering, (b) native
+retention and 64MiB touched pressure, (c) background versus writer-inline
+collection every 64 successful writes, and (d) nominal paced write load.
+The placement control changes both scheduling and batching; it is not an
+isolated proof about remote allocator free. Timings include final drain and
+Domain destruction; the complete interval starts before the main start-barrier
+wait, conservatively including any remaining setup wait. Actual write rates
+and skipped pacing intervals remain visible.
+
+Before the new bounded follow-up, both actual binaries were inspected: point
+reads change 3 xchg to 1, full snapshots 2 to 1, with payload access retained.
+SC binary SHA-256: `18afc829b8d0b4bf1cb4fdbd2c4d6e8187be6ecd3b3bf252816504cfd36c47fa`.
+Release binary SHA-256: `4eae7a76bacbb4045f732ab195abdb55897b7e8b3d9342b7c1a4607b0ea29050`.
+Short smoke: 24 processes / 72 rows passed; not a comparative performance result.
+
+Next commands after this source is pushed (no simultaneous benchmarking):
+
+    python3 research/native-lifetime/scripts/verify_c2.py
+    PATH=/home/agent/.cargo/bin:$PATH cargo +1.100.0 build --release --offline --manifest-path research/native-lifetime/prototype/Cargo.toml --features release-narrowing --bin lifecycle
+    python3 research/native-lifetime/scripts/run_lifecycle.py
+    python3 research/native-lifetime/scripts/run_followup.py --budget 300
+
+Follow-up: 24 build/workload/placement combinations, three rounds, separate
+throughput and latency passes, 1s windows: 144 processes. Native ownership
+counts, final drains and process CPU are reported alongside throughput. Keep
+C1 evidence unchanged. No main merge or general engine victory is authorized.

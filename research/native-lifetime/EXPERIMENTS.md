@@ -159,3 +159,66 @@ and paused-reader counterexamples belong beside favorable cases. Stress is
 not a Rust weak-memory proof. Real file sync is not power-loss evidence when
 the observed filesystem is tmpfs. A result may motivate a new representation
 without establishing a generally superior engine.
+
+## C2 targeted follow-up, frozen after C1 data
+
+C1's original executable/data remain bound to their own checkpoint. The C2
+benchmark adds optional trailing arguments `total_writes_per_s` (default 0,
+saturated) and `background|inline64` (default background). The new runner is
+`scripts/run_followup.py`, writing separately to `results/followup/`.
+
+Build the same C2 source twice: default features as `bench-sc`, and
+`--features release-narrowing` as `bench-release`. Preserve both binaries and
+their SHA-256 hashes. The feature variant reports backend `cut_release`, and
+the default reports `cut`; the runner checks this identity. The root
+announcement/validation and collector scan remain SC. Only the independently
+reviewed certificate narrowing and return stores differ in the ordering
+experiment. These are separate binaries from one source checkpoint, not the
+same binary or a change to the fixed C1 measurements.
+
+The ordering matrix is deliberately small: 8/64-key point reads with one reader
+and no writer, a 64-key whole snapshot with one reader, a saturated 64-key
+one-writer/three-reader point workload, and the latter at target 100k writes/s.
+The first four compare SC and Release variants; the paced condition also has
+ArcSwap and RwLock controls. Payload is 64B throughout this matrix. The
+no-catch-up pacer sets its next start to the actual start plus one period.
+After a scheduling delay or slow operation it does not issue catch-up writes.
+It records skipped whole periods and actual achieved throughput. An offered
+100k/s does not imply all implementations achieved equal write pressure.
+
+The severe C1 4096B write-path regression motivates a separate collection
+experiment: 8/64 keys with one writer/no readers, plus 64 keys with one writer
+and three readers. Compare default-SC background collection, default-SC
+writer-inline collection after every 64 successful writes, and the two normal
+Arc baselines. This jointly changes collection placement and batching policy;
+it is not a uniquely isolated test of cross-thread deallocation. Batch 64 is
+fixed before running, not tuned from results or promoted to a new algorithm.
+Only one writer is admitted in inline64 mode. Its sole collector capability
+exists for the entire window; no background worker concurrently claims it.
+
+Inline collection belongs to the 64th write's measured service time. C2's
+separate latency process therefore samples **every write**, avoiding alias
+between the earlier 1/4 periodic sampler and batch 64. Read sampling is
+unchanged. Throughput remains unsampled and its rates are the comparative
+throughput observations. All policies wait for readers to finish before their
+final drain. The phase wall interval includes final collection; the lifecycle
+interval runs from immediately before the coordinator enters the start barrier
+through final state validation and destruction of the domain/current native objects. Final destruction and
+final-drain times are separately recorded. Starting before that barrier conservatively includes any remaining worker setup
+and barrier wait. It prevents an unscheduled coordinator from starting its clock
+after workers have already done measured work. This is not a hardware-global
+service-arrival timestamp; whole-process wall time remains separately recorded.
+
+The runner reports completed writes divided by that lifecycle interval, plus
+whole-process CPU/wall time. Collector observations record the maximum owned
+retired-view count before its pass, and maximum retained views/objects after
+a pass. These are **observed maxima**, not continuous peak allocations or
+the uncut predecessor chain growing between scans. They cannot substitute for
+an RSS/PSS census or an exact global live-object counter.
+
+There are 24 backend/condition combinations, three repeats and separate 1s
+throughput/latency processes: 144 invocations, approximately 144s plus setup and
+retirement tails, capped at 300s total/30s per process. Two-variant order is
+alternated, and four-variant order rotated across three repeats; the latter
+does not cover all four positions equally. Preserve actual order, all cases,
+all reversals and the different observed write pressures.

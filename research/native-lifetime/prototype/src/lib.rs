@@ -7,15 +7,26 @@
 //!
 //! Hazard acquisition is established prior art. The research question is the
 //! support-cut ownership rule, not a claim to invent hazard pointers or CAS.
-//! All safety-critical atomics start SC. No generation counter is used.
+//! The default is all-SC. `release-narrowing` weakens only same-slot permission
+//! narrowing/clear to Release; admission and collector scans remain SC.
+//! No generation counter is used.
 
 use std::cell::UnsafeCell;
 use std::collections::{HashSet, hash_map::RandomState};
 use std::hash::{BuildHasher, Hash};
 use std::marker::PhantomData;
+use std::mem::ManuallyDrop;
 use std::ops::Deref;
 use std::ptr::{self, NonNull};
-use std::sync::atomic::{AtomicBool, AtomicPtr, Ordering::SeqCst};
+use std::sync::atomic::{AtomicBool, AtomicPtr, Ordering, Ordering::SeqCst};
+
+// The mixed-order proof needs an SC admission floor and an SC collector scan
+// (also Acquire) of each observed Release exit. Do not weaken admission/scans.
+const NARROW_ORDER: Ordering = if cfg!(feature = "release-narrowing") {
+    Ordering::Release
+} else {
+    SeqCst
+};
 
 #[repr(align(8))]
 struct Entry<K, V> {
@@ -119,6 +130,30 @@ pub struct ValueGuard<'a, K, V> {
 
 pub struct Collector<'d, K, V> {
     participant: Participant<'d, K, V>,
+}
+
+/// A successful logical removal plus a continuing borrow, not yet owned T.
+/// It cannot resurrect the removed Entry. Only the matching collector can
+/// transfer its unique owner after all other permissions have ended.
+pub struct Removal<'a, K, V>(ValueGuard<'a, K, V>);
+
+impl<K, V> std::fmt::Debug for Removal<'_, K, V> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Removal").finish_non_exhaustive()
+    }
+}
+
+impl<K, V> Deref for Removal<'_, K, V> {
+    type Target = V;
+    fn deref(&self) -> &V {
+        &self.0
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RemoveError {
+    Missing,
+    Conflict,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -271,7 +306,7 @@ impl<K, V> Drop for Participant<'_, K, V> {
     fn drop(&mut self) {
         self.domain.slots[self.index]
             .certificate
-            .store(ptr::null_mut(), SeqCst);
+            .store(ptr::null_mut(), NARROW_ORDER);
         self.domain.slots[self.index].claimed.store(false, SeqCst);
     }
 }
@@ -334,21 +369,57 @@ impl<'a, K: Eq + Hash, V> SnapshotGuard<'a, K, V> {
         })
     }
 
-    pub fn project(mut self, key: &K, now: Option<u64>) -> Option<ValueGuard<'a, K, V>> {
+    pub fn project(self, key: &K, now: Option<u64>) -> Option<ValueGuard<'a, K, V>> {
         let entry = self.locate(key, now)?;
+        Some(self.narrow(entry))
+    }
+
+    fn narrow(mut self, entry: NonNull<Entry<K, V>>) -> ValueGuard<'a, K, V> {
         let tagged = entry.as_ptr().cast::<()>().map_addr(|a| a | 1);
         // Same atomic slot, with no idle gap. After this store neither this
         // function nor ValueGuard may read the old View, even if it still exists.
         self.domain.slots[self.index]
             .certificate
-            .store(tagged, SeqCst);
+            .store(tagged, NARROW_ORDER);
         self.active = false;
-        Some(ValueGuard {
+        ValueGuard {
             domain: self.domain,
             index: self.index,
             entry,
             exclusive: PhantomData,
-        })
+        }
+    }
+
+    /// Remove one exact physical entry, returning a delayed ownership claim.
+    /// Old readers may continue using it. Failed CAS never grants a claim.
+    pub fn remove_owned(self, key: &K) -> Result<Removal<'a, K, V>, RemoveError> {
+        let entry = self.locate(key, None).ok_or(RemoveError::Missing)?;
+        let directory = self
+            .view()
+            .directory
+            .iter()
+            .copied()
+            .filter(|d| d.entry != entry)
+            .collect();
+        let proposed = Box::into_raw(Box::new(View {
+            previous: AtomicPtr::new(self.view.as_ptr()),
+            directory,
+            births: Vec::new(),
+        }));
+        if self
+            .domain
+            .root
+            .compare_exchange(self.view.as_ptr(), proposed, SeqCst, SeqCst)
+            .is_ok()
+        {
+            // Root still protects entry from the successful CAS until this
+            // same-slot narrowing. There is no unprotected ownership gap.
+            Ok(Removal(self.narrow(entry)))
+        } else {
+            // SAFETY: this unpublished proposal owns no inherited allocation.
+            unsafe { drop(Box::from_raw(proposed)) }
+            Err(RemoveError::Conflict)
+        }
     }
 
     pub fn try_replace(self, key: K, value: V) -> Result<(), Conflict> {
@@ -418,7 +489,7 @@ impl<K, V> Drop for SnapshotGuard<'_, K, V> {
         if self.active {
             self.domain.slots[self.index]
                 .certificate
-                .store(ptr::null_mut(), SeqCst);
+                .store(ptr::null_mut(), NARROW_ORDER);
         }
     }
 }
@@ -443,11 +514,67 @@ impl<K, V> Drop for ValueGuard<'_, K, V> {
     fn drop(&mut self) {
         self.domain.slots[self.index]
             .certificate
-            .store(ptr::null_mut(), SeqCst);
+            .store(ptr::null_mut(), NARROW_ORDER);
     }
 }
 
 impl<K, V> Collector<'_, K, V> {
+    /// Transfer the removed native (K,V) only after every other permission has
+    /// drained. A failed attempt returns the same live ticket. This operation
+    /// runs normal collection first; another T's Drop panic is a post-removal
+    /// panic, not a successful ownership return or a rollback of removal.
+    pub fn try_recover<'a>(
+        &mut self,
+        ticket: Removal<'a, K, V>,
+    ) -> Result<(K, V), Removal<'a, K, V>> {
+        let domain = self.participant.domain;
+        if !ptr::eq(domain, ticket.0.domain) {
+            return Err(ticket);
+        }
+        // The ticket is included in this ordinary collection, so its entry
+        // cannot be classified as ordinary garbage while seeking its owner.
+        self.collect();
+        // SAFETY: this collector exclusively owns the final slot and garbage.
+        let garbage = unsafe { &mut *domain.garbage.get() };
+        let target = ticket.0.entry;
+        let Some(index) = garbage.objects.iter().position(|o| o.0 == target) else {
+            // Its birth View may still have a whole-Root borrower.
+            return Err(ticket);
+        };
+        for (slot_index, slot) in domain.slots.iter().enumerate() {
+            if slot_index == ticket.0.index {
+                continue;
+            }
+            let address = slot.certificate.load(SeqCst).addr();
+            if address & 1 != 0 {
+                if address & !1 == target.as_ptr().addr() {
+                    return Err(ticket);
+                }
+            } else if address != 0
+                && let Some(view) = garbage.views.iter().find(|v| v.as_ptr().addr() == address)
+            {
+                // SAFETY: match only collector-owned Views. The fresh cut in
+                // collect occurred after successful removal; unknown later
+                // roots cannot contain target under the no-resurrection rule.
+                if unsafe { view.as_ref().directory.iter().any(|d| d.entry == target) } {
+                    return Err(ticket);
+                }
+            }
+        }
+        // The scan found no other continuing permission. No future current-root
+        // acquisition can introduce target, which has been permanently removed.
+        let owner = ManuallyDrop::new(garbage.objects.swap_remove(index));
+        drop(ticket); // end the sole remaining borrow before forming a Box
+        // SAFETY: the unique raw owner has left garbage; all other native uses
+        // precede observed Release/SC exits. Owner's destructor is suppressed.
+        let Entry {
+            key,
+            value,
+            deadline: _,
+        } = unsafe { *Box::from_raw(owner.0.as_ptr()) };
+        Ok((key, value))
+    }
+
     pub fn collect(&mut self) -> Collection {
         let domain = self.participant.domain;
         let guard = self.participant.snapshot();
