@@ -38,6 +38,7 @@ impl<const K: usize, const RA: bool> Clone for Reader<K, RA> {
 pub enum Error {
     GenerationExhausted,
     UnfinishedRepair,
+    ZeroParameter,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -234,6 +235,25 @@ impl<const K: usize, const RA: bool> Writer<K, RA> {
     /// Computes the complete prepared write before exposing the first store.
     /// O(K^2) deterministic mode selection is intentional at small fixed K.
     pub fn begin_group(&mut self, next: [u16; K]) -> Result<Repair<'_, K, RA>, Error> {
+        self.begin_group_impl(next, None)
+    }
+
+    /// Uses an explicit nonzero kernel parameter without changing the logical
+    /// assignment. Preparation is O(K). A no-op always uses zero stores, even
+    /// if the supplied parameter is nonzero; zero is rejected for a change.
+    pub fn begin_group_with_parameter(
+        &mut self,
+        next: [u16; K],
+        epsilon: u16,
+    ) -> Result<Repair<'_, K, RA>, Error> {
+        self.begin_group_impl(next, Some(epsilon))
+    }
+
+    fn begin_group_impl(
+        &mut self,
+        next: [u16; K],
+        parameter: Option<u16>,
+    ) -> Result<Repair<'_, K, RA>, Error> {
         if self.pending {
             return Err(Error::UnfinishedRepair);
         }
@@ -241,17 +261,28 @@ impl<const K: usize, const RA: bool> Writer<K, RA> {
         let old =
             std::array::from_fn::<_, K, _>(|i| self.cells.members[i].load(load_order::<RA>()));
         let deltas: [u16; K] = std::array::from_fn(|i| folded(old[i]) ^ folded(group) ^ next[i]);
-        let mut epsilon = 0;
-        let mut best_count = 0;
-        for &candidate in &deltas {
-            if candidate != 0 {
-                let count = deltas.iter().filter(|&&d| d == candidate).count();
-                if count > best_count {
-                    epsilon = candidate;
-                    best_count = count;
+        let epsilon = if let Some(parameter) = parameter {
+            if deltas.iter().all(|&delta| delta == 0) {
+                0
+            } else if parameter == 0 {
+                return Err(Error::ZeroParameter);
+            } else {
+                parameter
+            }
+        } else {
+            let mut epsilon = 0;
+            let mut best_count = 0;
+            for &candidate in &deltas {
+                if candidate != 0 {
+                    let count = deltas.iter().filter(|&&d| d == candidate).count();
+                    if count > best_count {
+                        epsilon = candidate;
+                        best_count = count;
+                    }
                 }
             }
-        }
+            epsilon
+        };
         let changed = epsilon != 0;
         let next_generation = self.reserve(changed)?;
         let prepared = std::array::from_fn(|i| {
@@ -281,6 +312,16 @@ impl<const K: usize, const RA: bool> Writer<K, RA> {
 
     pub fn replace_group(&mut self, next: [u16; K]) -> Result<WriteCost, Error> {
         let mut repair = self.begin_group(next)?;
+        while repair.step().is_some() {}
+        Ok(repair.cost())
+    }
+
+    pub fn replace_group_with_parameter(
+        &mut self,
+        next: [u16; K],
+        epsilon: u16,
+    ) -> Result<WriteCost, Error> {
+        let mut repair = self.begin_group_with_parameter(next, epsilon)?;
         while repair.step().is_some() {}
         Ok(repair.cost())
     }
@@ -629,5 +670,120 @@ mod tests {
         assert_eq!(reason, RebaseError::PendingRepair);
         assert!(w.pending);
         assert_eq!(r.read_all(), [0; 3]);
+    }
+
+    fn explicit_parameter_prefixes<const RA: bool>() {
+        let (mut w, r) = new::<3, RA>([0; 3]);
+        let mut expected = [0; 3];
+        for epsilon in [1, 2, 3, 7] {
+            for code in 0..64 {
+                let next = [
+                    (code & 3) as u16,
+                    ((code >> 2) & 3) as u16,
+                    ((code >> 4) & 3) as u16,
+                ];
+                let deltas: [u16; 3] = std::array::from_fn(|i| expected[i] ^ next[i]);
+                let stores = if expected == next {
+                    0
+                } else {
+                    1 + deltas.iter().filter(|&&delta| delta != epsilon).count()
+                };
+                let mut repair = w.begin_group_with_parameter(next, epsilon).unwrap();
+                while let Some(step) = repair.step() {
+                    if step == Step::Commit {
+                        expected = next;
+                    }
+                    assert_eq!(r.read_all(), expected);
+                }
+                assert_eq!(repair.cost().stores, stores);
+            }
+        }
+    }
+
+    #[test]
+    fn explicit_parameters_preserve_every_publication_prefix() {
+        explicit_parameter_prefixes::<false>();
+        explicit_parameter_prefixes::<true>();
+    }
+
+    #[test]
+    fn zero_parameter_rejects_changes_but_noops_never_install() {
+        let (mut w, r) = new::<7, true>([5; 7]);
+        for epsilon in [0, 1, 17] {
+            assert_eq!(
+                w.replace_group_with_parameter([5; 7], epsilon)
+                    .unwrap()
+                    .stores,
+                0
+            );
+            assert_eq!(w.generation, 0);
+        }
+        let before_members: [u64; 7] =
+            std::array::from_fn(|i| r.cells.members[i].load(Ordering::SeqCst));
+        assert_eq!(
+            w.replace_group_with_parameter([6; 7], 0),
+            Err(Error::ZeroParameter)
+        );
+        assert_eq!(w.generation, 0);
+        assert!(!w.pending);
+        assert_eq!(r.cells.group.load(Ordering::SeqCst), 0);
+        for (cell, old) in r.cells.members.iter().zip(before_members) {
+            assert_eq!(cell.load(Ordering::SeqCst), old);
+        }
+        assert_eq!(r.read_all(), [5; 7]);
+        w.generation = MAX_GENERATION;
+        assert_eq!(
+            w.replace_group_with_parameter([6; 7], 1),
+            Err(Error::GenerationExhausted)
+        );
+        assert_eq!(r.read_all(), [5; 7]);
+        assert_eq!(
+            w.replace_group_with_parameter([5; 7], 17).unwrap().stores,
+            0
+        );
+    }
+
+    #[test]
+    fn uniform_request_works_even_with_a_different_kernel_parameter() {
+        let (mut w, r) = new::<7, false>([0; 7]);
+        assert_eq!(w.replace_group_with_parameter([3; 7], 1).unwrap().stores, 8);
+        assert_eq!(r.read_all(), [3; 7]);
+        assert_eq!(w.replace_group_with_parameter([0; 7], 3).unwrap().stores, 1);
+        assert_eq!(r.read_all(), [0; 7]);
+    }
+
+    #[test]
+    fn line_support_can_improve_while_word_support_increases() {
+        use std::collections::BTreeSet;
+        let (mut w, r) = new::<24, true>([0; 24]);
+        let next: [u16; 24] =
+            std::array::from_fn(|i| if i < 8 || i == 15 || i == 23 { 1 } else { 2 });
+        let addresses: [usize; 24] =
+            std::array::from_fn(|i| std::ptr::from_ref(&r.cells.members[i]) as usize);
+        let group_address = std::ptr::from_ref(&r.cells.group) as usize;
+        assert_eq!(addresses[0] % 64, 0);
+        let mut expected = [0; 24];
+        // Toggle between the same logical pair in the same physical allocation.
+        // Both requests have exactly the same deltas and cell-to-line mapping.
+        for (epsilon, target, expected_stores, expected_lines) in
+            [(1, next, 15, 3), (2, [0; 24], 11, 4)]
+        {
+            let mut lines = BTreeSet::new();
+            let mut repair = w.begin_group_with_parameter(target, epsilon).unwrap();
+            while let Some(step) = repair.step() {
+                match step {
+                    Step::Install { member } => {
+                        lines.insert(addresses[member] / 64);
+                    }
+                    Step::Commit => {
+                        lines.insert(group_address / 64);
+                        expected = target;
+                    }
+                }
+                assert_eq!(r.read_all(), expected);
+            }
+            assert_eq!(repair.cost().stores, expected_stores);
+            assert_eq!(lines.len(), expected_lines);
+        }
     }
 }

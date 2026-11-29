@@ -21,20 +21,20 @@ def digest(path):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--repeats', type=int, default=3)
-    parser.add_argument('--iters', type=int, default=200_000)
+    parser.add_argument('--iters', type=int, default=500_000)
     parser.add_argument('--thread-ms', type=int, default=120)
     parser.add_argument('--budget', type=int, default=300)
     args = parser.parse_args()
     binary = ROOT / 'prototype/target/release/hardware-local-seal'
     results = ROOT / 'results'
     results.mkdir(exist_ok=True)
-    modes = ['primitives', 'scalar', 'groups', 'native', 'threads']
+    modes = ['primitives', 'scalar', 'groups', 'native', 'threads', 'lines']
     receipt = {'scope':'exploratory, virtualized host; no PMU evidence',
         'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip(),
         'source_status':subprocess.check_output(['git','status','--short'],cwd=REPO,text=True),
         'binary_sha256':digest(binary),'args':vars(args),
-        'sources':{str(p.relative_to(REPO)):digest(p) for p in sorted((ROOT/'prototype').rglob('*'))
-                   if p.is_file() and 'target' not in p.parts},
+        'sources':{str(p.relative_to(REPO)):digest(p) for parent in [ROOT/'prototype', ROOT/'scripts'] for p in sorted(parent.rglob('*'))
+                   if p.is_file() and 'target' not in p.parts and '__pycache__' not in p.parts},
         'key_stride':104729,'key_stride_gcd':{str(n):math.gcd(104729,n) for n in [127,4095,65535]},
         'per_process_timeout_s':60,'runs':[],'complete':False,
         'aggregation':'median of per-run values and full min/max; quantiles are medians of separately sampled per-run quantiles, not pooled',
@@ -46,7 +46,7 @@ def main():
         for mode in modes:
             if time.monotonic()-start > args.budget:
                 raise TimeoutError('campaign budget exhausted; partial receipt preserved')
-            amount=args.thread_ms if mode=='threads' else args.iters
+            amount=args.thread_ms if mode in ('threads','lines') else args.iters
             cmd=[str(binary),mode,str(amount)]
             before=resource.getrusage(resource.RUSAGE_CHILDREN)
             t=time.monotonic()

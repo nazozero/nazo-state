@@ -1,0 +1,93 @@
+{
+  "scope": "Abstract persisted-byte-prefix crash model; not hardware durability evidence",
+  "contract": "complete unacknowledged intent may replay; publication and acknowledgement require prior successful sync",
+  "record_bytes": 22,
+  "positive_crash_cases": 581,
+  "phase_counts": {
+    "prepared": 1,
+    "append_in_progress": 276,
+    "append_error_fail_stop": 276,
+    "sync_error_fail_stop": 23,
+    "sync_success": 1,
+    "first_correction": 1,
+    "second_correction": 1,
+    "sealed": 1,
+    "acknowledged": 1
+  },
+  "recovery_outcomes": {
+    "old": 573,
+    "new": 8
+  },
+  "truncated_intent_cases": 22,
+  "single_bit_corruption_controls": 176,
+  "negative_controls": [
+    {
+      "events": [
+        "begin_group",
+        "first_install",
+        "sync_error",
+        "drop_commits",
+        "crash"
+      ],
+      "visible_before_crash": [
+        1,
+        2,
+        3
+      ],
+      "recovered": [
+        0,
+        0,
+        0
+      ],
+      "violation": "visible publication was not durable"
+    },
+    {
+      "events": [
+        "append_complete",
+        "sync_error",
+        "claim_rolled_back",
+        "crash"
+      ],
+      "visible_before_crash": [
+        0,
+        0,
+        0
+      ],
+      "recovered": [
+        1,
+        2,
+        3
+      ],
+      "violation": "no-effect-on-error contract contradicted by complete durable intent"
+    },
+    {
+      "events": [
+        "append_prefix_7",
+        "append_error",
+        "append_seq2",
+        "sync_ok",
+        "ack_seq2",
+        "crash"
+      ],
+      "acknowledged": [
+        4,
+        5,
+        6
+      ],
+      "recovered": [
+        0,
+        0,
+        0
+      ],
+      "violation": "acknowledged successor lies beyond invalid log prefix"
+    }
+  ],
+  "generation_restart": "rebuild generation-zero representation from recovered logical values; no old process readers survive",
+  "not_claimed": [
+    "power-loss persistence",
+    "directory-entry durability",
+    "native payload recovery",
+    "live-generation reuse",
+    "crash-safe compaction"
+  ]
+}

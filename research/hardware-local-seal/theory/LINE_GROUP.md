@@ -153,9 +153,37 @@ invalidated, alpha can matter. The K=7 one-line implementation cannot
 demonstrate this tradeoff: its line support is identically one for every
 nontrivial group epsilon. It isolates instruction, decoding and retry cost.
 
-The current Rust selector minimizes word support only. A line-aware selector
-must be measured separately on K>7 with controlled placement and readership;
-the theorem is not presented as an already executed optimization.
+The default Rust selector still minimizes word support. C3 adds
+`begin_group_with_parameter(next, epsilon)` and its complete-operation wrapper
+`replace_group_with_parameter`. They permit an explicit nonzero epsilon, so
+the two policies can run on the same physical representation with the same
+logical request. The shared preparation and installation code is unchanged;
+there is no new shared metadata, pointer lookup or phase word. Explicit
+parameter preparation is O(K), versus O(K^2) for the current word-mode scan.
+A zero logical request remains a zero-store no-op for every supplied
+parameter. A nonzero request with epsilon zero is rejected before any shared
+write. This condition is necessary for the existing nonzero-final-cell grammar.
+
+An explicit parameter is always a valid representative of the same kernel
+coset, whether or not it appears among the deltas. Thus the change preserves
+the logical specification and final-seal coverage; it changes only the
+nonzero correction support. A uniform request with a different nonzero
+epsilon deliberately writes all K corrections plus the group cell and still
+has the same atomic outcome. This is a useful control against implementing
+only the familiar one-store uniform case.
+
+The K24 regression test toggles between the displayed target and zero in one
+allocation, observing the actual member/group addresses and recording the
+distinct address/64 units written by each repair step. It checks 15 stores /
+3 lines for epsilon 1 and 11 stores / 4 lines for epsilon 2 while checking the
+visible vector after every store. This establishes the implementation's write
+support and correctness; it does not count hardware ownership transfers,
+invalidations, misses or transferred bytes.
+
+No automatic line-aware selector is implemented here. Selecting known epsilon
+1/2 for the frozen adversarial request isolates the physical support effect
+from parameter-search cost. A practical selector and its scan cost require a
+separate experiment on K>7 with controlled placement and readership.
 
 ## 4. Reader, pause, generation, panic and conflict rules
 

@@ -1,6 +1,6 @@
 //! Exploratory harness. Timings are not hardware-counter or engine results.
 use arc_swap::ArcSwap;
-use hardware_local_seal::{group, tree};
+use hardware_local_seal::{group, native as native_bridge, tree};
 use residual_publication_research::seal;
 use std::hint::black_box;
 use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU64, Ordering};
@@ -122,11 +122,13 @@ fn scalar(iters: usize) {
             let init = vec![1; n];
             let (mut w, r) = seal::new_balanced(&init);
             bench("parent_sc", read, n, iters, |i| {
-                let (v, c) = r.read(index(i, n, hot));
+                let (v, c) = black_box(&r).read(index(i, n, hot));
                 (v as u64, c.retries)
             });
             bench("parent_sc", write, n, iters, |i| {
-                let c = w.replace(index(i, n, hot), value(i)).unwrap();
+                let c = black_box(&mut w)
+                    .replace(index(i, n, hot), value(i))
+                    .unwrap();
                 ((c.data_stores + c.commit_stores) as u64, 0)
             });
             scalar_tree::<false>(n, hot, iters, &init, read, write);
@@ -137,27 +139,33 @@ fn scalar(iters: usize) {
             ] {
                 let cells: Vec<_> = init.iter().map(|&v| AtomicU64::new(v as u64)).collect();
                 bench(name, read, n, iters, |i| {
-                    (cells[index(i, n, hot)].load(load), 0)
+                    (black_box(&cells)[index(i, n, hot)].load(load), 0)
                 });
                 bench(name, write, n, iters, |i| {
-                    cells[index(i, n, hot)].store(value(i) as u64, store);
+                    black_box(&cells)[index(i, n, hot)].store(value(i) as u64, store);
                     (1, 0)
                 });
             }
             let small: Vec<_> = init.iter().map(|&v| AtomicU16::new(v)).collect();
             bench("atomic16_ra", read, n, iters, |i| {
-                (small[index(i, n, hot)].load(Ordering::Acquire) as u64, 0)
+                (
+                    black_box(&small)[index(i, n, hot)].load(Ordering::Acquire) as u64,
+                    0,
+                )
             });
             bench("atomic16_ra", write, n, iters, |i| {
-                small[index(i, n, hot)].store(value(i), Ordering::Release);
+                black_box(&small)[index(i, n, hot)].store(value(i), Ordering::Release);
                 (1, 0)
             });
             let locks: Vec<_> = init.iter().map(|&v| Mutex::new(v)).collect();
             bench("mutex_point", read, n, iters, |i| {
-                (*locks[index(i, n, hot)].lock().unwrap() as u64, 0)
+                (
+                    *black_box(&locks)[index(i, n, hot)].lock().unwrap() as u64,
+                    0,
+                )
             });
             bench("mutex_point", write, n, iters, |i| {
-                *locks[index(i, n, hot)].lock().unwrap() = value(i);
+                *black_box(&locks)[index(i, n, hot)].lock().unwrap() = value(i);
                 (1, 0)
             });
         }
@@ -175,11 +183,16 @@ fn scalar_tree<const RA: bool>(
     let (mut w, r) = tree::new::<RA>(init);
     let name = if RA { "tree_ra" } else { "tree_sc" };
     bench(name, read, n, iters, |i| {
-        let (v, c) = r.read(index(i, n, hot));
+        let (v, c) = black_box(&r).read(index(i, n, hot));
         (v as u64, c)
     });
     bench(name, write, n, iters, |i| {
-        (w.replace(index(i, n, hot), value(i)).unwrap() as u64, 0)
+        (
+            black_box(&mut w)
+                .replace(index(i, n, hot), value(i))
+                .unwrap() as u64,
+            0,
+        )
     });
 }
 
@@ -245,7 +258,7 @@ fn group_single<const K: usize>(iters: usize) {
     group_seal_single::<K, true>(iters);
     let seq = Sequence::<K>::new();
     bench("sequence_ra", "group_read", K, iters, |_| {
-        let (v, r) = seq.read();
+        let (v, r) = black_box(&seq).read();
         (sum(v), r)
     });
     let mut generation = 0;
@@ -257,18 +270,18 @@ fn group_single<const K: usize>(iters: usize) {
         };
         bench("sequence_ra", track, K, iters, |i| {
             generation += 2;
-            seq.write(generation, assigned(i, uniform));
+            black_box(&seq).write(generation, assigned(i, uniform));
             (K as u64 + 2, 0)
         });
         let lock = Mutex::new([0; K]);
         bench("mutex_group", track, K, iters, |i| {
-            *lock.lock().unwrap() = assigned(i, uniform);
+            *black_box(&lock).lock().unwrap() = assigned(i, uniform);
             (1, 0)
         });
     }
     let lock = Mutex::new([0; K]);
     bench("mutex_group", "group_read", K, iters, |_| {
-        (sum(*lock.lock().unwrap()), 0)
+        (sum(*black_box(&lock).lock().unwrap()), 0)
     });
 }
 
@@ -276,11 +289,11 @@ fn group_seal_single<const K: usize, const RA: bool>(iters: usize) {
     let (mut w, r) = group::new::<K, RA>([0; K]);
     let name = if RA { "group_seal_ra" } else { "group_seal_sc" };
     bench(name, "group_read", K, iters, |_| {
-        let (v, c) = r.read_all_with_retries();
+        let (v, c) = black_box(&r).read_all_with_retries();
         (sum(v), c)
     });
     bench(name, "group_point_read", K, iters, |i| {
-        let (v, c) = r.read(i % K);
+        let (v, c) = black_box(&r).read(i % K);
         (v as u64, c)
     });
     for uniform in [true, false] {
@@ -291,7 +304,10 @@ fn group_seal_single<const K: usize, const RA: bool>(iters: usize) {
         };
         bench(name, track, K, iters, |i| {
             (
-                w.replace_group(assigned(i, uniform)).unwrap().stores as u64,
+                black_box(&mut w)
+                    .replace_group(assigned(i, uniform))
+                    .unwrap()
+                    .stores as u64,
                 0,
             )
         });
@@ -304,7 +320,7 @@ fn groups(iters: usize) {
     group_single::<24>(iters);
     let packed = AtomicU64::new(0);
     bench("packed64_ra", "group_read", 4, iters, |_| {
-        let word = packed.load(Ordering::Acquire);
+        let word = black_box(&packed).load(Ordering::Acquire);
         (
             sum(std::array::from_fn::<_, 4, _>(|i| {
                 (word >> (16 * i)) as u16
@@ -328,7 +344,7 @@ fn groups(iters: usize) {
                     .into_iter()
                     .enumerate()
                     .fold(0u64, |w, (i, v)| w | ((v as u64) << (16 * i)));
-                packed.store(word, Ordering::Release);
+                black_box(&packed).store(word, Ordering::Release);
                 (1, 0)
             },
         );
@@ -436,11 +452,13 @@ fn threaded(millis: u64) {
                 readers,
                 millis,
                 |i| {
-                    w.replace(index(i, n, hot), value(i)).unwrap();
+                    black_box(&mut w)
+                        .replace(index(i, n, hot), value(i))
+                        .unwrap();
                     1
                 },
                 |i| {
-                    let (v, c) = r.read(index(i, n, hot));
+                    let (v, c) = black_box(&r).read(index(i, n, hot));
                     (v as u64, c.retries)
                 },
             );
@@ -454,10 +472,15 @@ fn threaded(millis: u64) {
                 readers,
                 millis,
                 |i| {
-                    cells[index(i, n, hot)].store(value(i) as u64, Ordering::Release);
+                    black_box(&cells)[index(i, n, hot)].store(value(i) as u64, Ordering::Release);
                     1
                 },
-                |i| (cells[index(i, n, hot)].load(Ordering::Acquire), 0),
+                |i| {
+                    (
+                        black_box(&cells)[index(i, n, hot)].load(Ordering::Acquire),
+                        0,
+                    )
+                },
             );
             let locks: Vec<_> = (0..n).map(|_| Mutex::new(0u16)).collect();
             concurrent(
@@ -467,10 +490,15 @@ fn threaded(millis: u64) {
                 readers,
                 millis,
                 |i| {
-                    *locks[index(i, n, hot)].lock().unwrap() = value(i);
+                    *black_box(&locks)[index(i, n, hot)].lock().unwrap() = value(i);
                     1
                 },
-                |i| (*locks[index(i, n, hot)].lock().unwrap() as u64, 0),
+                |i| {
+                    (
+                        *black_box(&locks)[index(i, n, hot)].lock().unwrap() as u64,
+                        0,
+                    )
+                },
             );
         }
         for uniform in [false, true] {
@@ -489,11 +517,11 @@ fn threaded(millis: u64) {
                 readers,
                 millis,
                 |i| {
-                    seq.write(2 * (i as u64 + 1), assigned(i, uniform));
+                    black_box(&seq).write(2 * (i as u64 + 1), assigned(i, uniform));
                     1
                 },
                 |_| {
-                    let (v, r) = seq.read();
+                    let (v, r) = black_box(&seq).read();
                     (sum(v), r)
                 },
             );
@@ -505,10 +533,10 @@ fn threaded(millis: u64) {
                 readers,
                 millis,
                 |i| {
-                    *lock.lock().unwrap() = assigned(i, uniform);
+                    *black_box(&lock).lock().unwrap() = assigned(i, uniform);
                     1
                 },
-                |_| (sum(*lock.lock().unwrap()), 0),
+                |_| (sum(*black_box(&lock).lock().unwrap()), 0),
             );
             let snap = ArcSwap::from_pointee([0u16; 7]);
             concurrent(
@@ -518,10 +546,10 @@ fn threaded(millis: u64) {
                 readers,
                 millis,
                 |i| {
-                    snap.store(Arc::new(assigned::<7>(i, uniform)));
+                    black_box(&snap).store(Arc::new(assigned::<7>(i, uniform)));
                     1
                 },
-                |_| (sum(**snap.load()), 0),
+                |_| (sum(**black_box(&snap).load()), 0),
             );
         }
     }
@@ -535,11 +563,13 @@ fn threaded_tree<const RA: bool>(n: usize, hot: bool, readers: usize, millis: u6
         readers,
         millis,
         |i| {
-            w.replace(index(i, n, hot), value(i)).unwrap();
+            black_box(&mut w)
+                .replace(index(i, n, hot), value(i))
+                .unwrap();
             1
         },
         |i| {
-            let (v, r) = r.read(index(i, n, hot));
+            let (v, r) = black_box(&r).read(index(i, n, hot));
             (v as u64, r)
         },
     );
@@ -553,11 +583,13 @@ fn threaded_group<const RA: bool>(readers: usize, millis: u64, uniform: bool, tr
         readers,
         millis,
         |i| {
-            w.replace_group(assigned(i, uniform)).unwrap();
+            black_box(&mut w)
+                .replace_group(assigned(i, uniform))
+                .unwrap();
             1
         },
         |_| {
-            let (v, c) = r.read_all_with_retries();
+            let (v, c) = black_box(&r).read_all_with_retries();
             (sum(v), c)
         },
     );
@@ -571,7 +603,9 @@ fn primitives(iters: usize) {
         ("load_acquire", Ordering::Acquire),
         ("load_sc", Ordering::SeqCst),
     ] {
-        bench(name, "primitive", 8, iters, |_| (x.load(order), 0));
+        bench(name, "primitive", 8, iters, |_| {
+            (black_box(x).load(order), 0)
+        });
     }
     for (name, order) in [
         ("store_relaxed", Ordering::Relaxed),
@@ -579,12 +613,12 @@ fn primitives(iters: usize) {
         ("store_sc", Ordering::SeqCst),
     ] {
         bench(name, "primitive", 8, iters, |i| {
-            x.store(i as u64, order);
+            black_box(x).store(i as u64, order);
             (1, 0)
         });
     }
     bench("swap_acqrel", "primitive", 8, iters, |i| {
-        (x.swap(i as u64, Ordering::AcqRel), 0)
+        (black_box(x).swap(i as u64, Ordering::AcqRel), 0)
     });
     for n in [64, 4096, 262144] {
         let next: Vec<_> = (0..n)
@@ -592,11 +626,14 @@ fn primitives(iters: usize) {
             .collect();
         let mut p = 0usize;
         bench("dependent_atomic_load", "primitive", n, iters, |_| {
-            p = next[p].load(Ordering::Acquire) as usize;
+            p = black_box(&next)[p].load(Ordering::Acquire) as usize;
             (p as u64, 0)
         });
         bench("independent_matched_stride", "primitive", n, iters, |i| {
-            (next[(i.wrapping_mul(1009)) % n].load(Ordering::Acquire), 0)
+            (
+                black_box(&next)[(i.wrapping_mul(1009)) % n].load(Ordering::Acquire),
+                0,
+            )
         });
     }
 }
@@ -607,24 +644,24 @@ fn native(iters: usize) {
     for bytes in [64, 4096] {
         let snap = ArcSwap::from_pointee(vec![7u8; bytes]);
         bench("arc_swap_borrow", "native_acquire", bytes, iters, |i| {
-            let g = snap.load();
+            let g = black_box(&snap).load();
             (g[i % bytes] as u64, 0)
         });
         bench("arc_swap_owned", "native_acquire", bytes, iters, |i| {
-            let g = snap.load_full();
+            let g = black_box(&snap).load_full();
             (g[i % bytes] as u64, 0)
         });
         let lock = RwLock::new(Arc::new(vec![7u8; bytes]));
         bench("rwlock_arc_owned", "native_acquire", bytes, iters, |i| {
-            let g = Arc::clone(&lock.read().unwrap());
+            let g = Arc::clone(&black_box(&lock).read().unwrap());
             (g[i % bytes] as u64, 0)
         });
         bench("rwlock_borrow", "native_acquire", bytes, iters, |i| {
-            let g = lock.read().unwrap();
+            let g = black_box(&lock).read().unwrap();
             (g[i % bytes] as u64, 0)
         });
         bench("arc_swap_owned", "native_publish", bytes, iters / 4, |i| {
-            snap.store(Arc::new(vec![i as u8; bytes]));
+            black_box(&snap).store(Arc::new(vec![i as u8; bytes]));
             (1, 0)
         });
         bench(
@@ -634,11 +671,126 @@ fn native(iters: usize) {
             iters / 4,
             |i| {
                 let next = Arc::new(vec![i as u8; bytes]);
-                let old = std::mem::replace(&mut *lock.write().unwrap(), next);
+                let old = std::mem::replace(&mut *black_box(&lock).write().unwrap(), next);
                 drop(old);
                 (1, 0)
             },
         );
+        let (mut writer, reader) =
+            native_bridge::new::<_, 7>(std::array::from_fn(|_| vec![7u8; bytes]));
+        bench(
+            "seal_registry_bridge",
+            "native_group_acquire_owned",
+            bytes,
+            iters,
+            |i| {
+                let guards = black_box(&reader).read_all();
+                (guards.iter().map(|g| u64::from(g[i % bytes])).sum(), 0)
+            },
+        );
+        bench(
+            "seal_registry_bridge",
+            "native_group_publish",
+            bytes,
+            iters / 4,
+            |i| {
+                black_box(&mut writer)
+                    .replace(std::array::from_fn(|_| vec![i as u8; bytes]))
+                    .unwrap();
+                (1, 0)
+            },
+        );
+        let plain = RwLock::new(std::array::from_fn::<_, 7, _>(|_| {
+            Arc::new(vec![7u8; bytes])
+        }));
+        bench(
+            "plain_registry",
+            "native_group_acquire_owned",
+            bytes,
+            iters,
+            |i| {
+                let guards = {
+                    let root = black_box(&plain).read().unwrap();
+                    std::array::from_fn::<_, 7, _>(|k| Arc::clone(&root[k]))
+                };
+                (guards.iter().map(|g| u64::from(g[i % bytes])).sum(), 0)
+            },
+        );
+        bench(
+            "plain_registry",
+            "native_group_publish",
+            bytes,
+            iters / 4,
+            |i| {
+                let next = std::array::from_fn(|_| Arc::new(vec![i as u8; bytes]));
+                let old = std::mem::replace(&mut *black_box(&plain).write().unwrap(), next);
+                drop(old);
+                (1, 0)
+            },
+        );
+    }
+}
+
+fn line_support(millis: u64) {
+    // Identical 24-member layout and logical request stream for both epsilon
+    // choices. Known parameter is charged as input; no free online optimizer.
+    let pattern: [u16; 24] =
+        std::array::from_fn(|i| if i < 8 || i == 15 || i == 23 { 1 } else { 2 });
+    for epsilon in [1, 2] {
+        for whole_group in [false, true] {
+            for offered_rate in [0u64, 200_000] {
+                let (mut w, r) = group::new::<24, true>([0; 24]);
+                let mut start = None;
+                let name = if epsilon == 1 {
+                    "line_choice_epsilon1"
+                } else {
+                    "word_choice_epsilon2"
+                };
+                let track = format!(
+                    "line_{}_{}",
+                    if whole_group { "snapshot" } else { "hot_row" },
+                    if offered_rate == 0 {
+                        "saturated"
+                    } else {
+                        "rate200k"
+                    }
+                );
+                concurrent(
+                    name,
+                    &track,
+                    24,
+                    3,
+                    millis,
+                    |i| {
+                        if offered_rate != 0 {
+                            let clock = start.get_or_insert_with(Instant::now);
+                            let deadline_ns = (i as u128 * 1_000_000_000) / offered_rate as u128;
+                            while clock.elapsed().as_nanos() < deadline_ns {
+                                std::hint::spin_loop();
+                            }
+                        }
+                        let next = if i.is_multiple_of(2) {
+                            pattern
+                        } else {
+                            [0; 24]
+                        };
+                        black_box(&mut w)
+                            .replace_group_with_parameter(black_box(next), epsilon)
+                            .unwrap()
+                            .stores as u64
+                    },
+                    |i| {
+                        if whole_group {
+                            let (v, c) = black_box(&r).read_all_with_retries();
+                            (sum(v), c)
+                        } else {
+                            let (v, c) = black_box(&r).read(i % 8);
+                            (v as u64, c)
+                        }
+                    },
+                );
+            }
+        }
     }
 }
 
@@ -663,6 +815,7 @@ fn main() {
         "threads" => threaded(amount as u64),
         "primitives" => primitives(amount),
         "native" => native(amount),
+        "lines" => line_support(amount as u64),
         _ => panic!("unknown mode"),
     }
 }

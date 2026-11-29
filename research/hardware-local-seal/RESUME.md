@@ -79,3 +79,37 @@ A pre-run independent review corrected the old noncoprime key stride (which
 visited only one third of two domains) to 104729, coprime to all tested sizes.
 Mixed group inputs now use per-member deterministic mixing; their generation
 cost is charged equally. Retain this failure as experimental-design evidence.
+
+## C3 recovery: cost model feedback and rejected measurement
+
+The initial 705-row campaign is rejected as comparative performance evidence:
+LTO removed the Sequence baseline's unescaped stack atomic operations. Keep
+`results/rejected-campaign.json`, not the discarded invalid bulk. Per-operation
+receivers now escape through black_box uniformly. An independent disassembly
+audit verifies 2 version+7 payload loads and 9 writer stores in the actual K7
+benchmark loop. Repeat all timings from the next fixed checkpoint.
+
+C3 adds explicit epsilon selection (same logical request, different physical
+representative), a same-allocation 24-member 15-store/3-line versus 11-store/4-
+line control, and saturated plus nominal-200k/s line workload. The fixed rate
+is checked by achieved writer throughput; unscheduled VM time can create
+catch-up bursts, so nominal pacing is not a production open-loop SLO test.
+
+Durability: full intent append + successful sync precede any Repair creation.
+Failed append/sync retires the writer; recovery allows a complete unacknowledged
+intent but never loses an acknowledged one under the declared journal model.
+Negative controls preserve commit-on-Drop after failed sync and appending after
+a damaged log tail. Real File sync is a smoke test on this VM, not a power-loss
+experiment or a namespace durability proof.
+
+Commands after C3 push (all capped):
+
+    python3 research/hardware-local-seal/scripts/verify.py
+    python3 research/hardware-local-seal/scripts/run_campaign.py
+    timeout 10s research/hardware-local-seal/prototype/target/release/adversarial conflicts2
+    timeout 10s research/hardware-local-seal/prototype/target/release/adversarial conflicts4
+    timeout 10s research/hardware-local-seal/prototype/target/release/adversarial paused
+    timeout 10s research/hardware-local-seal/prototype/target/release/adversarial memory
+
+No timing interpretation until full receipt, pin success, actual binary and
+source hashes, and independent output review have been checked.

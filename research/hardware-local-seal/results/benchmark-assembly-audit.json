@@ -1,0 +1,30 @@
+{
+  "scope": "independent audit of the actual optimized benchmark loop, not just atomic wrappers",
+  "binary_sha256": "22e12b03e6fc8d4bebeaa3cb3c868f759421d17fb867d82911b73ecbb67a2243",
+  "compiler": "Rust 1.100.0 / LLVM 23.1.5",
+  "symbol": "hardware_local_seal::group_single::<7>",
+  "symbol_address": "0x34de0",
+  "read": {
+    "loop": "0x377f0",
+    "sequence_loads": [
+      "0x37815",
+      "0x37840"
+    ],
+    "payload_movzwl": [
+      "0x3781e",
+      "0x37823",
+      "0x37828",
+      "0x3782c",
+      "0x37831",
+      "0x37836",
+      "0x3783b"
+    ],
+    "validation": "0x37843 cmp, 0x37846 jne"
+  },
+  "write": {
+    "odd_sequence_store": "0x37ef5",
+    "seven_payload_stores": "0x37ef9..0x37f17",
+    "even_sequence_store": "0x37f1c"
+  },
+  "conclusion": "Required loads and stores are present after per-operation receiver black_box; prior empty loops rejected. Addresses are meaningful only for this exact binary."
+}
