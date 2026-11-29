@@ -9,6 +9,11 @@ The first fixed execution passed all 12 process-kill cases and all four recovery
 oracle tests. See [RESULTS.md](RESULTS.md) and the retained receipts for the exact
 source, binary and case binding.
 
+The final helper additionally passes strict Clippy after removing one redundant
+unit expression. [LINT_REBIND.md](LINT_REBIND.md) binds that revised source to a
+new release ELF, four newly passed oracle tests and twelve newly passed SIGKILL
+cases. The original source, ELF backup and original receipts remain separate.
+
 ## Contract and failure boundary
 
 Each fresh case writes 32 keys in a fixed round-robin sequence. Every write has

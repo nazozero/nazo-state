@@ -103,10 +103,7 @@ impl Backend {
                             Ok(reply) => return Err(format!("unexpected startup reply {reply:?}")),
                             Err(e)
                                 if e.to_string().starts_with("LOADING ")
-                                    && Instant::now() < until =>
-                            {
-                                ()
-                            }
+                                    && Instant::now() < until => {}
                             Err(e) => return Err(error(e)),
                         },
                         Err(e) if Instant::now() >= until => return Err(error(e)),

@@ -1,0 +1,16 @@
+{
+  "reason": "preserve original qualified helper before clippy::unused_unit correction",
+  "source_commit": "07b1222ac2105819efd50929e14a01e288ea2a23",
+  "ci_run": 46288200179,
+  "ci_job": 141425549751,
+  "saved_utc": "2026-11-29T17:21:37.649162+00:00",
+  "old_build_receipt": "build-01/receipt.json",
+  "old_build_receipt_sha256": "94412e165b4e7eefe583b7d9ec4d324ac42b495136dbf18bc3ea18e84e71b27b",
+  "old_case_summary": "receipts/sigkill-01/summary.json",
+  "old_case_summary_sha256": "5fe987cceb496626c2953d84fb3e3d6a18d7966d21d02c0e504bfbc38c2d5cda",
+  "old_helper_source_sha256": "04f849994c3987a06502d6bce51b2a26f4d3e09c3a9a7fa2b131225380cd6487",
+  "old_elf_path": "/tmp/nazo-round8-crash-pre-lint-07b1222/nazo-crash-r8",
+  "old_elf_sha256": "1e8eb5381b6e81edf400bb67c4912afd66c4f026882c569e370fe195f4f77c82",
+  "old_elf_bytes": 22485664,
+  "old_receipts_unchanged": true
+}

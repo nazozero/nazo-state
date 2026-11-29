@@ -1,0 +1,148 @@
+{
+  "scope": "read-only complete execution path source audit; no performance percentages inferred",
+  "repository_source_sha256": {
+    "src/store.rs": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae",
+    "src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "benchmarks/src/kevy_reference.rs": "26e3b6f22cceead5a19ed4c80d06fa1cb2e2787e3d08746b39c6e47493eb4c2f",
+    "research/42-complete-engine-round8/bench/src/engines.rs": "e67b13a08a73b814f841757315681d04a6efcdf64f98ba80dba53546eb25bfb8",
+    "research/42-complete-engine-round8/bench/src/resp.rs": "b2327535505a35f5969e6df00821b1d27d48f4543cb862042c6c1ede36732125",
+    "research/42-complete-engine-round8/bench/src/main.rs": "b873fb7386a3b99b66017cecae877cf4506a7dbfe977ef4993f42287a18fef84"
+  },
+  "upstream_sources": {
+    "kevy-embedded-7.0.0/src/ops.rs": {
+      "local_path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-embedded-7.0.0/src/ops.rs",
+      "sha256": "e8347c4611336c83e42985f82dea42c0d26d05ff02e7377d2a3d2cb33837c132"
+    },
+    "kevy-embedded-7.0.0/src/ops_bonus.rs": {
+      "local_path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-embedded-7.0.0/src/ops_bonus.rs",
+      "sha256": "638bd90133ae61ba351874976c14844e21d9b0fe377b6eae16a624805b976f67"
+    },
+    "kevy-embedded-7.0.0/src/ops_p2.rs": {
+      "local_path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-embedded-7.0.0/src/ops_p2.rs",
+      "sha256": "2b2995f99e5ea7c0e80fae07afd5205521c96b21282bed46350b681d5b507dfa"
+    },
+    "kevy-embedded-7.0.0/src/store.rs": {
+      "local_path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-embedded-7.0.0/src/store.rs",
+      "sha256": "931e4854542d89ad55392a8c53ae7f94d29ac606db040319cf0abf5ebf251765"
+    },
+    "kevy-embedded-7.0.0/src/store_glue.rs": {
+      "local_path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-embedded-7.0.0/src/store_glue.rs",
+      "sha256": "50788115cb4896666bda76a09cebd14d54ea0274ac3c95633ea717843af958b4"
+    },
+    "kevy-embedded-7.0.0/src/shard.rs": {
+      "local_path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-embedded-7.0.0/src/shard.rs",
+      "sha256": "084616f677ced3439779e8a9f881fe13c7e682a066ed7c1a6f8d75e81378b47b"
+    },
+    "kevy-embedded-7.0.0/src/ops_atomic.rs": {
+      "local_path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-embedded-7.0.0/src/ops_atomic.rs",
+      "sha256": "718dc7e9f3ebc15491c70736acb0a2e04dbf63a22092b2db912d2757f0729391"
+    },
+    "kevy-embedded-7.0.0/src/ops_atomic_all.rs": {
+      "local_path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-embedded-7.0.0/src/ops_atomic_all.rs",
+      "sha256": "5fe24c22856ab560d08d066b13ad87e07a0dc95aa76c313d766cefc74ce867b2"
+    },
+    "kevy-embedded-7.0.0/src/reaper.rs": {
+      "local_path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-embedded-7.0.0/src/reaper.rs",
+      "sha256": "e5145c0d6bcf89bbb42b85c9a4645cb076ce66715f5fa0e210fb90271d78a43f"
+    },
+    "kevy-embedded-7.0.0/src/store_tick.rs": {
+      "local_path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-embedded-7.0.0/src/store_tick.rs",
+      "sha256": "1d0e822c861e278e38729cda46b9b01d0bee9db1a2ce61b8f2511a4cba5ad4b7"
+    },
+    "kevy-store-7.0.0/src/string.rs": {
+      "local_path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-store-7.0.0/src/string.rs",
+      "sha256": "9c464141ff7924c53546fdea907f78df32b01562aa5bebc75111514f0fe38c34"
+    },
+    "kevy-store-7.0.0/src/string_set.rs": {
+      "local_path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-store-7.0.0/src/string_set.rs",
+      "sha256": "008a09be0eb8f6357512e07871f6d4dc57493a86188c841045b964d9b4e963a3"
+    },
+    "kevy-store-7.0.0/src/entry.rs": {
+      "local_path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-store-7.0.0/src/entry.rs",
+      "sha256": "0003138321ffdaf0d429a28bb877af659eea374e4e8a34e19abad277c46dbcb5"
+    },
+    "kevy-store-7.0.0/src/bio_drop.rs": {
+      "local_path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-store-7.0.0/src/bio_drop.rs",
+      "sha256": "359ae314495b5d9c7c9a916f99e85bf41c2abdfb2dab4444c9cdf2fe0c86d6b7"
+    },
+    "kevy-store-7.0.0/src/value_enum.rs": {
+      "local_path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-store-7.0.0/src/value_enum.rs",
+      "sha256": "e5064f49e15f3b12354283011fbd1ff2ecf7a98c78b9aed0c2d2d8b277e26b12"
+    },
+    "kevy-persist-7.0.0/src/aof.rs": {
+      "local_path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-persist-7.0.0/src/aof.rs",
+      "sha256": "0bf109f39e84a37b1c8277152ec045bbf4644154b6835093eda69270c611e850"
+    },
+    "kevy-persist-7.0.0/src/aof_txn.rs": {
+      "local_path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-persist-7.0.0/src/aof_txn.rs",
+      "sha256": "66359f601c441427ef9e42959511decd3d6c140c77593eb0d173319e2d961140"
+    },
+    "redis-8.12.0/src/t_string.c": {
+      "local_path": "/workspace/scratch/7aa62d3af272/redis-8.12.0/src/t_string.c",
+      "sha256": "fb94b8503fd95ae378108701d14a7099b14d5a70f62350f8402b52b8c33fe5e9"
+    },
+    "redis-8.12.0/src/db.c": {
+      "local_path": "/workspace/scratch/7aa62d3af272/redis-8.12.0/src/db.c",
+      "sha256": "532b26e404da61bdbec2b40ff31e55048bb2693d7cee697a7d95f6fef482035c"
+    },
+    "redis-8.12.0/src/networking.c": {
+      "local_path": "/workspace/scratch/7aa62d3af272/redis-8.12.0/src/networking.c",
+      "sha256": "e73f1a34accc75529526d7287d2877ed7c2f71d4d14fede6adc0261144201f9c"
+    },
+    "redis-8.12.0/src/server.c": {
+      "local_path": "/workspace/scratch/7aa62d3af272/redis-8.12.0/src/server.c",
+      "sha256": "7f30ba83792e79bbb7d76a493cb33e8b4fcaa60b20add9ae5b23d7cb074fdd9e"
+    },
+    "redis-8.12.0/src/eval.c": {
+      "local_path": "/workspace/scratch/7aa62d3af272/redis-8.12.0/src/eval.c",
+      "sha256": "24df34a6ae00d3ea41a1d813bcac596b8d45c4592149359de1f9f0dda8e90e93"
+    },
+    "redis-8.12.0/src/aof.c": {
+      "local_path": "/workspace/scratch/7aa62d3af272/redis-8.12.0/src/aof.c",
+      "sha256": "1a4628d3d85624dff644e7f42136728b84a20b65f27e6b6e84e981dde13c4e95"
+    },
+    "redis-8.12.0/src/expire.c": {
+      "local_path": "/workspace/scratch/7aa62d3af272/redis-8.12.0/src/expire.c",
+      "sha256": "bc94073c50db488ebabf4141d9ef0763087020ecdae5a4037ee7f2db550ef22d"
+    },
+    "valkey-9.2.1/src/t_string.c": {
+      "local_path": "/workspace/scratch/f24e11454917/toolchain/valkey-9.2.1/src/t_string.c",
+      "sha256": "9c721d0a10204b175ab910c47c362d18d13424846ea12d9730be83e3eb66f48c"
+    },
+    "valkey-9.2.1/src/db.c": {
+      "local_path": "/workspace/scratch/f24e11454917/toolchain/valkey-9.2.1/src/db.c",
+      "sha256": "adafeaaf348c107d51e5c04f4e257976a8d96b79c8652205f5dae536809acfd9"
+    },
+    "valkey-9.2.1/src/networking.c": {
+      "local_path": "/workspace/scratch/f24e11454917/toolchain/valkey-9.2.1/src/networking.c",
+      "sha256": "7d305be9cd3802f044ba32f6f656c55f91fd924de494649093fe583c4a2060ec"
+    },
+    "valkey-9.2.1/src/server.c": {
+      "local_path": "/workspace/scratch/f24e11454917/toolchain/valkey-9.2.1/src/server.c",
+      "sha256": "9cf2f24afd95472f700cd5af9e27cfa9cd4bb80655e4fc99e158e8e0a7f8d4bb"
+    },
+    "valkey-9.2.1/src/eval.c": {
+      "local_path": "/workspace/scratch/f24e11454917/toolchain/valkey-9.2.1/src/eval.c",
+      "sha256": "0b139cc828bb523a70330b5e690a6dfda03683f7cde449fede77f0e1295f7ab4"
+    },
+    "valkey-9.2.1/src/aof.c": {
+      "local_path": "/workspace/scratch/f24e11454917/toolchain/valkey-9.2.1/src/aof.c",
+      "sha256": "d6ab8d7a05178d4d20671530d3e348555629a2bc1cf6ad8af28b17c6cd78bf7f"
+    },
+    "valkey-9.2.1/src/expire.c": {
+      "local_path": "/workspace/scratch/f24e11454917/toolchain/valkey-9.2.1/src/expire.c",
+      "sha256": "d144973ade6399968b4fdce8b085b14b99b8c8a72596973bfc2b3612f06791ee"
+    }
+  },
+  "p8_r1": {
+    "commit": "68c0777e523d7790cf0be2b379184b6be9d8baa6",
+    "blob_sha1": "2668d131dcd3eccf423d49c794778da9079d2d8f",
+    "content_sha256": "df582df8ad5d5e9d7067ce7f709736d3406cef93131e7239bc74002b01f9613b",
+    "url": "https://github.com/nazozero/nazo-state/blob/68c0777e523d7790cf0be2b379184b6be9d8baa6/src/store.rs",
+    "github_blob_identity_verified": true,
+    "diff_to_current": "--- P8-R1-68c0777/src/store.rs\n+++ current/src/store.rs\n@@ -450,8 +450,9 @@\n             return Ok(result);\n         }\n         before_publish(&keys, &changes).map_err(TxError::Commit)?;\n-        // Reuse staged Put slots for replaced values. Removed records need\n-        // storage only if a Delete actually finds one. Both retire after unlock.\n+        // Reuse the staged changes to hold replaced values until every change\n+        // has published and all locks have been released. Only actual deletions\n+        // need separate storage for their removed records.\n         let mut retired_records = Vec::new();\n         let mut keys = keys.map(Some);\n         // Bucket indices remain valid while only values/deadlines change. Any\n@@ -476,7 +477,7 @@\n                 Change::Delete => {\n                     if let Some(index) = index {\n                         let entry = table.entries.get_bucket_entry(index).ok().unwrap();\n-                        if retired_records.is_empty() {\n+                        if retired_records.capacity() == 0 {\n                             retired_records.reserve_exact(N);\n                         }\n                         retired_records.push(entry.remove().0);\n@@ -661,46 +662,4 @@\n         assert_eq!(store.read(&3, |v| v.copied()), None);\n         assert_eq!(store.resident_len(), 2);\n     }\n-\n-    #[test]\n-    fn failed_transaction_drops_staged_native_owners_without_publication() {\n-        use std::sync::Arc;\n-        use std::sync::atomic::AtomicUsize;\n-\n-        struct Owned {\n-            id: usize,\n-            payload: Vec<u8>,\n-            drops: Arc<[AtomicUsize; 4]>,\n-        }\n-        impl Drop for Owned {\n-            fn drop(&mut self) {\n-                assert!(self.payload.iter().all(|&byte| byte == self.id as u8));\n-                assert_eq!(self.drops[self.id].fetch_add(1, Ordering::Relaxed), 0);\n-            }\n-        }\n-\n-        let drops = Arc::new(std::array::from_fn(|_| AtomicUsize::new(0)));\n-        let make = |id| Owned {\n-            id,\n-            payload: vec![id as u8; 257],\n-            drops: drops.clone(),\n-        };\n-        let store = Store::with_shards(0, 2);\n-        store.insert(0, make(0));\n-        store.insert(1, make(1));\n-        let result = store.transact(\n-            [0, 1],\n-            |_| ([Change::set(make(2)), Change::Delete], make(3)),\n-            |_, _| Err(()),\n-        );\n-        assert!(matches!(result, Err(TxError::Commit(()))));\n-        assert_eq!(store.read(&0, |entry| entry.unwrap().id), 0);\n-        assert_eq!(store.read(&1, |entry| entry.unwrap().id), 1);\n-        assert_eq!(\n-            drops.each_ref().map(|n| n.load(Ordering::Relaxed)),\n-            [0, 0, 1, 1]\n-        );\n-        drop(store);\n-        assert_eq!(drops.each_ref().map(|n| n.load(Ordering::Relaxed)), [1; 4]);\n-    }\n-}\n+}\n"
+  }
+}

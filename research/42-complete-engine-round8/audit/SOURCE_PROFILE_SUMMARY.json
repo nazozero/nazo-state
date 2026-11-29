@@ -1,0 +1,572 @@
+{
+  "schema": 1,
+  "workflow_run": 46286540070,
+  "artifact": 15320485540,
+  "head_sha": "86af0abc1c2a31c30321f6c6fc988980e452bdbf",
+  "checked_out_commit": "192ab53dad1b3f000c0c7a291e7b9e6bd4b87b20",
+  "tree": "afd508d6b35975ada11f53b6b00e49dfa43e239f",
+  "ci_binary_sha256": "2a7a7fc0528a003ab89e94bbfec3ba8c87813e2231bc1fd62e91e526dc15575f",
+  "ci_build_id": "022cc693df3c7abc83fc96dea942ab717593faf9",
+  "cpu": "AMD EPYC 7763 64-Core Processor; guest exposes 4 vCPUs",
+  "event": "cpu-clock:u",
+  "frequency_hz": 99,
+  "percentage_units": "perf sample-period overhead; annotation local to one symbol, report/caller global to whole profile",
+  "profile_harness": "benchmarks/nazo-state-bench; not the formal round8 external harness",
+  "parameters": {
+    "workers": 2,
+    "shards": 256,
+    "keys": 65536,
+    "payload_bytes": 64,
+    "warmup_seconds": 1,
+    "measurement_seconds": 5,
+    "repetitions": 1,
+    "harness_sample_every": 64,
+    "churn_ttl_ms": 20,
+    "maintenance_ms": 100
+  },
+  "input_validation": {
+    "retained_text_hashes_checked": 141,
+    "mismatches": 0,
+    "selected_attempt": "sudo",
+    "all_report_and_annotation_exits_zero": true,
+    "all_cases_report_lost_samples": 0,
+    "report_stderr_warning": "Invalid HEADER_EVENT_DESC: nre=1 sz=144 (min 64)"
+  },
+  "limits": [
+    "User CPU-time IP samples; not hardware retired instructions, cycles, IPC or cache-miss counters.",
+    "Includes preload, warmup, maintenance and final checks; no phase separation from retained text.",
+    "One sparse profile per case; sample counts cannot compare efficiency without equal work denominators.",
+    "Skid and inlining prevent exact per-instruction causal cost; caller branches may overlap.",
+    "No local TPS, old Xeon profiles, formal tail numbers or durable results are mixed here.",
+    "CI fixed-payload write and 20-ms churn differ from formal changing-write/safely-live TTL contracts."
+  ],
+  "source_sha256": {
+    "src/store.rs": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae",
+    "benchmarks/src/backend.rs": "4c6e56dec4610ebfc34c50708eca0c3c994dd231b5a9da36945f0bc7f896cc5b",
+    "benchmarks/src/runner.rs": "99c5706f4e0868f4763547dff2dd9501e02ac02ac61a9902e43bd0e45c596525",
+    "benchmarks/src/config.rs": "7baccc45570391899808cec76516c0ffecce18760aae76f57009d356439c4ae0",
+    "benchmarks/src/kevy_reference.rs": "26e3b6f22cceead5a19ed4c80d06fa1cb2e2787e3d08746b39c6e47493eb4c2f",
+    "benchmarks/Cargo.lock": "5893a8a11555f76f5899a3a4064bb58d83aed6b0f3f94751285353cf30b3df49",
+    "kevy-embedded-7.0.0/src/ops.rs": "e8347c4611336c83e42985f82dea42c0d26d05ff02e7377d2a3d2cb33837c132",
+    "kevy-embedded-7.0.0/src/ops_bonus.rs": "638bd90133ae61ba351874976c14844e21d9b0fe377b6eae16a624805b976f67",
+    "kevy-embedded-7.0.0/src/ops_atomic_all.rs": "5fe24c22856ab560d08d066b13ad87e07a0dc95aa76c313d766cefc74ce867b2",
+    "kevy-embedded-7.0.0/src/store_glue.rs": "50788115cb4896666bda76a09cebd14d54ea0274ac3c95633ea717843af958b4",
+    "kevy-store-7.0.0/src/string.rs": "9c464141ff7924c53546fdea907f78df32b01562aa5bebc75111514f0fe38c34",
+    "kevy-store-7.0.0/src/string_set.rs": "008a09be0eb8f6357512e07871f6d4dc57493a86188c841045b964d9b4e963a3",
+    "kevy-store-7.0.0/src/value_enum.rs": "e5064f49e15f3b12354283011fbd1ff2ecf7a98c78b9aed0c2d2d8b277e26b12",
+    "kevy-map-7.0.0/src/map_keyed.rs": "1e0a8593b6b232b075ddb2fb6f9ef99a00b21ba2970fc2edd7abeed10b537c97",
+    "kevy-bytes-7.0.0/src/lib.rs": "a974ae31c1012b2a31651a38abde0fa77ed5575ce6a606d131a20a886a6b7967",
+    "kevy-verbs-7.0.0/src/aof.rs": "a69c1072f5a08d94f9fa4b9d6c8550fd9c09cac5623d828dd9e9492346f896a2"
+  },
+  "crate_archive_sha256": {
+    "kevy-embedded-7.0.0": "577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4",
+    "kevy-store-7.0.0": "f0b70990a204819675478dcd60d9018da883bff4ca337d9379ceb5c7094e409a",
+    "kevy-map-7.0.0": "71fad586f55231236e197fe00174c55f867b3ab7c3fa3469e11f0c252d011d78",
+    "kevy-bytes-7.0.0": "ad087a29667bf7ff6cbc83799ebb72e9179a9f59a660a9b9219bdc54f746771a",
+    "kevy-verbs-7.0.0": "79e4ec9ef43175b46d31265eac7f175272e0742d09a4d129caf8e08b43b59053"
+  },
+  "cases": {
+    "nazo-read": {
+      "samples": 1185,
+      "samples_with_at_least_two_frames": 1185,
+      "top_exclusive_symbols": [
+        {
+          "percent": 80.34,
+          "samples": 952,
+          "dso": "nazo-state-bench",
+          "symbol": "<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>> as nazo_state_bench::backend::Bytes>::read"
+        },
+        {
+          "percent": 8.86,
+          "samples": 105,
+          "dso": "nazo-state-bench",
+          "symbol": "<std::hash::random::DefaultHasher as core::hash::Hasher>::write"
+        },
+        {
+          "percent": 5.49,
+          "samples": 65,
+          "dso": "nazo-state-bench",
+          "symbol": "<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>"
+        }
+      ],
+      "caller_regions": [
+        {
+          "region": "table find; includes key equality below",
+          "global_period_pct": 33.67
+        },
+        {
+          "region": "key equality, nested in table find",
+          "global_period_pct": 26.75
+        },
+        {
+          "region": "payload endpoint consumer inspect",
+          "global_period_pct": 30.89
+        },
+        {
+          "region": "read lock acquisition",
+          "global_period_pct": 11.9
+        }
+      ],
+      "annotated_hot_ips": [
+        {
+          "address": "0x195a1f",
+          "local_period_percent": 12.61,
+          "symbol_samples": 952,
+          "instruction": "mov    %eax,%ecx"
+        },
+        {
+          "address": "0x195aae",
+          "local_period_percent": 32.98,
+          "symbol_samples": 952,
+          "instruction": "xor    %rsi,%r9"
+        },
+        {
+          "address": "0x195b27",
+          "local_period_percent": 26.79,
+          "symbol_samples": 952,
+          "instruction": "add    %rax,%rdx"
+        }
+      ],
+      "finding": "Borrowed read includes a hash, shared lock, bucket/key lookup and actual payload endpoints; no value clone.",
+      "raw_report": "ci-instructions/nazo-read/sudo/report.txt",
+      "raw_annotation": "ci-instructions/nazo-read/sudo/annotate.txt"
+    },
+    "kevy-read": {
+      "samples": 1184,
+      "samples_with_at_least_two_frames": 1184,
+      "top_exclusive_symbols": [
+        {
+          "percent": 45.61,
+          "samples": 540,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::get::<[u8]>"
+        },
+        {
+          "percent": 34.04,
+          "samples": 403,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_store::Store>::get_shared_with::<core::option::Option<u64>, <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply::{closure#0}>"
+        },
+        {
+          "percent": 15.88,
+          "samples": 188,
+          "dso": "nazo-state-bench",
+          "symbol": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>"
+        }
+      ],
+      "caller_regions": [
+        {
+          "region": "SmallBytes key borrow, nested in map get",
+          "global_period_pct": 30.57
+        },
+        {
+          "region": "payload endpoint consumer inspect",
+          "global_period_pct": 29.31
+        },
+        {
+          "region": "read lock acquisition",
+          "global_period_pct": 6.84
+        },
+        {
+          "region": "read guard release",
+          "global_period_pct": 3.55
+        }
+      ],
+      "annotated_hot_ips": [
+        {
+          "address": "0x14fe08",
+          "local_period_percent": 65.93,
+          "symbol_samples": 540,
+          "instruction": "mov    %r11,%rbx"
+        },
+        {
+          "address": "0x14eaf0",
+          "local_period_percent": 70.72,
+          "symbol_samples": 403,
+          "instruction": "add    %rcx,%rax"
+        }
+      ],
+      "finding": "The 64-byte payload uses heap SmallBytes, not ArcBulk; get_with borrows under the shard lock. Inline wrapper samples include lock work.",
+      "raw_report": "ci-instructions/kevy-read/sudo/report.txt",
+      "raw_annotation": "ci-instructions/kevy-read/sudo/annotate.txt"
+    },
+    "nazo-write": {
+      "samples": 1184,
+      "samples_with_at_least_two_frames": 1184,
+      "top_exclusive_symbols": [
+        {
+          "percent": 52.79,
+          "samples": 625,
+          "dso": "nazo-state-bench",
+          "symbol": "<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>"
+        },
+        {
+          "percent": 22.97,
+          "samples": 272,
+          "dso": "libc.so.6",
+          "symbol": "cfree"
+        },
+        {
+          "percent": 7.26,
+          "samples": 86,
+          "dso": "nazo-state-bench",
+          "symbol": "<nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply"
+        }
+      ],
+      "caller_regions": [
+        {
+          "region": "bucket find",
+          "global_period_pct": 32.52
+        },
+        {
+          "region": "key equality, nested in bucket find",
+          "global_period_pct": 25.84
+        },
+        {
+          "region": "write lock acquisition",
+          "global_period_pct": 10.81
+        },
+        {
+          "region": "value replacement",
+          "global_period_pct": 3.38
+        }
+      ],
+      "annotated_hot_ips": [
+        {
+          "address": "0x1509e2",
+          "local_period_percent": 20.16,
+          "symbol_samples": 625,
+          "instruction": "jne    150dae"
+        },
+        {
+          "address": "0x150a5f",
+          "local_period_percent": 48.64,
+          "symbol_samples": 625,
+          "instruction": "xor    %rsi,%r11"
+        },
+        {
+          "address": "0x1964f9",
+          "local_period_percent": 80.23,
+          "symbol_samples": 86,
+          "instruction": "movdqa %xmm0,-0x120(%rbp)"
+        }
+      ],
+      "finding": "The sampled worker copy at 1964f9 materializes a 16-byte key, not a 64-byte value. Fresh payload allocation and old-value free remain charged.",
+      "raw_report": "ci-instructions/nazo-write/sudo/report.txt",
+      "raw_annotation": "ci-instructions/nazo-write/sudo/annotate.txt"
+    },
+    "kevy-write": {
+      "samples": 1185,
+      "samples_with_at_least_two_frames": 1185,
+      "top_exclusive_symbols": [
+        {
+          "percent": 41.35,
+          "samples": 490,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_store::Store>::set_value"
+        },
+        {
+          "percent": 21.86,
+          "samples": 259,
+          "dso": "libc.so.6",
+          "symbol": "cfree"
+        },
+        {
+          "percent": 12.83,
+          "samples": 152,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_embedded::store::Store>::set"
+        }
+      ],
+      "caller_regions": [
+        {
+          "region": "raw_entry_mut probe",
+          "global_period_pct": 28.86
+        },
+        {
+          "region": "SmallBytes key borrow, nested in probe",
+          "global_period_pct": 18.65
+        },
+        {
+          "region": "write lock acquisition",
+          "global_period_pct": 9.11
+        }
+      ],
+      "annotated_hot_ips": [
+        {
+          "address": "0xf1fc2",
+          "local_period_percent": 43.88,
+          "symbol_samples": 490,
+          "instruction": "mov    %rax,%rdx"
+        },
+        {
+          "address": "0xa6324",
+          "local_period_percent": 70.39,
+          "symbol_samples": 152,
+          "instruction": "jne    a649f"
+        }
+      ],
+      "finding": "Single-probe overwrite still performs key-tag access, value replacement and weight/TTL bookkeeping. set copies the input while holding the shard lock.",
+      "raw_report": "ci-instructions/kevy-write/sudo/report.txt",
+      "raw_annotation": "ci-instructions/kevy-write/sudo/annotate.txt"
+    },
+    "nazo-churn": {
+      "samples": 1195,
+      "samples_with_at_least_two_frames": 1195,
+      "top_exclusive_symbols": [
+        {
+          "percent": 34.81,
+          "samples": 416,
+          "dso": "nazo-state-bench",
+          "symbol": "<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>"
+        },
+        {
+          "percent": 12.89,
+          "samples": 154,
+          "dso": "nazo-state-bench",
+          "symbol": "<nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply"
+        },
+        {
+          "percent": 12.22,
+          "samples": 146,
+          "dso": "[vdso]",
+          "symbol": "0x0000000000000a09"
+        }
+      ],
+      "caller_regions": [
+        {
+          "region": "remove table find",
+          "global_period_pct": 23.85
+        },
+        {
+          "region": "remove key equality, nested in table find",
+          "global_period_pct": 19.33
+        },
+        {
+          "region": "remove write lock acquisition",
+          "global_period_pct": 5.77
+        },
+        {
+          "region": "returned payload inspect",
+          "global_period_pct": 11.05
+        }
+      ],
+      "annotated_hot_ips": [
+        {
+          "address": "0x150fab",
+          "local_period_percent": 16.59,
+          "symbol_samples": 416,
+          "instruction": "jne    151197"
+        },
+        {
+          "address": "0x151018",
+          "local_period_percent": 55.53,
+          "symbol_samples": 416,
+          "instruction": "xor    %rsi,%r11"
+        },
+        {
+          "address": "0x196610",
+          "local_period_percent": 68.83,
+          "symbol_samples": 154,
+          "instruction": "add    %rax,%rcx"
+        }
+      ],
+      "finding": "GETDEL plus TTL SET; the 20-ms CI TTL exercises real expiration. This is not the formal safely-live churn workload.",
+      "raw_report": "ci-instructions/nazo-churn/sudo/report.txt",
+      "raw_annotation": "ci-instructions/nazo-churn/sudo/annotate.txt"
+    },
+    "kevy-churn": {
+      "samples": 1053,
+      "samples_with_at_least_two_frames": 1053,
+      "top_exclusive_symbols": [
+        {
+          "percent": 14.91,
+          "samples": 157,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::find_by_borrow::<[u8]>"
+        },
+        {
+          "percent": 9.4,
+          "samples": 99,
+          "dso": "libc.so.6",
+          "symbol": "cfree"
+        },
+        {
+          "percent": 7.12,
+          "samples": 75,
+          "dso": "[vdso]",
+          "symbol": "0x0000000000000a09"
+        }
+      ],
+      "caller_regions": [
+        {
+          "region": "vDSO under deadline-frame conversion, nested in vDSO leaf",
+          "global_period_pct": 3.13
+        },
+        {
+          "region": "cfree maintenance-thread subtree, nested in cfree leaf",
+          "global_period_pct": 2.85
+        }
+      ],
+      "annotated_hot_ips": [
+        {
+          "address": "0xdc383",
+          "local_period_percent": 54.14,
+          "symbol_samples": 157,
+          "instruction": "mov    %rax,%rdx"
+        },
+        {
+          "address": "0xa7db7",
+          "local_period_percent": 63.64,
+          "symbol_samples": 33,
+          "instruction": "jne    a7f54"
+        }
+      ],
+      "finding": "Lookup/removal/reinsertion, expiration notification maintenance, allocation and deadline-frame formatting all appear. AOF framing is built even when memory mode has no AOF.",
+      "raw_report": "ci-instructions/kevy-churn/sudo/report.txt",
+      "raw_annotation": "ci-instructions/kevy-churn/sudo/annotate.txt"
+    },
+    "nazo-txn": {
+      "samples": 1187,
+      "samples_with_at_least_two_frames": 1187,
+      "top_exclusive_symbols": [
+        {
+          "percent": 53.83,
+          "samples": 639,
+          "dso": "nazo-state-bench",
+          "symbol": "<nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply"
+        },
+        {
+          "percent": 11.71,
+          "samples": 139,
+          "dso": "[vdso]",
+          "symbol": "0x0000000000000a09"
+        },
+        {
+          "percent": 10.78,
+          "samples": 128,
+          "dso": "nazo-state-bench",
+          "symbol": "<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>"
+        }
+      ],
+      "caller_regions": [
+        {
+          "region": "lookup indices array",
+          "global_period_pct": 20.13
+        },
+        {
+          "region": "key equality, nested in lookup",
+          "global_period_pct": 16.43
+        },
+        {
+          "region": "affected-shard write lock acquisition",
+          "global_period_pct": 14.57
+        },
+        {
+          "region": "vDSO main leaf with transaction caller",
+          "global_period_pct": 11.2
+        }
+      ],
+      "annotated_hot_ips": [
+        {
+          "address": "0x195f17",
+          "local_period_percent": 12.36,
+          "symbol_samples": 639,
+          "instruction": "movaps %xmm0,-0x140(%rbp)"
+        },
+        {
+          "address": "0x1962ad",
+          "local_period_percent": 17.68,
+          "symbol_samples": 639,
+          "instruction": "jne    1989b9"
+        },
+        {
+          "address": "0x1966b9",
+          "local_period_percent": 9.23,
+          "symbol_samples": 639,
+          "instruction": "jne    198a34"
+        },
+        {
+          "address": "0x1967bc",
+          "local_period_percent": 22.22,
+          "symbol_samples": 639,
+          "instruction": "xor    %r9,%r12"
+        }
+      ],
+      "finding": "Affected shards only; existing Put reuses indices and staged changes. A guard Vec and unconditional common Instant::now remain in the successful path.",
+      "raw_report": "ci-instructions/nazo-txn/sudo/report.txt",
+      "raw_annotation": "ci-instructions/nazo-txn/sudo/annotate.txt"
+    },
+    "kevy-txn": {
+      "samples": 627,
+      "samples_with_at_least_two_frames": 627,
+      "top_exclusive_symbols": [
+        {
+          "percent": 26.79,
+          "samples": 168,
+          "dso": "nazo-state-bench",
+          "symbol": "std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>"
+        },
+        {
+          "percent": 22.49,
+          "samples": 141,
+          "dso": "nazo-state-bench",
+          "symbol": "core::ptr::drop_glue::<alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>>"
+        },
+        {
+          "percent": 11.0,
+          "samples": 69,
+          "dso": "nazo-state-bench",
+          "symbol": "<kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::find_by_borrow::<[u8]>"
+        }
+      ],
+      "caller_regions": [
+        {
+          "region": "collect all shard guards",
+          "global_period_pct": 26.0
+        },
+        {
+          "region": "write lock acquisition, nested in collect",
+          "global_period_pct": 24.24
+        },
+        {
+          "region": "write guard drop, nested in guard-Vec drop",
+          "global_period_pct": 21.05
+        },
+        {
+          "region": "Option<Aof> checks, nested in commit_group_all",
+          "global_period_pct": 5.42
+        }
+      ],
+      "annotated_hot_ips": [
+        {
+          "address": "0x16b922",
+          "local_period_percent": 76.79,
+          "symbol_samples": 168,
+          "instruction": "jne    16b960"
+        },
+        {
+          "address": "0x164452",
+          "local_period_percent": 92.2,
+          "symbol_samples": 141,
+          "instruction": "add    $0xc0000001,%esi"
+        },
+        {
+          "address": "0xab14a",
+          "local_period_percent": 34.48,
+          "symbol_samples": 58,
+          "instruction": "je     ab130"
+        },
+        {
+          "address": "0xab529",
+          "local_period_percent": 15.52,
+          "symbol_samples": 58,
+          "instruction": "je     ab50f"
+        }
+      ],
+      "finding": "The chosen public API locks all 256 shards, retains undo/touched/log state, and scans optional AOFs twice. CPU samples do not include blocked off-CPU wait.",
+      "raw_report": "ci-instructions/kevy-txn/sudo/report.txt",
+      "raw_annotation": "ci-instructions/kevy-txn/sudo/annotate.txt"
+    }
+  }
+}
