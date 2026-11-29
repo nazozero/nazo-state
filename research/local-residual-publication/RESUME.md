@@ -1,11 +1,28 @@
-# Recovery entry — accepted local-seal research checkpoint
+# Recovery entry — local-seal accepted, group publication source frozen
 
 Fixed parent: `e4743a0748e783bebbd7746edddb78c878ee7ef4`.
 Branch: `research/issue-25-local-residual-publication`.
 Tracking Issue: https://github.com/nazozero/nazo-state/issues/25.
 The Issue records the exact latest pushed results commit. No main merge.
 
-## Current accepted state
+## New checkpoint awaiting its finite run
+
+After the accepted C9 results checkpoint
+`469ab19faa2f0be27a2032b155667f7803f1b263`, the commit-coverage criterion yielded
+an explicit redundant-coordinate construction. A fixed leaf-pair chord, then
+one fixed leaf-group cell, provides a shared final data cell for multi-state
+publication. A one-dimensional kernel parameter changes physical repair support
+without changing the intended logical residual; its nonzero mode minimizes the
+stated one-group correction family. These are new M/C results and independent
+finite checker sources, not additions to the Rust tree API.
+
+Freeze all new proof/review/checker sources before running `paired_chords.py`
+and `group_cell.py`; use60second subprocess limits and their10second /20,000-image
+internal limits. Record source hashes, exact commands and all negative controls.
+`HYPOTHESIS_CHORD.md` preserves the candidate and acceptance scope. Existing
+Rust code and its accepted C8 source hashes remain unchanged.
+
+## Current accepted scalar state
 
 The strongest scalar construction is `theory/LOCAL_SEAL.md` and
 `prototype/src/seal.rs`: fixed hidden root, visible-only replacement,
@@ -47,6 +64,7 @@ bound to their own source checkpoints.
 | C6 | `4b73c51bee0afc3814e1ccd09a294ef6521e39a4` | Batch/colored evidence; observable replacement frozen |
 | C7 | `35883b216a5143bc8a04cea11f81552a5b946688` | Observable replacement accepted; seal hypothesis and lifetime information |
 | C8 | `a9a3f969c2b460b81127ea04f86b3196514ccb48` | Pure local seal proof/source/controls frozen before acceptance |
+| C9 | `469ab19faa2f0be27a2032b155667f7803f1b263` | Local seal accepted; exact inputs archived; extended report and recovery |
 
 ## Evidence and replay
 
