@@ -1,0 +1,215 @@
+{
+  "baseline": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "captured_utc": "2026-11-29T09:38:41Z",
+  "repository": "https://github.com/nazozero/nazo-state",
+  "inputs": [
+    {
+      "issue": 21,
+      "commit": "4662232a24f5dddaa9c056c5cea6d7eb23076feb",
+      "path": "research/cross-track-audit",
+      "scope": "scientific audit; proof interfaces and failed compositions; latest C11 corrections and handoff read after initial parent connection review",
+      "parent_checkpoint_read": "e4743a0748e783bebbd7746edddb78c878ee7ef4"
+    },
+    {
+      "issue": 24,
+      "commit": "6a6953abc6a8b16599e3af9fb6bd069d6e64a429",
+      "path": "research/round2-complexity/issue24",
+      "scope": "future-observation quotients, active coefficient language and exact bounds"
+    },
+    {
+      "issue": 25,
+      "commit": "35379f847c97405391c0cd38ada2b287a19476a8",
+      "path": "research/local-residual-publication",
+      "scope": "local seal; borrowed lifetime and stale-footprint constraints"
+    },
+    {
+      "issue": 26,
+      "commit": "9ab062fb5cf074a67ec35a49772ce7c636f48e9d",
+      "path": "research/exact-orbits",
+      "scope": "closed exact-identity representation fibers"
+    },
+    {
+      "issue": 27,
+      "commit": "ca70bb978bfed51b37d5b40d297453f15a1aa377",
+      "path": "research/sparse-retrieval",
+      "scope": "joint support; scalar optimum union obstruction"
+    },
+    {
+      "issue": 28,
+      "commit": "16a49082ccec43d00c354bae1e640487ecfb5a52",
+      "path": "research/issue28-marked-layout",
+      "scope": "identity lifts and charged move finder"
+    },
+    {
+      "issue": 29,
+      "commit": "286d1a54f1ae5d2bee0e42585e72e1dbc4adb9a0",
+      "path": "research/dependency-frontier",
+      "scope": "stable coordinates and nonprefix recovery obstruction"
+    },
+    {
+      "issue": 32,
+      "commit": "c6e756f72f40f74ea821a45642817abc6c10715a",
+      "path": "research/hardware-round4",
+      "scope": "hardware support, scoped results and source binding"
+    },
+    {
+      "issue": 33,
+      "commit": "f0c662d9da699985c03b158c7d0ae39c21e8d9f7",
+      "path": "research/hardware-local-seal",
+      "scope": "release-prefix, native bridge lock cost, weak-memory and lifetime limits"
+    },
+    {
+      "issue": 34,
+      "commit": "1778a60935b851e463d02cc05b3a7b50d20b8fd3",
+      "path": "research/cache-line-orbits",
+      "scope": "regional continuation family, latest C9; C8 measured source5d33bd5"
+    },
+    {
+      "issue": 35,
+      "commit": "17c4ca28c8e4dea141d6d5a52ea5f82f6537c64f",
+      "path": "research/hardware-round4",
+      "scope": "formal hardware admission blocked; issue body checked separately"
+    }
+  ],
+  "refresh_notes": [
+    {
+      "stage": "after C1",
+      "issues": [
+        24,
+        33,
+        34
+      ],
+      "result": "remote issue checkpoints unchanged: I6a6953a, Pf0c662d, Q1778a609"
+    },
+    {
+      "stage": "after C1",
+      "issue": 21,
+      "result": "corrected ledger from shared parent e4743a0 to latest C11 4662232; reviewed intervening claim-attribution corrections"
+    },
+    {
+      "stage": "after C2; latest comments supersede stale issue body",
+      "inputs": [
+        {
+          "issue": 24,
+          "commit": "5ea541e1f539a662b3a74b5e3faacbdf90167472",
+          "path": "research/issue24-round5",
+          "status": "dynamic membership source/proof; scalar measurements fixed separately at3fd25503cb614ec2ed64e7c20859d7594a2da523",
+          "comment": 7254259342
+        },
+        {
+          "issue": 33,
+          "commit": "fe55efb4384404f890d3439da1e720752330c47c",
+          "source": "eaf4386f2fa3b5464b5caf9ff39373c3ba1d147b",
+          "path": "research/native-lifetime",
+          "status": "native support-cut source plus corrected byte-bound C1 evidence",
+          "comment": 7254260837
+        },
+        {
+          "issue": 34,
+          "commit": "eebc84266b024631b0f0bb3d098c53e8f38a846f",
+          "path": "research/identity-projection-round5",
+          "status": "pointer route source plus R1 complete negative hardware evidence",
+          "comment": 7254247693
+        }
+      ]
+    },
+    {
+      "stage": "C4 source freeze; primary proofs and source reviewed, later data comments observed separately",
+      "inputs": [
+        {
+          "issue": 24,
+          "commit": "b3e9a72532474f62e3a9113552843ffa9e16531a",
+          "path": "research/issue24-round5",
+          "scope": "adaptive affine leaves, fixed-tree incidence coordinates; R8 source and proof read",
+          "comment": 7254567310,
+          "later_observed_data_checkpoint": "f069b7c3d36924916228ff1df2b6bf03745fe44e",
+          "later_data_scope": "R9 completion comment read; detailed final conclusion review follows"
+        },
+        {
+          "issue": 33,
+          "commit": "952fc56362fba0abbf2261f271c47c6ad1fcaac6",
+          "path": "research/native-lifetime",
+          "scope": "delayed owned return, Release narrowing, exact one-shot edge deaths; compatibility and no-resurrection assumptions read",
+          "later_observed_data_checkpoint": "5216c659a09fe9cc7c2a4bfaef2274644466763d",
+          "later_data_scope": "C3 completion comments read; no remote timing imported as local performance",
+          "comment": 7254709613
+        },
+        {
+          "issue": 34,
+          "commit": "e3044069ffa13af9d0ee42740cb25db460f3d146",
+          "path": "research/identity-projection-round5",
+          "scope": "compiled quartet control, grouped route countercontrol, attribution and complete-path limitations read",
+          "comment": 7254454336
+        }
+      ]
+    },
+    {
+      "stage": "after C4 full matrices; later fixed P/Q/I conclusions reviewed",
+      "inputs": [
+        {
+          "issue": 24,
+          "commit": "f069b7c3d36924916228ff1df2b6bf03745fe44e",
+          "path": "research/issue24-round5",
+          "scope": "R9 report and independent reviews; all141 tree rows retained, subtree benefit with zero/eager and irregular/churn reversals; source proofs previously boundb3e9",
+          "comment": 7254720972
+        },
+        {
+          "issue": 33,
+          "commit": "5216c659a09fe9cc7c2a4bfaef2274644466763d",
+          "source": "952fc56362fba0abbf2261f271c47c6ad1fcaac6",
+          "path": "research/native-lifetime",
+          "scope": "C3 fixed/concurrent completion and source review read; 72 fixed plus144 concurrent processes,432 concurrentrows; independent result audit pending atthischeckpoint; no imported local performance",
+          "comment": 7254709613
+        },
+        {
+          "issue": 34,
+          "commit": "b2d44bb17dd83dab6396c24504306b1cb71eec11",
+          "path": "research/identity-projection-round5",
+          "scope": "latest published finite-width correction and report read; eager min(t,w-b), unused-next-bit premise, grouping prior art; full commit resolved below"
+        }
+      ],
+      "unchanged_primary_checkpoint_issues": [
+        21,
+        25,
+        26,
+        27,
+        28,
+        29,
+        32,
+        35
+      ],
+      "notes": "Latest comments rechecked; #32 newercomment reports I R9 inheritance, not a replacement of the #32 fixed source. No hardware gate change."
+    },
+    {
+      "stage": "C5 final evidence review; last published P/Q/I check",
+      "checked_utc_start": "2026-11-29T11:46:04Z",
+      "checked_utc_end": "2026-11-29T11:46:34Z",
+      "inputs": [
+        {
+          "issue": 24,
+          "commit": "f069b7c3d36924916228ff1df2b6bf03745fe44e",
+          "comment": 7254720972,
+          "scope": "unchanged R9; follow-up #40 is not a new executed result"
+        },
+        {
+          "issue": 33,
+          "commit": "94f52885509d9a7ae08798ee3c8f7d790ca2bac7",
+          "source": "d48efac4d9cd8680fefe8e925ee2285ef158db4e",
+          "results": "2551d66e1635c1d422e3e094dbc27f86b23fd82d",
+          "independent_audit": "49869dabe17e96b02232cbd8f3b3feb538220005",
+          "result_explanation": "c5311d1e2155723891f223b3983b44a75586ca7a",
+          "comment": 7255212831,
+          "path": "research/native-lifetime",
+          "scope": "C4 unique destruction partition eliminates redundant OwnerMap; latest disjoint commit frontier theory/proof and independent review read in full; expected-View exclusion is not a physical global-CAS lower bound; descriptor interpretation/lifetime remains separately unimplemented; no local timing imported"
+        },
+        {
+          "issue": 34,
+          "commit": "b2d44bb17dd83dab6396c24504306b1cb71eec11",
+          "comment": 7254454336,
+          "scope": "unchanged R4 body includes finite-width correction; latest comment is older than body checkpoint"
+        }
+      ],
+      "notes": "Final refresh is read-only and does not change the frozen a1d8df5 C5 source or results. Source and evidence roles remain separate."
+    }
+  ]
+}

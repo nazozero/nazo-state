@@ -1,0 +1,28 @@
+{
+  "commit": "a1d8df5bbb353763d6b5a298525d4c63bb06053f",
+  "workflow_runs": [
+    {
+      "id": 46257178698,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 259,
+      "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46257178698/jobs",
+      "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46257178698/logs",
+      "workflow_id": 433746654
+    },
+    {
+      "id": 46257178687,
+      "name": "Round 5 integrated research",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 7,
+      "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46257178687/jobs",
+      "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46257178687/logs",
+      "workflow_id": 434512895
+    }
+  ],
+  "scope": "Fetched from GitHub after completion. Research workflow uses exact Rust1.100.0 and validates both crates, external driver, and the finite model. Inherited repository CI uses its existing stable toolchain; it is a separate check, not a research timing/compiler claim.",
+  "research_run_url": "https://github.com/nazozero/nazo-state/actions/runs/46257178687",
+  "inherited_run_url": "https://github.com/nazozero/nazo-state/actions/runs/46257178698"
+}

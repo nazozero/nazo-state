@@ -1,0 +1,81 @@
+keys,workload,kind,repetitions,operations_per_run,operation_unit,phase_ns_per_operation_median,phase_ns_per_operation_min,phase_ns_per_operation_max,phase_ns_per_operation_observations,run_latency_p50_ns_median,run_latency_p50_ns_min,run_latency_p50_ns_max,run_latency_p50_ns_observations,run_latency_p95_ns_median,run_latency_p95_ns_min,run_latency_p95_ns_max,run_latency_p95_ns_observations,run_latency_p99_ns_median,run_latency_p99_ns_min,run_latency_p99_ns_max,run_latency_p99_ns_observations,run_latency_p999_ns_median,run_latency_p999_ns_min,run_latency_p999_ns_max,run_latency_p999_ns_observations,run_latency_max_ns_median,run_latency_max_ns_min,run_latency_max_ns_max,run_latency_max_ns_observations
+4096,churn,arena-inline,3,1000000,remove+insert cycle,90.188567,87.288041,91.97964,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,churn,arena-side,3,1000000,remove+insert cycle,91.175314,87.997827,93.156649,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,churn,baseline,3,1000000,remove+insert cycle,46.962373,46.504516,54.140575,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,churn,boxed-inline,3,1000000,remove+insert cycle,95.064701,88.479099,96.230613,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,churn,boxed-side,3,1000000,remove+insert cycle,88.784177,88.379416,92.784905,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,miss,arena-inline,3,1000000,one API operation,27.662452,24.599382,28.305212,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,miss,arena-side,3,1000000,one API operation,25.801463,24.698602,36.434443,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,miss,baseline,3,1000000,one API operation,24.799081,23.028243,25.773517,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,miss,boxed-inline,3,1000000,one API operation,25.735395,24.861374,26.129445,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,miss,boxed-side,3,1000000,one API operation,23.968745,22.363605,28.151353,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,prepared,arena-inline,3,1000000,one API operation,19.132783,17.125166,20.698701,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,prepared,arena-side,3,1000000,one API operation,18.169249,17.354919,18.527339,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,prepared,baseline,3,1000000,one API operation,19.403263,17.247452,21.080272,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,prepared,boxed-inline,3,1000000,one API operation,21.637614,20.495974,25.509814,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,prepared,boxed-side,3,1000000,one API operation,19.53243,17.974611,21.143872,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,read,arena-inline,3,1000000,one API operation,45.118202,42.288092,47.964693,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,read,arena-side,3,1000000,one API operation,43.684332,42.668453,47.02892,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,read,baseline,3,1000000,one API operation,23.765625,21.35378,24.510636,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,read,boxed-inline,3,1000000,one API operation,39.604302,37.314006,63.874421,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,read,boxed-side,3,1000000,one API operation,39.745468,37.776453,46.312714,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,renew-extend,arena-inline,3,1000000,one API operation,84.458908,81.541032,105.213079,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,renew-extend,arena-side,3,1000000,one API operation,81.664838,81.063371,85.485256,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,renew-extend,baseline,3,1000000,one API operation,65.021567,62.205686,95.200235,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,renew-extend,boxed-inline,3,1000000,one API operation,84.694877,80.035358,86.624383,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,renew-extend,boxed-side,3,1000000,one API operation,78.730867,77.815823,81.190499,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,sparse-expire,arena-inline,3,20000,expire+sweep+reinsert cycle,675.9965,674.43555,708.9548,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,sparse-expire,arena-side,3,20000,expire+sweep+reinsert cycle,598.99225,537.8657,634.726,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,sparse-expire,baseline,3,20000,expire+sweep+reinsert cycle,1195.78825,1104.05605,1388.3839,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,sparse-expire,boxed-inline,3,20000,expire+sweep+reinsert cycle,728.84,635.7571,737.08925,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,sparse-expire,boxed-side,3,20000,expire+sweep+reinsert cycle,628.518,612.83735,715.63275,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,stale-expire,arena-inline,3,20000,expire+replace-live+sweep cycle,668.6718,667.67165,796.0797,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,stale-expire,arena-side,3,20000,expire+replace-live+sweep cycle,587.319,586.1014,610.07255,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,stale-expire,baseline,3,20000,expire+replace-live+sweep cycle,1178.1303,1149.498,1353.8417,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,stale-expire,boxed-inline,3,20000,expire+replace-live+sweep cycle,694.05895,687.76765,704.93745,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,stale-expire,boxed-side,3,20000,expire+replace-live+sweep cycle,576.5953,541.7818,633.1829,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,tx2,arena-inline,3,1000000,two-key atomic transaction,145.034566,134.644507,145.851334,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,tx2,arena-side,3,1000000,two-key atomic transaction,138.697087,138.188812,142.131548,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,tx2,baseline,3,1000000,two-key atomic transaction,108.676609,106.106436,110.588398,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,tx2,boxed-inline,3,1000000,two-key atomic transaction,172.792389,163.22005,192.264126,3,,,,0,,,,0,,,,0,,,,0,,,,0
+4096,tx2,boxed-side,3,1000000,two-key atomic transaction,133.16519,130.785271,136.99552,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,churn,arena-inline,3,1000000,remove+insert cycle,144.454979,136.426009,147.692575,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,churn,arena-side,3,1000000,remove+insert cycle,141.584002,136.726335,175.552239,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,churn,baseline,3,1000000,remove+insert cycle,76.501075,71.402505,80.371135,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,churn,boxed-inline,3,1000000,remove+insert cycle,138.927379,136.343578,140.576289,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,churn,boxed-side,3,1000000,remove+insert cycle,136.875447,133.836542,139.618383,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,miss,arena-inline,3,1000000,one API operation,28.411428,27.524113,29.176407,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,miss,arena-side,3,1000000,one API operation,34.817474,34.21929,39.841529,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,miss,baseline,3,1000000,one API operation,26.119356,22.091266,26.740033,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,miss,boxed-inline,3,1000000,one API operation,30.429696,29.5701,36.534477,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,miss,boxed-side,3,1000000,one API operation,28.261761,28.230366,31.423054,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,prepared,arena-inline,3,1000000,one API operation,29.687936,28.365299,31.829324,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,prepared,arena-side,3,1000000,one API operation,28.066319,25.821077,29.024526,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,prepared,baseline,3,1000000,one API operation,28.965522,28.453863,29.176784,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,prepared,boxed-inline,3,1000000,one API operation,46.646689,43.203507,48.088663,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,prepared,boxed-side,3,1000000,one API operation,43.696112,43.501309,85.012723,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,read,arena-inline,3,1000000,one API operation,65.499336,63.968942,68.582058,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,read,arena-side,3,1000000,one API operation,61.394876,59.754884,65.271374,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,read,baseline,3,1000000,one API operation,34.95602,33.193262,73.300212,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,read,boxed-inline,3,1000000,one API operation,62.929166,60.347839,64.069932,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,read,boxed-side,3,1000000,one API operation,61.948516,60.876467,62.324977,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,renew-extend,arena-inline,3,1000000,one API operation,139.59436,136.076577,142.269404,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,renew-extend,arena-side,3,1000000,one API operation,136.765941,133.438368,161.288306,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,renew-extend,baseline,3,1000000,one API operation,96.070924,93.821368,125.441529,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,renew-extend,boxed-inline,3,1000000,one API operation,142.013522,137.631944,151.449794,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,renew-extend,boxed-side,3,1000000,one API operation,140.257731,132.513605,140.905996,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,sparse-expire,arena-inline,3,20000,expire+sweep+reinsert cycle,4068.0139,3844.02145,4149.05025,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,sparse-expire,arena-side,3,20000,expire+sweep+reinsert cycle,2155.4684,2073.2768,2189.37815,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,sparse-expire,baseline,3,20000,expire+sweep+reinsert cycle,28476.07295,27939.99235,29793.24775,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,sparse-expire,boxed-inline,3,20000,expire+sweep+reinsert cycle,4136.4643,3994.6813,4174.65745,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,sparse-expire,boxed-side,3,20000,expire+sweep+reinsert cycle,2120.94275,2102.9472,4091.80285,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,stale-expire,arena-inline,3,20000,expire+replace-live+sweep cycle,3831.95915,3781.2326,4337.1783,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,stale-expire,arena-side,3,20000,expire+replace-live+sweep cycle,2123.9213,2021.15705,2183.36135,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,stale-expire,baseline,3,20000,expire+replace-live+sweep cycle,28446.02325,27823.90825,28978.79035,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,stale-expire,boxed-inline,3,20000,expire+replace-live+sweep cycle,4293.20385,4114.4868,4444.61645,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,stale-expire,boxed-side,3,20000,expire+replace-live+sweep cycle,2073.72755,1959.2227,2178.0528,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,tx2,arena-inline,3,1000000,two-key atomic transaction,205.863059,199.753465,209.20586,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,tx2,arena-side,3,1000000,two-key atomic transaction,212.85701,197.761343,215.458642,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,tx2,baseline,3,1000000,two-key atomic transaction,150.200352,145.832268,157.597899,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,tx2,boxed-inline,3,1000000,two-key atomic transaction,240.029774,220.928781,259.65772,3,,,,0,,,,0,,,,0,,,,0,,,,0
+65536,tx2,boxed-side,3,1000000,two-key atomic transaction,199.109868,190.420357,199.521934,3,,,,0,,,,0,,,,0,,,,0,,,,0

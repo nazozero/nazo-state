@@ -1,0 +1,24 @@
+{
+  "toolchain": "rustc1.100.0 (0ef1bc386 2026-11-09),LLVM23.1.5",
+  "edition": 2024,
+  "tests": {
+    "unit_pass": 32,
+    "durable_integration_pass": 5,
+    "independent_semantic_pass": 10,
+    "ignored_child_entry": 1,
+    "doc_examples": 0
+  },
+  "fmt": "pass",
+  "clippy_all_targets_all_features": "pass after three range-loop lint corrections",
+  "first_combined_command": "47tests passed; subsequent rustdoc E0463 serde dependency discovery failed",
+  "isolated_doc_followup": "unchanged source cargo+1.100.0 test --offline --all-features --doc exit0; 0examples",
+  "concurrency_scope": "No further builds overlapped the isolated retry; exact transient cause not established",
+  "source_sha256": {
+    "src/joint_cell.rs": "2737ec3b2eef37860c39d0f7b61b4c587ccf646d6be146f5fdb039f19c38ea29",
+    "src/map.rs": "025d48dca1e7b1b7019b2d73c3f39a8d14c15a56b06b256447470230a377fdec",
+    "src/store.rs": "cbf807055f3b7af4a9c6da8f3e135cd3138412b31413fa0e2e75908d2e21e8e7",
+    "src/durable.rs": "f7442d16b14a8e860cfe578d232f799dde148ef97258068a03fc66b412e2263c",
+    "tests/semantic_audit.rs": "40982e1a96a259fb1a11e51b2dc7f86327d972a472292cc1f9994be71b2400b6",
+    "tests/durable_audit.rs": "9459b2d85a942a7aedd821f34c656a56c2cf76a68fa92793667208ce195569cd"
+  }
+}

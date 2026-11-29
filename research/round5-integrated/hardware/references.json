@@ -1,0 +1,33 @@
+{
+  "baseline_commit": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "baseline_module_hashes": {
+    "benchmarks/src/backend.rs": "4c6e56dec4610ebfc34c50708eca0c3c994dd231b5a9da36945f0bc7f896cc5b",
+    "benchmarks/src/config.rs": "7baccc45570391899808cec76516c0ffecce18760aae76f57009d356439c4ae0",
+    "benchmarks/src/kevy_reference.rs": "26e3b6f22cceead5a19ed4c80d06fa1cb2e2787e3d08746b39c6e47493eb4c2f",
+    "benchmarks/src/resp.rs": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8",
+    "benchmarks/src/resources.rs": "ae7275299d1846bbeb00bbc772f321bfa347a5eda836e0f4089b8ce8c33360ae"
+  },
+  "valkey": {
+    "binary_path": "/workspace/scratch/f24e11454917/toolchain/valkey-9.2.1/src/valkey-server",
+    "binary_sha256": "8cc017f08079d4561883d5e6bf5302f85e22ec420c9456dd659776a881db4937",
+    "observed_version": "Valkey server v=9.2.1 sha=00000000:1 malloc=jemalloc-5.3.0 bits=64 build=1c365ce4e70ce510",
+    "source_commit_inherited": "d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef",
+    "archive_sha256_inherited": "fec5d34ac6f5c7f35cddcaae368734d8a789f1af2f7c29853e790f093d848d71"
+  },
+  "kevy": {
+    "version": "7.0.0",
+    "features": [
+      "core",
+      "persist"
+    ],
+    "default_features": false,
+    "published_vcs_info": {
+      "git": {
+        "sha1": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+      },
+      "path_in_vcs": "crates/kevy-embedded"
+    },
+    "manifest_sha256": "ff62a0138e8b868127683619ae66222f9279bec1974bc76bd65e0333fb1d21ce",
+    "cached_source_path": "/workspace/scratch/f24e11454917/toolchain/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/kevy-embedded-7.0.0"
+  }
+}

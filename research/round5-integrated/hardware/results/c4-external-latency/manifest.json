@@ -1,0 +1,926 @@
+{
+  "schema_version": 1,
+  "classification": "exploratory; physical admission blocked",
+  "git_head": "095bd6835349a3b89d384cc74752695ceefed2ff",
+  "sources": {
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "Cargo.toml": "6dce571e7f406e3ad5849ea703b86a967045af688f28852fd11557c364b98f39",
+    "benchmarks/src/backend.rs": "4c6e56dec4610ebfc34c50708eca0c3c994dd231b5a9da36945f0bc7f896cc5b",
+    "benchmarks/src/bin/checkpoint_soak.rs": "f437e6eafd3e543ff073b35f2e57c34d585ce72a513553a0c32e7ab0173dac8f",
+    "benchmarks/src/bin/kevy_characterize.rs": "eb43f8cfd885196cec0b2f973476479eed65abd24255a277948e4b4f16a8d0f5",
+    "benchmarks/src/bin/soak.rs": "8fb01d7e1abffb3139f16637d14a9a3d4130217dd17afc2cb09053777398dbee",
+    "benchmarks/src/config.rs": "7baccc45570391899808cec76516c0ffecce18760aae76f57009d356439c4ae0",
+    "benchmarks/src/kevy_reference.rs": "26e3b6f22cceead5a19ed4c80d06fa1cb2e2787e3d08746b39c6e47493eb4c2f",
+    "benchmarks/src/main.rs": "a78e117ba212858db8ffdafc15d931d75161c5d358fd9d7b78e1138d0b13680c",
+    "benchmarks/src/resources.rs": "ae7275299d1846bbeb00bbc772f321bfa347a5eda836e0f4089b8ce8c33360ae",
+    "benchmarks/src/resp.rs": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8",
+    "benchmarks/src/runner.rs": "99c5706f4e0868f4763547dff2dd9501e02ac02ac61a9902e43bd0e45c596525",
+    "research/round5-integrated/hardware/external/Cargo.lock": "9ff19797443687f38c5b1457cb5d1900880740a58a756964574846e5b2f43f8a",
+    "research/round5-integrated/hardware/external/Cargo.toml": "de4e21b33daaaf381b87067a63e098ba98363c34028e799548fab7238fd55d56",
+    "research/round5-integrated/hardware/external/rust-toolchain.toml": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+    "research/round5-integrated/hardware/external/src/baseline.rs": "e8d147a8193d903308d1e3400f30742d8a8b29b6f8e6edae2e903a6979817e5c",
+    "research/round5-integrated/hardware/external/src/candidate.rs": "f0034e4e42738242d4bc00e8efc374718a6c46d21dad7e809134ab604c5970d8",
+    "research/round5-integrated/hardware/external/src/main.rs": "56570520f374f7b4372a740ec1f9c45fcd369ed043e4252e608ef1d4e2538445",
+    "research/round5-integrated/hardware/external_matrix.py": "d7eef9aa81968f265154ecdf44b9f982e8df8b52db51d619fc69d8d9d31d855b",
+    "research/round5-integrated/hardware/run_observed.py": "e826d69e8f6855b19c9ea391c0570915556bdece5417df39bb0e189c650d80a7",
+    "research/round5-integrated/prototype/Cargo.lock": "4e22b2d0378cdb4df63946b53dd76901edac22adb0fead0fb6f3c5f65e1484f5",
+    "research/round5-integrated/prototype/Cargo.toml": "9890e4ee088f68dc118fe5140dc2cc50e5313a1fd18ffd81d79b956c640f01f1",
+    "research/round5-integrated/prototype/examples/integrated_bench.rs": "e574a466565996e8b2c5c9add19b323b6e788140f3f20200c5b9cc4aaafa1d39",
+    "research/round5-integrated/prototype/rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+    "research/round5-integrated/prototype/src/durable.rs": "0a3c047748e3cdf087090f08facf379aa3dbb3af13f3f2b77639988d29443339",
+    "research/round5-integrated/prototype/src/joint_cell.rs": "5c05cd21dbdc03dc6a83f026615260615f6a0424e7526fcd8c1493a72bf37498",
+    "research/round5-integrated/prototype/src/lib.rs": "d84c65a9f57a1d21111c5e69e0f60fa1bc621a19ea3b9cbb539918233ee12107",
+    "research/round5-integrated/prototype/src/lifecycle.rs": "a7ce03cfbcb8f5f5a9e488743f518fbe4fce860d3978cb2d41b3ff2ced7d373b",
+    "research/round5-integrated/prototype/src/map.rs": "ae5537daa27a18d740321b969385d8ea4f8b957a0e92559cad88fff5fb5268cd",
+    "research/round5-integrated/prototype/src/store.rs": "4d4ace7356dbefd8589b38e9e7dd861e62441ddba2298ffb8e9b6c0af62cb6cc",
+    "research/round5-integrated/prototype/tests/durable_audit.rs": "9b9b15376259ac856a38ddfecaab02e28a49cd60beda15efb98406cd58c3a427",
+    "research/round5-integrated/prototype/tests/gate_audit.rs": "f02427ce60a2067c205662910e7baf07bf377c43edc8f350c8b6f95002827d51",
+    "research/round5-integrated/prototype/tests/semantic_audit.rs": "40982e1a96a259fb1a11e51b2dc7f86327d972a472292cc1f9994be71b2400b6",
+    "research/round5-integrated/prototype/tests/support/gate_map_checks.rs": "8433ea3bb51a0f4a31e6c011d9d1ca79bd379a4bdf36d68dc2122623b476dddb",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4"
+  },
+  "binary_sha256": "964c27756a1c5340ad58087f9b94912f804afab9bb624bee4a1f5b7de7141ca9",
+  "valkey_sha256": "8cc017f08079d4561883d5e6bf5302f85e22ec420c9456dd659776a881db4937",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "build_command": [
+    "/home/agent/.cargo/bin/cargo",
+    "+1.100.0",
+    "build",
+    "--release",
+    "--offline",
+    "--manifest-path",
+    "/workspace/scratch/868b60a32ca6/nazo-state/research/round5-integrated/hardware/external/Cargo.toml"
+  ],
+  "build_cargo_home": "/workspace/scratch/f24e11454917/toolchain/cargo",
+  "argv": [
+    "research/round5-integrated/hardware/external_matrix.py",
+    "--output",
+    "research/round5-integrated/hardware/results/c4-external-latency",
+    "--scratch",
+    "/workspace/scratch/868b60a32ca6/evidence/c4-external-latency",
+    "--cpus",
+    "0,1,2,3",
+    "--threads",
+    "1,4",
+    "--engines",
+    "baseline,packed,inline-lazy,side-lazy,kevy,valkey",
+    "--workloads",
+    "read,mixed50",
+    "--keys",
+    "4096",
+    "--shards",
+    "16",
+    "--payload",
+    "64",
+    "--repetitions",
+    "3",
+    "--ops",
+    "100000",
+    "--warmup-ops",
+    "20000",
+    "--latency",
+    "--seed",
+    "20261129",
+    "--cargo-home",
+    "/workspace/scratch/f24e11454917/toolchain/cargo",
+    "--valkey",
+    "/workspace/scratch/f24e11454917/toolchain/valkey-9.2.1/src/valkey-server"
+  ],
+  "run_order": [
+    {
+      "repetition": 0,
+      "engine": "packed",
+      "threads": 4,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 0,
+      "engine": "inline-lazy",
+      "threads": 4,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 0,
+      "engine": "kevy",
+      "threads": 1,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 0,
+      "engine": "inline-lazy",
+      "threads": 1,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 0,
+      "engine": "side-lazy",
+      "threads": 4,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 0,
+      "engine": "packed",
+      "threads": 1,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 0,
+      "engine": "valkey",
+      "threads": 4,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 0,
+      "engine": "side-lazy",
+      "threads": 4,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 0,
+      "engine": "kevy",
+      "threads": 1,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 0,
+      "engine": "baseline",
+      "threads": 4,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 0,
+      "engine": "packed",
+      "threads": 4,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 0,
+      "engine": "kevy",
+      "threads": 4,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 0,
+      "engine": "valkey",
+      "threads": 4,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 0,
+      "engine": "inline-lazy",
+      "threads": 4,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 0,
+      "engine": "baseline",
+      "threads": 4,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 0,
+      "engine": "kevy",
+      "threads": 4,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 0,
+      "engine": "valkey",
+      "threads": 1,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 0,
+      "engine": "side-lazy",
+      "threads": 1,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 0,
+      "engine": "baseline",
+      "threads": 1,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 0,
+      "engine": "packed",
+      "threads": 1,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 0,
+      "engine": "inline-lazy",
+      "threads": 1,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 0,
+      "engine": "valkey",
+      "threads": 1,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 0,
+      "engine": "side-lazy",
+      "threads": 1,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 0,
+      "engine": "baseline",
+      "threads": 1,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 1,
+      "engine": "side-lazy",
+      "threads": 1,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 1,
+      "engine": "packed",
+      "threads": 4,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 1,
+      "engine": "side-lazy",
+      "threads": 4,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 1,
+      "engine": "inline-lazy",
+      "threads": 1,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 1,
+      "engine": "valkey",
+      "threads": 4,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 1,
+      "engine": "side-lazy",
+      "threads": 1,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 1,
+      "engine": "kevy",
+      "threads": 1,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 1,
+      "engine": "packed",
+      "threads": 4,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 1,
+      "engine": "kevy",
+      "threads": 1,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 1,
+      "engine": "kevy",
+      "threads": 4,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 1,
+      "engine": "valkey",
+      "threads": 1,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 1,
+      "engine": "baseline",
+      "threads": 4,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 1,
+      "engine": "valkey",
+      "threads": 1,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 1,
+      "engine": "baseline",
+      "threads": 1,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 1,
+      "engine": "side-lazy",
+      "threads": 4,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 1,
+      "engine": "valkey",
+      "threads": 4,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 1,
+      "engine": "packed",
+      "threads": 1,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 1,
+      "engine": "baseline",
+      "threads": 4,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 1,
+      "engine": "inline-lazy",
+      "threads": 1,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 1,
+      "engine": "inline-lazy",
+      "threads": 4,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 1,
+      "engine": "inline-lazy",
+      "threads": 4,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 1,
+      "engine": "baseline",
+      "threads": 1,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 1,
+      "engine": "kevy",
+      "threads": 4,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 1,
+      "engine": "packed",
+      "threads": 1,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 2,
+      "engine": "side-lazy",
+      "threads": 1,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 2,
+      "engine": "inline-lazy",
+      "threads": 4,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 2,
+      "engine": "valkey",
+      "threads": 4,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 2,
+      "engine": "inline-lazy",
+      "threads": 4,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 2,
+      "engine": "inline-lazy",
+      "threads": 1,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 2,
+      "engine": "baseline",
+      "threads": 4,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 2,
+      "engine": "baseline",
+      "threads": 1,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 2,
+      "engine": "baseline",
+      "threads": 4,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 2,
+      "engine": "inline-lazy",
+      "threads": 1,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 2,
+      "engine": "kevy",
+      "threads": 4,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 2,
+      "engine": "side-lazy",
+      "threads": 4,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 2,
+      "engine": "baseline",
+      "threads": 1,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 2,
+      "engine": "kevy",
+      "threads": 1,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 2,
+      "engine": "valkey",
+      "threads": 4,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 2,
+      "engine": "packed",
+      "threads": 4,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 2,
+      "engine": "valkey",
+      "threads": 1,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 2,
+      "engine": "packed",
+      "threads": 1,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 2,
+      "engine": "valkey",
+      "threads": 1,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 2,
+      "engine": "packed",
+      "threads": 1,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 2,
+      "engine": "kevy",
+      "threads": 1,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    },
+    {
+      "repetition": 2,
+      "engine": "packed",
+      "threads": 4,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 2,
+      "engine": "side-lazy",
+      "threads": 4,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 2,
+      "engine": "kevy",
+      "threads": 4,
+      "workload": "read",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "repetition": 2,
+      "engine": "side-lazy",
+      "threads": 1,
+      "workload": "mixed50",
+      "ops_per_worker": 100000,
+      "logical_cpu_mask": [
+        0
+      ]
+    }
+  ],
+  "logical_cpu_budget": "first N supplied logical CPUs for N-worker case; Valkey server shares same budget",
+  "pmu_receipt_sha256": "aab6834554613933505db17dfae4ffdda3cf80e3a2d263a728c7b9d77f7b7713",
+  "compact_rows_preserve_all_runs": true
+}

@@ -1,0 +1,33 @@
+keys,workload,kind,runs,median_ns_per_operation,min_ns_per_operation,max_ns_per_operation,operation_unit
+4096,renew-early,baseline,3,57.999368,55.315574,58.494588,one API operation
+4096,renew-early,joint,3,76.552866,74.208105,77.373543,one API operation
+4096,renew-early,joint-cached,3,76.342988,75.200154,78.329599,one API operation
+4096,renew-early,route-cached,3,67.854256,67.776904,68.718083,one API operation
+4096,renew-late,baseline,3,60.120661,55.874337,60.16834,one API operation
+4096,renew-late,joint,3,78.443843,73.662558,92.328486,one API operation
+4096,renew-late,joint-cached,3,76.920263,76.441152,78.607055,one API operation
+4096,renew-late,route-cached,3,66.203715,65.479062,66.67473,one API operation
+4096,sparse-expire,baseline,3,1208.5161,1071.58355,1245.5865,expire+sweep+reinsert cycle
+4096,sparse-expire,joint,3,996.6614,952.18145,1019.36485,expire+sweep+reinsert cycle
+4096,sparse-expire,joint-cached,3,757.23295,737.9331,772.88015,expire+sweep+reinsert cycle
+4096,sparse-expire,route-cached,3,803.6372,719.8938,926.86895,expire+sweep+reinsert cycle
+4096,tx2,baseline,3,101.084688,100.718297,103.37882,two-key atomic transaction
+4096,tx2,joint,3,141.55497,135.147809,141.8745,two-key atomic transaction
+4096,tx2,joint-cached,3,171.179578,170.047205,232.279198,two-key atomic transaction
+4096,tx2,route-cached,3,119.046828,116.54401,124.96385,two-key atomic transaction
+65536,renew-early,baseline,3,86.571106,85.379948,88.773491,one API operation
+65536,renew-early,joint,3,119.027999,117.717671,121.57453,one API operation
+65536,renew-early,joint-cached,3,125.005734,119.109194,125.191419,one API operation
+65536,renew-early,route-cached,3,116.447163,111.69377,116.793113,one API operation
+65536,renew-late,baseline,3,84.103551,83.044315,85.76719,one API operation
+65536,renew-late,joint,3,120.930791,120.498584,123.316672,one API operation
+65536,renew-late,joint-cached,3,121.129393,120.142296,126.948655,one API operation
+65536,renew-late,route-cached,3,117.928885,110.478981,118.754885,one API operation
+65536,sparse-expire,baseline,3,27594.69105,27301.9765,28863.39455,expire+sweep+reinsert cycle
+65536,sparse-expire,joint,3,30434.23845,29838.2271,33123.63605,expire+sweep+reinsert cycle
+65536,sparse-expire,joint-cached,3,10924.02875,10222.8184,13529.7293,expire+sweep+reinsert cycle
+65536,sparse-expire,route-cached,3,10918.9561,10730.15415,12768.68795,expire+sweep+reinsert cycle
+65536,tx2,baseline,3,135.57607,134.589939,151.801895,two-key atomic transaction
+65536,tx2,joint,3,202.984877,188.755868,241.377709,two-key atomic transaction
+65536,tx2,joint-cached,3,230.575169,225.607036,230.842507,two-key atomic transaction
+65536,tx2,route-cached,3,170.482103,169.259135,170.885865,two-key atomic transaction

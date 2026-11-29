@@ -1,0 +1,99 @@
+keys,workload,kind,runs,median_ns_per_operation,min_ns_per_operation,max_ns_per_operation,operation_unit
+4096,churn,baseline,3,50.377997,47.859627,53.447181,remove+insert cycle
+4096,churn,inline-eager,3,91.390665,89.974819,93.349672,remove+insert cycle
+4096,churn,inline-lazy,3,98.348007,94.566144,182.403128,remove+insert cycle
+4096,churn,packed,3,94.439623,88.92009,104.920417,remove+insert cycle
+4096,churn,route-cached,3,93.270767,91.282368,94.320118,remove+insert cycle
+4096,churn,side-eager,3,90.581316,88.234549,106.528474,remove+insert cycle
+4096,churn,side-lazy,3,85.89935,82.148379,87.698967,remove+insert cycle
+4096,miss,baseline,3,21.785449,21.324484,22.984246,one API operation
+4096,miss,inline-eager,3,22.885196,22.881868,23.913588,one API operation
+4096,miss,inline-lazy,3,23.393046,21.5711,23.675953,one API operation
+4096,miss,packed,3,24.789093,24.396559,127.173835,one API operation
+4096,miss,route-cached,3,29.638886,29.287622,29.693579,one API operation
+4096,miss,side-eager,3,24.281257,22.838254,34.178749,one API operation
+4096,miss,side-lazy,3,25.410055,22.945185,25.871309,one API operation
+4096,read,baseline,3,25.057101,21.403808,33.643707,one API operation
+4096,read,inline-eager,3,41.038439,40.974896,51.431704,one API operation
+4096,read,inline-lazy,3,37.73712,36.293343,42.361013,one API operation
+4096,read,packed,3,37.341313,35.542561,40.417091,one API operation
+4096,read,route-cached,3,37.885176,37.457446,38.65316,one API operation
+4096,read,side-eager,3,38.810616,36.149465,41.40425,one API operation
+4096,read,side-lazy,3,40.778232,39.254401,45.773483,one API operation
+4096,renew-extend,baseline,3,59.204344,59.1314,65.445453,one API operation
+4096,renew-extend,inline-eager,3,93.764566,92.921703,93.778219,one API operation
+4096,renew-extend,inline-lazy,3,77.651366,77.253181,84.83137,one API operation
+4096,renew-extend,packed,3,87.163512,83.832395,90.640121,one API operation
+4096,renew-extend,route-cached,3,86.281138,82.034,91.104232,one API operation
+4096,renew-extend,side-eager,3,94.96785,92.529009,96.093152,one API operation
+4096,renew-extend,side-lazy,3,83.058111,76.888135,84.389242,one API operation
+4096,sparse-expire,baseline,3,1131.4731,1063.931,1171.4854,expire+sweep+reinsert cycle
+4096,sparse-expire,inline-eager,3,702.0252,694.6197,708.7444,expire+sweep+reinsert cycle
+4096,sparse-expire,inline-lazy,3,634.51795,608.75435,719.39515,expire+sweep+reinsert cycle
+4096,sparse-expire,packed,3,856.4336,851.44635,871.2192,expire+sweep+reinsert cycle
+4096,sparse-expire,route-cached,3,823.937,815.09505,883.90105,expire+sweep+reinsert cycle
+4096,sparse-expire,side-eager,3,554.8742,525.8387,596.58805,expire+sweep+reinsert cycle
+4096,sparse-expire,side-lazy,3,574.8095,527.86685,602.04555,expire+sweep+reinsert cycle
+4096,stale-expire,baseline,3,981.2439,977.4315,1113.39175,expire+replace-live+sweep cycle
+4096,stale-expire,inline-eager,3,654.00195,635.5565,687.177,expire+replace-live+sweep cycle
+4096,stale-expire,inline-lazy,3,626.495,569.32345,628.4725,expire+replace-live+sweep cycle
+4096,stale-expire,packed,3,824.7568,781.6327,841.6366,expire+replace-live+sweep cycle
+4096,stale-expire,route-cached,3,810.8931,747.9212,827.04125,expire+replace-live+sweep cycle
+4096,stale-expire,side-eager,3,523.5527,518.4099,562.6759,expire+replace-live+sweep cycle
+4096,stale-expire,side-lazy,3,516.46285,497.875,550.42715,expire+replace-live+sweep cycle
+4096,tx2,baseline,3,104.200509,103.908072,118.820071,two-key atomic transaction
+4096,tx2,inline-eager,3,156.301983,152.010298,158.309534,two-key atomic transaction
+4096,tx2,inline-lazy,3,161.676879,154.375038,161.74308,two-key atomic transaction
+4096,tx2,packed,3,164.805883,162.702629,187.850615,two-key atomic transaction
+4096,tx2,route-cached,3,124.025066,123.017149,126.387869,two-key atomic transaction
+4096,tx2,side-eager,3,167.468081,159.55324,204.178443,two-key atomic transaction
+4096,tx2,side-lazy,3,128.944651,122.997696,144.925117,two-key atomic transaction
+65536,churn,baseline,3,69.932203,69.070018,70.696641,remove+insert cycle
+65536,churn,inline-eager,3,144.460315,135.813156,168.406406,remove+insert cycle
+65536,churn,inline-lazy,3,134.173568,130.738168,135.408832,remove+insert cycle
+65536,churn,packed,3,132.69291,131.176462,138.030962,remove+insert cycle
+65536,churn,route-cached,3,143.988804,130.469954,170.499907,remove+insert cycle
+65536,churn,side-eager,3,128.914625,126.586614,129.649038,remove+insert cycle
+65536,churn,side-lazy,3,128.959064,128.106019,134.728108,remove+insert cycle
+65536,miss,baseline,3,23.307222,22.042355,37.544593,one API operation
+65536,miss,inline-eager,3,23.599385,23.446183,28.060204,one API operation
+65536,miss,inline-lazy,3,28.549071,24.899855,28.645852,one API operation
+65536,miss,packed,3,29.37334,26.43423,54.473109,one API operation
+65536,miss,route-cached,3,37.366081,35.868211,38.26763,one API operation
+65536,miss,side-eager,3,26.914502,26.621958,27.610746,one API operation
+65536,miss,side-lazy,3,26.363452,26.055481,26.587846,one API operation
+65536,read,baseline,3,33.619843,30.869067,35.809323,one API operation
+65536,read,inline-eager,3,83.004386,56.419241,84.761559,one API operation
+65536,read,inline-lazy,3,60.950995,59.703931,62.983496,one API operation
+65536,read,packed,3,57.004782,56.310827,57.199965,one API operation
+65536,read,route-cached,3,54.993563,53.580423,56.578756,one API operation
+65536,read,side-eager,3,58.653074,55.458894,63.271195,one API operation
+65536,read,side-lazy,3,61.817468,57.10054,64.722506,one API operation
+65536,renew-extend,baseline,3,93.622282,90.439352,95.569129,one API operation
+65536,renew-extend,inline-eager,3,146.654669,141.570927,196.014461,one API operation
+65536,renew-extend,inline-lazy,3,130.640011,130.451953,156.467218,one API operation
+65536,renew-extend,packed,3,144.996131,140.075231,145.099454,one API operation
+65536,renew-extend,route-cached,3,141.997773,138.51114,145.642786,one API operation
+65536,renew-extend,side-eager,3,152.371757,147.134347,213.088856,one API operation
+65536,renew-extend,side-lazy,3,136.544192,132.542078,191.468986,one API operation
+65536,sparse-expire,baseline,3,27913.3439,26851.3572,31053.50955,expire+sweep+reinsert cycle
+65536,sparse-expire,inline-eager,3,4094.0224,4088.0668,7911.43305,expire+sweep+reinsert cycle
+65536,sparse-expire,inline-lazy,3,4127.83415,3496.0362,6350.59835,expire+sweep+reinsert cycle
+65536,sparse-expire,packed,3,24887.5467,24709.7715,29999.02435,expire+sweep+reinsert cycle
+65536,sparse-expire,route-cached,3,12761.84195,12052.56,12774.66135,expire+sweep+reinsert cycle
+65536,sparse-expire,side-eager,3,1976.33295,1851.58125,2085.5498,expire+sweep+reinsert cycle
+65536,sparse-expire,side-lazy,3,2079.59385,1897.44085,2086.7254,expire+sweep+reinsert cycle
+65536,stale-expire,baseline,3,26238.60125,25601.98765,29067.2761,expire+replace-live+sweep cycle
+65536,stale-expire,inline-eager,3,4031.3462,3943.121,5576.7554,expire+replace-live+sweep cycle
+65536,stale-expire,inline-lazy,3,3810.43515,3624.84475,4713.4396,expire+replace-live+sweep cycle
+65536,stale-expire,packed,3,24918.5597,24539.24225,25537.7038,expire+replace-live+sweep cycle
+65536,stale-expire,route-cached,3,12494.31125,12078.7066,13767.7242,expire+replace-live+sweep cycle
+65536,stale-expire,side-eager,3,1840.9867,1807.18695,1949.1291,expire+replace-live+sweep cycle
+65536,stale-expire,side-lazy,3,1912.3545,1888.6413,2002.3196,expire+replace-live+sweep cycle
+65536,tx2,baseline,3,141.606193,138.913923,145.993629,two-key atomic transaction
+65536,tx2,inline-eager,3,212.101066,207.444482,308.355411,two-key atomic transaction
+65536,tx2,inline-lazy,3,212.181777,205.060487,256.81322,two-key atomic transaction
+65536,tx2,packed,3,235.318637,229.586719,300.366673,two-key atomic transaction
+65536,tx2,route-cached,3,183.411684,171.213089,188.458611,two-key atomic transaction
+65536,tx2,side-eager,3,220.764007,217.984798,255.770931,two-key atomic transaction
+65536,tx2,side-lazy,3,187.901317,178.895277,191.276633,two-key atomic transaction

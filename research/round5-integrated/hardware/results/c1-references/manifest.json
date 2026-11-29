@@ -1,0 +1,199 @@
+{
+  "schema_version": 1,
+  "classification": "exploratory; physical admission blocked",
+  "git_head": "ab9e82515015ee72a8666e3de815ec739bd75397",
+  "sources": {
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "Cargo.toml": "6dce571e7f406e3ad5849ea703b86a967045af688f28852fd11557c364b98f39",
+    "benchmarks/src/backend.rs": "4c6e56dec4610ebfc34c50708eca0c3c994dd231b5a9da36945f0bc7f896cc5b",
+    "benchmarks/src/bin/checkpoint_soak.rs": "f437e6eafd3e543ff073b35f2e57c34d585ce72a513553a0c32e7ab0173dac8f",
+    "benchmarks/src/bin/kevy_characterize.rs": "eb43f8cfd885196cec0b2f973476479eed65abd24255a277948e4b4f16a8d0f5",
+    "benchmarks/src/bin/soak.rs": "8fb01d7e1abffb3139f16637d14a9a3d4130217dd17afc2cb09053777398dbee",
+    "benchmarks/src/config.rs": "7baccc45570391899808cec76516c0ffecce18760aae76f57009d356439c4ae0",
+    "benchmarks/src/kevy_reference.rs": "26e3b6f22cceead5a19ed4c80d06fa1cb2e2787e3d08746b39c6e47493eb4c2f",
+    "benchmarks/src/main.rs": "a78e117ba212858db8ffdafc15d931d75161c5d358fd9d7b78e1138d0b13680c",
+    "benchmarks/src/resources.rs": "ae7275299d1846bbeb00bbc772f321bfa347a5eda836e0f4089b8ce8c33360ae",
+    "benchmarks/src/resp.rs": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8",
+    "benchmarks/src/runner.rs": "99c5706f4e0868f4763547dff2dd9501e02ac02ac61a9902e43bd0e45c596525",
+    "research/round5-integrated/hardware/external/Cargo.lock": "9ff19797443687f38c5b1457cb5d1900880740a58a756964574846e5b2f43f8a",
+    "research/round5-integrated/hardware/external/Cargo.toml": "de4e21b33daaaf381b87067a63e098ba98363c34028e799548fab7238fd55d56",
+    "research/round5-integrated/hardware/external/rust-toolchain.toml": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+    "research/round5-integrated/hardware/external/src/candidate.rs": "a4a5e25c53476769b2b1feb24b5d16e518497c21c3432cda42c98823215b0549",
+    "research/round5-integrated/hardware/external/src/main.rs": "f4f610cff0a3a102bf02b9776efe5d489de59668d5ad6e368f9817e92b5fc335",
+    "research/round5-integrated/hardware/external_matrix.py": "571f3039d974819df29f20948baf5c223186cb8b2db4533460a3255fc6655a99",
+    "research/round5-integrated/hardware/run_observed.py": "b8c8ba1e812a8e4e8b2740a751cfac74e3617f3c931507d0a1c403f915a7418f",
+    "research/round5-integrated/prototype/Cargo.lock": "4e22b2d0378cdb4df63946b53dd76901edac22adb0fead0fb6f3c5f65e1484f5",
+    "research/round5-integrated/prototype/Cargo.toml": "9890e4ee088f68dc118fe5140dc2cc50e5313a1fd18ffd81d79b956c640f01f1",
+    "research/round5-integrated/prototype/examples/integrated_bench.rs": "4782b600e69b6a3b43d8cc62cced7b2b66b8fc28852401cfafb47e83d2a10b20",
+    "research/round5-integrated/prototype/rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+    "research/round5-integrated/prototype/src/durable.rs": "bbb4b92b6d3e15850cb44214a46f6568ab10ee26a92feb7005ea3530f5cbe683",
+    "research/round5-integrated/prototype/src/joint_cell.rs": "9c6cd162c65cfeba84c5fa9134b35b99b4eb0600b171ec3962a6b5cf52ccea25",
+    "research/round5-integrated/prototype/src/lib.rs": "d84c65a9f57a1d21111c5e69e0f60fa1bc621a19ea3b9cbb539918233ee12107",
+    "research/round5-integrated/prototype/src/lifecycle.rs": "b8352e8726892c5229a65bb3081bc9c9e072ecb359e9cecaef457771c3d54b83",
+    "research/round5-integrated/prototype/src/map.rs": "81eecbc81189be2d10000e1ddaae47d003e081f7093ae39c27237def72dbec12",
+    "research/round5-integrated/prototype/src/store.rs": "ca15092821cc9c6801adaa54ebbeffe21f59e354666549a9437ee38d2f7d238d",
+    "research/round5-integrated/prototype/tests/durable_audit.rs": "9459b2d85a942a7aedd821f34c656a56c2cf76a68fa92793667208ce195569cd",
+    "research/round5-integrated/prototype/tests/semantic_audit.rs": "c09c616785b0c8595d4f5ec84702b9bad184d6233dba4a4d625a1188b8d2196d",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4"
+  },
+  "binary_sha256": "3ac39b7d9e40479e78fd38a055cf623fc4730388e97e5c83151a61a00b7fc615",
+  "valkey_sha256": "8cc017f08079d4561883d5e6bf5302f85e22ec420c9456dd659776a881db4937",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "build_command": [
+    "/home/agent/.cargo/bin/cargo",
+    "+1.100.0",
+    "build",
+    "--release",
+    "--offline",
+    "--manifest-path",
+    "/workspace/scratch/868b60a32ca6/nazo-state/research/round5-integrated/hardware/external/Cargo.toml"
+  ],
+  "build_cargo_home": "/workspace/scratch/f24e11454917/toolchain/cargo",
+  "argv": [
+    "research/round5-integrated/hardware/external_matrix.py",
+    "--output",
+    "research/round5-integrated/hardware/results/c1-references",
+    "--scratch",
+    "/workspace/scratch/868b60a32ca6/c1-reference-receipts",
+    "--cpus",
+    "0",
+    "--threads",
+    "1",
+    "--engines",
+    "baseline,kevy,valkey",
+    "--workloads",
+    "read,mixed50",
+    "--keys",
+    "4096",
+    "--shards",
+    "16",
+    "--payload",
+    "64",
+    "--repetitions",
+    "3",
+    "--ops",
+    "200000",
+    "--warmup-ops",
+    "20000",
+    "--cargo-home",
+    "/workspace/scratch/f24e11454917/toolchain/cargo",
+    "--valkey",
+    "/workspace/scratch/f24e11454917/toolchain/valkey-9.2.1/src/valkey-server"
+  ],
+  "run_order": [
+    {
+      "repetition": 0,
+      "engine": "baseline",
+      "threads": 1,
+      "workload": "mixed50"
+    },
+    {
+      "repetition": 0,
+      "engine": "valkey",
+      "threads": 1,
+      "workload": "read"
+    },
+    {
+      "repetition": 0,
+      "engine": "valkey",
+      "threads": 1,
+      "workload": "mixed50"
+    },
+    {
+      "repetition": 0,
+      "engine": "kevy",
+      "threads": 1,
+      "workload": "read"
+    },
+    {
+      "repetition": 0,
+      "engine": "kevy",
+      "threads": 1,
+      "workload": "mixed50"
+    },
+    {
+      "repetition": 0,
+      "engine": "baseline",
+      "threads": 1,
+      "workload": "read"
+    },
+    {
+      "repetition": 1,
+      "engine": "kevy",
+      "threads": 1,
+      "workload": "mixed50"
+    },
+    {
+      "repetition": 1,
+      "engine": "kevy",
+      "threads": 1,
+      "workload": "read"
+    },
+    {
+      "repetition": 1,
+      "engine": "valkey",
+      "threads": 1,
+      "workload": "mixed50"
+    },
+    {
+      "repetition": 1,
+      "engine": "baseline",
+      "threads": 1,
+      "workload": "read"
+    },
+    {
+      "repetition": 1,
+      "engine": "valkey",
+      "threads": 1,
+      "workload": "read"
+    },
+    {
+      "repetition": 1,
+      "engine": "baseline",
+      "threads": 1,
+      "workload": "mixed50"
+    },
+    {
+      "repetition": 2,
+      "engine": "baseline",
+      "threads": 1,
+      "workload": "mixed50"
+    },
+    {
+      "repetition": 2,
+      "engine": "kevy",
+      "threads": 1,
+      "workload": "read"
+    },
+    {
+      "repetition": 2,
+      "engine": "baseline",
+      "threads": 1,
+      "workload": "read"
+    },
+    {
+      "repetition": 2,
+      "engine": "valkey",
+      "threads": 1,
+      "workload": "mixed50"
+    },
+    {
+      "repetition": 2,
+      "engine": "valkey",
+      "threads": 1,
+      "workload": "read"
+    },
+    {
+      "repetition": 2,
+      "engine": "kevy",
+      "threads": 1,
+      "workload": "mixed50"
+    }
+  ],
+  "pmu_receipt_sha256": "aab6834554613933505db17dfae4ffdda3cf80e3a2d263a728c7b9d77f7b7713",
+  "compact_rows_preserve_all_runs": true
+}

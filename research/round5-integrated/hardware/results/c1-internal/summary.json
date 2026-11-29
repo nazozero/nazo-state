@@ -1,0 +1,254 @@
+[
+  {
+    "workload": "miss",
+    "kind": "baseline",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 69.12973,
+    "min_ns": 50.037636,
+    "max_ns": 78.636728
+  },
+  {
+    "workload": "miss",
+    "kind": "joint",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 92.75272,
+    "min_ns": 84.569852,
+    "max_ns": 93.503724
+  },
+  {
+    "workload": "miss",
+    "kind": "joint-cached",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 95.823728,
+    "min_ns": 89.586522,
+    "max_ns": 97.265434
+  },
+  {
+    "workload": "miss",
+    "kind": "route-cached",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 114.2367,
+    "min_ns": 85.91778,
+    "max_ns": 151.185444
+  },
+  {
+    "workload": "prepared",
+    "kind": "baseline",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 56.850532,
+    "min_ns": 53.00549,
+    "max_ns": 58.643704
+  },
+  {
+    "workload": "prepared",
+    "kind": "joint",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 59.31509,
+    "min_ns": 57.467186,
+    "max_ns": 60.763796
+  },
+  {
+    "workload": "prepared",
+    "kind": "joint-cached",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 55.249748,
+    "min_ns": 50.22154,
+    "max_ns": 55.60069
+  },
+  {
+    "workload": "prepared",
+    "kind": "route-cached",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 74.373834,
+    "min_ns": 60.486678,
+    "max_ns": 87.974954
+  },
+  {
+    "workload": "read",
+    "kind": "baseline",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 74.617808,
+    "min_ns": 74.588448,
+    "max_ns": 94.323116
+  },
+  {
+    "workload": "read",
+    "kind": "joint",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 103.05713,
+    "min_ns": 92.886962,
+    "max_ns": 207.673594
+  },
+  {
+    "workload": "read",
+    "kind": "joint-cached",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 123.075308,
+    "min_ns": 107.689,
+    "max_ns": 162.686056
+  },
+  {
+    "workload": "read",
+    "kind": "route-cached",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 126.51458,
+    "min_ns": 112.153172,
+    "max_ns": 129.168584
+  },
+  {
+    "workload": "renew-early",
+    "kind": "baseline",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 209.707406,
+    "min_ns": 164.788812,
+    "max_ns": 263.943464
+  },
+  {
+    "workload": "renew-early",
+    "kind": "joint",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 255.725144,
+    "min_ns": 216.000504,
+    "max_ns": 262.815666
+  },
+  {
+    "workload": "renew-early",
+    "kind": "joint-cached",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 280.40996,
+    "min_ns": 257.257564,
+    "max_ns": 496.557764
+  },
+  {
+    "workload": "renew-early",
+    "kind": "route-cached",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 222.671158,
+    "min_ns": 217.47842,
+    "max_ns": 373.615702
+  },
+  {
+    "workload": "renew-late",
+    "kind": "baseline",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 179.084116,
+    "min_ns": 156.72533,
+    "max_ns": 183.098638
+  },
+  {
+    "workload": "renew-late",
+    "kind": "joint",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 243.91475,
+    "min_ns": 240.6975,
+    "max_ns": 244.623634
+  },
+  {
+    "workload": "renew-late",
+    "kind": "joint-cached",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 314.4431,
+    "min_ns": 257.585902,
+    "max_ns": 316.995156
+  },
+  {
+    "workload": "renew-late",
+    "kind": "route-cached",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 226.2618,
+    "min_ns": 214.0221,
+    "max_ns": 227.041896
+  },
+  {
+    "workload": "sparse-expire",
+    "kind": "baseline",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 3847.11005,
+    "min_ns": 3311.2855,
+    "max_ns": 4052.6321
+  },
+  {
+    "workload": "sparse-expire",
+    "kind": "joint",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 3942.982,
+    "min_ns": 3382.1322,
+    "max_ns": 4125.04815
+  },
+  {
+    "workload": "sparse-expire",
+    "kind": "joint-cached",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 2588.77325,
+    "min_ns": 2481.52195,
+    "max_ns": 2719.49105
+  },
+  {
+    "workload": "sparse-expire",
+    "kind": "route-cached",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 2870.45845,
+    "min_ns": 2660.5183,
+    "max_ns": 3276.92885
+  },
+  {
+    "workload": "tx2",
+    "kind": "baseline",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 368.176132,
+    "min_ns": 345.656076,
+    "max_ns": 426.133162
+  },
+  {
+    "workload": "tx2",
+    "kind": "joint",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 447.209554,
+    "min_ns": 435.609798,
+    "max_ns": 496.617512
+  },
+  {
+    "workload": "tx2",
+    "kind": "joint-cached",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 706.436352,
+    "min_ns": 504.957314,
+    "max_ns": 875.106076
+  },
+  {
+    "workload": "tx2",
+    "kind": "route-cached",
+    "keys": 4096,
+    "repetitions": 3,
+    "median_ns": 440.14976,
+    "min_ns": 435.527518,
+    "max_ns": 458.255708
+  }
+]

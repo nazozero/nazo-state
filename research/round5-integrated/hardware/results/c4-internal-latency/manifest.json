@@ -1,0 +1,574 @@
+{
+  "head": "095bd6835349a3b89d384cc74752695ceefed2ff",
+  "sources": {
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "Cargo.toml": "6dce571e7f406e3ad5849ea703b86a967045af688f28852fd11557c364b98f39",
+    "research/round5-integrated/hardware/internal_matrix.py": "bfdaed634111042ae344b888d27ab4d3295149757896010808acbd4fc5a62e52",
+    "research/round5-integrated/hardware/run_observed.py": "e826d69e8f6855b19c9ea391c0570915556bdece5417df39bb0e189c650d80a7",
+    "research/round5-integrated/prototype/Cargo.lock": "4e22b2d0378cdb4df63946b53dd76901edac22adb0fead0fb6f3c5f65e1484f5",
+    "research/round5-integrated/prototype/Cargo.toml": "9890e4ee088f68dc118fe5140dc2cc50e5313a1fd18ffd81d79b956c640f01f1",
+    "research/round5-integrated/prototype/examples/integrated_bench.rs": "e574a466565996e8b2c5c9add19b323b6e788140f3f20200c5b9cc4aaafa1d39",
+    "research/round5-integrated/prototype/rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+    "research/round5-integrated/prototype/src/durable.rs": "0a3c047748e3cdf087090f08facf379aa3dbb3af13f3f2b77639988d29443339",
+    "research/round5-integrated/prototype/src/joint_cell.rs": "5c05cd21dbdc03dc6a83f026615260615f6a0424e7526fcd8c1493a72bf37498",
+    "research/round5-integrated/prototype/src/lib.rs": "d84c65a9f57a1d21111c5e69e0f60fa1bc621a19ea3b9cbb539918233ee12107",
+    "research/round5-integrated/prototype/src/lifecycle.rs": "a7ce03cfbcb8f5f5a9e488743f518fbe4fce860d3978cb2d41b3ff2ced7d373b",
+    "research/round5-integrated/prototype/src/map.rs": "ae5537daa27a18d740321b969385d8ea4f8b957a0e92559cad88fff5fb5268cd",
+    "research/round5-integrated/prototype/src/store.rs": "4d4ace7356dbefd8589b38e9e7dd861e62441ddba2298ffb8e9b6c0af62cb6cc",
+    "research/round5-integrated/prototype/tests/durable_audit.rs": "9b9b15376259ac856a38ddfecaab02e28a49cd60beda15efb98406cd58c3a427",
+    "research/round5-integrated/prototype/tests/gate_audit.rs": "f02427ce60a2067c205662910e7baf07bf377c43edc8f350c8b6f95002827d51",
+    "research/round5-integrated/prototype/tests/semantic_audit.rs": "40982e1a96a259fb1a11e51b2dc7f86327d972a472292cc1f9994be71b2400b6",
+    "research/round5-integrated/prototype/tests/support/gate_map_checks.rs": "8433ea3bb51a0f4a31e6c011d9d1ca79bd379a4bdf36d68dc2122623b476dddb",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4"
+  },
+  "binary_sha256": "e130c07c3768ef36479a82cc9d2bdd2f61b6e816bdc3bbffbefe42d6f721cdbe",
+  "runner_sha256": "bfdaed634111042ae344b888d27ab4d3295149757896010808acbd4fc5a62e52",
+  "build_command": [
+    "/home/agent/.cargo/bin/cargo",
+    "+1.100.0",
+    "build",
+    "--release",
+    "--offline",
+    "--manifest-path",
+    "/workspace/scratch/868b60a32ca6/nazo-state/research/round5-integrated/prototype/Cargo.toml",
+    "--example",
+    "integrated_bench"
+  ],
+  "argv": [
+    "research/round5-integrated/hardware/internal_matrix.py",
+    "--output",
+    "research/round5-integrated/hardware/results/c4-internal-latency",
+    "--scratch",
+    "/workspace/scratch/868b60a32ca6/evidence/c4-internal-latency",
+    "--sizes",
+    "65536",
+    "--workloads",
+    "read,renew-extend,sparse-expire,stale-expire",
+    "--kinds",
+    "baseline,packed,route-cached,inline-eager,inline-lazy,side-eager,side-lazy",
+    "--ops",
+    "100000",
+    "--sweep-ops",
+    "5000",
+    "--repetitions",
+    "3",
+    "--shards",
+    "16",
+    "--cpus",
+    "0",
+    "--latency",
+    "--cargo-home",
+    "/workspace/scratch/f24e11454917/toolchain/cargo"
+  ],
+  "order": [
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "stale-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "inline-eager",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "side-lazy",
+      "workload": "stale-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "inline-lazy",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "route-cached",
+      "workload": "stale-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "inline-lazy",
+      "workload": "renew-extend",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "inline-lazy",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "route-cached",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "route-cached",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "inline-eager",
+      "workload": "stale-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "inline-lazy",
+      "workload": "stale-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "renew-extend",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "route-cached",
+      "workload": "renew-extend",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "packed",
+      "workload": "stale-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "side-lazy",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "inline-eager",
+      "workload": "renew-extend",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "side-lazy",
+      "workload": "renew-extend",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "inline-eager",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "packed",
+      "workload": "renew-extend",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "side-eager",
+      "workload": "stale-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "side-eager",
+      "workload": "renew-extend",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "side-lazy",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "side-eager",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "packed",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "packed",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "side-eager",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "side-eager",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "inline-eager",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "side-lazy",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "inline-lazy",
+      "workload": "renew-extend",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "side-lazy",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "packed",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "inline-lazy",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "inline-eager",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "inline-lazy",
+      "workload": "stale-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "packed",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "side-lazy",
+      "workload": "renew-extend",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "side-eager",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "inline-eager",
+      "workload": "renew-extend",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "route-cached",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "packed",
+      "workload": "renew-extend",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "side-eager",
+      "workload": "stale-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "packed",
+      "workload": "stale-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "side-lazy",
+      "workload": "stale-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "renew-extend",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "inline-lazy",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "route-cached",
+      "workload": "stale-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "stale-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "route-cached",
+      "workload": "renew-extend",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "side-eager",
+      "workload": "renew-extend",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "route-cached",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "inline-eager",
+      "workload": "stale-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "side-eager",
+      "workload": "stale-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "inline-eager",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "inline-lazy",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "inline-lazy",
+      "workload": "stale-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "stale-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "route-cached",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "side-eager",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "route-cached",
+      "workload": "renew-extend",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "renew-extend",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "packed",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "inline-eager",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "packed",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "inline-lazy",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "side-lazy",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "route-cached",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "inline-lazy",
+      "workload": "renew-extend",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "route-cached",
+      "workload": "stale-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "inline-eager",
+      "workload": "stale-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "side-eager",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "packed",
+      "workload": "stale-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "inline-eager",
+      "workload": "renew-extend",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "side-lazy",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "side-eager",
+      "workload": "renew-extend",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "packed",
+      "workload": "renew-extend",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "side-lazy",
+      "workload": "stale-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "side-lazy",
+      "workload": "renew-extend",
+      "keys": 65536
+    }
+  ],
+  "classification": "exploratory; #35 physical admission blocked"
+}

@@ -1,0 +1,14 @@
+{
+  "scope": "C1 external45 runs",
+  "original_rows_preserved": true,
+  "excluded_from_analysis": [
+    "resources.process_tree_rss_peak_observed_kib",
+    "resources.process_tree_pss_peak_observed_kib"
+  ],
+  "reasons": [
+    "Fast native runs often have only one wrapper sample before steady state, below actual in-process endpoint memory",
+    "Guest /proc task children discovery did not enumerate the Valkey child; wrapper values are incomplete process-tree observations"
+  ],
+  "accepted_memory_source": "report.measurement.client_before/client_after + explicit server_before/server_after; maximum of the two total endpoint observations; NOT true peak",
+  "cpu_note": "timed CPU via /proc ticks has10ms resolution. Many native phases10-25ms; core-ratios above1 are quantization artifacts, not over1 physical cores. No CPU efficiency ranking."
+}

@@ -1,0 +1,24 @@
+{
+  "lifecycle": {
+    "max_operations": 4,
+    "observations": 82742,
+    "prefixes": 41371
+  },
+  "negative_controls": {
+    "eager_expiry": "Put(V,10); live Renew@5 to20; reopen@15 must retain V",
+    "partial_frame": "semantic replay API admits complete frames only; framing remains external",
+    "silent_borrow": "same visible map, parked old borrower; immediate owned transfer differs"
+  },
+  "prefix_protection": {
+    "cases": 20480,
+    "deadline_values": 4,
+    "objects": 4,
+    "rejected_shortcuts": [
+      "decreased deadline",
+      "arbitrary owned removal",
+      "minimum-only release maintenance"
+    ]
+  },
+  "scope": "finite mathematical equations; no timing, memory-safety or durability claim",
+  "source_sha256": "e0e30a7b128d17243cc0cefd4b2f1e06b174d2db07570ef54ba7c4100de83f2f"
+}

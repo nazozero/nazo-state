@@ -1,0 +1,74 @@
+{
+  "scope": "independent all-row accounting and actual configuration checks; no timing rerun",
+  "source_checkpoint": "a1d8df5bbb353763d6b5a298525d4c63bb06053f",
+  "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+  "valkey_sha256": "8cc017f08079d4561883d5e6bf5302f85e22ec420c9456dd659776a881db4937",
+  "source_files_per_manifest": 49,
+  "sources_equal_between_passes": true,
+  "binary_equal_between_passes": true,
+  "valkey_equal_between_passes": true,
+  "inputs": {
+    "c5-external-throughput": {
+      "rows": 60,
+      "git_head": "a1d8df5bbb353763d6b5a298525d4c63bb06053f",
+      "raw_sha256": "506c7354e7e9820de25b2df9fdf93355f2f9ca72878690fba1c82ef6bc44fbf3",
+      "manifest_sha256": "5a6cac261bbcc7b5e10346e3b59d7344cdac39ee1c46dbc792428598b8e2328e",
+      "measured_operations": 606000000,
+      "warmup_operations": 3000000,
+      "operation_errors": 0,
+      "observed_affinity_pairs": [
+        [
+          1,
+          "0"
+        ],
+        [
+          4,
+          "0-3"
+        ]
+      ],
+      "all_bindings_unchanged": true
+    },
+    "c5-external-latency": {
+      "rows": 60,
+      "git_head": "a1d8df5bbb353763d6b5a298525d4c63bb06053f",
+      "raw_sha256": "298f20366e2a0ef1aca19eabf9d0290ee07d1391e5bd6c0abc8f6109701b0a95",
+      "manifest_sha256": "541453bb73f3241221da8e31fea6d5e94d5dea8291e23b5fb6e7e4d1e9a0d04f",
+      "measured_operations": 15000000,
+      "warmup_operations": 3000000,
+      "operation_errors": 0,
+      "observed_affinity_pairs": [
+        [
+          1,
+          "0"
+        ],
+        [
+          4,
+          "0-3"
+        ]
+      ],
+      "all_bindings_unchanged": true,
+      "worker_samples": 100000,
+      "pooled_sample_counts_by_workers": [
+        [
+          1,
+          100000
+        ],
+        [
+          4,
+          400000
+        ]
+      ]
+    }
+  },
+  "summary_rows": 120,
+  "summary_configurations": 40,
+  "checksum_group_scope": {
+    "total_accounting_groups": 36,
+    "multi_engine_groups": 24,
+    "native_throughput_groups_of_four_engines": 12,
+    "all_engine_latency_groups_of_five_engines": 12,
+    "valkey_only_shorter_prefix_singleton_groups": 12,
+    "scope": "Singleton groups provide no cross-engine checksum comparison."
+  },
+  "hardware_admission": "blocked"
+}

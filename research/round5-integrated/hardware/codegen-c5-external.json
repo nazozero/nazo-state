@@ -1,0 +1,136 @@
+{
+  "source_checkpoint": "a1d8df5bbb353763d6b5a298525d4c63bb06053f",
+  "binary_sha256": "57d4f787ef22d554a586429cfc8a6241bfa13f5250bf9949abd1c9cfb6a36d1f",
+  "method": "actual retained release ELF inspected with nm -S -C / objdump -d -C between throughput and latency passes",
+  "scope": "actual timed worker path and native publication stores; not PMU counts or full-state proof",
+  "workers": [
+    {
+      "variant": "arena-side",
+      "actual_timed_worker_range": [
+        "0xa7830",
+        "0xa84f1"
+      ],
+      "selected_instructions": [
+        "a78c4:\tff 15 ce 71 16 00    \tcall   *0x1671ce(%rip)        # 20ea98 <malloc@GLIBC_2.2.5>",
+        "a7bbc:\te8 8f e6 00 00       \tcall   b6250 <<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>>",
+        "a7c86:\tff 15 0c 6e 16 00    \tcall   *0x166e0c(%rip)        # 20ea98 <malloc@GLIBC_2.2.5>",
+        "a7ca6:\tff 15 0c 6e 16 00    \tcall   *0x166e0c(%rip)        # 20eab8 <memcpy@GLIBC_2.14>",
+        "a7cbf:\tff 15 d3 6d 16 00    \tcall   *0x166dd3(%rip)        # 20ea98 <malloc@GLIBC_2.2.5>",
+        "a7d1a:\tf0 49 0f b1 0c 24    \tlock cmpxchg %rcx,(%r12)",
+        "a7d3b:\te8 b0 aa ff ff       \tcall   a27f0 <<integrated_arena::map::RegionMap<[u8; 16], alloc::vec::Vec<u8>, 2>>::find::<[u8; 16]>>",
+        "a7dda:\tf0 49 0f c1 04 24    \tlock xadd %rax,(%r12)",
+        "a7e2b:\tff 15 67 6c 16 00    \tcall   *0x166c67(%rip)        # 20ea98 <malloc@GLIBC_2.2.5>",
+        "a7eaa:\te8 a1 e3 00 00       \tcall   b6250 <<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>>",
+        "a7f39:\te8 f2 93 ff ff       \tcall   a1330 <<integrated_arena::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <integrated_arena::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <integrated_arena::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>>",
+        "a80bb:\tf0 48 0f b1 0f       \tlock cmpxchg %rcx,(%rdi)",
+        "a80dd:\te8 0e a7 ff ff       \tcall   a27f0 <<integrated_arena::map::RegionMap<[u8; 16], alloc::vec::Vec<u8>, 2>>::find::<[u8; 16]>>",
+        "a8171:\tf0 48 0f c1 07       \tlock xadd %rax,(%rdi)",
+        "a81ab:\t0f b6 11             \tmovzbl (%rcx),%edx",
+        "a81df:\t0f b6 11             \tmovzbl (%rcx),%edx",
+        "a82f8:\tf0 48 ff 0f          \tlock decq (%rdi)",
+        "a83f6:\tf0 48 0f c1 03       \tlock xadd %rax,(%rbx)",
+        "a8434:\tf0 49 0f c1 04 24    \tlock xadd %rax,(%r12)",
+        "a849c:\tf0 48 ff 0f          \tlock decq (%rdi)",
+        "a84da:\tf0 48 ff 0f          \tlock decq (%rdi)",
+        "a84e9:\tf0 48 ff 0f          \tlock decq (%rdi)"
+      ]
+    },
+    {
+      "variant": "boxed side-lazy",
+      "actual_timed_worker_range": [
+        "0xaab40",
+        "0xab7f4"
+      ],
+      "selected_instructions": [
+        "aabd4:\tff 15 be 3e 16 00    \tcall   *0x163ebe(%rip)        # 20ea98 <malloc@GLIBC_2.2.5>",
+        "aaecc:\te8 7f b3 00 00       \tcall   b6250 <<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>>",
+        "aaf96:\tff 15 fc 3a 16 00    \tcall   *0x163afc(%rip)        # 20ea98 <malloc@GLIBC_2.2.5>",
+        "aafb6:\tff 15 fc 3a 16 00    \tcall   *0x163afc(%rip)        # 20eab8 <memcpy@GLIBC_2.14>",
+        "aafcf:\tff 15 c3 3a 16 00    \tcall   *0x163ac3(%rip)        # 20ea98 <malloc@GLIBC_2.2.5>",
+        "ab02a:\tf0 49 0f b1 0c 24    \tlock cmpxchg %rcx,(%r12)",
+        "ab050:\te8 9b 07 ff ff       \tcall   9b7f0 <<integrated_state::map::RegionMap<[u8; 16], alloc::vec::Vec<u8>, false, false, false, false, 1>>::find::<[u8; 16]>>",
+        "ab0eb:\te8 60 b1 00 00       \tcall   b6250 <<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>>",
+        "ab17a:\te8 91 32 ff ff       \tcall   9e410 <<integrated_state::store::Store<[u8; 16], alloc::vec::Vec<u8>, std::hash::random::RandomState, false, false, false, false, 4>>::mutate::<(), !, <integrated_state::store::Store<[u8; 16], alloc::vec::Vec<u8>, std::hash::random::RandomState, false, false, false, false, 4>>::insert::{closure#0}, <integrated_state::store::Store<[u8; 16], alloc::vec::Vec<u8>, std::hash::random::RandomState, false, false, false, false, 4>>::insert::{closure#1}>>",
+        "ab1cf:\tf0 48 0f b1 0f       \tlock cmpxchg %rcx,(%rdi)",
+        "ab1f5:\te8 f6 05 ff ff       \tcall   9b7f0 <<integrated_state::map::RegionMap<[u8; 16], alloc::vec::Vec<u8>, false, false, false, false, 1>>::find::<[u8; 16]>>",
+        "ab286:\tf0 48 0f c1 07       \tlock xadd %rax,(%rdi)",
+        "ab2b9:\t0f b6 11             \tmovzbl (%rcx),%edx",
+        "ab2d7:\tf0 49 0f c1 04 24    \tlock xadd %rax,(%r12)",
+        "ab34b:\tff 15 47 37 16 00    \tcall   *0x163747(%rip)        # 20ea98 <malloc@GLIBC_2.2.5>",
+        "ab4e5:\t0f b6 11             \tmovzbl (%rcx),%edx",
+        "ab5fb:\tf0 48 ff 0f          \tlock decq (%rdi)",
+        "ab6f9:\tf0 48 0f c1 03       \tlock xadd %rax,(%rbx)",
+        "ab737:\tf0 49 0f c1 04 24    \tlock xadd %rax,(%r12)",
+        "ab79f:\tf0 48 ff 0f          \tlock decq (%rdi)",
+        "ab7dd:\tf0 48 ff 0f          \tlock decq (%rdi)",
+        "ab7ec:\tf0 48 ff 0f          \tlock decq (%rdi)"
+      ]
+    },
+    {
+      "variant": "monomorphic Baseline",
+      "actual_timed_worker_range": [
+        "0xb35b0",
+        "0xb42c3"
+      ],
+      "selected_instructions": [
+        "b3649:\tff 15 49 b4 15 00    \tcall   *0x15b449(%rip)        # 20ea98 <malloc@GLIBC_2.2.5>",
+        "b39ba:\te8 91 28 00 00       \tcall   b6250 <<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>>",
+        "b3a86:\tff 15 0c b0 15 00    \tcall   *0x15b00c(%rip)        # 20ea98 <malloc@GLIBC_2.2.5>",
+        "b3aa6:\tff 15 0c b0 15 00    \tcall   *0x15b00c(%rip)        # 20eab8 <memcpy@GLIBC_2.14>",
+        "b3ac1:\tff 15 d1 af 15 00    \tcall   *0x15afd1(%rip)        # 20ea98 <malloc@GLIBC_2.2.5>",
+        "b3b1b:\tf0 49 0f b1 0c 24    \tlock cmpxchg %rcx,(%r12)",
+        "b3c22:\te8 29 26 00 00       \tcall   b6250 <<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>>",
+        "b3c9c:\t0f b6 11             \tmovzbl (%rcx),%edx",
+        "b3cb8:\tf0 49 0f c1 04 24    \tlock xadd %rax,(%r12)",
+        "b3cfb:\tff 15 97 ad 15 00    \tcall   *0x15ad97(%rip)        # 20ea98 <malloc@GLIBC_2.2.5>",
+        "b3d64:\te8 27 ee fe ff       \tcall   a2b90 <<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>>",
+        "b3ebe:\tf0 49 0f b1 0c 24    \tlock cmpxchg %rcx,(%r12)",
+        "b3fa7:\t0f b6 11             \tmovzbl (%rcx),%edx",
+        "b3fc3:\tf0 49 0f c1 04 24    \tlock xadd %rax,(%r12)",
+        "b40e7:\tf0 48 ff 0f          \tlock decq (%rdi)",
+        "b41d1:\tf0 49 0f c1 04 24    \tlock xadd %rax,(%r12)",
+        "b4207:\tf0 49 0f c1 04 24    \tlock xadd %rax,(%r12)",
+        "b426e:\tf0 48 ff 0f          \tlock decq (%rdi)",
+        "b42ac:\tf0 48 ff 0f          \tlock decq (%rdi)",
+        "b42bb:\tf0 48 ff 0f          \tlock decq (%rdi)"
+      ]
+    }
+  ],
+  "actual_arena_mutate_to_replace_call": [
+    "a167f:\te8 5c 42 03 00       \tcall   d58e0 <<integrated_arena::map::RegionMap<[u8; 16], alloc::vec::Vec<u8>, 4>>::replace>"
+  ],
+  "arena_native_vec_and_deadline_stores": [
+    "d5970:\t49 8b 77 58          \tmov    0x58(%r15),%rsi",
+    "d5974:\t48 39 f7             \tcmp    %rsi,%rdi",
+    "d5977:\t0f 83 3a 01 00 00    \tjae    d5ab7 <<integrated_arena::map::RegionMap<[u8; 16], alloc::vec::Vec<u8>, 4>>::replace+0x1d7>",
+    "d597d:\t49 8b 4f 50          \tmov    0x50(%r15),%rcx",
+    "d5981:\t48 c1 e7 06          \tshl    $0x6,%rdi",
+    "d5985:\t48 8b 2c 39          \tmov    (%rcx,%rdi,1),%rbp",
+    "d5989:\t48 83 fd ff          \tcmp    $0xffffffffffffffff,%rbp",
+    "d598d:\t0f 84 fa 00 00 00    \tje     d5a8d <<integrated_arena::map::RegionMap<[u8; 16], alloc::vec::Vec<u8>, 4>>::replace+0x1ad>",
+    "d5993:\t48 01 f9             \tadd    %rdi,%rcx",
+    "d5996:\t4c 89 49 18          \tmov    %r9,0x18(%rcx)",
+    "d599a:\t89 41 20             \tmov    %eax,0x20(%rcx)",
+    "d599d:\t48 8b 51 08          \tmov    0x8(%rcx),%rdx",
+    "d59a1:\t48 89 54 24 08       \tmov    %rdx,0x8(%rsp)",
+    "d59a6:\t4c 8b 69 10          \tmov    0x10(%rcx),%r13",
+    "d59aa:\t41 0f 10 04 24       \tmovups (%r12),%xmm0",
+    "d59af:\t0f 11 01             \tmovups %xmm0,(%rcx)",
+    "d59b2:\t49 8b 54 24 10       \tmov    0x10(%r12),%rdx",
+    "d59b7:\t48 89 51 10          \tmov    %rdx,0x10(%rcx)"
+  ],
+  "arena_side_lazy_gate_write": [
+    "d5a15:\t49 8b 47 38          \tmov    0x38(%r15),%rax",
+    "d5a19:\t48 3b 0c d8          \tcmp    (%rax,%rbx,8),%rcx",
+    "d5a1d:\t73 04                \tjae    d5a23 <<integrated_arena::map::RegionMap<[u8; 16], alloc::vec::Vec<u8>, 4>>::replace+0x143>",
+    "d5a1f:\t48 89 0c d8          \tmov    %rcx,(%rax,%rbx,8)"
+  ],
+  "observations": [
+    "Actual timed arena, boxed control and Baseline paths retain hashing, exact lookup, shared lock work, borrowed payload byte consumption, real writes and checksum contribution.",
+    "Mixed replacement reaches the actual arena Store::mutate and RegionMap::replace, whose native Vec descriptor and deadline stores remain after LTO.",
+    "Arena common exact lookup is folded under the H2 symbol at0xa27f0; the actual H4 worker calls it.",
+    "Monomorphic Baseline directly calls its volatile native mutation path, not the historical memory/durable enum adapter.",
+    "This workload overwrites existing keys. The boxed live replacement already reuses its record Box; this screen does not measure avoided record allocation during growing insertion or churn. Both copy the supplied byte payload into owned state.",
+    "No static allocation branch or lock instruction is converted into per-operation event counts. Per-operation timer instrumentation is disabled only for the throughput pass, not assumed absent from the common executable."
+  ]
+}

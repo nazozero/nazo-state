@@ -1,0 +1,1146 @@
+{
+  "head": "f55434da87400b255d91ad5ab5f4a2f4d4aa5c6d",
+  "sources": {
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "Cargo.toml": "6dce571e7f406e3ad5849ea703b86a967045af688f28852fd11557c364b98f39",
+    "research/round5-integrated/hardware/run_observed.py": "e826d69e8f6855b19c9ea391c0570915556bdece5417df39bb0e189c650d80a7",
+    "research/round5-integrated/prototype/Cargo.lock": "4e22b2d0378cdb4df63946b53dd76901edac22adb0fead0fb6f3c5f65e1484f5",
+    "research/round5-integrated/prototype/Cargo.toml": "9890e4ee088f68dc118fe5140dc2cc50e5313a1fd18ffd81d79b956c640f01f1",
+    "research/round5-integrated/prototype/examples/integrated_bench.rs": "ca370796f6ce5adefb95c5bf4b9bb10ee0951cea43b52be55915cf89969ef02a",
+    "research/round5-integrated/prototype/rust-toolchain.toml": "6b1cf8341d9a08d76c6deb1e9df90a0b208d0ef0d00ee05e0173e9cd4f0f425d",
+    "research/round5-integrated/prototype/src/durable.rs": "f7442d16b14a8e860cfe578d232f799dde148ef97258068a03fc66b412e2263c",
+    "research/round5-integrated/prototype/src/joint_cell.rs": "2737ec3b2eef37860c39d0f7b61b4c587ccf646d6be146f5fdb039f19c38ea29",
+    "research/round5-integrated/prototype/src/lib.rs": "d84c65a9f57a1d21111c5e69e0f60fa1bc621a19ea3b9cbb539918233ee12107",
+    "research/round5-integrated/prototype/src/lifecycle.rs": "a7ce03cfbcb8f5f5a9e488743f518fbe4fce860d3978cb2d41b3ff2ced7d373b",
+    "research/round5-integrated/prototype/src/map.rs": "025d48dca1e7b1b7019b2d73c3f39a8d14c15a56b06b256447470230a377fdec",
+    "research/round5-integrated/prototype/src/store.rs": "cbf807055f3b7af4a9c6da8f3e135cd3138412b31413fa0e2e75908d2e21e8e7",
+    "research/round5-integrated/prototype/tests/durable_audit.rs": "9459b2d85a942a7aedd821f34c656a56c2cf76a68fa92793667208ce195569cd",
+    "research/round5-integrated/prototype/tests/semantic_audit.rs": "40982e1a96a259fb1a11e51b2dc7f86327d972a472292cc1f9994be71b2400b6",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4"
+  },
+  "binary_sha256": "ee9ecd164df986d40a27778741e91512e7744237a63abef37c5db24bf3e7cb8c",
+  "runner_sha256": "27cc8a12bd9ea2952c55f020ad1952ac5e835861e68dc8a89a8ebb57e274dd62",
+  "build_command": [
+    "/home/agent/.cargo/bin/cargo",
+    "+1.100.0",
+    "build",
+    "--release",
+    "--offline",
+    "--manifest-path",
+    "/workspace/scratch/868b60a32ca6/nazo-state/research/round5-integrated/prototype/Cargo.toml",
+    "--example",
+    "integrated_bench"
+  ],
+  "argv": [
+    "research/round5-integrated/hardware/internal_matrix.py",
+    "--output",
+    "research/round5-integrated/hardware/results/c3-internal",
+    "--scratch",
+    "/workspace/scratch/868b60a32ca6/evidence/c3-internal",
+    "--sizes",
+    "4096,65536",
+    "--workloads",
+    "read,miss,renew-late,tx2,sparse-expire,churn",
+    "--kinds",
+    "baseline,joint,single,packed,route-cached",
+    "--ops",
+    "1000000",
+    "--sweep-ops",
+    "20000",
+    "--repetitions",
+    "3",
+    "--shards",
+    "16",
+    "--cpus",
+    "0",
+    "--cargo-home",
+    "/workspace/scratch/f24e11454917/toolchain/cargo"
+  ],
+  "order": [
+    {
+      "rep": 0,
+      "kind": "single",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "packed",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "tx2",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "packed",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "joint",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "joint",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "packed",
+      "workload": "churn",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "route-cached",
+      "workload": "renew-late",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "churn",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "single",
+      "workload": "tx2",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "single",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "single",
+      "workload": "sparse-expire",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "single",
+      "workload": "churn",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "route-cached",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "joint",
+      "workload": "churn",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "packed",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "joint",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "joint",
+      "workload": "renew-late",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "renew-late",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "single",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "route-cached",
+      "workload": "tx2",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "single",
+      "workload": "churn",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "packed",
+      "workload": "churn",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "route-cached",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "single",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "route-cached",
+      "workload": "renew-late",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "packed",
+      "workload": "tx2",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "route-cached",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "joint",
+      "workload": "tx2",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "packed",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "route-cached",
+      "workload": "tx2",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "joint",
+      "workload": "renew-late",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "joint",
+      "workload": "tx2",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "joint",
+      "workload": "sparse-expire",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "route-cached",
+      "workload": "sparse-expire",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "single",
+      "workload": "tx2",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "joint",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "tx2",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "packed",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "single",
+      "workload": "renew-late",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "joint",
+      "workload": "churn",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "single",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "route-cached",
+      "workload": "churn",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "packed",
+      "workload": "renew-late",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "route-cached",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "renew-late",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "single",
+      "workload": "renew-late",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "churn",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "packed",
+      "workload": "tx2",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "route-cached",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "route-cached",
+      "workload": "churn",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "packed",
+      "workload": "renew-late",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "joint",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 0,
+      "kind": "baseline",
+      "workload": "sparse-expire",
+      "keys": 4096
+    },
+    {
+      "rep": 0,
+      "kind": "packed",
+      "workload": "sparse-expire",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "route-cached",
+      "workload": "tx2",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "single",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "packed",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "single",
+      "workload": "churn",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "single",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "route-cached",
+      "workload": "renew-late",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "route-cached",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "packed",
+      "workload": "renew-late",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "route-cached",
+      "workload": "tx2",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "route-cached",
+      "workload": "sparse-expire",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "packed",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "single",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "single",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "packed",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "route-cached",
+      "workload": "churn",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "single",
+      "workload": "renew-late",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "joint",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "churn",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "single",
+      "workload": "renew-late",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "packed",
+      "workload": "sparse-expire",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "packed",
+      "workload": "tx2",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "tx2",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "churn",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "joint",
+      "workload": "renew-late",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "single",
+      "workload": "sparse-expire",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "route-cached",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "route-cached",
+      "workload": "churn",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "single",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "sparse-expire",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "joint",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "joint",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "packed",
+      "workload": "churn",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "joint",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "joint",
+      "workload": "churn",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "single",
+      "workload": "churn",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "route-cached",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "route-cached",
+      "workload": "renew-late",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "joint",
+      "workload": "tx2",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "packed",
+      "workload": "renew-late",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "joint",
+      "workload": "sparse-expire",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "renew-late",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "joint",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "packed",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "single",
+      "workload": "tx2",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "packed",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "joint",
+      "workload": "churn",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "packed",
+      "workload": "churn",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "tx2",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "route-cached",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "route-cached",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "baseline",
+      "workload": "renew-late",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "joint",
+      "workload": "tx2",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "packed",
+      "workload": "tx2",
+      "keys": 65536
+    },
+    {
+      "rep": 1,
+      "kind": "joint",
+      "workload": "renew-late",
+      "keys": 4096
+    },
+    {
+      "rep": 1,
+      "kind": "single",
+      "workload": "tx2",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "joint",
+      "workload": "sparse-expire",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "tx2",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "route-cached",
+      "workload": "churn",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "packed",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "packed",
+      "workload": "renew-late",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "single",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "route-cached",
+      "workload": "churn",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "joint",
+      "workload": "renew-late",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "joint",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "single",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "packed",
+      "workload": "tx2",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "single",
+      "workload": "sparse-expire",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "joint",
+      "workload": "renew-late",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "single",
+      "workload": "tx2",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "route-cached",
+      "workload": "renew-late",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "sparse-expire",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "packed",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "joint",
+      "workload": "tx2",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "packed",
+      "workload": "churn",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "joint",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "packed",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "packed",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "packed",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "route-cached",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "single",
+      "workload": "churn",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "joint",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "route-cached",
+      "workload": "read",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "route-cached",
+      "workload": "renew-late",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "single",
+      "workload": "churn",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "packed",
+      "workload": "sparse-expire",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "route-cached",
+      "workload": "tx2",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "churn",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "single",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "tx2",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "renew-late",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "single",
+      "workload": "read",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "single",
+      "workload": "renew-late",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "joint",
+      "workload": "tx2",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "route-cached",
+      "workload": "sparse-expire",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "single",
+      "workload": "renew-late",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "joint",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "joint",
+      "workload": "churn",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "packed",
+      "workload": "churn",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "packed",
+      "workload": "renew-late",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "joint",
+      "workload": "churn",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "single",
+      "workload": "tx2",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "route-cached",
+      "workload": "tx2",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "renew-late",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "joint",
+      "workload": "miss",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "single",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "route-cached",
+      "workload": "sparse-expire",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "packed",
+      "workload": "tx2",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "baseline",
+      "workload": "churn",
+      "keys": 65536
+    },
+    {
+      "rep": 2,
+      "kind": "route-cached",
+      "workload": "miss",
+      "keys": 4096
+    },
+    {
+      "rep": 2,
+      "kind": "route-cached",
+      "workload": "miss",
+      "keys": 65536
+    }
+  ],
+  "classification": "exploratory; #35 physical admission blocked"
+}

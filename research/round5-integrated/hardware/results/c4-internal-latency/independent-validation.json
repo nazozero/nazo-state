@@ -1,0 +1,13 @@
+{
+  "source_checkpoint": "095bd6835349a3b89d384cc74752695ceefed2ff",
+  "binary_sha256": "e130c07c3768ef36479a82cc9d2bdd2f61b6e816bdc3bbffbefe42d6f721cdbe",
+  "raw_rows_sha256": "46fc95025504cabadbd2c4c55e015086db76474683aea3571827add40bd087e5",
+  "rows": 84,
+  "all_exit_statuses_zero": true,
+  "sources_exactly_match_C4_throughput": true,
+  "all_bindings_and_driver_fields_match": true,
+  "equal_operation_checksum_unit_groups": 12,
+  "all_operation_samples_retained": true,
+  "cycle_rows_p999_withheld": 42,
+  "limit": "run quantiles summarized separately; no cross-run pooling, timer subtraction or synthesized P99.9; exploratory guest only"
+}

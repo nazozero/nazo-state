@@ -1,0 +1,28 @@
+[package]
+name = "integrated-arena"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[features]
+default = []
+persistence = ["dep:serde", "dep:postcard", "dep:crc32fast"]
+
+[dependencies]
+parking_lot = "0.13.0"
+serde = { version = "1.0", features = ["derive"], optional = true }
+postcard = { version = "1.1", features = ["use-std"], optional = true }
+crc32fast = { version = "1.5", optional = true }
+
+[dev-dependencies]
+nazo-state = { path = "../../..", features = ["persistence"] }
+serde_json = "1"
+integrated-state = { path = "../prototype", features = ["persistence"] }
+
+[profile.release]
+debug = 1
+lto = "thin"
+codegen-units = 1
+
+[workspace]
