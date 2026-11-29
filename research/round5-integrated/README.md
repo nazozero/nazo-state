@@ -20,12 +20,17 @@ credited a second time. The new local representation is measured separately from
 its inherited synchronization and routing machinery.
 
 C1–C3 produced complete paths and narrower local improvements, but no internal
-full-engine performance win. All 405 retained timing rows remain available.
+full-engine performance win. All 927 retained C1–C4 timing rows remain available.
 C4 therefore changes an exact minimum obligation to a safe observation gate,
 while keeping exact native state. Its four matched eager/lazy and inline/side
 controls separate repair scheduling from physical scan density. The implemented
-source passes all 57 debug and release tests before the new source-bound matrix.
+source passes all 57 debug and release tests. C4 completed 294 native throughput,
+84 separate native tail, and 144 external byte comparison runs.
 See `FEEDBACK.md` for all reversals and `RESUME.md` for the exact next action.
+C4 side gates improve sparse expiration markedly in this guest, while ordinary
+scalar and byte operations do not establish a general win over Baseline/Kevy.
+The next isolated experiment studies guarded movable owner arenas, preserving
+the baseline callback contract while charging their relocation and vacancy cost.
 
 `theory/CERTIFICATE_REPAIR.md` derives the common-command intersection criterion
 linking compatible representation families, exact future cache repair and

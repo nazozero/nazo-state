@@ -1,0 +1,136 @@
+{
+  "source_checkpoint": "095bd6835349a3b89d384cc74752695ceefed2ff",
+  "binary_sha256": "964c27756a1c5340ad58087f9b94912f804afab9bb624bee4a1f5b7de7141ca9",
+  "method": "actual release ELF nm -S -C and objdump -d -C after throughput and before separate latency pass",
+  "scope": "emitted actual timed worker and replacement work; not PMU retired counts or full-state correctness",
+  "workers": [
+    {
+      "variant": "inline-lazy",
+      "actual_phase_worker_range": [
+        "0x9e3e0",
+        "0x9f094"
+      ],
+      "selected_instructions": [
+        "9e474:\tff 15 2e 1e 16 00    \tcall   *0x161e2e(%rip)        # 2002a8 <malloc@GLIBC_2.2.5>",
+        "9e76c:\te8 ff cc 00 00       \tcall   ab470 <<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>>",
+        "9e836:\tff 15 6c 1a 16 00    \tcall   *0x161a6c(%rip)        # 2002a8 <malloc@GLIBC_2.2.5>",
+        "9e856:\tff 15 1c 1a 16 00    \tcall   *0x161a1c(%rip)        # 200278 <memcpy@GLIBC_2.14>",
+        "9e86f:\tff 15 33 1a 16 00    \tcall   *0x161a33(%rip)        # 2002a8 <malloc@GLIBC_2.2.5>",
+        "9e8ca:\tf0 49 0f b1 0c 24    \tlock cmpxchg %rcx,(%r12)",
+        "9e8f0:\te8 bb 4d ff ff       \tcall   936b0 <<integrated_state::map::RegionMap<[u8; 16], alloc::vec::Vec<u8>, false, false, false, false, 1>>::find::<[u8; 16]>>",
+        "9e98b:\te8 e0 ca 00 00       \tcall   ab470 <<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>>",
+        "9ea1a:\te8 21 69 ff ff       \tcall   95340 <<integrated_state::store::Store<[u8; 16], alloc::vec::Vec<u8>, std::hash::random::RandomState, false, false, false, false, 2>>::mutate::<(), !, <integrated_state::store::Store<[u8; 16], alloc::vec::Vec<u8>, std::hash::random::RandomState, false, false, false, false, 2>>::insert::{closure#0}, <integrated_state::store::Store<[u8; 16], alloc::vec::Vec<u8>, std::hash::random::RandomState, false, false, false, false, 2>>::insert::{closure#1}>>",
+        "9ea6f:\tf0 48 0f b1 0f       \tlock cmpxchg %rcx,(%rdi)",
+        "9ea95:\te8 16 4c ff ff       \tcall   936b0 <<integrated_state::map::RegionMap<[u8; 16], alloc::vec::Vec<u8>, false, false, false, false, 1>>::find::<[u8; 16]>>",
+        "9eb26:\tf0 48 0f c1 07       \tlock xadd %rax,(%rdi)",
+        "9eb59:\t0f b6 11             \tmovzbl (%rcx),%edx",
+        "9eb77:\tf0 49 0f c1 04 24    \tlock xadd %rax,(%r12)",
+        "9ebeb:\tff 15 b7 16 16 00    \tcall   *0x1616b7(%rip)        # 2002a8 <malloc@GLIBC_2.2.5>",
+        "9ed85:\t0f b6 11             \tmovzbl (%rcx),%edx",
+        "9ef99:\tf0 48 0f c1 03       \tlock xadd %rax,(%rbx)",
+        "9efd7:\tf0 49 0f c1 04 24    \tlock xadd %rax,(%r12)"
+      ]
+    },
+    {
+      "variant": "side-lazy",
+      "actual_phase_worker_range": [
+        "0x9fd60",
+        "0xa0a14"
+      ],
+      "selected_instructions": [
+        "9fdf4:\tff 15 ae 04 16 00    \tcall   *0x1604ae(%rip)        # 2002a8 <malloc@GLIBC_2.2.5>",
+        "a00ec:\te8 7f b3 00 00       \tcall   ab470 <<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>>",
+        "a01b6:\tff 15 ec 00 16 00    \tcall   *0x1600ec(%rip)        # 2002a8 <malloc@GLIBC_2.2.5>",
+        "a01d6:\tff 15 9c 00 16 00    \tcall   *0x16009c(%rip)        # 200278 <memcpy@GLIBC_2.14>",
+        "a01ef:\tff 15 b3 00 16 00    \tcall   *0x1600b3(%rip)        # 2002a8 <malloc@GLIBC_2.2.5>",
+        "a024a:\tf0 49 0f b1 0c 24    \tlock cmpxchg %rcx,(%r12)",
+        "a0270:\te8 3b 34 ff ff       \tcall   936b0 <<integrated_state::map::RegionMap<[u8; 16], alloc::vec::Vec<u8>, false, false, false, false, 1>>::find::<[u8; 16]>>",
+        "a030b:\te8 60 b1 00 00       \tcall   ab470 <<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>>",
+        "a039a:\te8 41 5f ff ff       \tcall   962e0 <<integrated_state::store::Store<[u8; 16], alloc::vec::Vec<u8>, std::hash::random::RandomState, false, false, false, false, 4>>::mutate::<(), !, <integrated_state::store::Store<[u8; 16], alloc::vec::Vec<u8>, std::hash::random::RandomState, false, false, false, false, 4>>::insert::{closure#0}, <integrated_state::store::Store<[u8; 16], alloc::vec::Vec<u8>, std::hash::random::RandomState, false, false, false, false, 4>>::insert::{closure#1}>>",
+        "a03ef:\tf0 48 0f b1 0f       \tlock cmpxchg %rcx,(%rdi)",
+        "a0415:\te8 96 32 ff ff       \tcall   936b0 <<integrated_state::map::RegionMap<[u8; 16], alloc::vec::Vec<u8>, false, false, false, false, 1>>::find::<[u8; 16]>>",
+        "a04a6:\tf0 48 0f c1 07       \tlock xadd %rax,(%rdi)",
+        "a04d9:\t0f b6 11             \tmovzbl (%rcx),%edx",
+        "a04f7:\tf0 49 0f c1 04 24    \tlock xadd %rax,(%r12)",
+        "a056b:\tff 15 37 fd 15 00    \tcall   *0x15fd37(%rip)        # 2002a8 <malloc@GLIBC_2.2.5>",
+        "a0705:\t0f b6 11             \tmovzbl (%rcx),%edx",
+        "a0919:\tf0 48 0f c1 03       \tlock xadd %rax,(%rbx)",
+        "a0957:\tf0 49 0f c1 04 24    \tlock xadd %rax,(%r12)"
+      ]
+    },
+    {
+      "variant": "monomorphic Baseline",
+      "actual_phase_worker_range": [
+        "0xa87d0",
+        "0xa94e3"
+      ],
+      "selected_instructions": [
+        "a8869:\tff 15 39 7a 15 00    \tcall   *0x157a39(%rip)        # 2002a8 <malloc@GLIBC_2.2.5>",
+        "a8bda:\te8 91 28 00 00       \tcall   ab470 <<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>>",
+        "a8ca6:\tff 15 fc 75 15 00    \tcall   *0x1575fc(%rip)        # 2002a8 <malloc@GLIBC_2.2.5>",
+        "a8cc6:\tff 15 ac 75 15 00    \tcall   *0x1575ac(%rip)        # 200278 <memcpy@GLIBC_2.14>",
+        "a8ce1:\tff 15 c1 75 15 00    \tcall   *0x1575c1(%rip)        # 2002a8 <malloc@GLIBC_2.2.5>",
+        "a8d3b:\tf0 49 0f b1 0c 24    \tlock cmpxchg %rcx,(%r12)",
+        "a8e42:\te8 29 26 00 00       \tcall   ab470 <<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>>",
+        "a8ebc:\t0f b6 11             \tmovzbl (%rcx),%edx",
+        "a8ed8:\tf0 49 0f c1 04 24    \tlock xadd %rax,(%r12)",
+        "a8f1b:\tff 15 87 73 15 00    \tcall   *0x157387(%rip)        # 2002a8 <malloc@GLIBC_2.2.5>",
+        "a8f84:\te8 97 09 ff ff       \tcall   99920 <<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>>",
+        "a90de:\tf0 49 0f b1 0c 24    \tlock cmpxchg %rcx,(%r12)",
+        "a91c7:\t0f b6 11             \tmovzbl (%rcx),%edx",
+        "a91e3:\tf0 49 0f c1 04 24    \tlock xadd %rax,(%r12)",
+        "a93f1:\tf0 49 0f c1 04 24    \tlock xadd %rax,(%r12)",
+        "a9427:\tf0 49 0f c1 04 24    \tlock xadd %rax,(%r12)"
+      ]
+    }
+  ],
+  "inline_replace_stores_and_gate_call": [
+    "b9241:\t49 8b 44 c2 20       \tmov    0x20(%r10,%rax,8),%rax",
+    "b9246:\t48 85 c0             \ttest   %rax,%rax",
+    "b9249:\t74 4c                \tje     b9297 <<integrated_state::map::RegionMap<[u8; 16], alloc::vec::Vec<u8>, false, false, false, false, 2>>::replace+0xd7>",
+    "b924b:\t4d 8b 56 10          \tmov    0x10(%r14),%r10",
+    "b924f:\t4c 8b 38             \tmov    (%rax),%r15",
+    "b9252:\t4c 8b 70 08          \tmov    0x8(%rax),%r14",
+    "b9256:\t4c 8b 60 10          \tmov    0x10(%rax),%r12",
+    "b925a:\t4c 89 00             \tmov    %r8,(%rax)",
+    "b925d:\t48 89 78 08          \tmov    %rdi,0x8(%rax)",
+    "b9261:\t4c 89 50 10          \tmov    %r10,0x10(%rax)",
+    "b9265:\t4c 89 48 18          \tmov    %r9,0x18(%rax)",
+    "b9269:\t89 48 20             \tmov    %ecx,0x20(%rax)",
+    "b926c:\t49 83 ff ff          \tcmp    $0xffffffffffffffff,%r15",
+    "b9270:\t74 30                \tje     b92a2 <<integrated_state::map::RegionMap<[u8; 16], alloc::vec::Vec<u8>, false, false, false, false, 2>>::replace+0xe2>",
+    "b9272:\t48 89 f7             \tmov    %rsi,%rdi",
+    "b9275:\t48 89 d6             \tmov    %rdx,%rsi",
+    "b9278:\t4c 89 ca             \tmov    %r9,%rdx",
+    "b927b:\te8 b0 fd ff ff       \tcall   b9030 <<integrated_state::map::RegionMap<[u8; 16], alloc::vec::Vec<u8>, false, false, false, false, 2>>::update_gate>",
+    "b9280:\t4c 89 3b             \tmov    %r15,(%rbx)",
+    "b9283:\t4c 89 73 08          \tmov    %r14,0x8(%rbx)",
+    "b9287:\t4c 89 63 10          \tmov    %r12,0x10(%rbx)"
+  ],
+  "side_replace_stores": [
+    "b9fea:\t48 8b 4c ce 20       \tmov    0x20(%rsi,%rcx,8),%rcx",
+    "b9fef:\t48 85 c9             \ttest   %rcx,%rcx",
+    "b9ff2:\t0f 84 f6 00 00 00    \tje     ba0ee <<integrated_state::map::RegionMap<[u8; 16], alloc::vec::Vec<u8>, false, false, false, false, 4>>::replace+0x18e>",
+    "b9ff8:\t49 8b 74 24 10       \tmov    0x10(%r12),%rsi",
+    "b9ffd:\t4c 8b 29             \tmov    (%rcx),%r13",
+    "ba000:\t4c 8b 61 08          \tmov    0x8(%rcx),%r12",
+    "ba004:\t48 8b 69 10          \tmov    0x10(%rcx),%rbp",
+    "ba008:\t48 89 11             \tmov    %rdx,(%rcx)",
+    "ba00b:\t48 89 79 08          \tmov    %rdi,0x8(%rcx)",
+    "ba00f:\t48 89 71 10          \tmov    %rsi,0x10(%rcx)",
+    "ba013:\t4c 89 49 18          \tmov    %r9,0x18(%rcx)",
+    "ba017:\t89 41 20             \tmov    %eax,0x20(%rcx)"
+  ],
+  "actual_mutate_to_replace_calls": [
+    "956ed:\te8 ce 3a 02 00       \tcall   b91c0 <<integrated_state::map::RegionMap<[u8; 16], alloc::vec::Vec<u8>, false, false, false, false, 2>>::replace>",
+    "9668e:\te8 cd 38 02 00       \tcall   b9f60 <<integrated_state::map::RegionMap<[u8; 16], alloc::vec::Vec<u8>, false, false, false, false, 4>>::replace>"
+  ],
+  "observations": [
+    "The actual inline-lazy and side-lazy worker functions retain key hashing, shared-lock RMWs, exact locator calls, native payload byte loads and checksum work.",
+    "Mixed writes retain payload allocation/copy and calls into the respective Store::mutate. Its live replace branch calls actual native record field stores and gate-maintenance code.",
+    "The Baseline timed worker directly calls the monomorphic volatile Store::mutate, without the old memory/durable enum wrapper.",
+    "LTO folds identical gate-family find code under the H=1 symbol; H=2/H=4 workers actually call that common emitted exact-key locator.",
+    "Conditional clock paths remain for the supported live-TTL and all-operation-latency modes; no claim is made that those paths execute during immortal throughput reads.",
+    "Static presence of allocation branches does not imply every allocation branch executes on each operation. No instruction/event totals are inferred."
+  ]
+}

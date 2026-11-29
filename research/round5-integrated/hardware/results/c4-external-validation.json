@@ -1,0 +1,65 @@
+{
+  "scope": "independent all-row accounting; no timing rerun",
+  "sources_equal_between_passes": true,
+  "binary_equal_between_passes": true,
+  "valkey_equal_between_passes": true,
+  "inputs": {
+    "c4-external-throughput": {
+      "rows": 72,
+      "git_head": "095bd6835349a3b89d384cc74752695ceefed2ff",
+      "raw_sha256": "611ac3838df07dc7ed7444286081cb22acefde5f57f90648ff3668d4bfd9f17d",
+      "measured_operations": 756000000,
+      "warmup_operations": 3600000,
+      "operation_errors": 0,
+      "observed_affinity_pairs": [
+        [
+          1,
+          "0"
+        ],
+        [
+          4,
+          "0-3"
+        ]
+      ],
+      "all_binding_ok": true,
+      "all_exit_zero": true
+    },
+    "c4-external-latency": {
+      "rows": 72,
+      "git_head": "095bd6835349a3b89d384cc74752695ceefed2ff",
+      "raw_sha256": "7a91f785c5395177a667bf85062f2fe14412d5e2ca7c40918f7931424f7adc4a",
+      "measured_operations": 18000000,
+      "warmup_operations": 3600000,
+      "operation_errors": 0,
+      "observed_affinity_pairs": [
+        [
+          1,
+          "0"
+        ],
+        [
+          4,
+          "0-3"
+        ]
+      ],
+      "all_binding_ok": true,
+      "all_exit_zero": true,
+      "worker_sample_counts": [
+        100000
+      ],
+      "pooled_sample_counts_by_workers": [
+        [
+          1,
+          100000
+        ],
+        [
+          4,
+          400000
+        ]
+      ]
+    }
+  },
+  "summary_rows": 144,
+  "summary_configurations": 48,
+  "equal_prefix_checksum_groups": 36,
+  "hardware_admission": "blocked"
+}

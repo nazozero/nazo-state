@@ -126,3 +126,32 @@ is inferred from the proof or tests. The certificate intersection theorem is a
 scoped integration criterion; a cheap finder and a physical win remain separate
 obligations. Latest P's owned-return improvement is acknowledged while TTL
 invalidates a tempting unrestricted FnOnce/root-CAS retry composition.
+
+
+## C4 measured outcome and next owner question
+
+C4 frozen source095bd683 completed all294 native throughput,84 native latency
+and144 external byte runs, with source/binary gates unchanged. At65,536 keys
+side eager/lazy sparse cycles cost1.976/2.080us; inline eager/lazy4.094/4.128us;
+route-cached12.762us; Baseline27.913us. The same-layout lazy policy cuts the
+strict-renewal medians about10–11%, but the side-eager sparse-cycle P99 is
+1,998ns versus lazy2,422ns. Do not attribute all gate-family gains to laziness.
+Ordinary scalar paths remain slower than Baseline, and the external byte screen
+does not establish superiority over Kevy. Every broad range/reversal is retained.
+
+Those ordinary-path losses reveal a stronger-than-required ownership choice.
+The baseline protects borrowed V only within the callback, and its inline
+HashTable can move Records on growth. C1–C4 stable Box addresses were necessary
+for their address-rank family or an added implementation invariant, not the
+general contract. Gate-only modes no longer require that rank. A sparse native
+arena can remove per-owner allocations while validating reusable positive slot
+coordinates under the current guard. Vacant slots can hold their own free-chain
+link; stable generation-free coordinates are only current-key hints, never
+borrow authority or durable incarnation. This motivates a minimal same-cell
+C5 isolation rather than forcing P/Q/I algorithms into the guarded path.
+
+The new construction must charge native Record movement during growth, vacant
+slot footprint, enum representation and current-key revalidation. Read borrowing
+remains zero-copy; a movable arena is not a zero-byte-growth or permanent-pinning
+claim. The u32 full-hash cell, a grouped tile and a paged stable-address arena
+remain unimplemented alternatives. No C5 performance result exists here.

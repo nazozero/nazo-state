@@ -912,3 +912,41 @@ decision. This guarded prototype therefore retains its own lifetime and
 owned-return mechanism and imports no P collector or new ticket API. The
 published immutable-root source/review also does not validate a future
 mutable Q-region composition or retrying an arbitrary `FnOnce` closure.
+
+### Subsequent fixed result checkpoints and one finite-width correction
+
+Q's later result checkpoint
+`b2d44bb17dd83dab6396c24504306b1cb71eec11` preserves its physical failures and
+adds an explicit finite-hash-width correction to
+[`FUTURE_REFINEMENT.md`](https://github.com/nazozero/nazo-state/blob/b2d44bb17dd83dab6396c24504306b1cb71eec11/research/identity-projection-round5/theory/FUTURE_REFINEMENT.md).
+An eager tag at directory width `b` has only `min(t,w-b)` variable bits,
+not unconditionally `t`. The exhausted-window indistinguishability pair
+requires an unused hash bit to exist. Its preserved example
+`w=4,b0=2,t=2,d=1` has a one-variable-bit eager tag. The archived Q parameters
+retain enough high bits, so this correction changes the proof's scope,
+not those source-bound measurements. This branch does not rely on an
+unavailable next hash bit either.
+
+Q also records the stronger classical unary-count control: eight groups and
+at most 24 residents need at most 32 unary-header bits, rather than its simple
+40-bit fixed counters. Prefix Filter and VQF prior art therefore bound any
+claim to have invented the grouped architecture. The relevant references
+and precise native/local restrictions are retained in the fixed
+[`GROUPED_ROUTE_CONTROL.md`](https://github.com/nazozero/nazo-state/blob/b2d44bb17dd83dab6396c24504306b1cb71eec11/research/identity-projection-round5/theory/GROUPED_ROUTE_CONTROL.md).
+Its complete result report still finds no whole-dictionary superiority.
+
+I's later result checkpoint
+`f069b7c3d36924916228ff1df2b6bf03745fe44e` now reports the separately frozen
+141-row tree matrix. The fixed
+[`final synthesis review`](https://github.com/nazozero/nazo-state/blob/f069b7c3d36924916228ff1df2b6bf03745fe44e/research/issue24-round5/review/FINAL-SYNTHESIS-REVIEW.md)
+and
+[`numerical review`](https://github.com/nazozero/nazo-state/blob/f069b7c3d36924916228ff1df2b6bf03745fe44e/research/issue24-round5/review/BOUNDARY-NUMERICAL-REVIEW.md)
+preserve the actual favorable low-churn subtree family and the zero,
+interval, irregular and high-churn qualifications. In particular, improving
+the old reference on zero incidence does not beat the eager control there,
+and a specialized supplied-subtree rank-one control was not measured.
+Those units include a native mutation, key read and column query; they are
+not these prototypes' ordinary KV operations. No I timing is pooled with or
+used as a speedup denominator for this branch. The adaptive minimax planner,
+path/Fenwick alternative and arbitrary chart selection remain outside I's
+executed tree result.

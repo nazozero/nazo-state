@@ -1,92 +1,57 @@
-# Resume checkpoint C4 — observation gates, source freeze
+# Resume checkpoint C4 evidence — all predeclared matrices complete
 
-Issue [#37](https://github.com/nazozero/nazo-state/issues/37); independent branch
-`research/round5-integrated-state`; production baseline `306d40af3cbf2fa591ddc7735064078ce2000903`.
-No main merge. Rust 1.100.0 / Edition 2024, pure synchronous Rust engine.
+Issue #37; independent branch research/round5-integrated-state.
+Production baseline306d40af3cbf2fa591ddc7735064078ce2000903 remains unchanged.
+Measured C4 source095bd6835349a3b89d384cc74752695ceefed2ff.
+No merge. Exact Rust1.100.0 / Edition2024. Pure synchronous Rust engine.
 
-## Completed evidence and actual decision
+## Completed evidence
 
-C1 retained 129 rows; C2 retained 96; C3 retained all 180 rows with unchanged
-source/binary gates. C3 measured source is
-`f55434da87400b255d91ad5ab5f4a2f4d4aa5c6d`. At 65,536 keys, fixed-slot Single
-reduced the full sparse-expiry cycle from Pair 32.290 us to 20.772 us, but
-route/cached remained 11.188 us. Ordinary read/renewal/transactions/churn did
-not establish a complete-engine win. See hardware/C3_RESULTS.md and all ranges.
-Cross-checkpoint absolute timing is not causal speedup evidence on this guest.
+All927 C1–C4 timing records are retained: C1 129, C2 96, C3 180,
+C4 native throughput294, native tails84, external throughput72 and tails72.
+C4 native54 checksum/count/unit groups and external36 equal-prefix groups pass;
+source/binary bindings are unchanged. See hardware/C4_RESULTS.md and the external
+summary. C4 has57 passing debug and release checks, strictClippy and fmt.
 
-C4 is implemented, independently reviewed and tested: four matched 48-bit
-fingerprint modes H1 inline eager, H2 inline lazy, H3 side-array eager, H4
-side-array lazy. Exact native records and full hash/Eq remain authoritative.
-The scalar gate is only a safe rejection certificate. It is not the complete
-state quotient, and standard lazy caches/bit packing are not novelty claims.
-Native owned return, callback borrowing, atomic FnOnce transactions, TTL and
-origin-aware file recovery work in all four modes. Core uses no unsafe.
+C4 side gates improve65,536-key complete sparse-expiry cycles from Baseline
+27.913us to1.976us eager/2.080us lazy; inline4.094/4.128us. Lazy helps strict
+renewal, but side-eager has a lower sparse-cycle P99. Ordinary scalar paths
+still lose to Baseline; the external byte screen does not beat Kevy broadly.
+All three-run ranges and reversals remain. Never treat cross-round absolute
+changes, emitter assembly, or guest affinity as physical causal/PMU proof.
 
-Full root validation: 57 tests pass in both debug and release (38 unit,
-6 durable, 3 gate, 10 semantic); ignored crash helper invoked by passing parent;
-debug rustdoc passes with zero examples. Strict all-target/all-feature Clippy
-and fmt pass. Independent selected bundle has 47 passes, not 47 extra tests.
-Receipts: audit/c4-validation.json, audit/independent-c4.md and external smoke.
+Internal measuredELF e130c07c3768ef36479a82cc9d2bdd2f61b6e816bdc3bbffbefe42d6f721cdbe.
+ExternalELF964c27756a1c5340ad58087f9b94912f804afab9bb624bee4a1f5b7de7141ca9.
+Internal tails sample100k ordinary or5k complete cycles. All42 cycle rows
+correctly leaveP99.9null. External tails sample100k perworker,100k/400k perrun;
+repetitions never pooled. Throughput and tails are distinct passes.
 
-## Frozen next experiment
+## Next executable research step
 
-No C4 timing result exists at this source freeze. Run all 294 internal rows
-once, serially, with no source edits or other builds during measurement:
+C5 asks whether the stronger cross-operation Box-address invariant is an
+unnecessary cost after routing/gates no longer use address order. Implement
+and independently validate a separate arena crate with the same64B four-owner
+48-bit directory/gate layout and overflow accounting. Store exact native Records
+in sparse guarded slots; vacancy holds its free-chain link; positive hints
+revalidate full current hash+Key. Preserve FnOnce, TTL, owned non-Clone return,
+all-region publication and sync-before-publication replay. Reserve new slots
+before the durable decision. Native addresses may move only between guards.
+Read borrowing remains zero-copy, but growth byte movement must be charged.
+Do not use reused slots as WAL origins or remove old Box tests retroactively.
 
-```sh
-python3 research/round5-integrated/hardware/internal_matrix.py \
- --output research/round5-integrated/hardware/results/c4-internal \
- --scratch /workspace/scratch/868b60a32ca6/evidence/c4-internal \
- --sizes 4096,65536 \
- --workloads read,miss,renew-extend,tx2,sparse-expire,stale-expire,churn \
- --kinds baseline,packed,route-cached,inline-eager,inline-lazy,side-eager,side-lazy \
- --ops 1000000 --sweep-ops 20000 --repetitions 3 --shards 16 --cpus 0 \
- --cargo-home /workspace/scratch/f24e11454917/toolchain/cargo
-```
+Source-only admission note: audit/native-address-contract.md. C5 has no timing
+or correctness claim at this checkpoint. The active local implementation is
+not part of the measuredC4 source; it requires its own freeze, full semantic
+and file recovery gates, actualELF inspection and all-rows matrix. Hold builds
+during any timing. Only root publishes; no main merge.
 
-The extension stream is now monotone per key. Stale-expire performs a due Put,
-a future Put and a complete sweep; no record should expire. This exposes the
-cost of observation-time repair. Sparse-expire still renews one key due,
-sweeps, and reinserts it. Both count complete three-call cycles. Strong eager
-controls coalesce internal deletion repair under the existing guard.
+Latest fixed inputs: I f069b7c3 R9 (sourceproofs b3e9a725), P5216c659 data
+with952fc563 source, Q b2d44bb finite-width correction. Review source/data scope
+in SOURCE_SNAPSHOT, representation-review and visibility-review. P's later
+owner-index-free direction is a proposal, not the measured C3 implementation.
 
-Then retain the actual C4 ELF and inspect its optimized paths. Run a separate
-predeclared tail matrix: all seven modes, 65,536 keys, read/renew-extend/
-sparse-expire/stale-expire, three repetitions, 100,000 timed actions for
-ordinary paths and 5,000 for complete sweep cycles (84 rows). Time every action;
-P99.9 of 5,000 cycles has only five nominal tail observations per run and is
-merely descriptive. Do not pool repetitions. Only after internal runs finish,
-run the external matrix serially: Baseline/Packed/inline-lazy/side-lazy/Kevy/
-Valkey, read/mixed50, 1/4 workers, three repetitions = 72 throughput and 72
-separate all-operation latency runs. Ordinary native throughput uses 5M
-operations per worker, Valkey 200k with its declared shorter trace prefix;
-latency uses 100k per worker for every engine. Use the first N supplied logical
-CPUs as the whole N-worker budget, including Valkey server.
-
-## Theory and latest inputs
-
-CERTIFICATE_REPAIR.md characterizes legal common repair commands on each
-observation fiber. It relates exact I cache repair, Q compatible representation
-families, conservative TTL gates and P support/lifetime boundaries without
-identifying their distinct authorities. A nonempty intersection proves
-existence, not an efficient finder. The sharper lazy precision bound and
-clipped-time counterexample are explicit. Known-empty refinements and a 512B
-tile are proved/proposed only and are not implemented or measured.
-
-Latest primary source proofs read: I b3e9a725, P 952fc563, Q e3044069.
-New data comments I f069b7c3 and P 5216c659 are observed and being reviewed;
-SOURCE_SNAPSHOT.json separates source, data and review scope. P now has actual
-delayed owned return: older C1 limitations must not be presented as current.
-FnOnce delta rebasing under key locks alone is unsound with unlocked readers
-and TTL crossing; see visibility-review.md for the explicit counterexample.
-
-## Remaining hard limits
-
-Formal #35 admission remains blocked: hardware PMU returns ENOENT; physical
-reservation and topology are unverified. Guest timing is exploratory. Explicit
-external client/server endpoint CPU/RSS/PSS are scoped endpoints, not memory
-peaks. No real-device power-loss experiment, persistent performance win, full
-native API equivalence to Valkey, or globally original algorithm is claimed.
-Final reporting, independent claim/data audit and a draft review PR follow all
-matrices. Only root publishes; do not merge main. Do not claim unattended
-background research after handing control back.
+#35 formal hardware admission remains blocked. HardwarePMU returnsENOENT;
+physical topology/reservation unverified; external memory is knownPID endpoint
+totals, not peaks. Valkey uses TCPdepth1 and shares each worker-count's total
+logicalCPU mask; native API/durable semantics are not equivalent to that byte
+screen. No real-device power-loss or persistent-performance claim.

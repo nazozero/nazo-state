@@ -142,6 +142,43 @@
           "comment": 7254454336
         }
       ]
+    },
+    {
+      "stage": "after C4 full matrices; later fixed P/Q/I conclusions reviewed",
+      "inputs": [
+        {
+          "issue": 24,
+          "commit": "f069b7c3d36924916228ff1df2b6bf03745fe44e",
+          "path": "research/issue24-round5",
+          "scope": "R9 report and independent reviews; all141 tree rows retained, subtree benefit with zero/eager and irregular/churn reversals; source proofs previously boundb3e9",
+          "comment": 7254720972
+        },
+        {
+          "issue": 33,
+          "commit": "5216c659a09fe9cc7c2a4bfaef2274644466763d",
+          "source": "952fc56362fba0abbf2261f271c47c6ad1fcaac6",
+          "path": "research/native-lifetime",
+          "scope": "C3 fixed/concurrent completion and source review read; 72 fixed plus144 concurrent processes,432 concurrentrows; independent result audit pending atthischeckpoint; no imported local performance",
+          "comment": 7254709613
+        },
+        {
+          "issue": 34,
+          "commit": "b2d44bb17dd83dab6396c24504306b1cb71eec11",
+          "path": "research/identity-projection-round5",
+          "scope": "latest published finite-width correction and report read; eager min(t,w-b), unused-next-bit premise, grouping prior art; full commit resolved below"
+        }
+      ],
+      "unchanged_primary_checkpoint_issues": [
+        21,
+        25,
+        26,
+        27,
+        28,
+        29,
+        32,
+        35
+      ],
+      "notes": "Latest comments rechecked; #32 newercomment reports I R9 inheritance, not a replacement of the #32 fixed source. No hardware gate change."
     }
   ]
 }

@@ -800,3 +800,64 @@ does not establish any of them. The current guarded engine blocks that read
 through the affected region guard; P's existing conditional snapshot API does
 not claim the proposed unconditional Renew contract. Thus the example limits
 the integration proposal rather than reporting a defect in either source.
+
+## 12. Later P C3 measurements and the next ownership question
+
+The later published fixed-count data checkpoint is
+`666b5077a90808df71d96b3d487ede3555fbac27`; the concurrent data checkpoint is
+`5216c659a09fe9cc7c2a4bfaef2274644466763d`. Both bind the same implementation
+source `952fc56362fba0abbf2261f271c47c6ad1fcaac6` reviewed in Section 11.
+This addendum read the fixed `RESUME.md`, `EXPERIMENTS.md` and
+`sources/C3_MEASUREMENT_REVIEW.md`; it did not rebuild P, run its experiments
+or independently recompute its new numerical results.
+
+The checkpoints report 72 fixed-count processes / 72 raw rows / 24 summaries,
+then 144 concurrent processes / 432 raw rows / 144 summaries. Source/binary
+bindings, workload gates and checksums were reported to pass. At the later
+fixed checkpoint the independent **result** audit is still finishing.
+`C3_MEASUREMENT_REVIEW.md` is an independent premeasurement source review,
+not that missing completed numerical audit. Those two kinds of review must
+not be merged into a claim of independently accepted final performance.
+
+The fixed-count path performs real 4KiB native allocations, exact current and
+old identity checks, regular collections and per-allocation destruction
+verification. It distinguishes rotating sparse replacements from full
+multi-key replacements and held Root from held Entry permissions. The
+concurrent path instead has all writers update key zero; its genuine conflicts
+are not evidence of disjoint-key scalability. It uses separate throughput
+and sampled-latency processes and reports completed writes through final
+drain, validation and Domain destruction, in addition to writer-window rates.
+
+The published conclusions explicitly preserve the important counter-results:
+constant-hash 16,384-key old-Root membership is slower, and edge support does
+not uniformly improve four-writer contention or final drain. Logical
+elimination of whole-current marking does not establish lower total collection
+cost. Historical membership work, owner-index/death metadata, allocation,
+directory copying, root contention and actual destruction remain paid. The
+marker and historical-query counters count different logical events; neither
+is measured instructions, cache misses or memory traffic.
+
+The next proposed P representation partitions unique ownership among current
+membership, unconsumed death edges, pending deaths and a destruction batch,
+with the aim of removing persistent birth-owner indexing. At `5216c659` this
+is explicitly a separate theory under review; the proposed completed
+`OWNERSHIP_PARTITION.md` is not present in that fixed tree. No implementation
+or result from it is inherited into this integrated engine.
+
+One new adversarial schedule is already material to that proposal. A publisher
+wins the root CAS and then pauses. A later publisher can remove the fresh
+Entry and another collector can reclaim both that Entry and the original
+proposed View before the first publisher resumes. Success cleanup must
+therefore neither dereference that View nor inspect its fresh Entries. Private
+owning staging must be disarmed before publication, with failure recovery
+still proved, and the resumed success path may touch only publisher-local
+metadata. Merely delaying disarm until after a successful CAS leaves a
+double-ownership/use-after-free obligation unresolved. This is a constraint
+on the proposed ownership transfer, not a defect asserted in the reviewed
+C3 index-based implementation.
+
+The guarded arena direction is a separate consequence of the complete-engine
+contract: see `audit/native-address-contract.md`. Its writers exclude all
+callback borrowers before relocating an outer native value; it does not
+inherit the concurrent immutable-root proposal's reclamation obligations or
+its performance conclusions.

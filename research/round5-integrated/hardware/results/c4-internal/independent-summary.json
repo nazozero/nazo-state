@@ -1,0 +1,982 @@
+[
+  {
+    "keys": 4096,
+    "workload": "churn",
+    "kind": "baseline",
+    "runs": 3,
+    "median_ns_per_operation": 50.377997,
+    "min_ns_per_operation": 47.859627,
+    "max_ns_per_operation": 53.447181,
+    "operation_unit": "remove+insert cycle"
+  },
+  {
+    "keys": 4096,
+    "workload": "churn",
+    "kind": "inline-eager",
+    "runs": 3,
+    "median_ns_per_operation": 91.390665,
+    "min_ns_per_operation": 89.974819,
+    "max_ns_per_operation": 93.349672,
+    "operation_unit": "remove+insert cycle"
+  },
+  {
+    "keys": 4096,
+    "workload": "churn",
+    "kind": "inline-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 98.348007,
+    "min_ns_per_operation": 94.566144,
+    "max_ns_per_operation": 182.403128,
+    "operation_unit": "remove+insert cycle"
+  },
+  {
+    "keys": 4096,
+    "workload": "churn",
+    "kind": "packed",
+    "runs": 3,
+    "median_ns_per_operation": 94.439623,
+    "min_ns_per_operation": 88.92009,
+    "max_ns_per_operation": 104.920417,
+    "operation_unit": "remove+insert cycle"
+  },
+  {
+    "keys": 4096,
+    "workload": "churn",
+    "kind": "route-cached",
+    "runs": 3,
+    "median_ns_per_operation": 93.270767,
+    "min_ns_per_operation": 91.282368,
+    "max_ns_per_operation": 94.320118,
+    "operation_unit": "remove+insert cycle"
+  },
+  {
+    "keys": 4096,
+    "workload": "churn",
+    "kind": "side-eager",
+    "runs": 3,
+    "median_ns_per_operation": 90.581316,
+    "min_ns_per_operation": 88.234549,
+    "max_ns_per_operation": 106.528474,
+    "operation_unit": "remove+insert cycle"
+  },
+  {
+    "keys": 4096,
+    "workload": "churn",
+    "kind": "side-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 85.89935,
+    "min_ns_per_operation": 82.148379,
+    "max_ns_per_operation": 87.698967,
+    "operation_unit": "remove+insert cycle"
+  },
+  {
+    "keys": 4096,
+    "workload": "miss",
+    "kind": "baseline",
+    "runs": 3,
+    "median_ns_per_operation": 21.785449,
+    "min_ns_per_operation": 21.324484,
+    "max_ns_per_operation": 22.984246,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 4096,
+    "workload": "miss",
+    "kind": "inline-eager",
+    "runs": 3,
+    "median_ns_per_operation": 22.885196,
+    "min_ns_per_operation": 22.881868,
+    "max_ns_per_operation": 23.913588,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 4096,
+    "workload": "miss",
+    "kind": "inline-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 23.393046,
+    "min_ns_per_operation": 21.5711,
+    "max_ns_per_operation": 23.675953,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 4096,
+    "workload": "miss",
+    "kind": "packed",
+    "runs": 3,
+    "median_ns_per_operation": 24.789093,
+    "min_ns_per_operation": 24.396559,
+    "max_ns_per_operation": 127.173835,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 4096,
+    "workload": "miss",
+    "kind": "route-cached",
+    "runs": 3,
+    "median_ns_per_operation": 29.638886,
+    "min_ns_per_operation": 29.287622,
+    "max_ns_per_operation": 29.693579,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 4096,
+    "workload": "miss",
+    "kind": "side-eager",
+    "runs": 3,
+    "median_ns_per_operation": 24.281257,
+    "min_ns_per_operation": 22.838254,
+    "max_ns_per_operation": 34.178749,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 4096,
+    "workload": "miss",
+    "kind": "side-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 25.410055,
+    "min_ns_per_operation": 22.945185,
+    "max_ns_per_operation": 25.871309,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 4096,
+    "workload": "read",
+    "kind": "baseline",
+    "runs": 3,
+    "median_ns_per_operation": 25.057101,
+    "min_ns_per_operation": 21.403808,
+    "max_ns_per_operation": 33.643707,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 4096,
+    "workload": "read",
+    "kind": "inline-eager",
+    "runs": 3,
+    "median_ns_per_operation": 41.038439,
+    "min_ns_per_operation": 40.974896,
+    "max_ns_per_operation": 51.431704,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 4096,
+    "workload": "read",
+    "kind": "inline-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 37.73712,
+    "min_ns_per_operation": 36.293343,
+    "max_ns_per_operation": 42.361013,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 4096,
+    "workload": "read",
+    "kind": "packed",
+    "runs": 3,
+    "median_ns_per_operation": 37.341313,
+    "min_ns_per_operation": 35.542561,
+    "max_ns_per_operation": 40.417091,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 4096,
+    "workload": "read",
+    "kind": "route-cached",
+    "runs": 3,
+    "median_ns_per_operation": 37.885176,
+    "min_ns_per_operation": 37.457446,
+    "max_ns_per_operation": 38.65316,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 4096,
+    "workload": "read",
+    "kind": "side-eager",
+    "runs": 3,
+    "median_ns_per_operation": 38.810616,
+    "min_ns_per_operation": 36.149465,
+    "max_ns_per_operation": 41.40425,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 4096,
+    "workload": "read",
+    "kind": "side-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 40.778232,
+    "min_ns_per_operation": 39.254401,
+    "max_ns_per_operation": 45.773483,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 4096,
+    "workload": "renew-extend",
+    "kind": "baseline",
+    "runs": 3,
+    "median_ns_per_operation": 59.204344,
+    "min_ns_per_operation": 59.1314,
+    "max_ns_per_operation": 65.445453,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 4096,
+    "workload": "renew-extend",
+    "kind": "inline-eager",
+    "runs": 3,
+    "median_ns_per_operation": 93.764566,
+    "min_ns_per_operation": 92.921703,
+    "max_ns_per_operation": 93.778219,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 4096,
+    "workload": "renew-extend",
+    "kind": "inline-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 77.651366,
+    "min_ns_per_operation": 77.253181,
+    "max_ns_per_operation": 84.83137,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 4096,
+    "workload": "renew-extend",
+    "kind": "packed",
+    "runs": 3,
+    "median_ns_per_operation": 87.163512,
+    "min_ns_per_operation": 83.832395,
+    "max_ns_per_operation": 90.640121,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 4096,
+    "workload": "renew-extend",
+    "kind": "route-cached",
+    "runs": 3,
+    "median_ns_per_operation": 86.281138,
+    "min_ns_per_operation": 82.034,
+    "max_ns_per_operation": 91.104232,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 4096,
+    "workload": "renew-extend",
+    "kind": "side-eager",
+    "runs": 3,
+    "median_ns_per_operation": 94.96785,
+    "min_ns_per_operation": 92.529009,
+    "max_ns_per_operation": 96.093152,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 4096,
+    "workload": "renew-extend",
+    "kind": "side-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 83.058111,
+    "min_ns_per_operation": 76.888135,
+    "max_ns_per_operation": 84.389242,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 4096,
+    "workload": "sparse-expire",
+    "kind": "baseline",
+    "runs": 3,
+    "median_ns_per_operation": 1131.4731,
+    "min_ns_per_operation": 1063.931,
+    "max_ns_per_operation": 1171.4854,
+    "operation_unit": "expire+sweep+reinsert cycle"
+  },
+  {
+    "keys": 4096,
+    "workload": "sparse-expire",
+    "kind": "inline-eager",
+    "runs": 3,
+    "median_ns_per_operation": 702.0252,
+    "min_ns_per_operation": 694.6197,
+    "max_ns_per_operation": 708.7444,
+    "operation_unit": "expire+sweep+reinsert cycle"
+  },
+  {
+    "keys": 4096,
+    "workload": "sparse-expire",
+    "kind": "inline-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 634.51795,
+    "min_ns_per_operation": 608.75435,
+    "max_ns_per_operation": 719.39515,
+    "operation_unit": "expire+sweep+reinsert cycle"
+  },
+  {
+    "keys": 4096,
+    "workload": "sparse-expire",
+    "kind": "packed",
+    "runs": 3,
+    "median_ns_per_operation": 856.4336,
+    "min_ns_per_operation": 851.44635,
+    "max_ns_per_operation": 871.2192,
+    "operation_unit": "expire+sweep+reinsert cycle"
+  },
+  {
+    "keys": 4096,
+    "workload": "sparse-expire",
+    "kind": "route-cached",
+    "runs": 3,
+    "median_ns_per_operation": 823.937,
+    "min_ns_per_operation": 815.09505,
+    "max_ns_per_operation": 883.90105,
+    "operation_unit": "expire+sweep+reinsert cycle"
+  },
+  {
+    "keys": 4096,
+    "workload": "sparse-expire",
+    "kind": "side-eager",
+    "runs": 3,
+    "median_ns_per_operation": 554.8742,
+    "min_ns_per_operation": 525.8387,
+    "max_ns_per_operation": 596.58805,
+    "operation_unit": "expire+sweep+reinsert cycle"
+  },
+  {
+    "keys": 4096,
+    "workload": "sparse-expire",
+    "kind": "side-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 574.8095,
+    "min_ns_per_operation": 527.86685,
+    "max_ns_per_operation": 602.04555,
+    "operation_unit": "expire+sweep+reinsert cycle"
+  },
+  {
+    "keys": 4096,
+    "workload": "stale-expire",
+    "kind": "baseline",
+    "runs": 3,
+    "median_ns_per_operation": 981.2439,
+    "min_ns_per_operation": 977.4315,
+    "max_ns_per_operation": 1113.39175,
+    "operation_unit": "expire+replace-live+sweep cycle"
+  },
+  {
+    "keys": 4096,
+    "workload": "stale-expire",
+    "kind": "inline-eager",
+    "runs": 3,
+    "median_ns_per_operation": 654.00195,
+    "min_ns_per_operation": 635.5565,
+    "max_ns_per_operation": 687.177,
+    "operation_unit": "expire+replace-live+sweep cycle"
+  },
+  {
+    "keys": 4096,
+    "workload": "stale-expire",
+    "kind": "inline-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 626.495,
+    "min_ns_per_operation": 569.32345,
+    "max_ns_per_operation": 628.4725,
+    "operation_unit": "expire+replace-live+sweep cycle"
+  },
+  {
+    "keys": 4096,
+    "workload": "stale-expire",
+    "kind": "packed",
+    "runs": 3,
+    "median_ns_per_operation": 824.7568,
+    "min_ns_per_operation": 781.6327,
+    "max_ns_per_operation": 841.6366,
+    "operation_unit": "expire+replace-live+sweep cycle"
+  },
+  {
+    "keys": 4096,
+    "workload": "stale-expire",
+    "kind": "route-cached",
+    "runs": 3,
+    "median_ns_per_operation": 810.8931,
+    "min_ns_per_operation": 747.9212,
+    "max_ns_per_operation": 827.04125,
+    "operation_unit": "expire+replace-live+sweep cycle"
+  },
+  {
+    "keys": 4096,
+    "workload": "stale-expire",
+    "kind": "side-eager",
+    "runs": 3,
+    "median_ns_per_operation": 523.5527,
+    "min_ns_per_operation": 518.4099,
+    "max_ns_per_operation": 562.6759,
+    "operation_unit": "expire+replace-live+sweep cycle"
+  },
+  {
+    "keys": 4096,
+    "workload": "stale-expire",
+    "kind": "side-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 516.46285,
+    "min_ns_per_operation": 497.875,
+    "max_ns_per_operation": 550.42715,
+    "operation_unit": "expire+replace-live+sweep cycle"
+  },
+  {
+    "keys": 4096,
+    "workload": "tx2",
+    "kind": "baseline",
+    "runs": 3,
+    "median_ns_per_operation": 104.200509,
+    "min_ns_per_operation": 103.908072,
+    "max_ns_per_operation": 118.820071,
+    "operation_unit": "two-key atomic transaction"
+  },
+  {
+    "keys": 4096,
+    "workload": "tx2",
+    "kind": "inline-eager",
+    "runs": 3,
+    "median_ns_per_operation": 156.301983,
+    "min_ns_per_operation": 152.010298,
+    "max_ns_per_operation": 158.309534,
+    "operation_unit": "two-key atomic transaction"
+  },
+  {
+    "keys": 4096,
+    "workload": "tx2",
+    "kind": "inline-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 161.676879,
+    "min_ns_per_operation": 154.375038,
+    "max_ns_per_operation": 161.74308,
+    "operation_unit": "two-key atomic transaction"
+  },
+  {
+    "keys": 4096,
+    "workload": "tx2",
+    "kind": "packed",
+    "runs": 3,
+    "median_ns_per_operation": 164.805883,
+    "min_ns_per_operation": 162.702629,
+    "max_ns_per_operation": 187.850615,
+    "operation_unit": "two-key atomic transaction"
+  },
+  {
+    "keys": 4096,
+    "workload": "tx2",
+    "kind": "route-cached",
+    "runs": 3,
+    "median_ns_per_operation": 124.025066,
+    "min_ns_per_operation": 123.017149,
+    "max_ns_per_operation": 126.387869,
+    "operation_unit": "two-key atomic transaction"
+  },
+  {
+    "keys": 4096,
+    "workload": "tx2",
+    "kind": "side-eager",
+    "runs": 3,
+    "median_ns_per_operation": 167.468081,
+    "min_ns_per_operation": 159.55324,
+    "max_ns_per_operation": 204.178443,
+    "operation_unit": "two-key atomic transaction"
+  },
+  {
+    "keys": 4096,
+    "workload": "tx2",
+    "kind": "side-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 128.944651,
+    "min_ns_per_operation": 122.997696,
+    "max_ns_per_operation": 144.925117,
+    "operation_unit": "two-key atomic transaction"
+  },
+  {
+    "keys": 65536,
+    "workload": "churn",
+    "kind": "baseline",
+    "runs": 3,
+    "median_ns_per_operation": 69.932203,
+    "min_ns_per_operation": 69.070018,
+    "max_ns_per_operation": 70.696641,
+    "operation_unit": "remove+insert cycle"
+  },
+  {
+    "keys": 65536,
+    "workload": "churn",
+    "kind": "inline-eager",
+    "runs": 3,
+    "median_ns_per_operation": 144.460315,
+    "min_ns_per_operation": 135.813156,
+    "max_ns_per_operation": 168.406406,
+    "operation_unit": "remove+insert cycle"
+  },
+  {
+    "keys": 65536,
+    "workload": "churn",
+    "kind": "inline-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 134.173568,
+    "min_ns_per_operation": 130.738168,
+    "max_ns_per_operation": 135.408832,
+    "operation_unit": "remove+insert cycle"
+  },
+  {
+    "keys": 65536,
+    "workload": "churn",
+    "kind": "packed",
+    "runs": 3,
+    "median_ns_per_operation": 132.69291,
+    "min_ns_per_operation": 131.176462,
+    "max_ns_per_operation": 138.030962,
+    "operation_unit": "remove+insert cycle"
+  },
+  {
+    "keys": 65536,
+    "workload": "churn",
+    "kind": "route-cached",
+    "runs": 3,
+    "median_ns_per_operation": 143.988804,
+    "min_ns_per_operation": 130.469954,
+    "max_ns_per_operation": 170.499907,
+    "operation_unit": "remove+insert cycle"
+  },
+  {
+    "keys": 65536,
+    "workload": "churn",
+    "kind": "side-eager",
+    "runs": 3,
+    "median_ns_per_operation": 128.914625,
+    "min_ns_per_operation": 126.586614,
+    "max_ns_per_operation": 129.649038,
+    "operation_unit": "remove+insert cycle"
+  },
+  {
+    "keys": 65536,
+    "workload": "churn",
+    "kind": "side-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 128.959064,
+    "min_ns_per_operation": 128.106019,
+    "max_ns_per_operation": 134.728108,
+    "operation_unit": "remove+insert cycle"
+  },
+  {
+    "keys": 65536,
+    "workload": "miss",
+    "kind": "baseline",
+    "runs": 3,
+    "median_ns_per_operation": 23.307222,
+    "min_ns_per_operation": 22.042355,
+    "max_ns_per_operation": 37.544593,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 65536,
+    "workload": "miss",
+    "kind": "inline-eager",
+    "runs": 3,
+    "median_ns_per_operation": 23.599385,
+    "min_ns_per_operation": 23.446183,
+    "max_ns_per_operation": 28.060204,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 65536,
+    "workload": "miss",
+    "kind": "inline-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 28.549071,
+    "min_ns_per_operation": 24.899855,
+    "max_ns_per_operation": 28.645852,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 65536,
+    "workload": "miss",
+    "kind": "packed",
+    "runs": 3,
+    "median_ns_per_operation": 29.37334,
+    "min_ns_per_operation": 26.43423,
+    "max_ns_per_operation": 54.473109,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 65536,
+    "workload": "miss",
+    "kind": "route-cached",
+    "runs": 3,
+    "median_ns_per_operation": 37.366081,
+    "min_ns_per_operation": 35.868211,
+    "max_ns_per_operation": 38.26763,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 65536,
+    "workload": "miss",
+    "kind": "side-eager",
+    "runs": 3,
+    "median_ns_per_operation": 26.914502,
+    "min_ns_per_operation": 26.621958,
+    "max_ns_per_operation": 27.610746,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 65536,
+    "workload": "miss",
+    "kind": "side-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 26.363452,
+    "min_ns_per_operation": 26.055481,
+    "max_ns_per_operation": 26.587846,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 65536,
+    "workload": "read",
+    "kind": "baseline",
+    "runs": 3,
+    "median_ns_per_operation": 33.619843,
+    "min_ns_per_operation": 30.869067,
+    "max_ns_per_operation": 35.809323,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 65536,
+    "workload": "read",
+    "kind": "inline-eager",
+    "runs": 3,
+    "median_ns_per_operation": 83.004386,
+    "min_ns_per_operation": 56.419241,
+    "max_ns_per_operation": 84.761559,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 65536,
+    "workload": "read",
+    "kind": "inline-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 60.950995,
+    "min_ns_per_operation": 59.703931,
+    "max_ns_per_operation": 62.983496,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 65536,
+    "workload": "read",
+    "kind": "packed",
+    "runs": 3,
+    "median_ns_per_operation": 57.004782,
+    "min_ns_per_operation": 56.310827,
+    "max_ns_per_operation": 57.199965,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 65536,
+    "workload": "read",
+    "kind": "route-cached",
+    "runs": 3,
+    "median_ns_per_operation": 54.993563,
+    "min_ns_per_operation": 53.580423,
+    "max_ns_per_operation": 56.578756,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 65536,
+    "workload": "read",
+    "kind": "side-eager",
+    "runs": 3,
+    "median_ns_per_operation": 58.653074,
+    "min_ns_per_operation": 55.458894,
+    "max_ns_per_operation": 63.271195,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 65536,
+    "workload": "read",
+    "kind": "side-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 61.817468,
+    "min_ns_per_operation": 57.10054,
+    "max_ns_per_operation": 64.722506,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 65536,
+    "workload": "renew-extend",
+    "kind": "baseline",
+    "runs": 3,
+    "median_ns_per_operation": 93.622282,
+    "min_ns_per_operation": 90.439352,
+    "max_ns_per_operation": 95.569129,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 65536,
+    "workload": "renew-extend",
+    "kind": "inline-eager",
+    "runs": 3,
+    "median_ns_per_operation": 146.654669,
+    "min_ns_per_operation": 141.570927,
+    "max_ns_per_operation": 196.014461,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 65536,
+    "workload": "renew-extend",
+    "kind": "inline-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 130.640011,
+    "min_ns_per_operation": 130.451953,
+    "max_ns_per_operation": 156.467218,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 65536,
+    "workload": "renew-extend",
+    "kind": "packed",
+    "runs": 3,
+    "median_ns_per_operation": 144.996131,
+    "min_ns_per_operation": 140.075231,
+    "max_ns_per_operation": 145.099454,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 65536,
+    "workload": "renew-extend",
+    "kind": "route-cached",
+    "runs": 3,
+    "median_ns_per_operation": 141.997773,
+    "min_ns_per_operation": 138.51114,
+    "max_ns_per_operation": 145.642786,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 65536,
+    "workload": "renew-extend",
+    "kind": "side-eager",
+    "runs": 3,
+    "median_ns_per_operation": 152.371757,
+    "min_ns_per_operation": 147.134347,
+    "max_ns_per_operation": 213.088856,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 65536,
+    "workload": "renew-extend",
+    "kind": "side-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 136.544192,
+    "min_ns_per_operation": 132.542078,
+    "max_ns_per_operation": 191.468986,
+    "operation_unit": "one API operation"
+  },
+  {
+    "keys": 65536,
+    "workload": "sparse-expire",
+    "kind": "baseline",
+    "runs": 3,
+    "median_ns_per_operation": 27913.3439,
+    "min_ns_per_operation": 26851.3572,
+    "max_ns_per_operation": 31053.50955,
+    "operation_unit": "expire+sweep+reinsert cycle"
+  },
+  {
+    "keys": 65536,
+    "workload": "sparse-expire",
+    "kind": "inline-eager",
+    "runs": 3,
+    "median_ns_per_operation": 4094.0224,
+    "min_ns_per_operation": 4088.0668,
+    "max_ns_per_operation": 7911.43305,
+    "operation_unit": "expire+sweep+reinsert cycle"
+  },
+  {
+    "keys": 65536,
+    "workload": "sparse-expire",
+    "kind": "inline-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 4127.83415,
+    "min_ns_per_operation": 3496.0362,
+    "max_ns_per_operation": 6350.59835,
+    "operation_unit": "expire+sweep+reinsert cycle"
+  },
+  {
+    "keys": 65536,
+    "workload": "sparse-expire",
+    "kind": "packed",
+    "runs": 3,
+    "median_ns_per_operation": 24887.5467,
+    "min_ns_per_operation": 24709.7715,
+    "max_ns_per_operation": 29999.02435,
+    "operation_unit": "expire+sweep+reinsert cycle"
+  },
+  {
+    "keys": 65536,
+    "workload": "sparse-expire",
+    "kind": "route-cached",
+    "runs": 3,
+    "median_ns_per_operation": 12761.84195,
+    "min_ns_per_operation": 12052.56,
+    "max_ns_per_operation": 12774.66135,
+    "operation_unit": "expire+sweep+reinsert cycle"
+  },
+  {
+    "keys": 65536,
+    "workload": "sparse-expire",
+    "kind": "side-eager",
+    "runs": 3,
+    "median_ns_per_operation": 1976.33295,
+    "min_ns_per_operation": 1851.58125,
+    "max_ns_per_operation": 2085.5498,
+    "operation_unit": "expire+sweep+reinsert cycle"
+  },
+  {
+    "keys": 65536,
+    "workload": "sparse-expire",
+    "kind": "side-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 2079.59385,
+    "min_ns_per_operation": 1897.44085,
+    "max_ns_per_operation": 2086.7254,
+    "operation_unit": "expire+sweep+reinsert cycle"
+  },
+  {
+    "keys": 65536,
+    "workload": "stale-expire",
+    "kind": "baseline",
+    "runs": 3,
+    "median_ns_per_operation": 26238.60125,
+    "min_ns_per_operation": 25601.98765,
+    "max_ns_per_operation": 29067.2761,
+    "operation_unit": "expire+replace-live+sweep cycle"
+  },
+  {
+    "keys": 65536,
+    "workload": "stale-expire",
+    "kind": "inline-eager",
+    "runs": 3,
+    "median_ns_per_operation": 4031.3462,
+    "min_ns_per_operation": 3943.121,
+    "max_ns_per_operation": 5576.7554,
+    "operation_unit": "expire+replace-live+sweep cycle"
+  },
+  {
+    "keys": 65536,
+    "workload": "stale-expire",
+    "kind": "inline-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 3810.43515,
+    "min_ns_per_operation": 3624.84475,
+    "max_ns_per_operation": 4713.4396,
+    "operation_unit": "expire+replace-live+sweep cycle"
+  },
+  {
+    "keys": 65536,
+    "workload": "stale-expire",
+    "kind": "packed",
+    "runs": 3,
+    "median_ns_per_operation": 24918.5597,
+    "min_ns_per_operation": 24539.24225,
+    "max_ns_per_operation": 25537.7038,
+    "operation_unit": "expire+replace-live+sweep cycle"
+  },
+  {
+    "keys": 65536,
+    "workload": "stale-expire",
+    "kind": "route-cached",
+    "runs": 3,
+    "median_ns_per_operation": 12494.31125,
+    "min_ns_per_operation": 12078.7066,
+    "max_ns_per_operation": 13767.7242,
+    "operation_unit": "expire+replace-live+sweep cycle"
+  },
+  {
+    "keys": 65536,
+    "workload": "stale-expire",
+    "kind": "side-eager",
+    "runs": 3,
+    "median_ns_per_operation": 1840.9867,
+    "min_ns_per_operation": 1807.18695,
+    "max_ns_per_operation": 1949.1291,
+    "operation_unit": "expire+replace-live+sweep cycle"
+  },
+  {
+    "keys": 65536,
+    "workload": "stale-expire",
+    "kind": "side-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 1912.3545,
+    "min_ns_per_operation": 1888.6413,
+    "max_ns_per_operation": 2002.3196,
+    "operation_unit": "expire+replace-live+sweep cycle"
+  },
+  {
+    "keys": 65536,
+    "workload": "tx2",
+    "kind": "baseline",
+    "runs": 3,
+    "median_ns_per_operation": 141.606193,
+    "min_ns_per_operation": 138.913923,
+    "max_ns_per_operation": 145.993629,
+    "operation_unit": "two-key atomic transaction"
+  },
+  {
+    "keys": 65536,
+    "workload": "tx2",
+    "kind": "inline-eager",
+    "runs": 3,
+    "median_ns_per_operation": 212.101066,
+    "min_ns_per_operation": 207.444482,
+    "max_ns_per_operation": 308.355411,
+    "operation_unit": "two-key atomic transaction"
+  },
+  {
+    "keys": 65536,
+    "workload": "tx2",
+    "kind": "inline-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 212.181777,
+    "min_ns_per_operation": 205.060487,
+    "max_ns_per_operation": 256.81322,
+    "operation_unit": "two-key atomic transaction"
+  },
+  {
+    "keys": 65536,
+    "workload": "tx2",
+    "kind": "packed",
+    "runs": 3,
+    "median_ns_per_operation": 235.318637,
+    "min_ns_per_operation": 229.586719,
+    "max_ns_per_operation": 300.366673,
+    "operation_unit": "two-key atomic transaction"
+  },
+  {
+    "keys": 65536,
+    "workload": "tx2",
+    "kind": "route-cached",
+    "runs": 3,
+    "median_ns_per_operation": 183.411684,
+    "min_ns_per_operation": 171.213089,
+    "max_ns_per_operation": 188.458611,
+    "operation_unit": "two-key atomic transaction"
+  },
+  {
+    "keys": 65536,
+    "workload": "tx2",
+    "kind": "side-eager",
+    "runs": 3,
+    "median_ns_per_operation": 220.764007,
+    "min_ns_per_operation": 217.984798,
+    "max_ns_per_operation": 255.770931,
+    "operation_unit": "two-key atomic transaction"
+  },
+  {
+    "keys": 65536,
+    "workload": "tx2",
+    "kind": "side-lazy",
+    "runs": 3,
+    "median_ns_per_operation": 187.901317,
+    "min_ns_per_operation": 178.895277,
+    "max_ns_per_operation": 191.276633,
+    "operation_unit": "two-key atomic transaction"
+  }
+]

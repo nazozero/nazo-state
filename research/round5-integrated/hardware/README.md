@@ -125,3 +125,22 @@ monomorphic Baseline/Packed controls, ordinary read/mixed50, two workers and
 errors and matching workload checksums. It binds the actual debug executable
 and current pre-freeze source hashes; all timing was discarded. The optimized
 retained campaign must bind its own later frozen source and release executable.
+
+## Retained C4 results
+
+`C4_RESULTS.md` covers 294 native throughput rows and 84 separate native latency
+rows at source `095bd6835349a3b89d384cc74752695ceefed2ff`. Compact side gates
+strongly reduce the complete expiry-cycle cost in this build, while ordinary
+scalar throughput still favors Baseline. Lazy repair helps strictly extending
+renewals but loses some expiry-observation comparisons to eager maintenance.
+
+`C4_EXTERNAL_RESULTS.md` covers the predeclared 72 throughput and 72 separate
+latency rows from `C4_EXTERNAL_PLAN.md`, all at that same source checkpoint.
+All 774 million measured operations and 7.2 million warmup operations completed
+with zero operation errors. Both passes share exact source and executable
+bindings. `results/c4-external-summary.json` and `.csv` retain all 48 configuration
+summaries and ranges; `results/c4-external-validation.json` independently checks
+totals, masks and sample counts. Kevy has the best ordinary read-throughput
+medians, Baseline the best mixed medians. No general external advantage is
+established. Actual optimized native/external execution paths are retained in
+`codegen-c4-internal.json` and `codegen-c4-external.json`.

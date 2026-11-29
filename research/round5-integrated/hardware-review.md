@@ -136,6 +136,23 @@ comparison must identify its actual wrapper revision and source binding.
 
 ## Next hardware gate
 
+The C4 checkpoint `095bd6835349a3b89d384cc74752695ceefed2ff` now has 294 native
+throughput, 84 native latency, 72 external throughput and 72 external latency
+rows. All source/binary bindings were checked, actual optimized loops inspected,
+and every configuration retained. `hardware/C4_RESULTS.md` shows the strong
+compact side-gate expiry result and ordinary-scalar regressions;
+`hardware/C4_EXTERNAL_RESULTS.md` shows that Baseline and Kevy still lead the
+ordinary mixed and read medians respectively. The external 144 rows completed
+774 million measured operations with zero operation errors and full worker
+progress, but those execution checks do not supply omitted semantic proofs.
+
+The separate latency campaigns keep individual-run quantiles and ranges.
+Native 5,000-cycle series withhold P99.9; external workers each have 100,000
+samples, retaining descriptive P99.9 without pooling repetitions. Explicit
+client/server endpoints supply external CPU/RSS/PSS; wrapper descendant memory
+remains excluded. These additional experiments do not change the admission
+decision or provide unavailable PMU/topology information.
+
 Continue scoped experiments on this guest, including negative outcomes. Before
 any formal hardware comparison obtain the missing reservation/topology/event
 receipt, review it independently, freeze actual source and binary, inspect

@@ -1,0 +1,16 @@
+{
+  "classification": "independent derived check; not a hardware-admission receipt",
+  "source_checkpoint": "095bd6835349a3b89d384cc74752695ceefed2ff",
+  "binary_sha256": "e130c07c3768ef36479a82cc9d2bdd2f61b6e816bdc3bbffbefe42d6f721cdbe",
+  "raw_rows_sha256": "7cb233fc4fce07b621ea561636d0c3791e11f779a86beffb40ae8037435a54ba",
+  "rows": 294,
+  "matching_operation_checksum_unit_groups": 42,
+  "all_invocations_exit_zero": true,
+  "all_row_binary_bindings_match_manifest": true,
+  "actual_driver_fields_match_manifest": true,
+  "source_verification_receipt": "verification.json",
+  "source_verification_sha256": "b06145d8bc09be4286fb328ededa9fcfb4021462c03f029a3cae0578bb12fb8e",
+  "checksum_limit": "aggregate result identity is not full-state semantics",
+  "timing_limit": "within-C4 comparisons only; guest remains physically unadmitted",
+  "resources_limit": "wrapper CPU includes setup/warmup/teardown; memory is sampled, not an allocation census"
+}
