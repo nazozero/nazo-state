@@ -23,7 +23,7 @@ Rust 1.100.0 actually runs and the baseline passed 43 runtime tests plus 2 docte
 
 ## Next exact actions
 
-**C11 immediate action:** numerical verification and the full graphic certificate are complete. Do not rerun the matrix or producer. Both graph and binary-rank replays prove H_min=6 for column weight<=2 in the exact finite model. Continue independently reviewing the constructive decoding/quotient results and their generalizations under the scientific-maturity policy.
+**C12 immediate action:** numerical verification, the graphic certificate and independent review of the constructive extensions are complete. Do not rerun the matrix or producer. Both graph and binary-rank replays prove H_min=6 for column weight<=2 in the exact finite model. Charged graphic/near-graphic decoding, unrestricted normalization, residual quotients and compatible bilinear update spaces now have reviewed self-contained proofs. Publish the synthesis report and focused follow-up issues next; authoring-time pending-review text in these frozen drafts is superseded by the accompanying completed review records and C12 journal entry.
 
 1. Preserve `evidence/build-screen.json`, `screen.manifest.json`, all 228 `screen.jsonl` rows and 228 lossless `screen.samples.jsonl` records. Do not rerun the completed matrix. Its source HEAD is C5, not the later evidence commit; that is intentional.
 2. Completed at C9: independent numerical reconstruction, all samples/quantiles/counts, and complete three-repetition summaries. Teardown is unmeasured; retain that limitation. Early mathematical progress is evaluated separately from eventual full-engine equivalence.

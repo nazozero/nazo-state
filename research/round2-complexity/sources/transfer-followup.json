@@ -1,0 +1,88 @@
+{
+  "date": "2026-11-29",
+  "timezone": "Asia/Shanghai",
+  "scope": "Issue #19 independent construction transfer follow-up; no other concurrent candidates read",
+  "new_hardware_experiments": 0,
+  "new_solver_or_exhaustive_runs": 0,
+  "local_lean_rebuild": false,
+  "sources": [
+    {
+      "id": "THIN-BOXES",
+      "url": "https://arxiv.org/html/2610.06783v1",
+      "version": "2610.06783v1, 2026-10-05",
+      "inspected": ["Sections 2.2 and 2.4", "Theorem 24", "Section 4.2; Lemmas 27 and 28", "Section 4.3; Lemma 29; encoding, boxes and query decomposition", "Section 4.4 parameter scope"],
+      "scope_limit": "Static input pair with online queries; no dynamic input-update theorem"
+    },
+    {
+      "id": "THIN-FORMAL-ITEMS",
+      "url": "https://github.com/anthropics/formal-math/blob/main/3sum-apsp/PaperStatements.lean",
+      "repository": "anthropics/formal-math",
+      "path": "3sum-apsp/PaperStatements.lean",
+      "blob_sha": "158248acf61ca4cef6341cf131028114b1a8ca3e",
+      "inspected": ["ThinPair", "IsDataStructure", "HasDataStructure", "Items.Theorem_24", "cost8", "costQuery", "cost9"],
+      "scope_limit": "Statement definitions inspected; proof imports, Comparator and trusted axiom closure not rebuilt"
+    },
+    {
+      "id": "THIN-FORMAL-SCOPE",
+      "url": "https://github.com/anthropics/formal-math/blob/main/3sum-apsp/README.md",
+      "inspected": ["proved-vs-excluded scope table", "EndStatement/PaperStatements distinction"],
+      "scope_limit": "Project-reported formal status; not independent local replay"
+    },
+    {
+      "id": "THIN-HUMAN-ENGAGEMENT",
+      "url": "https://www.cs.cornell.edu/events/theory-seminar/truly-subquadratic-3sum-and-truly-subcubic-apsp-triangles-sparse-lopsided-graphs",
+      "event_date": "2026-10-26",
+      "inspected": ["speaker, date and full abstract"],
+      "scope_limit": "Named researcher engagement; not a complete independent review certificate"
+    },
+    {
+      "id": "COMPRESSED-TREAP",
+      "url": "https://arxiv.org/html/2510.19175v1",
+      "version": "2510.19175v1, 2025-10-22",
+      "inspected": ["Proposition 2.1", "history independence and information-model encoding", "Theorems 5.1 and 5.2", "Claim 5.6 address translation", "Claims 5.8 and 5.9 rebuild and insertion accounting", "failure mode", "Section 6 distinction from intermediate treap"],
+      "scope_limit": "Exact set/FID structure; global tables and temporary space are explicit; no native-value concurrent engine claim"
+    },
+    {
+      "id": "COMPRESSED-TREAP-PUBLICATION",
+      "url": "https://epubs.siam.org/doi/10.1137/1.9781611978971.138",
+      "publication_date": "2026-01-07",
+      "inspected": ["official authors, pages, abstract and publication metadata"],
+      "scope_limit": "SODA publication verified; no local formal or implementation certification"
+    },
+    {
+      "id": "ADAPTER-PRIOR-ART",
+      "url": "https://arxiv.org/abs/2309.12950",
+      "title": "Dynamic Succincter",
+      "inspected": ["original abstract", "2026 paper's explicit adapter theorem and attribution"],
+      "scope_limit": "Original 2023 adapter proof not fetched: author PDF returned 403; arXiv PDF fetch disabled. Do not claim full original proof inspection."
+    },
+    {
+      "id": "LINEAR-CIRCUIT-PRIOR-ART",
+      "url": "https://theoryofcomputing.org/articles/v011a019/v011a019.pdf",
+      "title": "Adapt or Die: Polynomial Lower Bounds for Non-Adaptive Dynamic Data Structures",
+      "version": "Theory of Computing 11(19), 2015",
+      "inspected": ["non-adaptive and memoryless definitions", "Lemma 3.3 and proof"],
+      "scope_limit": "Bit-cell, exact linear data structures; average wire/probe correspondence is not a general dictionary bound"
+    }
+  ],
+  "search_limits": [
+    "Targeted primary-source searches did not locate a Lean proof or runnable implementation for the 2026 compressed treap; this is not a proof of absence.",
+    "A search snippet advertised local linear presentations at lucablanchi.it; opening the URL returned only a generic landing page. No mathematical assertion from that snippet is used.",
+    "Independent engagement for thin products was checked through the official Cornell record; this is not reported as complete independent proof certification."
+  ],
+  "derived_results": [
+    "Exact bilinear finite-difference identity, including mixed update term and cancellation-sensitive materialized-coordinate count",
+    "Minimum number of ever-changing linear coordinates under a fixed update subspace equals the rank of its image",
+    "Exact residual correction quotient has rank(R) field-symbol sufficiency and rank(R) log2(q)-bit lower bound in the declared information model",
+    "A newly requested linear correction is recoverable from C a iff its row belongs to row(C)"
+  ],
+  "novelty_status": "Independently derived elementary consequences; sparse factorization framework is prior art. No substantive originality claim.",
+  "independent_review": "requested; pending at authoring",
+  "next_actions": [
+    "Independently review Sections 2 and 3 proofs and boundary cases.",
+    "Derive structured sparse factors of the thin-product box derivative; distinguish syntactic dependencies from actual algebraic nonzeros.",
+    "Study nontrivial update subspaces with identically zero bilinear mixed term and useful observable queries.",
+    "Formulate a changing query-family residual basis with explicit recoverability and transition cost; test incompatible-basis alternation symbolically before implementation.",
+    "Publish any finite-check source and recovery commands before executing it; do not rerun existing timing matrix."
+  ]
+}

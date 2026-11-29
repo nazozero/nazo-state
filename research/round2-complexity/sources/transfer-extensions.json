@@ -1,0 +1,61 @@
+{
+  "research_date": "2026-11-29",
+  "document": "CONSTRUCTION-EXTENSIONS.md",
+  "scope": "Zero bilinear mixed terms, compatible subspaces, certificate route and prior-art incidence quotient; no solver or benchmark run",
+  "sources": [
+    {
+      "id": "DBSP-BILINEAR-PRIOR-ART",
+      "title": "DBSP: Automatic Incremental View Maintenance for Rich Query Languages",
+      "authors": ["Mihai Budiu", "Tej Chajed", "Frank McSherry", "Leonid Ryzhyk", "Val Tannen"],
+      "url": "https://www.vldb.org/pvldb/vol16/p1601-budiu.pdf",
+      "version": "PVLDB 16(7), 1601-1614, 2023",
+      "doi": "10.14778/3587136.3587137",
+      "inspected": ["Theorem 3.4 bilinear incremental rule", "transaction-stream model and formalization claims in introduction"],
+      "scope_limit": "Prior-art attribution for finite differences; DBSP Lean proof not replayed in this work package"
+    },
+    {
+      "id": "NCRANK-SHRUNK-SUBSPACE-PRIOR-ART",
+      "title": "Constructive Non-Commutative Rank Computation Is in Deterministic Polynomial Time",
+      "authors": ["Gabor Ivanyos", "Youming Qiao", "K. V. Subrahmanyam"],
+      "url": "https://drops.dagstuhl.de/storage/00lipics/lipics-vol067-itcs2017/LIPIcs.ITCS.2017.55/LIPIcs.ITCS.2017.55.pdf",
+      "version": "ITCS 2017, article 55",
+      "inspected": ["Section 1.1 shrunk subspaces and noncommutative-rank definition", "Section 1.3 matrix blow-ups and certificates", "Proposition 1", "field-size hypotheses around Theorems 5-7"],
+      "scope_limit": "Our paired-witness bound is proved directly; no general small-certificate existence or small-field algorithm is assumed"
+    },
+    {
+      "id": "NCRANK-NC-2026",
+      "title": "Bipartite Matching is in NC",
+      "authors": ["Abhranil Chatterjee", "Sumanta Ghosh", "Rohit Gurjar", "Roshan Raj", "Thomas Thierauf"],
+      "url": "https://eccc.weizmann.ac.il/report/2026/100/revision/2/download/",
+      "metadata_url": "https://eccc.weizmann.ac.il/report/2026/100/",
+      "version": "ECCC TR26-100 revision 2, 2026-07-15 18:07",
+      "original_date": "2026-06-14",
+      "inspected": ["Definitions 1.3-1.4", "Sections 2.3-2.4 folded Vandermonde and Wronskian constructions", "Lemmas 2.4-2.6 and proofs", "Section 5 Lemma 5.1 block reduction", "Theorems 5.2-5.3 and proof mechanism", "Corollary 5.6", "revision metadata and acknowledgments"],
+      "construction": "Symbolic block matrix enlarged and evaluated on folded Vandermonde matrices; folded-root dimension bound certifies full nc-rank by ordinary row rank",
+      "scope_limit": "Full original proof not independently replayed; no local Lean or implementation validation; parallel complexity does not bound dynamic maintenance or serial word costs; sufficient field size and polynomial expansion are explicit",
+      "dependency_status": "Recent algorithm is a prospective search mechanism; all local identities and finite supplied-witness certificates in the report are proved without it"
+    },
+    {
+      "id": "INCIDENCE-CODE-PRIOR-ART",
+      "title": "Index Coding via Linear Programming",
+      "authors": ["Anna Blasiak", "Robert Kleinberg", "Eyal Lubetzky"],
+      "url": "https://www.cs.cornell.edu/~ablasiak/papers/bkl-beta.pdf",
+      "inspected": ["Proof of Theorem 4.1 near page 23: binary intersection matrix and incidence factorization", "local SPARSE-SEARCH.md Section 5 prior attribution"],
+      "scope_limit": "Six-hint incidence construction is prior art, not a new discovery; its rank does not settle alternative five-hint fitting matrices"
+    }
+  ],
+  "derived_results": [
+    "Universal bilinear mixed-term cancellation on im(B) times im(C) iff B^T A_l C=0 for every summary",
+    "Largest compatible right-update subspace for fixed B is kernel of stacked B^T A_l",
+    "Compatible total dimension equals n plus maximum shrinkage, equivalently 2n-ncrk in the square shrunk-subspace definition",
+    "A concrete compatible-subspace witness paired with a tensor blow-up rank witness proves optimal compatible dimension",
+    "Parameterized paired GF(2) updates cancel mixed terms despite overlapping coordinate supports, admit invariant transformed summaries and attain optimal compatible dimension 2p via an identity-matrix blow-up witness",
+    "For full N by D times D by N product, universally zero mixed-product subspaces have dimension sum at most ND, attained by orthogonal row/column spaces",
+    "Existing odd-k>=3 d=1 incidence code eliminates one redundant original hint; k3 exact counts become H6, fanout3, query12",
+    "For k3,d1 the unique incidence-hint decoder vector is the query incidence vector; therefore no rank-at-most-five linear projection of the six hints preserves all queries even with allowed raw side information, without excluding unrelated five-hint encodings"
+  ],
+  "novelty_status": "Elementary deductions and reinterpretations of established matrix-space/incremental-view/index-coding mechanisms; no substantive originality assertion",
+  "independent_review": "requested; pending at authoring",
+  "new_execution": "No solver, exhaustive search, Rust code or timing experiment executed",
+  "next_discriminator": "A structured shared-box family with sparse compatible update bases and sparse invariant output coordinates, or a checked obstruction isolating dimension versus locality"
+}
