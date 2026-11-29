@@ -1,0 +1,67 @@
+# Issue #24: dynamic information representations, round five
+
+Research date: 2026-11-29 (Asia/Shanghai). Status: ACTIVE.
+
+This independent continuation starts from C19
+`6a6953abc6a8b16599e3af9fb6bd069d6e64a429` of #19/#24 and reads the published
+#32 C4 evidence at `c6e756f72f40f74ea821a45642817abc6c10715a`.
+Branch: `research/issue24-dynamic-information-20261129`.
+The production baseline remains `306d40af3cbf2fa591ddc7735064078ce2000903`.
+
+The question is how to remove unnecessary information maintenance in a
+dynamic representation while charging its information dimension, query
+support, update support, and changes of coordinates together. Merely choosing
+a sparse or dense container from a measured threshold is outside this task.
+
+## Recovered evidence
+
+- C19 separates future observation, locality redundancy, source rescue,
+  query probes, and materialization. Its latest executed source/evidence are
+  C17 `d0cb1cee6681e01f514675144830251485543613` and C18
+  `d84ecd9934f1c9e827fa2a0bc98a19f7892116d9`. They are historical evidence,
+  not newly executed results.
+- #32 measures the old #24 sparse cyclic witness on equal low/high pair
+  updates that preserve defect support. Dense defects are a retained negative
+  result. The operation traces allocate nothing; BTreeMap traversal and
+  lookup are visible source costs, not measured PMU events. Its exact
+  source, binary and scope are recorded in `prototype/PREDECESSOR-AUDIT.md`.
+- No completed historical matrix will be replayed merely for recovery.
+- Current user authorization allows reading other researchers' published
+  fixed results and creating this independent continuation. Earlier research
+  isolation text does not prohibit the expressly requested #32 inheritance.
+
+## Current constructive question
+
+Investigate a complete dense state represented as `x = r + U p`, retaining
+raw residual `r`, bounded action coordinates `p`, and selected residual
+summaries. A compact logical action with image in `im(U)` can change `p`
+without materializing every changed logical coordinate. Native point changes
+still change the corresponding raw residual. This is not sparse-defect
+storage and does not remove any native-state distinction.
+
+The first candidate joins three ingredients: (1) minimum action image and
+input information; (2) a quotient of the interaction matrix between actions
+and observations; (3) bounded raw supplementation when the input family has
+full rank. Existing low-rank algebra, lazy tags, systematic linear data
+structures and incremental view maintenance must be credited. No literature
+priority claim is accepted merely from deriving a formula independently.
+
+All proposed formulas are provisional until separate proof review and their
+declared executable checks. The source freeze and evidence checkpoints will
+identify exactly which claims have been reviewed and executed.
+
+## Work ownership and publication
+
+- `theory/`: constructive proofs and exact scope.
+- `prototype/`: dependency-free Rust 1.100.0, Edition 2024 witness and controls.
+- `review/`: independent counterexamples, proof and transfer review.
+- Root: synthesis, targeted evidence, source binding, native/TTL transfer,
+  and publication.
+
+No production source is changed, no main merge is authorized by this work,
+and a local passing test is not a full-engine performance result. Hardware
+timings, if obtained, are exploratory unless exclusive physical resources
+and counters are actually established. Missing counters remain unavailable.
+
+Read `RESUME.md` before continuing. Store only compact measurements and
+reproducible sources, not large generated traces or binaries.
