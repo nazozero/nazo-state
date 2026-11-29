@@ -1,0 +1,1296 @@
+{
+  "all_expected_outcomes_observed": true,
+  "case_inputs_fixed_in_source": true,
+  "checked_lassos": [
+    {
+      "case": {
+        "n": 2,
+        "name": "reset_cursor_starves_stable_slot_1",
+        "protected": 2,
+        "variant": "reset_cursor",
+        "words": [
+          3
+        ],
+        "writer_deadlines": [
+          1,
+          3,
+          9
+        ]
+      },
+      "counter_increments_per_cycle": {
+        "cleaner_microsteps": 3,
+        "dirty_repairs": 1,
+        "root_repairs": 0,
+        "word_captures": 1
+      },
+      "projection_excludes_only_ghost_counters": [
+        "dirty_repairs",
+        "root_repairs",
+        "captures"
+      ],
+      "stable_target_slots_remaining": [
+        1
+      ],
+      "status": "checked_repeatable_control_cycle",
+      "trace": [
+        {
+          "action": null,
+          "state": {
+            "actual": [
+              1,
+              1
+            ],
+            "captures": 0,
+            "cursor": 0,
+            "cutoff": 2,
+            "dirty": 3,
+            "dirty_repairs": 0,
+            "done": false,
+            "heap": [
+              9,
+              9
+            ],
+            "lower": [
+              1,
+              1
+            ],
+            "owed": 2,
+            "pending_key": 9,
+            "pending_kind": "",
+            "pending_slot": -1,
+            "root_repairs": 0,
+            "snapshot": 0
+          }
+        },
+        {
+          "action": {
+            "action": "capture",
+            "actor": "cleaner",
+            "word": 0
+          },
+          "state": {
+            "actual": [
+              1,
+              1
+            ],
+            "captures": 1,
+            "cursor": 1,
+            "cutoff": 2,
+            "dirty": 3,
+            "dirty_repairs": 0,
+            "done": false,
+            "heap": [
+              9,
+              9
+            ],
+            "lower": [
+              1,
+              1
+            ],
+            "owed": 2,
+            "pending_key": 9,
+            "pending_kind": "",
+            "pending_slot": -1,
+            "root_repairs": 0,
+            "snapshot": 3
+          }
+        },
+        {
+          "action": {
+            "action": "dirty_leaf",
+            "actor": "cleaner",
+            "slot": 0
+          },
+          "state": {
+            "actual": [
+              9,
+              1
+            ],
+            "captures": 1,
+            "cursor": 1,
+            "cutoff": 2,
+            "dirty": 2,
+            "dirty_repairs": 1,
+            "done": false,
+            "heap": [
+              9,
+              9
+            ],
+            "lower": [
+              9,
+              1
+            ],
+            "owed": 2,
+            "pending_key": 9,
+            "pending_kind": "dirty",
+            "pending_slot": 0,
+            "root_repairs": 0,
+            "snapshot": 2
+          }
+        },
+        {
+          "action": {
+            "action": "install",
+            "actor": "cleaner",
+            "from": "dirty",
+            "slot": 0
+          },
+          "state": {
+            "actual": [
+              9,
+              1
+            ],
+            "captures": 1,
+            "cursor": 0,
+            "cutoff": 2,
+            "dirty": 2,
+            "dirty_repairs": 1,
+            "done": false,
+            "heap": [
+              9,
+              9
+            ],
+            "lower": [
+              9,
+              1
+            ],
+            "owed": 2,
+            "pending_key": 9,
+            "pending_kind": "",
+            "pending_slot": -1,
+            "root_repairs": 0,
+            "snapshot": 0
+          }
+        },
+        {
+          "action": {
+            "action": "assign",
+            "actor": "writer",
+            "deadline": 1,
+            "slot": 0
+          },
+          "state": {
+            "actual": [
+              1,
+              1
+            ],
+            "captures": 1,
+            "cursor": 0,
+            "cutoff": 2,
+            "dirty": 3,
+            "dirty_repairs": 1,
+            "done": false,
+            "heap": [
+              9,
+              9
+            ],
+            "lower": [
+              1,
+              1
+            ],
+            "owed": 2,
+            "pending_key": 9,
+            "pending_kind": "",
+            "pending_slot": -1,
+            "root_repairs": 0,
+            "snapshot": 0
+          }
+        }
+      ]
+    },
+    {
+      "case": {
+        "n": 1,
+        "name": "writer_heap_install_has_unbounded_root_inventory",
+        "protected": 0,
+        "variant": "writer_changes_heap",
+        "words": [
+          1
+        ],
+        "writer_deadlines": [
+          1
+        ]
+      },
+      "counter_increments_per_cycle": {
+        "cleaner_microsteps": 2,
+        "dirty_repairs": 0,
+        "root_repairs": 1,
+        "word_captures": 0
+      },
+      "projection_excludes_only_ghost_counters": [
+        "dirty_repairs",
+        "root_repairs",
+        "captures"
+      ],
+      "stable_target_slots_remaining": [],
+      "status": "checked_repeatable_control_cycle",
+      "trace": [
+        {
+          "action": null,
+          "state": {
+            "actual": [
+              1
+            ],
+            "captures": 1,
+            "cursor": 1,
+            "cutoff": 2,
+            "dirty": 1,
+            "dirty_repairs": 0,
+            "done": false,
+            "heap": [
+              1
+            ],
+            "lower": [
+              1
+            ],
+            "owed": 0,
+            "pending_key": 9,
+            "pending_kind": "",
+            "pending_slot": -1,
+            "root_repairs": 0,
+            "snapshot": 0
+          }
+        },
+        {
+          "action": {
+            "action": "root_leaf",
+            "actor": "cleaner",
+            "slot": 0
+          },
+          "state": {
+            "actual": [
+              9
+            ],
+            "captures": 1,
+            "cursor": 1,
+            "cutoff": 2,
+            "dirty": 0,
+            "dirty_repairs": 0,
+            "done": false,
+            "heap": [
+              1
+            ],
+            "lower": [
+              9
+            ],
+            "owed": 0,
+            "pending_key": 9,
+            "pending_kind": "root",
+            "pending_slot": 0,
+            "root_repairs": 1,
+            "snapshot": 0
+          }
+        },
+        {
+          "action": {
+            "action": "install",
+            "actor": "cleaner",
+            "from": "root",
+            "slot": 0
+          },
+          "state": {
+            "actual": [
+              9
+            ],
+            "captures": 1,
+            "cursor": 1,
+            "cutoff": 2,
+            "dirty": 0,
+            "dirty_repairs": 0,
+            "done": false,
+            "heap": [
+              9
+            ],
+            "lower": [
+              9
+            ],
+            "owed": 0,
+            "pending_key": 9,
+            "pending_kind": "",
+            "pending_slot": -1,
+            "root_repairs": 1,
+            "snapshot": 0
+          }
+        },
+        {
+          "action": {
+            "action": "assign",
+            "actor": "writer",
+            "deadline": 1,
+            "slot": 0
+          },
+          "state": {
+            "actual": [
+              1
+            ],
+            "captures": 1,
+            "cursor": 1,
+            "cutoff": 2,
+            "dirty": 1,
+            "dirty_repairs": 0,
+            "done": false,
+            "heap": [
+              1
+            ],
+            "lower": [
+              1
+            ],
+            "owed": 0,
+            "pending_key": 9,
+            "pending_kind": "",
+            "pending_slot": -1,
+            "root_repairs": 1,
+            "snapshot": 0
+          }
+        }
+      ]
+    }
+  ],
+  "date": "2026-11-29",
+  "deadline_classes": {
+    "due": 1,
+    "future": 3,
+    "never_or_absent": 9
+  },
+  "fixed_cutoff": 2,
+  "ineffective_writes_and_pause_self_loops_omitted": true,
+  "initial_state_generator": "all per-slot triples L<=D and (Q or H<=L), then Cartesian product",
+  "negative_cases": [
+    {
+      "abstract_action_bound": 3,
+      "case": {
+        "n": 1,
+        "name": "dirty_step_does_not_normalize",
+        "protected": 1,
+        "variant": "dirty_not_normalized",
+        "words": [
+          1
+        ],
+        "writer_deadlines": [
+          1,
+          3,
+          9
+        ]
+      },
+      "completed_phase_states": 0,
+      "completed_phases_with_dirty_remaining": 0,
+      "completed_phases_with_new_due_remaining": 0,
+      "domain": [
+        1,
+        3,
+        9
+      ],
+      "expected_violation": "leaf_action_bound",
+      "graph_transition_digest_sha256": "51158ce6b1143709fb66e2556d88e9a88eef6e6962bd87d79548816b79c89b94",
+      "initial_states": 1,
+      "max_cleaner_microsteps": 4,
+      "max_dirty_repairs": 1,
+      "max_root_repairs": 1,
+      "max_total_leaf_repairs": 2,
+      "max_word_captures": 1,
+      "shortest_trace": [
+        {
+          "action": null,
+          "cleaner_own_steps": 0,
+          "state": {
+            "actual": [
+              1
+            ],
+            "captures": 0,
+            "cursor": 0,
+            "cutoff": 2,
+            "dirty": 1,
+            "dirty_repairs": 0,
+            "done": false,
+            "heap": [
+              9
+            ],
+            "lower": [
+              1
+            ],
+            "owed": 1,
+            "pending_key": 9,
+            "pending_kind": "",
+            "pending_slot": -1,
+            "root_repairs": 0,
+            "snapshot": 0
+          }
+        },
+        {
+          "action": {
+            "action": "capture",
+            "actor": "cleaner",
+            "word": 0
+          },
+          "cleaner_own_steps": 1,
+          "state": {
+            "actual": [
+              1
+            ],
+            "captures": 1,
+            "cursor": 1,
+            "cutoff": 2,
+            "dirty": 1,
+            "dirty_repairs": 0,
+            "done": false,
+            "heap": [
+              9
+            ],
+            "lower": [
+              1
+            ],
+            "owed": 1,
+            "pending_key": 9,
+            "pending_kind": "",
+            "pending_slot": -1,
+            "root_repairs": 0,
+            "snapshot": 1
+          }
+        },
+        {
+          "action": {
+            "action": "dirty_leaf",
+            "actor": "cleaner",
+            "slot": 0
+          },
+          "cleaner_own_steps": 2,
+          "state": {
+            "actual": [
+              1
+            ],
+            "captures": 1,
+            "cursor": 1,
+            "cutoff": 2,
+            "dirty": 0,
+            "dirty_repairs": 1,
+            "done": false,
+            "heap": [
+              9
+            ],
+            "lower": [
+              1
+            ],
+            "owed": 1,
+            "pending_key": 1,
+            "pending_kind": "dirty",
+            "pending_slot": 0,
+            "root_repairs": 0,
+            "snapshot": 0
+          }
+        },
+        {
+          "action": {
+            "action": "install",
+            "actor": "cleaner",
+            "from": "dirty",
+            "slot": 0
+          },
+          "cleaner_own_steps": 3,
+          "state": {
+            "actual": [
+              1
+            ],
+            "captures": 1,
+            "cursor": 1,
+            "cutoff": 2,
+            "dirty": 0,
+            "dirty_repairs": 1,
+            "done": false,
+            "heap": [
+              1
+            ],
+            "lower": [
+              1
+            ],
+            "owed": 1,
+            "pending_key": 9,
+            "pending_kind": "",
+            "pending_slot": -1,
+            "root_repairs": 0,
+            "snapshot": 0
+          }
+        },
+        {
+          "action": {
+            "action": "root_leaf",
+            "actor": "cleaner",
+            "slot": 0
+          },
+          "cleaner_own_steps": 4,
+          "state": {
+            "actual": [
+              9
+            ],
+            "captures": 1,
+            "cursor": 1,
+            "cutoff": 2,
+            "dirty": 0,
+            "dirty_repairs": 1,
+            "done": false,
+            "heap": [
+              1
+            ],
+            "lower": [
+              9
+            ],
+            "owed": 0,
+            "pending_key": 9,
+            "pending_kind": "root",
+            "pending_slot": 0,
+            "root_repairs": 1,
+            "snapshot": 0
+          }
+        }
+      ],
+      "split_microstep_bound": 4,
+      "states_reached": 5,
+      "states_requiring_pending_snapshot_witness": 1,
+      "status": "counterexample",
+      "transitions_examined": 4,
+      "violation": "leaf_action_bound"
+    },
+    {
+      "abstract_action_bound": 3,
+      "case": {
+        "n": 1,
+        "name": "cutoff_changes_within_phase",
+        "protected": 1,
+        "variant": "raise_cutoff",
+        "words": [
+          1
+        ],
+        "writer_deadlines": [
+          1,
+          3,
+          9
+        ]
+      },
+      "completed_phase_states": 1,
+      "completed_phases_with_dirty_remaining": 0,
+      "completed_phases_with_new_due_remaining": 0,
+      "domain": [
+        1,
+        3,
+        9
+      ],
+      "expected_violation": "leaf_action_bound",
+      "graph_transition_digest_sha256": "5ff54f6332eba02180f6eb66beab75d31539510d912ef5bad3edd572d945fecf",
+      "initial_states": 1,
+      "max_cleaner_microsteps": 4,
+      "max_dirty_repairs": 1,
+      "max_root_repairs": 1,
+      "max_total_leaf_repairs": 2,
+      "max_word_captures": 1,
+      "shortest_trace": [
+        {
+          "action": null,
+          "cleaner_own_steps": 0,
+          "state": {
+            "actual": [
+              3
+            ],
+            "captures": 0,
+            "cursor": 0,
+            "cutoff": 2,
+            "dirty": 1,
+            "dirty_repairs": 0,
+            "done": false,
+            "heap": [
+              9
+            ],
+            "lower": [
+              3
+            ],
+            "owed": 0,
+            "pending_key": 9,
+            "pending_kind": "",
+            "pending_slot": -1,
+            "root_repairs": 0,
+            "snapshot": 0
+          }
+        },
+        {
+          "action": {
+            "action": "capture",
+            "actor": "cleaner",
+            "word": 0
+          },
+          "cleaner_own_steps": 1,
+          "state": {
+            "actual": [
+              3
+            ],
+            "captures": 1,
+            "cursor": 1,
+            "cutoff": 2,
+            "dirty": 1,
+            "dirty_repairs": 0,
+            "done": false,
+            "heap": [
+              9
+            ],
+            "lower": [
+              3
+            ],
+            "owed": 0,
+            "pending_key": 9,
+            "pending_kind": "",
+            "pending_slot": -1,
+            "root_repairs": 0,
+            "snapshot": 1
+          }
+        },
+        {
+          "action": {
+            "action": "dirty_leaf",
+            "actor": "cleaner",
+            "slot": 0
+          },
+          "cleaner_own_steps": 2,
+          "state": {
+            "actual": [
+              3
+            ],
+            "captures": 1,
+            "cursor": 1,
+            "cutoff": 2,
+            "dirty": 0,
+            "dirty_repairs": 1,
+            "done": false,
+            "heap": [
+              9
+            ],
+            "lower": [
+              3
+            ],
+            "owed": 0,
+            "pending_key": 3,
+            "pending_kind": "dirty",
+            "pending_slot": 0,
+            "root_repairs": 0,
+            "snapshot": 0
+          }
+        },
+        {
+          "action": {
+            "action": "install",
+            "actor": "cleaner",
+            "from": "dirty",
+            "slot": 0
+          },
+          "cleaner_own_steps": 3,
+          "state": {
+            "actual": [
+              3
+            ],
+            "captures": 1,
+            "cursor": 1,
+            "cutoff": 2,
+            "dirty": 0,
+            "dirty_repairs": 1,
+            "done": false,
+            "heap": [
+              3
+            ],
+            "lower": [
+              3
+            ],
+            "owed": 0,
+            "pending_key": 9,
+            "pending_kind": "",
+            "pending_slot": -1,
+            "root_repairs": 0,
+            "snapshot": 0
+          }
+        },
+        {
+          "action": {
+            "action": "raise_cutoff",
+            "actor": "environment"
+          },
+          "cleaner_own_steps": 3,
+          "state": {
+            "actual": [
+              3
+            ],
+            "captures": 1,
+            "cursor": 1,
+            "cutoff": 4,
+            "dirty": 0,
+            "dirty_repairs": 1,
+            "done": false,
+            "heap": [
+              3
+            ],
+            "lower": [
+              3
+            ],
+            "owed": 0,
+            "pending_key": 9,
+            "pending_kind": "",
+            "pending_slot": -1,
+            "root_repairs": 0,
+            "snapshot": 0
+          }
+        },
+        {
+          "action": {
+            "action": "root_leaf",
+            "actor": "cleaner",
+            "slot": 0
+          },
+          "cleaner_own_steps": 4,
+          "state": {
+            "actual": [
+              9
+            ],
+            "captures": 1,
+            "cursor": 1,
+            "cutoff": 4,
+            "dirty": 0,
+            "dirty_repairs": 1,
+            "done": false,
+            "heap": [
+              3
+            ],
+            "lower": [
+              9
+            ],
+            "owed": 0,
+            "pending_key": 9,
+            "pending_kind": "root",
+            "pending_slot": 0,
+            "root_repairs": 1,
+            "snapshot": 0
+          }
+        }
+      ],
+      "split_microstep_bound": 4,
+      "states_reached": 12,
+      "states_requiring_pending_snapshot_witness": 2,
+      "status": "counterexample",
+      "transitions_examined": 13,
+      "violation": "leaf_action_bound"
+    },
+    {
+      "abstract_action_bound": 3,
+      "case": {
+        "n": 1,
+        "name": "writer_can_install_heap_keys",
+        "protected": 0,
+        "variant": "writer_changes_heap",
+        "words": [
+          1
+        ],
+        "writer_deadlines": [
+          1
+        ]
+      },
+      "completed_phase_states": 1,
+      "completed_phases_with_dirty_remaining": 0,
+      "completed_phases_with_new_due_remaining": 0,
+      "domain": [
+        1,
+        3,
+        9
+      ],
+      "expected_violation": "leaf_action_bound",
+      "graph_transition_digest_sha256": "a2033f73b02e499fd8d486cdb952b558674791a27293650de0fbdc9935f8c1bf",
+      "initial_states": 1,
+      "max_cleaner_microsteps": 4,
+      "max_dirty_repairs": 0,
+      "max_root_repairs": 2,
+      "max_total_leaf_repairs": 2,
+      "max_word_captures": 1,
+      "shortest_trace": [
+        {
+          "action": null,
+          "cleaner_own_steps": 1,
+          "state": {
+            "actual": [
+              1
+            ],
+            "captures": 1,
+            "cursor": 1,
+            "cutoff": 2,
+            "dirty": 0,
+            "dirty_repairs": 0,
+            "done": false,
+            "heap": [
+              1
+            ],
+            "lower": [
+              1
+            ],
+            "owed": 1,
+            "pending_key": 9,
+            "pending_kind": "",
+            "pending_slot": -1,
+            "root_repairs": 0,
+            "snapshot": 0
+          }
+        },
+        {
+          "action": {
+            "action": "root_leaf",
+            "actor": "cleaner",
+            "slot": 0
+          },
+          "cleaner_own_steps": 2,
+          "state": {
+            "actual": [
+              9
+            ],
+            "captures": 1,
+            "cursor": 1,
+            "cutoff": 2,
+            "dirty": 0,
+            "dirty_repairs": 0,
+            "done": false,
+            "heap": [
+              1
+            ],
+            "lower": [
+              9
+            ],
+            "owed": 0,
+            "pending_key": 9,
+            "pending_kind": "root",
+            "pending_slot": 0,
+            "root_repairs": 1,
+            "snapshot": 0
+          }
+        },
+        {
+          "action": {
+            "action": "install",
+            "actor": "cleaner",
+            "from": "root",
+            "slot": 0
+          },
+          "cleaner_own_steps": 3,
+          "state": {
+            "actual": [
+              9
+            ],
+            "captures": 1,
+            "cursor": 1,
+            "cutoff": 2,
+            "dirty": 0,
+            "dirty_repairs": 0,
+            "done": false,
+            "heap": [
+              9
+            ],
+            "lower": [
+              9
+            ],
+            "owed": 0,
+            "pending_key": 9,
+            "pending_kind": "",
+            "pending_slot": -1,
+            "root_repairs": 1,
+            "snapshot": 0
+          }
+        },
+        {
+          "action": {
+            "action": "assign",
+            "actor": "writer",
+            "deadline": 1,
+            "slot": 0
+          },
+          "cleaner_own_steps": 3,
+          "state": {
+            "actual": [
+              1
+            ],
+            "captures": 1,
+            "cursor": 1,
+            "cutoff": 2,
+            "dirty": 1,
+            "dirty_repairs": 0,
+            "done": false,
+            "heap": [
+              1
+            ],
+            "lower": [
+              1
+            ],
+            "owed": 0,
+            "pending_key": 9,
+            "pending_kind": "",
+            "pending_slot": -1,
+            "root_repairs": 1,
+            "snapshot": 0
+          }
+        },
+        {
+          "action": {
+            "action": "root_leaf",
+            "actor": "cleaner",
+            "slot": 0
+          },
+          "cleaner_own_steps": 4,
+          "state": {
+            "actual": [
+              9
+            ],
+            "captures": 1,
+            "cursor": 1,
+            "cutoff": 2,
+            "dirty": 0,
+            "dirty_repairs": 0,
+            "done": false,
+            "heap": [
+              1
+            ],
+            "lower": [
+              9
+            ],
+            "owed": 0,
+            "pending_key": 9,
+            "pending_kind": "root",
+            "pending_slot": 0,
+            "root_repairs": 2,
+            "snapshot": 0
+          }
+        }
+      ],
+      "split_microstep_bound": 4,
+      "states_reached": 9,
+      "states_requiring_pending_snapshot_witness": 0,
+      "status": "counterexample",
+      "transitions_examined": 9,
+      "violation": "leaf_action_bound"
+    },
+    {
+      "abstract_action_bound": 4,
+      "case": {
+        "n": 2,
+        "name": "call_resume_resets_word_cursor",
+        "protected": 2,
+        "variant": "reset_cursor",
+        "words": [
+          3
+        ],
+        "writer_deadlines": [
+          1,
+          3,
+          9
+        ]
+      },
+      "completed_phase_states": 0,
+      "completed_phases_with_dirty_remaining": 0,
+      "completed_phases_with_new_due_remaining": 0,
+      "domain": [
+        1,
+        3,
+        9
+      ],
+      "expected_violation": "word_capture_bound",
+      "graph_transition_digest_sha256": "1e8f1c905c6a913b8bb1142c046209208f0f6e96baf6b7596f0361f7b510e223",
+      "initial_states": 1,
+      "max_cleaner_microsteps": 4,
+      "max_dirty_repairs": 1,
+      "max_root_repairs": 0,
+      "max_total_leaf_repairs": 1,
+      "max_word_captures": 2,
+      "shortest_trace": [
+        {
+          "action": null,
+          "cleaner_own_steps": 0,
+          "state": {
+            "actual": [
+              1,
+              1
+            ],
+            "captures": 0,
+            "cursor": 0,
+            "cutoff": 2,
+            "dirty": 3,
+            "dirty_repairs": 0,
+            "done": false,
+            "heap": [
+              9,
+              9
+            ],
+            "lower": [
+              1,
+              1
+            ],
+            "owed": 2,
+            "pending_key": 9,
+            "pending_kind": "",
+            "pending_slot": -1,
+            "root_repairs": 0,
+            "snapshot": 0
+          }
+        },
+        {
+          "action": {
+            "action": "capture",
+            "actor": "cleaner",
+            "word": 0
+          },
+          "cleaner_own_steps": 1,
+          "state": {
+            "actual": [
+              1,
+              1
+            ],
+            "captures": 1,
+            "cursor": 1,
+            "cutoff": 2,
+            "dirty": 3,
+            "dirty_repairs": 0,
+            "done": false,
+            "heap": [
+              9,
+              9
+            ],
+            "lower": [
+              1,
+              1
+            ],
+            "owed": 2,
+            "pending_key": 9,
+            "pending_kind": "",
+            "pending_slot": -1,
+            "root_repairs": 0,
+            "snapshot": 3
+          }
+        },
+        {
+          "action": {
+            "action": "dirty_leaf",
+            "actor": "cleaner",
+            "slot": 0
+          },
+          "cleaner_own_steps": 2,
+          "state": {
+            "actual": [
+              9,
+              1
+            ],
+            "captures": 1,
+            "cursor": 1,
+            "cutoff": 2,
+            "dirty": 2,
+            "dirty_repairs": 1,
+            "done": false,
+            "heap": [
+              9,
+              9
+            ],
+            "lower": [
+              9,
+              1
+            ],
+            "owed": 2,
+            "pending_key": 9,
+            "pending_kind": "dirty",
+            "pending_slot": 0,
+            "root_repairs": 0,
+            "snapshot": 2
+          }
+        },
+        {
+          "action": {
+            "action": "install",
+            "actor": "cleaner",
+            "from": "dirty",
+            "slot": 0
+          },
+          "cleaner_own_steps": 3,
+          "state": {
+            "actual": [
+              9,
+              1
+            ],
+            "captures": 1,
+            "cursor": 0,
+            "cutoff": 2,
+            "dirty": 2,
+            "dirty_repairs": 1,
+            "done": false,
+            "heap": [
+              9,
+              9
+            ],
+            "lower": [
+              9,
+              1
+            ],
+            "owed": 2,
+            "pending_key": 9,
+            "pending_kind": "",
+            "pending_slot": -1,
+            "root_repairs": 0,
+            "snapshot": 0
+          }
+        },
+        {
+          "action": {
+            "action": "capture",
+            "actor": "cleaner",
+            "word": 0
+          },
+          "cleaner_own_steps": 4,
+          "state": {
+            "actual": [
+              9,
+              1
+            ],
+            "captures": 2,
+            "cursor": 1,
+            "cutoff": 2,
+            "dirty": 2,
+            "dirty_repairs": 1,
+            "done": false,
+            "heap": [
+              9,
+              9
+            ],
+            "lower": [
+              9,
+              1
+            ],
+            "owed": 2,
+            "pending_key": 9,
+            "pending_kind": "",
+            "pending_slot": -1,
+            "root_repairs": 0,
+            "snapshot": 2
+          }
+        }
+      ],
+      "split_microstep_bound": 6,
+      "states_reached": 12,
+      "states_requiring_pending_snapshot_witness": 1,
+      "status": "counterexample",
+      "transitions_examined": 22,
+      "violation": "word_capture_bound"
+    }
+  ],
+  "positive_cases": [
+    {
+      "abstract_action_bound": 3,
+      "case": {
+        "n": 1,
+        "name": "N1_one_word_all_valid_initial_states",
+        "protected": 0,
+        "variant": "correct",
+        "words": [
+          1
+        ],
+        "writer_deadlines": [
+          1,
+          3,
+          9
+        ]
+      },
+      "completed_phase_states": 36,
+      "completed_phases_with_dirty_remaining": 26,
+      "completed_phases_with_new_due_remaining": 6,
+      "domain": [
+        1,
+        3,
+        9
+      ],
+      "graph_transition_digest_sha256": "af685c60a1595842a44d45100cc200867e16484bb7ee27f28e107ff37a12c5be",
+      "initial_states": 28,
+      "max_cleaner_microsteps": 4,
+      "max_dirty_repairs": 1,
+      "max_root_repairs": 1,
+      "max_total_leaf_repairs": 1,
+      "max_word_captures": 1,
+      "split_microstep_bound": 4,
+      "states_reached": 181,
+      "states_requiring_pending_snapshot_witness": 2,
+      "status": "exhausted_no_counterexample",
+      "transitions_examined": 443
+    },
+    {
+      "abstract_action_bound": 4,
+      "case": {
+        "n": 2,
+        "name": "N2_shared_word_all_valid_initial_states",
+        "protected": 0,
+        "variant": "correct",
+        "words": [
+          3
+        ],
+        "writer_deadlines": [
+          1,
+          3,
+          9
+        ]
+      },
+      "completed_phase_states": 933,
+      "completed_phases_with_dirty_remaining": 860,
+      "completed_phases_with_new_due_remaining": 276,
+      "domain": [
+        1,
+        3,
+        9
+      ],
+      "graph_transition_digest_sha256": "8523ff58f1439b3df7760a5cd9fecce7eeb0b3315fcc58ca47b66cf1ed775c1b",
+      "initial_states": 784,
+      "max_cleaner_microsteps": 6,
+      "max_dirty_repairs": 2,
+      "max_root_repairs": 2,
+      "max_total_leaf_repairs": 2,
+      "max_word_captures": 1,
+      "split_microstep_bound": 6,
+      "states_reached": 9105,
+      "states_requiring_pending_snapshot_witness": 168,
+      "status": "exhausted_no_counterexample",
+      "transitions_examined": 41734
+    },
+    {
+      "abstract_action_bound": 5,
+      "case": {
+        "n": 2,
+        "name": "N2_separate_words_all_valid_initial_states",
+        "protected": 0,
+        "variant": "correct",
+        "words": [
+          1,
+          2
+        ],
+        "writer_deadlines": [
+          1,
+          3,
+          9
+        ]
+      },
+      "completed_phase_states": 933,
+      "completed_phases_with_dirty_remaining": 860,
+      "completed_phases_with_new_due_remaining": 276,
+      "domain": [
+        1,
+        3,
+        9
+      ],
+      "graph_transition_digest_sha256": "9f8cdac8e477c83914d86b800c43889a82be142edfe95a225d0cc9cf30f49da1",
+      "initial_states": 784,
+      "max_cleaner_microsteps": 7,
+      "max_dirty_repairs": 2,
+      "max_root_repairs": 2,
+      "max_total_leaf_repairs": 2,
+      "max_word_captures": 2,
+      "split_microstep_bound": 7,
+      "states_reached": 9479,
+      "states_requiring_pending_snapshot_witness": 138,
+      "status": "exhausted_no_counterexample",
+      "transitions_examined": 43739
+    }
+  ],
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "raised_cutoff_negative_control_only": 4,
+  "schema_version": 1,
+  "scope": "finite SC-style state machine; not Rust memory model, Lean, timing or novelty evidence",
+  "source_sha256": "5634405638c4d0f3c8b2c1e6cf5d050953685290bb526523e630a412d9ce3180",
+  "state_cap_per_case": 250000
+}

@@ -87,17 +87,29 @@ branch heads. Baseline code is in the repository root.
     two cleaner actions. Total 13 states/16 transitions, complete reduced graphs
     in `results/fairness-model.json`; root rerun was byte-identical and reviewed
     in `models/FAIRNESS_REVIEW.md`. This is known scheduling theory, not novelty.
+16. Proposition P is now checked in `models/phase_inventory.py`: three positive
+    cases exhaust 18,765 states / 85,916 transitions, four negative controls
+    return short traces, and two operational lassos are verified. The saved
+    result was reproduced byte-for-byte by the root. See the author's
+    `models/PHASE_REVIEW.md` and the separate `models/PHASE_INDEPENDENT_REVIEW.md`.
+    Grouped and split-step counts are distinguished; these are fixed-slot finite
+    SC-style models, not a Lean or complete Rust memory-model proof.
+17. `REPORT.md` consolidates the Chinese scientific checkpoint. Its completed
+    pre-phase claims and tables were independently reviewed; corrections to
+    publication-boundary quantification, Box payload address evidence and median
+    scope are retained in `REPORT_REVIEW.md`. No original foundation is claimed.
 
 ## Next executable actions
 
 1. Keep the original and strengthened evidence immutable; no further broad
    diagnostic matrix is justified before a concrete new hypothesis.
-2. Machine-check proposition P in NEXT_QUESTIONS: fixed-cutoff private-heap phase,
-   saved word cursor/residual snapshot, each leaf normalized before returning to
-   heap selection, pending snapshot covering clear-to-install. Check D+R<=n,
-   unchanged initial-due completeness and word capture bound. Retain negative
-   controls for missing normalization, moving cutoff, direct writer heap updates
-   and cursor reset. Do this before considering another Rust container.
+2. Define a dynamic-directory discrete model before any new Rust code: distinguish
+   logical record incarnation, physical slot, migration owner and retired
+   directory; ask whether a stable due logical record can repeatedly move behind
+   a saved scan cursor. Check continuing growth and delete/reuse counterexamples.
+   Do not extend the fixed-N/identity bounds without a new proof. Compare with
+   standard segmented directories, incremental rehash, stable handles and GC
+   migration; reject mere recombination as an originality claim.
 3. Keep exact source/binary/compiler hashes with every measurement. Do not use
    a later source tree to explain older results. Re-run correctness and Clippy
    only when a substantive implementation/review change requires it.

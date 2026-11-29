@@ -112,7 +112,11 @@ mutation/repair is protected by that leaf lock.
 
 ### Three-way coverage invariant
 
-A quiescent cleaner maintains, for every slot, either `Q_i=1` or `H_i<=L_i<=D_i`.
+At a slot's publication boundary (its leaf lock released), with no pending
+cleaner snapshot for that slot, either `Q_i=1` or `H_i<=L_i<=D_i` holds, and
+`L_i<=D_i` holds independently. A writer's still-locked intermediate assignments
+are not claimed to satisfy this boundary assertion; record observers must take
+that same leaf lock before treating its new state as published.
 During maintenance there is a third valid witness: the cleaner has captured a
 snapshot C_i under the leaf lock and will install it before making another heap
 decision or releasing the maintenance mutex. In that interval either `Q_i=1`
