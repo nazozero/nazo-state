@@ -81,15 +81,23 @@ branch heads. Baseline code is in the repository root.
     All outcomes match across controls; raw-to-CSV phase/rank checks passed.
     Dense rebuilding improves these heap controls but does not produce a
     general winner. Both large datasets remain shared-host component diagnostics.
+15. `NEXT_QUESTIONS.md` and `models/fairness_lasso.py` add a verified two-slot
+    starvation cycle despite exact index/bounded inventory/continued process
+    service. Two restricted positive controls finish the stable target within
+    two cleaner actions. Total 13 states/16 transitions, complete reduced graphs
+    in `results/fairness-model.json`; root rerun was byte-identical and reviewed
+    in `models/FAIRNESS_REVIEW.md`. This is known scheduling theory, not novelty.
 
 ## Next executable actions
 
 1. Keep the original and strengthened evidence immutable; no further broad
    diagnostic matrix is justified before a concrete new hypothesis.
-2. Complete the finite-inventory fairness model: exact-earliest selection between
-   budget calls may starve an old due record under repeated past-deadline inserts.
-   Check a cycle witness plus no-new-due and rotating-service positive controls.
-   Do not misapply that counterexample to the existing private-heap full sweep.
+2. Machine-check proposition P in NEXT_QUESTIONS: fixed-cutoff private-heap phase,
+   saved word cursor/residual snapshot, each leaf normalized before returning to
+   heap selection, pending snapshot covering clear-to-install. Check D+R<=n,
+   unchanged initial-due completeness and word capture bound. Retain negative
+   controls for missing normalization, moving cutoff, direct writer heap updates
+   and cursor reset. Do this before considering another Rust container.
 3. Keep exact source/binary/compiler hashes with every measurement. Do not use
    a later source tree to explain older results. Re-run correctness and Clippy
    only when a substantive implementation/review change requires it.
@@ -102,6 +110,20 @@ branch heads. Baseline code is in the repository root.
    appropriate to any claimed contribution are actually met.
 
 ## Local commands
+
+For a fresh machine, clone only this research branch and install the exact
+compiler, then verify `rustc +1.100.0 -vV` against the saved environment record:
+
+```sh
+git clone --single-branch --branch research/math-physics-round2-20261129 https://github.com/nazozero/nazo-state.git
+rustup toolchain install 1.100.0 --profile minimal --component clippy --component rustfmt
+```
+
+Do not fetch or read other round-two branches/issues to recover this task. The
+four frozen first-round SHAs above are the only project research inputs beyond
+baseline and this branch. Recreate local absolute paths as needed; none of the
+algorithm/model scripts requires the old scratch directory. Existing result
+directories are evidence, so choose a new output directory for any later run.
 
 The exact compiler bin directory must precede `/usr/bin` in PATH. Use an isolated
 `CARGO_HOME` and run from the repository root:

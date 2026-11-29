@@ -1,0 +1,427 @@
+{
+  "schema": 1,
+  "audit_date": "2026-11-29",
+  "status": "all_expected_results_observed",
+  "model": "finite_state_ideal_atomic_expiry_objects_across_budget_call_boundaries",
+  "cutoff": 2,
+  "writer_now": 2,
+  "clock_assumption": "constant or nondecreasing; no clock rollback is needed",
+  "stable_target": "A remains present with deadline 1 until cleaner removes it; writer never changes A",
+  "fairness": "Counterexample cycle serves both actors; positive checks require only infinitely many cleaner actions, not strong fairness of item choices.",
+  "index": "Exact current-record priority order; no obsolete heap entries or stale metadata",
+  "cost_unit": "one ideal atomic writer publication or one cleaner object action; not CPU time",
+  "limitations": [
+    "Negative case requires writers to install new due records into the selection index between cleaner budget calls.",
+    "It does not apply to a cleaner-private heap whose writers only update records/dirty notifications and do not update the installed heap.",
+    "It does not apply to a whole eager sweep that retains the maintenance lock and excludes intervening writer heap updates.",
+    "It does not prove the Nazo-State baseline starves; allowing past absolute deadlines only makes this admission policy relevant.",
+    "The positive no-new-due control has fixed cutoff 2; moving the cutoff can create new due obligations.",
+    "The round-robin control assumes fixed slots and a cursor retained across calls.",
+    "B is logically deleted and reinserted; address/generation reuse, stale-reference safety, allocation, lock waits, destructors, transactions, durability, and Rust memory ordering are not modeled.",
+    "A finite lasso is an infinite-execution witness; positive finite-state checks are distinct from the accompanying general ranking proofs.",
+    "These are known scheduling/control patterns, not an originality claim."
+  ],
+  "results": [
+    {
+      "case": "budget_calls_exact_min_allows_new_due_records",
+      "selection_policy": "exact_min",
+      "new_B_deadline": 0,
+      "states_reached": 3,
+      "transitions": 4,
+      "maximum_present_records": 2,
+      "graph": {
+        "initial_state": 0,
+        "states": [
+          {
+            "id": 0,
+            "records": {
+              "A": 1,
+              "B": 0
+            },
+            "cursor": "A",
+            "stable_target_outstanding": true,
+            "due_count": 2
+          },
+          {
+            "id": 1,
+            "records": {
+              "A": 1
+            },
+            "cursor": "A",
+            "stable_target_outstanding": true,
+            "due_count": 1
+          },
+          {
+            "id": 2,
+            "records": {},
+            "cursor": "A",
+            "stable_target_outstanding": false,
+            "due_count": 0
+          }
+        ],
+        "edges": [
+          {
+            "from": 0,
+            "to": 0,
+            "actor": "writer",
+            "action": "publish_B",
+            "published_deadline": 0,
+            "writer_now": 2,
+            "replaces_present_B": true
+          },
+          {
+            "from": 0,
+            "to": 1,
+            "actor": "cleaner",
+            "action": "exact_pop_min_due",
+            "removed": "B",
+            "cutoff": 2
+          },
+          {
+            "from": 1,
+            "to": 0,
+            "actor": "writer",
+            "action": "publish_B",
+            "published_deadline": 0,
+            "writer_now": 2,
+            "replaces_present_B": false
+          },
+          {
+            "from": 1,
+            "to": 2,
+            "actor": "cleaner",
+            "action": "exact_pop_min_due",
+            "removed": "A",
+            "cutoff": 2
+          }
+        ]
+      },
+      "starvation_lasso_with_unbounded_cleaner_service": {
+        "entry_state": 0,
+        "prefix": [],
+        "cycle": [
+          {
+            "from": 0,
+            "to": 1,
+            "actor": "cleaner",
+            "action": "exact_pop_min_due",
+            "removed": "B",
+            "cutoff": 2
+          },
+          {
+            "from": 1,
+            "to": 0,
+            "actor": "writer",
+            "action": "publish_B",
+            "published_deadline": 0,
+            "writer_now": 2,
+            "replaces_present_B": false
+          }
+        ],
+        "cycle_actors": [
+          "cleaner",
+          "writer"
+        ],
+        "target_A_unchanged_and_due_throughout": true
+      },
+      "starvation_lasso_with_both_actors_served": {
+        "entry_state": 0,
+        "prefix": [],
+        "cycle": [
+          {
+            "from": 0,
+            "to": 1,
+            "actor": "cleaner",
+            "action": "exact_pop_min_due",
+            "removed": "B",
+            "cutoff": 2
+          },
+          {
+            "from": 1,
+            "to": 0,
+            "actor": "writer",
+            "action": "publish_B",
+            "published_deadline": 0,
+            "writer_now": 2,
+            "replaces_present_B": false
+          }
+        ],
+        "cycle_actors": [
+          "cleaner",
+          "writer"
+        ],
+        "target_A_unchanged_and_due_throughout": true
+      },
+      "target_deleted_within_two_cleaner_actions": {
+        "bound": 2,
+        "verified": false,
+        "trace": [
+          {
+            "from": 0,
+            "to": 1,
+            "actor": "cleaner",
+            "action": "exact_pop_min_due",
+            "removed": "B",
+            "cutoff": 2
+          },
+          {
+            "from": 1,
+            "to": 0,
+            "actor": "writer",
+            "action": "publish_B",
+            "published_deadline": 0,
+            "writer_now": 2,
+            "replaces_present_B": false
+          },
+          {
+            "from": 0,
+            "to": 1,
+            "actor": "cleaner",
+            "action": "exact_pop_min_due",
+            "removed": "B",
+            "cutoff": 2
+          }
+        ]
+      }
+    },
+    {
+      "case": "exact_min_forbids_new_due_records_at_fixed_cutoff",
+      "selection_policy": "exact_min",
+      "new_B_deadline": 3,
+      "states_reached": 5,
+      "transitions": 6,
+      "maximum_present_records": 2,
+      "graph": {
+        "initial_state": 0,
+        "states": [
+          {
+            "id": 0,
+            "records": {
+              "A": 1,
+              "B": 0
+            },
+            "cursor": "A",
+            "stable_target_outstanding": true,
+            "due_count": 2
+          },
+          {
+            "id": 1,
+            "records": {
+              "A": 1,
+              "B": 3
+            },
+            "cursor": "A",
+            "stable_target_outstanding": true,
+            "due_count": 1
+          },
+          {
+            "id": 2,
+            "records": {
+              "A": 1
+            },
+            "cursor": "A",
+            "stable_target_outstanding": true,
+            "due_count": 1
+          },
+          {
+            "id": 3,
+            "records": {
+              "B": 3
+            },
+            "cursor": "A",
+            "stable_target_outstanding": false,
+            "due_count": 0
+          },
+          {
+            "id": 4,
+            "records": {},
+            "cursor": "A",
+            "stable_target_outstanding": false,
+            "due_count": 0
+          }
+        ],
+        "edges": [
+          {
+            "from": 0,
+            "to": 1,
+            "actor": "writer",
+            "action": "publish_B",
+            "published_deadline": 3,
+            "writer_now": 2,
+            "replaces_present_B": true
+          },
+          {
+            "from": 0,
+            "to": 2,
+            "actor": "cleaner",
+            "action": "exact_pop_min_due",
+            "removed": "B",
+            "cutoff": 2
+          },
+          {
+            "from": 1,
+            "to": 1,
+            "actor": "writer",
+            "action": "publish_B",
+            "published_deadline": 3,
+            "writer_now": 2,
+            "replaces_present_B": true
+          },
+          {
+            "from": 1,
+            "to": 3,
+            "actor": "cleaner",
+            "action": "exact_pop_min_due",
+            "removed": "A",
+            "cutoff": 2
+          },
+          {
+            "from": 2,
+            "to": 1,
+            "actor": "writer",
+            "action": "publish_B",
+            "published_deadline": 3,
+            "writer_now": 2,
+            "replaces_present_B": false
+          },
+          {
+            "from": 2,
+            "to": 4,
+            "actor": "cleaner",
+            "action": "exact_pop_min_due",
+            "removed": "A",
+            "cutoff": 2
+          }
+        ]
+      },
+      "starvation_lasso_with_unbounded_cleaner_service": null,
+      "starvation_lasso_with_both_actors_served": null,
+      "target_deleted_within_two_cleaner_actions": {
+        "bound": 2,
+        "verified": true,
+        "extended_states_checked": 7
+      }
+    },
+    {
+      "case": "round_robin_keeps_cursor_across_budget_calls",
+      "selection_policy": "round_robin",
+      "new_B_deadline": 0,
+      "states_reached": 5,
+      "transitions": 6,
+      "maximum_present_records": 2,
+      "graph": {
+        "initial_state": 0,
+        "states": [
+          {
+            "id": 0,
+            "records": {
+              "A": 1,
+              "B": 0
+            },
+            "cursor": "B",
+            "stable_target_outstanding": true,
+            "due_count": 2
+          },
+          {
+            "id": 1,
+            "records": {
+              "A": 1
+            },
+            "cursor": "A",
+            "stable_target_outstanding": true,
+            "due_count": 1
+          },
+          {
+            "id": 2,
+            "records": {
+              "A": 1,
+              "B": 0
+            },
+            "cursor": "A",
+            "stable_target_outstanding": true,
+            "due_count": 2
+          },
+          {
+            "id": 3,
+            "records": {},
+            "cursor": "B",
+            "stable_target_outstanding": false,
+            "due_count": 0
+          },
+          {
+            "id": 4,
+            "records": {
+              "B": 0
+            },
+            "cursor": "B",
+            "stable_target_outstanding": false,
+            "due_count": 1
+          }
+        ],
+        "edges": [
+          {
+            "from": 0,
+            "to": 0,
+            "actor": "writer",
+            "action": "publish_B",
+            "published_deadline": 0,
+            "writer_now": 2,
+            "replaces_present_B": true
+          },
+          {
+            "from": 0,
+            "to": 1,
+            "actor": "cleaner",
+            "action": "visit_next_slot",
+            "removed": "B",
+            "visited": "B",
+            "cutoff": 2
+          },
+          {
+            "from": 1,
+            "to": 2,
+            "actor": "writer",
+            "action": "publish_B",
+            "published_deadline": 0,
+            "writer_now": 2,
+            "replaces_present_B": false
+          },
+          {
+            "from": 1,
+            "to": 3,
+            "actor": "cleaner",
+            "action": "visit_next_slot",
+            "removed": "A",
+            "visited": "A",
+            "cutoff": 2
+          },
+          {
+            "from": 2,
+            "to": 2,
+            "actor": "writer",
+            "action": "publish_B",
+            "published_deadline": 0,
+            "writer_now": 2,
+            "replaces_present_B": true
+          },
+          {
+            "from": 2,
+            "to": 4,
+            "actor": "cleaner",
+            "action": "visit_next_slot",
+            "removed": "A",
+            "visited": "A",
+            "cutoff": 2
+          }
+        ]
+      },
+      "starvation_lasso_with_unbounded_cleaner_service": null,
+      "starvation_lasso_with_both_actors_served": null,
+      "target_deleted_within_two_cleaner_actions": {
+        "bound": 2,
+        "verified": true,
+        "extended_states_checked": 5
+      }
+    }
+  ]
+}
