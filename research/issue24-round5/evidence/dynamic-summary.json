@@ -1,0 +1,3475 @@
+{
+  "rows": 104,
+  "groups": 24,
+  "matched_groups": 52,
+  "throughput_rows": 80,
+  "latency_rows": 24,
+  "latency_samples_aggregated": 1572864,
+  "quantiles": "medians/ranges of per-run quantiles; not pooled quantiles",
+  "summary": [
+    {
+      "mode": "latency",
+      "variant": "dynamic-eager",
+      "rows": 64,
+      "columns": 256,
+      "initial_degree": 1,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 65536,
+      "repetitions": 3,
+      "ns_per_unit": {
+        "min": 519.467041015625,
+        "median": 528.0811004638672,
+        "max": 539.8682708740234,
+        "all": [
+          539.8682708740234,
+          528.0811004638672,
+          519.467041015625
+        ]
+      },
+      "setup_ns": {
+        "min": 2500061,
+        "median": 3071793,
+        "max": 3537066,
+        "all": [
+          3537066,
+          2500061,
+          3071793
+        ]
+      },
+      "p50_ns": {
+        "min": 463,
+        "median": 474,
+        "max": 481,
+        "all": [
+          463,
+          481,
+          474
+        ]
+      },
+      "p95_ns": {
+        "min": 751,
+        "median": 760,
+        "max": 792,
+        "all": [
+          792,
+          751,
+          760
+        ]
+      },
+      "p99_ns": {
+        "min": 859,
+        "median": 907,
+        "max": 932,
+        "all": [
+          907,
+          932,
+          859
+        ]
+      },
+      "p999_ns": {
+        "min": 15831,
+        "median": 16082,
+        "max": 17373,
+        "all": [
+          15831,
+          17373,
+          16082
+        ]
+      },
+      "max_ns": {
+        "min": 278963,
+        "median": 352204,
+        "max": 509879,
+        "all": [
+          509879,
+          278963,
+          352204
+        ]
+      },
+      "initial_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256
+        ]
+      },
+      "max_exception_members": {
+        "min": 628,
+        "median": 630,
+        "max": 636,
+        "all": [
+          628,
+          630,
+          636
+        ]
+      },
+      "final_exception_members": {
+        "min": 584,
+        "median": 600,
+        "max": 616,
+        "all": [
+          616,
+          600,
+          584
+        ]
+      },
+      "max_exception_degree": {
+        "min": 9,
+        "median": 9,
+        "max": 11,
+        "all": [
+          9,
+          11,
+          9
+        ]
+      },
+      "final_max_exception_degree": {
+        "min": 5,
+        "median": 6,
+        "max": 6,
+        "all": [
+          6,
+          5,
+          6
+        ]
+      },
+      "end_entries": {
+        "min": 16882,
+        "median": 16892,
+        "max": 16902,
+        "all": [
+          16902,
+          16892,
+          16882
+        ]
+      },
+      "end_parity_members": {
+        "min": 15768,
+        "median": 15784,
+        "max": 15800,
+        "all": [
+          15768,
+          15784,
+          15800
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 250,
+        "median": 251,
+        "max": 251,
+        "all": [
+          250,
+          251,
+          251
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "dynamic-eager",
+      "rows": 64,
+      "columns": 256,
+      "initial_degree": 1,
+      "point_percent": 20,
+      "churn_percent": 70,
+      "operations": 65536,
+      "repetitions": 3,
+      "ns_per_unit": {
+        "min": 364.47705078125,
+        "median": 369.48304748535156,
+        "max": 418.8675994873047,
+        "all": [
+          364.47705078125,
+          369.48304748535156,
+          418.8675994873047
+        ]
+      },
+      "setup_ns": {
+        "min": 2395261,
+        "median": 2515444,
+        "max": 2609725,
+        "all": [
+          2515444,
+          2395261,
+          2609725
+        ]
+      },
+      "p50_ns": {
+        "min": 232,
+        "median": 243,
+        "max": 261,
+        "all": [
+          232,
+          243,
+          261
+        ]
+      },
+      "p95_ns": {
+        "min": 720,
+        "median": 798,
+        "max": 811,
+        "all": [
+          720,
+          798,
+          811
+        ]
+      },
+      "p99_ns": {
+        "min": 873,
+        "median": 967,
+        "max": 1013,
+        "all": [
+          873,
+          967,
+          1013
+        ]
+      },
+      "p999_ns": {
+        "min": 2697,
+        "median": 4075,
+        "max": 36027,
+        "all": [
+          2697,
+          4075,
+          36027
+        ]
+      },
+      "max_ns": {
+        "min": 156525,
+        "median": 170141,
+        "max": 537896,
+        "all": [
+          537896,
+          170141,
+          156525
+        ]
+      },
+      "initial_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256
+        ]
+      },
+      "max_exception_members": {
+        "min": 633,
+        "median": 639,
+        "max": 643,
+        "all": [
+          643,
+          633,
+          639
+        ]
+      },
+      "final_exception_members": {
+        "min": 600,
+        "median": 601,
+        "max": 615,
+        "all": [
+          600,
+          615,
+          601
+        ]
+      },
+      "max_exception_degree": {
+        "min": 9,
+        "median": 9,
+        "max": 11,
+        "all": [
+          11,
+          9,
+          9
+        ]
+      },
+      "final_max_exception_degree": {
+        "min": 7,
+        "median": 7,
+        "max": 7,
+        "all": [
+          7,
+          7,
+          7
+        ]
+      },
+      "end_entries": {
+        "min": 16898,
+        "median": 16901,
+        "max": 16903,
+        "all": [
+          16898,
+          16901,
+          16903
+        ]
+      },
+      "end_parity_members": {
+        "min": 15769,
+        "median": 15783,
+        "max": 15784,
+        "all": [
+          15784,
+          15769,
+          15783
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 250,
+        "median": 250,
+        "max": 250,
+        "all": [
+          250,
+          250,
+          250
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "dynamic-eager",
+      "rows": 64,
+      "columns": 256,
+      "initial_degree": 1,
+      "point_percent": 100,
+      "churn_percent": 0,
+      "operations": 65536,
+      "repetitions": 3,
+      "ns_per_unit": {
+        "min": 132.9068603515625,
+        "median": 137.73928833007812,
+        "max": 182.3751983642578,
+        "all": [
+          182.3751983642578,
+          132.9068603515625,
+          137.73928833007812
+        ]
+      },
+      "setup_ns": {
+        "min": 2303403,
+        "median": 2392362,
+        "max": 4433652,
+        "all": [
+          4433652,
+          2392362,
+          2303403
+        ]
+      },
+      "p50_ns": {
+        "min": 86,
+        "median": 86,
+        "max": 91,
+        "all": [
+          91,
+          86,
+          86
+        ]
+      },
+      "p95_ns": {
+        "min": 127,
+        "median": 127,
+        "max": 134,
+        "all": [
+          134,
+          127,
+          127
+        ]
+      },
+      "p99_ns": {
+        "min": 162,
+        "median": 167,
+        "max": 178,
+        "all": [
+          178,
+          167,
+          162
+        ]
+      },
+      "p999_ns": {
+        "min": 252,
+        "median": 282,
+        "max": 296,
+        "all": [
+          296,
+          282,
+          252
+        ]
+      },
+      "max_ns": {
+        "min": 112455,
+        "median": 131115,
+        "max": 1795092,
+        "all": [
+          1795092,
+          131115,
+          112455
+        ]
+      },
+      "initial_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256
+        ]
+      },
+      "max_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256
+        ]
+      },
+      "final_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256
+        ]
+      },
+      "max_exception_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1
+        ]
+      },
+      "final_max_exception_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1
+        ]
+      },
+      "end_entries": {
+        "min": 16640,
+        "median": 16640,
+        "max": 16640,
+        "all": [
+          16640,
+          16640,
+          16640
+        ]
+      },
+      "end_parity_members": {
+        "min": 16128,
+        "median": 16128,
+        "max": 16128,
+        "all": [
+          16128,
+          16128,
+          16128
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 252,
+        "median": 252,
+        "max": 252,
+        "all": [
+          252,
+          252,
+          252
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "dynamic-eager",
+      "rows": 64,
+      "columns": 256,
+      "initial_degree": 64,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 65536,
+      "repetitions": 3,
+      "ns_per_unit": {
+        "min": 174.19683837890625,
+        "median": 256.5607147216797,
+        "max": 343.01805114746094,
+        "all": [
+          343.01805114746094,
+          256.5607147216797,
+          174.19683837890625
+        ]
+      },
+      "setup_ns": {
+        "min": 4594230,
+        "median": 5102133,
+        "max": 7532726,
+        "all": [
+          7532726,
+          5102133,
+          4594230
+        ]
+      },
+      "p50_ns": {
+        "min": 127,
+        "median": 135,
+        "max": 143,
+        "all": [
+          135,
+          143,
+          127
+        ]
+      },
+      "p95_ns": {
+        "min": 214,
+        "median": 245,
+        "max": 246,
+        "all": [
+          246,
+          245,
+          214
+        ]
+      },
+      "p99_ns": {
+        "min": 274,
+        "median": 320,
+        "max": 344,
+        "all": [
+          344,
+          320,
+          274
+        ]
+      },
+      "p999_ns": {
+        "min": 405,
+        "median": 605,
+        "max": 674,
+        "all": [
+          674,
+          605,
+          405
+        ]
+      },
+      "max_ns": {
+        "min": 82369,
+        "median": 1188847,
+        "max": 2306971,
+        "all": [
+          2306971,
+          1188847,
+          82369
+        ]
+      },
+      "initial_exception_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "max_exception_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "final_exception_members": {
+        "min": 15996,
+        "median": 16014,
+        "max": 16024,
+        "all": [
+          15996,
+          16014,
+          16024
+        ]
+      },
+      "max_exception_degree": {
+        "min": 64,
+        "median": 64,
+        "max": 64,
+        "all": [
+          64,
+          64,
+          64
+        ]
+      },
+      "final_max_exception_degree": {
+        "min": 64,
+        "median": 64,
+        "max": 64,
+        "all": [
+          64,
+          64,
+          64
+        ]
+      },
+      "end_entries": {
+        "min": 33010,
+        "median": 33020,
+        "max": 33030,
+        "all": [
+          33030,
+          33020,
+          33010
+        ]
+      },
+      "end_parity_members": {
+        "min": 360,
+        "median": 370,
+        "max": 388,
+        "all": [
+          388,
+          370,
+          360
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 10,
+        "median": 11,
+        "max": 13,
+        "all": [
+          13,
+          10,
+          11
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "dynamic-factored",
+      "rows": 64,
+      "columns": 256,
+      "initial_degree": 1,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 65536,
+      "repetitions": 3,
+      "ns_per_unit": {
+        "min": 158.96592712402344,
+        "median": 160.7932891845703,
+        "max": 163.910400390625,
+        "all": [
+          158.96592712402344,
+          163.910400390625,
+          160.7932891845703
+        ]
+      },
+      "setup_ns": {
+        "min": 1689968,
+        "median": 1807826,
+        "max": 2466908,
+        "all": [
+          1689968,
+          2466908,
+          1807826
+        ]
+      },
+      "p50_ns": {
+        "min": 110,
+        "median": 111,
+        "max": 114,
+        "all": [
+          111,
+          110,
+          114
+        ]
+      },
+      "p95_ns": {
+        "min": 187,
+        "median": 192,
+        "max": 196,
+        "all": [
+          187,
+          192,
+          196
+        ]
+      },
+      "p99_ns": {
+        "min": 223,
+        "median": 230,
+        "max": 232,
+        "all": [
+          223,
+          232,
+          230
+        ]
+      },
+      "p999_ns": {
+        "min": 339,
+        "median": 360,
+        "max": 392,
+        "all": [
+          360,
+          392,
+          339
+        ]
+      },
+      "max_ns": {
+        "min": 83804,
+        "median": 94655,
+        "max": 124952,
+        "all": [
+          94655,
+          124952,
+          83804
+        ]
+      },
+      "initial_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256
+        ]
+      },
+      "max_exception_members": {
+        "min": 628,
+        "median": 630,
+        "max": 636,
+        "all": [
+          628,
+          630,
+          636
+        ]
+      },
+      "final_exception_members": {
+        "min": 584,
+        "median": 600,
+        "max": 616,
+        "all": [
+          616,
+          600,
+          584
+        ]
+      },
+      "max_exception_degree": {
+        "min": 9,
+        "median": 9,
+        "max": 11,
+        "all": [
+          9,
+          11,
+          9
+        ]
+      },
+      "final_max_exception_degree": {
+        "min": 5,
+        "median": 6,
+        "max": 6,
+        "all": [
+          6,
+          5,
+          6
+        ]
+      },
+      "end_entries": {
+        "min": 16882,
+        "median": 16892,
+        "max": 16902,
+        "all": [
+          16902,
+          16892,
+          16882
+        ]
+      },
+      "end_parity_members": {
+        "min": 584,
+        "median": 600,
+        "max": 616,
+        "all": [
+          616,
+          600,
+          584
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 5,
+        "median": 6,
+        "max": 6,
+        "all": [
+          6,
+          5,
+          6
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "dynamic-factored",
+      "rows": 64,
+      "columns": 256,
+      "initial_degree": 1,
+      "point_percent": 20,
+      "churn_percent": 70,
+      "operations": 65536,
+      "repetitions": 3,
+      "ns_per_unit": {
+        "min": 196.6523895263672,
+        "median": 198.7560577392578,
+        "max": 293.1809387207031,
+        "all": [
+          293.1809387207031,
+          198.7560577392578,
+          196.6523895263672
+        ]
+      },
+      "setup_ns": {
+        "min": 1657409,
+        "median": 1914676,
+        "max": 3103403,
+        "all": [
+          3103403,
+          1657409,
+          1914676
+        ]
+      },
+      "p50_ns": {
+        "min": 141,
+        "median": 146,
+        "max": 155,
+        "all": [
+          155,
+          141,
+          146
+        ]
+      },
+      "p95_ns": {
+        "min": 206,
+        "median": 210,
+        "max": 238,
+        "all": [
+          238,
+          206,
+          210
+        ]
+      },
+      "p99_ns": {
+        "min": 246,
+        "median": 247,
+        "max": 325,
+        "all": [
+          325,
+          246,
+          247
+        ]
+      },
+      "p999_ns": {
+        "min": 407,
+        "median": 443,
+        "max": 1756,
+        "all": [
+          1756,
+          407,
+          443
+        ]
+      },
+      "max_ns": {
+        "min": 282529,
+        "median": 384071,
+        "max": 968968,
+        "all": [
+          968968,
+          282529,
+          384071
+        ]
+      },
+      "initial_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256
+        ]
+      },
+      "max_exception_members": {
+        "min": 633,
+        "median": 639,
+        "max": 643,
+        "all": [
+          643,
+          633,
+          639
+        ]
+      },
+      "final_exception_members": {
+        "min": 600,
+        "median": 601,
+        "max": 615,
+        "all": [
+          600,
+          615,
+          601
+        ]
+      },
+      "max_exception_degree": {
+        "min": 9,
+        "median": 9,
+        "max": 11,
+        "all": [
+          11,
+          9,
+          9
+        ]
+      },
+      "final_max_exception_degree": {
+        "min": 7,
+        "median": 7,
+        "max": 7,
+        "all": [
+          7,
+          7,
+          7
+        ]
+      },
+      "end_entries": {
+        "min": 16898,
+        "median": 16901,
+        "max": 16903,
+        "all": [
+          16898,
+          16901,
+          16903
+        ]
+      },
+      "end_parity_members": {
+        "min": 600,
+        "median": 601,
+        "max": 615,
+        "all": [
+          600,
+          615,
+          601
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 7,
+        "median": 7,
+        "max": 7,
+        "all": [
+          7,
+          7,
+          7
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "dynamic-factored",
+      "rows": 64,
+      "columns": 256,
+      "initial_degree": 1,
+      "point_percent": 100,
+      "churn_percent": 0,
+      "operations": 65536,
+      "repetitions": 3,
+      "ns_per_unit": {
+        "min": 114.11459350585938,
+        "median": 137.83914184570312,
+        "max": 342.1810760498047,
+        "all": [
+          342.1810760498047,
+          137.83914184570312,
+          114.11459350585938
+        ]
+      },
+      "setup_ns": {
+        "min": 1655081,
+        "median": 1720319,
+        "max": 1856948,
+        "all": [
+          1720319,
+          1856948,
+          1655081
+        ]
+      },
+      "p50_ns": {
+        "min": 83,
+        "median": 87,
+        "max": 99,
+        "all": [
+          99,
+          87,
+          83
+        ]
+      },
+      "p95_ns": {
+        "min": 121,
+        "median": 127,
+        "max": 148,
+        "all": [
+          148,
+          127,
+          121
+        ]
+      },
+      "p99_ns": {
+        "min": 136,
+        "median": 154,
+        "max": 208,
+        "all": [
+          208,
+          154,
+          136
+        ]
+      },
+      "p999_ns": {
+        "min": 187,
+        "median": 250,
+        "max": 731,
+        "all": [
+          731,
+          250,
+          187
+        ]
+      },
+      "max_ns": {
+        "min": 73459,
+        "median": 688395,
+        "max": 2387863,
+        "all": [
+          2387863,
+          688395,
+          73459
+        ]
+      },
+      "initial_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256
+        ]
+      },
+      "max_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256
+        ]
+      },
+      "final_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256
+        ]
+      },
+      "max_exception_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1
+        ]
+      },
+      "final_max_exception_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1
+        ]
+      },
+      "end_entries": {
+        "min": 16640,
+        "median": 16640,
+        "max": 16640,
+        "all": [
+          16640,
+          16640,
+          16640
+        ]
+      },
+      "end_parity_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "dynamic-factored",
+      "rows": 64,
+      "columns": 256,
+      "initial_degree": 64,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 65536,
+      "repetitions": 3,
+      "ns_per_unit": {
+        "min": 427.21295166015625,
+        "median": 430.6807861328125,
+        "max": 432.22532653808594,
+        "all": [
+          432.22532653808594,
+          427.21295166015625,
+          430.6807861328125
+        ]
+      },
+      "setup_ns": {
+        "min": 4280886,
+        "median": 4675731,
+        "max": 4927676,
+        "all": [
+          4280886,
+          4927676,
+          4675731
+        ]
+      },
+      "p50_ns": {
+        "min": 352,
+        "median": 357,
+        "max": 380,
+        "all": [
+          357,
+          380,
+          352
+        ]
+      },
+      "p95_ns": {
+        "min": 450,
+        "median": 475,
+        "max": 481,
+        "all": [
+          475,
+          481,
+          450
+        ]
+      },
+      "p99_ns": {
+        "min": 553,
+        "median": 570,
+        "max": 588,
+        "all": [
+          588,
+          570,
+          553
+        ]
+      },
+      "p999_ns": {
+        "min": 992,
+        "median": 3099,
+        "max": 3610,
+        "all": [
+          3610,
+          992,
+          3099
+        ]
+      },
+      "max_ns": {
+        "min": 143805,
+        "median": 367141,
+        "max": 373230,
+        "all": [
+          373230,
+          143805,
+          367141
+        ]
+      },
+      "initial_exception_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "max_exception_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "final_exception_members": {
+        "min": 15996,
+        "median": 16014,
+        "max": 16024,
+        "all": [
+          15996,
+          16014,
+          16024
+        ]
+      },
+      "max_exception_degree": {
+        "min": 64,
+        "median": 64,
+        "max": 64,
+        "all": [
+          64,
+          64,
+          64
+        ]
+      },
+      "final_max_exception_degree": {
+        "min": 64,
+        "median": 64,
+        "max": 64,
+        "all": [
+          64,
+          64,
+          64
+        ]
+      },
+      "end_entries": {
+        "min": 33010,
+        "median": 33020,
+        "max": 33030,
+        "all": [
+          33030,
+          33020,
+          33010
+        ]
+      },
+      "end_parity_members": {
+        "min": 15996,
+        "median": 16014,
+        "max": 16024,
+        "all": [
+          15996,
+          16014,
+          16024
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 64,
+        "median": 64,
+        "max": 64,
+        "all": [
+          64,
+          64,
+          64
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "dynamic-eager",
+      "rows": 64,
+      "columns": 64,
+      "initial_degree": 0,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 142.758056640625,
+        "median": 153.2384033203125,
+        "max": 192.5633544921875,
+        "all": [
+          142.758056640625,
+          153.2384033203125,
+          153.71124267578125,
+          192.5633544921875,
+          147.19317626953125
+        ]
+      },
+      "setup_ns": {
+        "min": 466024,
+        "median": 488000,
+        "max": 943630,
+        "all": [
+          466024,
+          468843,
+          488000,
+          943630,
+          614417
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_exception_members": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "all": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "max_exception_members": {
+        "min": 259,
+        "median": 268,
+        "max": 272,
+        "all": [
+          272,
+          268,
+          264,
+          270,
+          259
+        ]
+      },
+      "final_exception_members": {
+        "min": 233,
+        "median": 247,
+        "max": 259,
+        "all": [
+          233,
+          236,
+          247,
+          259,
+          251
+        ]
+      },
+      "max_exception_degree": {
+        "min": 10,
+        "median": 12,
+        "max": 12,
+        "all": [
+          12,
+          12,
+          12,
+          11,
+          10
+        ]
+      },
+      "final_max_exception_degree": {
+        "min": 7,
+        "median": 8,
+        "max": 9,
+        "all": [
+          8,
+          7,
+          7,
+          9,
+          8
+        ]
+      },
+      "end_entries": {
+        "min": 4215,
+        "median": 4225,
+        "max": 4235,
+        "all": [
+          4215,
+          4222,
+          4235,
+          4235,
+          4225
+        ]
+      },
+      "end_parity_members": {
+        "min": 3837,
+        "median": 3849,
+        "max": 3863,
+        "all": [
+          3863,
+          3860,
+          3849,
+          3837,
+          3845
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 63,
+        "median": 64,
+        "max": 64,
+        "all": [
+          64,
+          64,
+          63,
+          64,
+          63
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "dynamic-eager",
+      "rows": 64,
+      "columns": 64,
+      "initial_degree": 1,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 133.82635498046875,
+        "median": 139.08502197265625,
+        "max": 277.23797607421875,
+        "all": [
+          139.08502197265625,
+          277.23797607421875,
+          172.894287109375,
+          133.82635498046875,
+          138.622802734375
+        ]
+      },
+      "setup_ns": {
+        "min": 423783,
+        "median": 476354,
+        "max": 753245,
+        "all": [
+          476354,
+          753245,
+          423783,
+          667700,
+          432365
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_exception_members": {
+        "min": 64,
+        "median": 64,
+        "max": 64,
+        "all": [
+          64,
+          64,
+          64,
+          64,
+          64
+        ]
+      },
+      "max_exception_members": {
+        "min": 317,
+        "median": 323,
+        "max": 326,
+        "all": [
+          324,
+          323,
+          318,
+          326,
+          317
+        ]
+      },
+      "final_exception_members": {
+        "min": 283,
+        "median": 303,
+        "max": 313,
+        "all": [
+          283,
+          292,
+          305,
+          313,
+          303
+        ]
+      },
+      "max_exception_degree": {
+        "min": 11,
+        "median": 13,
+        "max": 13,
+        "all": [
+          13,
+          13,
+          13,
+          12,
+          11
+        ]
+      },
+      "final_max_exception_degree": {
+        "min": 8,
+        "median": 8,
+        "max": 10,
+        "all": [
+          8,
+          8,
+          8,
+          10,
+          8
+        ]
+      },
+      "end_entries": {
+        "min": 4279,
+        "median": 4289,
+        "max": 4299,
+        "all": [
+          4279,
+          4286,
+          4299,
+          4299,
+          4289
+        ]
+      },
+      "end_parity_members": {
+        "min": 3783,
+        "median": 3793,
+        "max": 3813,
+        "all": [
+          3813,
+          3804,
+          3791,
+          3783,
+          3793
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 62,
+        "median": 63,
+        "max": 64,
+        "all": [
+          64,
+          63,
+          62,
+          63,
+          62
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "dynamic-eager",
+      "rows": 64,
+      "columns": 256,
+      "initial_degree": 1,
+      "point_percent": 20,
+      "churn_percent": 0,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 330.48712158203125,
+        "median": 402.87677001953125,
+        "max": 636.70849609375,
+        "all": [
+          402.87677001953125,
+          636.70849609375,
+          366.31597900390625,
+          330.48712158203125,
+          455.21636962890625
+        ]
+      },
+      "setup_ns": {
+        "min": 2179923,
+        "median": 2595257,
+        "max": 2797573,
+        "all": [
+          2395533,
+          2720445,
+          2797573,
+          2179923,
+          2595257
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256,
+          256,
+          256
+        ]
+      },
+      "max_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256,
+          256,
+          256
+        ]
+      },
+      "final_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256,
+          256,
+          256
+        ]
+      },
+      "max_exception_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "final_max_exception_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "end_entries": {
+        "min": 16640,
+        "median": 16640,
+        "max": 16640,
+        "all": [
+          16640,
+          16640,
+          16640,
+          16640,
+          16640
+        ]
+      },
+      "end_parity_members": {
+        "min": 16128,
+        "median": 16128,
+        "max": 16128,
+        "all": [
+          16128,
+          16128,
+          16128,
+          16128,
+          16128
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 252,
+        "median": 252,
+        "max": 252,
+        "all": [
+          252,
+          252,
+          252,
+          252,
+          252
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "dynamic-eager",
+      "rows": 64,
+      "columns": 256,
+      "initial_degree": 1,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 334.5518798828125,
+        "median": 368.38153076171875,
+        "max": 436.8580322265625,
+        "all": [
+          396.51275634765625,
+          436.8580322265625,
+          368.38153076171875,
+          359.230712890625,
+          334.5518798828125
+        ]
+      },
+      "setup_ns": {
+        "min": 2210645,
+        "median": 2421132,
+        "max": 2972731,
+        "all": [
+          2519651,
+          2421132,
+          2374576,
+          2972731,
+          2210645
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256,
+          256,
+          256
+        ]
+      },
+      "max_exception_members": {
+        "min": 615,
+        "median": 626,
+        "max": 627,
+        "all": [
+          615,
+          624,
+          627,
+          626,
+          626
+        ]
+      },
+      "final_exception_members": {
+        "min": 576,
+        "median": 594,
+        "max": 611,
+        "all": [
+          576,
+          611,
+          597,
+          591,
+          594
+        ]
+      },
+      "max_exception_degree": {
+        "min": 8,
+        "median": 8,
+        "max": 11,
+        "all": [
+          8,
+          11,
+          8,
+          8,
+          8
+        ]
+      },
+      "final_max_exception_degree": {
+        "min": 6,
+        "median": 6,
+        "max": 6,
+        "all": [
+          6,
+          6,
+          6,
+          6,
+          6
+        ]
+      },
+      "end_entries": {
+        "min": 16876,
+        "median": 16897,
+        "max": 16905,
+        "all": [
+          16876,
+          16905,
+          16897,
+          16883,
+          16902
+        ]
+      },
+      "end_parity_members": {
+        "min": 15773,
+        "median": 15790,
+        "max": 15808,
+        "all": [
+          15808,
+          15773,
+          15787,
+          15793,
+          15790
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 251,
+        "median": 251,
+        "max": 252,
+        "all": [
+          251,
+          251,
+          252,
+          251,
+          251
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "dynamic-eager",
+      "rows": 64,
+      "columns": 256,
+      "initial_degree": 1,
+      "point_percent": 20,
+      "churn_percent": 70,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 201.201171875,
+        "median": 223.1181640625,
+        "max": 259.979736328125,
+        "all": [
+          259.979736328125,
+          223.1181640625,
+          222.0274658203125,
+          231.44195556640625,
+          201.201171875
+        ]
+      },
+      "setup_ns": {
+        "min": 2244432,
+        "median": 2726747,
+        "max": 2934808,
+        "all": [
+          2760591,
+          2726747,
+          2518134,
+          2934808,
+          2244432
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256,
+          256,
+          256
+        ]
+      },
+      "max_exception_members": {
+        "min": 627,
+        "median": 630,
+        "max": 643,
+        "all": [
+          643,
+          628,
+          630,
+          637,
+          627
+        ]
+      },
+      "final_exception_members": {
+        "min": 590,
+        "median": 605,
+        "max": 619,
+        "all": [
+          619,
+          614,
+          593,
+          605,
+          590
+        ]
+      },
+      "max_exception_degree": {
+        "min": 8,
+        "median": 9,
+        "max": 9,
+        "all": [
+          9,
+          8,
+          9,
+          9,
+          9
+        ]
+      },
+      "final_max_exception_degree": {
+        "min": 5,
+        "median": 6,
+        "max": 6,
+        "all": [
+          6,
+          5,
+          6,
+          6,
+          6
+        ]
+      },
+      "end_entries": {
+        "min": 16889,
+        "median": 16901,
+        "max": 16909,
+        "all": [
+          16909,
+          16908,
+          16889,
+          16901,
+          16892
+        ]
+      },
+      "end_parity_members": {
+        "min": 15765,
+        "median": 15779,
+        "max": 15794,
+        "all": [
+          15765,
+          15770,
+          15791,
+          15779,
+          15794
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 250,
+        "median": 251,
+        "max": 252,
+        "all": [
+          251,
+          251,
+          250,
+          251,
+          252
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "dynamic-eager",
+      "rows": 64,
+      "columns": 256,
+      "initial_degree": 1,
+      "point_percent": 100,
+      "churn_percent": 0,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 43.1873779296875,
+        "median": 46.461181640625,
+        "max": 59.92962646484375,
+        "all": [
+          52.42547607421875,
+          59.92962646484375,
+          43.1873779296875,
+          43.216796875,
+          46.461181640625
+        ]
+      },
+      "setup_ns": {
+        "min": 2198326,
+        "median": 2212305,
+        "max": 2704848,
+        "all": [
+          2198326,
+          2696558,
+          2198775,
+          2212305,
+          2704848
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256,
+          256,
+          256
+        ]
+      },
+      "max_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256,
+          256,
+          256
+        ]
+      },
+      "final_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256,
+          256,
+          256
+        ]
+      },
+      "max_exception_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "final_max_exception_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "end_entries": {
+        "min": 16640,
+        "median": 16640,
+        "max": 16640,
+        "all": [
+          16640,
+          16640,
+          16640,
+          16640,
+          16640
+        ]
+      },
+      "end_parity_members": {
+        "min": 16128,
+        "median": 16128,
+        "max": 16128,
+        "all": [
+          16128,
+          16128,
+          16128,
+          16128,
+          16128
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 252,
+        "median": 252,
+        "max": 252,
+        "all": [
+          252,
+          252,
+          252,
+          252,
+          252
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "dynamic-eager",
+      "rows": 64,
+      "columns": 256,
+      "initial_degree": 8,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 334.8031005859375,
+        "median": 387.1810302734375,
+        "max": 431.25732421875,
+        "all": [
+          431.25732421875,
+          387.1810302734375,
+          334.8031005859375,
+          362.7811279296875,
+          416.61181640625
+        ]
+      },
+      "setup_ns": {
+        "min": 2586046,
+        "median": 3036236,
+        "max": 3647299,
+        "all": [
+          3647299,
+          3036236,
+          2586046,
+          2859676,
+          3422275
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_exception_members": {
+        "min": 2048,
+        "median": 2048,
+        "max": 2048,
+        "all": [
+          2048,
+          2048,
+          2048,
+          2048,
+          2048
+        ]
+      },
+      "max_exception_members": {
+        "min": 2240,
+        "median": 2252,
+        "max": 2264,
+        "all": [
+          2240,
+          2264,
+          2252,
+          2252,
+          2248
+        ]
+      },
+      "final_exception_members": {
+        "min": 2202,
+        "median": 2223,
+        "max": 2263,
+        "all": [
+          2216,
+          2263,
+          2239,
+          2223,
+          2202
+        ]
+      },
+      "max_exception_degree": {
+        "min": 13,
+        "median": 15,
+        "max": 15,
+        "all": [
+          13,
+          15,
+          15,
+          15,
+          15
+        ]
+      },
+      "final_max_exception_degree": {
+        "min": 12,
+        "median": 12,
+        "max": 13,
+        "all": [
+          12,
+          12,
+          12,
+          13,
+          13
+        ]
+      },
+      "end_entries": {
+        "min": 18668,
+        "median": 18689,
+        "max": 18697,
+        "all": [
+          18668,
+          18697,
+          18689,
+          18675,
+          18694
+        ]
+      },
+      "end_parity_members": {
+        "min": 14121,
+        "median": 14161,
+        "max": 14182,
+        "all": [
+          14168,
+          14121,
+          14145,
+          14161,
+          14182
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 225,
+        "median": 227,
+        "max": 227,
+        "all": [
+          227,
+          225,
+          227,
+          226,
+          227
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "dynamic-eager",
+      "rows": 64,
+      "columns": 256,
+      "initial_degree": 64,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 87.51727294921875,
+        "median": 94.75531005859375,
+        "max": 129.52679443359375,
+        "all": [
+          94.75531005859375,
+          129.52679443359375,
+          96.800048828125,
+          87.9246826171875,
+          87.51727294921875
+        ]
+      },
+      "setup_ns": {
+        "min": 4153069,
+        "median": 4382007,
+        "max": 5217069,
+        "all": [
+          4621508,
+          5217069,
+          4382007,
+          4311804,
+          4153069
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_exception_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "max_exception_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "final_exception_members": {
+        "min": 16001,
+        "median": 16007,
+        "max": 16030,
+        "all": [
+          16030,
+          16001,
+          16007,
+          16023,
+          16004
+        ]
+      },
+      "max_exception_degree": {
+        "min": 64,
+        "median": 64,
+        "max": 64,
+        "all": [
+          64,
+          64,
+          64,
+          64,
+          64
+        ]
+      },
+      "final_max_exception_degree": {
+        "min": 64,
+        "median": 64,
+        "max": 64,
+        "all": [
+          64,
+          64,
+          64,
+          64,
+          64
+        ]
+      },
+      "end_entries": {
+        "min": 33004,
+        "median": 33025,
+        "max": 33033,
+        "all": [
+          33004,
+          33033,
+          33025,
+          33011,
+          33030
+        ]
+      },
+      "end_parity_members": {
+        "min": 354,
+        "median": 377,
+        "max": 383,
+        "all": [
+          354,
+          383,
+          377,
+          361,
+          380
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 10,
+        "median": 11,
+        "max": 12,
+        "all": [
+          12,
+          11,
+          11,
+          10,
+          11
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "dynamic-factored",
+      "rows": 64,
+      "columns": 64,
+      "initial_degree": 0,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 66.60546875,
+        "median": 73.2850341796875,
+        "max": 91.93634033203125,
+        "all": [
+          73.2850341796875,
+          69.67193603515625,
+          89.7928466796875,
+          66.60546875,
+          91.93634033203125
+        ]
+      },
+      "setup_ns": {
+        "min": 390428,
+        "median": 417786,
+        "max": 593257,
+        "all": [
+          409281,
+          417786,
+          593257,
+          390428,
+          515227
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_exception_members": {
+        "min": 0,
+        "median": 0,
+        "max": 0,
+        "all": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "max_exception_members": {
+        "min": 259,
+        "median": 268,
+        "max": 272,
+        "all": [
+          272,
+          268,
+          264,
+          270,
+          259
+        ]
+      },
+      "final_exception_members": {
+        "min": 233,
+        "median": 247,
+        "max": 259,
+        "all": [
+          233,
+          236,
+          247,
+          259,
+          251
+        ]
+      },
+      "max_exception_degree": {
+        "min": 10,
+        "median": 12,
+        "max": 12,
+        "all": [
+          12,
+          12,
+          12,
+          11,
+          10
+        ]
+      },
+      "final_max_exception_degree": {
+        "min": 7,
+        "median": 8,
+        "max": 9,
+        "all": [
+          8,
+          7,
+          7,
+          9,
+          8
+        ]
+      },
+      "end_entries": {
+        "min": 4215,
+        "median": 4225,
+        "max": 4235,
+        "all": [
+          4215,
+          4222,
+          4235,
+          4235,
+          4225
+        ]
+      },
+      "end_parity_members": {
+        "min": 233,
+        "median": 247,
+        "max": 259,
+        "all": [
+          233,
+          236,
+          247,
+          259,
+          251
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 7,
+        "median": 8,
+        "max": 9,
+        "all": [
+          8,
+          7,
+          7,
+          9,
+          8
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "dynamic-factored",
+      "rows": 64,
+      "columns": 64,
+      "initial_degree": 1,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 67.69219970703125,
+        "median": 80.9964599609375,
+        "max": 90.37188720703125,
+        "all": [
+          81.0428466796875,
+          67.69219970703125,
+          80.9964599609375,
+          69.77349853515625,
+          90.37188720703125
+        ]
+      },
+      "setup_ns": {
+        "min": 474102,
+        "median": 561049,
+        "max": 610092,
+        "all": [
+          556867,
+          561049,
+          610092,
+          568485,
+          474102
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_exception_members": {
+        "min": 64,
+        "median": 64,
+        "max": 64,
+        "all": [
+          64,
+          64,
+          64,
+          64,
+          64
+        ]
+      },
+      "max_exception_members": {
+        "min": 317,
+        "median": 323,
+        "max": 326,
+        "all": [
+          324,
+          323,
+          318,
+          326,
+          317
+        ]
+      },
+      "final_exception_members": {
+        "min": 283,
+        "median": 303,
+        "max": 313,
+        "all": [
+          283,
+          292,
+          305,
+          313,
+          303
+        ]
+      },
+      "max_exception_degree": {
+        "min": 11,
+        "median": 13,
+        "max": 13,
+        "all": [
+          13,
+          13,
+          13,
+          12,
+          11
+        ]
+      },
+      "final_max_exception_degree": {
+        "min": 8,
+        "median": 8,
+        "max": 10,
+        "all": [
+          8,
+          8,
+          8,
+          10,
+          8
+        ]
+      },
+      "end_entries": {
+        "min": 4279,
+        "median": 4289,
+        "max": 4299,
+        "all": [
+          4279,
+          4286,
+          4299,
+          4299,
+          4289
+        ]
+      },
+      "end_parity_members": {
+        "min": 283,
+        "median": 303,
+        "max": 313,
+        "all": [
+          283,
+          292,
+          305,
+          313,
+          303
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 8,
+        "median": 8,
+        "max": 10,
+        "all": [
+          8,
+          8,
+          8,
+          10,
+          8
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "dynamic-factored",
+      "rows": 64,
+      "columns": 256,
+      "initial_degree": 1,
+      "point_percent": 20,
+      "churn_percent": 0,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 41.3673095703125,
+        "median": 46.5391845703125,
+        "max": 48.8651123046875,
+        "all": [
+          46.5391845703125,
+          48.8651123046875,
+          47.482421875,
+          41.3673095703125,
+          43.31561279296875
+        ]
+      },
+      "setup_ns": {
+        "min": 1807594,
+        "median": 1957891,
+        "max": 2561680,
+        "all": [
+          2018171,
+          1936327,
+          2561680,
+          1807594,
+          1957891
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256,
+          256,
+          256
+        ]
+      },
+      "max_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256,
+          256,
+          256
+        ]
+      },
+      "final_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256,
+          256,
+          256
+        ]
+      },
+      "max_exception_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "final_max_exception_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "end_entries": {
+        "min": 16640,
+        "median": 16640,
+        "max": 16640,
+        "all": [
+          16640,
+          16640,
+          16640,
+          16640,
+          16640
+        ]
+      },
+      "end_parity_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256,
+          256,
+          256
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "dynamic-factored",
+      "rows": 64,
+      "columns": 256,
+      "initial_degree": 1,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 86.28814697265625,
+        "median": 92.13299560546875,
+        "max": 105.72412109375,
+        "all": [
+          92.7816162109375,
+          92.13299560546875,
+          86.28814697265625,
+          89.84210205078125,
+          105.72412109375
+        ]
+      },
+      "setup_ns": {
+        "min": 1687292,
+        "median": 1807024,
+        "max": 2478800,
+        "all": [
+          1807024,
+          2478800,
+          1727245,
+          1687292,
+          1887399
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256,
+          256,
+          256
+        ]
+      },
+      "max_exception_members": {
+        "min": 615,
+        "median": 626,
+        "max": 627,
+        "all": [
+          615,
+          624,
+          627,
+          626,
+          626
+        ]
+      },
+      "final_exception_members": {
+        "min": 576,
+        "median": 594,
+        "max": 611,
+        "all": [
+          576,
+          611,
+          597,
+          591,
+          594
+        ]
+      },
+      "max_exception_degree": {
+        "min": 8,
+        "median": 8,
+        "max": 11,
+        "all": [
+          8,
+          11,
+          8,
+          8,
+          8
+        ]
+      },
+      "final_max_exception_degree": {
+        "min": 6,
+        "median": 6,
+        "max": 6,
+        "all": [
+          6,
+          6,
+          6,
+          6,
+          6
+        ]
+      },
+      "end_entries": {
+        "min": 16876,
+        "median": 16897,
+        "max": 16905,
+        "all": [
+          16876,
+          16905,
+          16897,
+          16883,
+          16902
+        ]
+      },
+      "end_parity_members": {
+        "min": 576,
+        "median": 594,
+        "max": 611,
+        "all": [
+          576,
+          611,
+          597,
+          591,
+          594
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 6,
+        "median": 6,
+        "max": 6,
+        "all": [
+          6,
+          6,
+          6,
+          6,
+          6
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "dynamic-factored",
+      "rows": 64,
+      "columns": 256,
+      "initial_degree": 1,
+      "point_percent": 20,
+      "churn_percent": 70,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 98.46875,
+        "median": 111.279296875,
+        "max": 149.6695556640625,
+        "all": [
+          111.279296875,
+          98.46875,
+          126.03143310546875,
+          149.6695556640625,
+          109.89117431640625
+        ]
+      },
+      "setup_ns": {
+        "min": 1580686,
+        "median": 2125385,
+        "max": 2636749,
+        "all": [
+          2125385,
+          1580686,
+          2636749,
+          2327261,
+          2000324
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256,
+          256,
+          256
+        ]
+      },
+      "max_exception_members": {
+        "min": 627,
+        "median": 630,
+        "max": 643,
+        "all": [
+          643,
+          628,
+          630,
+          637,
+          627
+        ]
+      },
+      "final_exception_members": {
+        "min": 590,
+        "median": 605,
+        "max": 619,
+        "all": [
+          619,
+          614,
+          593,
+          605,
+          590
+        ]
+      },
+      "max_exception_degree": {
+        "min": 8,
+        "median": 9,
+        "max": 9,
+        "all": [
+          9,
+          8,
+          9,
+          9,
+          9
+        ]
+      },
+      "final_max_exception_degree": {
+        "min": 5,
+        "median": 6,
+        "max": 6,
+        "all": [
+          6,
+          5,
+          6,
+          6,
+          6
+        ]
+      },
+      "end_entries": {
+        "min": 16889,
+        "median": 16901,
+        "max": 16909,
+        "all": [
+          16909,
+          16908,
+          16889,
+          16901,
+          16892
+        ]
+      },
+      "end_parity_members": {
+        "min": 590,
+        "median": 605,
+        "max": 619,
+        "all": [
+          619,
+          614,
+          593,
+          605,
+          590
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 5,
+        "median": 6,
+        "max": 6,
+        "all": [
+          6,
+          5,
+          6,
+          6,
+          6
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "dynamic-factored",
+      "rows": 64,
+      "columns": 256,
+      "initial_degree": 1,
+      "point_percent": 100,
+      "churn_percent": 0,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 56.0675048828125,
+        "median": 67.05340576171875,
+        "max": 72.77532958984375,
+        "all": [
+          72.77532958984375,
+          56.0675048828125,
+          58.38153076171875,
+          67.05340576171875,
+          67.13616943359375
+        ]
+      },
+      "setup_ns": {
+        "min": 1584791,
+        "median": 1800376,
+        "max": 2045914,
+        "all": [
+          1584791,
+          1805972,
+          1781224,
+          2045914,
+          1800376
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256,
+          256,
+          256
+        ]
+      },
+      "max_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256,
+          256,
+          256
+        ]
+      },
+      "final_exception_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256,
+          256,
+          256
+        ]
+      },
+      "max_exception_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "final_max_exception_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "end_entries": {
+        "min": 16640,
+        "median": 16640,
+        "max": 16640,
+        "all": [
+          16640,
+          16640,
+          16640,
+          16640,
+          16640
+        ]
+      },
+      "end_parity_members": {
+        "min": 256,
+        "median": 256,
+        "max": 256,
+        "all": [
+          256,
+          256,
+          256,
+          256,
+          256
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 1,
+        "median": 1,
+        "max": 1,
+        "all": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "dynamic-factored",
+      "rows": 64,
+      "columns": 256,
+      "initial_degree": 8,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 93.220458984375,
+        "median": 109.53472900390625,
+        "max": 479.7337646484375,
+        "all": [
+          93.220458984375,
+          479.7337646484375,
+          101.390380859375,
+          121.626708984375,
+          109.53472900390625
+        ]
+      },
+      "setup_ns": {
+        "min": 1698257,
+        "median": 1929375,
+        "max": 3402547,
+        "all": [
+          1698257,
+          3402547,
+          1848344,
+          1929375,
+          2564533
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_exception_members": {
+        "min": 2048,
+        "median": 2048,
+        "max": 2048,
+        "all": [
+          2048,
+          2048,
+          2048,
+          2048,
+          2048
+        ]
+      },
+      "max_exception_members": {
+        "min": 2240,
+        "median": 2252,
+        "max": 2264,
+        "all": [
+          2240,
+          2264,
+          2252,
+          2252,
+          2248
+        ]
+      },
+      "final_exception_members": {
+        "min": 2202,
+        "median": 2223,
+        "max": 2263,
+        "all": [
+          2216,
+          2263,
+          2239,
+          2223,
+          2202
+        ]
+      },
+      "max_exception_degree": {
+        "min": 13,
+        "median": 15,
+        "max": 15,
+        "all": [
+          13,
+          15,
+          15,
+          15,
+          15
+        ]
+      },
+      "final_max_exception_degree": {
+        "min": 12,
+        "median": 12,
+        "max": 13,
+        "all": [
+          12,
+          12,
+          12,
+          13,
+          13
+        ]
+      },
+      "end_entries": {
+        "min": 18668,
+        "median": 18689,
+        "max": 18697,
+        "all": [
+          18668,
+          18697,
+          18689,
+          18675,
+          18694
+        ]
+      },
+      "end_parity_members": {
+        "min": 2202,
+        "median": 2223,
+        "max": 2263,
+        "all": [
+          2216,
+          2263,
+          2239,
+          2223,
+          2202
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 12,
+        "median": 12,
+        "max": 13,
+        "all": [
+          12,
+          12,
+          12,
+          13,
+          13
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "dynamic-factored",
+      "rows": 64,
+      "columns": 256,
+      "initial_degree": 64,
+      "point_percent": 20,
+      "churn_percent": 30,
+      "operations": 16384,
+      "repetitions": 5,
+      "ns_per_unit": {
+        "min": 340.235595703125,
+        "median": 379.913818359375,
+        "max": 588.7200317382812,
+        "all": [
+          588.7200317382812,
+          379.913818359375,
+          340.235595703125,
+          349.03704833984375,
+          404.81097412109375
+        ]
+      },
+      "setup_ns": {
+        "min": 4209925,
+        "median": 4817122,
+        "max": 5468344,
+        "all": [
+          5217116,
+          4817122,
+          4209925,
+          4269733,
+          5468344
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "initial_exception_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "max_exception_members": {
+        "min": 16384,
+        "median": 16384,
+        "max": 16384,
+        "all": [
+          16384,
+          16384,
+          16384,
+          16384,
+          16384
+        ]
+      },
+      "final_exception_members": {
+        "min": 16001,
+        "median": 16007,
+        "max": 16030,
+        "all": [
+          16030,
+          16001,
+          16007,
+          16023,
+          16004
+        ]
+      },
+      "max_exception_degree": {
+        "min": 64,
+        "median": 64,
+        "max": 64,
+        "all": [
+          64,
+          64,
+          64,
+          64,
+          64
+        ]
+      },
+      "final_max_exception_degree": {
+        "min": 64,
+        "median": 64,
+        "max": 64,
+        "all": [
+          64,
+          64,
+          64,
+          64,
+          64
+        ]
+      },
+      "end_entries": {
+        "min": 33004,
+        "median": 33025,
+        "max": 33033,
+        "all": [
+          33004,
+          33033,
+          33025,
+          33011,
+          33030
+        ]
+      },
+      "end_parity_members": {
+        "min": 16001,
+        "median": 16007,
+        "max": 16030,
+        "all": [
+          16030,
+          16001,
+          16007,
+          16023,
+          16004
+        ]
+      },
+      "end_max_parity_degree": {
+        "min": 64,
+        "median": 64,
+        "max": 64,
+        "all": [
+          64,
+          64,
+          64,
+          64,
+          64
+        ]
+      }
+    }
+  ]
+}

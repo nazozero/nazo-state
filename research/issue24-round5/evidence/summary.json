@@ -1,0 +1,2687 @@
+{
+  "rows": 236,
+  "groups": 52,
+  "matched_digest_groups": 67,
+  "throughput_rows": 200,
+  "latency_rows": 36,
+  "latency_samples_aggregated": 2359296,
+  "quantiles": "nearest-rank per run; summaries are medians/ranges of run quantiles, not pooled quantiles",
+  "summary": [
+    {
+      "mode": "latency",
+      "variant": "coimage-direct",
+      "rows": 1,
+      "columns": 4096,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 65536,
+      "repetitions": 3,
+      "capacity_bytes": [
+        32800
+      ],
+      "setup_ns": {
+        "min": 746,
+        "median": 1721,
+        "max": 2547,
+        "all": [
+          746,
+          2547,
+          1721
+        ]
+      },
+      "p50_ns": {
+        "min": 644,
+        "median": 714,
+        "max": 740,
+        "all": [
+          644,
+          740,
+          714
+        ]
+      },
+      "p95_ns": {
+        "min": 818,
+        "median": 834,
+        "max": 872,
+        "all": [
+          872,
+          834,
+          818
+        ]
+      },
+      "p99_ns": {
+        "min": 855,
+        "median": 1190,
+        "max": 43671,
+        "all": [
+          43671,
+          1190,
+          855
+        ]
+      },
+      "p999_ns": {
+        "min": 134883,
+        "median": 305423,
+        "max": 320827,
+        "all": [
+          134883,
+          320827,
+          305423
+        ]
+      },
+      "max_ns": {
+        "min": 4604739,
+        "median": 7044435,
+        "max": 8594545,
+        "all": [
+          8594545,
+          7044435,
+          4604739
+        ]
+      },
+      "ns_per_unit": {
+        "min": 1546.656723022461,
+        "median": 1663.0633850097656,
+        "max": 2438.6189575195312,
+        "all": [
+          2438.6189575195312,
+          1663.0633850097656,
+          1546.656723022461
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "coimage-eager",
+      "rows": 1,
+      "columns": 4096,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 65536,
+      "repetitions": 3,
+      "capacity_bytes": [
+        65592
+      ],
+      "setup_ns": {
+        "min": 1946,
+        "median": 2868,
+        "max": 3430,
+        "all": [
+          2868,
+          1946,
+          3430
+        ]
+      },
+      "p50_ns": {
+        "min": 33,
+        "median": 34,
+        "max": 34,
+        "all": [
+          33,
+          34,
+          34
+        ]
+      },
+      "p95_ns": {
+        "min": 2449,
+        "median": 2531,
+        "max": 2589,
+        "all": [
+          2531,
+          2589,
+          2449
+        ]
+      },
+      "p99_ns": {
+        "min": 2784,
+        "median": 3104,
+        "max": 42514,
+        "all": [
+          42514,
+          3104,
+          2784
+        ]
+      },
+      "p999_ns": {
+        "min": 77283,
+        "median": 101591,
+        "max": 302788,
+        "all": [
+          101591,
+          77283,
+          302788
+        ]
+      },
+      "max_ns": {
+        "min": 4074530,
+        "median": 7448832,
+        "max": 9557042,
+        "all": [
+          9557042,
+          7448832,
+          4074530
+        ]
+      },
+      "ns_per_unit": {
+        "min": 1220.8180084228516,
+        "median": 1413.6248016357422,
+        "max": 2196.9842987060547,
+        "all": [
+          2196.9842987060547,
+          1413.6248016357422,
+          1220.8180084228516
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "coimage-lazy",
+      "rows": 1,
+      "columns": 4096,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 65536,
+      "repetitions": 3,
+      "capacity_bytes": [
+        32808
+      ],
+      "setup_ns": {
+        "min": 688,
+        "median": 763,
+        "max": 779,
+        "all": [
+          763,
+          779,
+          688
+        ]
+      },
+      "p50_ns": {
+        "min": 26,
+        "median": 27,
+        "max": 28,
+        "all": [
+          26,
+          28,
+          27
+        ]
+      },
+      "p95_ns": {
+        "min": 38,
+        "median": 38,
+        "max": 39,
+        "all": [
+          38,
+          39,
+          38
+        ]
+      },
+      "p99_ns": {
+        "min": 46,
+        "median": 46,
+        "max": 48,
+        "all": [
+          46,
+          48,
+          46
+        ]
+      },
+      "p999_ns": {
+        "min": 68,
+        "median": 142,
+        "max": 158,
+        "all": [
+          142,
+          158,
+          68
+        ]
+      },
+      "max_ns": {
+        "min": 24265,
+        "median": 4134268,
+        "max": 5090286,
+        "all": [
+          5090286,
+          4134268,
+          24265
+        ]
+      },
+      "ns_per_unit": {
+        "min": 142.0242919921875,
+        "median": 184.1538848876953,
+        "max": 185.6647186279297,
+        "all": [
+          184.1538848876953,
+          142.0242919921875,
+          185.6647186279297
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "grid-direct",
+      "rows": 32,
+      "columns": 1024,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 65536,
+      "repetitions": 3,
+      "capacity_bytes": [
+        270408
+      ],
+      "setup_ns": {
+        "min": 133662,
+        "median": 435935,
+        "max": 505651,
+        "all": [
+          133662,
+          505651,
+          435935
+        ]
+      },
+      "p50_ns": {
+        "min": 419,
+        "median": 481,
+        "max": 485,
+        "all": [
+          419,
+          485,
+          481
+        ]
+      },
+      "p95_ns": {
+        "min": 861,
+        "median": 961,
+        "max": 965,
+        "all": [
+          861,
+          965,
+          961
+        ]
+      },
+      "p99_ns": {
+        "min": 1058,
+        "median": 1064,
+        "max": 1069,
+        "all": [
+          1058,
+          1069,
+          1064
+        ]
+      },
+      "p999_ns": {
+        "min": 304131,
+        "median": 305866,
+        "max": 306886,
+        "all": [
+          304131,
+          305866,
+          306886
+        ]
+      },
+      "max_ns": {
+        "min": 3210771,
+        "median": 4058476,
+        "max": 4889337,
+        "all": [
+          3210771,
+          4889337,
+          4058476
+        ]
+      },
+      "ns_per_unit": {
+        "min": 1085.9348449707031,
+        "median": 1213.307632446289,
+        "max": 1243.8843078613281,
+        "all": [
+          1085.9348449707031,
+          1243.8843078613281,
+          1213.307632446289
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "grid-direct",
+      "rows": 32,
+      "columns": 1024,
+      "replicas": 1,
+      "point_percent": 100,
+      "operations": 65536,
+      "repetitions": 3,
+      "capacity_bytes": [
+        270408
+      ],
+      "setup_ns": {
+        "min": 111993,
+        "median": 114446,
+        "max": 181607,
+        "all": [
+          181607,
+          114446,
+          111993
+        ]
+      },
+      "p50_ns": {
+        "min": 32,
+        "median": 43,
+        "max": 54,
+        "all": [
+          54,
+          32,
+          43
+        ]
+      },
+      "p95_ns": {
+        "min": 48,
+        "median": 72,
+        "max": 77,
+        "all": [
+          77,
+          48,
+          72
+        ]
+      },
+      "p99_ns": {
+        "min": 63,
+        "median": 83,
+        "max": 86,
+        "all": [
+          86,
+          63,
+          83
+        ]
+      },
+      "p999_ns": {
+        "min": 127,
+        "median": 140,
+        "max": 221,
+        "all": [
+          140,
+          127,
+          221
+        ]
+      },
+      "max_ns": {
+        "min": 474265,
+        "median": 692727,
+        "max": 6584983,
+        "all": [
+          474265,
+          6584983,
+          692727
+        ]
+      },
+      "ns_per_unit": {
+        "min": 175.3667449951172,
+        "median": 221.92335510253906,
+        "max": 250.47943115234375,
+        "all": [
+          250.47943115234375,
+          175.3667449951172,
+          221.92335510253906
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "grid-eager",
+      "rows": 32,
+      "columns": 1024,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 65536,
+      "repetitions": 3,
+      "capacity_bytes": [
+        270688
+      ],
+      "setup_ns": {
+        "min": 141098,
+        "median": 221939,
+        "max": 1179873,
+        "all": [
+          141098,
+          221939,
+          1179873
+        ]
+      },
+      "p50_ns": {
+        "min": 241,
+        "median": 288,
+        "max": 290,
+        "all": [
+          288,
+          241,
+          290
+        ]
+      },
+      "p95_ns": {
+        "min": 456,
+        "median": 486,
+        "max": 567,
+        "all": [
+          486,
+          456,
+          567
+        ]
+      },
+      "p99_ns": {
+        "min": 593,
+        "median": 600,
+        "max": 41931,
+        "all": [
+          593,
+          600,
+          41931
+        ]
+      },
+      "p999_ns": {
+        "min": 919,
+        "median": 104170,
+        "max": 127401,
+        "all": [
+          127401,
+          919,
+          104170
+        ]
+      },
+      "max_ns": {
+        "min": 2282363,
+        "median": 4985019,
+        "max": 5115493,
+        "all": [
+          2282363,
+          4985019,
+          5115493
+        ]
+      },
+      "ns_per_unit": {
+        "min": 688.409912109375,
+        "median": 814.8763275146484,
+        "max": 1629.0049591064453,
+        "all": [
+          814.8763275146484,
+          688.409912109375,
+          1629.0049591064453
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "grid-eager",
+      "rows": 32,
+      "columns": 1024,
+      "replicas": 1,
+      "point_percent": 100,
+      "operations": 65536,
+      "repetitions": 3,
+      "capacity_bytes": [
+        270688
+      ],
+      "setup_ns": {
+        "min": 448009,
+        "median": 466933,
+        "max": 518242,
+        "all": [
+          518242,
+          448009,
+          466933
+        ]
+      },
+      "p50_ns": {
+        "min": 55,
+        "median": 59,
+        "max": 61,
+        "all": [
+          61,
+          59,
+          55
+        ]
+      },
+      "p95_ns": {
+        "min": 80,
+        "median": 85,
+        "max": 86,
+        "all": [
+          86,
+          85,
+          80
+        ]
+      },
+      "p99_ns": {
+        "min": 97,
+        "median": 98,
+        "max": 156,
+        "all": [
+          97,
+          156,
+          98
+        ]
+      },
+      "p999_ns": {
+        "min": 155,
+        "median": 160,
+        "max": 19501,
+        "all": [
+          155,
+          19501,
+          160
+        ]
+      },
+      "max_ns": {
+        "min": 856680,
+        "median": 1328156,
+        "max": 3184415,
+        "all": [
+          856680,
+          3184415,
+          1328156
+        ]
+      },
+      "ns_per_unit": {
+        "min": 239.07968139648438,
+        "median": 258.0288848876953,
+        "max": 796.6233062744141,
+        "all": [
+          258.0288848876953,
+          796.6233062744141,
+          239.07968139648438
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "grid-eager",
+      "rows": 32,
+      "columns": 1024,
+      "replicas": 2,
+      "point_percent": 20,
+      "operations": 65536,
+      "repetitions": 3,
+      "capacity_bytes": [
+        532832
+      ],
+      "setup_ns": {
+        "min": 226318,
+        "median": 624335,
+        "max": 4263458,
+        "all": [
+          226318,
+          624335,
+          4263458
+        ]
+      },
+      "p50_ns": {
+        "min": 30,
+        "median": 42,
+        "max": 59,
+        "all": [
+          30,
+          59,
+          42
+        ]
+      },
+      "p95_ns": {
+        "min": 71,
+        "median": 82,
+        "max": 88,
+        "all": [
+          71,
+          88,
+          82
+        ]
+      },
+      "p99_ns": {
+        "min": 119,
+        "median": 125,
+        "max": 150,
+        "all": [
+          150,
+          125,
+          119
+        ]
+      },
+      "p999_ns": {
+        "min": 196,
+        "median": 207,
+        "max": 260,
+        "all": [
+          260,
+          196,
+          207
+        ]
+      },
+      "max_ns": {
+        "min": 21322,
+        "median": 4087318,
+        "max": 6187926,
+        "all": [
+          21322,
+          4087318,
+          6187926
+        ]
+      },
+      "ns_per_unit": {
+        "min": 135.6650390625,
+        "median": 224.353515625,
+        "max": 255.97036743164062,
+        "all": [
+          135.6650390625,
+          224.353515625,
+          255.97036743164062
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "grid-factored",
+      "rows": 32,
+      "columns": 1024,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 65536,
+      "repetitions": 3,
+      "capacity_bytes": [
+        270696
+      ],
+      "setup_ns": {
+        "min": 112251,
+        "median": 125389,
+        "max": 4153118,
+        "all": [
+          4153118,
+          112251,
+          125389
+        ]
+      },
+      "p50_ns": {
+        "min": 32,
+        "median": 37,
+        "max": 53,
+        "all": [
+          37,
+          32,
+          53
+        ]
+      },
+      "p95_ns": {
+        "min": 78,
+        "median": 127,
+        "max": 128,
+        "all": [
+          78,
+          128,
+          127
+        ]
+      },
+      "p99_ns": {
+        "min": 166,
+        "median": 170,
+        "max": 231,
+        "all": [
+          166,
+          170,
+          231
+        ]
+      },
+      "p999_ns": {
+        "min": 287,
+        "median": 312,
+        "max": 39847,
+        "all": [
+          287,
+          312,
+          39847
+        ]
+      },
+      "max_ns": {
+        "min": 79852,
+        "median": 1127299,
+        "max": 21828651,
+        "all": [
+          79852,
+          21828651,
+          1127299
+        ]
+      },
+      "ns_per_unit": {
+        "min": 176.94436645507812,
+        "median": 409.5736541748047,
+        "max": 540.4779205322266,
+        "all": [
+          176.94436645507812,
+          540.4779205322266,
+          409.5736541748047
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "grid-factored",
+      "rows": 32,
+      "columns": 1024,
+      "replicas": 1,
+      "point_percent": 100,
+      "operations": 65536,
+      "repetitions": 3,
+      "capacity_bytes": [
+        270696
+      ],
+      "setup_ns": {
+        "min": 124396,
+        "median": 281546,
+        "max": 483244,
+        "all": [
+          281546,
+          483244,
+          124396
+        ]
+      },
+      "p50_ns": {
+        "min": 37,
+        "median": 40,
+        "max": 52,
+        "all": [
+          37,
+          52,
+          40
+        ]
+      },
+      "p95_ns": {
+        "min": 52,
+        "median": 62,
+        "max": 78,
+        "all": [
+          52,
+          78,
+          62
+        ]
+      },
+      "p99_ns": {
+        "min": 67,
+        "median": 79,
+        "max": 89,
+        "all": [
+          67,
+          89,
+          79
+        ]
+      },
+      "p999_ns": {
+        "min": 116,
+        "median": 145,
+        "max": 191,
+        "all": [
+          145,
+          191,
+          116
+        ]
+      },
+      "max_ns": {
+        "min": 111311,
+        "median": 793285,
+        "max": 4032471,
+        "all": [
+          111311,
+          793285,
+          4032471
+        ]
+      },
+      "ns_per_unit": {
+        "min": 150.12542724609375,
+        "median": 241.8343963623047,
+        "max": 264.970703125,
+        "all": [
+          264.970703125,
+          241.8343963623047,
+          150.12542724609375
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "grid-factored",
+      "rows": 32,
+      "columns": 1024,
+      "replicas": 2,
+      "point_percent": 20,
+      "operations": 65536,
+      "repetitions": 3,
+      "capacity_bytes": [
+        532840
+      ],
+      "setup_ns": {
+        "min": 614692,
+        "median": 635875,
+        "max": 925183,
+        "all": [
+          635875,
+          925183,
+          614692
+        ]
+      },
+      "p50_ns": {
+        "min": 66,
+        "median": 66,
+        "max": 67,
+        "all": [
+          67,
+          66,
+          66
+        ]
+      },
+      "p95_ns": {
+        "min": 92,
+        "median": 92,
+        "max": 111,
+        "all": [
+          92,
+          111,
+          92
+        ]
+      },
+      "p99_ns": {
+        "min": 110,
+        "median": 110,
+        "max": 173,
+        "all": [
+          110,
+          173,
+          110
+        ]
+      },
+      "p999_ns": {
+        "min": 216,
+        "median": 229,
+        "max": 335,
+        "all": [
+          229,
+          335,
+          216
+        ]
+      },
+      "max_ns": {
+        "min": 900497,
+        "median": 4168273,
+        "max": 7843494,
+        "all": [
+          900497,
+          4168273,
+          7843494
+        ]
+      },
+      "ns_per_unit": {
+        "min": 276.25218200683594,
+        "median": 328.4689025878906,
+        "max": 511.0938262939453,
+        "all": [
+          276.25218200683594,
+          328.4689025878906,
+          511.0938262939453
+        ]
+      }
+    },
+    {
+      "mode": "latency",
+      "variant": "grid-scan",
+      "rows": 32,
+      "columns": 1024,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 65536,
+      "repetitions": 3,
+      "capacity_bytes": [
+        262472
+      ],
+      "setup_ns": {
+        "min": 524,
+        "median": 528,
+        "max": 583,
+        "all": [
+          583,
+          528,
+          524
+        ]
+      },
+      "p50_ns": {
+        "min": 285,
+        "median": 285,
+        "max": 320,
+        "all": [
+          320,
+          285,
+          285
+        ]
+      },
+      "p95_ns": {
+        "min": 433,
+        "median": 443,
+        "max": 527,
+        "all": [
+          527,
+          443,
+          433
+        ]
+      },
+      "p99_ns": {
+        "min": 496,
+        "median": 527,
+        "max": 637,
+        "all": [
+          637,
+          527,
+          496
+        ]
+      },
+      "p999_ns": {
+        "min": 1209,
+        "median": 301457,
+        "max": 302412,
+        "all": [
+          301457,
+          1209,
+          302412
+        ]
+      },
+      "max_ns": {
+        "min": 577158,
+        "median": 694006,
+        "max": 12275703,
+        "all": [
+          577158,
+          12275703,
+          694006
+        ]
+      },
+      "ns_per_unit": {
+        "min": 815.0590515136719,
+        "median": 836.9706878662109,
+        "max": 1098.1597747802734,
+        "all": [
+          836.9706878662109,
+          1098.1597747802734,
+          815.0590515136719
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "coimage-direct",
+      "rows": 1,
+      "columns": 256,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        2080
+      ],
+      "setup_ns": {
+        "min": 106,
+        "median": 121,
+        "max": 340,
+        "all": [
+          106,
+          117,
+          121,
+          194,
+          340
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 34.86749267578125,
+        "median": 40.44281005859375,
+        "max": 242.4178466796875,
+        "all": [
+          34.86749267578125,
+          35.51739501953125,
+          40.44281005859375,
+          137.15234375,
+          242.4178466796875
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "coimage-direct",
+      "rows": 1,
+      "columns": 4096,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        32800
+      ],
+      "setup_ns": {
+        "min": 800,
+        "median": 1456,
+        "max": 2520,
+        "all": [
+          2520,
+          1513,
+          800,
+          981,
+          1456
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 776.2069091796875,
+        "median": 1209.7921752929688,
+        "max": 1393.4127807617188,
+        "all": [
+          776.2069091796875,
+          992.414794921875,
+          1393.4127807617188,
+          1273.7012939453125,
+          1209.7921752929688
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "coimage-direct",
+      "rows": 1,
+      "columns": 4096,
+      "replicas": 1,
+      "point_percent": 100,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        32800
+      ],
+      "setup_ns": {
+        "min": 534,
+        "median": 831,
+        "max": 1515,
+        "all": [
+          534,
+          747,
+          831,
+          1515,
+          851
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 3.137451171875,
+        "median": 4.78216552734375,
+        "max": 12.2611083984375,
+        "all": [
+          3.137451171875,
+          4.0328369140625,
+          4.78216552734375,
+          5.462158203125,
+          12.2611083984375
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "coimage-direct",
+      "rows": 1,
+      "columns": 65536,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 4096,
+      "repetitions": 5,
+      "capacity_bytes": [
+        524320
+      ],
+      "setup_ns": {
+        "min": 25504,
+        "median": 35935,
+        "max": 344857,
+        "all": [
+          344857,
+          35935,
+          25504,
+          58775,
+          33271
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 19829.3818359375,
+        "median": 23617.6533203125,
+        "max": 29912.848388671875,
+        "all": [
+          22288.69677734375,
+          19829.3818359375,
+          29912.848388671875,
+          25770.636962890625,
+          23617.6533203125
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "coimage-eager",
+      "rows": 1,
+      "columns": 256,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        4152
+      ],
+      "setup_ns": {
+        "min": 194,
+        "median": 251,
+        "max": 369,
+        "all": [
+          211,
+          194,
+          251,
+          365,
+          369
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 28.9566650390625,
+        "median": 35.85333251953125,
+        "max": 110.5032958984375,
+        "all": [
+          30.96112060546875,
+          28.9566650390625,
+          35.85333251953125,
+          110.5032958984375,
+          62.58770751953125
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "coimage-eager",
+      "rows": 1,
+      "columns": 4096,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        65592
+      ],
+      "setup_ns": {
+        "min": 2479,
+        "median": 3050,
+        "max": 3346,
+        "all": [
+          2727,
+          3179,
+          3346,
+          3050,
+          2479
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 1021.2613525390625,
+        "median": 1535.4468994140625,
+        "max": 2574.4303588867188,
+        "all": [
+          1359.5359497070312,
+          1021.2613525390625,
+          2574.4303588867188,
+          1535.4468994140625,
+          1626.7162475585938
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "coimage-eager",
+      "rows": 1,
+      "columns": 4096,
+      "replicas": 1,
+      "point_percent": 100,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        65592
+      ],
+      "setup_ns": {
+        "min": 2126,
+        "median": 2897,
+        "max": 3464,
+        "all": [
+          2897,
+          2126,
+          3464,
+          3399,
+          2851
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 4738.0306396484375,
+        "median": 5765.138244628906,
+        "max": 9528.319946289062,
+        "all": [
+          4738.0306396484375,
+          5456.8436279296875,
+          9528.319946289062,
+          6777.0115966796875,
+          5765.138244628906
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "coimage-eager",
+      "rows": 1,
+      "columns": 65536,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 4096,
+      "repetitions": 5,
+      "capacity_bytes": [
+        1048632
+      ],
+      "setup_ns": {
+        "min": 470482,
+        "median": 507806,
+        "max": 1431016,
+        "all": [
+          507806,
+          1176064,
+          488504,
+          1431016,
+          470482
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 13461.4150390625,
+        "median": 18342.182861328125,
+        "max": 20477.270751953125,
+        "all": [
+          19706.807861328125,
+          18342.182861328125,
+          14417.19580078125,
+          20477.270751953125,
+          13461.4150390625
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "coimage-lazy",
+      "rows": 1,
+      "columns": 256,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        2088
+      ],
+      "setup_ns": {
+        "min": 138,
+        "median": 161,
+        "max": 214,
+        "all": [
+          167,
+          143,
+          138,
+          214,
+          161
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 4.38848876953125,
+        "median": 6.5673828125,
+        "max": 9.137451171875,
+        "all": [
+          5.8505859375,
+          9.137451171875,
+          4.38848876953125,
+          6.5673828125,
+          7.3460693359375
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "coimage-lazy",
+      "rows": 1,
+      "columns": 4096,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        32808
+      ],
+      "setup_ns": {
+        "min": 703,
+        "median": 814,
+        "max": 1012,
+        "all": [
+          703,
+          814,
+          1012,
+          754,
+          1010
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 5.1697998046875,
+        "median": 7.23480224609375,
+        "max": 32.317138671875,
+        "all": [
+          5.1697998046875,
+          26.10369873046875,
+          32.317138671875,
+          5.2509765625,
+          7.23480224609375
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "coimage-lazy",
+      "rows": 1,
+      "columns": 4096,
+      "replicas": 1,
+      "point_percent": 100,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        32808
+      ],
+      "setup_ns": {
+        "min": 691,
+        "median": 814,
+        "max": 881,
+        "all": [
+          814,
+          726,
+          691,
+          881,
+          818
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 2.80596923828125,
+        "median": 4.25225830078125,
+        "max": 23.6265869140625,
+        "all": [
+          4.2777099609375,
+          4.14691162109375,
+          2.80596923828125,
+          23.6265869140625,
+          4.25225830078125
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "coimage-lazy",
+      "rows": 1,
+      "columns": 65536,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 4096,
+      "repetitions": 5,
+      "capacity_bytes": [
+        524328
+      ],
+      "setup_ns": {
+        "min": 15522,
+        "median": 20349,
+        "max": 37049,
+        "all": [
+          32880,
+          37049,
+          20349,
+          19406,
+          15522
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 6.398193359375,
+        "median": 6.9970703125,
+        "max": 15.597900390625,
+        "all": [
+          7.256103515625,
+          6.398193359375,
+          6.83056640625,
+          6.9970703125,
+          15.597900390625
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-direct",
+      "rows": 1,
+      "columns": 1,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        88
+      ],
+      "setup_ns": {
+        "min": 141,
+        "median": 231,
+        "max": 578,
+        "all": [
+          578,
+          231,
+          141,
+          261,
+          157
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 11.28955078125,
+        "median": 17.8707275390625,
+        "max": 34.56866455078125,
+        "all": [
+          17.8707275390625,
+          11.28955078125,
+          34.56866455078125,
+          20.4730224609375,
+          16.3905029296875
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-direct",
+      "rows": 32,
+      "columns": 16,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        4296
+      ],
+      "setup_ns": {
+        "min": 1978,
+        "median": 2189,
+        "max": 2932,
+        "all": [
+          2436,
+          2932,
+          2189,
+          1987,
+          1978
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 23.9962158203125,
+        "median": 60.54888916015625,
+        "max": 107.23272705078125,
+        "all": [
+          66.38482666015625,
+          43.6456298828125,
+          23.9962158203125,
+          60.54888916015625,
+          107.23272705078125
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-direct",
+      "rows": 32,
+      "columns": 256,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        67656
+      ],
+      "setup_ns": {
+        "min": 28777,
+        "median": 31365,
+        "max": 334576,
+        "all": [
+          31365,
+          334576,
+          30921,
+          39231,
+          28777
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 150.55731201171875,
+        "median": 246.7353515625,
+        "max": 296.13433837890625,
+        "all": [
+          296.13433837890625,
+          246.7353515625,
+          230.08831787109375,
+          296.03912353515625,
+          150.55731201171875
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-direct",
+      "rows": 32,
+      "columns": 256,
+      "replicas": 1,
+      "point_percent": 95,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        67656
+      ],
+      "setup_ns": {
+        "min": 27953,
+        "median": 31687,
+        "max": 345332,
+        "all": [
+          31687,
+          345332,
+          29053,
+          43203,
+          27953
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 12.4002685546875,
+        "median": 39.53424072265625,
+        "max": 50.08416748046875,
+        "all": [
+          50.08416748046875,
+          42.28546142578125,
+          12.4002685546875,
+          39.53424072265625,
+          25.62200927734375
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-direct",
+      "rows": 32,
+      "columns": 1024,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        270408
+      ],
+      "setup_ns": {
+        "min": 138776,
+        "median": 419796,
+        "max": 549706,
+        "all": [
+          138776,
+          419796,
+          140973,
+          434212,
+          549706
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 651.6411743164062,
+        "median": 1038.0631103515625,
+        "max": 1374.8792724609375,
+        "all": [
+          1374.8792724609375,
+          770.560302734375,
+          651.6411743164062,
+          1038.0631103515625,
+          1348.9293212890625
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-direct",
+      "rows": 32,
+      "columns": 1024,
+      "replicas": 1,
+      "point_percent": 100,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        270408
+      ],
+      "setup_ns": {
+        "min": 127382,
+        "median": 438525,
+        "max": 470379,
+        "all": [
+          438525,
+          455402,
+          470379,
+          154628,
+          127382
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 11.46136474609375,
+        "median": 33.56298828125,
+        "max": 159.66571044921875,
+        "all": [
+          11.46136474609375,
+          34.86883544921875,
+          33.56298828125,
+          31.07244873046875,
+          159.66571044921875
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-direct",
+      "rows": 32,
+      "columns": 1024,
+      "replicas": 2,
+      "point_percent": 20,
+      "operations": 4096,
+      "repetitions": 5,
+      "capacity_bytes": [
+        532552
+      ],
+      "setup_ns": {
+        "min": 321940,
+        "median": 634368,
+        "max": 953839,
+        "all": [
+          688824,
+          634368,
+          545365,
+          953839,
+          321940
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 405.761962890625,
+        "median": 816.702392578125,
+        "max": 1212.425048828125,
+        "all": [
+          1187.843994140625,
+          816.702392578125,
+          761.197265625,
+          1212.425048828125,
+          405.761962890625
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-eager",
+      "rows": 1,
+      "columns": 1,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        120
+      ],
+      "setup_ns": {
+        "min": 284,
+        "median": 293,
+        "max": 650,
+        "all": [
+          293,
+          284,
+          319,
+          650,
+          287
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 12.81646728515625,
+        "median": 17.84344482421875,
+        "max": 57.18768310546875,
+        "all": [
+          17.84344482421875,
+          15.089111328125,
+          36.49609375,
+          57.18768310546875,
+          12.81646728515625
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-eager",
+      "rows": 32,
+      "columns": 16,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        4576
+      ],
+      "setup_ns": {
+        "min": 2285,
+        "median": 2403,
+        "max": 2661,
+        "all": [
+          2285,
+          2609,
+          2307,
+          2661,
+          2403
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 20.52008056640625,
+        "median": 24.8477783203125,
+        "max": 74.87841796875,
+        "all": [
+          20.52008056640625,
+          66.1710205078125,
+          24.8477783203125,
+          74.87841796875,
+          23.96453857421875
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-eager",
+      "rows": 32,
+      "columns": 256,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        67936
+      ],
+      "setup_ns": {
+        "min": 31340,
+        "median": 34768,
+        "max": 43722,
+        "all": [
+          35162,
+          34768,
+          32819,
+          43722,
+          31340
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 188.79254150390625,
+        "median": 216.8345947265625,
+        "max": 440.94317626953125,
+        "all": [
+          190.08489990234375,
+          216.8345947265625,
+          440.94317626953125,
+          188.79254150390625,
+          330.65869140625
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-eager",
+      "rows": 32,
+      "columns": 256,
+      "replicas": 1,
+      "point_percent": 95,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        67936
+      ],
+      "setup_ns": {
+        "min": 28844,
+        "median": 34088,
+        "max": 347341,
+        "all": [
+          32144,
+          34088,
+          55806,
+          347341,
+          28844
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 22.8690185546875,
+        "median": 40.71923828125,
+        "max": 60.94549560546875,
+        "all": [
+          26.85894775390625,
+          60.94549560546875,
+          22.8690185546875,
+          40.71923828125,
+          42.667236328125
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-eager",
+      "rows": 32,
+      "columns": 1024,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        270688
+      ],
+      "setup_ns": {
+        "min": 110895,
+        "median": 413344,
+        "max": 432949,
+        "all": [
+          432949,
+          110895,
+          123775,
+          431991,
+          413344
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 130.91217041015625,
+        "median": 627.3214721679688,
+        "max": 666.1144409179688,
+        "all": [
+          647.0997314453125,
+          666.1144409179688,
+          130.91217041015625,
+          627.3214721679688,
+          562.13818359375
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-eager",
+      "rows": 32,
+      "columns": 1024,
+      "replicas": 1,
+      "point_percent": 100,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        270688
+      ],
+      "setup_ns": {
+        "min": 113280,
+        "median": 117140,
+        "max": 266566,
+        "all": [
+          266566,
+          118463,
+          113280,
+          115700,
+          117140
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 9.753662109375,
+        "median": 18.82208251953125,
+        "max": 59.5828857421875,
+        "all": [
+          27.81036376953125,
+          15.62493896484375,
+          9.753662109375,
+          18.82208251953125,
+          59.5828857421875
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-eager",
+      "rows": 32,
+      "columns": 1024,
+      "replicas": 2,
+      "point_percent": 20,
+      "operations": 4096,
+      "repetitions": 5,
+      "capacity_bytes": [
+        532832
+      ],
+      "setup_ns": {
+        "min": 226504,
+        "median": 613065,
+        "max": 1018053,
+        "all": [
+          1018053,
+          613065,
+          226504,
+          895653,
+          552470
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 17.5322265625,
+        "median": 20.70703125,
+        "max": 91.387451171875,
+        "all": [
+          20.70703125,
+          24.28125,
+          17.5322265625,
+          19.965087890625,
+          91.387451171875
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-factored",
+      "rows": 1,
+      "columns": 1,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        128
+      ],
+      "setup_ns": {
+        "min": 163,
+        "median": 203,
+        "max": 329,
+        "all": [
+          329,
+          185,
+          203,
+          234,
+          163
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 12.09368896484375,
+        "median": 16.907470703125,
+        "max": 210.433349609375,
+        "all": [
+          16.1710205078125,
+          210.433349609375,
+          19.91839599609375,
+          16.907470703125,
+          12.09368896484375
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-factored",
+      "rows": 32,
+      "columns": 16,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        4584
+      ],
+      "setup_ns": {
+        "min": 2068,
+        "median": 2108,
+        "max": 2954,
+        "all": [
+          2108,
+          2068,
+          2331,
+          2954,
+          2086
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 16.4072265625,
+        "median": 19.18939208984375,
+        "max": 36.12847900390625,
+        "all": [
+          33.9163818359375,
+          16.4072265625,
+          18.45635986328125,
+          36.12847900390625,
+          19.18939208984375
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-factored",
+      "rows": 32,
+      "columns": 256,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        67944
+      ],
+      "setup_ns": {
+        "min": 28607,
+        "median": 33209,
+        "max": 315963,
+        "all": [
+          33209,
+          39185,
+          28684,
+          315963,
+          28607
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 12.88214111328125,
+        "median": 34.41473388671875,
+        "max": 154.44720458984375,
+        "all": [
+          154.44720458984375,
+          34.41473388671875,
+          12.88214111328125,
+          35.05047607421875,
+          13.5008544921875
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-factored",
+      "rows": 32,
+      "columns": 256,
+      "replicas": 1,
+      "point_percent": 95,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        67944
+      ],
+      "setup_ns": {
+        "min": 28913,
+        "median": 31385,
+        "max": 633098,
+        "all": [
+          34466,
+          28913,
+          31385,
+          29983,
+          633098
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 10.72174072265625,
+        "median": 35.6451416015625,
+        "max": 44.32916259765625,
+        "all": [
+          41.6373291015625,
+          25.43511962890625,
+          10.72174072265625,
+          35.6451416015625,
+          44.32916259765625
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-factored",
+      "rows": 32,
+      "columns": 1024,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        270696
+      ],
+      "setup_ns": {
+        "min": 112849,
+        "median": 123629,
+        "max": 421872,
+        "all": [
+          123629,
+          421872,
+          120111,
+          112849,
+          141282
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 34.674072265625,
+        "median": 36.815185546875,
+        "max": 331.8211669921875,
+        "all": [
+          36.93231201171875,
+          36.815185546875,
+          34.674072265625,
+          36.07110595703125,
+          331.8211669921875
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-factored",
+      "rows": 32,
+      "columns": 1024,
+      "replicas": 1,
+      "point_percent": 100,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        270696
+      ],
+      "setup_ns": {
+        "min": 114472,
+        "median": 126232,
+        "max": 568044,
+        "all": [
+          126232,
+          568044,
+          421871,
+          124243,
+          114472
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 11.67999267578125,
+        "median": 20.42095947265625,
+        "max": 61.096923828125,
+        "all": [
+          20.42095947265625,
+          61.096923828125,
+          35.280517578125,
+          17.632080078125,
+          11.67999267578125
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-factored",
+      "rows": 32,
+      "columns": 1024,
+      "replicas": 2,
+      "point_percent": 20,
+      "operations": 4096,
+      "repetitions": 5,
+      "capacity_bytes": [
+        532840
+      ],
+      "setup_ns": {
+        "min": 338162,
+        "median": 520225,
+        "max": 788570,
+        "all": [
+          788570,
+          546800,
+          356475,
+          338162,
+          520225
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 13.052978515625,
+        "median": 16.934326171875,
+        "max": 153.988525390625,
+        "all": [
+          153.988525390625,
+          13.052978515625,
+          13.45751953125,
+          17.3408203125,
+          16.934326171875
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-scan",
+      "rows": 1,
+      "columns": 1,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        88
+      ],
+      "setup_ns": {
+        "min": 175,
+        "median": 211,
+        "max": 395,
+        "all": [
+          215,
+          175,
+          188,
+          211,
+          395
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 28.02593994140625,
+        "median": 63.34356689453125,
+        "max": 91.61639404296875,
+        "all": [
+          28.02593994140625,
+          63.34356689453125,
+          69.70001220703125,
+          91.61639404296875,
+          38.3154296875
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-scan",
+      "rows": 32,
+      "columns": 16,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        4424
+      ],
+      "setup_ns": {
+        "min": 222,
+        "median": 307,
+        "max": 519,
+        "all": [
+          307,
+          519,
+          365,
+          222,
+          224
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 130.9671630859375,
+        "median": 511.79107666015625,
+        "max": 927.5406494140625,
+        "all": [
+          927.5406494140625,
+          637.7479858398438,
+          463.77667236328125,
+          130.9671630859375,
+          511.79107666015625
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-scan",
+      "rows": 32,
+      "columns": 256,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        65864
+      ],
+      "setup_ns": {
+        "min": 140,
+        "median": 341,
+        "max": 488,
+        "all": [
+          488,
+          263,
+          341,
+          431,
+          140
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 137.266357421875,
+        "median": 589.6495361328125,
+        "max": 892.4110107421875,
+        "all": [
+          643.6202392578125,
+          535.025634765625,
+          892.4110107421875,
+          589.6495361328125,
+          137.266357421875
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-scan",
+      "rows": 32,
+      "columns": 256,
+      "replicas": 1,
+      "point_percent": 95,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        65864
+      ],
+      "setup_ns": {
+        "min": 177,
+        "median": 238,
+        "max": 366,
+        "all": [
+          366,
+          196,
+          177,
+          348,
+          238
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 151.071533203125,
+        "median": 345.63031005859375,
+        "max": 464.56854248046875,
+        "all": [
+          464.56854248046875,
+          270.1881103515625,
+          151.071533203125,
+          345.63031005859375,
+          438.54730224609375
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-scan",
+      "rows": 32,
+      "columns": 1024,
+      "replicas": 1,
+      "point_percent": 20,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        262472
+      ],
+      "setup_ns": {
+        "min": 255,
+        "median": 418,
+        "max": 558,
+        "all": [
+          406,
+          558,
+          255,
+          418,
+          453
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 508.2003173828125,
+        "median": 598.9933471679688,
+        "max": 790.0344848632812,
+        "all": [
+          598.9933471679688,
+          777.3944702148438,
+          508.2003173828125,
+          790.0344848632812,
+          561.5013427734375
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-scan",
+      "rows": 32,
+      "columns": 1024,
+      "replicas": 1,
+      "point_percent": 100,
+      "operations": 16384,
+      "repetitions": 5,
+      "capacity_bytes": [
+        262472
+      ],
+      "setup_ns": {
+        "min": 343,
+        "median": 564,
+        "max": 813,
+        "all": [
+          813,
+          343,
+          564,
+          735,
+          385
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 147.35333251953125,
+        "median": 312.00262451171875,
+        "max": 451.68780517578125,
+        "all": [
+          147.35333251953125,
+          312.00262451171875,
+          286.310302734375,
+          451.68780517578125,
+          355.6474609375
+        ]
+      }
+    },
+    {
+      "mode": "throughput",
+      "variant": "grid-scan",
+      "rows": 32,
+      "columns": 1024,
+      "replicas": 2,
+      "point_percent": 20,
+      "operations": 4096,
+      "repetitions": 5,
+      "capacity_bytes": [
+        524616
+      ],
+      "setup_ns": {
+        "min": 354,
+        "median": 668,
+        "max": 706,
+        "all": [
+          706,
+          668,
+          455,
+          354,
+          681
+        ]
+      },
+      "p50_ns": null,
+      "p95_ns": null,
+      "p99_ns": null,
+      "p999_ns": null,
+      "max_ns": null,
+      "ns_per_unit": {
+        "min": 286.501953125,
+        "median": 882.071044921875,
+        "max": 1399.629638671875,
+        "all": [
+          1399.629638671875,
+          882.071044921875,
+          685.14208984375,
+          286.501953125,
+          1009.0380859375
+        ]
+      }
+    }
+  ]
+}

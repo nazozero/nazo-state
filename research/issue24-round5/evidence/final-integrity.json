@@ -1,0 +1,538 @@
+{
+  "audit_unix_ns": 1795948948016628628,
+  "campaigns": [
+    {
+      "actual_binary_sha256": "dabc2b3e578821021893bc1a81efa1a23d7a20df25dc52eb8d88c415caa3d55e",
+      "actual_row_count": 236,
+      "binary": "research/issue24-round5/prototype/target/release/nazo-state-issue24-actions",
+      "binary_matches_all_receipts": true,
+      "binary_size_bytes": 4780664,
+      "completed_rows": 236,
+      "elf_magic": "7f454c46",
+      "expected_row_count": 236,
+      "gate_binary_sha256": "dabc2b3e578821021893bc1a81efa1a23d7a20df25dc52eb8d88c415caa3d55e",
+      "gate_passed": true,
+      "gate_source_unchanged": true,
+      "matrix_after_binary_sha256": "dabc2b3e578821021893bc1a81efa1a23d7a20df25dc52eb8d88c415caa3d55e",
+      "matrix_before_binary_sha256": "dabc2b3e578821021893bc1a81efa1a23d7a20df25dc52eb8d88c415caa3d55e",
+      "matrix_binary_unchanged": true,
+      "matrix_source_unchanged": true,
+      "matrix_status": "complete",
+      "name": "scalar",
+      "row_counts_match": true,
+      "rows_match_provenance": true,
+      "rows_path": "research/issue24-round5/evidence/matrix.jsonl",
+      "rows_sha256": "960368a7d2f8d6b689ec2af29c8928c89dccde6eba4f9c7e361d56cc60c97371",
+      "source_receipts": [
+        {
+          "all_sources_match": true,
+          "mismatches": [],
+          "receipt": "research/issue24-round5/evidence/checks.json",
+          "receipt_sha256": "705f0a764234fd8712e8fbbf043567db2a5ec267557a8613c1a86a5b84a138a8",
+          "source_commit": "afa5eb5c6d33b8d6382176f68533e502c94b818b",
+          "source_hash_count": 12
+        },
+        {
+          "all_sources_match": true,
+          "mismatches": [],
+          "receipt": "research/issue24-round5/evidence/matrix.provenance.json",
+          "receipt_sha256": "0e14ce99503152eab2a884bd312fbd8f332e0f4f5c5f5234f7b70b54598a2c99",
+          "source_commit": "466fac632637e0e1a149b2c37a242685695a83a2",
+          "source_hash_count": 14
+        }
+      ],
+      "summary_matches_provenance": null,
+      "summary_path": "research/issue24-round5/evidence/summary.json",
+      "summary_provenance_sha256": null,
+      "summary_sha256": "fc15cf5e0487306002202b9c50e72f3b099c6507a3c10c4f131f57c8272f9f19"
+    },
+    {
+      "actual_binary_sha256": "efd003f0f3ab7ff550190e04906436e5ecf608883000be1425b5b39dfd393805",
+      "actual_row_count": 104,
+      "binary": "research/issue24-round5/dynamic/target/release/nazo-state-issue24-dynamic",
+      "binary_matches_all_receipts": true,
+      "binary_size_bytes": 5100096,
+      "completed_rows": 104,
+      "elf_magic": "7f454c46",
+      "expected_row_count": 104,
+      "gate_binary_sha256": "efd003f0f3ab7ff550190e04906436e5ecf608883000be1425b5b39dfd393805",
+      "gate_passed": true,
+      "gate_source_unchanged": true,
+      "matrix_after_binary_sha256": "efd003f0f3ab7ff550190e04906436e5ecf608883000be1425b5b39dfd393805",
+      "matrix_before_binary_sha256": "efd003f0f3ab7ff550190e04906436e5ecf608883000be1425b5b39dfd393805",
+      "matrix_binary_unchanged": true,
+      "matrix_source_unchanged": true,
+      "matrix_status": "complete",
+      "name": "native",
+      "row_counts_match": true,
+      "rows_match_provenance": true,
+      "rows_path": "research/issue24-round5/evidence/dynamic-matrix.jsonl",
+      "rows_sha256": "ce96534ddd45608ffea170a315be0a5f7e1504a04bc76f823a130a0f93b430c1",
+      "source_receipts": [
+        {
+          "all_sources_match": true,
+          "mismatches": [],
+          "receipt": "research/issue24-round5/evidence/dynamic-checks.json",
+          "receipt_sha256": "3576428a032fe8fcaefd7eac4789e694c1411cbbf8a0acee402ad5374e1c8703",
+          "source_commit": "776823096460a516dda7bf772a87530c858134ce",
+          "source_hash_count": 6
+        },
+        {
+          "all_sources_match": true,
+          "mismatches": [],
+          "receipt": "research/issue24-round5/evidence/dynamic-matrix.provenance.json",
+          "receipt_sha256": "7087f866b1ea9ab3ae8cc8af7e0b636e3eeb0891d905e5f8ed4efa0822c36c64",
+          "source_commit": "363dd73e38848be8373c98908c185c9d29ca15b2",
+          "source_hash_count": 7
+        }
+      ],
+      "summary_matches_provenance": true,
+      "summary_path": "research/issue24-round5/evidence/dynamic-summary.json",
+      "summary_provenance_sha256": "b542e77613bb6b3762b61a58fb1945312bde6139994d4e094572652654570c11",
+      "summary_sha256": "b542e77613bb6b3762b61a58fb1945312bde6139994d4e094572652654570c11"
+    },
+    {
+      "actual_binary_sha256": "9c3badceb8ddff56ae7ca52eaddc378cc66a48f0e77ae7daefeb351d6ba0bcdc",
+      "actual_row_count": 141,
+      "binary": "research/issue24-round5/boundary/target/release/nazo-state-issue24-boundary",
+      "binary_matches_all_receipts": true,
+      "binary_size_bytes": 5288528,
+      "completed_rows": 141,
+      "elf_magic": "7f454c46",
+      "expected_row_count": 141,
+      "gate_binary_sha256": "9c3badceb8ddff56ae7ca52eaddc378cc66a48f0e77ae7daefeb351d6ba0bcdc",
+      "gate_passed": true,
+      "gate_source_unchanged": true,
+      "matrix_after_binary_sha256": "9c3badceb8ddff56ae7ca52eaddc378cc66a48f0e77ae7daefeb351d6ba0bcdc",
+      "matrix_before_binary_sha256": "9c3badceb8ddff56ae7ca52eaddc378cc66a48f0e77ae7daefeb351d6ba0bcdc",
+      "matrix_binary_unchanged": true,
+      "matrix_source_unchanged": true,
+      "matrix_status": "complete",
+      "name": "boundary",
+      "row_counts_match": true,
+      "rows_match_provenance": true,
+      "rows_path": "research/issue24-round5/evidence/boundary-matrix.jsonl",
+      "rows_sha256": "8f265b36a4d5eaef5b6c45a545f99555ba6bb62dd3b14ea3218f1704c96ccb57",
+      "source_receipts": [
+        {
+          "all_sources_match": true,
+          "mismatches": [],
+          "receipt": "research/issue24-round5/evidence/boundary-checks.json",
+          "receipt_sha256": "8135e57b42fe56785fb6a6eadbd3af6eac43a5c6cbe6221961637134c8c43e5f",
+          "source_commit": "cdefaf1f82780aa6892b69ba09dd98c8b94c2ef9",
+          "source_hash_count": 11
+        },
+        {
+          "all_sources_match": true,
+          "mismatches": [],
+          "receipt": "research/issue24-round5/evidence/boundary-matrix.provenance.json",
+          "receipt_sha256": "ae1bf41451e7b91d70645ef92d7ecbdde9f0073bd9bd030906959e961921dbde",
+          "source_commit": "b3e9a72532474f62e3a9113552843ffa9e16531a",
+          "source_hash_count": 12
+        }
+      ],
+      "summary_matches_provenance": true,
+      "summary_path": "research/issue24-round5/evidence/boundary-summary.json",
+      "summary_provenance_sha256": "848bff8b588ddd1169b9a594026205891a6f9de29d0bb8250f9ef57259fa6a00",
+      "summary_sha256": "848bff8b588ddd1169b9a594026205891a6f9de29d0bb8250f9ef57259fa6a00"
+    }
+  ],
+  "comparators": {
+    "C19": "6a6953abc6a8b16599e3af9fb6bd069d6e64a429",
+    "R3": "3fd25503cb614ec2ed64e7c20859d7594a2da523",
+    "R5": "363dd73e38848be8373c98908c185c9d29ca15b2",
+    "R6": "8c8e82602343a02e9b6d5ceab9ade109456461af",
+    "R7": "cdefaf1f82780aa6892b69ba09dd98c8b94c2ef9",
+    "R8": "b3e9a72532474f62e3a9113552843ffa9e16531a"
+  },
+  "head_at_audit": "b3e9a72532474f62e3a9113552843ffa9e16531a",
+  "limits": [
+    "Current narrative/theory/review documents may continue changing outside the protected lists.",
+    "Final-integrity JSON and its review are deliberately excluded from their own hashes.",
+    "Ignored build products are excluded from Git path scope; the three measured ELF files are separately hashed.",
+    "Scalar provenance has no summary digest field; its summary is instead checked byte-for-byte against fixed R3.",
+    "This receipt does not rerun correctness tests or establish new numerical or performance results."
+  ],
+  "manifest_encoding": "sorted path records, JSON sort_keys=True, separators comma/colon, UTF-8, no trailing newline",
+  "method": "read-only git blob and filesystem SHA-256 comparison; no test, build or benchmark execution",
+  "passed": true,
+  "protected_file_hashes": {
+    "research/issue24-round5/boundary/Cargo.lock": {
+      "git_blob": "b12103b6fe78968dd3c9d17650315abe2ec878ae",
+      "mode": "100644",
+      "sha256": "ef3d7483367bae477379f22930e53ab09eb2c6e11673885fb2013ea8d45e6131"
+    },
+    "research/issue24-round5/boundary/Cargo.toml": {
+      "git_blob": "0f179669a2900b0619d056c2c4c6b250d6bdfc8e",
+      "mode": "100644",
+      "sha256": "21db9ee7f75a5be413c2ac3d2912eeb0c9e200f55775f229fd599c963e2a9de3"
+    },
+    "research/issue24-round5/boundary/rust-toolchain.toml": {
+      "git_blob": "3bb51d599183d1a055a19fc3882a54e9677d954f",
+      "mode": "100644",
+      "sha256": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e"
+    },
+    "research/issue24-round5/boundary/src/lib.rs": {
+      "git_blob": "8e5460c3325377d512cf5b1c139d715d5e145ed0",
+      "mode": "100644",
+      "sha256": "d2d4bc743b2ea0b226ca4ce43040675a496762cdfaf752f7cae0f31dc290b350"
+    },
+    "research/issue24-round5/boundary/src/main.rs": {
+      "git_blob": "9c9843fd5d931e489dff90358995704da7efa631",
+      "mode": "100644",
+      "sha256": "823acd5252f7161fd08cf7685be18ea2bf3df48e210c3b6246fcfc671ef103b5"
+    },
+    "research/issue24-round5/dynamic/Cargo.lock": {
+      "git_blob": "cb99b562d190910aad9733f78c3b3da3927ce799",
+      "mode": "100644",
+      "sha256": "98a3966632402d7838d508500cf09a01ebd33efda1f9c50ac5ddf4d7dcfeb338"
+    },
+    "research/issue24-round5/dynamic/Cargo.toml": {
+      "git_blob": "63be9a67c283b393bfe64713bc376637d0466239",
+      "mode": "100644",
+      "sha256": "6da1be5ee05ecac0e40774a1b2de65cfcdb4c5001c6485c1424970e8adce68d4"
+    },
+    "research/issue24-round5/dynamic/rust-toolchain.toml": {
+      "git_blob": "3bb51d599183d1a055a19fc3882a54e9677d954f",
+      "mode": "100644",
+      "sha256": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e"
+    },
+    "research/issue24-round5/dynamic/src/lib.rs": {
+      "git_blob": "51faa7e1bfea918df343491e6171dbd04d6abb0e",
+      "mode": "100644",
+      "sha256": "2044b1509a7bc9df250e5e97db30e5c98b52a92b74c1ef8348265c7da2a9f6de"
+    },
+    "research/issue24-round5/dynamic/src/main.rs": {
+      "git_blob": "98027246ba8b4238cec7489b5cf5031aaced4061",
+      "mode": "100644",
+      "sha256": "19e1eb4db532d2acea9339c2e0a87e5ca3483dc6c659a05b866e37a4a5eea968"
+    },
+    "research/issue24-round5/evidence/boundary-checks.json": {
+      "git_blob": "c1fac0ec22bbe12d0d91fad55a948a0f01f94989",
+      "mode": "100644",
+      "sha256": "8135e57b42fe56785fb6a6eadbd3af6eac43a5c6cbe6221961637134c8c43e5f"
+    },
+    "research/issue24-round5/evidence/checks-startup-failure.json": {
+      "git_blob": "540124ebb54a0c916ee81ff3ac8b81a6bc066227",
+      "mode": "100644",
+      "sha256": "268f216d5dfe9b7481eb70bf33719f031d26a46886c11cbf993b0ba1cc258055"
+    },
+    "research/issue24-round5/evidence/checks.json": {
+      "git_blob": "e6c12b5d959523b7c10e133831c10e6417f1a57c",
+      "mode": "100644",
+      "sha256": "705f0a764234fd8712e8fbbf043567db2a5ec267557a8613c1a86a5b84a138a8"
+    },
+    "research/issue24-round5/evidence/dynamic-checks-compile-failure.json": {
+      "git_blob": "40cfad470b2dbe0d9b9b6ee34bf1ec83fe8bc143",
+      "mode": "100644",
+      "sha256": "c96c91007538bd7cbb995b99aab85b25051307c6df0a701444d425dd5ae3244d"
+    },
+    "research/issue24-round5/evidence/dynamic-checks.json": {
+      "git_blob": "989455dafae1a98dbdb146cd1b09324b70282dcc",
+      "mode": "100644",
+      "sha256": "3576428a032fe8fcaefd7eac4789e694c1411cbbf8a0acee402ad5374e1c8703"
+    },
+    "research/issue24-round5/evidence/dynamic-matrix.jsonl": {
+      "git_blob": "789913d434b2eaa79ef0b03b0b82a437d611106a",
+      "mode": "100644",
+      "sha256": "ce96534ddd45608ffea170a315be0a5f7e1504a04bc76f823a130a0f93b430c1"
+    },
+    "research/issue24-round5/evidence/dynamic-matrix.provenance.json": {
+      "git_blob": "10b4df3710163e516b79d1c2c1de12e914cd239a",
+      "mode": "100644",
+      "sha256": "7087f866b1ea9ab3ae8cc8af7e0b636e3eeb0891d905e5f8ed4efa0822c36c64"
+    },
+    "research/issue24-round5/evidence/dynamic-summary.json": {
+      "git_blob": "861c2482bb29684647c8f1cc040ee3661b34f66d",
+      "mode": "100644",
+      "sha256": "b542e77613bb6b3762b61a58fb1945312bde6139994d4e094572652654570c11"
+    },
+    "research/issue24-round5/evidence/matrix.jsonl": {
+      "git_blob": "ee8aaba2eb07b0a74732606b8e55731ce134e6d2",
+      "mode": "100644",
+      "sha256": "960368a7d2f8d6b689ec2af29c8928c89dccde6eba4f9c7e361d56cc60c97371"
+    },
+    "research/issue24-round5/evidence/matrix.provenance.json": {
+      "git_blob": "15fe1a2e82522c5983c3032eaec50f469eca3d02",
+      "mode": "100644",
+      "sha256": "0e14ce99503152eab2a884bd312fbd8f332e0f4f5c5f5234f7b70b54598a2c99"
+    },
+    "research/issue24-round5/evidence/summary.json": {
+      "git_blob": "0a76934de4fc90c05336dd11b2c955b49bf3b752",
+      "mode": "100644",
+      "sha256": "fc15cf5e0487306002202b9c50e72f3b099c6507a3c10c4f131f57c8272f9f19"
+    },
+    "research/issue24-round5/prototype/Cargo.lock": {
+      "git_blob": "6a724d4bd3b8a692a09ff09b3b9edbb63541ded2",
+      "mode": "100644",
+      "sha256": "90b079b774c3898287c19b060c8559c775605077d45ada73ccbd0b43dc0634de"
+    },
+    "research/issue24-round5/prototype/Cargo.toml": {
+      "git_blob": "e052f0a6770b3816f2d8dc541907ed5478bd9fb7",
+      "mode": "100644",
+      "sha256": "632ab41027124321415b8316316ed48d049e0d9f5ae479454e27e2a4b39015b8"
+    },
+    "research/issue24-round5/prototype/PREDECESSOR-AUDIT.md": {
+      "git_blob": "42f8a8282420fa509f06e6fffcdf74666d2c783c",
+      "mode": "100644",
+      "sha256": "d3bfd2822a05a73672926f04893e256645859f1e3469c03d0410320ecdcb7c84"
+    },
+    "research/issue24-round5/prototype/README.md": {
+      "git_blob": "0364e7642d22fd862929fd39292f614315ff2c82",
+      "mode": "100644",
+      "sha256": "42ec2ecfb23281e01677b3789d51db7ea5f66904ef4c2252c8ba8556fb4e9297"
+    },
+    "research/issue24-round5/prototype/rust-toolchain.toml": {
+      "git_blob": "3bb51d599183d1a055a19fc3882a54e9677d954f",
+      "mode": "100644",
+      "sha256": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e"
+    },
+    "research/issue24-round5/prototype/src/coimage.rs": {
+      "git_blob": "2c7eaf3c1a729d9afd177526f23b24027d1d544f",
+      "mode": "100644",
+      "sha256": "b0de7c225b0b4718891f35100494418cf3fb6308e7785d352ac705a55acd600f"
+    },
+    "research/issue24-round5/prototype/src/lib.rs": {
+      "git_blob": "42e65de6116c64ced3e4d59f6a157549157f8e4b",
+      "mode": "100644",
+      "sha256": "2d0f42ad352157c1da3b09fc61c27053f2128d8b01ded67e4f1433a594457d9b"
+    },
+    "research/issue24-round5/prototype/src/main.rs": {
+      "git_blob": "0f30bb37a65578b81290ecafc25385eb1a787742",
+      "mode": "100644",
+      "sha256": "bc55471cb63802dddb328e08cef2d4c24af954406e7451f73e3266ceaa760692"
+    },
+    "research/issue24-round5/scripts/run_boundary_checks.py": {
+      "git_blob": "6b3684a060252642e643deca1bb5f99e7caf2919",
+      "mode": "100644",
+      "sha256": "b7247b8f5478a8eed569913153fa7f09cbac7e82ab17c71ec4b8f600429cf1d1"
+    },
+    "research/issue24-round5/scripts/run_boundary_matrix.py": {
+      "git_blob": "91c2a027a58456c007ec87af2e13bfdb262f111a",
+      "mode": "100644",
+      "sha256": "7ac839af4497baf1bf6d8f8e4b51c3ae446e27050d2076110610a9df1a72e8cc"
+    },
+    "research/issue24-round5/scripts/run_checks.py": {
+      "git_blob": "a1df872d9364fd832c09687380485e7dda1f0e72",
+      "mode": "100644",
+      "sha256": "4795049995fd865408fcb623fc6aa86048750dff88e3f3f589d13ba2d3762138"
+    },
+    "research/issue24-round5/scripts/run_dynamic_checks.py": {
+      "git_blob": "018f23030e0039a87b2c9da352de2bb3a074c833",
+      "mode": "100644",
+      "sha256": "3a13ca5286866581e3971befeecadfc0c1b0ffa04761de102de81e1ef6e1287d"
+    },
+    "research/issue24-round5/scripts/run_dynamic_matrix.py": {
+      "git_blob": "32c58a10be69126c86a9c44812f96c75ffa65c1f",
+      "mode": "100644",
+      "sha256": "9ea067b75089af3e14f331bdf66ec1f2fa98862aeaf8a5e3b41e9789240be256"
+    },
+    "research/issue24-round5/scripts/run_matrix.py": {
+      "git_blob": "f66d507598a27108cd066d79b14ab47c673abf75",
+      "mode": "100644",
+      "sha256": "56190f5651a82e7c6bd0ec2b940542802ecaf3f82ee42435ab136e0a3fa1da09"
+    },
+    "research/issue24-round5/scripts/summarize.py": {
+      "git_blob": "7aa81b1a50f841faa8a8249e913ba69559da9cae",
+      "mode": "100644",
+      "sha256": "336bd39781f0c3d37905458c6d0949949f68cb98727a91b6f45ca4cefd066e52"
+    },
+    "research/issue24-round5/verification/Cargo.lock": {
+      "git_blob": "c406da4e607ddfe2ef33c5cec46402dbe181d0f8",
+      "mode": "100644",
+      "sha256": "1027f209a0369d90b774ab8228731d7008c9fdf9af57bb4bc437305fbf64ebc0"
+    },
+    "research/issue24-round5/verification/Cargo.toml": {
+      "git_blob": "ea182ecb46715946b469316975e8b299e4eb7af5",
+      "mode": "100644",
+      "sha256": "ba25ac1f49c330c57883abed53626399d05ab3dc7c30442000c8ffa8c5192e4e"
+    },
+    "research/issue24-round5/verification/rust-toolchain.toml": {
+      "git_blob": "1c1af91b72845dc82fcb824f472ab352da5a52f9",
+      "mode": "100644",
+      "sha256": "c2fc27f24988f62d5483262746c3d4465e1026da01ffcb8456de49368769e9a0"
+    },
+    "research/issue24-round5/verification/src/lib.rs": {
+      "git_blob": "fdf8c7d3fdf7d378c3a78358e86302b1d4f551eb",
+      "mode": "100644",
+      "sha256": "45c8497e7ac2179b6a81cacb02ce8b01a0c4f683b70b16c468151dd718ece936"
+    },
+    "research/issue24-round5/verification/src/main.rs": {
+      "git_blob": "636fbc842e48257e99730509ce02fc8c5b1df927",
+      "mode": "100644",
+      "sha256": "f1732d2a18d28aeb9d618d25aa95e02e0b7387dd99c5a9d733e2f8e8c5ac7533"
+    }
+  },
+  "protected_scopes": [
+    {
+      "comparator": "6a6953abc6a8b16599e3af9fb6bd069d6e64a429",
+      "count": 184,
+      "current_manifest_sha256": "bade47d15d9077ec66b4d884a40d641ff7e228258c4e70f63f525d959997387d",
+      "expected_manifest_sha256": "bade47d15d9077ec66b4d884a40d641ff7e228258c4e70f63f525d959997387d",
+      "mismatches": [],
+      "name": "all inherited C19 blobs",
+      "unchanged": true
+    },
+    {
+      "comparator": "3fd25503cb614ec2ed64e7c20859d7594a2da523",
+      "count": 13,
+      "current_manifest_sha256": "3ed5034a0259210c6083c8a48b1f10177164ddd296be311cc7b474adbd562b08",
+      "expected_manifest_sha256": "3ed5034a0259210c6083c8a48b1f10177164ddd296be311cc7b474adbd562b08",
+      "mismatches": [],
+      "name": "scalar crate source and fixed crate documentation",
+      "paths": [
+        "research/issue24-round5/prototype/Cargo.lock",
+        "research/issue24-round5/prototype/Cargo.toml",
+        "research/issue24-round5/prototype/PREDECESSOR-AUDIT.md",
+        "research/issue24-round5/prototype/README.md",
+        "research/issue24-round5/prototype/rust-toolchain.toml",
+        "research/issue24-round5/prototype/src/coimage.rs",
+        "research/issue24-round5/prototype/src/lib.rs",
+        "research/issue24-round5/prototype/src/main.rs",
+        "research/issue24-round5/verification/Cargo.lock",
+        "research/issue24-round5/verification/Cargo.toml",
+        "research/issue24-round5/verification/rust-toolchain.toml",
+        "research/issue24-round5/verification/src/lib.rs",
+        "research/issue24-round5/verification/src/main.rs"
+      ],
+      "unchanged": true
+    },
+    {
+      "comparator": "3fd25503cb614ec2ed64e7c20859d7594a2da523",
+      "count": 3,
+      "current_manifest_sha256": "91a515471d2e6ee67f6a1fc9e29f7f186cc6bd60ffc1fa487e17fa8586163305",
+      "expected_manifest_sha256": "91a515471d2e6ee67f6a1fc9e29f7f186cc6bd60ffc1fa487e17fa8586163305",
+      "mismatches": [],
+      "name": "scalar original runners and summarizer",
+      "paths": [
+        "research/issue24-round5/scripts/run_checks.py",
+        "research/issue24-round5/scripts/run_matrix.py",
+        "research/issue24-round5/scripts/summarize.py"
+      ],
+      "unchanged": true
+    },
+    {
+      "comparator": "3fd25503cb614ec2ed64e7c20859d7594a2da523",
+      "count": 5,
+      "current_manifest_sha256": "dc9534f8d1a0a3deab6df2e7b86d5287db49ece8ddd7955db58d6671fdedc01c",
+      "expected_manifest_sha256": "dc9534f8d1a0a3deab6df2e7b86d5287db49ece8ddd7955db58d6671fdedc01c",
+      "mismatches": [],
+      "name": "scalar original execution and measurement evidence",
+      "paths": [
+        "research/issue24-round5/evidence/checks-startup-failure.json",
+        "research/issue24-round5/evidence/checks.json",
+        "research/issue24-round5/evidence/matrix.jsonl",
+        "research/issue24-round5/evidence/matrix.provenance.json",
+        "research/issue24-round5/evidence/summary.json"
+      ],
+      "unchanged": true
+    },
+    {
+      "comparator": "363dd73e38848be8373c98908c185c9d29ca15b2",
+      "count": 5,
+      "current_manifest_sha256": "10634ae977e7773490ba4563a7bb42745da51486812556fbb99bbfc9677f0116",
+      "expected_manifest_sha256": "10634ae977e7773490ba4563a7bb42745da51486812556fbb99bbfc9677f0116",
+      "mismatches": [],
+      "name": "native dynamic executed source/config/lock",
+      "paths": [
+        "research/issue24-round5/dynamic/Cargo.lock",
+        "research/issue24-round5/dynamic/Cargo.toml",
+        "research/issue24-round5/dynamic/rust-toolchain.toml",
+        "research/issue24-round5/dynamic/src/lib.rs",
+        "research/issue24-round5/dynamic/src/main.rs"
+      ],
+      "unchanged": true
+    },
+    {
+      "comparator": "363dd73e38848be8373c98908c185c9d29ca15b2",
+      "count": 2,
+      "current_manifest_sha256": "43b0239264c97a71aabc6dbec8caef8b7462a9a275d8fb10cb0cc51171570e52",
+      "expected_manifest_sha256": "43b0239264c97a71aabc6dbec8caef8b7462a9a275d8fb10cb0cc51171570e52",
+      "mismatches": [],
+      "name": "native dynamic gate and matrix runner",
+      "paths": [
+        "research/issue24-round5/scripts/run_dynamic_checks.py",
+        "research/issue24-round5/scripts/run_dynamic_matrix.py"
+      ],
+      "unchanged": true
+    },
+    {
+      "comparator": "8c8e82602343a02e9b6d5ceab9ade109456461af",
+      "count": 5,
+      "current_manifest_sha256": "8003287aca6154fc491f19ea30bdfbf7610f009bacd2d633b127a50764d274e0",
+      "expected_manifest_sha256": "8003287aca6154fc491f19ea30bdfbf7610f009bacd2d633b127a50764d274e0",
+      "mismatches": [],
+      "name": "native dynamic evidence including retained compile failure",
+      "paths": [
+        "research/issue24-round5/evidence/dynamic-checks-compile-failure.json",
+        "research/issue24-round5/evidence/dynamic-checks.json",
+        "research/issue24-round5/evidence/dynamic-matrix.jsonl",
+        "research/issue24-round5/evidence/dynamic-matrix.provenance.json",
+        "research/issue24-round5/evidence/dynamic-summary.json"
+      ],
+      "unchanged": true
+    },
+    {
+      "comparator": "cdefaf1f82780aa6892b69ba09dd98c8b94c2ef9",
+      "count": 5,
+      "current_manifest_sha256": "1f6ce75093120fcee5a9c16f2edde20a23dcc10e48462b5ff453a7fab580cb98",
+      "expected_manifest_sha256": "1f6ce75093120fcee5a9c16f2edde20a23dcc10e48462b5ff453a7fab580cb98",
+      "mismatches": [],
+      "name": "boundary executed source/config/lock",
+      "paths": [
+        "research/issue24-round5/boundary/Cargo.lock",
+        "research/issue24-round5/boundary/Cargo.toml",
+        "research/issue24-round5/boundary/rust-toolchain.toml",
+        "research/issue24-round5/boundary/src/lib.rs",
+        "research/issue24-round5/boundary/src/main.rs"
+      ],
+      "unchanged": true
+    },
+    {
+      "comparator": "cdefaf1f82780aa6892b69ba09dd98c8b94c2ef9",
+      "count": 1,
+      "current_manifest_sha256": "c240e2e3f7aa896e65b3dd7b3ce7c4e8bb7a5a28967847fd1511e6b78aabfcfa",
+      "expected_manifest_sha256": "c240e2e3f7aa896e65b3dd7b3ce7c4e8bb7a5a28967847fd1511e6b78aabfcfa",
+      "mismatches": [],
+      "name": "boundary gate runner",
+      "paths": [
+        "research/issue24-round5/scripts/run_boundary_checks.py"
+      ],
+      "unchanged": true
+    },
+    {
+      "comparator": "b3e9a72532474f62e3a9113552843ffa9e16531a",
+      "count": 1,
+      "current_manifest_sha256": "1cc4f34b5f42e31469cd5114632d90f65efe76cd373de07553d08e973f7b7ed4",
+      "expected_manifest_sha256": "1cc4f34b5f42e31469cd5114632d90f65efe76cd373de07553d08e973f7b7ed4",
+      "mismatches": [],
+      "name": "boundary matrix runner",
+      "paths": [
+        "research/issue24-round5/scripts/run_boundary_matrix.py"
+      ],
+      "unchanged": true
+    },
+    {
+      "comparator": "b3e9a72532474f62e3a9113552843ffa9e16531a",
+      "count": 1,
+      "current_manifest_sha256": "d7edc3655d5ceb141f3ace13ad1244c7d493c3aab435171233a2fb5c0eb56baa",
+      "expected_manifest_sha256": "d7edc3655d5ceb141f3ace13ad1244c7d493c3aab435171233a2fb5c0eb56baa",
+      "mismatches": [],
+      "name": "boundary published gate receipt",
+      "paths": [
+        "research/issue24-round5/evidence/boundary-checks.json"
+      ],
+      "unchanged": true
+    }
+  ],
+  "research_only_guard": {
+    "all_changes_scoped_to_research": true,
+    "allowed_prefix": "research/issue24-round5/",
+    "parent": "6a6953abc6a8b16599e3af9fb6bd069d6e64a429",
+    "tracked_diff_path_count_at_audit": 77,
+    "tracked_outside_prefix": [],
+    "untracked_nonignored_outside_prefix": [],
+    "untracked_nonignored_path_count_at_audit": 3
+  },
+  "schema": "nazo-state-round5-final-integrity-v1"
+}

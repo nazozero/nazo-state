@@ -1,0 +1,97 @@
+{
+  "source_commit": "cdefaf1f82780aa6892b69ba09dd98c8b94c2ef9",
+  "source_sha256": {
+    "research/issue24-round5/boundary/Cargo.lock": "ef3d7483367bae477379f22930e53ab09eb2c6e11673885fb2013ea8d45e6131",
+    "research/issue24-round5/boundary/Cargo.toml": "21db9ee7f75a5be413c2ac3d2912eeb0c9e200f55775f229fd599c963e2a9de3",
+    "research/issue24-round5/boundary/rust-toolchain.toml": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+    "research/issue24-round5/boundary/src/lib.rs": "d2d4bc743b2ea0b226ca4ce43040675a496762cdfaf752f7cae0f31dc290b350",
+    "research/issue24-round5/boundary/src/main.rs": "823acd5252f7161fd08cf7685be18ea2bf3df48e210c3b6246fcfc671ef103b5",
+    "research/issue24-round5/dynamic/Cargo.lock": "98a3966632402d7838d508500cf09a01ebd33efda1f9c50ac5ddf4d7dcfeb338",
+    "research/issue24-round5/dynamic/Cargo.toml": "6da1be5ee05ecac0e40774a1b2de65cfcdb4c5001c6485c1424970e8adce68d4",
+    "research/issue24-round5/dynamic/rust-toolchain.toml": "928f2ced7ea12731b9a5551f06f6088f9994577f32322b008a37007be103082e",
+    "research/issue24-round5/dynamic/src/lib.rs": "2044b1509a7bc9df250e5e97db30e5c98b52a92b74c1ef8348265c7da2a9f6de",
+    "research/issue24-round5/dynamic/src/main.rs": "19e1eb4db532d2acea9339c2e0a87e5ca3483dc6c659a05b866e37a4a5eea968",
+    "research/issue24-round5/scripts/run_boundary_checks.py": "b7247b8f5478a8eed569913153fa7f09cbac7e82ab17c71ec4b8f600429cf1d1"
+  },
+  "scope": "new boundary crate only; unchanged dynamic path dependency",
+  "commands": [
+    {
+      "command": [
+        "rustc",
+        "+1.100.0",
+        "--version",
+        "--verbose"
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 41390851,
+      "stdout": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "fmt",
+        "--manifest-path",
+        "research/issue24-round5/boundary/Cargo.toml",
+        "--check"
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 61798600,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "--manifest-path",
+        "research/issue24-round5/boundary/Cargo.toml",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 975416472,
+      "stdout": "\nrunning 3 tests\ntest tests::non_clone_payload_addresses_and_exact_drops ... ok\ntest tests::constant_zero_and_subtree_incidence_have_exact_boundary_counts ... ok\ntest tests::mixed_shapes_and_churn_match_literal_native_map ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+      "stderr": "   Compiling nazo-state-issue24-dynamic v0.0.0 (/workspace/scratch/872c430a4643/nazo-state/research/issue24-round5/dynamic)\n   Compiling nazo-state-issue24-boundary v0.0.0 (/workspace/scratch/872c430a4643/nazo-state/research/issue24-round5/boundary)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.89s\n     Running unittests src/lib.rs (research/issue24-round5/boundary/target/debug/build/nazo-state-issue24-boundary/16425eac4e199b19/out/nazo_state_issue24_boundary-16425eac4e199b19)\n     Running unittests src/main.rs (research/issue24-round5/boundary/target/debug/build/nazo-state-issue24-boundary/61ced2d56c1abd09/out/nazo_state_issue24_boundary-61ced2d56c1abd09)\n   Doc-tests nazo_state_issue24_boundary\n"
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "clippy",
+        "--manifest-path",
+        "research/issue24-round5/boundary/Cargo.toml",
+        "--offline",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 348626364,
+      "stdout": "",
+      "stderr": "    Checking nazo-state-issue24-dynamic v0.0.0 (/workspace/scratch/872c430a4643/nazo-state/research/issue24-round5/dynamic)\n    Checking nazo-state-issue24-boundary v0.0.0 (/workspace/scratch/872c430a4643/nazo-state/research/issue24-round5/boundary)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.31s\n"
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "build",
+        "--manifest-path",
+        "research/issue24-round5/boundary/Cargo.toml",
+        "--offline",
+        "--release"
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 1998136216,
+      "stdout": "",
+      "stderr": "   Compiling nazo-state-issue24-dynamic v0.0.0 (/workspace/scratch/872c430a4643/nazo-state/research/issue24-round5/dynamic)\n   Compiling nazo-state-issue24-boundary v0.0.0 (/workspace/scratch/872c430a4643/nazo-state/research/issue24-round5/boundary)\n    Finished `release` profile [optimized + debuginfo] target(s) in 1.98s\n"
+    }
+  ],
+  "source_unchanged": true,
+  "passed": true,
+  "release_files": {
+    "research/issue24-round5/boundary/target/release/nazo-state-issue24-boundary": "9c3badceb8ddff56ae7ca52eaddc378cc66a48f0e77ae7daefeb351d6ba0bcdc"
+  }
+}
