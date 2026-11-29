@@ -76,16 +76,20 @@ branch heads. Baseline code is in the repository root.
 13. `ADAPTIVE_REVIEW.md` independently permits the targeted diagnostic batch
     with no blocking defect. All 42 seven-control smoke cases passed and are
     retained in `results/adaptive-smoke/`. Do not claim threshold optimality.
+14. The strengthened 294-run matrix is complete: `results/strengthened/` retains
+    raw samples, all rows, hashes, build receipt, summary and interpretation.
+    All outcomes match across controls; raw-to-CSV phase/rank checks passed.
+    Dense rebuilding improves these heap controls but does not produce a
+    general winner. Both large datasets remain shared-host component diagnostics.
 
 ## Next executable actions
 
-1. Adaptive source, review and smoke checks are saved. Keep the original five
-   controls and their initial evidence; do not change code during the next batch.
-2. Run the strengthened suite explicitly with all seven variants:
-   `python3 research/math-physics-round2/run_diagnostics.py --out results/strengthened --suite strengthened --trials 3 --variants scan,flat,tree,heap,inbox,inbox_bulk,heap_bulk`.
-   It contains 294 runs covering dense/stale/dirty, quiet/sparse regression,
-   shortening and read/reset hot-key cases. Save a small smoke dataset first.
-   Retain repeated inspections, all raw observations and the exact build receipt.
+1. Keep the original and strengthened evidence immutable; no further broad
+   diagnostic matrix is justified before a concrete new hypothesis.
+2. Complete the finite-inventory fairness model: exact-earliest selection between
+   budget calls may starve an old due record under repeated past-deadline inserts.
+   Check a cycle witness plus no-new-due and rotating-service positive controls.
+   Do not misapply that counterexample to the existing private-heap full sweep.
 3. Keep exact source/binary/compiler hashes with every measurement. Do not use
    a later source tree to explain older results. Re-run correctness and Clippy
    only when a substantive implementation/review change requires it.

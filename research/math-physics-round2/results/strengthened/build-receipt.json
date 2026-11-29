@@ -1,0 +1,21 @@
+{
+  "implementation_commit": "2bfd684aa4d871c6b8b259167356b5af84f6d2fe",
+  "measurement_manifest_commit": "41f02c6f11450eb2f0b448865396d1c0a88389a8",
+  "toolchain_bin": "/workspace/scratch/d692b3b2d8c8/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin",
+  "command": "cargo build --manifest-path research/math-physics-round2/prototype/Cargo.toml --release --bin measure --locked",
+  "package_profile": {
+    "lto": "thin",
+    "codegen_units": 1,
+    "debug": 1
+  },
+  "binary_sha256": "e6e3f654128e8ee54344f77c4c6a4291394b951c723d671732c7679cfccec682",
+  "baseline_tests_previous_unchanged": 45,
+  "prototype_tests": 51,
+  "clippy_all_targets_warnings_denied": "passed",
+  "fmt_check": "passed",
+  "adaptive_smoke_trials": 42,
+  "diagnostic_trials": 294,
+  "all_trials_cross_control_semantic_checks": "passed",
+  "raw_to_csv_phase_and_nearest_rank_checks": "passed",
+  "all_source_and_binary_hashes_match_prebatch_validation": true
+}
