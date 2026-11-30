@@ -1,0 +1,19 @@
+[package]
+name = "read-path-counts"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[dependencies]
+nazo-state = { path = "../../.." }
+kevy-hash = "=7.0.0"
+kevy-store = "=7.0.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[[bin]]
+name = "read-path-counts"
+path = "main.rs"
+
+[workspace]

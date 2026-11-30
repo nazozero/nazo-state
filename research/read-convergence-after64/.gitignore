@@ -1,0 +1,14 @@
+# Exact raw copies are retained in the committed archives and inventories.
+/evidence/local-reads/
+/evidence/local-prepared/
+/evidence/prepared-smoke/
+/evidence/measured-binaries/
+# Recreated by the documented offline extraction/recheck commands.
+/inherited/results/
+/inherited/methods/
+/inherited/read-recheck.json
+/inherited/performance-receipts/
+/inherited/performance_receipt_audit.py
+/inherited/SNAPSHOT.json
+/inherited/SNAPSHOT-AFTER-REVIEW.json
+/inherited/s2-checked/

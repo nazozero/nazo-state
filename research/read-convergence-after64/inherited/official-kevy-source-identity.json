@@ -1,0 +1,38 @@
+[
+  {
+    "path": "crates/kevy-embedded/src/shard.rs",
+    "sha": "4c0444dfdd3b055a2deb5616a0431d51501c84c5",
+    "registry_git_blob_sha1": "4c0444dfdd3b055a2deb5616a0431d51501c84c5",
+    "exact_match": true
+  },
+  {
+    "path": "crates/kevy-embedded/src/ops.rs",
+    "sha": "402ddac51b14ce951f2d9b1e486de926cf12ffbc",
+    "registry_git_blob_sha1": "402ddac51b14ce951f2d9b1e486de926cf12ffbc",
+    "exact_match": true
+  },
+  {
+    "path": "crates/kevy-embedded/src/store.rs",
+    "sha": "db8092110af373bca8373e93497451f3a59191ac",
+    "registry_git_blob_sha1": "db8092110af373bca8373e93497451f3a59191ac",
+    "exact_match": true
+  },
+  {
+    "path": "crates/kevy-embedded/src/store_glue.rs",
+    "sha": "b461c6e952da8d6ec143b498c6c3453608e31ef1",
+    "registry_git_blob_sha1": "b461c6e952da8d6ec143b498c6c3453608e31ef1",
+    "exact_match": true
+  },
+  {
+    "path": "crates/kevy-map/src/map_keyed.rs",
+    "sha": "accd54f5f3be5c39cf7dfe80a54904178551fc0b",
+    "registry_git_blob_sha1": "accd54f5f3be5c39cf7dfe80a54904178551fc0b",
+    "exact_match": true
+  },
+  {
+    "path": "crates/kevy-hash/src/lib.rs",
+    "sha": "4846a4b438b9bcd2cd41c099226b96c9de4b79f5",
+    "registry_git_blob_sha1": "4846a4b438b9bcd2cd41c099226b96c9de4b79f5",
+    "exact_match": true
+  }
+]

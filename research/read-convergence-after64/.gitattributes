@@ -1,0 +1,2 @@
+# Evidence inventories bind exact bytes, including CSV record endings and logs.
+* -text

@@ -1,0 +1,249 @@
+{
+  "candidate": "af3f425c13d345e168eddb91dec60ee53baee237",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "frozen_manifest_files_verified": 107,
+  "manifest_scope": "107 original inputs verified; new research is additional and separately inventoried",
+  "crates": [
+    {
+      "crate": "autocfg-1.5.1",
+      "package_sha256": "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53",
+      "files_verified": 23
+    },
+    {
+      "crate": "byteorder-1.5.0",
+      "package_sha256": "1fd0f2584146f6f2ef48085050886acf353beff7305ebd1ae69500e27c67f64b",
+      "files_verified": 14
+    },
+    {
+      "crate": "cfg-if-1.0.5",
+      "package_sha256": "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600",
+      "files_verified": 14
+    },
+    {
+      "crate": "cobs-0.3.0",
+      "package_sha256": "0fa961b519f0b462e3a3b4a34b64d119eeaca1d59af726fe450bbba07a9fc0a1",
+      "files_verified": 14
+    },
+    {
+      "crate": "crc32fast-1.5.6",
+      "package_sha256": "fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945",
+      "files_verified": 21
+    },
+    {
+      "crate": "hashbrown-0.17.2",
+      "package_sha256": "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc",
+      "files_verified": 52
+    },
+    {
+      "crate": "hdrhistogram-7.6.0",
+      "package_sha256": "f49d1053f4708f0af3cf9fc5bffc7e68a914a3c45becb231c80068c9c3f78bea",
+      "files_verified": 61
+    },
+    {
+      "crate": "itoa-1.0.19",
+      "package_sha256": "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4",
+      "files_verified": 14
+    },
+    {
+      "crate": "kevy-bytes-7.0.0",
+      "package_sha256": "ad087a29667bf7ff6cbc83799ebb72e9179a9f59a660a9b9219bdc54f746771a",
+      "files_verified": 16
+    },
+    {
+      "crate": "kevy-compress-7.0.0",
+      "package_sha256": "d7a49770e08a866ec556c3223c3746c88566c9cf688c46337a3ae7f377ef6362",
+      "files_verified": 15
+    },
+    {
+      "crate": "kevy-embedded-7.0.0",
+      "package_sha256": "577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4",
+      "files_verified": 182
+    },
+    {
+      "crate": "kevy-hash-7.0.0",
+      "package_sha256": "2b5b7e95bc81e12bbff9582e9803f1e22d9587c62576232f1b697f401955a64a",
+      "files_verified": 13
+    },
+    {
+      "crate": "kevy-madvise-7.0.0",
+      "package_sha256": "899b3adffe8bac8caa16e9711844860db8697acc443a4fc4219970989a5a1bf8",
+      "files_verified": 11
+    },
+    {
+      "crate": "kevy-map-7.0.0",
+      "package_sha256": "71fad586f55231236e197fe00174c55f867b3ab7c3fa3469e11f0c252d011d78",
+      "files_verified": 26
+    },
+    {
+      "crate": "kevy-persist-7.0.0",
+      "package_sha256": "91354c6a44bb324f965544e13781d2f908d599295e88497555053ee0d988ecf2",
+      "files_verified": 63
+    },
+    {
+      "crate": "kevy-ranktree-7.0.0",
+      "package_sha256": "72ce16b2a4f1d3820d853f8ced0be92a9c2534733b024869f094e0354b6899ab",
+      "files_verified": 16
+    },
+    {
+      "crate": "kevy-replicate-7.0.0",
+      "package_sha256": "0e26c344d803fc779fa3ce57bb74070724f28f989500bf5f318ad17b8006197a",
+      "files_verified": 27
+    },
+    {
+      "crate": "kevy-resp-7.0.0",
+      "package_sha256": "adf184cf7bc9812853875d8002261973140eda4e71e19bd113747220502c0734",
+      "files_verified": 33
+    },
+    {
+      "crate": "kevy-seg-7.0.0",
+      "package_sha256": "9ff1257dfa459b3b1837d74120c35cd238e134d9ebdcd2b2e5cf61e8e6fc0921",
+      "files_verified": 12
+    },
+    {
+      "crate": "kevy-store-7.0.0",
+      "package_sha256": "f0b70990a204819675478dcd60d9018da883bff4ca337d9379ceb5c7094e409a",
+      "files_verified": 107
+    },
+    {
+      "crate": "kevy-sys-7.0.0",
+      "package_sha256": "018868c8bc30eee3cd082fdb01bf2f087022b37cc3a7d26291ae069431bc9afb",
+      "files_verified": 26
+    },
+    {
+      "crate": "kevy-verbs-7.0.0",
+      "package_sha256": "79e4ec9ef43175b46d31265eac7f175272e0742d09a4d129caf8e08b43b59053",
+      "files_verified": 48
+    },
+    {
+      "crate": "kevy-vlog-7.0.0",
+      "package_sha256": "45976835f6b419fbed8679d21add4cb96e89f47e810fd1febc0587d68a3fc05e",
+      "files_verified": 12
+    },
+    {
+      "crate": "libc-0.2.191",
+      "package_sha256": "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a",
+      "files_verified": 452
+    },
+    {
+      "crate": "lock_api-0.5.0",
+      "package_sha256": "65d91b22da179613dcf4d6ec8349563f52a363f6849e03b00dd0a185ec4a59af",
+      "files_verified": 14
+    },
+    {
+      "crate": "memchr-2.8.3",
+      "package_sha256": "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98",
+      "files_verified": 59
+    },
+    {
+      "crate": "num-traits-0.2.19",
+      "package_sha256": "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841",
+      "files_verified": 29
+    },
+    {
+      "crate": "parking_lot-0.13.0",
+      "package_sha256": "a9cf937ca4e1d0b7578784559063422fc39ae7c5a00f02471f2614d5486fd226",
+      "files_verified": 31
+    },
+    {
+      "crate": "parking_lot_core-0.10.0",
+      "package_sha256": "9cfff060068cc18aa7815010fcaf80c68c7fb9e85fc7f5c0f9bf142c21d19826",
+      "files_verified": 23
+    },
+    {
+      "crate": "postcard-1.2.0",
+      "package_sha256": "5431b3dcfdf6d1985c87d11f267a171c0dec0a8cd544c6727b747d36365f1fca",
+      "files_verified": 27
+    },
+    {
+      "crate": "proc-macro2-1.0.107",
+      "package_sha256": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9",
+      "files_verified": 33
+    },
+    {
+      "crate": "quote-1.0.47",
+      "package_sha256": "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001",
+      "files_verified": 35
+    },
+    {
+      "crate": "scopeguard-1.2.0",
+      "package_sha256": "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49",
+      "files_verified": 11
+    },
+    {
+      "crate": "serde-1.0.229",
+      "package_sha256": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba",
+      "files_verified": 33
+    },
+    {
+      "crate": "serde_core-1.0.229",
+      "package_sha256": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48",
+      "files_verified": 27
+    },
+    {
+      "crate": "serde_derive-1.0.229",
+      "package_sha256": "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348",
+      "files_verified": 36
+    },
+    {
+      "crate": "serde_json-1.0.154",
+      "package_sha256": "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6",
+      "files_verified": 90
+    },
+    {
+      "crate": "smallvec-1.16.6",
+      "package_sha256": "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59",
+      "files_verified": 12
+    },
+    {
+      "crate": "syn-3.0.10",
+      "package_sha256": "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79",
+      "files_verified": 104
+    },
+    {
+      "crate": "thiserror-2.0.21",
+      "package_sha256": "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e",
+      "files_verified": 105
+    },
+    {
+      "crate": "thiserror-impl-2.0.21",
+      "package_sha256": "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524",
+      "files_verified": 17
+    },
+    {
+      "crate": "unicode-ident-1.0.27",
+      "package_sha256": "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563",
+      "files_verified": 26
+    },
+    {
+      "crate": "zmij-1.0.23",
+      "package_sha256": "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b",
+      "files_verified": 17
+    }
+  ],
+  "not_in_target_dependency_tree": [
+    "bitflags-2.13.2",
+    "embedded-io-0.4.0",
+    "embedded-io-0.6.1",
+    "redox_syscall-0.9.5",
+    "windows-link-0.2.1"
+  ],
+  "failures": [],
+  "binary": {
+    "acceptance-closed": {
+      "sha256": "9ead819eced92a1ba7dc6b5a9d69845ef544ca0dfc9bc8380e0f116cbc4c8526",
+      "bytes": 32145320
+    },
+    "acceptance-observer": {
+      "sha256": "6d9bf95b39437e616fc291131f88ad486582d80b5a843453985bbd26406439b4",
+      "bytes": 24969376
+    },
+    "read-path-counts": {
+      "sha256": "48e3a062dd408f5d72b42a64984518a84b124340a3347edba32bdb0d2095b8f7",
+      "bytes": 945632
+    },
+    "nazo-prepared-lifecycle": {
+      "sha256": "357940d9683fb1d116bd889b0f1233beac8d6d0bb16485d71b8cc5e029c66320",
+      "bytes": 3308096
+    }
+  }
+}
