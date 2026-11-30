@@ -1,0 +1,15 @@
+{
+  "checked_utc": "2026-11-30T20:46:06.905461+00:00",
+  "archive_sha256": "f3396c9cda0c4d3ffbb1150b08cd1f8cf5dbb20382590b3b6fc8c85dda121b3d",
+  "archive_bytes": 4528544,
+  "members": 1025,
+  "uncompressed_bytes": 50539200,
+  "all_members_verified": true,
+  "tail_audit_inputs_bound_to_archive": 64,
+  "main_tail_elf_bytes_in_archive": {
+    "baseline": false,
+    "candidate": false
+  },
+  "scope": "complete research/evidence files, excluding Python bytecode; recorded source/build identities remain original",
+  "executables_boundary": "main measured ELFs remain identified by their actual build hashes; they are not claimed to be included unless present in files"
+}

@@ -135,7 +135,21 @@ here. `inherited/recheck_cnb64.py` verifies the published projections and writes
 `inherited/cnb64-read-recheck.json`. Missing original CNB HDR/trace/ELF material
 remains missing; do not call this a revalidation of unavailable originals.
 
-S archives are independently checked snapshots of completed S1/S2 evidence,
-not a production patch or a claim of a new official S Git commit. Their reports
+The retained S archives are independently checked snapshots of completed S1/S2
+evidence, not a production patch. Their reports
 describe exactly which source, raw results, receipts and fault logs were copied.
 No new S benchmark must be run to reproduce the recorded rejection decision.
+
+After checking out S's fixed research commit
+`83c20d4ec35ec9aa86bb55a57e8fddd558936b3b` and unpacking its evidence,
+the retained independent tail auditor can be run against that checkout. Use a
+fresh output directory; the auditor rejects an existing output and never runs
+an engine. Historical source/ELF paths that are unavailable on another machine
+remain explicitly unavailable, while all retained receipts and populations are
+still checked:
+
+```sh
+python3 research/read-convergence-after64/inherited/audit_tail_final.py \
+  --base /path/to/S-checkout/research/persistence-sync-concurrency \
+  --output /tmp/new-S-tail-audit
+```

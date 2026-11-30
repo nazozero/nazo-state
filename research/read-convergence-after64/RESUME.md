@@ -1,4 +1,4 @@
-# Read study closed; awaiting final S handoff: issue #42 after #64
+# Closed research handoff: issue #42 after #64
 
 Date: 2026-12-01 Asia/Shanghai.
 
@@ -55,11 +55,16 @@ three predeclared gates: 4-thread4KiB throughput0.895178, CPU1.616073,
 sync/op0.559283. Its own decision rejects without threshold iteration or a
 large matrix. Retain the original persistence implementation.
 
-At04:00:14 Asia/Shanghai S has a written F_HANDOFF stating no adoption, but no
-new frozen Git commit. Its predeclared qualified-tail-steady-v2 plan is still
-running:24 planned,3 completed at that cutoff. Wait for this finite S plan and
-formal publication as the user requested; do not mistake the current checkpoint
-for a completed final S handoff. Keep partial long-tail results partial.
+S's qualified-tail-steady-v2 plan completed24/24 at04:33:43 Asia/Shanghai;
+independent audit completed04:34:57. All96 active role populations meet100k,
+276 paired metrics and113315 memory samples reconcile. Every cell has only
+one repetition; four-caller CPU worsens in all six cells. Its written F_HANDOFF
+still rejects S1/S2. S has now published frozen commit
+83c20d4ec35ec9aa86bb55a57e8fddd558936b3b / Draft PR#65, with sole parent af3.
+Its three production hashes and1025-member evidence archive were independently
+aligned with measured inputs. The user-requested wait and integration are
+complete: accept evidence and rejection decisions, not the production patch.
+No benchmark, analysis or S publication wait remains.
 Exact S1/S2 source, ELF and completed evidence identities were copied into the
 retained independent review snapshots. Older PR#60 remains rejected. Do not
 start any more read benchmarks or new optimization candidates while waiting.

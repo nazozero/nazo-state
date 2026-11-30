@@ -86,6 +86,9 @@ Kevy自身却约快28.98%。所以0.752×主要反映参考端在该配置更快
 一次 `HashTable::find`，候选完整Eq、TTL检查、借用回调、释放锁。无TTL值不会
 为 `live()` 读取时钟；普通读取不经过全局事务准入。
 
+普通 `read` 内部的临时准备对象本身不做堆分配。本研究额外计入的分配是应用
+为长期保存多只句柄建立的向量，不能把它误记为普通读取每次已有的分配成本。
+
 `DefaultHasher::write` 在16 B键反汇编中出现两次，分别输入长度和内容，是一次
 标准 `Hash` 协议的组成部分，不是两次完整键哈希。不能删掉长度输入来制造
 不兼容的泛型哈希实现。官方Kevy在路由和表内查询处分别计算其短键KevyHash；
@@ -169,6 +172,9 @@ CPU/wall中位方向均未翻转；未知原尝试不算成功。
 
 下表为65,536键、256分片、全部命中，**包含分配、构建、读取、销毁**的
 prepared/ordinary CPU比中位。小于1表示完整生命周期节省CPU：
+
+两列各自对照相同query表示的普通读取，分母不同；不能横比这些比值来宣称
+slice接口的绝对速度一定高于Vec接口。
 
 | 键长 | 每句柄读取次数 | Vec查询CPU比 | slice查询CPU比 | CPU有利轮次（Vec / slice） |
 |---|---:|---:|---:|---:|
@@ -295,14 +301,36 @@ S的 `s2-decision-v1.json` 已正式记录拒绝，不继续调阈值或扩大�
 重算一致。同步重叠有所增加，但没有转化为可采用的引擎净收益；不为改变这个
 结论而删掉错误屏障、替换WAL或削弱安全合同。
 
-接收截点为北京时间2026-12-01 04:00:14。S已给出明确保留af3、不采用S1/S2
-的书面handoff，尚未给出新的冻结Git提交；其24进程的S1共同停止长尾面板仅
-3项完成，不能把部分结果计为完整长尾验收。本轮先将已完成的有效收据及其
-精确SHA作为研究快照保存，最终交接等待这批有限计划及固定身份，不称已合并
-S实现。S1的active=true且writer未归还阶段unwind仍缺专门直接
-覆盖；性能已失败，不为凑晋级门而追加测试。S2完整P99.9及大矩阵按停止规则
-不再执行。后续只吸收既定计划与正式交付，不重开本轮默认读取或这两个
-持久化候选的性能优化搜索。
+### 6.1 已完成的共同停止长尾面板
+
+S1的24进程有限长尾计划于北京时间04:33:43全部完成，独立接收审计于
+04:34:57完成：5,771,202个实际请求；96/96个活跃角色request/API人群各自
+100,000—222,583样本；48个无请求人群保持null。全部12个单轮配对、276项
+指标以及113,315次RSS/PSS采样均已复算。两份实际ELF与22份源码输入在核对
+时可用且SHA一致；S正式证据包并未承诺永久保留这些主ELF原字节，不能与
+本轮读取研究自己保留的三个实测ELF归档混为一谈。
+
+worker达标后继续发真实请求，到共同停止点才结束，额外请求全部计入；最大
+共同停止drain约0.004845%，修正了旧fixed-work的并发下降解释。它是另一个
+独立latency pass，请求加权、每格仅一轮，不与旧throughput或固定工作数据
+混成多轮。样本合格不等于重复性或通用净收益通过。
+
+四调用者六格CPU比全部大于1，范围1.258844—1.650846。纯写4 KiB存在单轮
+正例：吞吐1.183105×、写P99.9为0.692727×，但CPU为1.258844×；mixed_tx
+64 B的写/事务P99.9为1.208291/1.210268，4 KiB为1.108879/1.146067，均
+反向。完整正反表见最终S接收附件，不选择性省略。
+
+S已经正式固定为 [`83c20d4ec35ec9aa86bb55a57e8fddd558936b3b`](https://github.com/nazozero/nazo-state/commit/83c20d4ec35ec9aa86bb55a57e8fddd558936b3b)，
+[Draft PR #65](https://github.com/nazozero/nazo-state/pull/65)，唯一父提交为af3。
+三生产文件与实测SHA一致；总归档4,528,544字节、1025成员逐一验证，SHA-256
+为 `f3396c9cda0c4d3ffbb1150b08cd1f8cf5dbb20382590b3b6fc8c85dda121b3d`。
+[正式交接](https://github.com/nazozero/nazo-state/blob/83c20d4ec35ec9aa86bb55a57e8fddd558936b3b/research/persistence-sync-concurrency/F_HANDOFF.zh_CN.md)
+明确保留af3、不采用S1/S2，与独立审计一致。等待和身份对齐已完成，本轮只
+吸收有效证据及拒绝结论，不合并其生产patch，不再运行性能。
+
+S1的active=true且writer未归还阶段unwind仍缺
+专门直接覆盖；性能已失败，不为凑晋级门而追加测试。S2完整P99.9及大矩阵
+按停止规则不再执行。不重开默认读取或这两个持久化候选的优化搜索。
 
 ## 7. 来源与复现
 
@@ -327,5 +355,5 @@ S实现。S1的active=true且writer未归还阶段unwind仍缺专门直接
 - [驻留与RSS/PSS端点](evidence/local-analysis/prepared-memory-summary.csv)
 - [中断续采敏感性](evidence/local-analysis/prepared-continuation-sensitivity.csv)
 - [S1方法、故障与性能审查](inherited/S_PERFORMANCE_PREACCEPTANCE.md)
-- [S1/S2最终接收决定](inherited/S_FINAL_REVIEW.zh_CN.md)
+- [S1/S2与完整长尾的最终接收决定](inherited/S_ACCEPTANCE_FINAL.zh_CN.md)
 - [实际验证及限制](VALIDATION.md)；[离线复核与复现命令](REPRODUCE.md)

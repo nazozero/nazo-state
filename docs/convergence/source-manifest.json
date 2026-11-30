@@ -361,16 +361,16 @@
       "sha256": "53792ec42845d4bd022e861790c443dda8b384ce10b445fe19db9506b436c7d0"
     },
     "research/read-convergence-after64/REPORT.zh_CN.md": {
-      "bytes": 22045,
-      "sha256": "956fb96c53a2f7a04ad14af28977af8cd36e05c31c057886092969c195d69a6e"
+      "bytes": 24002,
+      "sha256": "b69e06818c4c022a4a8c691a959e28cbe6e3f3a81ab9877c826a4e0523c9986f"
     },
     "research/read-convergence-after64/REPRODUCE.md": {
-      "bytes": 7539,
-      "sha256": "ef2ad09b58c1d22d5c5ecf4dfb22baa027926e149ea1cda8842b56f93f87eb63"
+      "bytes": 8143,
+      "sha256": "da8b6a3679dcc26e39e626fb72a37b9165bb32ba7f26e2b35c7ba0a7197c8efe"
     },
     "research/read-convergence-after64/RESUME.md": {
-      "bytes": 4813,
-      "sha256": "b083e6fb849947409b92354ecb24c4038b5f87c2fe313b99d115d85a141fa9f6"
+      "bytes": 5128,
+      "sha256": "310a94fa2b1d37e3b3f47df8efe3c03848a7be7cca5d3c8c7e1b9c54da2bd702"
     },
     "research/read-convergence-after64/SHA256SUMS": {
       "bytes": 594,
@@ -540,6 +540,14 @@
       "bytes": 9411,
       "sha256": "a04af10dfffb6f743a49f7c84d6298812f3bca208274f8f255002d8ec4f953cc"
     },
+    "research/read-convergence-after64/inherited/S_ACCEPTANCE_FINAL.zh_CN.md": {
+      "bytes": 8820,
+      "sha256": "a08fae6d045dbb50de6655f8dfdb90ded4482886830c8ca23f63120995011505"
+    },
+    "research/read-convergence-after64/inherited/S_ARCHIVE_VALIDATION.json": {
+      "bytes": 670,
+      "sha256": "97027e8c1b093798613684225580249dc71739d26e1d3eb223fe5bc6549f7405"
+    },
     "research/read-convergence-after64/inherited/S_FINAL_REVIEW.zh_CN.md": {
       "bytes": 4328,
       "sha256": "58d8d7a0128b523c4b8dc8c81aa3865d02e82c16e12df11c25bdf4873ff19e37"
@@ -551,6 +559,14 @@
     "research/read-convergence-after64/inherited/S_PREACCEPTANCE_REVIEW.zh_CN.md": {
       "bytes": 9673,
       "sha256": "76373fcede216dc80f59163b5f218072bd4a590532d2ed67f4b8fa6bc3a89cbc"
+    },
+    "research/read-convergence-after64/inherited/S_PUBLICATION.json": {
+      "bytes": 2575,
+      "sha256": "5d63e26ba84b8e0a6078a378ea033aaeced510b42a18eab3b92812b9693771c0"
+    },
+    "research/read-convergence-after64/inherited/audit_tail_final.py": {
+      "bytes": 21813,
+      "sha256": "ae02b46cd4b0a6e90ba35d57518cc8f1f37ed729df0be1e5dd1825b5c5b60d95"
     },
     "research/read-convergence-after64/inherited/cnb64-read-recheck.json": {
       "bytes": 21640,
@@ -571,6 +587,14 @@
     "research/read-convergence-after64/inherited/s2-review-evidence.tar.xz": {
       "bytes": 132700,
       "sha256": "3b4a077b7d2b5ae7abd3d859c8fd75797864cef4d1a1a85072d677cec24c7fda"
+    },
+    "research/read-convergence-after64/inherited/tail-final/TAIL_FINAL_AUDIT.json": {
+      "bytes": 78057,
+      "sha256": "36dccb567fe9e0bb8a0198668039d444869708bc1e9786fed0bdf7fbd106a396"
+    },
+    "research/read-convergence-after64/inherited/tail-final/TAIL_FINAL_PAIRS.csv": {
+      "bytes": 4611,
+      "sha256": "9352da25708cccd3d79e5f29f9d1390e996a26eae101a54975a1091d77c23c69"
     },
     "research/read-convergence-after64/prepared/Cargo.lock": {
       "bytes": 4919,

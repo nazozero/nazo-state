@@ -1,0 +1,42 @@
+{
+  "verified_utc": "2026-11-30T20:52:51.346971+00:00",
+  "repository": "nazozero/nazo-state",
+  "fixed_commit": "83c20d4ec35ec9aa86bb55a57e8fddd558936b3b",
+  "commit_url": "https://github.com/nazozero/nazo-state/commit/83c20d4ec35ec9aa86bb55a57e8fddd558936b3b",
+  "parent": "af3f425c13d345e168eddb91dec60ee53baee237",
+  "tree": "cfee5e0a5fa4d8316325bbe70c6a622f33ed42c7",
+  "branch": "research/49-sync-concurrency-20261201",
+  "remote_ref_verified_equal_to_local_head": true,
+  "draft_pr": {
+    "number": 65,
+    "url": "https://github.com/nazozero/nazo-state/pull/65",
+    "head_sha": "83c20d4ec35ec9aa86bb55a57e8fddd558936b3b",
+    "base_sha": "af3f425c13d345e168eddb91dec60ee53baee237",
+    "state": "open",
+    "draft": true
+  },
+  "working_tree_clean_at_verification": true,
+  "source_manifest_check": {
+    "command": "python3 tools/source_manifest.py check",
+    "passed": true,
+    "files": 238,
+    "sha256": "9676dc4d61242e4ec02722ac9c7db1a1ee7e0a42bfddfa1e1ab798ab971c72b7"
+  },
+  "production_source_sha256": {
+    "src/commit.rs": "95a5708e8ba55712b7e6c4ec6f304e3dd10d72087a56fe60c50682cba30cceba",
+    "src/durable.rs": "0308a6a36a24788325be96e6150d488d7e58a242124eb9f8ddfbd0cbfbce62c8",
+    "src/journal.rs": "a1936090d79a5778e34d83e63d6071aaa06175b0ce14d7750bfe28e4dddec305"
+  },
+  "archive_sha256": "f3396c9cda0c4d3ffbb1150b08cd1f8cf5dbb20382590b3b6fc8c85dda121b3d",
+  "archive_members": 1025,
+  "production_adopted": false,
+  "production_to_retain": "af3f425c13d345e168eddb91dec60ee53baee237",
+  "links": {
+    "F_HANDOFF.zh_CN.md": "https://github.com/nazozero/nazo-state/blob/83c20d4ec35ec9aa86bb55a57e8fddd558936b3b/research/persistence-sync-concurrency/F_HANDOFF.zh_CN.md",
+    "README.md": "https://github.com/nazozero/nazo-state/blob/83c20d4ec35ec9aa86bb55a57e8fddd558936b3b/research/persistence-sync-concurrency/README.md",
+    "TAIL_RESULTS.zh_CN.md": "https://github.com/nazozero/nazo-state/blob/83c20d4ec35ec9aa86bb55a57e8fddd558936b3b/research/persistence-sync-concurrency/TAIL_RESULTS.zh_CN.md",
+    "TAIL_INDEPENDENT_AUDIT.zh_CN.md": "https://github.com/nazozero/nazo-state/blob/83c20d4ec35ec9aa86bb55a57e8fddd558936b3b/research/persistence-sync-concurrency/TAIL_INDEPENDENT_AUDIT.zh_CN.md",
+    "S2_RESULTS.zh_CN.md": "https://github.com/nazozero/nazo-state/blob/83c20d4ec35ec9aa86bb55a57e8fddd558936b3b/research/persistence-sync-concurrency/S2_RESULTS.zh_CN.md",
+    "evidence-index.json": "https://github.com/nazozero/nazo-state/blob/83c20d4ec35ec9aa86bb55a57e8fddd558936b3b/research/persistence-sync-concurrency/evidence-index.json"
+  }
+}
