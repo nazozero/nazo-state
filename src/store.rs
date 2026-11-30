@@ -390,7 +390,9 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
     ///
     /// `Change::Keep` can abort any or all staged writes. A callback panic applies
     /// none of the staged changes; interior mutability is outside this guarantee.
-    /// Keys are locked in a global shard order; unrelated shards remain available.
+    /// All affected shards are held before the callback runs. On the first
+    /// unavailable later shard, the acquired prefix is released before waiting;
+    /// acquisition then completes in the original global shard order.
     pub fn transaction<const N: usize, R>(
         &self,
         keys: [K; N],
@@ -423,7 +425,14 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         let mut locked: Vec<(usize, RwLockWriteGuard<'_, Table<K, V>>)> = Vec::with_capacity(N);
         for id in order {
             if locked.last().is_none_or(|(last, _)| *last != id) {
-                locked.push((id, self.shards[id].0.write()));
+                if locked.is_empty() {
+                    locked.push((id, self.shards[id].0.write()));
+                } else if let Some(guard) = self.shards[id].0.try_write() {
+                    locked.push((id, guard));
+                } else {
+                    self.lock_contended(&order, id, &mut locked);
+                    break;
+                }
             }
         }
         let positions =
@@ -515,6 +524,25 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         drop(changes);
         drop(retired_records);
         Ok(result)
+    }
+
+    // Relinquish a prefix that has not observed state or invoked user code.
+    // Do this only once: a retry loop can livelock between competing lock sets.
+    // Afterwards, return to the original ordered blocking acquisition.
+    #[cold]
+    fn lock_contended<'a>(
+        &'a self,
+        order: &[usize],
+        blocked: usize,
+        locked: &mut Vec<(usize, RwLockWriteGuard<'a, Table<K, V>>)>,
+    ) {
+        locked.clear();
+        drop(self.shards[blocked].0.write());
+        for &id in order {
+            if locked.last().is_none_or(|(last, _)| *last != id) {
+                locked.push((id, self.shards[id].0.write()));
+            }
+        }
     }
 
     /// Reclaim due entries from at most `shard_budget` shard positions.

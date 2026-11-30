@@ -1,0 +1,17 @@
+{
+  "parent": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+  "p8": "59527a8b240287a2d679ae6d805c5463b75e9806",
+  "u": "d97179f6e91dece403cab8a4dd0498abdec0f0fb",
+  "source_sha256": {
+    "baseline-reverse/src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "baseline-reverse/src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+    "baseline-reverse/src/store.rs": "14feab68b899a60bfd8957aabb74bf7449ba0f9cc700644035849028212b8a93",
+    "baseline-reverse/src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "baseline-reverse/src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "baseline-f8/src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "baseline-f8/src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+    "baseline-f8/src/store.rs": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae",
+    "baseline-f8/src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "baseline-f8/src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637"
+  }
+}
