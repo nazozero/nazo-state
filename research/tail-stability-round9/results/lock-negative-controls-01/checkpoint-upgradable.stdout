@@ -1,0 +1,11 @@
+
+running 1 test
+test persistence::u9_checkpoint_encoding_excludes_every_shard_and_unrelated_reads ... FAILED
+
+failures:
+
+failures:
+    persistence::u9_checkpoint_encoding_excludes_every_shard_and_unrelated_reads
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.00s
+

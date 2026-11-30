@@ -1,0 +1,58 @@
+{
+  "captured_utc": "2026-11-30 01:34:12 UTC",
+  "user_timezone": "Asia/Shanghai",
+  "f": {
+    "revision": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+    "branch": "research/42-complete-engine-round8",
+    "issue": 42
+  },
+  "p": {
+    "revision": "ac4e5e838676e87426e218af969b6d25886b5979",
+    "branch": "research/33-coordination-round9",
+    "issue": 33,
+    "pr": 59,
+    "status": "published source/plan R1; no final performance adoption result in latest retrieved comments"
+  },
+  "s": {
+    "revision": "3c2654717879c3f3565288e85cf4969f7d517790",
+    "branch": "research/persistence-regression-20261130",
+    "issue": 49,
+    "pr": 60,
+    "status": "152/152 complete; no candidate default promotion"
+  },
+  "u_frozen_source": "03d81b36cfb2a50a06f1203fb84f7b0faf3116e4",
+  "latest_comments": {
+    "33": [
+      {
+        "id": 7265614865,
+        "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7265614865"
+      },
+      {
+        "id": 7265801621,
+        "url": "https://github.com/nazozero/nazo-state/issues/33#issuecomment-7265801621"
+      }
+    ],
+    "42": [
+      {
+        "id": 7265634449,
+        "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7265634449"
+      },
+      {
+        "id": 7265827226,
+        "url": "https://github.com/nazozero/nazo-state/issues/42#issuecomment-7265827226"
+      }
+    ],
+    "49": [
+      {
+        "id": 7265170944,
+        "url": "https://github.com/nazozero/nazo-state/issues/49#issuecomment-7265170944"
+      },
+      {
+        "id": 7265826814,
+        "url": "https://github.com/nazozero/nazo-state/issues/49#issuecomment-7265826814"
+      }
+    ]
+  },
+  "limits": "These public fixed checkpoints are inherited without changing the measured U9 source or attributing another cohort's performance to U9."
+}
+

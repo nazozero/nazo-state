@@ -1,0 +1,74 @@
+{
+  "captured_unix": 1795998564.8313227,
+  "user_timezone": "Asia/Shanghai",
+  "kernel": "6.18.57",
+  "machine": "x86_64",
+  "cpus": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "cpu_models": [
+    "AMD EPYC 9V74 80-Core Processor"
+  ],
+  "cpu_topology": {
+    "unavailable": "[Errno 2] No such file or directory: '/sys/devices/system/cpu/possible'"
+  },
+  "quota": {
+    "unavailable": "[Errno 2] No such file or directory: '/sys/fs/cgroup/cpu.max'"
+  },
+  "cgroup_stat": {
+    "unavailable": "[Errno 2] No such file or directory: '/sys/fs/cgroup/cpu.stat'"
+  },
+  "loadavg": "1.75 1.93 1.22 2/449 7\n",
+  "meminfo": {
+    "MemTotal": "10206472 kB",
+    "SwapTotal": "0 kB"
+  },
+  "workspace_filesystem": "ext2/ext3",
+  "workspace_mount": [
+    "/dev/vdb /workspace ext4 rw,nosuid,nodev,relatime 0 0"
+  ],
+  "timerslack_ns": "50000\n",
+  "perf_event_paranoid": "2\n",
+  "clocks": {
+    "monotonic": {
+      "implementation": "clock_gettime(CLOCK_MONOTONIC)",
+      "monotonic": true,
+      "adjustable": false,
+      "resolution": 1e-09
+    },
+    "thread_time": {
+      "implementation": "clock_gettime(CLOCK_THREAD_CPUTIME_ID)",
+      "monotonic": true,
+      "adjustable": false,
+      "resolution": 1e-09
+    },
+    "process_time": {
+      "implementation": "clock_gettime(CLOCK_PROCESS_CPUTIME_ID)",
+      "monotonic": true,
+      "adjustable": false,
+      "resolution": 1e-09
+    }
+  },
+  "servers": {
+    "redis": {
+      "path": "/workspace/scratch/73045e703372/redis-8.12.0/src/redis-server",
+      "sha256": "00f7beaffbb7dab09f3d709b16ba3d46d004b53b082874ca66e0f67e7d6014bd",
+      "version": "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=65e2d0882f7e181b"
+    },
+    "valkey": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/valkey-9.2.1/src/valkey-server",
+      "sha256": "8cc017f08079d4561883d5e6bf5302f85e22ec420c9456dd659776a881db4937",
+      "version": "Valkey server v=9.2.1 sha=00000000:1 malloc=jemalloc-5.3.0 bits=64 build=1c365ce4e70ce510"
+    }
+  },
+  "physical_exclusivity_proven": false,
+  "hardware_pmu_proven": false
+}

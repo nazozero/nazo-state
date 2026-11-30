@@ -1,0 +1,99 @@
+## kevy-churn
+
+cpu-clock:u: 
+	    5f07f8bd1fba <kevy_store::Store>::set_value (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    5f07f8b8816f <kevy_embedded::store::Store>::set_with_ttl (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    5f07f8c5eea3 nazo_state_bench::execute (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    5f07f8c59e02 nazo_state_bench::main (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    5f07f8c49cf6 std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()> (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    5f07f8c5573c std::rt::lang_start::<()>::{closure#0} (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    5f07f8cb5c18 std::rt::lang_start_internal (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    5f07f8c7de34 main (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    7a1d9ec2a8c1 [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    7a1d9ec2a9d8 __libc_start_main (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    5f07f8b3aad5 _start (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+
+## kevy-read
+
+cpu-clock:u: 
+	    60da322c600d <kevy_store::Store>::set_value (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    60da3227a429 <kevy_embedded::store::Store>::set (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    60da323529dd nazo_state_bench::execute (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    60da3234de02 nazo_state_bench::main (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    60da3233dcf6 std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()> (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    60da3234973c std::rt::lang_start::<()>::{closure#0} (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    60da323a9c18 std::rt::lang_start_internal (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    60da32371e34 main (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    7b727722a8c1 [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    7b727722a9d8 __libc_start_main (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    60da3222ead5 _start (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+
+## kevy-txn
+
+cpu-clock:u: 
+	    57cbea9a29c2 std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()> (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    57cbea9b04fc <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    57cbeaa15fc4 <std::sys::thread::unix::Thread>::new::thread_start (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    77301caabdeb [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    77301cb3f4dc [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+
+## kevy-write
+
+cpu-clock:u: 
+	    7dde087b2b65 [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    613dd36ae429 <kevy_embedded::store::Store>::set (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    613dd37869dd nazo_state_bench::execute (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    613dd3781e02 nazo_state_bench::main (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    613dd3771cf6 std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()> (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    613dd377d73c std::rt::lang_start::<()>::{closure#0} (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    613dd37ddc18 std::rt::lang_start_internal (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    613dd37a5e34 main (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    7dde0862a8c1 [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    7dde0862a9d8 __libc_start_main (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    613dd3662ad5 _start (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+
+## nazo-churn
+
+cpu-clock:u: 
+	    603e55f913b5 <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#1}> (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    603e55fc4408 nazo_state_bench::execute (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    603e55fbae02 nazo_state_bench::main (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    603e55faacf6 std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()> (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    603e55fb673c std::rt::lang_start::<()>::{closure#0} (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    603e56016c18 std::rt::lang_start_internal (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    603e55fdee34 main (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    7660e662a8c1 [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    7660e662a9d8 __libc_start_main (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    603e55e9bad5 _start (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+
+## nazo-read
+
+cpu-clock:u: 
+	    644d7f200bc7 <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>> as nazo_state_bench::backend::Bytes>::read (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    644d7f200eb7 <nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    644d7f1d9ce7 std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()> (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    644d7f1e48bc <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    644d7f249fc4 <std::sys::thread::unix::Thread>::new::thread_start (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    7f3cd9aabdeb [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    7f3cd9b3f4dc [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+
+## nazo-txn
+
+cpu-clock:u: 
+	    59110788085c <nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    591107858ce7 std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()> (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    5911078638bc <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    5911078c8fc4 <std::sys::thread::unix::Thread>::new::thread_start (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    789fc4cabdeb [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    789fc4d3f4dc [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+
+## nazo-write
+
+cpu-clock:u: 
+	    56f5bce1ab02 <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}> (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    56f5bce6173f <nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    56f5bce38ce7 std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()> (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    56f5bce438bc <std::thread::lifecycle::spawn_unchecked<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0} (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    56f5bcea8fc4 <std::sys::thread::unix::Thread>::new::thread_start (/home/runner/work/nazo-state/nazo-state/target/profile-build/release/nazo-state-bench)
+	    76db984abdeb [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)
+	    76db9853f4dc [unknown] (/usr/lib/x86_64-linux-gnu/libc.so.6)

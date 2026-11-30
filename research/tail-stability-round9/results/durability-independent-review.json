@@ -1,0 +1,1989 @@
+{
+  "schema": "u9-durability-independent-review-v1",
+  "reviewed_utc": "2026-11-30T01:02:27.672701+00:00",
+  "status": "pass_with_observed_limits",
+  "method": "Read-only analysis on CPU 8 under the shared full-run lock; no engines, builds, reruns or timing interventions. Quantiles are validated HDR summaries from frozen receipts, not recomputed from unavailable per-request samples. Markdown converts ns to ms; per-call CPU and throughput arithmetic are independently recomputed.",
+  "input_sha256": {
+    "durability-plan.json": "cc4f47ec70a23bd6f541e745f3b3b27dd785a7cc2f24e96f4b24d14bfdde8cd7",
+    "durability.jsonl": "c4e05c23d670d534711926a68efc3be475e50d8de6d757444cf1a61a98914070",
+    "environment.json": "b52acf6e79ea94d5833ee715ef7d7103f6034cb59165e83cb5933d566761d843",
+    "build/receipt.json": "3424c2d9f735a0003741648fcb6377c74a5e126e7c77e80f9591929a7fc75a69"
+  },
+  "provenance": {
+    "engine_parent_commit": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+    "runner_and_bench_commit": "b5d51f72e94a8eac814edb564441b734d215f22f",
+    "runner_sha256": "90f5df48f611b2edabc5738079a62c04bccda33717dbbfb0653d2fe618da11c9",
+    "parent_elf": {
+      "path": "/workspace/scratch/73045e703372/u9-work/bin/parent",
+      "sha256": "84da695368d0fc3d4ace097d1eb0bebb10c0f11850ac7c071326e996ff49aa1c",
+      "bytes": 14843624
+    },
+    "candidate_used": false,
+    "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+    "build_flags": {
+      "profile": "release",
+      "lto": "thin",
+      "codegen_units": 1,
+      "debug": 1,
+      "jobs": 2
+    },
+    "parent_source_inputs": [
+      {
+        "path": "Cargo.toml",
+        "commit": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+        "sha256": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+        "matches": true
+      },
+      {
+        "path": "Cargo.lock",
+        "commit": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+        "sha256": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+        "matches": true
+      },
+      {
+        "path": "src/commit.rs",
+        "commit": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+        "sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+        "matches": true
+      },
+      {
+        "path": "src/durable.rs",
+        "commit": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+        "sha256": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+        "matches": true
+      },
+      {
+        "path": "src/journal.rs",
+        "commit": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+        "sha256": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+        "matches": true
+      },
+      {
+        "path": "src/lib.rs",
+        "commit": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+        "sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+        "matches": true
+      },
+      {
+        "path": "src/store.rs",
+        "commit": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+        "sha256": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae",
+        "matches": true
+      },
+      {
+        "path": "research/42-baseline-round7/baseline_store.rs",
+        "commit": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+        "sha256": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+        "matches": true
+      },
+      {
+        "path": "benchmarks/src/resp.rs",
+        "commit": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+        "sha256": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8",
+        "matches": true
+      },
+      {
+        "path": "research/tail-stability-round9/bench/Cargo.toml",
+        "commit": "b5d51f72e94a8eac814edb564441b734d215f22f",
+        "sha256": "869618f656ef7608719d52f3c4b04fa07185a8f0214e6ea7512b3745bef4010f",
+        "matches": true
+      },
+      {
+        "path": "research/tail-stability-round9/bench/Cargo.lock",
+        "commit": "b5d51f72e94a8eac814edb564441b734d215f22f",
+        "sha256": "51e485c4ea6064074f3e6b0bf01e1a20ba3e649703b02d75b46ef07daace96c0",
+        "matches": true
+      },
+      {
+        "path": "research/tail-stability-round9/bench/src/main.rs",
+        "commit": "b5d51f72e94a8eac814edb564441b734d215f22f",
+        "sha256": "c5b183f2b67b90ef2e961f6edd9babb9493c3a9b9a2076d21723d312b7598753",
+        "matches": true
+      }
+    ],
+    "kevy_locked_dependencies": [
+      {
+        "name": "kevy-bytes",
+        "version": "7.0.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "kevy-compress",
+        "version": "7.0.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "kevy-embedded",
+        "version": "7.0.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "kevy-hash",
+        "version": "7.0.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "kevy-madvise",
+        "version": "7.0.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "kevy-map",
+        "version": "7.0.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "kevy-persist",
+        "version": "7.0.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "kevy-ranktree",
+        "version": "7.0.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "kevy-replicate",
+        "version": "7.0.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "kevy-resp",
+        "version": "7.0.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "kevy-seg",
+        "version": "7.0.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "kevy-store",
+        "version": "7.0.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "kevy-sys",
+        "version": "7.0.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "kevy-verbs",
+        "version": "7.0.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "kevy-vlog",
+        "version": "7.0.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      }
+    ],
+    "servers": {
+      "redis": {
+        "path": "/workspace/scratch/73045e703372/redis-8.12.0/src/redis-server",
+        "sha256": "00f7beaffbb7dab09f3d709b16ba3d46d004b53b082874ca66e0f67e7d6014bd",
+        "version": "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=65e2d0882f7e181b",
+        "current_elf_matches": true
+      },
+      "valkey": {
+        "path": "/workspace/scratch/f24e11454917/toolchain/valkey-9.2.1/src/valkey-server",
+        "sha256": "8cc017f08079d4561883d5e6bf5302f85e22ec420c9456dd659776a881db4937",
+        "version": "Valkey server v=9.2.1 sha=00000000:1 malloc=jemalloc-5.3.0 bits=64 build=1c365ce4e70ce510",
+        "current_elf_matches": true
+      }
+    },
+    "server_expected_config": {
+      "save": "",
+      "appendonly": "yes",
+      "appendfsync": "always",
+      "no-appendfsync-on-rewrite": "no",
+      "auto-aof-rewrite-percentage": "0",
+      "maxmemory": "0",
+      "io-threads": "4",
+      "lazyfree-lazy-eviction": "no",
+      "lazyfree-lazy-expire": "no",
+      "lazyfree-lazy-server-del": "no",
+      "lazyfree-lazy-user-del": "no",
+      "lazyfree-lazy-user-flush": "no",
+      "replica-lazy-flush": "no"
+    },
+    "old_u8_results_merged": false
+  },
+  "assertions": {
+    "total": 284,
+    "by_category": {
+      "analysis_cpu_8": 1,
+      "exact_12_ids_in_frozen_order": 1,
+      "unique_ids": 1,
+      "successful_frozen_build_commands": 1,
+      "fixed_release_build_flags": 1,
+      "parent_current_elf_matches_build": 1,
+      "parent_source_input_matches_frozen_git": 12,
+      "server_current_elf_matches_environment": 2,
+      "plan_hash_and_exact_row": 12,
+      "fresh_cohort_and_historical_mapping": 12,
+      "parent_only_and_stable_elf": 12,
+      "frozen_runner_identity": 12,
+      "successful_and_semantic_checks": 12,
+      "fixed_config_matches_plan": 12,
+      "fixed_cpu_and_no_background_or_trace": 12,
+      "common_seed_and_single_key_contract": 12,
+      "command_matches_config": 12,
+      "complete_120000_requests_and_6000_warmup": 12,
+      "worker_and_window_counts_reconcile": 12,
+      "histogram_counts_order_and_p999_qualification": 12,
+      "per_run_p999_qualified_only_aggregate": 12,
+      "cpu_raw_arithmetic": 12,
+      "cpu_scope_discriminator": 12,
+      "cpu_qualification_recomputed": 12,
+      "cpu_bracket_arithmetic_and_server_presence": 12,
+      "drain_and_throughput_arithmetic": 12,
+      "full_run_coordination_receipt": 12,
+      "memory_endpoints_present": 12,
+      "embedded_no_external_server": 6,
+      "server_fixed_elf_version_and_affinity": 6,
+      "server_sync_config_and_liveness": 6,
+      "server_command_matches_config": 6
+    },
+    "failures": []
+  },
+  "cohort": {
+    "planned": 12,
+    "observed": 12,
+    "semantic_checks_pass": 12,
+    "total_offered": 1440000,
+    "total_completed": 1440000,
+    "qualified_cpu_rows": 11,
+    "raw_cpu_unqualified_rows": [
+      "u9-sync-redis-r2"
+    ]
+  },
+  "measurement_scopes": {
+    "latency": "arrival_to_finish = fixed scheduled arrival to API completion; arrival_to_start includes implicit per-worker FIFO backlog and scheduling; start_to_finish includes API wall execution and blocking. Quantiles cannot be subtracted or pooled from summaries.",
+    "cpu_total": "getrusage(RUSAGE_SELF) user+system process delta, plus external /proc/PID/stat utime+stime delta when RESP. Includes pacing/instrumentation. Server accounting is tick-based and sampled in a separate bracket.",
+    "cpu_cohort": "Sum of calling-thread execution intervals from first measured job/event to thread end; excludes warmup calling intervals, controller setup/aggregation and external server CPU; group-commit boundary attribution is not per-request exact",
+    "cpu_qualification_rule": "warmup backlog is zero and process CPU snapshot <= 1ms late; retain all raw observations even when false",
+    "memory": "Two process snapshots, native or RESP client plus separately sampled server. RSS sums can count shared pages more than once; PSS sums are sampled resident sharing charges, not engine-only memory. VmHWM values are preserved raw and are not qualified lifetime peaks because observed server values decrease.",
+    "sync_contract": "Successful single-key replacement uses Nazo DurableStore sync, Kevy AppendFsync::Always, or RESP appendonly=yes/appendfsync=always. No checkpoint, transaction, rewrite or TTL background task in this cohort. Configuration and byte checks do not establish physical power-loss equivalence.",
+    "oracle": "Full key-specific payload reads and final validation; all replacements reuse constant key-specific bytes. No per-write version recovery or linearizability proof in these timing runs."
+  },
+  "environment_limits": {
+    "physical_exclusivity_proven": false,
+    "hardware_pmu_proven": false,
+    "cpus": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "kernel": "6.18.57",
+    "workspace_mount": [
+      "/dev/vdb /workspace ext4 rw,nosuid,nodev,relatime 0 0"
+    ],
+    "quota": {
+      "unavailable": "[Errno 2] No such file or directory: '/sys/fs/cgroup/cpu.max'"
+    },
+    "cgroup_stat": {
+      "unavailable": "[Errno 2] No such file or directory: '/sys/fs/cgroup/cpu.stat'"
+    },
+    "cooperative_lock_excludes_only_participating_jobs": true,
+    "host_cause_identified": false
+  },
+  "observations": {
+    "vmhwm_decreases": [
+      {
+        "run_id": "u9-sync-redis-r0",
+        "scope": "server_process",
+        "before_kib": 8652,
+        "after_kib": 8628
+      },
+      {
+        "run_id": "u9-sync-redis-r1",
+        "scope": "server_process",
+        "before_kib": 8764,
+        "after_kib": 8736
+      },
+      {
+        "run_id": "u9-sync-redis-r2",
+        "scope": "server_process",
+        "before_kib": 8648,
+        "after_kib": 8612
+      }
+    ],
+    "cpu_qualification_is_boundary_check_not_causal_or_unbiased_guarantee": true,
+    "arrival_quantiles_not_raw_samples_independently_recomputed": true,
+    "maximum_throughput_measured": false,
+    "new_candidate_cpu_or_throughput_regression_gate": false
+  },
+  "engines": {
+    "nazo-durable": {
+      "runs": 3,
+      "qualified_cpu_runs": 3,
+      "arrival_p99_ms_run_statistics": {
+        "min": 3.643391,
+        "median": 7.208959,
+        "max": 41.222143
+      },
+      "raw_total_cpu_us_per_call_run_statistics": {
+        "min": 24.731883333333336,
+        "median": 26.761675,
+        "max": 34.96834166666667
+      },
+      "qualified_total_cpu_us_per_call_run_statistics": {
+        "min": 24.731883333333336,
+        "median": 26.761675,
+        "max": 34.96834166666667
+      },
+      "after_client_or_native_rss_kib_range": [
+        130960,
+        131020
+      ],
+      "after_server_rss_kib_range": [
+        0,
+        0
+      ],
+      "after_pss_sum_kib_range": [
+        130256,
+        130315
+      ]
+    },
+    "kevy-durable": {
+      "runs": 3,
+      "qualified_cpu_runs": 3,
+      "arrival_p99_ms_run_statistics": {
+        "min": 2.058239,
+        "median": 2.127871,
+        "max": 15.130623
+      },
+      "raw_total_cpu_us_per_call_run_statistics": {
+        "min": 25.699883333333336,
+        "median": 26.64275,
+        "max": 26.83075
+      },
+      "qualified_total_cpu_us_per_call_run_statistics": {
+        "min": 25.699883333333336,
+        "median": 26.64275,
+        "max": 26.83075
+      },
+      "after_client_or_native_rss_kib_range": [
+        131712,
+        131728
+      ],
+      "after_server_rss_kib_range": [
+        0,
+        0
+      ],
+      "after_pss_sum_kib_range": [
+        131012,
+        131029
+      ]
+    },
+    "redis": {
+      "runs": 3,
+      "qualified_cpu_runs": 2,
+      "arrival_p99_ms_run_statistics": {
+        "min": 6.619135,
+        "median": 32.145407,
+        "max": 78.839807
+      },
+      "raw_total_cpu_us_per_call_run_statistics": {
+        "min": 76.57521666666666,
+        "median": 76.85609166666666,
+        "max": 77.28175
+      },
+      "qualified_total_cpu_us_per_call_run_statistics": {
+        "min": 76.57521666666666,
+        "median": 76.92848333333333,
+        "max": 77.28175
+      },
+      "after_client_or_native_rss_kib_range": [
+        130768,
+        130772
+      ],
+      "after_server_rss_kib_range": [
+        8612,
+        8736
+      ],
+      "after_pss_sum_kib_range": [
+        137692,
+        137799
+      ]
+    },
+    "valkey": {
+      "runs": 3,
+      "qualified_cpu_runs": 3,
+      "arrival_p99_ms_run_statistics": {
+        "min": 23.248895,
+        "median": 66.420735,
+        "max": 73.596927
+      },
+      "raw_total_cpu_us_per_call_run_statistics": {
+        "min": 218.203,
+        "median": 221.35910833333332,
+        "max": 223.47264166666668
+      },
+      "qualified_total_cpu_us_per_call_run_statistics": {
+        "min": 218.203,
+        "median": 221.35910833333332,
+        "max": 223.47264166666668
+      },
+      "after_client_or_native_rss_kib_range": [
+        130768,
+        130772
+      ],
+      "after_server_rss_kib_range": [
+        8316,
+        8540
+      ],
+      "after_pss_sum_kib_range": [
+        137398,
+        137606
+      ]
+    }
+  },
+  "runs": [
+    {
+      "run_id": "u9-sync-nazo-durable-r0",
+      "engine": "nazo-durable",
+      "repeat": 0,
+      "checks_pass": true,
+      "offered": 120000,
+      "completed": 120000,
+      "reads": 96021,
+      "writes": 23979,
+      "errors": 0,
+      "completed_within_deadline": 120000,
+      "late_starts_over_1ms": 4083,
+      "latency_ns": {
+        "arrival_to_finish": {
+          "samples": 120000,
+          "mean_ns": 438649.85109166626,
+          "p50_ns": 73151,
+          "p95_ns": 1053695,
+          "p99_ns": 7208959,
+          "p999_ns": 29540351,
+          "p999_observed_ns": 29540351,
+          "p999_enough_samples": true,
+          "max_ns": 47415295
+        },
+        "arrival_to_start": {
+          "samples": 120000,
+          "mean_ns": 300669.4179916667,
+          "p50_ns": 70399,
+          "p95_ns": 432895,
+          "p99_ns": 6565887,
+          "p999_ns": 28884991,
+          "p999_observed_ns": 28884991,
+          "p999_enough_samples": true,
+          "max_ns": 46923775
+        },
+        "start_to_finish": {
+          "samples": 120000,
+          "mean_ns": 137980.63728333337,
+          "p50_ns": 792,
+          "p95_ns": 718847,
+          "p99_ns": 1227775,
+          "p999_ns": 3969023,
+          "p999_observed_ns": 3969023,
+          "p999_enough_samples": true,
+          "max_ns": 22216703
+        }
+      },
+      "read_and_write_p999_qualified": false,
+      "worst_arrival_window": {
+        "index_zero_based": 6,
+        "duration_ms": 1000,
+        "p99_ns": 34144255
+      },
+      "cpu": {
+        "process_ns": 3211401000,
+        "server_ns": null,
+        "total_ns": 3211401000,
+        "process_us_per_call": 26.761675,
+        "server_us_per_call": null,
+        "total_us_per_call": 26.761675,
+        "cohort_worker_ns": 3208612000,
+        "cohort_background_ns": 0,
+        "cohort_native_ns": 3208612000,
+        "cohort_client_ns": null,
+        "cohort_us_per_call": 26.738433333333333,
+        "cohort_scope": "native_worker",
+        "accounting_qualified": true,
+        "qualification_reasons": [],
+        "warmup_backlog_ns": 0,
+        "snapshot_late_ns": 124327,
+        "sample_brackets": {
+          "process_after": {
+            "duration_ns": 852,
+            "end_ns": 20000201707,
+            "start_ns": 20000200855
+          },
+          "process_before": {
+            "duration_ns": 1573,
+            "end_ns": 125900,
+            "start_ns": 124327
+          },
+          "relative_to": "measurement_start",
+          "server_after": {
+            "duration_ns": 310,
+            "end_ns": 20000202047,
+            "start_ns": 20000201737
+          },
+          "server_before": {
+            "duration_ns": 290,
+            "end_ns": 126210,
+            "start_ns": 125920
+          },
+          "server_samples_available": false
+        },
+        "process_usage": {
+          "cpu_ns": 3211401000,
+          "involuntary_context_switches": 439,
+          "major_faults": 0,
+          "minor_faults": 10,
+          "voluntary_context_switches": 160856
+        }
+      },
+      "request_drain_ns": 0,
+      "all_work_drain_ns": 200735,
+      "requests_per_second_with_drain": 6000.0,
+      "requests_per_second_with_all_work_drain": 5999.939780104412,
+      "memory_kib": {
+        "memory_before": {
+          "lifetime_rss_peak_kib": 130932,
+          "pss_kib": 130246,
+          "rss_kib": 130932
+        },
+        "memory_after": {
+          "lifetime_rss_peak_kib": 130960,
+          "pss_kib": 130257,
+          "rss_kib": 130960
+        },
+        "server_memory_before": null,
+        "server_memory_after": null,
+        "rss_sum_after_kib": 130960,
+        "pss_sum_after_kib": 130257
+      },
+      "coordination_queued_seconds": 34.44378321300019
+    },
+    {
+      "run_id": "u9-sync-kevy-durable-r0",
+      "engine": "kevy-durable",
+      "repeat": 0,
+      "checks_pass": true,
+      "offered": 120000,
+      "completed": 120000,
+      "reads": 96021,
+      "writes": 23979,
+      "errors": 0,
+      "completed_within_deadline": 120000,
+      "late_starts_over_1ms": 1637,
+      "latency_ns": {
+        "arrival_to_finish": {
+          "samples": 120000,
+          "mean_ns": 237617.38262499898,
+          "p50_ns": 73791,
+          "p95_ns": 755199,
+          "p99_ns": 2058239,
+          "p999_ns": 7155711,
+          "p999_observed_ns": 7155711,
+          "p999_enough_samples": true,
+          "max_ns": 13459455
+        },
+        "arrival_to_start": {
+          "samples": 120000,
+          "mean_ns": 122041.34884999992,
+          "p50_ns": 70783,
+          "p95_ns": 142079,
+          "p99_ns": 1472511,
+          "p999_ns": 6635519,
+          "p999_observed_ns": 6635519,
+          "p999_enough_samples": true,
+          "max_ns": 12787711
+        },
+        "start_to_finish": {
+          "samples": 120000,
+          "mean_ns": 115576.09368333279,
+          "p50_ns": 951,
+          "p95_ns": 611327,
+          "p99_ns": 931327,
+          "p999_ns": 2727935,
+          "p999_observed_ns": 2727935,
+          "p999_enough_samples": true,
+          "max_ns": 13385727
+        }
+      },
+      "read_and_write_p999_qualified": false,
+      "worst_arrival_window": {
+        "index_zero_based": 10,
+        "duration_ms": 1000,
+        "p99_ns": 7835647
+      },
+      "cpu": {
+        "process_ns": 3083986000,
+        "server_ns": null,
+        "total_ns": 3083986000,
+        "process_us_per_call": 25.699883333333336,
+        "server_us_per_call": null,
+        "total_us_per_call": 25.699883333333336,
+        "cohort_worker_ns": 3079279000,
+        "cohort_background_ns": 0,
+        "cohort_native_ns": 3079279000,
+        "cohort_client_ns": null,
+        "cohort_us_per_call": 25.660658333333334,
+        "cohort_scope": "native_worker",
+        "accounting_qualified": true,
+        "qualification_reasons": [],
+        "warmup_backlog_ns": 0,
+        "snapshot_late_ns": 268841,
+        "sample_brackets": {
+          "process_after": {
+            "duration_ns": 952,
+            "end_ns": 19999965540,
+            "start_ns": 19999964588
+          },
+          "process_before": {
+            "duration_ns": 110586,
+            "end_ns": 379427,
+            "start_ns": 268841
+          },
+          "relative_to": "measurement_start",
+          "server_after": {
+            "duration_ns": 310,
+            "end_ns": 19999965870,
+            "start_ns": 19999965560
+          },
+          "server_before": {
+            "duration_ns": 441,
+            "end_ns": 379888,
+            "start_ns": 379447
+          },
+          "server_samples_available": false
+        },
+        "process_usage": {
+          "cpu_ns": 3083986000,
+          "involuntary_context_switches": 153,
+          "major_faults": 0,
+          "minor_faults": 6,
+          "voluntary_context_switches": 167354
+        }
+      },
+      "request_drain_ns": 0,
+      "all_work_drain_ns": 0,
+      "requests_per_second_with_drain": 6000.0,
+      "requests_per_second_with_all_work_drain": 6000.0,
+      "memory_kib": {
+        "memory_before": {
+          "lifetime_rss_peak_kib": 131708,
+          "pss_kib": 131022,
+          "rss_kib": 131708
+        },
+        "memory_after": {
+          "lifetime_rss_peak_kib": 131728,
+          "pss_kib": 131026,
+          "rss_kib": 131728
+        },
+        "server_memory_before": null,
+        "server_memory_after": null,
+        "rss_sum_after_kib": 131728,
+        "pss_sum_after_kib": 131026
+      },
+      "coordination_queued_seconds": 0.00010009000015998026
+    },
+    {
+      "run_id": "u9-sync-redis-r0",
+      "engine": "redis",
+      "repeat": 0,
+      "checks_pass": true,
+      "offered": 120000,
+      "completed": 120000,
+      "reads": 96021,
+      "writes": 23979,
+      "errors": 0,
+      "completed_within_deadline": 120000,
+      "late_starts_over_1ms": 4608,
+      "latency_ns": {
+        "arrival_to_finish": {
+          "samples": 120000,
+          "mean_ns": 508910.8205333333,
+          "p50_ns": 207999,
+          "p95_ns": 1140735,
+          "p99_ns": 6619135,
+          "p999_ns": 21250047,
+          "p999_observed_ns": 21250047,
+          "p999_enough_samples": true,
+          "max_ns": 29212671
+        },
+        "arrival_to_start": {
+          "samples": 120000,
+          "mean_ns": 276810.3324916664,
+          "p50_ns": 71103,
+          "p95_ns": 507903,
+          "p99_ns": 5967871,
+          "p999_ns": 20578303,
+          "p999_observed_ns": 20578303,
+          "p999_enough_samples": true,
+          "max_ns": 28590079
+        },
+        "start_to_finish": {
+          "samples": 120000,
+          "mean_ns": 232101.22386666664,
+          "p50_ns": 117951,
+          "p95_ns": 586239,
+          "p99_ns": 966143,
+          "p999_ns": 3598335,
+          "p999_observed_ns": 3598335,
+          "p999_enough_samples": true,
+          "max_ns": 21643263
+        }
+      },
+      "read_and_write_p999_qualified": false,
+      "worst_arrival_window": {
+        "index_zero_based": 18,
+        "duration_ms": 1000,
+        "p99_ns": 23904255
+      },
+      "cpu": {
+        "process_ns": 3849026000,
+        "server_ns": 5340000000,
+        "total_ns": 9189026000,
+        "process_us_per_call": 32.07521666666667,
+        "server_us_per_call": 44.5,
+        "total_us_per_call": 76.57521666666666,
+        "cohort_worker_ns": 3845101000,
+        "cohort_background_ns": 0,
+        "cohort_native_ns": null,
+        "cohort_client_ns": 3845101000,
+        "cohort_us_per_call": 32.04250833333334,
+        "cohort_scope": "RESP_client_only",
+        "accounting_qualified": true,
+        "qualification_reasons": [],
+        "warmup_backlog_ns": 0,
+        "snapshot_late_ns": 112706,
+        "sample_brackets": {
+          "process_after": {
+            "duration_ns": 1101,
+            "end_ns": 20000217276,
+            "start_ns": 20000216175
+          },
+          "process_before": {
+            "duration_ns": 1693,
+            "end_ns": 114399,
+            "start_ns": 112706
+          },
+          "relative_to": "measurement_start",
+          "server_after": {
+            "duration_ns": 84738,
+            "end_ns": 20000302034,
+            "start_ns": 20000217296
+          },
+          "server_before": {
+            "duration_ns": 40611,
+            "end_ns": 155030,
+            "start_ns": 114419
+          },
+          "server_samples_available": true
+        },
+        "process_usage": {
+          "cpu_ns": 3849026000,
+          "involuntary_context_switches": 30,
+          "major_faults": 0,
+          "minor_faults": 11,
+          "voluntary_context_switches": 228767
+        }
+      },
+      "request_drain_ns": 0,
+      "all_work_drain_ns": 215974,
+      "requests_per_second_with_drain": 6000.0,
+      "requests_per_second_with_all_work_drain": 5999.9352084996635,
+      "memory_kib": {
+        "memory_before": {
+          "lifetime_rss_peak_kib": 130744,
+          "pss_kib": 130058,
+          "rss_kib": 130744
+        },
+        "memory_after": {
+          "lifetime_rss_peak_kib": 130772,
+          "pss_kib": 130073,
+          "rss_kib": 130772
+        },
+        "server_memory_before": {
+          "lifetime_rss_peak_kib": 8652,
+          "pss_kib": 7651,
+          "rss_kib": 8652
+        },
+        "server_memory_after": {
+          "lifetime_rss_peak_kib": 8628,
+          "pss_kib": 7629,
+          "rss_kib": 8628
+        },
+        "rss_sum_after_kib": 139400,
+        "pss_sum_after_kib": 137702
+      },
+      "coordination_queued_seconds": 8.761299977777526e-05
+    },
+    {
+      "run_id": "u9-sync-valkey-r0",
+      "engine": "valkey",
+      "repeat": 0,
+      "checks_pass": true,
+      "offered": 120000,
+      "completed": 120000,
+      "reads": 96021,
+      "writes": 23979,
+      "errors": 0,
+      "completed_within_deadline": 120000,
+      "late_starts_over_1ms": 9188,
+      "latency_ns": {
+        "arrival_to_finish": {
+          "samples": 120000,
+          "mean_ns": 1275012.399066667,
+          "p50_ns": 347391,
+          "p95_ns": 3649535,
+          "p99_ns": 23248895,
+          "p999_ns": 72810495,
+          "p999_observed_ns": 72810495,
+          "p999_enough_samples": true,
+          "max_ns": 78381055
+        },
+        "arrival_to_start": {
+          "samples": 120000,
+          "mean_ns": 965108.2054083322,
+          "p50_ns": 71359,
+          "p95_ns": 3004415,
+          "p99_ns": 22609919,
+          "p999_ns": 72155135,
+          "p999_observed_ns": 72155135,
+          "p999_enough_samples": true,
+          "max_ns": 77725695
+        },
+        "start_to_finish": {
+          "samples": 120000,
+          "mean_ns": 309905.19203333266,
+          "p50_ns": 149375,
+          "p95_ns": 894975,
+          "p99_ns": 1431551,
+          "p999_ns": 3581951,
+          "p999_observed_ns": 3581951,
+          "p999_enough_samples": true,
+          "max_ns": 77004799
+        }
+      },
+      "read_and_write_p999_qualified": false,
+      "worst_arrival_window": {
+        "index_zero_based": 18,
+        "duration_ms": 1000,
+        "p99_ns": 75235327
+      },
+      "cpu": {
+        "process_ns": 3144360000,
+        "server_ns": 23040000000,
+        "total_ns": 26184360000,
+        "process_us_per_call": 26.203,
+        "server_us_per_call": 192.0,
+        "total_us_per_call": 218.203,
+        "cohort_worker_ns": 3142251000,
+        "cohort_background_ns": 0,
+        "cohort_native_ns": null,
+        "cohort_client_ns": 3142251000,
+        "cohort_us_per_call": 26.185425,
+        "cohort_scope": "RESP_client_only",
+        "accounting_qualified": true,
+        "qualification_reasons": [],
+        "warmup_backlog_ns": 0,
+        "snapshot_late_ns": 70192,
+        "sample_brackets": {
+          "process_after": {
+            "duration_ns": 972,
+            "end_ns": 20000099624,
+            "start_ns": 20000098652
+          },
+          "process_before": {
+            "duration_ns": 1673,
+            "end_ns": 71865,
+            "start_ns": 70192
+          },
+          "relative_to": "measurement_start",
+          "server_after": {
+            "duration_ns": 37466,
+            "end_ns": 20000137110,
+            "start_ns": 20000099644
+          },
+          "server_before": {
+            "duration_ns": 176354,
+            "end_ns": 248239,
+            "start_ns": 71885
+          },
+          "server_samples_available": true
+        },
+        "process_usage": {
+          "cpu_ns": 3144360000,
+          "involuntary_context_switches": 8,
+          "major_faults": 0,
+          "minor_faults": 11,
+          "voluntary_context_switches": 209519
+        }
+      },
+      "request_drain_ns": 0,
+      "all_work_drain_ns": 98512,
+      "requests_per_second_with_drain": 6000.0,
+      "requests_per_second_with_all_work_drain": 5999.970446545569,
+      "memory_kib": {
+        "memory_before": {
+          "lifetime_rss_peak_kib": 130740,
+          "pss_kib": 130057,
+          "rss_kib": 130740
+        },
+        "memory_after": {
+          "lifetime_rss_peak_kib": 130768,
+          "pss_kib": 130072,
+          "rss_kib": 130768
+        },
+        "server_memory_before": {
+          "lifetime_rss_peak_kib": 8308,
+          "pss_kib": 7319,
+          "rss_kib": 8308
+        },
+        "server_memory_after": {
+          "lifetime_rss_peak_kib": 8316,
+          "pss_kib": 7326,
+          "rss_kib": 8316
+        },
+        "rss_sum_after_kib": 139084,
+        "pss_sum_after_kib": 137398
+      },
+      "coordination_queued_seconds": 8.946076802999869
+    },
+    {
+      "run_id": "u9-sync-kevy-durable-r1",
+      "engine": "kevy-durable",
+      "repeat": 1,
+      "checks_pass": true,
+      "offered": 120000,
+      "completed": 120000,
+      "reads": 96021,
+      "writes": 23979,
+      "errors": 0,
+      "completed_within_deadline": 120000,
+      "late_starts_over_1ms": 1689,
+      "latency_ns": {
+        "arrival_to_finish": {
+          "samples": 120000,
+          "mean_ns": 251009.74143333352,
+          "p50_ns": 76159,
+          "p95_ns": 797183,
+          "p99_ns": 2127871,
+          "p999_ns": 7929855,
+          "p999_observed_ns": 7929855,
+          "p999_enough_samples": true,
+          "max_ns": 16048127
+        },
+        "arrival_to_start": {
+          "samples": 120000,
+          "mean_ns": 129678.05506666687,
+          "p50_ns": 71551,
+          "p95_ns": 171903,
+          "p99_ns": 1567743,
+          "p999_ns": 7397375,
+          "p999_observed_ns": 7397375,
+          "p999_enough_samples": true,
+          "max_ns": 15384575
+        },
+        "start_to_finish": {
+          "samples": 120000,
+          "mean_ns": 121332.09631666634,
+          "p50_ns": 961,
+          "p95_ns": 648703,
+          "p99_ns": 937983,
+          "p999_ns": 2820095,
+          "p999_observed_ns": 2820095,
+          "p999_enough_samples": true,
+          "max_ns": 13074431
+        }
+      },
+      "read_and_write_p999_qualified": false,
+      "worst_arrival_window": {
+        "index_zero_based": 9,
+        "duration_ms": 1000,
+        "p99_ns": 10313727
+      },
+      "cpu": {
+        "process_ns": 3197130000,
+        "server_ns": null,
+        "total_ns": 3197130000,
+        "process_us_per_call": 26.64275,
+        "server_us_per_call": null,
+        "total_us_per_call": 26.64275,
+        "cohort_worker_ns": 3194930000,
+        "cohort_background_ns": 0,
+        "cohort_native_ns": 3194930000,
+        "cohort_client_ns": null,
+        "cohort_us_per_call": 26.62441666666667,
+        "cohort_scope": "native_worker",
+        "accounting_qualified": true,
+        "qualification_reasons": [],
+        "warmup_backlog_ns": 0,
+        "snapshot_late_ns": 119470,
+        "sample_brackets": {
+          "process_after": {
+            "duration_ns": 6409,
+            "end_ns": 20000087007,
+            "start_ns": 20000080598
+          },
+          "process_before": {
+            "duration_ns": 1993,
+            "end_ns": 121463,
+            "start_ns": 119470
+          },
+          "relative_to": "measurement_start",
+          "server_after": {
+            "duration_ns": 431,
+            "end_ns": 20000087458,
+            "start_ns": 20000087027
+          },
+          "server_before": {
+            "duration_ns": 280,
+            "end_ns": 121874,
+            "start_ns": 121594
+          },
+          "server_samples_available": false
+        },
+        "process_usage": {
+          "cpu_ns": 3197130000,
+          "involuntary_context_switches": 311,
+          "major_faults": 0,
+          "minor_faults": 6,
+          "voluntary_context_switches": 165725
+        }
+      },
+      "request_drain_ns": 0,
+      "all_work_drain_ns": 80297,
+      "requests_per_second_with_drain": 6000.0,
+      "requests_per_second_with_all_work_drain": 5999.9759109967135,
+      "memory_kib": {
+        "memory_before": {
+          "lifetime_rss_peak_kib": 131692,
+          "pss_kib": 131006,
+          "rss_kib": 131692
+        },
+        "memory_after": {
+          "lifetime_rss_peak_kib": 131712,
+          "pss_kib": 131012,
+          "rss_kib": 131712
+        },
+        "server_memory_before": null,
+        "server_memory_after": null,
+        "rss_sum_after_kib": 131712,
+        "pss_sum_after_kib": 131012
+      },
+      "coordination_queued_seconds": 7.882799991421052e-05
+    },
+    {
+      "run_id": "u9-sync-redis-r1",
+      "engine": "redis",
+      "repeat": 1,
+      "checks_pass": true,
+      "offered": 120000,
+      "completed": 120000,
+      "reads": 96021,
+      "writes": 23979,
+      "errors": 0,
+      "completed_within_deadline": 120000,
+      "late_starts_over_1ms": 9211,
+      "latency_ns": {
+        "arrival_to_finish": {
+          "samples": 120000,
+          "mean_ns": 1260871.1386666652,
+          "p50_ns": 283391,
+          "p95_ns": 3477503,
+          "p99_ns": 32145407,
+          "p999_ns": 64585727,
+          "p999_observed_ns": 64585727,
+          "p999_enough_samples": true,
+          "max_ns": 72024063
+        },
+        "arrival_to_start": {
+          "samples": 120000,
+          "mean_ns": 981616.1754250008,
+          "p50_ns": 72575,
+          "p95_ns": 2824191,
+          "p99_ns": 31473663,
+          "p999_ns": 63897599,
+          "p999_observed_ns": 63897599,
+          "p999_enough_samples": true,
+          "max_ns": 71434239
+        },
+        "start_to_finish": {
+          "samples": 120000,
+          "mean_ns": 279255.94506666734,
+          "p50_ns": 168703,
+          "p95_ns": 689151,
+          "p99_ns": 1264639,
+          "p999_ns": 5664767,
+          "p999_observed_ns": 5664767,
+          "p999_enough_samples": true,
+          "max_ns": 15753215
+        }
+      },
+      "read_and_write_p999_qualified": false,
+      "worst_arrival_window": {
+        "index_zero_based": 8,
+        "duration_ms": 1000,
+        "p99_ns": 69271551
+      },
+      "cpu": {
+        "process_ns": 3813810000,
+        "server_ns": 5460000000,
+        "total_ns": 9273810000,
+        "process_us_per_call": 31.78175,
+        "server_us_per_call": 45.5,
+        "total_us_per_call": 77.28175,
+        "cohort_worker_ns": 3811133000,
+        "cohort_background_ns": 0,
+        "cohort_native_ns": null,
+        "cohort_client_ns": 3811133000,
+        "cohort_us_per_call": 31.759441666666667,
+        "cohort_scope": "RESP_client_only",
+        "accounting_qualified": true,
+        "qualification_reasons": [],
+        "warmup_backlog_ns": 0,
+        "snapshot_late_ns": 90284,
+        "sample_brackets": {
+          "process_after": {
+            "duration_ns": 1002,
+            "end_ns": 20000136962,
+            "start_ns": 20000135960
+          },
+          "process_before": {
+            "duration_ns": 1632,
+            "end_ns": 91916,
+            "start_ns": 90284
+          },
+          "relative_to": "measurement_start",
+          "server_after": {
+            "duration_ns": 144927,
+            "end_ns": 20000281909,
+            "start_ns": 20000136982
+          },
+          "server_before": {
+            "duration_ns": 37947,
+            "end_ns": 129893,
+            "start_ns": 91946
+          },
+          "server_samples_available": true
+        },
+        "process_usage": {
+          "cpu_ns": 3813810000,
+          "involuntary_context_switches": 22,
+          "major_faults": 0,
+          "minor_faults": 11,
+          "voluntary_context_switches": 219986
+        }
+      },
+      "request_drain_ns": 0,
+      "all_work_drain_ns": 135670,
+      "requests_per_second_with_drain": 6000.0,
+      "requests_per_second_with_all_work_drain": 5999.959299276094,
+      "memory_kib": {
+        "memory_before": {
+          "lifetime_rss_peak_kib": 130740,
+          "pss_kib": 130055,
+          "rss_kib": 130740
+        },
+        "memory_after": {
+          "lifetime_rss_peak_kib": 130768,
+          "pss_kib": 130068,
+          "rss_kib": 130768
+        },
+        "server_memory_before": {
+          "lifetime_rss_peak_kib": 8764,
+          "pss_kib": 7770,
+          "rss_kib": 8764
+        },
+        "server_memory_after": {
+          "lifetime_rss_peak_kib": 8736,
+          "pss_kib": 7731,
+          "rss_kib": 8736
+        },
+        "rss_sum_after_kib": 139504,
+        "pss_sum_after_kib": 137799
+      },
+      "coordination_queued_seconds": 5.818987062999895
+    },
+    {
+      "run_id": "u9-sync-valkey-r1",
+      "engine": "valkey",
+      "repeat": 1,
+      "checks_pass": true,
+      "offered": 120000,
+      "completed": 120000,
+      "reads": 96021,
+      "writes": 23979,
+      "errors": 0,
+      "completed_within_deadline": 119982,
+      "late_starts_over_1ms": 19350,
+      "latency_ns": {
+        "arrival_to_finish": {
+          "samples": 120000,
+          "mean_ns": 4354783.075066665,
+          "p50_ns": 409599,
+          "p95_ns": 31227903,
+          "p99_ns": 73596927,
+          "p999_ns": 95944703,
+          "p999_observed_ns": 95944703,
+          "p999_enough_samples": true,
+          "max_ns": 100794367
+        },
+        "arrival_to_start": {
+          "samples": 120000,
+          "mean_ns": 4017067.221549996,
+          "p50_ns": 72895,
+          "p95_ns": 30556159,
+          "p99_ns": 72941567,
+          "p999_ns": 95289343,
+          "p999_observed_ns": 95289343,
+          "p999_enough_samples": true,
+          "max_ns": 100204543
+        },
+        "start_to_finish": {
+          "samples": 120000,
+          "mean_ns": 337707.6057999998,
+          "p50_ns": 164223,
+          "p95_ns": 948735,
+          "p99_ns": 1784831,
+          "p999_ns": 6987775,
+          "p999_observed_ns": 6987775,
+          "p999_enough_samples": true,
+          "max_ns": 31375359
+        }
+      },
+      "read_and_write_p999_qualified": false,
+      "worst_arrival_window": {
+        "index_zero_based": 17,
+        "duration_ms": 1000,
+        "p99_ns": 98041855
+      },
+      "cpu": {
+        "process_ns": 3123093000,
+        "server_ns": 23440000000,
+        "total_ns": 26563093000,
+        "process_us_per_call": 26.025775000000003,
+        "server_us_per_call": 195.33333333333334,
+        "total_us_per_call": 221.35910833333332,
+        "cohort_worker_ns": 3120725000,
+        "cohort_background_ns": 0,
+        "cohort_native_ns": null,
+        "cohort_client_ns": 3120725000,
+        "cohort_us_per_call": 26.00604166666667,
+        "cohort_scope": "RESP_client_only",
+        "accounting_qualified": true,
+        "qualification_reasons": [],
+        "warmup_backlog_ns": 0,
+        "snapshot_late_ns": 105255,
+        "sample_brackets": {
+          "process_after": {
+            "duration_ns": 1623,
+            "end_ns": 20004639327,
+            "start_ns": 20004637704
+          },
+          "process_before": {
+            "duration_ns": 4577,
+            "end_ns": 109832,
+            "start_ns": 105255
+          },
+          "relative_to": "measurement_start",
+          "server_after": {
+            "duration_ns": 100832,
+            "end_ns": 20004740179,
+            "start_ns": 20004639347
+          },
+          "server_before": {
+            "duration_ns": 55363,
+            "end_ns": 165225,
+            "start_ns": 109862
+          },
+          "server_samples_available": true
+        },
+        "process_usage": {
+          "cpu_ns": 3123093000,
+          "involuntary_context_switches": 11,
+          "major_faults": 0,
+          "minor_faults": 13,
+          "voluntary_context_switches": 202554
+        }
+      },
+      "request_drain_ns": 4299204,
+      "all_work_drain_ns": 4637544,
+      "requests_per_second_with_drain": 5998.710515987741,
+      "requests_per_second_with_all_work_drain": 5998.609059327428,
+      "memory_kib": {
+        "memory_before": {
+          "lifetime_rss_peak_kib": 130724,
+          "pss_kib": 130038,
+          "rss_kib": 130724
+        },
+        "memory_after": {
+          "lifetime_rss_peak_kib": 130772,
+          "pss_kib": 130073,
+          "rss_kib": 130772
+        },
+        "server_memory_before": {
+          "lifetime_rss_peak_kib": 8532,
+          "pss_kib": 7525,
+          "rss_kib": 8532
+        },
+        "server_memory_after": {
+          "lifetime_rss_peak_kib": 8540,
+          "pss_kib": 7533,
+          "rss_kib": 8540
+        },
+        "rss_sum_after_kib": 139312,
+        "pss_sum_after_kib": 137606
+      },
+      "coordination_queued_seconds": 51.81251197399979
+    },
+    {
+      "run_id": "u9-sync-nazo-durable-r1",
+      "engine": "nazo-durable",
+      "repeat": 1,
+      "checks_pass": true,
+      "offered": 120000,
+      "completed": 120000,
+      "reads": 96021,
+      "writes": 23979,
+      "errors": 0,
+      "completed_within_deadline": 120000,
+      "late_starts_over_1ms": 2749,
+      "latency_ns": {
+        "arrival_to_finish": {
+          "samples": 120000,
+          "mean_ns": 326781.9921249998,
+          "p50_ns": 73919,
+          "p95_ns": 951295,
+          "p99_ns": 3643391,
+          "p999_ns": 16195583,
+          "p999_observed_ns": 16195583,
+          "p999_enough_samples": true,
+          "max_ns": 25935871
+        },
+        "arrival_to_start": {
+          "samples": 120000,
+          "mean_ns": 190269.57053333294,
+          "p50_ns": 70911,
+          "p95_ns": 310783,
+          "p99_ns": 3043327,
+          "p999_ns": 15581183,
+          "p999_observed_ns": 15581183,
+          "p999_enough_samples": true,
+          "max_ns": 25444351
+        },
+        "start_to_finish": {
+          "samples": 120000,
+          "mean_ns": 136511.68950000007,
+          "p50_ns": 801,
+          "p95_ns": 731135,
+          "p99_ns": 1165311,
+          "p999_ns": 3606527,
+          "p999_observed_ns": 3606527,
+          "p999_enough_samples": true,
+          "max_ns": 14131199
+        }
+      },
+      "read_and_write_p999_qualified": false,
+      "worst_arrival_window": {
+        "index_zero_based": 12,
+        "duration_ms": 1000,
+        "p99_ns": 19709951
+      },
+      "cpu": {
+        "process_ns": 2967826000,
+        "server_ns": null,
+        "total_ns": 2967826000,
+        "process_us_per_call": 24.731883333333336,
+        "server_us_per_call": null,
+        "total_us_per_call": 24.731883333333336,
+        "cohort_worker_ns": 2962535000,
+        "cohort_background_ns": 0,
+        "cohort_native_ns": 2962535000,
+        "cohort_client_ns": null,
+        "cohort_us_per_call": 24.68779166666667,
+        "cohort_scope": "native_worker",
+        "accounting_qualified": true,
+        "qualification_reasons": [],
+        "warmup_backlog_ns": 0,
+        "snapshot_late_ns": 77724,
+        "sample_brackets": {
+          "process_after": {
+            "duration_ns": 1112,
+            "end_ns": 19999950423,
+            "start_ns": 19999949311
+          },
+          "process_before": {
+            "duration_ns": 2163,
+            "end_ns": 79887,
+            "start_ns": 77724
+          },
+          "relative_to": "measurement_start",
+          "server_after": {
+            "duration_ns": 280,
+            "end_ns": 19999950733,
+            "start_ns": 19999950453
+          },
+          "server_before": {
+            "duration_ns": 290,
+            "end_ns": 80207,
+            "start_ns": 79917
+          },
+          "server_samples_available": false
+        },
+        "process_usage": {
+          "cpu_ns": 2967826000,
+          "involuntary_context_switches": 283,
+          "major_faults": 0,
+          "minor_faults": 8,
+          "voluntary_context_switches": 161198
+        }
+      },
+      "request_drain_ns": 0,
+      "all_work_drain_ns": 0,
+      "requests_per_second_with_drain": 6000.0,
+      "requests_per_second_with_all_work_drain": 6000.0,
+      "memory_kib": {
+        "memory_before": {
+          "lifetime_rss_peak_kib": 130992,
+          "pss_kib": 130309,
+          "rss_kib": 130992
+        },
+        "memory_after": {
+          "lifetime_rss_peak_kib": 131020,
+          "pss_kib": 130315,
+          "rss_kib": 131020
+        },
+        "server_memory_before": null,
+        "server_memory_after": null,
+        "rss_sum_after_kib": 131020,
+        "pss_sum_after_kib": 130315
+      },
+      "coordination_queued_seconds": 0.4568890239997927
+    },
+    {
+      "run_id": "u9-sync-redis-r2",
+      "engine": "redis",
+      "repeat": 2,
+      "checks_pass": true,
+      "offered": 120000,
+      "completed": 120000,
+      "reads": 96021,
+      "writes": 23979,
+      "errors": 0,
+      "completed_within_deadline": 120000,
+      "late_starts_over_1ms": 7744,
+      "latency_ns": {
+        "arrival_to_finish": {
+          "samples": 120000,
+          "mean_ns": 2413544.0652000005,
+          "p50_ns": 256127,
+          "p95_ns": 2961407,
+          "p99_ns": 78839807,
+          "p999_ns": 112263167,
+          "p999_observed_ns": 112263167,
+          "p999_enough_samples": true,
+          "max_ns": 131268607
+        },
+        "arrival_to_start": {
+          "samples": 120000,
+          "mean_ns": 2148593.700933335,
+          "p50_ns": 71167,
+          "p95_ns": 2324479,
+          "p99_ns": 78249983,
+          "p999_ns": 111607807,
+          "p999_observed_ns": 111607807,
+          "p999_enough_samples": true,
+          "max_ns": 130613247
+        },
+        "start_to_finish": {
+          "samples": 120000,
+          "mean_ns": 264959.9833333332,
+          "p50_ns": 154623,
+          "p95_ns": 650751,
+          "p99_ns": 1046527,
+          "p999_ns": 4628479,
+          "p999_observed_ns": 4628479,
+          "p999_enough_samples": true,
+          "max_ns": 23216127
+        }
+      },
+      "read_and_write_p999_qualified": false,
+      "worst_arrival_window": {
+        "index_zero_based": 2,
+        "duration_ms": 1000,
+        "p99_ns": 122093567
+      },
+      "cpu": {
+        "process_ns": 3692731000,
+        "server_ns": 5530000000,
+        "total_ns": 9222731000,
+        "process_us_per_call": 30.772758333333336,
+        "server_us_per_call": 46.083333333333336,
+        "total_us_per_call": 76.85609166666666,
+        "cohort_worker_ns": 3669220000,
+        "cohort_background_ns": 0,
+        "cohort_native_ns": null,
+        "cohort_client_ns": 3669220000,
+        "cohort_us_per_call": 30.576833333333333,
+        "cohort_scope": "RESP_client_only",
+        "accounting_qualified": false,
+        "qualification_reasons": [
+          "warmup_backlog_nonzero"
+        ],
+        "warmup_backlog_ns": 84738935,
+        "snapshot_late_ns": 147460,
+        "sample_brackets": {
+          "process_after": {
+            "duration_ns": 1122,
+            "end_ns": 20000047847,
+            "start_ns": 20000046725
+          },
+          "process_before": {
+            "duration_ns": 43575,
+            "end_ns": 191035,
+            "start_ns": 147460
+          },
+          "relative_to": "measurement_start",
+          "server_after": {
+            "duration_ns": 161322,
+            "end_ns": 20000209189,
+            "start_ns": 20000047867
+          },
+          "server_before": {
+            "duration_ns": 1172788,
+            "end_ns": 1363843,
+            "start_ns": 191055
+          },
+          "server_samples_available": true
+        },
+        "process_usage": {
+          "cpu_ns": 3692731000,
+          "involuntary_context_switches": 80,
+          "major_faults": 0,
+          "minor_faults": 11,
+          "voluntary_context_switches": 223371
+        }
+      },
+      "request_drain_ns": 0,
+      "all_work_drain_ns": 46585,
+      "requests_per_second_with_drain": 6000.0,
+      "requests_per_second_with_all_work_drain": 5999.986024532553,
+      "memory_kib": {
+        "memory_before": {
+          "lifetime_rss_peak_kib": 130744,
+          "pss_kib": 130057,
+          "rss_kib": 130744
+        },
+        "memory_after": {
+          "lifetime_rss_peak_kib": 130772,
+          "pss_kib": 130074,
+          "rss_kib": 130772
+        },
+        "server_memory_before": {
+          "lifetime_rss_peak_kib": 8648,
+          "pss_kib": 7641,
+          "rss_kib": 8648
+        },
+        "server_memory_after": {
+          "lifetime_rss_peak_kib": 8612,
+          "pss_kib": 7618,
+          "rss_kib": 8612
+        },
+        "rss_sum_after_kib": 139384,
+        "pss_sum_after_kib": 137692
+      },
+      "coordination_queued_seconds": 3.607621209000172
+    },
+    {
+      "run_id": "u9-sync-valkey-r2",
+      "engine": "valkey",
+      "repeat": 2,
+      "checks_pass": true,
+      "offered": 120000,
+      "completed": 120000,
+      "reads": 96021,
+      "writes": 23979,
+      "errors": 0,
+      "completed_within_deadline": 120000,
+      "late_starts_over_1ms": 10986,
+      "latency_ns": {
+        "arrival_to_finish": {
+          "samples": 120000,
+          "mean_ns": 2435073.580400001,
+          "p50_ns": 344831,
+          "p95_ns": 6578175,
+          "p99_ns": 66420735,
+          "p999_ns": 140115967,
+          "p999_observed_ns": 140115967,
+          "p999_enough_samples": true,
+          "max_ns": 162791423
+        },
+        "arrival_to_start": {
+          "samples": 120000,
+          "mean_ns": 2126998.3332250025,
+          "p50_ns": 72511,
+          "p95_ns": 5943295,
+          "p99_ns": 65765375,
+          "p999_ns": 139329535,
+          "p999_observed_ns": 139329535,
+          "p999_enough_samples": true,
+          "max_ns": 162136063
+        },
+        "start_to_finish": {
+          "samples": 120000,
+          "mean_ns": 308081.6936333341,
+          "p50_ns": 142079,
+          "p95_ns": 863743,
+          "p99_ns": 1504255,
+          "p999_ns": 5595135,
+          "p999_observed_ns": 5595135,
+          "p999_enough_samples": true,
+          "max_ns": 22216703
+        }
+      },
+      "read_and_write_p999_qualified": false,
+      "worst_arrival_window": {
+        "index_zero_based": 10,
+        "duration_ms": 1000,
+        "p99_ns": 153223167
+      },
+      "cpu": {
+        "process_ns": 3446717000,
+        "server_ns": 23370000000,
+        "total_ns": 26816717000,
+        "process_us_per_call": 28.722641666666668,
+        "server_us_per_call": 194.75,
+        "total_us_per_call": 223.47264166666668,
+        "cohort_worker_ns": 3444452000,
+        "cohort_background_ns": 0,
+        "cohort_native_ns": null,
+        "cohort_client_ns": 3444452000,
+        "cohort_us_per_call": 28.703766666666667,
+        "cohort_scope": "RESP_client_only",
+        "accounting_qualified": true,
+        "qualification_reasons": [],
+        "warmup_backlog_ns": 0,
+        "snapshot_late_ns": 88787,
+        "sample_brackets": {
+          "process_after": {
+            "duration_ns": 1302,
+            "end_ns": 20000026368,
+            "start_ns": 20000025066
+          },
+          "process_before": {
+            "duration_ns": 2374,
+            "end_ns": 91161,
+            "start_ns": 88787
+          },
+          "relative_to": "measurement_start",
+          "server_after": {
+            "duration_ns": 37656,
+            "end_ns": 20000064054,
+            "start_ns": 20000026398
+          },
+          "server_before": {
+            "duration_ns": 214862,
+            "end_ns": 306043,
+            "start_ns": 91181
+          },
+          "server_samples_available": true
+        },
+        "process_usage": {
+          "cpu_ns": 3446717000,
+          "involuntary_context_switches": 663,
+          "major_faults": 0,
+          "minor_faults": 11,
+          "voluntary_context_switches": 210147
+        }
+      },
+      "request_drain_ns": 0,
+      "all_work_drain_ns": 24926,
+      "requests_per_second_with_drain": 6000.0,
+      "requests_per_second_with_all_work_drain": 5999.99252220932,
+      "memory_kib": {
+        "memory_before": {
+          "lifetime_rss_peak_kib": 130744,
+          "pss_kib": 130061,
+          "rss_kib": 130744
+        },
+        "memory_after": {
+          "lifetime_rss_peak_kib": 130772,
+          "pss_kib": 130073,
+          "rss_kib": 130772
+        },
+        "server_memory_before": {
+          "lifetime_rss_peak_kib": 8444,
+          "pss_kib": 7455,
+          "rss_kib": 8444
+        },
+        "server_memory_after": {
+          "lifetime_rss_peak_kib": 8448,
+          "pss_kib": 7442,
+          "rss_kib": 8448
+        },
+        "rss_sum_after_kib": 139220,
+        "pss_sum_after_kib": 137515
+      },
+      "coordination_queued_seconds": 0.6978527420001228
+    },
+    {
+      "run_id": "u9-sync-nazo-durable-r2",
+      "engine": "nazo-durable",
+      "repeat": 2,
+      "checks_pass": true,
+      "offered": 120000,
+      "completed": 120000,
+      "reads": 96021,
+      "writes": 23979,
+      "errors": 0,
+      "completed_within_deadline": 120000,
+      "late_starts_over_1ms": 11447,
+      "latency_ns": {
+        "arrival_to_finish": {
+          "samples": 120000,
+          "mean_ns": 1856702.5103833354,
+          "p50_ns": 82303,
+          "p95_ns": 5812223,
+          "p99_ns": 41222143,
+          "p999_ns": 103284735,
+          "p999_observed_ns": 103284735,
+          "p999_enough_samples": true,
+          "max_ns": 121700351
+        },
+        "arrival_to_start": {
+          "samples": 120000,
+          "mean_ns": 1663177.563516667,
+          "p50_ns": 74431,
+          "p95_ns": 5181439,
+          "p99_ns": 40632319,
+          "p999_ns": 102629375,
+          "p999_observed_ns": 102629375,
+          "p999_enough_samples": true,
+          "max_ns": 121110527
+        },
+        "start_to_finish": {
+          "samples": 120000,
+          "mean_ns": 193521.48896666634,
+          "p50_ns": 1021,
+          "p95_ns": 957439,
+          "p99_ns": 2160639,
+          "p999_ns": 7868415,
+          "p999_observed_ns": 7868415,
+          "p999_enough_samples": true,
+          "max_ns": 31375359
+        }
+      },
+      "read_and_write_p999_qualified": false,
+      "worst_arrival_window": {
+        "index_zero_based": 6,
+        "duration_ms": 1000,
+        "p99_ns": 109117439
+      },
+      "cpu": {
+        "process_ns": 4196201000,
+        "server_ns": null,
+        "total_ns": 4196201000,
+        "process_us_per_call": 34.96834166666667,
+        "server_us_per_call": null,
+        "total_us_per_call": 34.96834166666667,
+        "cohort_worker_ns": 4191187000,
+        "cohort_background_ns": 0,
+        "cohort_native_ns": 4191187000,
+        "cohort_client_ns": null,
+        "cohort_us_per_call": 34.92655833333333,
+        "cohort_scope": "native_worker",
+        "accounting_qualified": true,
+        "qualification_reasons": [],
+        "warmup_backlog_ns": 0,
+        "snapshot_late_ns": 74263,
+        "sample_brackets": {
+          "process_after": {
+            "duration_ns": 1152,
+            "end_ns": 20000381879,
+            "start_ns": 20000380727
+          },
+          "process_before": {
+            "duration_ns": 1793,
+            "end_ns": 76056,
+            "start_ns": 74263
+          },
+          "relative_to": "measurement_start",
+          "server_after": {
+            "duration_ns": 290,
+            "end_ns": 20000382189,
+            "start_ns": 20000381899
+          },
+          "server_before": {
+            "duration_ns": 261,
+            "end_ns": 76347,
+            "start_ns": 76086
+          },
+          "server_samples_available": false
+        },
+        "process_usage": {
+          "cpu_ns": 4196201000,
+          "involuntary_context_switches": 571,
+          "major_faults": 0,
+          "minor_faults": 11,
+          "voluntary_context_switches": 147423
+        }
+      },
+      "request_drain_ns": 0,
+      "all_work_drain_ns": 380527,
+      "requests_per_second_with_drain": 6000.0,
+      "requests_per_second_with_all_work_drain": 5999.8858440719705,
+      "memory_kib": {
+        "memory_before": {
+          "lifetime_rss_peak_kib": 130936,
+          "pss_kib": 130249,
+          "rss_kib": 130936
+        },
+        "memory_after": {
+          "lifetime_rss_peak_kib": 130960,
+          "pss_kib": 130256,
+          "rss_kib": 130960
+        },
+        "server_memory_before": null,
+        "server_memory_after": null,
+        "rss_sum_after_kib": 130960,
+        "pss_sum_after_kib": 130256
+      },
+      "coordination_queued_seconds": 56.651018440999906
+    },
+    {
+      "run_id": "u9-sync-kevy-durable-r2",
+      "engine": "kevy-durable",
+      "repeat": 2,
+      "checks_pass": true,
+      "offered": 120000,
+      "completed": 120000,
+      "reads": 96021,
+      "writes": 23979,
+      "errors": 0,
+      "completed_within_deadline": 120000,
+      "late_starts_over_1ms": 8439,
+      "latency_ns": {
+        "arrival_to_finish": {
+          "samples": 120000,
+          "mean_ns": 751907.0766749996,
+          "p50_ns": 74239,
+          "p95_ns": 3184639,
+          "p99_ns": 15130623,
+          "p999_ns": 30851071,
+          "p999_observed_ns": 30851071,
+          "p999_enough_samples": true,
+          "max_ns": 42532863
+        },
+        "arrival_to_start": {
+          "samples": 120000,
+          "mean_ns": 592501.1433916673,
+          "p50_ns": 70847,
+          "p95_ns": 2547711,
+          "p99_ns": 14491647,
+          "p999_ns": 30195711,
+          "p999_observed_ns": 30195711,
+          "p999_enough_samples": true,
+          "max_ns": 41877503
+        },
+        "start_to_finish": {
+          "samples": 120000,
+          "mean_ns": 159406.48169999977,
+          "p50_ns": 981,
+          "p95_ns": 722431,
+          "p99_ns": 1734655,
+          "p999_ns": 7483391,
+          "p999_observed_ns": 7483391,
+          "p999_enough_samples": true,
+          "max_ns": 18333695
+        }
+      },
+      "read_and_write_p999_qualified": false,
+      "worst_arrival_window": {
+        "index_zero_based": 18,
+        "duration_ms": 1000,
+        "p99_ns": 34701311
+      },
+      "cpu": {
+        "process_ns": 3219690000,
+        "server_ns": null,
+        "total_ns": 3219690000,
+        "process_us_per_call": 26.83075,
+        "server_us_per_call": null,
+        "total_us_per_call": 26.83075,
+        "cohort_worker_ns": 3217351000,
+        "cohort_background_ns": 0,
+        "cohort_native_ns": 3217351000,
+        "cohort_client_ns": null,
+        "cohort_us_per_call": 26.811258333333335,
+        "cohort_scope": "native_worker",
+        "accounting_qualified": true,
+        "qualification_reasons": [],
+        "warmup_backlog_ns": 0,
+        "snapshot_late_ns": 112220,
+        "sample_brackets": {
+          "process_after": {
+            "duration_ns": 851,
+            "end_ns": 19999930402,
+            "start_ns": 19999929551
+          },
+          "process_before": {
+            "duration_ns": 1833,
+            "end_ns": 114053,
+            "start_ns": 112220
+          },
+          "relative_to": "measurement_start",
+          "server_after": {
+            "duration_ns": 281,
+            "end_ns": 19999930703,
+            "start_ns": 19999930422
+          },
+          "server_before": {
+            "duration_ns": 290,
+            "end_ns": 114363,
+            "start_ns": 114073
+          },
+          "server_samples_available": false
+        },
+        "process_usage": {
+          "cpu_ns": 3219690000,
+          "involuntary_context_switches": 543,
+          "major_faults": 0,
+          "minor_faults": 6,
+          "voluntary_context_switches": 158790
+        }
+      },
+      "request_drain_ns": 0,
+      "all_work_drain_ns": 0,
+      "requests_per_second_with_drain": 6000.0,
+      "requests_per_second_with_all_work_drain": 6000.0,
+      "memory_kib": {
+        "memory_before": {
+          "lifetime_rss_peak_kib": 131708,
+          "pss_kib": 131022,
+          "rss_kib": 131708
+        },
+        "memory_after": {
+          "lifetime_rss_peak_kib": 131728,
+          "pss_kib": 131029,
+          "rss_kib": 131728
+        },
+        "server_memory_before": null,
+        "server_memory_after": null,
+        "rss_sum_after_kib": 131728,
+        "pss_sum_after_kib": 131029
+      },
+      "coordination_queued_seconds": 34.64806011900009
+    }
+  ]
+}

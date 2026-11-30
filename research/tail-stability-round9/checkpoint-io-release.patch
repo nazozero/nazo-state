@@ -1,0 +1,288 @@
+diff --git a/src/commit.rs b/src/commit.rs
+index 2421097..d7cb4ed 100644
+--- a/src/commit.rs
++++ b/src/commit.rs
+@@ -74,22 +74,35 @@ impl Committer {
+         }
+     }
+ 
+-    /// The caller holds every store shard, so no append may be active or queued.
+-    pub(crate) fn checkpoint(&self, payload: &[u8]) -> io::Result<()> {
++    /// The caller holds every shard and owns its encoded snapshot. No append
++    /// can be active or queued, but a prior checkpoint may still own the journal.
++    pub(crate) fn checkpoint(
++        &self,
++        payload: &[u8],
++        release_shards: impl FnOnce(),
++    ) -> io::Result<()> {
+         let mut state = self.state.lock();
+-        self.healthy()?;
+-        if state.journal.is_none() || !state.pending.is_empty() {
+-            return Err(io::Error::new(
+-                io::ErrorKind::InvalidInput,
+-                "checkpoint requires all store shards to be exclusively held",
+-            ));
+-        }
+-        let journal = state.journal.take().unwrap();
++        let journal = loop {
++            self.healthy()?;
++            if !state.pending.is_empty() {
++                return Err(io::Error::new(
++                    io::ErrorKind::InvalidInput,
++                    "checkpoint requires all store shards to be exclusively held",
++                ));
++            }
++            if let Some(journal) = state.journal.take() {
++                break journal;
++            }
++            self.ready.wait(&mut state);
++        };
+         drop(state);
+         let mut leader = Leadership {
+             owner: self,
+             journal: Some(journal),
+         };
++        // Journal ownership orders later appends after this snapshot. Install
++        // the unwind guard before releasing shards; no resident borrow survives.
++        release_shards();
+         let result = leader.journal.as_mut().unwrap().checkpoint(payload);
+         leader.finish(result, None)
+     }
+@@ -105,9 +118,9 @@ impl Committer {
+     }
+ }
+ 
+-/// No user code runs while this guard owns the journal. The guard still makes
+-/// unwinding fail closed and wakes followers instead of losing the leadership
+-/// slot forever. Synchronous callers cannot cancel while waiting in append.
++/// Unwinding, including the checkpoint's shard release, fails closed and wakes
++/// followers instead of losing the leadership slot. Synchronous callers cannot
++/// cancel while waiting in append.
+ struct Leadership<'a> {
+     owner: &'a Committer,
+     journal: Option<Journal>,
+@@ -319,7 +332,7 @@ mod tests {
+         }
+         assert!(committer.is_failed());
+         assert!(committer.append(vec![9]).is_err());
+-        assert!(committer.checkpoint(&[9]).is_err());
++        assert!(committer.checkpoint(&[9], || {}).is_err());
+         assert_eq!(committer.state.lock().completed, 0);
+         drop(committer);
+         assert!(directory.replay().is_empty());
+@@ -362,13 +375,184 @@ mod tests {
+         let directory = Directory::new();
+         let committer = directory.committer();
+         committer.append(b"old".to_vec()).unwrap();
+-        committer.checkpoint(b"snapshot").unwrap();
++        committer.checkpoint(b"snapshot", || {}).unwrap();
+         committer.append(b"new".to_vec()).unwrap();
+         assert_eq!(committer.state.lock().completed, 2);
+         drop(committer);
+         assert_eq!(directory.replay(), [b"snapshot".to_vec(), b"new".to_vec()]);
+     }
+ 
++    #[test]
++    fn checkpoint_orders_queued_append_and_wakes_it_on_io_failure() {
++        for fail in [false, true] {
++            let directory = Directory::new();
++            let committer = Arc::new(directory.committer());
++            committer.append(b"old".to_vec()).unwrap();
++            let (released_tx, released_rx) = mpsc::channel();
++            let (continue_tx, continue_rx) = mpsc::channel();
++            let checkpoint_owner = Arc::clone(&committer);
++            let checkpoint = thread::spawn(move || {
++                checkpoint_owner.checkpoint(b"snapshot", || {
++                    released_tx.send(()).unwrap();
++                    continue_rx.recv().unwrap();
++                })
++            });
++            released_rx.recv_timeout(Duration::from_secs(10)).unwrap();
++            let (ack_tx, ack_rx) = mpsc::channel();
++            let append_owner = Arc::clone(&committer);
++            let writer = thread::spawn(move || {
++                ack_tx.send(append_owner.append(b"new".to_vec())).unwrap();
++            });
++            wait_until_queued(&committer, 1);
++            assert!(
++                ack_rx.try_recv().is_err(),
++                "append acknowledged before snapshot I/O"
++            );
++            assert_eq!(committer.state.lock().completed, 1);
++            if fail {
++                // A real replacement-file open error, with the original WAL intact.
++                fs::create_dir(directory.0.join("checkpoint.tmp")).unwrap();
++            }
++            continue_tx.send(()).unwrap();
++            assert_eq!(checkpoint.join().unwrap().is_err(), fail);
++            assert_eq!(
++                ack_rx
++                    .recv_timeout(Duration::from_secs(10))
++                    .unwrap()
++                    .is_err(),
++                fail
++            );
++            writer.join().unwrap();
++            assert_eq!(committer.is_failed(), fail);
++            assert_eq!(committer.state.lock().completed, if fail { 1 } else { 2 });
++            assert!(committer.state.lock().pending.is_empty());
++            drop(committer);
++            let expected = if fail {
++                vec![b"old".to_vec()]
++            } else {
++                vec![b"snapshot".to_vec(), b"new".to_vec()]
++            };
++            assert_eq!(directory.replay(), expected);
++        }
++    }
++
++    #[test]
++    fn overlapping_checkpoints_wait_and_recheck_failure() {
++        for fail in [false, true] {
++            let directory = Directory::new();
++            let committer = Arc::new(directory.committer());
++            committer.append(b"old".to_vec()).unwrap();
++            let (released_tx, released_rx) = mpsc::channel();
++            let (continue_tx, continue_rx) = mpsc::channel();
++            let first_owner = Arc::clone(&committer);
++            let first = thread::spawn(move || {
++                first_owner.checkpoint(b"snapshot-one", || {
++                    released_tx.send(()).unwrap();
++                    continue_rx.recv().unwrap();
++                })
++            });
++            released_rx.recv_timeout(Duration::from_secs(10)).unwrap();
++            let (second_release_tx, second_release_rx) = mpsc::channel();
++            let second_owner = Arc::clone(&committer);
++            let second = thread::spawn(move || {
++                second_owner.checkpoint(b"snapshot-two", || {
++                    second_release_tx.send(()).unwrap();
++                })
++            });
++            // Observe an actual condition-variable waiter, not a guessed sleep.
++            // The wake is deliberately spurious: the first still owns the journal.
++            let until = Instant::now() + Duration::from_secs(10);
++            while !committer.ready.notify_one() {
++                assert!(Instant::now() < until, "second checkpoint did not wait");
++                thread::yield_now();
++            }
++            assert!(second_release_rx.try_recv().is_err());
++            if fail {
++                fs::create_dir(directory.0.join("checkpoint.tmp")).unwrap();
++            }
++            continue_tx.send(()).unwrap();
++            assert_eq!(first.join().unwrap().is_err(), fail);
++            assert_eq!(second.join().unwrap().is_err(), fail);
++            assert_eq!(second_release_rx.try_recv().is_err(), fail);
++            assert_eq!(committer.is_failed(), fail);
++            assert!(committer.state.lock().journal.is_some());
++            drop(committer);
++            assert_eq!(
++                directory.replay(),
++                [if fail {
++                    b"old".to_vec()
++                } else {
++                    b"snapshot-two".to_vec()
++                }]
++            );
++        }
++    }
++
++    #[test]
++    fn checkpoint_release_unwind_fails_closed_and_wakes_append() {
++        let directory = Directory::new();
++        let committer = Arc::new(directory.committer());
++        committer.append(b"old".to_vec()).unwrap();
++        let (released_tx, released_rx) = mpsc::channel();
++        let (continue_tx, continue_rx) = mpsc::channel();
++        let checkpoint_owner = Arc::clone(&committer);
++        let checkpoint = thread::spawn(move || {
++            catch_unwind(AssertUnwindSafe(|| {
++                checkpoint_owner.checkpoint(b"snapshot", || {
++                    released_tx.send(()).unwrap();
++                    continue_rx.recv().unwrap();
++                    panic!("injected checkpoint shard-release unwind");
++                })
++            }))
++            .is_err()
++        });
++        released_rx.recv_timeout(Duration::from_secs(10)).unwrap();
++        let (ack_tx, ack_rx) = mpsc::channel();
++        let append_owner = Arc::clone(&committer);
++        let writer = thread::spawn(move || {
++            ack_tx.send(append_owner.append(b"new".to_vec())).unwrap();
++        });
++        wait_until_queued(&committer, 1);
++        assert!(ack_rx.try_recv().is_err());
++        continue_tx.send(()).unwrap();
++        assert!(checkpoint.join().unwrap());
++        assert!(
++            ack_rx
++                .recv_timeout(Duration::from_secs(10))
++                .unwrap()
++                .is_err()
++        );
++        writer.join().unwrap();
++        assert!(committer.is_failed());
++        assert!(committer.state.lock().journal.is_some());
++        assert!(committer.state.lock().pending.is_empty());
++        assert_eq!(committer.state.lock().completed, 1);
++        assert!(committer.append(b"later".to_vec()).is_err());
++        assert!(
++            committer
++                .checkpoint(b"later", || panic!("failed checkpoint released shards"))
++                .is_err()
++        );
++        drop(committer);
++        assert_eq!(directory.replay(), [b"old".to_vec()]);
++    }
++
++    #[test]
++    fn checkpoint_rejects_a_pending_append_without_releasing_caller() {
++        let directory = Directory::new();
++        let committer = directory.committer();
++        // An invalid internal caller lacks all shards if an append is pending.
++        committer.state.lock().pending.push(b"pending".to_vec());
++        let error = committer
++            .checkpoint(b"snapshot", || panic!("invalid admission released shards"))
++            .unwrap_err();
++        assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
++        assert!(!committer.is_failed());
++        assert!(committer.state.lock().journal.is_some());
++        drop(committer);
++        assert!(directory.replay().is_empty());
++    }
++
+     #[test]
+     fn exhausted_tickets_never_wrap_or_touch_the_wal() {
+         let directory = Directory::new();
+diff --git a/src/durable.rs b/src/durable.rs
+index 21ae6f3..821c2bb 100644
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -219,8 +219,11 @@ where
+ 
+     /// Replace accumulated history with the current live state.
+     ///
+-    /// This locks all shards while encoding and syncing. It is explicit because
+-    /// its latency and memory cost should be scheduled by the embedding host.
++    /// This locks all shards while encoding and obtaining journal ownership,
++    /// then releases them before file I/O. Later writes wait for this snapshot
++    /// before appending and becoming visible. Concurrent checkpoints may encode
++    /// while an earlier snapshot is in I/O, but journal replacement is serial.
++    /// Its latency and memory cost should be scheduled by the embedding host.
+     pub fn checkpoint(&self) -> io::Result<()> {
+         self.healthy()?;
+         // This is the same global order used by transactions. The journal is
+@@ -245,7 +248,10 @@ where
+             }
+         }
+         let bytes = postcard::to_stdvec(&operations).map_err(codec_error)?;
+-        self.journal.checkpoint(&bytes)
++        // Encoding owns every byte, including the existing absolute deadlines;
++        // later expiration does not change the snapshot or extend any lifetime.
++        drop(operations);
++        self.journal.checkpoint(&bytes, || drop(tables))
+     }
+ 
+     /// Reclaim expired resident data; logical expiry was already in the journal.

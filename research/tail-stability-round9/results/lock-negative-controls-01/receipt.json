@@ -1,0 +1,66 @@
+{
+  "status": "passed",
+  "started_unix": 1795999302.0357351,
+  "source_inputs": {
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+    "src/commit.rs": "b6c68f5f4101e9af4230a63a630134d4f83b0f3295e2b771be5d4fd500dc0d11",
+    "src/durable.rs": "31641e69981fcdbabe4fccdd898d326b5b4c99118fe9d902e0b5a365af6fa21b",
+    "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae",
+    "tests/u9_blocking_causes.rs": "30c3d9634c42223bed88e1c855fb1cd87e37a0008e99e28f353d08e090170166"
+  },
+  "cases": [
+    {
+      "name": "checkpoint-upgradable",
+      "command": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "test",
+        "--offline",
+        "--features",
+        "persistence",
+        "--manifest-path",
+        "/workspace/scratch/73045e703372/u9-work/lock-negative-01/checkpoint-upgradable/Cargo.toml",
+        "--test",
+        "u9_blocking_causes",
+        "u9_checkpoint_encoding_excludes_every_shard_and_unrelated_reads",
+        "--",
+        "--nocapture"
+      ],
+      "mutated_source_sha256": "d3bf5b8794e6354360923a97aaa260ef9d80b229c43f9037d5147057f14e8eb7",
+      "expected_assertion": "baseline checkpoint excludes ordinary readers on all shards",
+      "started_unix": 1795999427.1656663,
+      "exit_code": 101,
+      "expected_negative_confirmed": true,
+      "elapsed_seconds": 14.443567991256714
+    },
+    {
+      "name": "transaction-all-shards",
+      "command": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "test",
+        "--offline",
+        "--features",
+        "persistence",
+        "--manifest-path",
+        "/workspace/scratch/73045e703372/u9-work/lock-negative-01/transaction-all-shards/Cargo.toml",
+        "--test",
+        "u9_blocking_causes",
+        "u9_read_transaction_excludes_selected_shards_and_preserves_native_pair",
+        "--",
+        "--nocapture"
+      ],
+      "mutated_source_sha256": "a770ad8e3f433834608a513bb9e6bdd8b916d145a05aee49c063356864b92a5c",
+      "expected_assertion": "a Keep-only transaction must exclude exactly its selected shards",
+      "started_unix": 1795999441.6118746,
+      "exit_code": 101,
+      "expected_negative_confirmed": true,
+      "elapsed_seconds": 2.8282315731048584
+    }
+  ],
+  "lock_acquired_unix": 1795999427.1625195,
+  "production_inputs_unchanged": true,
+  "finished_unix": 1795999444.4407222
+}

@@ -1,0 +1,11 @@
+--- a/src/store.rs
++++ b/src/store.rs
+@@ -421,7 +421,7 @@
+         let mut order = shard_ids;
+         order.sort_unstable();
+         let mut locked: Vec<(usize, RwLockWriteGuard<'_, Table<K, V>>)> = Vec::with_capacity(N);
+-        for id in order {
++        for id in 0..self.shards.len() {
+             if locked.last().is_none_or(|(last, _)| *last != id) {
+                 locked.push((id, self.shards[id].0.write()));
+             }

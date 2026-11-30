@@ -1,0 +1,12 @@
+{
+  "threads_by_event": [],
+  "unparsed_sample_headers": 0,
+  "unparsed_examples": [],
+  "lost_event_lines": [],
+  "limits": [
+    "Exclusive leaf-IP periods; callchains remain in raw perf data outside git.",
+    "Thread roles use observed singleton CPU affinity; unobserved roles stay unclassified.",
+    "Whole thread lifetimes include setup, warmup and cleanup; not exact cohort CPU attribution.",
+    "Software on-CPU samples cannot quantify off-CPU sync wait or cache coherence."
+  ]
+}

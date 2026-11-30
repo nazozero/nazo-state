@@ -1,0 +1,5 @@
+Failed to read max cpus, using default of 4096
+libperf: Miscounted nr_mmaps 0 vs 1
+WARNING: No sample_id_all support, falling back to unordered processing
+[ perf record: Woken up 1 times to write data ]
+[ perf record: Captured and wrote 0.000 MB /workspace/scratch/73045e703372/u9-work/profiles/parent/perf.data ]

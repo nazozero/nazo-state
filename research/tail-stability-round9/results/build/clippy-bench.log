@@ -1,0 +1,29 @@
+    Checking kevy-hash v7.0.0
+    Checking kevy-sys v7.0.0
+    Checking kevy-bytes v7.0.0
+    Checking kevy-madvise v7.0.0
+    Checking byteorder v1.5.0
+    Checking kevy-compress v7.0.0
+    Checking kevy-map v7.0.0
+    Checking kevy-vlog v7.0.0
+    Checking kevy-seg v7.0.0
+    Checking kevy-resp v7.0.0
+   Compiling autocfg v1.5.1
+    Checking kevy-ranktree v7.0.0
+    Checking kevy-store v7.0.0
+   Compiling num-traits v0.2.19
+    Checking hash32 v0.2.1
+   Compiling zmij v1.0.23
+    Checking heapless v0.7.17
+    Checking kevy-replicate v7.0.0
+   Compiling serde_json v1.0.154
+    Checking kevy-persist v7.0.0
+    Checking kevy-verbs v7.0.0
+    Checking postcard v1.2.0
+    Checking memchr v2.8.3
+    Checking itoa v1.0.19
+    Checking nazo-state v0.1.0 (/workspace/scratch/73045e703372/nazo-state)
+    Checking kevy-embedded v7.0.0
+    Checking hdrhistogram v7.6.0
+    Checking nazo-tail-bench v0.1.0 (/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/bench)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.91s

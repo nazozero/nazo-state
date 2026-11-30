@@ -1,0 +1,24 @@
+{
+  "artifacts": [
+    {
+      "id": 15336963870,
+      "name": "cpu-profiles-46329626956-1",
+      "size_in_bytes": 742229,
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/15336963870",
+      "archive_download_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/15336963870/zip",
+      "expired": false,
+      "created_at": "2026-11-30T00:36:03Z",
+      "expires_at": "2026-12-14T00:36:03Z",
+      "updated_at": "2026-11-30T00:36:03Z",
+      "digest": "sha256:052096d80546d4b3c061797f92d8bb6a2d348dc54b350d9760c646b4bf5122ca",
+      "workflow_run": {
+        "id": 46329626956,
+        "repository_id": 1475592348,
+        "head_repository_id": 1475592348,
+        "head_branch": "research/tail-stability-round9-20261130",
+        "head_sha": "03d81b36cfb2a50a06f1203fb84f7b0faf3116e4"
+      }
+    }
+  ]
+}
+

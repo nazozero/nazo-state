@@ -1,0 +1,47 @@
+{
+  "source_revision": "03d81b36cfb2a50a06f1203fb84f7b0faf3116e4",
+  "workflows": [
+    {
+      "id": 46329626931,
+      "name": "Round 7 complete baseline paths",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 42,
+      "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46329626931/jobs",
+      "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46329626931/logs",
+      "workflow_id": 434691934
+    },
+    {
+      "id": 46329626918,
+      "name": "Round 8 complete engine correctness",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 16,
+      "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46329626918/jobs",
+      "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46329626918/logs",
+      "workflow_id": 434788792
+    },
+    {
+      "id": 46329626929,
+      "name": "CI",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 379,
+      "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46329626929/jobs",
+      "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46329626929/logs",
+      "workflow_id": 433746654
+    },
+    {
+      "id": 46329626956,
+      "name": "CPU profiles (diagnostic)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 43,
+      "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46329626956/jobs",
+      "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46329626956/logs",
+      "workflow_id": 433770936
+    }
+  ],
+  "scope": "Remote correctness/diagnostic workflow statuses; these do not replace local fixed-ELF profiles."
+}
+
