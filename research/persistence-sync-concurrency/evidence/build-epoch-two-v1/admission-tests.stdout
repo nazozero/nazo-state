@@ -1,0 +1,8 @@
+
+running 3 tests
+test commit::tests::bounded_admission_never_adds_a_third_active_batch ... ok
+test commit::tests::bounded_admission_singleton_resumes_when_active_drains ... ok
+test commit::tests::bounded_admission_two_pending_share_the_second_sync ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; finished in 0.00s
+

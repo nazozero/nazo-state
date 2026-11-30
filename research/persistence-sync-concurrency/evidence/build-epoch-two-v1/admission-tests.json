@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "/home/agent/.cargo/bin/cargo",
+    "+1.100.0",
+    "test",
+    "--features",
+    "persistence",
+    "--lib",
+    "--locked",
+    "--offline",
+    "--target-dir",
+    "/workspace/scratch/3dd28f6bb068/nazo-state-epoch-two/target/functional",
+    "-j4",
+    "bounded_admission",
+    "--",
+    "--test-threads=1"
+  ],
+  "cwd": "/workspace/scratch/3dd28f6bb068/nazo-state-epoch-two",
+  "start_ns": 1796066484030311283,
+  "end_ns": 1796066492294658173,
+  "returncode": 0,
+  "stdout_sha256": "162b495ee68a23a4834a582ff01280a7c296bfff9d720ff61ef4d309128aa89e",
+  "stderr_sha256": "a4616137463aafe822aab567536be447d876161b9398e3ff73d558285212b875"
+}

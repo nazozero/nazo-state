@@ -1,0 +1,791 @@
+{
+  "complete": true,
+  "ended_utc": "2026-11-30T19:27:06.509936+00:00",
+  "gates": [
+    {
+      "counts": {
+        "rust_suites": [],
+        "suite_name_count_matches": true
+      },
+      "exit_code": 0,
+      "name": "01-root-fmt",
+      "passed": true,
+      "receipt": "01-root-fmt/receipt.json"
+    },
+    {
+      "counts": {
+        "rust_suites": [],
+        "suite_name_count_matches": true
+      },
+      "exit_code": 0,
+      "name": "02-root-clippy",
+      "passed": true,
+      "receipt": "02-root-clippy/receipt.json"
+    },
+    {
+      "counts": {
+        "doctests": {
+          "failed": 0,
+          "filtered_out": 0,
+          "ignored": 0,
+          "measured": 0,
+          "passed": 1
+        },
+        "regular": {
+          "failed": 0,
+          "filtered_out": 0,
+          "ignored": 0,
+          "measured": 0,
+          "passed": 41
+        },
+        "rust_suites": [
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 0,
+            "measured": 0,
+            "passed": 7,
+            "reported_duration": "0.00s",
+            "status": "ok",
+            "suite": "unittests src/lib.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 1,
+            "measured": 0,
+            "passed": 0,
+            "reported_duration": "0.00s",
+            "status": "ok",
+            "suite": "tests/concurrent_durability.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 2,
+            "measured": 0,
+            "passed": 0,
+            "reported_duration": "0.00s",
+            "status": "ok",
+            "suite": "tests/crash.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 3,
+            "measured": 0,
+            "passed": 0,
+            "reported_duration": "0.00s",
+            "status": "ok",
+            "suite": "tests/directory_sync_retry.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 4,
+            "measured": 0,
+            "passed": 0,
+            "reported_duration": "0.00s",
+            "status": "ok",
+            "suite": "tests/durable_rejected_drop.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 5,
+            "measured": 0,
+            "passed": 2,
+            "reported_duration": "0.11s",
+            "status": "ok",
+            "suite": "tests/linearizability.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 6,
+            "measured": 0,
+            "passed": 3,
+            "reported_duration": "0.00s",
+            "status": "ok",
+            "suite": "tests/native_lifecycle.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 7,
+            "measured": 0,
+            "passed": 0,
+            "reported_duration": "0.00s",
+            "status": "ok",
+            "suite": "tests/persistence.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 8,
+            "measured": 0,
+            "passed": 18,
+            "reported_duration": "0.20s",
+            "status": "ok",
+            "suite": "tests/state.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 9,
+            "measured": 0,
+            "passed": 0,
+            "reported_duration": "0.00s",
+            "status": "ok",
+            "suite": "tests/storage_capacity.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 10,
+            "measured": 0,
+            "passed": 3,
+            "reported_duration": "0.01s",
+            "status": "ok",
+            "suite": "tests/storage_reclaim.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 11,
+            "measured": 0,
+            "passed": 2,
+            "reported_duration": "0.00s",
+            "status": "ok",
+            "suite": "tests/transaction_retirement.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 12,
+            "measured": 0,
+            "passed": 5,
+            "reported_duration": "0.20s",
+            "status": "ok",
+            "suite": "tests/ttl.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 13,
+            "measured": 0,
+            "passed": 0,
+            "reported_duration": "0.00s",
+            "status": "ok",
+            "suite": "tests/ttl_durable.rs"
+          },
+          {
+            "doctest": true,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 14,
+            "measured": 0,
+            "passed": 1,
+            "reported_duration": "0.00s",
+            "status": "ok",
+            "suite": "nazo_state"
+          },
+          {
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 15,
+            "measured": 0,
+            "passed": 1,
+            "reported_duration": "0.03s",
+            "status": "ok"
+          }
+        ],
+        "suite_name_count_matches": false
+      },
+      "exit_code": 0,
+      "name": "03-root-no-default",
+      "passed": true,
+      "receipt": "03-root-no-default/receipt.json"
+    },
+    {
+      "counts": {
+        "doctests": {
+          "failed": 0,
+          "filtered_out": 0,
+          "ignored": 0,
+          "measured": 0,
+          "passed": 1
+        },
+        "regular": {
+          "failed": 0,
+          "filtered_out": 0,
+          "ignored": 7,
+          "measured": 0,
+          "passed": 84
+        },
+        "rust_suites": [
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 2,
+            "index": 0,
+            "measured": 0,
+            "passed": 31,
+            "reported_duration": "0.32s",
+            "status": "ok",
+            "suite": "unittests src/lib.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 2,
+            "index": 1,
+            "measured": 0,
+            "passed": 1,
+            "reported_duration": "3.16s",
+            "status": "ok",
+            "suite": "tests/concurrent_durability.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 1,
+            "index": 2,
+            "measured": 0,
+            "passed": 2,
+            "reported_duration": "2.23s",
+            "status": "ok",
+            "suite": "tests/crash.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 1,
+            "index": 3,
+            "measured": 0,
+            "passed": 0,
+            "reported_duration": "0.00s",
+            "status": "ok",
+            "suite": "tests/directory_sync_retry.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 4,
+            "measured": 0,
+            "passed": 1,
+            "reported_duration": "0.01s",
+            "status": "ok",
+            "suite": "tests/durable_rejected_drop.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 5,
+            "measured": 0,
+            "passed": 2,
+            "reported_duration": "0.07s",
+            "status": "ok",
+            "suite": "tests/linearizability.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 6,
+            "measured": 0,
+            "passed": 3,
+            "reported_duration": "0.01s",
+            "status": "ok",
+            "suite": "tests/native_lifecycle.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 7,
+            "measured": 0,
+            "passed": 4,
+            "reported_duration": "0.16s",
+            "status": "ok",
+            "suite": "tests/persistence.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 8,
+            "measured": 0,
+            "passed": 18,
+            "reported_duration": "0.18s",
+            "status": "ok",
+            "suite": "tests/state.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 9,
+            "measured": 0,
+            "passed": 2,
+            "reported_duration": "0.32s",
+            "status": "ok",
+            "suite": "tests/storage_capacity.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 10,
+            "measured": 0,
+            "passed": 3,
+            "reported_duration": "0.01s",
+            "status": "ok",
+            "suite": "tests/storage_reclaim.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 11,
+            "measured": 0,
+            "passed": 3,
+            "reported_duration": "0.01s",
+            "status": "ok",
+            "suite": "tests/transaction_retirement.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 12,
+            "measured": 0,
+            "passed": 5,
+            "reported_duration": "0.20s",
+            "status": "ok",
+            "suite": "tests/ttl.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 1,
+            "index": 13,
+            "measured": 0,
+            "passed": 8,
+            "reported_duration": "2.06s",
+            "status": "ok",
+            "suite": "tests/ttl_durable.rs"
+          },
+          {
+            "doctest": true,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 14,
+            "measured": 0,
+            "passed": 1,
+            "reported_duration": "0.01s",
+            "status": "ok",
+            "suite": "nazo_state"
+          },
+          {
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 15,
+            "measured": 0,
+            "passed": 1,
+            "reported_duration": "0.04s",
+            "status": "ok"
+          }
+        ],
+        "suite_name_count_matches": false
+      },
+      "exit_code": 0,
+      "name": "04-root-all-features-debug",
+      "passed": true,
+      "receipt": "04-root-all-features-debug/receipt.json"
+    },
+    {
+      "counts": {
+        "doctests": {
+          "failed": 0,
+          "filtered_out": 0,
+          "ignored": 0,
+          "measured": 0,
+          "passed": 1
+        },
+        "regular": {
+          "failed": 0,
+          "filtered_out": 0,
+          "ignored": 7,
+          "measured": 0,
+          "passed": 84
+        },
+        "rust_suites": [
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 2,
+            "index": 0,
+            "measured": 0,
+            "passed": 31,
+            "reported_duration": "0.43s",
+            "status": "ok",
+            "suite": "unittests src/lib.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 2,
+            "index": 1,
+            "measured": 0,
+            "passed": 1,
+            "reported_duration": "0.76s",
+            "status": "ok",
+            "suite": "tests/concurrent_durability.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 1,
+            "index": 2,
+            "measured": 0,
+            "passed": 2,
+            "reported_duration": "0.15s",
+            "status": "ok",
+            "suite": "tests/crash.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 1,
+            "index": 3,
+            "measured": 0,
+            "passed": 0,
+            "reported_duration": "0.00s",
+            "status": "ok",
+            "suite": "tests/directory_sync_retry.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 4,
+            "measured": 0,
+            "passed": 1,
+            "reported_duration": "0.01s",
+            "status": "ok",
+            "suite": "tests/durable_rejected_drop.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 5,
+            "measured": 0,
+            "passed": 2,
+            "reported_duration": "0.07s",
+            "status": "ok",
+            "suite": "tests/linearizability.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 6,
+            "measured": 0,
+            "passed": 3,
+            "reported_duration": "0.00s",
+            "status": "ok",
+            "suite": "tests/native_lifecycle.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 7,
+            "measured": 0,
+            "passed": 4,
+            "reported_duration": "0.11s",
+            "status": "ok",
+            "suite": "tests/persistence.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 8,
+            "measured": 0,
+            "passed": 18,
+            "reported_duration": "0.08s",
+            "status": "ok",
+            "suite": "tests/state.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 9,
+            "measured": 0,
+            "passed": 2,
+            "reported_duration": "0.23s",
+            "status": "ok",
+            "suite": "tests/storage_capacity.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 10,
+            "measured": 0,
+            "passed": 3,
+            "reported_duration": "0.00s",
+            "status": "ok",
+            "suite": "tests/storage_reclaim.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 11,
+            "measured": 0,
+            "passed": 3,
+            "reported_duration": "0.01s",
+            "status": "ok",
+            "suite": "tests/transaction_retirement.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 12,
+            "measured": 0,
+            "passed": 5,
+            "reported_duration": "0.20s",
+            "status": "ok",
+            "suite": "tests/ttl.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 1,
+            "index": 13,
+            "measured": 0,
+            "passed": 8,
+            "reported_duration": "2.04s",
+            "status": "ok",
+            "suite": "tests/ttl_durable.rs"
+          },
+          {
+            "doctest": true,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 14,
+            "measured": 0,
+            "passed": 1,
+            "reported_duration": "0.00s",
+            "status": "ok",
+            "suite": "nazo_state"
+          },
+          {
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 15,
+            "measured": 0,
+            "passed": 1,
+            "reported_duration": "0.04s",
+            "status": "ok"
+          }
+        ],
+        "suite_name_count_matches": false
+      },
+      "exit_code": 0,
+      "name": "05-root-all-features-release",
+      "passed": true,
+      "receipt": "05-root-all-features-release/receipt.json"
+    },
+    {
+      "counts": {
+        "rust_suites": [],
+        "suite_name_count_matches": true
+      },
+      "exit_code": 0,
+      "name": "06-directory-sync",
+      "passed": true,
+      "receipt": "06-directory-sync/receipt.json"
+    },
+    {
+      "counts": {
+        "rust_suites": [],
+        "suite_name_count_matches": true
+      },
+      "exit_code": 0,
+      "name": "07-acceptance-fmt",
+      "passed": true,
+      "receipt": "07-acceptance-fmt/receipt.json"
+    },
+    {
+      "counts": {
+        "doctests": {
+          "failed": 0,
+          "filtered_out": 0,
+          "ignored": 0,
+          "measured": 0,
+          "passed": 0
+        },
+        "regular": {
+          "failed": 0,
+          "filtered_out": 0,
+          "ignored": 3,
+          "measured": 0,
+          "passed": 19
+        },
+        "rust_suites": [
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 1,
+            "index": 0,
+            "measured": 0,
+            "passed": 8,
+            "reported_duration": "0.00s",
+            "status": "ok",
+            "suite": "unittests closed/main.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 1,
+            "index": 1,
+            "measured": 0,
+            "passed": 9,
+            "reported_duration": "0.00s",
+            "status": "ok",
+            "suite": "unittests crash/main.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 0,
+            "index": 2,
+            "measured": 0,
+            "passed": 0,
+            "reported_duration": "0.00s",
+            "status": "ok",
+            "suite": "unittests observer/main.rs"
+          },
+          {
+            "doctest": false,
+            "failed": 0,
+            "filtered_out": 0,
+            "ignored": 1,
+            "index": 3,
+            "measured": 0,
+            "passed": 2,
+            "reported_duration": "0.08s",
+            "status": "ok",
+            "suite": "unittests open/main.rs"
+          }
+        ],
+        "suite_name_count_matches": true
+      },
+      "exit_code": 0,
+      "name": "08-acceptance-tests",
+      "passed": true,
+      "receipt": "08-acceptance-tests/receipt.json"
+    },
+    {
+      "counts": {
+        "rust_suites": [],
+        "suite_name_count_matches": true
+      },
+      "exit_code": 0,
+      "name": "09-acceptance-clippy",
+      "passed": true,
+      "receipt": "09-acceptance-clippy/receipt.json"
+    },
+    {
+      "counts": {
+        "python_unittest": {
+          "ran": 11,
+          "reported_duration": "0.107s",
+          "result": "OK"
+        },
+        "rust_suites": [],
+        "suite_name_count_matches": true
+      },
+      "exit_code": 0,
+      "name": "10-acceptance-python",
+      "passed": true,
+      "receipt": "10-acceptance-python/receipt.json"
+    }
+  ],
+  "passed": true,
+  "started_utc": "2026-11-30T19:21:03.667085+00:00"
+}

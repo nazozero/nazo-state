@@ -1,0 +1,47 @@
+{
+  "argv": [
+    "/home/agent/.cargo/bin/cargo",
+    "+1.100.0",
+    "build",
+    "--release",
+    "--locked",
+    "--offline",
+    "-j4",
+    "--manifest-path",
+    "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/bench/Cargo.toml",
+    "--target-dir",
+    "/workspace/scratch/3dd28f6bb068/nazo-state/target/persistence-tail-v2"
+  ],
+  "start_utc_ns": 1796068155864309713,
+  "end_utc_ns": 1796068192866484836,
+  "source": "/workspace/scratch/3dd28f6bb068/nazo-state",
+  "source_files": {
+    "Cargo.toml": "ef5723207938fccd844b19c43125df16165ede39825e12e01dcc2b6d8f653f4d",
+    "Cargo.lock": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783",
+    "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+    "src/commit.rs": "95a5708e8ba55712b7e6c4ec6f304e3dd10d72087a56fe60c50682cba30cceba",
+    "src/durable.rs": "0308a6a36a24788325be96e6150d488d7e58a242124eb9f8ddfbd0cbfbce62c8",
+    "src/journal.rs": "a1936090d79a5778e34d83e63d6071aaa06175b0ce14d7750bfe28e4dddec305",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+    "research/persistence-sync-concurrency/bench/Cargo.toml": "0e578f638b292939667d8558dc72368a00ef241cd6ad481c946f5b090636da6b",
+    "research/persistence-sync-concurrency/bench/Cargo.lock": "3d047c619eb0bd6ca1b3cc60f81a43076b580198a6129e8a694860a0b5af456f",
+    "research/persistence-sync-concurrency/bench/main.rs": "ffa2ecb2d73a72571abc0dc146056030e505886c06d31bb5cbe63581b04e858e"
+  },
+  "binary": "/workspace/scratch/3dd28f6bb068/nazo-state/target/persistence-tail-v2/release/persistence-sync-bench",
+  "binary_sha256": "a8d1ee8922e28f0235ed1caa19bdbf771aff5c2f52fad277d7ace56ce2d4455b",
+  "build_script_sha256": "8c08b6266472b58d490c33888abc008433232c458103d992a33383b00329f693",
+  "build_environment": {
+    "RUSTFLAGS": null,
+    "CARGO_ENCODED_RUSTFLAGS": null,
+    "RUSTC": null,
+    "RUSTC_WRAPPER": null,
+    "CARGO_PROFILE_RELEASE_LTO": null,
+    "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": null,
+    "CARGO_PROFILE_RELEASE_OPT_LEVEL": null,
+    "CARGO_PROFILE_RELEASE_DEBUG": null
+  },
+  "git_head": "af3f425c13d345e168eddb91dec60ee53baee237",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "source_unchanged_during_build": true
+}

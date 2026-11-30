@@ -1,0 +1,198 @@
+[
+  {
+    "id": "0000-r0-baseline-mixed50-t1-s64-latency",
+    "variant": "baseline",
+    "work": "mixed50",
+    "threads": 1,
+    "payload": 64,
+    "roles": {
+      "read": {
+        "request": {
+          "samples": 100000,
+          "p999_ns": 100991,
+          "qualified": true
+        },
+        "api": {
+          "samples": 100000,
+          "p999_ns": 100159,
+          "qualified": true
+        }
+      },
+      "write": {
+        "request": {
+          "samples": 100000,
+          "p999_ns": 9306111,
+          "qualified": true
+        },
+        "api": {
+          "samples": 100000,
+          "p999_ns": 9306111,
+          "qualified": true
+        }
+      }
+    },
+    "all_active_roles_qualified": true,
+    "actual_operations": 200000,
+    "stop": {
+      "aborted": false,
+      "common_stop_drain_fraction": 2.972769922714934e-08,
+      "common_stop_drain_ns": 2685,
+      "common_stop_ns": 90319802406,
+      "first_threshold_ns": 90319802216,
+      "last_threshold_ns": 90319802216,
+      "minimum_operations_per_worker": 200000,
+      "mode": "keep-callers",
+      "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+      "thresholds_reached": 1
+    },
+    "repetitions": 1,
+    "confirmation_replicated": false
+  },
+  {
+    "id": "0001-r0-candidate-mixed50-t1-s64-latency",
+    "variant": "candidate",
+    "work": "mixed50",
+    "threads": 1,
+    "payload": 64,
+    "roles": {
+      "read": {
+        "request": {
+          "samples": 100000,
+          "p999_ns": 46015,
+          "qualified": true
+        },
+        "api": {
+          "samples": 100000,
+          "p999_ns": 45055,
+          "qualified": true
+        }
+      },
+      "write": {
+        "request": {
+          "samples": 100000,
+          "p999_ns": 8765439,
+          "qualified": true
+        },
+        "api": {
+          "samples": 100000,
+          "p999_ns": 8765439,
+          "qualified": true
+        }
+      }
+    },
+    "all_active_roles_qualified": true,
+    "actual_operations": 200000,
+    "stop": {
+      "aborted": false,
+      "common_stop_drain_fraction": 3.311480354067519e-08,
+      "common_stop_drain_ns": 2796,
+      "common_stop_ns": 84433534506,
+      "first_threshold_ns": 84433534456,
+      "last_threshold_ns": 84433534456,
+      "minimum_operations_per_worker": 200000,
+      "mode": "keep-callers",
+      "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+      "thresholds_reached": 1
+    },
+    "repetitions": 1,
+    "confirmation_replicated": false
+  },
+  {
+    "id": "0002-r0-baseline-mixed50-t1-s4096-latency",
+    "variant": "baseline",
+    "work": "mixed50",
+    "threads": 1,
+    "payload": 4096,
+    "roles": {
+      "read": {
+        "request": {
+          "samples": 100000,
+          "p999_ns": 84991,
+          "qualified": true
+        },
+        "api": {
+          "samples": 100000,
+          "p999_ns": 84351,
+          "qualified": true
+        }
+      },
+      "write": {
+        "request": {
+          "samples": 100000,
+          "p999_ns": 8994815,
+          "qualified": true
+        },
+        "api": {
+          "samples": 100000,
+          "p999_ns": 8994815,
+          "qualified": true
+        }
+      }
+    },
+    "all_active_roles_qualified": true,
+    "actual_operations": 200000,
+    "stop": {
+      "aborted": false,
+      "common_stop_drain_fraction": 2.9032024528251193e-08,
+      "common_stop_drain_ns": 2886,
+      "common_stop_ns": 99407463417,
+      "first_threshold_ns": 99407463247,
+      "last_threshold_ns": 99407463247,
+      "minimum_operations_per_worker": 200000,
+      "mode": "keep-callers",
+      "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+      "thresholds_reached": 1
+    },
+    "repetitions": 1,
+    "confirmation_replicated": false
+  },
+  {
+    "id": "0003-r0-candidate-mixed50-t1-s4096-latency",
+    "variant": "candidate",
+    "work": "mixed50",
+    "threads": 1,
+    "payload": 4096,
+    "roles": {
+      "read": {
+        "request": {
+          "samples": 100000,
+          "p999_ns": 182143,
+          "qualified": true
+        },
+        "api": {
+          "samples": 100000,
+          "p999_ns": 182015,
+          "qualified": true
+        }
+      },
+      "write": {
+        "request": {
+          "samples": 100000,
+          "p999_ns": 6922239,
+          "qualified": true
+        },
+        "api": {
+          "samples": 100000,
+          "p999_ns": 6922239,
+          "qualified": true
+        }
+      }
+    },
+    "all_active_roles_qualified": true,
+    "actual_operations": 200000,
+    "stop": {
+      "aborted": false,
+      "common_stop_drain_fraction": 3.226531176191338e-08,
+      "common_stop_drain_ns": 3166,
+      "common_stop_ns": 98123951853,
+      "first_threshold_ns": 98123951692,
+      "last_threshold_ns": 98123951692,
+      "minimum_operations_per_worker": 200000,
+      "mode": "keep-callers",
+      "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+      "thresholds_reached": 1
+    },
+    "repetitions": 1,
+    "confirmation_replicated": false
+  }
+]

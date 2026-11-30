@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+    "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/bench/tail_plan.py",
+    "--baseline-build",
+    "/workspace/scratch/3dd28f6bb068/nazo-state-baseline/target/persistence-tail-v2",
+    "--candidate-build",
+    "/workspace/scratch/3dd28f6bb068/nazo-state/target/persistence-tail-v2",
+    "--out",
+    "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2",
+    "--cpus",
+    "0,1,2,3",
+    "--execute"
+  ],
+  "start_utc_ns": 1796068471224226045,
+  "plan_sha256": "72e1797939339238679d8b25b25576a4340837d413d0219910688a22be4d87e0",
+  "complete": true,
+  "purpose": "execute preregistered 24-process one-repetition keep-callers latency plan; preserve every failed/incomplete process",
+  "end_utc_ns": 1796070823357979747,
+  "returncode": 0,
+  "stdout_sha256": "757a8f76edce5ef387c75a04ca5a4a71637bf5015198ffaebad2a701a7589065",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

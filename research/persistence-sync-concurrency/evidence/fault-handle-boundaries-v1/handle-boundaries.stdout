@@ -1,0 +1,3 @@
+{"mode": "cp-dup", "passed": true, "error": null}
+{"mode": "open-dup", "passed": true, "error": null}
+{"passed": true, "receipt": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/fault-handle-boundaries-v1/positive-faults/receipt.json"}

@@ -1,0 +1,1298 @@
+{
+  "reviewed_utc": "2026-11-30T20:34:01.329254+00:00",
+  "scope": "Read-only arithmetic and receipt audit; no compile, engine run, or crash rerun.",
+  "invariants_failed": [],
+  "matrices": [
+    {
+      "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/00-mixed_tx-t4",
+      "processes": 4,
+      "complete": true,
+      "blocks": 2,
+      "stop_mode": "keep-callers",
+      "total_actual_operations": 1667643,
+      "total_extra_operations": 67643,
+      "raw_receipts_equal_rows": 4,
+      "data_valid": 4,
+      "live_and_clean_reopen_oracles_passed": 4,
+      "own_data_directories_absent": 4,
+      "workers_checked": 16,
+      "role_operations": {
+        "read": 833819,
+        "write": 416914,
+        "transaction": 416910
+      },
+      "latency_processes": 4,
+      "histogram_populations_checked": 24,
+      "active_histogram_populations": 24,
+      "active_hist_samples_min": 100049,
+      "active_hist_samples_max": 222583,
+      "qualified_p999": 24,
+      "p999_null_populations": 0,
+      "hdr_bucket_counts_and_qualified_quantiles_match": true,
+      "cpu_numerators_denominators_match": true,
+      "memory_samples_within_recorded_cpu_window": 21121,
+      "memory_max_interval_ns_range": [
+        29826904,
+        45534764
+      ],
+      "memory_raw_maxima_reconstructed": 4,
+      "sampled_peak_limit": "All retained per-sample RSS/PSS values reconstructed; sampling can still miss inter-sample peaks.",
+      "paired_summary_count": 2,
+      "paired_metrics_checked": 46,
+      "candidate_baseline_summary": [
+        {
+          "work": "mixed_tx",
+          "threads": 4,
+          "payload": 64,
+          "pass": "latency",
+          "ratio": "candidate/baseline",
+          "metrics": {
+            "read.request.p95_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.9154411764705882
+              ],
+              "median": 0.9154411764705882,
+              "min": 0.9154411764705882,
+              "max": 0.9154411764705882
+            },
+            "read.request.p99_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.9894681302948615
+              ],
+              "median": 0.9894681302948615,
+              "min": 0.9894681302948615,
+              "max": 0.9894681302948615
+            },
+            "read.request.p999_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.9552609595317029
+              ],
+              "median": 0.9552609595317029,
+              "min": 0.9552609595317029,
+              "max": 0.9552609595317029
+            },
+            "write.request.p95_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.8883013519230961
+              ],
+              "median": 0.8883013519230961,
+              "min": 0.8883013519230961,
+              "max": 0.8883013519230961
+            },
+            "write.request.p99_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.9792592555084012
+              ],
+              "median": 0.9792592555084012,
+              "min": 0.9792592555084012,
+              "max": 0.9792592555084012
+            },
+            "write.request.p999_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.2082912160900778
+              ],
+              "median": 1.2082912160900778,
+              "min": 1.2082912160900778,
+              "max": 1.2082912160900778
+            },
+            "transaction.request.p95_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.8924050300401225
+              ],
+              "median": 0.8924050300401225,
+              "min": 0.8924050300401225,
+              "max": 0.8924050300401225
+            },
+            "transaction.request.p99_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.0186011938551391
+              ],
+              "median": 1.0186011938551391,
+              "min": 1.0186011938551391,
+              "max": 1.0186011938551391
+            },
+            "transaction.request.p999_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.2102676273443118
+              ],
+              "median": 1.2102676273443118,
+              "min": 1.2102676273443118,
+              "max": 1.2102676273443118
+            }
+          }
+        },
+        {
+          "work": "mixed_tx",
+          "threads": 4,
+          "payload": 4096,
+          "pass": "latency",
+          "ratio": "candidate/baseline",
+          "metrics": {
+            "read.request.p95_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.126984126984127
+              ],
+              "median": 1.126984126984127,
+              "min": 1.126984126984127,
+              "max": 1.126984126984127
+            },
+            "read.request.p99_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.129734187504869
+              ],
+              "median": 1.129734187504869,
+              "min": 1.129734187504869,
+              "max": 1.129734187504869
+            },
+            "read.request.p999_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.0905203451171683
+              ],
+              "median": 1.0905203451171683,
+              "min": 1.0905203451171683,
+              "max": 1.0905203451171683
+            },
+            "write.request.p95_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.1233611801161807
+              ],
+              "median": 1.1233611801161807,
+              "min": 1.1233611801161807,
+              "max": 1.1233611801161807
+            },
+            "write.request.p99_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.1483357715012938
+              ],
+              "median": 1.1483357715012938,
+              "min": 1.1483357715012938,
+              "max": 1.1483357715012938
+            },
+            "write.request.p999_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.1088794996252402
+              ],
+              "median": 1.1088794996252402,
+              "min": 1.1088794996252402,
+              "max": 1.1088794996252402
+            },
+            "transaction.request.p95_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.094287324480717
+              ],
+              "median": 1.094287324480717,
+              "min": 1.094287324480717,
+              "max": 1.094287324480717
+            },
+            "transaction.request.p99_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.1667830011992366
+              ],
+              "median": 1.1667830011992366,
+              "min": 1.1667830011992366,
+              "max": 1.1667830011992366
+            },
+            "transaction.request.p999_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.1460674252704635
+              ],
+              "median": 1.1460674252704635,
+              "min": 1.1460674252704635,
+              "max": 1.1460674252704635
+            }
+          }
+        }
+      ],
+      "four_worker_drain": {
+        "baseline": {
+          "processes": 2,
+          "median": 9.368085897882288e-06,
+          "min": {
+            "id": "0000-r0-baseline-mixed_tx-t4-s64-latency",
+            "fraction": 8.64061097363276e-06
+          },
+          "max": {
+            "id": "0002-r0-baseline-mixed_tx-t4-s4096-latency",
+            "fraction": 1.0095560822131818e-05
+          },
+          "above_ten_percent": 0
+        },
+        "candidate": {
+          "processes": 2,
+          "median": 7.25526712654279e-06,
+          "min": {
+            "id": "0003-r0-candidate-mixed_tx-t4-s4096-latency",
+            "fraction": 4.3897502094462445e-07
+          },
+          "max": {
+            "id": "0001-r0-candidate-mixed_tx-t4-s64-latency",
+            "fraction": 1.4071559232140955e-05
+          },
+          "above_ten_percent": 0
+        }
+      },
+      "four_worker_common_stop_drain": {
+        "baseline": {
+          "processes": 2,
+          "median": 9.388079124816405e-06,
+          "min": {
+            "id": "0000-r0-baseline-mixed_tx-t4-s64-latency",
+            "fraction": 8.660731806627153e-06
+          },
+          "max": {
+            "id": "0002-r0-baseline-mixed_tx-t4-s4096-latency",
+            "fraction": 1.0115426443005656e-05
+          }
+        },
+        "candidate": {
+          "processes": 2,
+          "median": 7.279478845301116e-06,
+          "min": {
+            "id": "0003-r0-candidate-mixed_tx-t4-s4096-latency",
+            "fraction": 4.5970764147523027e-07
+          },
+          "max": {
+            "id": "0001-r0-candidate-mixed_tx-t4-s64-latency",
+            "fraction": 1.4099250049127002e-05
+          }
+        }
+      },
+      "builds": {
+        "baseline": "807e009159a6406eefcce9e8078a3a7a26db41a194664c59273e9945c03444aa",
+        "candidate": "a8d1ee8922e28f0235ed1caa19bdbf771aff5c2f52fad277d7ace56ce2d4455b",
+        "kevy": "807e009159a6406eefcce9e8078a3a7a26db41a194664c59273e9945c03444aa"
+      },
+      "harness_sources_match": true,
+      "measurement_runner_source": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/00-mixed_tx-t4/run-source.py",
+      "measurement_runner_sha256": "c059698dc407cf5eeee0f4775b136139c7fa0b6aace8d9948210e43ffd6ba856"
+    },
+    {
+      "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/01-changing_write-t1",
+      "processes": 4,
+      "complete": true,
+      "blocks": 2,
+      "stop_mode": "keep-callers",
+      "total_actual_operations": 400000,
+      "total_extra_operations": 0,
+      "raw_receipts_equal_rows": 4,
+      "data_valid": 4,
+      "live_and_clean_reopen_oracles_passed": 4,
+      "own_data_directories_absent": 4,
+      "workers_checked": 4,
+      "role_operations": {
+        "read": 0,
+        "write": 400000,
+        "transaction": 0
+      },
+      "latency_processes": 4,
+      "histogram_populations_checked": 24,
+      "active_histogram_populations": 8,
+      "active_hist_samples_min": 100000,
+      "active_hist_samples_max": 100000,
+      "qualified_p999": 8,
+      "p999_null_populations": 16,
+      "hdr_bucket_counts_and_qualified_quantiles_match": true,
+      "cpu_numerators_denominators_match": true,
+      "memory_samples_within_recorded_cpu_window": 18831,
+      "memory_max_interval_ns_range": [
+        23643261,
+        32547849
+      ],
+      "memory_raw_maxima_reconstructed": 4,
+      "sampled_peak_limit": "All retained per-sample RSS/PSS values reconstructed; sampling can still miss inter-sample peaks.",
+      "paired_summary_count": 2,
+      "paired_metrics_checked": 46,
+      "candidate_baseline_summary": [
+        {
+          "work": "changing_write",
+          "threads": 1,
+          "payload": 64,
+          "pass": "latency",
+          "ratio": "candidate/baseline",
+          "metrics": {
+            "write.request.p95_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.9713207335795501
+              ],
+              "median": 0.9713207335795501,
+              "min": 0.9713207335795501,
+              "max": 0.9713207335795501
+            },
+            "write.request.p99_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.030372068967435
+              ],
+              "median": 1.030372068967435,
+              "min": 1.030372068967435,
+              "max": 1.030372068967435
+            },
+            "write.request.p999_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.2538200602579745
+              ],
+              "median": 1.2538200602579745,
+              "min": 1.2538200602579745,
+              "max": 1.2538200602579745
+            }
+          }
+        },
+        {
+          "work": "changing_write",
+          "threads": 1,
+          "payload": 4096,
+          "pass": "latency",
+          "ratio": "candidate/baseline",
+          "metrics": {
+            "write.request.p95_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.9039779878110451
+              ],
+              "median": 0.9039779878110451,
+              "min": 0.9039779878110451,
+              "max": 0.9039779878110451
+            },
+            "write.request.p99_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.8226862517780683
+              ],
+              "median": 0.8226862517780683,
+              "min": 0.8226862517780683,
+              "max": 0.8226862517780683
+            },
+            "write.request.p999_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.0936995245863734
+              ],
+              "median": 1.0936995245863734,
+              "min": 1.0936995245863734,
+              "max": 1.0936995245863734
+            }
+          }
+        }
+      ],
+      "four_worker_drain": {},
+      "four_worker_common_stop_drain": {},
+      "builds": {
+        "baseline": "807e009159a6406eefcce9e8078a3a7a26db41a194664c59273e9945c03444aa",
+        "candidate": "a8d1ee8922e28f0235ed1caa19bdbf771aff5c2f52fad277d7ace56ce2d4455b",
+        "kevy": "807e009159a6406eefcce9e8078a3a7a26db41a194664c59273e9945c03444aa"
+      },
+      "harness_sources_match": true,
+      "measurement_runner_source": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/01-changing_write-t1/run-source.py",
+      "measurement_runner_sha256": "c059698dc407cf5eeee0f4775b136139c7fa0b6aace8d9948210e43ffd6ba856"
+    },
+    {
+      "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/02-mixed50-t1",
+      "processes": 4,
+      "complete": true,
+      "blocks": 2,
+      "stop_mode": "keep-callers",
+      "total_actual_operations": 800000,
+      "total_extra_operations": 0,
+      "raw_receipts_equal_rows": 4,
+      "data_valid": 4,
+      "live_and_clean_reopen_oracles_passed": 4,
+      "own_data_directories_absent": 4,
+      "workers_checked": 4,
+      "role_operations": {
+        "read": 400000,
+        "write": 400000,
+        "transaction": 0
+      },
+      "latency_processes": 4,
+      "histogram_populations_checked": 24,
+      "active_histogram_populations": 16,
+      "active_hist_samples_min": 100000,
+      "active_hist_samples_max": 100000,
+      "qualified_p999": 16,
+      "p999_null_populations": 8,
+      "hdr_bucket_counts_and_qualified_quantiles_match": true,
+      "cpu_numerators_denominators_match": true,
+      "memory_samples_within_recorded_cpu_window": 18316,
+      "memory_max_interval_ns_range": [
+        24351137,
+        38017440
+      ],
+      "memory_raw_maxima_reconstructed": 4,
+      "sampled_peak_limit": "All retained per-sample RSS/PSS values reconstructed; sampling can still miss inter-sample peaks.",
+      "paired_summary_count": 2,
+      "paired_metrics_checked": 46,
+      "candidate_baseline_summary": [
+        {
+          "work": "mixed50",
+          "threads": 1,
+          "payload": 64,
+          "pass": "latency",
+          "ratio": "candidate/baseline",
+          "metrics": {
+            "read.request.p95_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.1044083526682134
+              ],
+              "median": 1.1044083526682134,
+              "min": 1.1044083526682134,
+              "max": 1.1044083526682134
+            },
+            "read.request.p99_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.0623608017817372
+              ],
+              "median": 1.0623608017817372,
+              "min": 1.0623608017817372,
+              "max": 1.0623608017817372
+            },
+            "read.request.p999_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.45563466051430324
+              ],
+              "median": 0.45563466051430324,
+              "min": 0.45563466051430324,
+              "max": 0.45563466051430324
+            },
+            "write.request.p95_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.9672641995568549
+              ],
+              "median": 0.9672641995568549,
+              "min": 0.9672641995568549,
+              "max": 0.9672641995568549
+            },
+            "write.request.p99_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.9378577020908268
+              ],
+              "median": 0.9378577020908268,
+              "min": 0.9378577020908268,
+              "max": 0.9378577020908268
+            },
+            "write.request.p999_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.9419014022076462
+              ],
+              "median": 0.9419014022076462,
+              "min": 0.9419014022076462,
+              "max": 0.9419014022076462
+            }
+          }
+        },
+        {
+          "work": "mixed50",
+          "threads": 1,
+          "payload": 4096,
+          "pass": "latency",
+          "ratio": "candidate/baseline",
+          "metrics": {
+            "read.request.p95_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.0250521920668059
+              ],
+              "median": 1.0250521920668059,
+              "min": 1.0250521920668059,
+              "max": 1.0250521920668059
+            },
+            "read.request.p99_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                21.180974477958237
+              ],
+              "median": 21.180974477958237,
+              "min": 21.180974477958237,
+              "max": 21.180974477958237
+            },
+            "read.request.p999_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                2.1430857384899578
+              ],
+              "median": 2.1430857384899578,
+              "min": 2.1430857384899578,
+              "max": 2.1430857384899578
+            },
+            "write.request.p95_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.9726224591240059
+              ],
+              "median": 0.9726224591240059,
+              "min": 0.9726224591240059,
+              "max": 0.9726224591240059
+            },
+            "write.request.p99_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.9359648848533807
+              ],
+              "median": 0.9359648848533807,
+              "min": 0.9359648848533807,
+              "max": 0.9359648848533807
+            },
+            "write.request.p999_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.7695810308494394
+              ],
+              "median": 0.7695810308494394,
+              "min": 0.7695810308494394,
+              "max": 0.7695810308494394
+            }
+          }
+        }
+      ],
+      "four_worker_drain": {},
+      "four_worker_common_stop_drain": {},
+      "builds": {
+        "baseline": "807e009159a6406eefcce9e8078a3a7a26db41a194664c59273e9945c03444aa",
+        "candidate": "a8d1ee8922e28f0235ed1caa19bdbf771aff5c2f52fad277d7ace56ce2d4455b",
+        "kevy": "807e009159a6406eefcce9e8078a3a7a26db41a194664c59273e9945c03444aa"
+      },
+      "harness_sources_match": true,
+      "measurement_runner_source": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/02-mixed50-t1/run-source.py",
+      "measurement_runner_sha256": "c059698dc407cf5eeee0f4775b136139c7fa0b6aace8d9948210e43ffd6ba856"
+    },
+    {
+      "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/03-changing_write-t4",
+      "processes": 4,
+      "complete": true,
+      "blocks": 2,
+      "stop_mode": "keep-callers",
+      "total_actual_operations": 427103,
+      "total_extra_operations": 27103,
+      "raw_receipts_equal_rows": 4,
+      "data_valid": 4,
+      "live_and_clean_reopen_oracles_passed": 4,
+      "own_data_directories_absent": 4,
+      "workers_checked": 16,
+      "role_operations": {
+        "read": 0,
+        "write": 427103,
+        "transaction": 0
+      },
+      "latency_processes": 4,
+      "histogram_populations_checked": 24,
+      "active_histogram_populations": 8,
+      "active_hist_samples_min": 100054,
+      "active_hist_samples_max": 114069,
+      "qualified_p999": 8,
+      "p999_null_populations": 16,
+      "hdr_bucket_counts_and_qualified_quantiles_match": true,
+      "cpu_numerators_denominators_match": true,
+      "memory_samples_within_recorded_cpu_window": 9231,
+      "memory_max_interval_ns_range": [
+        24306683,
+        29627969
+      ],
+      "memory_raw_maxima_reconstructed": 4,
+      "sampled_peak_limit": "All retained per-sample RSS/PSS values reconstructed; sampling can still miss inter-sample peaks.",
+      "paired_summary_count": 2,
+      "paired_metrics_checked": 46,
+      "candidate_baseline_summary": [
+        {
+          "work": "changing_write",
+          "threads": 4,
+          "payload": 64,
+          "pass": "latency",
+          "ratio": "candidate/baseline",
+          "metrics": {
+            "write.request.p95_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.9936131358407062
+              ],
+              "median": 0.9936131358407062,
+              "min": 0.9936131358407062,
+              "max": 0.9936131358407062
+            },
+            "write.request.p99_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.0159763359768907
+              ],
+              "median": 1.0159763359768907,
+              "min": 1.0159763359768907,
+              "max": 1.0159763359768907
+            },
+            "write.request.p999_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.0590137487500622
+              ],
+              "median": 1.0590137487500622,
+              "min": 1.0590137487500622,
+              "max": 1.0590137487500622
+            }
+          }
+        },
+        {
+          "work": "changing_write",
+          "threads": 4,
+          "payload": 4096,
+          "pass": "latency",
+          "ratio": "candidate/baseline",
+          "metrics": {
+            "write.request.p95_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.7753791658820643
+              ],
+              "median": 0.7753791658820643,
+              "min": 0.7753791658820643,
+              "max": 0.7753791658820643
+            },
+            "write.request.p99_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.8494065009154369
+              ],
+              "median": 0.8494065009154369,
+              "min": 0.8494065009154369,
+              "max": 0.8494065009154369
+            },
+            "write.request.p999_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.6927272556777818
+              ],
+              "median": 0.6927272556777818,
+              "min": 0.6927272556777818,
+              "max": 0.6927272556777818
+            }
+          }
+        }
+      ],
+      "four_worker_drain": {
+        "candidate": {
+          "processes": 2,
+          "median": 1.946686648619768e-06,
+          "min": {
+            "id": "0000-r0-candidate-changing_write-t4-s64-latency",
+            "fraction": 1.1539540279733517e-06
+          },
+          "max": {
+            "id": "0002-r0-candidate-changing_write-t4-s4096-latency",
+            "fraction": 2.739419269266184e-06
+          },
+          "above_ten_percent": 0
+        },
+        "baseline": {
+          "processes": 2,
+          "median": 3.379138621799381e-05,
+          "min": {
+            "id": "0003-r0-baseline-changing_write-t4-s4096-latency",
+            "fraction": 1.9210037259558056e-05
+          },
+          "max": {
+            "id": "0001-r0-baseline-changing_write-t4-s64-latency",
+            "fraction": 4.837273517642956e-05
+          },
+          "above_ten_percent": 0
+        }
+      },
+      "four_worker_common_stop_drain": {
+        "candidate": {
+          "processes": 2,
+          "median": 2.0052050492223392e-06,
+          "min": {
+            "id": "0000-r0-candidate-changing_write-t4-s64-latency",
+            "fraction": 1.2206316828078515e-06
+          },
+          "max": {
+            "id": "0002-r0-candidate-changing_write-t4-s4096-latency",
+            "fraction": 2.7897784156368274e-06
+          }
+        },
+        "baseline": {
+          "processes": 2,
+          "median": 3.385110116652203e-05,
+          "min": {
+            "id": "0003-r0-baseline-changing_write-t4-s4096-latency",
+            "fraction": 1.9256471486047778e-05
+          },
+          "max": {
+            "id": "0001-r0-baseline-changing_write-t4-s64-latency",
+            "fraction": 4.844573084699628e-05
+          }
+        }
+      },
+      "builds": {
+        "baseline": "807e009159a6406eefcce9e8078a3a7a26db41a194664c59273e9945c03444aa",
+        "candidate": "a8d1ee8922e28f0235ed1caa19bdbf771aff5c2f52fad277d7ace56ce2d4455b",
+        "kevy": "807e009159a6406eefcce9e8078a3a7a26db41a194664c59273e9945c03444aa"
+      },
+      "harness_sources_match": true,
+      "measurement_runner_source": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/03-changing_write-t4/run-source.py",
+      "measurement_runner_sha256": "c059698dc407cf5eeee0f4775b136139c7fa0b6aace8d9948210e43ffd6ba856"
+    },
+    {
+      "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/04-mixed50-t4",
+      "processes": 4,
+      "complete": true,
+      "blocks": 2,
+      "stop_mode": "keep-callers",
+      "total_actual_operations": 876456,
+      "total_extra_operations": 76456,
+      "raw_receipts_equal_rows": 4,
+      "data_valid": 4,
+      "live_and_clean_reopen_oracles_passed": 4,
+      "own_data_directories_absent": 4,
+      "workers_checked": 16,
+      "role_operations": {
+        "read": 438225,
+        "write": 438231,
+        "transaction": 0
+      },
+      "latency_processes": 4,
+      "histogram_populations_checked": 24,
+      "active_histogram_populations": 16,
+      "active_hist_samples_min": 100066,
+      "active_hist_samples_max": 120430,
+      "qualified_p999": 16,
+      "p999_null_populations": 8,
+      "hdr_bucket_counts_and_qualified_quantiles_match": true,
+      "cpu_numerators_denominators_match": true,
+      "memory_samples_within_recorded_cpu_window": 8990,
+      "memory_max_interval_ns_range": [
+        25225535,
+        32872093
+      ],
+      "memory_raw_maxima_reconstructed": 4,
+      "sampled_peak_limit": "All retained per-sample RSS/PSS values reconstructed; sampling can still miss inter-sample peaks.",
+      "paired_summary_count": 2,
+      "paired_metrics_checked": 46,
+      "candidate_baseline_summary": [
+        {
+          "work": "mixed50",
+          "threads": 4,
+          "payload": 64,
+          "pass": "latency",
+          "ratio": "candidate/baseline",
+          "metrics": {
+            "read.request.p95_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.005941770647653
+              ],
+              "median": 1.005941770647653,
+              "min": 1.005941770647653,
+              "max": 1.005941770647653
+            },
+            "read.request.p99_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.07846675836116064
+              ],
+              "median": 0.07846675836116064,
+              "min": 0.07846675836116064,
+              "max": 0.07846675836116064
+            },
+            "read.request.p999_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.0765983563347903
+              ],
+              "median": 1.0765983563347903,
+              "min": 1.0765983563347903,
+              "max": 1.0765983563347903
+            },
+            "write.request.p95_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.937068939027537
+              ],
+              "median": 0.937068939027537,
+              "min": 0.937068939027537,
+              "max": 0.937068939027537
+            },
+            "write.request.p99_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.8917025577157272
+              ],
+              "median": 0.8917025577157272,
+              "min": 0.8917025577157272,
+              "max": 0.8917025577157272
+            },
+            "write.request.p999_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.9543436870175774
+              ],
+              "median": 0.9543436870175774,
+              "min": 0.9543436870175774,
+              "max": 0.9543436870175774
+            }
+          }
+        },
+        {
+          "work": "mixed50",
+          "threads": 4,
+          "payload": 4096,
+          "pass": "latency",
+          "ratio": "candidate/baseline",
+          "metrics": {
+            "read.request.p95_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.0712694877505569
+              ],
+              "median": 1.0712694877505569,
+              "min": 1.0712694877505569,
+              "max": 1.0712694877505569
+            },
+            "read.request.p99_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.45276167070379514
+              ],
+              "median": 0.45276167070379514,
+              "min": 0.45276167070379514,
+              "max": 0.45276167070379514
+            },
+            "read.request.p999_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.0142857214035204
+              ],
+              "median": 1.0142857214035204,
+              "min": 1.0142857214035204,
+              "max": 1.0142857214035204
+            },
+            "write.request.p95_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.9470149060659493
+              ],
+              "median": 0.9470149060659493,
+              "min": 0.9470149060659493,
+              "max": 0.9470149060659493
+            },
+            "write.request.p99_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.0579839555363417
+              ],
+              "median": 1.0579839555363417,
+              "min": 1.0579839555363417,
+              "max": 1.0579839555363417
+            },
+            "write.request.p999_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.1292428301414574
+              ],
+              "median": 1.1292428301414574,
+              "min": 1.1292428301414574,
+              "max": 1.1292428301414574
+            }
+          }
+        }
+      ],
+      "four_worker_drain": {
+        "baseline": {
+          "processes": 2,
+          "median": 2.167235834057781e-05,
+          "min": {
+            "id": "0002-r0-baseline-mixed50-t4-s4096-latency",
+            "fraction": 1.987261075409459e-05
+          },
+          "max": {
+            "id": "0000-r0-baseline-mixed50-t4-s64-latency",
+            "fraction": 2.3472105927061032e-05
+          },
+          "above_ten_percent": 0
+        },
+        "candidate": {
+          "processes": 2,
+          "median": 2.3076821047510993e-05,
+          "min": {
+            "id": "0003-r0-candidate-mixed50-t4-s4096-latency",
+            "fraction": 1.9916220248814985e-05
+          },
+          "max": {
+            "id": "0001-r0-candidate-mixed50-t4-s64-latency",
+            "fraction": 2.6237421846207003e-05
+          },
+          "above_ten_percent": 0
+        }
+      },
+      "four_worker_common_stop_drain": {
+        "baseline": {
+          "processes": 2,
+          "median": 2.172786830858062e-05,
+          "min": {
+            "id": "0002-r0-baseline-mixed50-t4-s4096-latency",
+            "fraction": 1.9932334310084358e-05
+          },
+          "max": {
+            "id": "0000-r0-baseline-mixed50-t4-s64-latency",
+            "fraction": 2.3523402307076882e-05
+          }
+        },
+        "candidate": {
+          "processes": 2,
+          "median": 2.313149469027764e-05,
+          "min": {
+            "id": "0003-r0-candidate-mixed50-t4-s4096-latency",
+            "fraction": 1.9970242163710387e-05
+          },
+          "max": {
+            "id": "0001-r0-candidate-mixed50-t4-s64-latency",
+            "fraction": 2.6292747216844888e-05
+          }
+        }
+      },
+      "builds": {
+        "baseline": "807e009159a6406eefcce9e8078a3a7a26db41a194664c59273e9945c03444aa",
+        "candidate": "a8d1ee8922e28f0235ed1caa19bdbf771aff5c2f52fad277d7ace56ce2d4455b",
+        "kevy": "807e009159a6406eefcce9e8078a3a7a26db41a194664c59273e9945c03444aa"
+      },
+      "harness_sources_match": true,
+      "measurement_runner_source": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/04-mixed50-t4/run-source.py",
+      "measurement_runner_sha256": "c059698dc407cf5eeee0f4775b136139c7fa0b6aace8d9948210e43ffd6ba856"
+    },
+    {
+      "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/05-mixed_tx-t1",
+      "processes": 4,
+      "complete": true,
+      "blocks": 2,
+      "stop_mode": "keep-callers",
+      "total_actual_operations": 1600000,
+      "total_extra_operations": 0,
+      "raw_receipts_equal_rows": 4,
+      "data_valid": 4,
+      "live_and_clean_reopen_oracles_passed": 4,
+      "own_data_directories_absent": 4,
+      "workers_checked": 4,
+      "role_operations": {
+        "read": 800000,
+        "write": 400000,
+        "transaction": 400000
+      },
+      "latency_processes": 4,
+      "histogram_populations_checked": 24,
+      "active_histogram_populations": 24,
+      "active_hist_samples_min": 100000,
+      "active_hist_samples_max": 200000,
+      "qualified_p999": 24,
+      "p999_null_populations": 0,
+      "hdr_bucket_counts_and_qualified_quantiles_match": true,
+      "cpu_numerators_denominators_match": true,
+      "memory_samples_within_recorded_cpu_window": 36826,
+      "memory_max_interval_ns_range": [
+        25066293,
+        29252947
+      ],
+      "memory_raw_maxima_reconstructed": 4,
+      "sampled_peak_limit": "All retained per-sample RSS/PSS values reconstructed; sampling can still miss inter-sample peaks.",
+      "paired_summary_count": 2,
+      "paired_metrics_checked": 46,
+      "candidate_baseline_summary": [
+        {
+          "work": "mixed_tx",
+          "threads": 1,
+          "payload": 64,
+          "pass": "latency",
+          "ratio": "candidate/baseline",
+          "metrics": {
+            "read.request.p95_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.012634238787113
+              ],
+              "median": 1.012634238787113,
+              "min": 1.012634238787113,
+              "max": 1.012634238787113
+            },
+            "read.request.p99_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.036764705882353
+              ],
+              "median": 1.036764705882353,
+              "min": 1.036764705882353,
+              "max": 1.036764705882353
+            },
+            "read.request.p999_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.8813503858634888
+              ],
+              "median": 1.8813503858634888,
+              "min": 1.8813503858634888,
+              "max": 1.8813503858634888
+            },
+            "write.request.p95_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.019660428239175
+              ],
+              "median": 1.019660428239175,
+              "min": 1.019660428239175,
+              "max": 1.019660428239175
+            },
+            "write.request.p99_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.077937006366967
+              ],
+              "median": 1.077937006366967,
+              "min": 1.077937006366967,
+              "max": 1.077937006366967
+            },
+            "write.request.p999_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.1508213224597372
+              ],
+              "median": 1.1508213224597372,
+              "min": 1.1508213224597372,
+              "max": 1.1508213224597372
+            },
+            "transaction.request.p95_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.0196253516194314
+              ],
+              "median": 1.0196253516194314,
+              "min": 1.0196253516194314,
+              "max": 1.0196253516194314
+            },
+            "transaction.request.p99_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.084063095208912
+              ],
+              "median": 1.084063095208912,
+              "min": 1.084063095208912,
+              "max": 1.084063095208912
+            },
+            "transaction.request.p999_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.0129224667767889
+              ],
+              "median": 1.0129224667767889,
+              "min": 1.0129224667767889,
+              "max": 1.0129224667767889
+            }
+          }
+        },
+        {
+          "work": "mixed_tx",
+          "threads": 1,
+          "payload": 4096,
+          "pass": "latency",
+          "ratio": "candidate/baseline",
+          "metrics": {
+            "read.request.p95_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.0501138952164009
+              ],
+              "median": 1.0501138952164009,
+              "min": 1.0501138952164009,
+              "max": 1.0501138952164009
+            },
+            "read.request.p99_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.7026009205629088
+              ],
+              "median": 0.7026009205629088,
+              "min": 0.7026009205629088,
+              "max": 0.7026009205629088
+            },
+            "read.request.p999_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                0.9521565695868235
+              ],
+              "median": 0.9521565695868235,
+              "min": 0.9521565695868235,
+              "max": 0.9521565695868235
+            },
+            "write.request.p95_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.1863498328084805
+              ],
+              "median": 1.1863498328084805,
+              "min": 1.1863498328084805,
+              "max": 1.1863498328084805
+            },
+            "write.request.p99_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.348334986575556
+              ],
+              "median": 1.348334986575556,
+              "min": 1.348334986575556,
+              "max": 1.348334986575556
+            },
+            "write.request.p999_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.2799246316404216
+              ],
+              "median": 1.2799246316404216,
+              "min": 1.2799246316404216,
+              "max": 1.2799246316404216
+            },
+            "transaction.request.p95_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.1731762484284673
+              ],
+              "median": 1.1731762484284673,
+              "min": 1.1731762484284673,
+              "max": 1.1731762484284673
+            },
+            "transaction.request.p99_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.3151516483832388
+              ],
+              "median": 1.3151516483832388,
+              "min": 1.3151516483832388,
+              "max": 1.3151516483832388
+            },
+            "transaction.request.p999_ns": {
+              "valid_repetitions": 1,
+              "per_rep": [
+                1.3789097821748306
+              ],
+              "median": 1.3789097821748306,
+              "min": 1.3789097821748306,
+              "max": 1.3789097821748306
+            }
+          }
+        }
+      ],
+      "four_worker_drain": {},
+      "four_worker_common_stop_drain": {},
+      "builds": {
+        "baseline": "807e009159a6406eefcce9e8078a3a7a26db41a194664c59273e9945c03444aa",
+        "candidate": "a8d1ee8922e28f0235ed1caa19bdbf771aff5c2f52fad277d7ace56ce2d4455b",
+        "kevy": "807e009159a6406eefcce9e8078a3a7a26db41a194664c59273e9945c03444aa"
+      },
+      "harness_sources_match": true,
+      "measurement_runner_source": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/05-mixed_tx-t1/run-source.py",
+      "measurement_runner_sha256": "c059698dc407cf5eeee0f4775b136139c7fa0b6aace8d9948210e43ffd6ba856"
+    }
+  ],
+  "source_sha256": {
+    "evidence/qualified-tail-steady-v2/00-mixed_tx-t4/rows.jsonl": "15a44be6f16c8685e5ba03c7628a06110021657be8d0284feda3c0c6587d85fb",
+    "evidence/qualified-tail-steady-v2/00-mixed_tx-t4/plan.json": "e10738c28af12d35cab50ee70df7e515ca73fff395994fbbcd7b7da53b05a4c3",
+    "evidence/qualified-tail-steady-v2/00-mixed_tx-t4/builds.json": "57d2c61260fc2fd531ea5edfc5e4343c5388f96436af3391ba2004608b90b550",
+    "evidence/qualified-tail-steady-v2/00-mixed_tx-t4/environment.json": "cb101af40376c355b79ddc249bc73d9d01f51a94ca5082d16636e56bface49dc",
+    "evidence/qualified-tail-steady-v2/00-mixed_tx-t4/pairs.json": "ce778858a34ac414ca5c68beff2d9c189e6cbd373bcd0b5f05908702ea15318d",
+    "evidence/qualified-tail-steady-v2/00-mixed_tx-t4/run-source.py": "c059698dc407cf5eeee0f4775b136139c7fa0b6aace8d9948210e43ffd6ba856",
+    "evidence/qualified-tail-steady-v2/00-mixed_tx-t4/0000-r0-baseline-mixed_tx-t4-s64-latency.json": "61b5c8b172586cf30a8ffa543f154ef4408a9e8be68d616c63872a637bc5bbe6",
+    "evidence/qualified-tail-steady-v2/00-mixed_tx-t4/0001-r0-candidate-mixed_tx-t4-s64-latency.json": "3d115ce8695e482c8732005c7eb451d77852912fb4cb8095c309b73f82b6cd0a",
+    "evidence/qualified-tail-steady-v2/00-mixed_tx-t4/0002-r0-baseline-mixed_tx-t4-s4096-latency.json": "b3f36e134d0fa40a0dfd1e2f261fd12decf62e0b8416b1cc33a1a22ef82f0df6",
+    "evidence/qualified-tail-steady-v2/00-mixed_tx-t4/0003-r0-candidate-mixed_tx-t4-s4096-latency.json": "a24ee686d3a3eb778d53d10813f0dd5c3ae7c0e0e2a6226e80c6fa57574dc3aa",
+    "evidence/qualified-tail-steady-v2/01-changing_write-t1/rows.jsonl": "b2018fab9740e74dadafbe0b2c3e6931c74a6d9affc83ba87faec15edcbe2546",
+    "evidence/qualified-tail-steady-v2/01-changing_write-t1/plan.json": "96e118cfcfad0650f1395e67b500256a5a9eb331c0aa4598ffe54be938e44ea4",
+    "evidence/qualified-tail-steady-v2/01-changing_write-t1/builds.json": "57d2c61260fc2fd531ea5edfc5e4343c5388f96436af3391ba2004608b90b550",
+    "evidence/qualified-tail-steady-v2/01-changing_write-t1/environment.json": "3cd1a8dac9c528b8ea77beb192e0d1fdcd676200fd1e9447367fb97b3e919f5e",
+    "evidence/qualified-tail-steady-v2/01-changing_write-t1/pairs.json": "a43f03d7d9bba6b5072dde238847272f4007f666bf3dddd8bd34bf42e1ff4a18",
+    "evidence/qualified-tail-steady-v2/01-changing_write-t1/run-source.py": "c059698dc407cf5eeee0f4775b136139c7fa0b6aace8d9948210e43ffd6ba856",
+    "evidence/qualified-tail-steady-v2/01-changing_write-t1/0000-r0-candidate-changing_write-t1-s64-latency.json": "24415e0b6446cd903566347cbdd7714818109033fac78a4b8daceb81efb95e0a",
+    "evidence/qualified-tail-steady-v2/01-changing_write-t1/0001-r0-baseline-changing_write-t1-s64-latency.json": "d45e3e9524611ee5b0e390cef64483c70bbef77da25cb6a53f8bf77a11f10aab",
+    "evidence/qualified-tail-steady-v2/01-changing_write-t1/0002-r0-candidate-changing_write-t1-s4096-latency.json": "ac4887dcd5d55e6c930c5ec0bc6fd8bd9292c3aa714e3a598427d2918850337c",
+    "evidence/qualified-tail-steady-v2/01-changing_write-t1/0003-r0-baseline-changing_write-t1-s4096-latency.json": "3fb3c5d1cabba63e3f8d4eba37d3a2bda0dc8f40c318767130ce61914440d335",
+    "evidence/qualified-tail-steady-v2/02-mixed50-t1/rows.jsonl": "156e770cc9c03c7bfb5e98d3beb848b950d5b55a6f290d490d4b9f817371d7d0",
+    "evidence/qualified-tail-steady-v2/02-mixed50-t1/plan.json": "7ed6c3770ac0d1c198c88585a0abdef4689a5164248f0dfe5e5253dd504a964b",
+    "evidence/qualified-tail-steady-v2/02-mixed50-t1/builds.json": "57d2c61260fc2fd531ea5edfc5e4343c5388f96436af3391ba2004608b90b550",
+    "evidence/qualified-tail-steady-v2/02-mixed50-t1/environment.json": "95a7b054fbc46330919d443b929421020d26035e7331ecc443234d8b1ae25b3f",
+    "evidence/qualified-tail-steady-v2/02-mixed50-t1/pairs.json": "c4d725f4aff60aa5243a4f6b3e615d2939dc2fe51421c65dcc9f01d18c01204a",
+    "evidence/qualified-tail-steady-v2/02-mixed50-t1/run-source.py": "c059698dc407cf5eeee0f4775b136139c7fa0b6aace8d9948210e43ffd6ba856",
+    "evidence/qualified-tail-steady-v2/02-mixed50-t1/0000-r0-baseline-mixed50-t1-s64-latency.json": "2f1baedeab6aa6edc3c210891693bfaa3f6bb1931954811450f0fadfd4780885",
+    "evidence/qualified-tail-steady-v2/02-mixed50-t1/0001-r0-candidate-mixed50-t1-s64-latency.json": "6eacd1f0fd3c9b2900820d3e816c1a8e3df07ae85db5c2ad314edc3cbe441ea1",
+    "evidence/qualified-tail-steady-v2/02-mixed50-t1/0002-r0-baseline-mixed50-t1-s4096-latency.json": "4305b773b3a1ea77e563bef238445d2d6710d84f63f47b50c169816d1606d7b4",
+    "evidence/qualified-tail-steady-v2/02-mixed50-t1/0003-r0-candidate-mixed50-t1-s4096-latency.json": "72c325beef736292a66b3fb87a9f2b7c98533c8894a3f8989adba196d24a4131",
+    "evidence/qualified-tail-steady-v2/03-changing_write-t4/rows.jsonl": "54592f85e9e5dbe097032b6cbbd683a166bec76b220862ac843bf5d9f0b57f83",
+    "evidence/qualified-tail-steady-v2/03-changing_write-t4/plan.json": "5da6b597db138e136683ef4433f28f9e4b72963c20cd58d4f5618de07f0b60ca",
+    "evidence/qualified-tail-steady-v2/03-changing_write-t4/builds.json": "57d2c61260fc2fd531ea5edfc5e4343c5388f96436af3391ba2004608b90b550",
+    "evidence/qualified-tail-steady-v2/03-changing_write-t4/environment.json": "0574e82b7a688f4ad1bb11e441a9b547beb59aa29027dfdd64b3f26f91906ce6",
+    "evidence/qualified-tail-steady-v2/03-changing_write-t4/pairs.json": "f42638d007ab19dd9a1782376ed580d7abc270fcc699b0ab050bccba3a7d7cbd",
+    "evidence/qualified-tail-steady-v2/03-changing_write-t4/run-source.py": "c059698dc407cf5eeee0f4775b136139c7fa0b6aace8d9948210e43ffd6ba856",
+    "evidence/qualified-tail-steady-v2/03-changing_write-t4/0000-r0-candidate-changing_write-t4-s64-latency.json": "008486ab251ac398c20ee4f72a5f807a01d9b422541c17add368d71a36ee8342",
+    "evidence/qualified-tail-steady-v2/03-changing_write-t4/0001-r0-baseline-changing_write-t4-s64-latency.json": "62be2919ff10c9f342cde61ff8374ac2049bff39829d217cffa772072a6e6a6c",
+    "evidence/qualified-tail-steady-v2/03-changing_write-t4/0002-r0-candidate-changing_write-t4-s4096-latency.json": "00822a0c4508aeb9b9063cefe1032212965bb35c8d84b9cdc605cc011e99a366",
+    "evidence/qualified-tail-steady-v2/03-changing_write-t4/0003-r0-baseline-changing_write-t4-s4096-latency.json": "9dd489242a1f07dfe64e86048be783d49022aec856d725d328078c46e2cbcec1",
+    "evidence/qualified-tail-steady-v2/04-mixed50-t4/rows.jsonl": "1900f1675e8bc5e728166f614477fd8770426ddf3e4fb952ff44cae35febe7e8",
+    "evidence/qualified-tail-steady-v2/04-mixed50-t4/plan.json": "27d42e30701b6c10d5ced6ef98998859a7a8f93e7941b281db91aa7c94f3735a",
+    "evidence/qualified-tail-steady-v2/04-mixed50-t4/builds.json": "57d2c61260fc2fd531ea5edfc5e4343c5388f96436af3391ba2004608b90b550",
+    "evidence/qualified-tail-steady-v2/04-mixed50-t4/environment.json": "b3b1dd86d81d38cea3038e69104c13052a99adb4e2a83a144b98fd036bfbe048",
+    "evidence/qualified-tail-steady-v2/04-mixed50-t4/pairs.json": "e489d5d53b9e76793cef3f32f4d347d036374e2fdf8763a903263f295484d82f",
+    "evidence/qualified-tail-steady-v2/04-mixed50-t4/run-source.py": "c059698dc407cf5eeee0f4775b136139c7fa0b6aace8d9948210e43ffd6ba856",
+    "evidence/qualified-tail-steady-v2/04-mixed50-t4/0000-r0-baseline-mixed50-t4-s64-latency.json": "61d16ba52e883cbb5ed6d0328576337b118af0bc98c5a8bb2ac1cc8a42aa0623",
+    "evidence/qualified-tail-steady-v2/04-mixed50-t4/0001-r0-candidate-mixed50-t4-s64-latency.json": "5a64a0937bb7eb13637a93ab7bf35b148c761d6c10e9835dff23ba349a03fb5c",
+    "evidence/qualified-tail-steady-v2/04-mixed50-t4/0002-r0-baseline-mixed50-t4-s4096-latency.json": "acec6c1dc3b73339078adea50264914c04e4a72a71d91e3ba0b7d92869b4c6d1",
+    "evidence/qualified-tail-steady-v2/04-mixed50-t4/0003-r0-candidate-mixed50-t4-s4096-latency.json": "7bfe5f8670d70b811ccb8876695b3903e245c5986e4aa81a966c811b4811e247",
+    "evidence/qualified-tail-steady-v2/05-mixed_tx-t1/rows.jsonl": "5f0b67bce735df2804ecca7d8b84a66669ddafec21353964fdec549782b7b4e9",
+    "evidence/qualified-tail-steady-v2/05-mixed_tx-t1/plan.json": "0225eedcd61fa34cad0682d1a3fa974884058bbd21a6eeeb145c3c5bb7070ada",
+    "evidence/qualified-tail-steady-v2/05-mixed_tx-t1/builds.json": "57d2c61260fc2fd531ea5edfc5e4343c5388f96436af3391ba2004608b90b550",
+    "evidence/qualified-tail-steady-v2/05-mixed_tx-t1/environment.json": "b4f8731fdc66840e8063d1a4a1e5ec9733640a5c832146cff8b681d91e0ddd53",
+    "evidence/qualified-tail-steady-v2/05-mixed_tx-t1/pairs.json": "6bd380c822419115653b0b1c5f72b4f6d62872bf4825369e13ceb44bc7a60453",
+    "evidence/qualified-tail-steady-v2/05-mixed_tx-t1/run-source.py": "c059698dc407cf5eeee0f4775b136139c7fa0b6aace8d9948210e43ffd6ba856",
+    "evidence/qualified-tail-steady-v2/05-mixed_tx-t1/0000-r0-candidate-mixed_tx-t1-s4096-latency.json": "9aa25849b719a4ab3df31ec50156b0ba891016ff0aa2567647b23b00975752cd",
+    "evidence/qualified-tail-steady-v2/05-mixed_tx-t1/0001-r0-baseline-mixed_tx-t1-s4096-latency.json": "0ec879a1670e63a0cfe07c1c4947f4c67cb5fda28a2b8961b7fbc204fd37a2fe",
+    "evidence/qualified-tail-steady-v2/05-mixed_tx-t1/0002-r0-candidate-mixed_tx-t1-s64-latency.json": "b28cdfe9f452f9f758daf68016bdb7e95181aff6845122d953981045b063e9cb",
+    "evidence/qualified-tail-steady-v2/05-mixed_tx-t1/0003-r0-baseline-mixed_tx-t1-s64-latency.json": "7e3679b771c726cccc6d034e340b4eca055c716fbdfb7d26741517070ed7b8b1",
+    "review_results.py": "284443f109224fc1ed21515d653dd6679b5c40ee1b9fe10a772d0575159f58d0",
+    "screen.py": "0f1954c1253d5adc63e547c80d321d87d314ece91c228bb01871bb0a8d215733",
+    "observe_sync.py": "d98a13c2faebe4d3120c55dd4e097a34c8f236dee0b3c5111b49f788c91a048e",
+    "sync_probe.c": "1be18ec826e529fc66cae7c962f31626490e11463013b4732f1da0d7d23bb942",
+    "device/sync_control.c": "d3bb265c15d3f61a63d312fe8b31c9336c22bf208dae8c63b6b6388bcd8ac92b",
+    "device/run.py": "7273e4367a9a53faacfe667487f480ce95ca60c0bfba3ae7342c1a8e3d84eafc",
+    "device/RESULTS.md": "3d9b9ef63d19d539dd20335226d7341d75ac3110c718fd1c7ec1d4a59c6ec57b",
+    "bench/main.rs": "ffa2ecb2d73a72571abc0dc146056030e505886c06d31bb5cbe63581b04e858e",
+    "bench/run.py": "c059698dc407cf5eeee0f4775b136139c7fa0b6aace8d9948210e43ffd6ba856",
+    "bench/tail_plan.py": "3f7eef2175e1a1ac0daa5a099d928680349de2208f0e67121d416b430f08959a",
+    "BENCH_AUDIT.md": "a2cc9fb32b4db5b8a98715b9be9f4ca51181f7d61b4ac7d2a55496b29124efa2",
+    "evidence/inherited-cnb64/environment.compact.json": "d97b0b6ddafe5b295eeaec2af8d87d5e212a41c5bce99b269f6756542db2e5b6",
+    "evidence/inherited-cnb64/io_control.py": "50db7adef9d336a8edc2c7c56ed4d508d1a86f40aa610583de9fe59c8fc27684",
+    "evidence/current-environment-detail.json": "d3d93e85f8aab739e4382b636397184a95964bfc7f917eca701fb70ba6e50c35",
+    "evidence/qualified-tail-1rep/tail-plan.json": "faf11138d46df2269fea0946c8f90e2e850a401589681a6f1cd7e311bc1cebce"
+  },
+  "limits": [
+    "Original CNB overlay and current ext4 are distinct environments; no power-loss/device-controller durability claim.",
+    "No pooling across processes, rounds, roles, API/request boundaries, or throughput/latency passes.",
+    "Fixed-work throughput includes the tail after early workers finish.",
+    "Keep-callers measures all actual requests after the per-worker minimum, with caller-dependent sample weights and final in-flight drain.",
+    "mixed_tx routing is not forced to distinct shards in this benchmark.",
+    "The successful full-byte clean-reopen oracle reports are not an independent crash/failure rerun."
+  ]
+}

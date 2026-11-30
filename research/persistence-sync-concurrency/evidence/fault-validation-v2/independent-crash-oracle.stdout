@@ -1,0 +1,72 @@
+{
+  "passed": true,
+  "expected_cohorts": 5,
+  "results": [
+    {
+      "cohort": "value4096-checkpoint0-ack257",
+      "passed": true,
+      "started": 262,
+      "acknowledged": 258,
+      "recovered_transactions": 258,
+      "unacknowledged_recovered": 0,
+      "checkpoints": 0,
+      "records": 524,
+      "state_bytes": 2154704,
+      "state_sha256": "aff6035206f80f421cb788f97916e1ef1369e590c700f7d2f08b5cfe5a3bf35f",
+      "ledger_sha256": "a002d10b78c8e7e556039905040958ac86eaca9a09a56ed11341441392806b1d"
+    },
+    {
+      "cohort": "value4096-checkpoint1-ack257",
+      "passed": true,
+      "started": 262,
+      "acknowledged": 258,
+      "recovered_transactions": 258,
+      "unacknowledged_recovered": 0,
+      "checkpoints": 30,
+      "records": 524,
+      "state_bytes": 2154704,
+      "state_sha256": "fa51abefae79054e6445ff5dd29841006f4b7ae180b1a67a4f7bd8f74721aa6b",
+      "ledger_sha256": "7858dac64b6532ca8eb17d821dcc2a5a06ea2d01d73dafffb845060e6efed831"
+    },
+    {
+      "cohort": "value64-checkpoint0-ack17",
+      "passed": true,
+      "started": 21,
+      "acknowledged": 17,
+      "recovered_transactions": 20,
+      "unacknowledged_recovered": 3,
+      "checkpoints": 0,
+      "records": 48,
+      "state_bytes": 3856,
+      "state_sha256": "470e7a6f9ac82e8d9791ab9ec8f66f9f780ef22d4910eb413f4ba77eb29c9c2c",
+      "ledger_sha256": "a88052d2039f7d272f176bbcb917f92a50d83065803a9003da5f8bb7f13fc0f1"
+    },
+    {
+      "cohort": "value64-checkpoint0-ack3",
+      "passed": true,
+      "started": 7,
+      "acknowledged": 3,
+      "recovered_transactions": 5,
+      "unacknowledged_recovered": 2,
+      "checkpoints": 0,
+      "records": 17,
+      "state_bytes": 1376,
+      "state_sha256": "225baddb700ceb6c0cdc7a345e2eef862dfd9541e3b254dd078598e0c507282f",
+      "ledger_sha256": "a6daebaa4e28129ed861f55ee1af7b7e2cf8d6e25e7ce109ab2d5d9d7df8bb81"
+    },
+    {
+      "cohort": "value64-checkpoint1-ack17",
+      "passed": true,
+      "started": 22,
+      "acknowledged": 18,
+      "recovered_transactions": 20,
+      "unacknowledged_recovered": 2,
+      "checkpoints": 3,
+      "records": 48,
+      "state_bytes": 3856,
+      "state_sha256": "73019c28631c66dd6767212375db30de7f51cf29b6a790a9f407dabb7bbdcee6",
+      "ledger_sha256": "397f3d16a545733dbe1f0dbf598ab239c3281c9d7f18758bd76b74da02cd922f"
+    }
+  ],
+  "verifier_sha256": "ea635578bd9b1582f4c2757b2edfa1b9ccf759dbcdff5e5e5457f488c4dbd975"
+}

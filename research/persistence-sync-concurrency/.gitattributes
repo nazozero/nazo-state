@@ -1,0 +1,6 @@
+# Preserve original receipts and literal patch context byte for byte.
+evidence/** -text -whitespace
+candidate-patches/*.patch -text -whitespace
+evidence.tar.xz -text
+# Retain the inherited diagnostic probe's original final empty line.
+sync_probe.c -text whitespace=-blank-at-eof

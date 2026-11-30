@@ -1,0 +1,962 @@
+[
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "throughput",
+    "numerator": "candidate",
+    "denominator": "baseline",
+    "metric": "ops_s",
+    "ratios": [
+      1.0649923005094586,
+      1.0970972014672276,
+      0.9348040660235146
+    ],
+    "median": 1.0649923005094586,
+    "min": 0.9348040660235146,
+    "max": 1.0970972014672276
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "throughput",
+    "numerator": "candidate",
+    "denominator": "baseline",
+    "metric": "cpu_ns_op",
+    "ratios": [
+      0.9685981303599185,
+      0.7966279106730525,
+      1.283969948420439
+    ],
+    "median": 0.9685981303599185,
+    "min": 0.7966279106730525,
+    "max": 1.283969948420439
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "throughput",
+    "numerator": "candidate",
+    "denominator": "baseline",
+    "metric": "rss_kib",
+    "ratios": [
+      1.0060034305317325,
+      0.9607173356105893,
+      0.9914310197086547
+    ],
+    "median": 0.9914310197086547,
+    "min": 0.9607173356105893,
+    "max": 1.0060034305317325
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "throughput",
+    "numerator": "candidate",
+    "denominator": "baseline",
+    "metric": "pss_kib",
+    "ratios": [
+      1.0057978321149483,
+      0.9535642570281124,
+      0.9904257999496094
+    ],
+    "median": 0.9904257999496094,
+    "min": 0.9535642570281124,
+    "max": 1.0057978321149483
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "throughput",
+    "numerator": "candidate",
+    "denominator": "kevy",
+    "metric": "ops_s",
+    "ratios": [
+      0.7849254387519836,
+      0.9392235111289312,
+      0.8989959577636785
+    ],
+    "median": 0.8989959577636785,
+    "min": 0.7849254387519836,
+    "max": 0.9392235111289312
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "throughput",
+    "numerator": "candidate",
+    "denominator": "kevy",
+    "metric": "cpu_ns_op",
+    "ratios": [
+      1.3529849116534787,
+      0.9879923473406204,
+      0.839240818159714
+    ],
+    "median": 0.9879923473406204,
+    "min": 0.839240818159714,
+    "max": 1.3529849116534787
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "throughput",
+    "numerator": "candidate",
+    "denominator": "kevy",
+    "metric": "rss_kib",
+    "ratios": [
+      0.6839650145772594,
+      0.6491633006347375,
+      0.6695601851851852
+    ],
+    "median": 0.6695601851851852,
+    "min": 0.6491633006347375,
+    "max": 0.6839650145772594
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "throughput",
+    "numerator": "candidate",
+    "denominator": "kevy",
+    "metric": "pss_kib",
+    "ratios": [
+      0.6480428780250121,
+      0.6099871547848427,
+      0.6329093543712768
+    ],
+    "median": 0.6329093543712768,
+    "min": 0.6099871547848427,
+    "max": 0.6480428780250121
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "throughput",
+    "numerator": "baseline",
+    "denominator": "kevy",
+    "metric": "ops_s",
+    "ratios": [
+      0.7370245196857294,
+      0.8560987211277539,
+      0.9616945309061852
+    ],
+    "median": 0.8560987211277539,
+    "min": 0.7370245196857294,
+    "max": 0.9616945309061852
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "throughput",
+    "numerator": "baseline",
+    "denominator": "kevy",
+    "metric": "cpu_ns_op",
+    "ratios": [
+      1.39684856830224,
+      1.2402180919143149,
+      0.6536296423387181
+    ],
+    "median": 1.2402180919143149,
+    "min": 0.6536296423387181,
+    "max": 1.39684856830224
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "throughput",
+    "numerator": "baseline",
+    "denominator": "kevy",
+    "metric": "rss_kib",
+    "ratios": [
+      0.6798833819241983,
+      0.6757068667051356,
+      0.6753472222222222
+    ],
+    "median": 0.6757068667051356,
+    "min": 0.6753472222222222,
+    "max": 0.6798833819241983
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "throughput",
+    "numerator": "baseline",
+    "denominator": "kevy",
+    "metric": "pss_kib",
+    "ratios": [
+      0.6443072925125873,
+      0.6396917148362236,
+      0.6390275317984222
+    ],
+    "median": 0.6396917148362236,
+    "min": 0.6390275317984222,
+    "max": 0.6443072925125873
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "latency",
+    "numerator": "candidate",
+    "denominator": "baseline",
+    "metric": "ops_s",
+    "ratios": [
+      0.917969395535188,
+      1.5044190455635713,
+      0.8111949679427484
+    ],
+    "median": 0.917969395535188,
+    "min": 0.8111949679427484,
+    "max": 1.5044190455635713
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "latency",
+    "numerator": "candidate",
+    "denominator": "baseline",
+    "metric": "cpu_ns_op",
+    "ratios": [
+      1.0493256652247085,
+      0.6017206802731901,
+      1.6695225735650523
+    ],
+    "median": 1.0493256652247085,
+    "min": 0.6017206802731901,
+    "max": 1.6695225735650523
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "latency",
+    "numerator": "candidate",
+    "denominator": "baseline",
+    "metric": "rss_kib",
+    "ratios": [
+      1.0325704225352113,
+      0.9991460290350128,
+      0.9931798806479113
+    ],
+    "median": 0.9991460290350128,
+    "min": 0.9931798806479113,
+    "max": 1.0325704225352113
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "latency",
+    "numerator": "candidate",
+    "denominator": "baseline",
+    "metric": "pss_kib",
+    "ratios": [
+      1.0395524329950558,
+      0.9982434127979924,
+      0.9924868519909842
+    ],
+    "median": 0.9982434127979924,
+    "min": 0.9924868519909842,
+    "max": 1.0395524329950558
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "latency",
+    "numerator": "candidate",
+    "denominator": "baseline",
+    "metric": "p95_ns",
+    "ratios": [
+      1.1166056861249942,
+      0.45051396638577934,
+      1.3036568334975172
+    ],
+    "median": 1.1166056861249942,
+    "min": 0.45051396638577934,
+    "max": 1.3036568334975172
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "latency",
+    "numerator": "candidate",
+    "denominator": "baseline",
+    "metric": "p99_ns",
+    "ratios": [
+      1.1133758314390398,
+      0.3518180859105833,
+      2.0743940966107735
+    ],
+    "median": 1.1133758314390398,
+    "min": 0.3518180859105833,
+    "max": 2.0743940966107735
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "latency",
+    "numerator": "candidate",
+    "denominator": "kevy",
+    "metric": "ops_s",
+    "ratios": [
+      0.8195866134287697,
+      1.1274970959886028,
+      1.0921680458298955
+    ],
+    "median": 1.0921680458298955,
+    "min": 0.8195866134287697,
+    "max": 1.1274970959886028
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "latency",
+    "numerator": "candidate",
+    "denominator": "kevy",
+    "metric": "cpu_ns_op",
+    "ratios": [
+      0.8283260696257497,
+      0.7139323819631536,
+      0.9767132922709427
+    ],
+    "median": 0.8283260696257497,
+    "min": 0.7139323819631536,
+    "max": 0.9767132922709427
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "latency",
+    "numerator": "candidate",
+    "denominator": "kevy",
+    "metric": "rss_kib",
+    "ratios": [
+      0.6780346820809249,
+      0.6886403766921718,
+      0.6785090273733255
+    ],
+    "median": 0.6785090273733255,
+    "min": 0.6780346820809249,
+    "max": 0.6886403766921718
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "latency",
+    "numerator": "candidate",
+    "denominator": "kevy",
+    "metric": "pss_kib",
+    "ratios": [
+      0.6423862357292169,
+      0.6529875246224557,
+      0.6428223844282238
+    ],
+    "median": 0.6428223844282238,
+    "min": 0.6423862357292169,
+    "max": 0.6529875246224557
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "latency",
+    "numerator": "candidate",
+    "denominator": "kevy",
+    "metric": "p95_ns",
+    "ratios": [
+      1.0841731370482093,
+      0.7841162131856764,
+      1.0086100912720124
+    ],
+    "median": 1.0086100912720124,
+    "min": 0.7841162131856764,
+    "max": 1.0841731370482093
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "latency",
+    "numerator": "candidate",
+    "denominator": "kevy",
+    "metric": "p99_ns",
+    "ratios": [
+      1.505598834517167,
+      0.8101883512341458,
+      1.216182114764648
+    ],
+    "median": 1.216182114764648,
+    "min": 0.8101883512341458,
+    "max": 1.505598834517167
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "latency",
+    "numerator": "baseline",
+    "denominator": "kevy",
+    "metric": "ops_s",
+    "ratios": [
+      0.8928256403917912,
+      0.749456808137011,
+      1.3463693550759026
+    ],
+    "median": 0.8928256403917912,
+    "min": 0.749456808137011,
+    "max": 1.3463693550759026
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "latency",
+    "numerator": "baseline",
+    "denominator": "kevy",
+    "metric": "cpu_ns_op",
+    "ratios": [
+      0.7893889352724136,
+      1.186484701903577,
+      0.5850255083315802
+    ],
+    "median": 0.7893889352724136,
+    "min": 0.5850255083315802,
+    "max": 1.186484701903577
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "latency",
+    "numerator": "baseline",
+    "denominator": "kevy",
+    "metric": "rss_kib",
+    "ratios": [
+      0.6566473988439306,
+      0.6892289582107122,
+      0.6831683168316832
+    ],
+    "median": 0.6831683168316832,
+    "min": 0.6566473988439306,
+    "max": 0.6892289582107122
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "latency",
+    "numerator": "baseline",
+    "denominator": "kevy",
+    "metric": "pss_kib",
+    "ratios": [
+      0.61794500723589,
+      0.6541365725541693,
+      0.6476885644768856
+    ],
+    "median": 0.6476885644768856,
+    "min": 0.61794500723589,
+    "max": 0.6541365725541693
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "latency",
+    "numerator": "baseline",
+    "denominator": "kevy",
+    "metric": "p95_ns",
+    "ratios": [
+      0.9709543400326601,
+      1.7404925744615658,
+      0.7736776008499582
+    ],
+    "median": 0.9709543400326601,
+    "min": 0.7736776008499582,
+    "max": 1.7404925744615658
+  },
+  {
+    "threads": 1,
+    "payload": 64,
+    "pass_": "latency",
+    "numerator": "baseline",
+    "denominator": "kevy",
+    "metric": "p99_ns",
+    "ratios": [
+      1.3522826632325746,
+      2.3028615744332717,
+      0.5862830581477715
+    ],
+    "median": 1.3522826632325746,
+    "min": 0.5862830581477715,
+    "max": 2.3028615744332717
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "throughput",
+    "numerator": "candidate",
+    "denominator": "baseline",
+    "metric": "ops_s",
+    "ratios": [
+      1.0295287509234439,
+      0.9781584061061507,
+      0.6930882712839341
+    ],
+    "median": 0.9781584061061507,
+    "min": 0.6930882712839341,
+    "max": 1.0295287509234439
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "throughput",
+    "numerator": "candidate",
+    "denominator": "baseline",
+    "metric": "cpu_ns_op",
+    "ratios": [
+      1.1588434763609303,
+      1.1676886673354985,
+      2.0810514694560664
+    ],
+    "median": 1.1676886673354985,
+    "min": 1.1588434763609303,
+    "max": 2.0810514694560664
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "throughput",
+    "numerator": "candidate",
+    "denominator": "baseline",
+    "metric": "rss_kib",
+    "ratios": [
+      1.0050706265845708,
+      1.0109269714077582,
+      0.9967379485320769
+    ],
+    "median": 1.0050706265845708,
+    "min": 0.9967379485320769,
+    "max": 1.0109269714077582
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "throughput",
+    "numerator": "candidate",
+    "denominator": "baseline",
+    "metric": "pss_kib",
+    "ratios": [
+      1.005002103688467,
+      1.011383949571926,
+      0.9967708723324598
+    ],
+    "median": 1.005002103688467,
+    "min": 0.9967708723324598,
+    "max": 1.011383949571926
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "throughput",
+    "numerator": "candidate",
+    "denominator": "kevy",
+    "metric": "ops_s",
+    "ratios": [
+      1.0435814192380388,
+      0.9205270181234096,
+      0.8698484915938731
+    ],
+    "median": 0.9205270181234096,
+    "min": 0.8698484915938731,
+    "max": 1.0435814192380388
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "throughput",
+    "numerator": "candidate",
+    "denominator": "kevy",
+    "metric": "cpu_ns_op",
+    "ratios": [
+      1.1276363701888323,
+      1.0530589836734339,
+      1.2238238124140792
+    ],
+    "median": 1.1276363701888323,
+    "min": 1.0530589836734339,
+    "max": 1.2238238124140792
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "throughput",
+    "numerator": "candidate",
+    "denominator": "kevy",
+    "metric": "rss_kib",
+    "ratios": [
+      0.8571428571428571,
+      0.8532124193052567,
+      0.8470660711535499
+    ],
+    "median": 0.8532124193052567,
+    "min": 0.8470660711535499,
+    "max": 0.8571428571428571
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "throughput",
+    "numerator": "candidate",
+    "denominator": "kevy",
+    "metric": "pss_kib",
+    "ratios": [
+      0.8532306715351643,
+      0.8490975869831365,
+      0.8429238562608833
+    ],
+    "median": 0.8490975869831365,
+    "min": 0.8429238562608833,
+    "max": 0.8532306715351643
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "throughput",
+    "numerator": "baseline",
+    "denominator": "kevy",
+    "metric": "ops_s",
+    "ratios": [
+      1.01364961231242,
+      0.9410817433833035,
+      1.2550327680231752
+    ],
+    "median": 1.01364961231242,
+    "min": 0.9410817433833035,
+    "max": 1.2550327680231752
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "throughput",
+    "numerator": "baseline",
+    "denominator": "kevy",
+    "metric": "cpu_ns_op",
+    "ratios": [
+      0.973070473442974,
+      0.901831980673724,
+      0.588079550350552
+    ],
+    "median": 0.901831980673724,
+    "min": 0.588079550350552,
+    "max": 0.973070473442974
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "throughput",
+    "numerator": "baseline",
+    "denominator": "kevy",
+    "metric": "rss_kib",
+    "ratios": [
+      0.8528185328185328,
+      0.8439901629265294,
+      0.8498382873864161
+    ],
+    "median": 0.8498382873864161,
+    "min": 0.8439901629265294,
+    "max": 0.8528185328185328
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "throughput",
+    "numerator": "baseline",
+    "denominator": "kevy",
+    "metric": "pss_kib",
+    "ratios": [
+      0.8489839657088427,
+      0.8395403025156984,
+      0.8456545828716163
+    ],
+    "median": 0.8456545828716163,
+    "min": 0.8395403025156984,
+    "max": 0.8489839657088427
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "latency",
+    "numerator": "candidate",
+    "denominator": "baseline",
+    "metric": "ops_s",
+    "ratios": [
+      1.1892785703392919,
+      0.9254095055377688,
+      0.8995008313018761
+    ],
+    "median": 0.9254095055377688,
+    "min": 0.8995008313018761,
+    "max": 1.1892785703392919
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "latency",
+    "numerator": "candidate",
+    "denominator": "baseline",
+    "metric": "cpu_ns_op",
+    "ratios": [
+      1.3696830440269487,
+      1.5777517784893658,
+      1.0999483640324386
+    ],
+    "median": 1.3696830440269487,
+    "min": 1.0999483640324386,
+    "max": 1.5777517784893658
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "latency",
+    "numerator": "candidate",
+    "denominator": "baseline",
+    "metric": "rss_kib",
+    "ratios": [
+      1.0110828488372092,
+      1.005459508644222,
+      1.0021656740660532
+    ],
+    "median": 1.005459508644222,
+    "min": 1.0021656740660532,
+    "max": 1.0110828488372092
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "latency",
+    "numerator": "candidate",
+    "denominator": "baseline",
+    "metric": "pss_kib",
+    "ratios": [
+      1.011446263545527,
+      1.005733352131209,
+      1.0023293733985559
+    ],
+    "median": 1.005733352131209,
+    "min": 1.0023293733985559,
+    "max": 1.011446263545527
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "latency",
+    "numerator": "candidate",
+    "denominator": "baseline",
+    "metric": "p95_ns",
+    "ratios": [
+      0.7858851049352341,
+      1.1204744437112435,
+      0.9878822816405917
+    ],
+    "median": 0.9878822816405917,
+    "min": 0.7858851049352341,
+    "max": 1.1204744437112435
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "latency",
+    "numerator": "candidate",
+    "denominator": "baseline",
+    "metric": "p99_ns",
+    "ratios": [
+      0.5666094306413697,
+      1.1888814776380723,
+      1.0865651115886845
+    ],
+    "median": 1.0865651115886845,
+    "min": 0.5666094306413697,
+    "max": 1.1888814776380723
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "latency",
+    "numerator": "candidate",
+    "denominator": "kevy",
+    "metric": "ops_s",
+    "ratios": [
+      0.9794779962865304,
+      0.9061440712999542,
+      0.7830949648097248
+    ],
+    "median": 0.9061440712999542,
+    "min": 0.7830949648097248,
+    "max": 0.9794779962865304
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "latency",
+    "numerator": "candidate",
+    "denominator": "kevy",
+    "metric": "cpu_ns_op",
+    "ratios": [
+      1.3569645339307919,
+      1.0717409533018771,
+      1.2022030115190234
+    ],
+    "median": 1.2022030115190234,
+    "min": 1.0717409533018771,
+    "max": 1.3569645339307919
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "latency",
+    "numerator": "candidate",
+    "denominator": "kevy",
+    "metric": "rss_kib",
+    "ratios": [
+      0.8551014136447449,
+      0.8496078732892511,
+      0.8536510376633359
+    ],
+    "median": 0.8536510376633359,
+    "min": 0.8496078732892511,
+    "max": 0.8551014136447449
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "latency",
+    "numerator": "candidate",
+    "denominator": "kevy",
+    "metric": "pss_kib",
+    "ratios": [
+      0.8512713202779533,
+      0.8456219377272008,
+      0.8499585193378896
+    ],
+    "median": 0.8499585193378896,
+    "min": 0.8456219377272008,
+    "max": 0.8512713202779533
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "latency",
+    "numerator": "candidate",
+    "denominator": "kevy",
+    "metric": "p95_ns",
+    "ratios": [
+      1.0154559563731482,
+      1.1513791365719013,
+      1.3354135442871644
+    ],
+    "median": 1.1513791365719013,
+    "min": 1.0154559563731482,
+    "max": 1.3354135442871644
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "latency",
+    "numerator": "candidate",
+    "denominator": "kevy",
+    "metric": "p99_ns",
+    "ratios": [
+      0.928772242371519,
+      1.2132604593749432,
+      1.3162752325634504
+    ],
+    "median": 1.2132604593749432,
+    "min": 0.928772242371519,
+    "max": 1.3162752325634504
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "latency",
+    "numerator": "baseline",
+    "denominator": "kevy",
+    "metric": "ops_s",
+    "ratios": [
+      0.8235900492237853,
+      0.9791817199601606,
+      0.8705883725269344
+    ],
+    "median": 0.8705883725269344,
+    "min": 0.8235900492237853,
+    "max": 0.9791817199601606
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "latency",
+    "numerator": "baseline",
+    "denominator": "kevy",
+    "metric": "cpu_ns_op",
+    "ratios": [
+      0.990714267690163,
+      0.6792836287137805,
+      1.0929631342981563
+    ],
+    "median": 0.990714267690163,
+    "min": 0.6792836287137805,
+    "max": 1.0929631342981563
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "latency",
+    "numerator": "baseline",
+    "denominator": "kevy",
+    "metric": "rss_kib",
+    "ratios": [
+      0.8457283343577136,
+      0.844994617868676,
+      0.8518063028439662
+    ],
+    "median": 0.8457283343577136,
+    "min": 0.844994617868676,
+    "max": 0.8518063028439662
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "latency",
+    "numerator": "baseline",
+    "denominator": "kevy",
+    "metric": "pss_kib",
+    "ratios": [
+      0.8416377132027796,
+      0.840801327643433,
+      0.8479832497135859
+    ],
+    "median": 0.8416377132027796,
+    "min": 0.840801327643433,
+    "max": 0.8479832497135859
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "latency",
+    "numerator": "baseline",
+    "denominator": "kevy",
+    "metric": "p95_ns",
+    "ratios": [
+      1.2921175754524998,
+      1.027581791833016,
+      1.3517942057523513
+    ],
+    "median": 1.2921175754524998,
+    "min": 1.027581791833016,
+    "max": 1.3517942057523513
+  },
+  {
+    "threads": 4,
+    "payload": 4096,
+    "pass_": "latency",
+    "numerator": "baseline",
+    "denominator": "kevy",
+    "metric": "p99_ns",
+    "ratios": [
+      1.6391754039818955,
+      1.0205058134014369,
+      1.2114094392731818
+    ],
+    "median": 1.2114094392731818,
+    "min": 1.0205058134014369,
+    "max": 1.6391754039818955
+  }
+]

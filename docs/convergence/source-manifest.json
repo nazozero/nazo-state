@@ -344,21 +344,541 @@
       "bytes": 7040,
       "sha256": "d2d4d2ef8041c3cec5580ae25378bc1a213621e7bfa1be47874c90d738df8c23"
     },
+    "research/persistence-sync-concurrency/.gitattributes": {
+      "bytes": 279,
+      "sha256": "f787c13628614ceb8b284309dc7bc3301a0b832ef047d8819be4e38cad8a0b3d"
+    },
+    "research/persistence-sync-concurrency/.gitignore": {
+      "bytes": 203,
+      "sha256": "1dc069b4301fa98df313c9d8acebffa9f282f9b0d1dfe73b7eacfa3e7cb6e92b"
+    },
+    "research/persistence-sync-concurrency/ARCHITECTURE.md": {
+      "bytes": 21393,
+      "sha256": "2f622ead8b0a83a880e1c7c8684f9535b9ffeed09bf4170b974971632fb36336"
+    },
+    "research/persistence-sync-concurrency/AUDIT_BASELINE.md": {
+      "bytes": 21603,
+      "sha256": "80ef4e99a0bad4f3c9bbf357cf8620c1a6325ade9aa24f30f7b137e00d17444b"
+    },
+    "research/persistence-sync-concurrency/BENCH_AUDIT.md": {
+      "bytes": 10378,
+      "sha256": "a2cc9fb32b4db5b8a98715b9be9f4ca51181f7d61b4ac7d2a55496b29124efa2"
+    },
+    "research/persistence-sync-concurrency/F_HANDOFF.zh_CN.md": {
+      "bytes": 7227,
+      "sha256": "6babc79983a24b58da9dcad2c130c7986ec79868e76a881b2c2824b3d73ec953"
+    },
+    "research/persistence-sync-concurrency/PIPELINE_DECISION.zh_CN.md": {
+      "bytes": 4386,
+      "sha256": "00e2ee186db88ce545edc8e6714b2d42b68a6139436ac71c5f0c074cdad10e00"
+    },
+    "research/persistence-sync-concurrency/README.md": {
+      "bytes": 22714,
+      "sha256": "c12f19096ffb7261a318de71391ab61fa67e49a8220397de03ec61c1b3c053a6"
+    },
+    "research/persistence-sync-concurrency/REVIEW_RESULTS.md": {
+      "bytes": 19420,
+      "sha256": "e471db953b835aeceecb43938d2a4700394e98946c5065976a99111346809839"
+    },
+    "research/persistence-sync-concurrency/S2_PLAN.zh_CN.md": {
+      "bytes": 4470,
+      "sha256": "b6ed43b2c2ca37d7d594f09a6e65f8ce8af300bd82dc3814f71f2b62a0b83d90"
+    },
+    "research/persistence-sync-concurrency/S2_RESULTS.zh_CN.md": {
+      "bytes": 4738,
+      "sha256": "bbd671db61bec90b67b085726889441a2bda6963491bb13fea92d2d9394a3038"
+    },
+    "research/persistence-sync-concurrency/TAIL_INDEPENDENT_AUDIT.zh_CN.md": {
+      "bytes": 6620,
+      "sha256": "c26eaa68a8d2d2e8babd0f614f86aa062db40ce750cd124845048f30f64b86ca"
+    },
+    "research/persistence-sync-concurrency/TAIL_RESULTS.zh_CN.md": {
+      "bytes": 25285,
+      "sha256": "c66e5011da32416ccbb40703f5e8b3b3ed83ff8de363b87e5ce2c04e869fa558"
+    },
+    "research/persistence-sync-concurrency/TAIL_V2.md": {
+      "bytes": 8600,
+      "sha256": "c7cb94aba3b1fe44e8962bc4e5b7c5aff6507bbc0280dbfd9b3dc34e07c4b649"
+    },
+    "research/persistence-sync-concurrency/TAIL_V2_AUDIT.md": {
+      "bytes": 6220,
+      "sha256": "2cb2031fd686176c5b0218c6e0004dcdfdfb05e90db26d2b804a310ccb18fa36"
+    },
+    "research/persistence-sync-concurrency/bench/.gitignore": {
+      "bytes": 21,
+      "sha256": "16dc2ecd1d62e57662b982e8741c8a5c81fed2660ab82660ff1d04d6ae845814"
+    },
+    "research/persistence-sync-concurrency/bench/Cargo.lock": {
+      "bytes": 11144,
+      "sha256": "3d047c619eb0bd6ca1b3cc60f81a43076b580198a6129e8a694860a0b5af456f"
+    },
+    "research/persistence-sync-concurrency/bench/Cargo.toml": {
+      "bytes": 567,
+      "sha256": "0e578f638b292939667d8558dc72368a00ef241cd6ad481c946f5b090636da6b"
+    },
+    "research/persistence-sync-concurrency/bench/README.md": {
+      "bytes": 11720,
+      "sha256": "638d8c67a5050125293456de805f89d83e9856ccead6bd74631933ca524be0f4"
+    },
+    "research/persistence-sync-concurrency/bench/build.py": {
+      "bytes": 3476,
+      "sha256": "8c08b6266472b58d490c33888abc008433232c458103d992a33383b00329f693"
+    },
+    "research/persistence-sync-concurrency/bench/main.rs": {
+      "bytes": 32867,
+      "sha256": "ffa2ecb2d73a72571abc0dc146056030e505886c06d31bb5cbe63581b04e858e"
+    },
+    "research/persistence-sync-concurrency/bench/run.py": {
+      "bytes": 11582,
+      "sha256": "c059698dc407cf5eeee0f4775b136139c7fa0b6aace8d9948210e43ffd6ba856"
+    },
+    "research/persistence-sync-concurrency/bench/smoke.py": {
+      "bytes": 4737,
+      "sha256": "a2c4b1ba753ffdfe47a645c6c5c33f6e656922f523a9a054bd8c017c0075efe3"
+    },
+    "research/persistence-sync-concurrency/bench/tail_plan.py": {
+      "bytes": 7222,
+      "sha256": "3f7eef2175e1a1ac0daa5a099d928680349de2208f0e67121d416b430f08959a"
+    },
+    "research/persistence-sync-concurrency/bench/tail_smoke.py": {
+      "bytes": 10834,
+      "sha256": "ba6c22febad3e9bfe8f47711f6aeee004e1990336580d1b731025b766ff91dfb"
+    },
+    "research/persistence-sync-concurrency/candidate-patches/identity.json": {
+      "bytes": 1461,
+      "sha256": "3d09a23fbe93adc8e8685f04b7d17e8bf7370b845065c67e3a854739eb95978c"
+    },
+    "research/persistence-sync-concurrency/candidate-patches/s1.patch": {
+      "bytes": 48286,
+      "sha256": "b08304c7044b52f2c64e17f7569f4f976f7cc6dde911b0985682ed7ca61f23d5"
+    },
+    "research/persistence-sync-concurrency/candidate-patches/s2-from-s1.patch": {
+      "bytes": 5929,
+      "sha256": "a7e1f6c697d78883f97063cd39d16fded18339232ec014be952f010ed1c481ba"
+    },
+    "research/persistence-sync-concurrency/correctness.py": {
+      "bytes": 16510,
+      "sha256": "b3663ce6d1fd6e419c41b846ac7d3d3273a2c20aa6c407521f1e117c3697135c"
+    },
+    "research/persistence-sync-concurrency/device/README.md": {
+      "bytes": 5169,
+      "sha256": "9045de19c5b9df9d834d394ac9b9e0b6e0057a56bb1e89dd3f58bdbfb808ddc3"
+    },
+    "research/persistence-sync-concurrency/device/RESULTS.md": {
+      "bytes": 4872,
+      "sha256": "3d9b9ef63d19d539dd20335226d7341d75ac3110c718fd1c7ec1d4a59c6ec57b"
+    },
+    "research/persistence-sync-concurrency/device/run.py": {
+      "bytes": 5466,
+      "sha256": "7273e4367a9a53faacfe667487f480ce95ca60c0bfba3ae7342c1a8e3d84eafc"
+    },
+    "research/persistence-sync-concurrency/device/sync_control.c": {
+      "bytes": 9573,
+      "sha256": "d3bb265c15d3f61a63d312fe8b31c9336c22bf208dae8c63b6b6388bcd8ac92b"
+    },
+    "research/persistence-sync-concurrency/evidence-index.json": {
+      "bytes": 192458,
+      "sha256": "1429f77e908202e3f96f85df921c6cf273a76ef1f0f6668ab74a983b67482c35"
+    },
+    "research/persistence-sync-concurrency/evidence.tar.xz": {
+      "bytes": 4528544,
+      "sha256": "f3396c9cda0c4d3ffbb1150b08cd1f8cf5dbb20382590b3b6fc8c85dda121b3d"
+    },
+    "research/persistence-sync-concurrency/evidence/build-epoch-two-v1/admission-tests.json": {
+      "bytes": 659,
+      "sha256": "54369c1f8536abddf248cb76e4d3eb59525c5fc2bab6a1cd9df698e313303da6"
+    },
+    "research/persistence-sync-concurrency/evidence/build-epoch-two-v1/admission-tests.stdout": {
+      "bytes": 352,
+      "sha256": "162b495ee68a23a4834a582ff01280a7c296bfff9d720ff61ef4d309128aa89e"
+    },
+    "research/persistence-sync-concurrency/evidence/build-epoch-two-v1/build.json": {
+      "bytes": 3080,
+      "sha256": "4f321c1e3a7b24b04a3cedc5fb2bb4a66cd712b7d52d4ed5c68eda838a647add"
+    },
+    "research/persistence-sync-concurrency/evidence/build-epoch-two-v1/preregistration.json": {
+      "bytes": 253,
+      "sha256": "c4c6f3edaa6f0fab892daf9b5767ace848215aa59c7fdbfb7a79438ca81da977"
+    },
+    "research/persistence-sync-concurrency/evidence/current-environment-detail.json": {
+      "bytes": 20697,
+      "sha256": "d3d93e85f8aab739e4382b636397184a95964bfc7f917eca701fb70ba6e50c35"
+    },
+    "research/persistence-sync-concurrency/evidence/device-gate/audit.json": {
+      "bytes": 27418,
+      "sha256": "7eccaa6b66107923b2af4bb61f711a1c6d2eb7b509c10d2fcc1310400d828dfc"
+    },
+    "research/persistence-sync-concurrency/evidence/device-gate/environment.json": {
+      "bytes": 1788,
+      "sha256": "a00672fc1f18f3c8a9fe358cbd9493891c2e43a855f91b96b96bcbe89a3e9ffa"
+    },
+    "research/persistence-sync-concurrency/evidence/device-gate/rows.jsonl": {
+      "bytes": 37665,
+      "sha256": "24cf2a5dbd38cccd73d7ae81e7a28e92c2475aa047d334384afe5141adb3f755"
+    },
+    "research/persistence-sync-concurrency/evidence/fault-handle-boundaries-v1/candidate-identity.json": {
+      "bytes": 1725,
+      "sha256": "8b127a4904dedf8de28212c62540667f909f96feb45fa0da2feb0c590865f7c0"
+    },
+    "research/persistence-sync-concurrency/evidence/fault-handle-boundaries-v1/handle-boundaries.stdout": {
+      "bytes": 279,
+      "sha256": "a0f762be61dc10a14dc6eb69ac37358104d5bffa000ff0535a6330df3ed919c0"
+    },
+    "research/persistence-sync-concurrency/evidence/fault-handle-boundaries-v1/validation.json": {
+      "bytes": 2793,
+      "sha256": "369c05d6bccf9b0137a7384d4c2d47238db682e3b4e0d09d6e736270dcc62a08"
+    },
+    "research/persistence-sync-concurrency/evidence/fault-validation-v2/RETENTION.json": {
+      "bytes": 12270,
+      "sha256": "39c5f50f165903a52c5a8ff17420a144eabe84b6423a36b195133dda06ff123d"
+    },
+    "research/persistence-sync-concurrency/evidence/fault-validation-v2/candidate-identity.json": {
+      "bytes": 1725,
+      "sha256": "8aada33be6365c8bdba514460816a8591314edfbbbd17a1b95e021880be83d8b"
+    },
+    "research/persistence-sync-concurrency/evidence/fault-validation-v2/independent-crash-oracle.stdout": {
+      "bytes": 2431,
+      "sha256": "b4d1de16965af285280902953f8f2bb9d756f3946541fff0a4b2cbb4104c92d2"
+    },
+    "research/persistence-sync-concurrency/evidence/fault-validation-v2/negative-control.patch": {
+      "bytes": 139,
+      "sha256": "a339cf63b01e1d894a309cf858aab8eba1e191a0ec38b314c38e8dd17cdd8985"
+    },
+    "research/persistence-sync-concurrency/evidence/fault-validation-v2/negative-identity.json": {
+      "bytes": 1858,
+      "sha256": "ef5423caa74c7cd4c3ecb12df68cf4b125e4607dc47935e6ca259915da766f8c"
+    },
+    "research/persistence-sync-concurrency/evidence/fault-validation-v2/validation.json": {
+      "bytes": 7347,
+      "sha256": "b332dd5c1f8f45a7c4f74f3f06c9f467ee2908a35be771853afb343224140f35"
+    },
+    "research/persistence-sync-concurrency/evidence/final-correctness-v1/README.md": {
+      "bytes": 6516,
+      "sha256": "a1bc007795fe0a770a8c2f6fdb55d88ece82c56a81a7905f13d9558f82d8ca61"
+    },
+    "research/persistence-sync-concurrency/evidence/final-correctness-v1/count-review.json": {
+      "bytes": 33753,
+      "sha256": "f2998d02986d24186d8da04dd0ce4bb6e825ccd71fea261c217eb23a1361a218"
+    },
+    "research/persistence-sync-concurrency/evidence/final-correctness-v1/directory-sync.json": {
+      "bytes": 2258,
+      "sha256": "582b01f62c328528019bb605fd2216b218314e578b783a597272e0a776d5f600"
+    },
+    "research/persistence-sync-concurrency/evidence/final-correctness-v1/identity.json": {
+      "bytes": 6759,
+      "sha256": "5a78f553ecdbc0f5de4323ad200f27ff90bcc09ed9c1fef2cfea43807bea565a"
+    },
+    "research/persistence-sync-concurrency/evidence/final-correctness-v1/source-identity-after.json": {
+      "bytes": 4063,
+      "sha256": "325b9d8b0d17a11fa60043911a99cdc3bddaaf544f96840e8ba9935a6a6d8d1b"
+    },
+    "research/persistence-sync-concurrency/evidence/final-correctness-v1/source-identity.json": {
+      "bytes": 4063,
+      "sha256": "325b9d8b0d17a11fa60043911a99cdc3bddaaf544f96840e8ba9935a6a6d8d1b"
+    },
+    "research/persistence-sync-concurrency/evidence/final-correctness-v1/summary.json": {
+      "bytes": 20880,
+      "sha256": "602b5ac112e581e4acc8458e22910d51541809a522cec6dd4038ea4c308358ca"
+    },
+    "research/persistence-sync-concurrency/evidence/fixed-work-screen-v1/0139-r2-baseline-mixed50-t4-s4096-latency.json": {
+      "bytes": 43862,
+      "sha256": "2c9d9e748c5aa7d8404f7d6436e451335e67f80c9dff7acbabb5bda5d9f004d8"
+    },
+    "research/persistence-sync-concurrency/evidence/fixed-work-screen-v1/builds.json": {
+      "bytes": 8057,
+      "sha256": "8b4c8111f0962527d3a49f346692ce7686c18b1eee2c23252a0e42d7f46d2721"
+    },
+    "research/persistence-sync-concurrency/evidence/fixed-work-screen-v1/environment.json": {
+      "bytes": 1288,
+      "sha256": "8c7020017b49675a4befc121eaf818d2087ca51775fa572cbe4be2ff36758e59"
+    },
+    "research/persistence-sync-concurrency/evidence/fixed-work-screen-v1/pairs.json": {
+      "bytes": 273952,
+      "sha256": "af06c3ec164937820087cd5787aad4fcbdca9d37548aefcf7223f9fd7d4562be"
+    },
+    "research/persistence-sync-concurrency/evidence/fixed-work-screen-v1/plan.json": {
+      "bytes": 37753,
+      "sha256": "4c5caa6ab0a524011c2f4f5ff1a98c8d7dcda2a2a7a1bd136af374ffffad00c8"
+    },
+    "research/persistence-sync-concurrency/evidence/fixed-work-screen-v1/run-source.py": {
+      "bytes": 10647,
+      "sha256": "3196e4ea68e66f9bb9015e7a763f52c80a5ca2883b6ac69831d0cd92d8023e93"
+    },
+    "research/persistence-sync-concurrency/evidence/harness-fixed-v1/manifest.json": {
+      "bytes": 2887,
+      "sha256": "02cd8d36f3dcbd76d8c3e091674e56ee44e3b5d0a65310d934c058e6b13fe9d6"
+    },
+    "research/persistence-sync-concurrency/evidence/inherited-cnb64/environment.compact.json": {
+      "bytes": 6959,
+      "sha256": "d97b0b6ddafe5b295eeaec2af8d87d5e212a41c5bce99b269f6756542db2e5b6"
+    },
+    "research/persistence-sync-concurrency/evidence/inherited-cnb64/formal-durable.csv": {
+      "bytes": 39846,
+      "sha256": "f6750a28bb0b471daf99b1596f9684fdcecb402d46e22374fb3d3cc59fad88d7"
+    },
+    "research/persistence-sync-concurrency/evidence/inherited-cnb64/io_control.csv": {
+      "bytes": 2236,
+      "sha256": "bc15edaf3272c040fd560fcd256221fe97eaf8d6e7287ac7ac1d9ea12e972420"
+    },
+    "research/persistence-sync-concurrency/evidence/inherited-cnb64/io_control.py": {
+      "bytes": 2769,
+      "sha256": "50db7adef9d336a8edc2c7c56ed4d508d1a86f40aa610583de9fe59c8fc27684"
+    },
+    "research/persistence-sync-concurrency/evidence/inherited-evidence-review.json": {
+      "bytes": 3071,
+      "sha256": "2e3bee63fc5ea24f0d2b6a1c5c36d39614753a779962bf74ae026c2aabf59eef"
+    },
+    "research/persistence-sync-concurrency/evidence/qualified-tail-1rep/STATUS.md": {
+      "bytes": 1292,
+      "sha256": "9187e20d94527ba16b3d468d5874d81602f5d6ec12dcbb92bfbd32dfe2fe0409"
+    },
+    "research/persistence-sync-concurrency/evidence/qualified-tail-1rep/tail-plan.json": {
+      "bytes": 8964,
+      "sha256": "faf11138d46df2269fea0946c8f90e2e850a401589681a6f1cd7e311bc1cebce"
+    },
+    "research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/00-mixed_tx-t4/pairs.json": {
+      "bytes": 11114,
+      "sha256": "ce778858a34ac414ca5c68beff2d9c189e6cbd373bcd0b5f05908702ea15318d"
+    },
+    "research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/00-mixed_tx-t4/tail-qualification.json": {
+      "bytes": 6270,
+      "sha256": "8f8bb84d4f1f7099b5c1c77e4f0e8e5a1a7fb6410a4b33fd4b68f82aa4addb5c"
+    },
+    "research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/01-changing_write-t1/pairs.json": {
+      "bytes": 9094,
+      "sha256": "a43f03d7d9bba6b5072dde238847272f4007f666bf3dddd8bd34bf42e1ff4a18"
+    },
+    "research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/01-changing_write-t1/tail-qualification.json": {
+      "bytes": 4202,
+      "sha256": "03a5645e96d07ce84c7d8c1686f50c328e01ba48a636ceb2cf7e9008e0f59594"
+    },
+    "research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/02-mixed50-t1/pairs.json": {
+      "bytes": 10176,
+      "sha256": "c4d725f4aff60aa5243a4f6b3e615d2939dc2fe51421c65dcc9f01d18c01204a"
+    },
+    "research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/02-mixed50-t1/tail-qualification.json": {
+      "bytes": 5155,
+      "sha256": "0d8082dbea243a5eec983562f0cfb0208efe4279af32af08eec6be917a72fd02"
+    },
+    "research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/03-changing_write-t4/pairs.json": {
+      "bytes": 9222,
+      "sha256": "f42638d007ab19dd9a1782376ed580d7abc270fcc699b0ab050bccba3a7d7cbd"
+    },
+    "research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/03-changing_write-t4/tail-qualification.json": {
+      "bytes": 4206,
+      "sha256": "3cbed88e8e7157e1b797ce40bbc04424350ed74fa5d57d68257c6b1a458a523f"
+    },
+    "research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/04-mixed50-t4/pairs.json": {
+      "bytes": 10120,
+      "sha256": "e489d5d53b9e76793cef3f32f4d347d036374e2fdf8763a903263f295484d82f"
+    },
+    "research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/04-mixed50-t4/tail-qualification.json": {
+      "bytes": 5185,
+      "sha256": "e3498841440227138dff714ab0421e736eb2e59501beede2454ab6cff8d097e0"
+    },
+    "research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/05-mixed_tx-t1/pairs.json": {
+      "bytes": 11090,
+      "sha256": "6bd380c822419115653b0b1c5f72b4f6d62872bf4825369e13ceb44bc7a60453"
+    },
+    "research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/05-mixed_tx-t1/tail-qualification.json": {
+      "bytes": 6241,
+      "sha256": "741044c08032505d6d10f4ac74442e44c3d11cdfd2b57ba656ebc76a9e344303"
+    },
+    "research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/execution.json": {
+      "bytes": 1105,
+      "sha256": "d427c83e1f0e11d3b04b3437bdea8490b562ed7c8b90f1dd15a06ed6c5482830"
+    },
+    "research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/independent-review.json": {
+      "bytes": 52868,
+      "sha256": "492e49c4d9858e549354c4debd35293c353af778656ed4f49940e021dd0d2f9a"
+    },
+    "research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/results-compact.json": {
+      "bytes": 130588,
+      "sha256": "e605d13c3f1109464dca6391099aee1f1a80e1ffa09de074b3c4bfe6bb2a69b0"
+    },
+    "research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/tail-plan.json": {
+      "bytes": 12663,
+      "sha256": "72e1797939339238679d8b25b25576a4340837d413d0219910688a22be4d87e0"
+    },
+    "research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/tail-qualification.json": {
+      "bytes": 31249,
+      "sha256": "a290d44ddbccb663181a7b2acd48cd71a153775694fa271852e9aaa3e10b9155"
+    },
+    "research/persistence-sync-concurrency/evidence/results-review-v2.json": {
+      "bytes": 141737,
+      "sha256": "90ef486668b6eed423a94d76433301c5d21b75689f85c750b3fa72cc68b22dc2"
+    },
+    "research/persistence-sync-concurrency/evidence/s2-decision-v1.json": {
+      "bytes": 6627,
+      "sha256": "41714eae3f8eb45e5c6cede182ea7e3c3e8828fa2cecf609a987bb29ebdbd1d5"
+    },
+    "research/persistence-sync-concurrency/evidence/screen-epoch-two-v1/identity.json": {
+      "bytes": 2023,
+      "sha256": "d992c63461152cc0d05c8480fb2715a17c7d6c8fd91c860fb89e901c33a1d006"
+    },
+    "research/persistence-sync-concurrency/evidence/screen-epoch-two-v1/pairs.json": {
+      "bytes": 20940,
+      "sha256": "56c14ec802b10f619af851b28ece567a56d479615f6d8369e16802489e8365b9"
+    },
+    "research/persistence-sync-concurrency/evidence/screen-epoch-two-v1/plan.json": {
+      "bytes": 2252,
+      "sha256": "2b79a17a32b72fff971eba1d57a93a9ff8bc85ac5f515af1d8b7a698e62c8203"
+    },
+    "research/persistence-sync-concurrency/evidence/screen-epoch-two-v1/rows.jsonl": {
+      "bytes": 14377,
+      "sha256": "f3e90a531732caa86043e8354229c55937a8efda1571f1a33c63e12969348e0e"
+    },
+    "research/persistence-sync-concurrency/evidence/screen-epoch-v1/identity.json": {
+      "bytes": 2023,
+      "sha256": "011294f68b03731769767a3181fe1bf676525ba791522b1c680e4bb1f4fbb2d1"
+    },
+    "research/persistence-sync-concurrency/evidence/screen-epoch-v1/pairs.json": {
+      "bytes": 20952,
+      "sha256": "b5075e7b1a593099ed5c932c9953ae5e2241e9a6c654aa15a6203c90918bfee3"
+    },
+    "research/persistence-sync-concurrency/evidence/screen-epoch-v1/rows.jsonl": {
+      "bytes": 14377,
+      "sha256": "5ac853c6362aca1898400d6a762496898563bdb2f5b59da4884b460b7a260d49"
+    },
+    "research/persistence-sync-concurrency/evidence/screen-epoch-v1/screen-source.py": {
+      "bytes": 5376,
+      "sha256": "0f1954c1253d5adc63e547c80d321d87d314ece91c228bb01871bb0a8d215733"
+    },
+    "research/persistence-sync-concurrency/evidence/sync-diagnostic-v1/identity.json": {
+      "bytes": 591,
+      "sha256": "674f53b86126dfcc6590d8b92476d94c041ff6067d65c90b966944065644fcfd"
+    },
+    "research/persistence-sync-concurrency/evidence/sync-diagnostic-v1/rows.json": {
+      "bytes": 8845,
+      "sha256": "225047975d00221b81ced54958edeb193d9dbac250901097f5bef3cd81d7522b"
+    },
+    "research/persistence-sync-concurrency/evidence/sync-epoch-two-v1/identity.json": {
+      "bytes": 591,
+      "sha256": "8c2b20ff1b25db5482052f989f7c62421debafa098e475ef9ea7c9dd8fdc30dd"
+    },
+    "research/persistence-sync-concurrency/evidence/sync-epoch-two-v1/plan.json": {
+      "bytes": 386,
+      "sha256": "f0f2a74fe344c067904c9bbfb1eca60d8cf74eba3d8297f654357bd43731831c"
+    },
+    "research/persistence-sync-concurrency/evidence/sync-epoch-two-v1/rows.json": {
+      "bytes": 8861,
+      "sha256": "b18c2d1d280c26b27a91b30c4c70194282bf9b10aa8377b0073b31c04ce15a28"
+    },
+    "research/persistence-sync-concurrency/evidence/tail-independent-audit-replay-v1.json": {
+      "bytes": 67766,
+      "sha256": "a3a6cae47d0292ee36d102b9788bb61be8f174863f309c522addbf3d5ecfd87f"
+    },
+    "research/persistence-sync-concurrency/evidence/tail-independent-audit-v1.json": {
+      "bytes": 67766,
+      "sha256": "8a86a203f0f0cfb56e49a4a95572c6bc25fd40d10af0f64757b0c862da50c0d2"
+    },
+    "research/persistence-sync-concurrency/evidence/tail-independent-audit-v1.py": {
+      "bytes": 18567,
+      "sha256": "1630a05decb64b6cb15b6e032aad11eedca2a61df2a05d53c43a186d781c2be6"
+    },
+    "research/persistence-sync-concurrency/evidence/tail-v2-build-attempt1-baseline.log": {
+      "bytes": 2923,
+      "sha256": "b6fe647aed32853218d8037f5444c606f7753184f7a1131921a1eed83c717ce9"
+    },
+    "research/persistence-sync-concurrency/evidence/tail-v2-build-baseline.json": {
+      "bytes": 2584,
+      "sha256": "cc397c748d8ec0f02c224af675dfa96cf1f74ea2c5f3abdd31cd0f0659fd8539"
+    },
+    "research/persistence-sync-concurrency/evidence/tail-v2-build-candidate.json": {
+      "bytes": 2548,
+      "sha256": "97d1d238f20ecf8c93dafc39abaecc0f224b715654a0931bea28c13f701f40a7"
+    },
+    "research/persistence-sync-concurrency/evidence/tail-v2-clippy-baseline.json": {
+      "bytes": 549,
+      "sha256": "569b77607474f7a8c5c82724772581fb25b5b5efe707faf23b490cae98969a76"
+    },
+    "research/persistence-sync-concurrency/evidence/tail-v2-clippy-candidate.json": {
+      "bytes": 531,
+      "sha256": "528383c0a61c0be948581443249773528d2be525ca3f151a379e8ddfdb03df66"
+    },
+    "research/persistence-sync-concurrency/evidence/tail-v2-functional-smoke/summary.json": {
+      "bytes": 9558,
+      "sha256": "05717b98be3aa262537104ef8fde2daea766e10bcec9cf718fb968b125180117"
+    },
+    "research/persistence-sync-concurrency/evidence/tail-v2-validation.json": {
+      "bytes": 2488,
+      "sha256": "596fb090c47217053db5cfb604960ee2c243a099378e7497da0ca5329688d570"
+    },
+    "research/persistence-sync-concurrency/faults/README.md": {
+      "bytes": 4390,
+      "sha256": "850d5c8fb645f668ce25b89e348d2d05250a9aa51dcf903b312ab63998efc3db"
+    },
+    "research/persistence-sync-concurrency/faults/REVIEW.zh_CN.md": {
+      "bytes": 10716,
+      "sha256": "491412722fd874eee994e12acdf6fe1dca972d3582053ef48fed5a0a32963e37"
+    },
+    "research/persistence-sync-concurrency/faults/compact.py": {
+      "bytes": 5431,
+      "sha256": "183899baa99ac28d76c586bbccf9970667aea67e6b06b676452904294848be43"
+    },
+    "research/persistence-sync-concurrency/faults/interpose.c": {
+      "bytes": 8847,
+      "sha256": "6708887beaa0801896249f95c4576b6982105304db784f014dd1b12dd278748f"
+    },
+    "research/persistence-sync-concurrency/faults/run.py": {
+      "bytes": 8350,
+      "sha256": "be4fa188d3fbe1d3c0300d9b3397a82e9a8de9204d15d5c4f9636773e64c7727"
+    },
+    "research/persistence-sync-concurrency/faults/validate.py": {
+      "bytes": 8020,
+      "sha256": "0d6d5fa8cb471e52f41417a0cb31ae14526b9a7a64dfa2c33dc4e1118b792e1f"
+    },
+    "research/persistence-sync-concurrency/faults/verify_crash.py": {
+      "bytes": 7867,
+      "sha256": "ea635578bd9b1582f4c2757b2edfa1b9ccf759dbcdff5e5e5457f488c4dbd975"
+    },
+    "research/persistence-sync-concurrency/observe_sync.py": {
+      "bytes": 4213,
+      "sha256": "d98a13c2faebe4d3120c55dd4e097a34c8f236dee0b3c5111b49f788c91a048e"
+    },
+    "research/persistence-sync-concurrency/package_evidence.py": {
+      "bytes": 4351,
+      "sha256": "920d0384525b406f5ab0d30fb9510408818b1789ac9d95b7e0b28164e32e44eb"
+    },
+    "research/persistence-sync-concurrency/review_results.py": {
+      "bytes": 28941,
+      "sha256": "284443f109224fc1ed21515d653dd6679b5c40ee1b9fe10a772d0575159f58d0"
+    },
+    "research/persistence-sync-concurrency/s2_build.py": {
+      "bytes": 5032,
+      "sha256": "0d65d6848e94738d8f18da937b9923b6aea9bbd6650fe70c6e53ac3d0014fe31"
+    },
+    "research/persistence-sync-concurrency/s2_evaluate.py": {
+      "bytes": 6244,
+      "sha256": "6b786206c7f83d271c65db9972ef11913c28519ec48bc3f60b2f2d6d8963a75f"
+    },
+    "research/persistence-sync-concurrency/s2_stage.py": {
+      "bytes": 2129,
+      "sha256": "2cec3ceaa2ff5350c95ccc46cf9ae06457bd8cee6d4b77e66d443d739640c4df"
+    },
+    "research/persistence-sync-concurrency/screen.py": {
+      "bytes": 5376,
+      "sha256": "0f1954c1253d5adc63e547c80d321d87d314ece91c228bb01871bb0a8d215733"
+    },
+    "research/persistence-sync-concurrency/sync_probe.c": {
+      "bytes": 2850,
+      "sha256": "1be18ec826e529fc66cae7c962f31626490e11463013b4732f1da0d7d23bb942"
+    },
     "rust-toolchain.toml": {
       "bytes": 87,
       "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
     },
     "src/commit.rs": {
-      "bytes": 16252,
-      "sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6"
+      "bytes": 29227,
+      "sha256": "95a5708e8ba55712b7e6c4ec6f304e3dd10d72087a56fe60c50682cba30cceba"
     },
     "src/durable.rs": {
-      "bytes": 13348,
-      "sha256": "7cf74489d432d1c3deca29dc1b4f7b2cceb5c9db158c60ad18288f5e75cf16d2"
+      "bytes": 13349,
+      "sha256": "0308a6a36a24788325be96e6150d488d7e58a242124eb9f8ddfbd0cbfbce62c8"
     },
     "src/journal.rs": {
-      "bytes": 20331,
-      "sha256": "45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9"
+      "bytes": 20863,
+      "sha256": "a1936090d79a5778e34d83e63d6071aaa06175b0ce14d7750bfe28e4dddec305"
     },
     "src/lib.rs": {
       "bytes": 974,
@@ -367,6 +887,10 @@
     "src/store.rs": {
       "bytes": 32788,
       "sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053"
+    },
+    "tests/concurrent_durability.rs": {
+      "bytes": 24632,
+      "sha256": "9559474cf589237c10d4a55045ee2d723b417055b877c28f55e656b6f3ae05fe"
     },
     "tests/crash.rs": {
       "bytes": 9668,
@@ -430,6 +954,9 @@
     }
   },
   "inherited_f9": "0315067ab2db031e88f5e73a81ff8d7a663ae543",
+  "research_adoption": "S1 and S2 rejected; independent study and reproducible evidence only",
+  "research_fixed_parent": "af3f425c13d345e168eddb91dec60ee53baee237",
+  "research_issue": 49,
   "schema": "nazo-final-source-v1",
   "scope": "tracked/new nonignored files; excludes this manifest and runtime outputs",
   "upstream_main": "306d40af3cbf2fa591ddc7735064078ce2000903"

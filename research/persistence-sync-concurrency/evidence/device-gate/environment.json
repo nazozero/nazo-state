@@ -1,0 +1,63 @@
+{
+  "created_utc": "2026-11-30T18:42:26Z",
+  "arguments": {
+    "out": "/workspace/scratch/3dd28f6bb068/device-probe/gate-1024",
+    "binary": "/workspace/scratch/3dd28f6bb068/device-probe/sync_control",
+    "cpus": "0,1,2,3",
+    "repetitions": 5,
+    "count": 1024,
+    "workers": "1,4",
+    "sizes": "64,4096",
+    "modes": "same_serial,same_parallel,split_serial,split_parallel",
+    "timed": 1,
+    "timeout": 300,
+    "lock": "/tmp/nazo-state-round5-timing.lock"
+  },
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "binary_sha256": "ffcd33e480d2bb4608b2aa4aef4a85f38016268c5180ded80255ae93a956cf41",
+  "source_sha256": "d3bb265c15d3f61a63d312fe8b31c9336c22bf208dae8c63b6b6388bcd8ac92b",
+  "runner_sha256": "7273e4367a9a53faacfe667487f480ce95ca60c0bfba3ae7342c1a8e3d84eafc",
+  "findmnt": {
+    "argv": [
+      "findmnt",
+      "-J",
+      "-T",
+      "/workspace/scratch/3dd28f6bb068/device-probe/gate-1024",
+      "-o",
+      "TARGET,SOURCE,FSTYPE,OPTIONS"
+    ],
+    "returncode": 0,
+    "stdout": "{\n   \"filesystems\": [\n      {\n         \"target\": \"/workspace\",\n         \"source\": \"/dev/vdb\",\n         \"fstype\": \"ext4\",\n         \"options\": \"rw,nosuid,nodev,relatime\"\n      }\n   ]\n}\n",
+    "stderr": ""
+  },
+  "uname": {
+    "argv": [
+      "uname",
+      "-a"
+    ],
+    "returncode": 0,
+    "stdout": "Linux cdbec172c02f 6.18.57 #1 SMP Tue Oct 20 21:56:04 UTC 2026 x86_64 GNU/Linux\n",
+    "stderr": ""
+  },
+  "cpu_topology": {
+    "argv": [
+      "lscpu",
+      "-J"
+    ],
+    "returncode": 1,
+    "stdout": "",
+    "stderr": "lscpu: failed to determine number of CPUs: /sys/devices/system/cpu/possible: No such file or directory\n"
+  },
+  "physical_exclusivity": "unknown",
+  "device_power_loss": "not tested"
+}

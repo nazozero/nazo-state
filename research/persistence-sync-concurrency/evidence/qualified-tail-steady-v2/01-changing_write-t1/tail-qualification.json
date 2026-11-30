@@ -1,0 +1,150 @@
+[
+  {
+    "id": "0000-r0-candidate-changing_write-t1-s64-latency",
+    "variant": "candidate",
+    "work": "changing_write",
+    "threads": 1,
+    "payload": 64,
+    "roles": {
+      "write": {
+        "request": {
+          "samples": 100000,
+          "p999_ns": 12099583,
+          "qualified": true
+        },
+        "api": {
+          "samples": 100000,
+          "p999_ns": 11935743,
+          "qualified": true
+        }
+      }
+    },
+    "all_active_roles_qualified": true,
+    "actual_operations": 100000,
+    "stop": {
+      "aborted": false,
+      "common_stop_drain_fraction": 4.109402011482791e-08,
+      "common_stop_drain_ns": 3676,
+      "common_stop_ns": 89453400730,
+      "first_threshold_ns": 89453400579,
+      "last_threshold_ns": 89453400579,
+      "minimum_operations_per_worker": 100000,
+      "mode": "keep-callers",
+      "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+      "thresholds_reached": 1
+    },
+    "repetitions": 1,
+    "confirmation_replicated": false
+  },
+  {
+    "id": "0001-r0-baseline-changing_write-t1-s64-latency",
+    "variant": "baseline",
+    "work": "changing_write",
+    "threads": 1,
+    "payload": 64,
+    "roles": {
+      "write": {
+        "request": {
+          "samples": 100000,
+          "p999_ns": 9650175,
+          "qualified": true
+        },
+        "api": {
+          "samples": 100000,
+          "p999_ns": 9650175,
+          "qualified": true
+        }
+      }
+    },
+    "all_active_roles_qualified": true,
+    "actual_operations": 100000,
+    "stop": {
+      "aborted": false,
+      "common_stop_drain_fraction": 2.5245586383106395e-08,
+      "common_stop_drain_ns": 2264,
+      "common_stop_ns": 89679039674,
+      "first_threshold_ns": 89679039514,
+      "last_threshold_ns": 89679039514,
+      "minimum_operations_per_worker": 100000,
+      "mode": "keep-callers",
+      "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+      "thresholds_reached": 1
+    },
+    "repetitions": 1,
+    "confirmation_replicated": false
+  },
+  {
+    "id": "0002-r0-candidate-changing_write-t1-s4096-latency",
+    "variant": "candidate",
+    "work": "changing_write",
+    "threads": 1,
+    "payload": 4096,
+    "roles": {
+      "write": {
+        "request": {
+          "samples": 100000,
+          "p999_ns": 11091967,
+          "qualified": true
+        },
+        "api": {
+          "samples": 100000,
+          "p999_ns": 11091967,
+          "qualified": true
+        }
+      }
+    },
+    "all_active_roles_qualified": true,
+    "actual_operations": 100000,
+    "stop": {
+      "aborted": false,
+      "common_stop_drain_fraction": 3.0040355457958667e-08,
+      "common_stop_drain_ns": 2935,
+      "common_stop_ns": 97701903559,
+      "first_threshold_ns": 97701903338,
+      "last_threshold_ns": 97701903338,
+      "minimum_operations_per_worker": 100000,
+      "mode": "keep-callers",
+      "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+      "thresholds_reached": 1
+    },
+    "repetitions": 1,
+    "confirmation_replicated": false
+  },
+  {
+    "id": "0003-r0-baseline-changing_write-t1-s4096-latency",
+    "variant": "baseline",
+    "work": "changing_write",
+    "threads": 1,
+    "payload": 4096,
+    "roles": {
+      "write": {
+        "request": {
+          "samples": 100000,
+          "p999_ns": 10141695,
+          "qualified": true
+        },
+        "api": {
+          "samples": 100000,
+          "p999_ns": 10141695,
+          "qualified": true
+        }
+      }
+    },
+    "all_active_roles_qualified": true,
+    "actual_operations": 100000,
+    "stop": {
+      "aborted": false,
+      "common_stop_drain_fraction": 2.2275970599085348e-08,
+      "common_stop_drain_ns": 2355,
+      "common_stop_ns": 105719296812,
+      "first_threshold_ns": 105719296562,
+      "last_threshold_ns": 105719296562,
+      "minimum_operations_per_worker": 100000,
+      "mode": "keep-callers",
+      "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+      "thresholds_reached": 1
+    },
+    "repetitions": 1,
+    "confirmation_replicated": false
+  }
+]

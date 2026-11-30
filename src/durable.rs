@@ -116,7 +116,7 @@ where
         })?;
         Ok(Self {
             inner,
-            journal: Committer::new(journal),
+            journal: Committer::new(journal)?,
         })
     }
 

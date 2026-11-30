@@ -1,0 +1,292 @@
+{
+  "archives": [
+    {
+      "file": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/fault-validation-v2/negative-source.tar.xz",
+      "sha256": "36878b1d568335eb6436758aeb5a7790db5fb1cdad22f25d7066f50979fb6bc4",
+      "members": [
+        {
+          "path": "negative-source/Cargo.lock",
+          "bytes": 5796,
+          "sha256": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783"
+        },
+        {
+          "path": "negative-source/Cargo.toml",
+          "bytes": 770,
+          "sha256": "ef5723207938fccd844b19c43125df16165ede39825e12e01dcc2b6d8f653f4d"
+        },
+        {
+          "path": "negative-source/rust-toolchain.toml",
+          "bytes": 87,
+          "sha256": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4"
+        },
+        {
+          "path": "negative-source/src/commit.rs",
+          "bytes": 29206,
+          "sha256": "11f632b537efb7686639bef8cd44ccdc1a5709393eb1c095444c32e21119e924"
+        },
+        {
+          "path": "negative-source/src/durable.rs",
+          "bytes": 13349,
+          "sha256": "0308a6a36a24788325be96e6150d488d7e58a242124eb9f8ddfbd0cbfbce62c8"
+        },
+        {
+          "path": "negative-source/src/journal.rs",
+          "bytes": 20863,
+          "sha256": "a1936090d79a5778e34d83e63d6071aaa06175b0ce14d7750bfe28e4dddec305"
+        },
+        {
+          "path": "negative-source/src/lib.rs",
+          "bytes": 974,
+          "sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637"
+        },
+        {
+          "path": "negative-source/src/store.rs",
+          "bytes": 32788,
+          "sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053"
+        },
+        {
+          "path": "negative-source/tests/concurrent_durability.rs",
+          "bytes": 23820,
+          "sha256": "9db6453584fec41f0b6d1496f12da195f5be368f42ceec9560cd137d933ccd97"
+        }
+      ]
+    },
+    {
+      "file": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/fault-validation-v2/fault-wals.tar.xz",
+      "sha256": "ec189786058302a6896c0a3eb3b14350d91ed2fed12e09118893f819991ea15f",
+      "members": [
+        {
+          "path": "negative-faults/cases/error-race/store/.lock",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "negative-faults/cases/error-race/store/state.wal",
+          "bytes": 364,
+          "sha256": "d02c03ca209ff44d435a7cd9077def8bcc9b2e3fa0e97e92cf59b0ef8a2d2f92"
+        },
+        {
+          "path": "positive-faults/cases/cp-dir-sync/store/.lock",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "positive-faults/cases/cp-dir-sync/store/state.wal",
+          "bytes": 125,
+          "sha256": "90a1a8e45b34f814aae5f83b917fd9c61d0360df6957a9014d38db63e759f491"
+        },
+        {
+          "path": "positive-faults/cases/cp-rename/store/.lock",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "positive-faults/cases/cp-rename/store/checkpoint.tmp",
+          "bytes": 97,
+          "sha256": "6dff7760d764f1dfa2f2cd2e1bffe2908af204f3c883b7368cdba74f246726c7"
+        },
+        {
+          "path": "positive-faults/cases/cp-rename/store/state.wal",
+          "bytes": 125,
+          "sha256": "90a1a8e45b34f814aae5f83b917fd9c61d0360df6957a9014d38db63e759f491"
+        },
+        {
+          "path": "positive-faults/cases/cp-temp-sync/store/.lock",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "positive-faults/cases/cp-temp-sync/store/checkpoint.tmp",
+          "bytes": 97,
+          "sha256": "6dff7760d764f1dfa2f2cd2e1bffe2908af204f3c883b7368cdba74f246726c7"
+        },
+        {
+          "path": "positive-faults/cases/cp-temp-sync/store/state.wal",
+          "bytes": 125,
+          "sha256": "90a1a8e45b34f814aae5f83b917fd9c61d0360df6957a9014d38db63e759f491"
+        },
+        {
+          "path": "positive-faults/cases/cp-temp-write/store/.lock",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "positive-faults/cases/cp-temp-write/store/checkpoint.tmp",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "positive-faults/cases/cp-temp-write/store/state.wal",
+          "bytes": 125,
+          "sha256": "90a1a8e45b34f814aae5f83b917fd9c61d0360df6957a9014d38db63e759f491"
+        },
+        {
+          "path": "positive-faults/cases/error-race/store/.lock",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "positive-faults/cases/error-race/store/state.wal",
+          "bytes": 364,
+          "sha256": "d02c03ca209ff44d435a7cd9077def8bcc9b2e3fa0e97e92cf59b0ef8a2d2f92"
+        },
+        {
+          "path": "positive-faults/cases/reverse/store/.lock",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "positive-faults/cases/reverse/store/state.wal",
+          "bytes": 364,
+          "sha256": "d02c03ca209ff44d435a7cd9077def8bcc9b2e3fa0e97e92cf59b0ef8a2d2f92"
+        },
+        {
+          "path": "positive-faults/cases/sync-eio/store/.lock",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "positive-faults/cases/sync-eio/store/state.wal",
+          "bytes": 4247,
+          "sha256": "0b60f97490698d239d32f8a9eaf81d6b6635a2730840d78e91b46d9a7de0fade"
+        },
+        {
+          "path": "positive-faults/cases/write-eintr/store/.lock",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "positive-faults/cases/write-eintr/store/state.wal",
+          "bytes": 4247,
+          "sha256": "0b60f97490698d239d32f8a9eaf81d6b6635a2730840d78e91b46d9a7de0fade"
+        },
+        {
+          "path": "positive-faults/cases/write-eio/store/.lock",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "positive-faults/cases/write-eio/store/state.wal",
+          "bytes": 125,
+          "sha256": "90a1a8e45b34f814aae5f83b917fd9c61d0360df6957a9014d38db63e759f491"
+        },
+        {
+          "path": "positive-faults/cases/write-short/store/.lock",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "positive-faults/cases/write-short/store/state.wal",
+          "bytes": 4247,
+          "sha256": "0b60f97490698d239d32f8a9eaf81d6b6635a2730840d78e91b46d9a7de0fade"
+        },
+        {
+          "path": "positive-faults/cases/write-zero/store/.lock",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "positive-faults/cases/write-zero/store/state.wal",
+          "bytes": 125,
+          "sha256": "90a1a8e45b34f814aae5f83b917fd9c61d0360df6957a9014d38db63e759f491"
+        }
+      ]
+    }
+  ],
+  "compressed_snapshots": [
+    {
+      "file": "crash-ledgers/value4096-checkpoint0-ack257/recovered-state.bin.xz",
+      "raw_bytes": 2154704,
+      "raw_sha256": "aff6035206f80f421cb788f97916e1ef1369e590c700f7d2f08b5cfe5a3bf35f",
+      "compressed_sha256": "2d1d73cfcc7a5dd9fbd5f7dbde8d39e96def3a822913a117d631c74c722767fd"
+    },
+    {
+      "file": "crash-ledgers/value4096-checkpoint1-ack257/recovered-state.bin.xz",
+      "raw_bytes": 2154704,
+      "raw_sha256": "fa51abefae79054e6445ff5dd29841006f4b7ae180b1a67a4f7bd8f74721aa6b",
+      "compressed_sha256": "92ba8188167d8b628c05863bd0c93ac65ceac6c6b4a02d3d917bbc665e5e91eb"
+    },
+    {
+      "file": "crash-ledgers/value64-checkpoint0-ack17/recovered-state.bin.xz",
+      "raw_bytes": 3856,
+      "raw_sha256": "470e7a6f9ac82e8d9791ab9ec8f66f9f780ef22d4910eb413f4ba77eb29c9c2c",
+      "compressed_sha256": "1543edd973dcb0a38b585037af2b0fcdc924fc82d6ccc0160b2b61a934a66c23"
+    },
+    {
+      "file": "crash-ledgers/value64-checkpoint0-ack3/recovered-state.bin.xz",
+      "raw_bytes": 1376,
+      "raw_sha256": "225baddb700ceb6c0cdc7a345e2eef862dfd9541e3b254dd078598e0c507282f",
+      "compressed_sha256": "00ec44e57e9065aa9333cb34940dd54a5caff39f22db07c5d89d94ccb3e8c766"
+    },
+    {
+      "file": "crash-ledgers/value64-checkpoint1-ack17/recovered-state.bin.xz",
+      "raw_bytes": 3856,
+      "raw_sha256": "73019c28631c66dd6767212375db30de7f51cf29b6a790a9f407dabb7bbdcee6",
+      "compressed_sha256": "bbeafc067a8f73988956f88905484981d93cee5b7958fd6441c3873ceb1f1458"
+    }
+  ],
+  "not_retained": [
+    {
+      "path": "/workspace/scratch/3dd28f6bb068/fault-validation-builds/fault-validation-v2/negative-source",
+      "reason": "generated negative source retained completely in verified archive; not production source"
+    },
+    {
+      "path": "/workspace/scratch/3dd28f6bb068/fault-validation-builds/fault-validation-v2/negative-target",
+      "reason": "reproducible build intermediates and negative ELF; exact source/ELF identity and command retained",
+      "files": 554,
+      "bytes": 137285630,
+      "elf_sha256": "98f80888bb7faff548b71627259bd91c65e2189179440a9ea6259beadd56a606"
+    },
+    {
+      "path": "positive-faults/interpose.so",
+      "sha256": "b1329434af6451181aa00eba520ea30d3a07054986b942f038830a4013f38219",
+      "reason": "reproducible controller binary or completed temporary gate"
+    },
+    {
+      "path": "positive-faults/cases/reverse/armed",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "reproducible controller binary or completed temporary gate"
+    },
+    {
+      "path": "positive-faults/cases/error-race/armed",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "reproducible controller binary or completed temporary gate"
+    },
+    {
+      "path": "positive-faults/cases/reverse/first-sync-held",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "reproducible controller binary or completed temporary gate"
+    },
+    {
+      "path": "positive-faults/cases/error-race/first-sync-held",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "reproducible controller binary or completed temporary gate"
+    },
+    {
+      "path": "positive-faults/cases/reverse/release-first",
+      "sha256": "3933e3274b63dc01fd286d6d939a626867c83a4603fc4347e0f8b8856f1b98fd",
+      "reason": "reproducible controller binary or completed temporary gate"
+    },
+    {
+      "path": "positive-faults/cases/error-race/release-first",
+      "sha256": "3933e3274b63dc01fd286d6d939a626867c83a4603fc4347e0f8b8856f1b98fd",
+      "reason": "reproducible controller binary or completed temporary gate"
+    },
+    {
+      "path": "negative-faults/interpose.so",
+      "sha256": "b1329434af6451181aa00eba520ea30d3a07054986b942f038830a4013f38219",
+      "reason": "reproducible controller binary or completed temporary gate"
+    },
+    {
+      "path": "negative-faults/cases/error-race/armed",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "reproducible controller binary or completed temporary gate"
+    },
+    {
+      "path": "negative-faults/cases/error-race/first-sync-held",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "reproducible controller binary or completed temporary gate"
+    }
+  ],
+  "note": "Original absolute ELF/library/WAL paths in command receipts may no longer exist; their original hashes and commands remain unchanged."
+}

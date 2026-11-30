@@ -1,0 +1,142 @@
+{
+  "passed": true,
+  "scope": "five concurrent ACK/SIGKILL cohorts and eleven synthetic syscall scenarios, plus an early-ACK negative source control",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "candidate": {
+    "argv": [
+      "/home/agent/.cargo/bin/cargo",
+      "+1.100.0",
+      "test",
+      "--locked",
+      "--offline",
+      "--all-features",
+      "--test",
+      "concurrent_durability",
+      "--no-run",
+      "--message-format=json",
+      "--target-dir",
+      "/workspace/scratch/3dd28f6bb068/nazo-state/target",
+      "-j4"
+    ],
+    "cwd": "/workspace/scratch/3dd28f6bb068/nazo-state",
+    "started_utc_ns": 1796065297513555365,
+    "ended_utc_ns": 1796065298614208871,
+    "exit_code": 0,
+    "stdout_sha256": "90b67dd13d41b09b957c18ab1e4b96a597c197b343d0e02766bac58a96c1d341",
+    "stderr_sha256": "99488024789b770eecf90f301a8b79085da1f4a56048c4974a9aa8a912b7c997",
+    "source_sha256": {
+      "Cargo.toml": "ef5723207938fccd844b19c43125df16165ede39825e12e01dcc2b6d8f653f4d",
+      "Cargo.lock": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783",
+      "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+      "tests/concurrent_durability.rs": "9db6453584fec41f0b6d1496f12da195f5be368f42ceec9560cd137d933ccd97",
+      "src/commit.rs": "95a5708e8ba55712b7e6c4ec6f304e3dd10d72087a56fe60c50682cba30cceba",
+      "src/durable.rs": "0308a6a36a24788325be96e6150d488d7e58a242124eb9f8ddfbd0cbfbce62c8",
+      "src/journal.rs": "a1936090d79a5778e34d83e63d6071aaa06175b0ce14d7750bfe28e4dddec305",
+      "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+      "src/store.rs": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053"
+    },
+    "executable": "/workspace/scratch/3dd28f6bb068/nazo-state/target/debug/build/nazo-state/eebaa6a87ed1e1e1/out/concurrent_durability-eebaa6a87ed1e1e1",
+    "executable_sha256": "0fa8b712d9f7459817193fd25e9a4b635810cc98da69a328de5ee6d7ff04edf3"
+  },
+  "crash": {
+    "argv": [
+      "/workspace/scratch/3dd28f6bb068/nazo-state/target/debug/build/nazo-state/eebaa6a87ed1e1e1/out/concurrent_durability-eebaa6a87ed1e1e1",
+      "--exact",
+      "concurrent_acknowledgements_preserve_atomic_witnesses_and_dependencies",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "cwd": "/workspace/scratch/3dd28f6bb068/nazo-state",
+    "started_utc_ns": 1796065324513363528,
+    "ended_utc_ns": 1796065328027021221,
+    "exit_code": 0,
+    "stdout_sha256": "481357d1773fba21932974315f590ba8935e3d7c1f84c8e7c9b3a1c7dfa2059d",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "independent_crash_oracle": {
+    "argv": [
+      "python3",
+      "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/faults/verify_crash.py",
+      "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/fault-validation-v2/crash-ledgers"
+    ],
+    "cwd": "/workspace/scratch/3dd28f6bb068/nazo-state",
+    "started_utc_ns": 1796065342692526340,
+    "ended_utc_ns": 1796065343671861878,
+    "exit_code": 0,
+    "stdout_sha256": "b4d1de16965af285280902953f8f2bb9d756f3946541fff0a4b2cbb4104c92d2",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "faults": {
+    "argv": [
+      "python3",
+      "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/faults/run.py",
+      "--executable",
+      "/workspace/scratch/3dd28f6bb068/nazo-state/target/debug/build/nazo-state/eebaa6a87ed1e1e1/out/concurrent_durability-eebaa6a87ed1e1e1",
+      "--output",
+      "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/fault-validation-v2/positive-faults"
+    ],
+    "cwd": "/workspace/scratch/3dd28f6bb068/nazo-state",
+    "started_utc_ns": 1796065402309692169,
+    "ended_utc_ns": 1796065403185815847,
+    "exit_code": 0,
+    "stdout_sha256": "1d5425afce77c8b6abbc3ac10d8f597c936f5cf3ec0632edc5b369bdfa3ffc61",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "negative": {
+    "argv": [
+      "/home/agent/.cargo/bin/cargo",
+      "+1.100.0",
+      "test",
+      "--locked",
+      "--offline",
+      "--all-features",
+      "--test",
+      "concurrent_durability",
+      "--no-run",
+      "--message-format=json",
+      "--target-dir",
+      "/workspace/scratch/3dd28f6bb068/fault-validation-builds/fault-validation-v2/negative-target",
+      "-j4"
+    ],
+    "cwd": "/workspace/scratch/3dd28f6bb068/fault-validation-builds/fault-validation-v2/negative-source",
+    "started_utc_ns": 1796065433501715372,
+    "ended_utc_ns": 1796065440556892035,
+    "exit_code": 0,
+    "stdout_sha256": "25ed6c78f6831619882af12807e2cbcb1db182ea9876ba094104cf85cc63a497",
+    "stderr_sha256": "e6fd735714ae8a71324d71b633a47dbc0b67a8fa1e36901287c5a16458f89e69",
+    "source_sha256": {
+      "Cargo.toml": "ef5723207938fccd844b19c43125df16165ede39825e12e01dcc2b6d8f653f4d",
+      "Cargo.lock": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783",
+      "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+      "tests/concurrent_durability.rs": "9db6453584fec41f0b6d1496f12da195f5be368f42ceec9560cd137d933ccd97",
+      "src/commit.rs": "11f632b537efb7686639bef8cd44ccdc1a5709393eb1c095444c32e21119e924",
+      "src/durable.rs": "0308a6a36a24788325be96e6150d488d7e58a242124eb9f8ddfbd0cbfbce62c8",
+      "src/journal.rs": "a1936090d79a5778e34d83e63d6071aaa06175b0ce14d7750bfe28e4dddec305",
+      "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+      "src/store.rs": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053"
+    },
+    "executable": "/workspace/scratch/3dd28f6bb068/fault-validation-builds/fault-validation-v2/negative-target/debug/build/nazo-state/eebaa6a87ed1e1e1/out/concurrent_durability-eebaa6a87ed1e1e1",
+    "executable_sha256": "98f80888bb7faff548b71627259bd91c65e2189179440a9ea6259beadd56a606"
+  },
+  "negative_execution": {
+    "argv": [
+      "python3",
+      "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/faults/run.py",
+      "--executable",
+      "/workspace/scratch/3dd28f6bb068/fault-validation-builds/fault-validation-v2/negative-target/debug/build/nazo-state/eebaa6a87ed1e1e1/out/concurrent_durability-eebaa6a87ed1e1e1",
+      "--output",
+      "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/fault-validation-v2/negative-faults",
+      "--case",
+      "error-race",
+      "--helper-source-root",
+      "/workspace/scratch/3dd28f6bb068/fault-validation-builds/fault-validation-v2/negative-source"
+    ],
+    "cwd": "/workspace/scratch/3dd28f6bb068/nazo-state",
+    "started_utc_ns": 1796065475977181518,
+    "ended_utc_ns": 1796065476140055089,
+    "exit_code": 1,
+    "stdout_sha256": "b2f7e27f3c7929d603db77b354e4b474f805aba1dc430eddd9b7a4b8a776d694",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "negative_rejected_by_early_ack_oracle": true
+}

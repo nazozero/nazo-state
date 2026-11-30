@@ -99,9 +99,9 @@ impl Journal {
         self.append_batch(std::iter::once(payload))
     }
 
-    /// Keep each transaction in its own frame, then synchronize the entire batch.
-    /// Callers may acknowledge only after this method returns success.
-    pub(crate) fn append_batch<'a>(
+    /// Append complete frames without acknowledging them. The Committer owns
+    /// synchronization, error aggregation and publication after this returns.
+    pub(crate) fn write_batch<'a>(
         &mut self,
         payloads: impl IntoIterator<Item = &'a [u8]>,
     ) -> io::Result<()> {
@@ -110,6 +110,23 @@ impl Journal {
         for payload in payloads {
             write_frame(&mut self.file, payload)?;
         }
+        self.poisoned = false;
+        Ok(())
+    }
+
+    /// The duplicate shares the writeback-error cursor. Committer must collect
+    /// every overlapping sync result before acknowledging any member of an epoch.
+    pub(crate) fn sync_handle(&self) -> io::Result<File> {
+        self.file.try_clone()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn append_batch<'a>(
+        &mut self,
+        payloads: impl IntoIterator<Item = &'a [u8]>,
+    ) -> io::Result<()> {
+        self.write_batch(payloads)?;
+        self.poisoned = true;
         self.file.sync_data()?;
         #[cfg(test)]
         {

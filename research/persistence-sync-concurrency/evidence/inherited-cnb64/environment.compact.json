@@ -1,0 +1,267 @@
+{
+  "candidate": "af3f425c13d345e168eddb91dec60ee53baee237",
+  "tree": "b7ead690d2b0ed4992d55c7a4968af5566a0ee24",
+  "dirty_build": "",
+  "manifest_files": 107,
+  "manifest_sha256": "17e7875116e06fa8460788e68b5cf6c40cfd2f58d514e89214353899b6ee9346",
+  "kernel": "5.4.241-1-tlinux4-0025.17",
+  "model": "AMD EPYC 9K65 192-Core Processor",
+  "architecture": "x86_64",
+  "hypervisor": [
+    "Hypervisor vendor:               KVM",
+    "Virtualization type:             full"
+  ],
+  "affinity": [
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151
+  ],
+  "topology": {
+    "144": {
+      "physical_package_id": "0",
+      "core_id": "72",
+      "thread_siblings_list": "144-145"
+    },
+    "145": {
+      "physical_package_id": "0",
+      "core_id": "72",
+      "thread_siblings_list": "144-145"
+    },
+    "146": {
+      "physical_package_id": "0",
+      "core_id": "73",
+      "thread_siblings_list": "146-147"
+    },
+    "147": {
+      "physical_package_id": "0",
+      "core_id": "73",
+      "thread_siblings_list": "146-147"
+    },
+    "148": {
+      "physical_package_id": "0",
+      "core_id": "74",
+      "thread_siblings_list": "148-149"
+    },
+    "149": {
+      "physical_package_id": "0",
+      "core_id": "74",
+      "thread_siblings_list": "148-149"
+    },
+    "150": {
+      "physical_package_id": "0",
+      "core_id": "75",
+      "thread_siblings_list": "150-151"
+    },
+    "151": {
+      "physical_package_id": "0",
+      "core_id": "75",
+      "thread_siblings_list": "150-151"
+    }
+  },
+  "panel_allowlist": [
+    144,
+    146,
+    148,
+    150,
+    151
+  ],
+  "cpu_and_memory": {
+    "cpu/cpu.cfs_period_us": "100000",
+    "cpu/cpu.cfs_quota_us": "800000",
+    "cpu/cpu.shares": "10",
+    "cpuset/cpuset.cpu_exclusive": "0",
+    "cpuset/cpuset.cpus": "144-151",
+    "cpuset/cpuset.effective_cpus": "144-151",
+    "memory/memory.limit_in_bytes": "17179869184"
+  },
+  "hidden_ancestors": "unknown",
+  "exclusive": "unknown",
+  "projected_interfaces": {
+    "/proc/stat": "cgroupfs /proc/stat",
+    "/proc/cpuinfo": "cgroupfs /proc/cpuinfo",
+    "/sys/devices/system/cpu/online": "cgroupfs /sys/devices/system/cpu"
+  },
+  "steal_delta_projected": [
+    0,
+    0,
+    0
+  ],
+  "thread_burn": [
+    [
+      {
+        "cpu": 144,
+        "cpu_wall": 0.9997405232145873,
+        "rq_wait_ns": 532194,
+        "nv": 0,
+        "niv": 39
+      },
+      {
+        "cpu": 146,
+        "cpu_wall": 0.9999787760160666,
+        "rq_wait_ns": 52419,
+        "nv": 0,
+        "niv": 4
+      },
+      {
+        "cpu": 148,
+        "cpu_wall": 0.9999650655229694,
+        "rq_wait_ns": 80109,
+        "nv": 0,
+        "niv": 5
+      },
+      {
+        "cpu": 150,
+        "cpu_wall": 0.9999687205208634,
+        "rq_wait_ns": 73180,
+        "nv": 0,
+        "niv": 4
+      }
+    ],
+    [
+      {
+        "cpu": 144,
+        "cpu_wall": 0.9997907331542296,
+        "rq_wait_ns": 429194,
+        "nv": 0,
+        "niv": 32
+      },
+      {
+        "cpu": 146,
+        "cpu_wall": 0.9999871960111011,
+        "rq_wait_ns": 36919,
+        "nv": 0,
+        "niv": 4
+      },
+      {
+        "cpu": 148,
+        "cpu_wall": 0.9999671700178102,
+        "rq_wait_ns": 76060,
+        "nv": 0,
+        "niv": 6
+      },
+      {
+        "cpu": 150,
+        "cpu_wall": 0.9999653860263932,
+        "rq_wait_ns": 79637,
+        "nv": 0,
+        "niv": 5
+      }
+    ],
+    [
+      {
+        "cpu": 144,
+        "cpu_wall": 0.9999298275457524,
+        "rq_wait_ns": 151986,
+        "nv": 0,
+        "niv": 11
+      },
+      {
+        "cpu": 146,
+        "cpu_wall": 0.9999838110149263,
+        "rq_wait_ns": 44169,
+        "nv": 0,
+        "niv": 4
+      },
+      {
+        "cpu": 148,
+        "cpu_wall": 0.9999524600281436,
+        "rq_wait_ns": 105230,
+        "nv": 0,
+        "niv": 5
+      },
+      {
+        "cpu": 150,
+        "cpu_wall": 0.9999488710223433,
+        "rq_wait_ns": 112598,
+        "nv": 0,
+        "niv": 6
+      }
+    ]
+  ],
+  "pmu": {
+    "cycles": {
+      "fd": -1,
+      "errno": 1
+    },
+    "instructions": {
+      "fd": -1,
+      "errno": 1
+    },
+    "cache-misses": {
+      "fd": -1,
+      "errno": 1
+    },
+    "branches": {
+      "fd": -1,
+      "errno": 1
+    },
+    "task-clock": {
+      "fd": -1,
+      "errno": 1
+    },
+    "cpu-clock": {
+      "fd": -1,
+      "errno": 1
+    }
+  },
+  "perf": "perf version 6.12.118",
+  "perf_event_paranoid": "2",
+  "sched_switch_event_readable": false,
+  "clocks": {
+    "monotonic": 1e-09,
+    "thread_time": 1e-09,
+    "process_time": 1e-09
+  },
+  "storage": "/workspace git-clone-yyds overlay",
+  "mount_options": [
+    "rw",
+    "relatime",
+    "lowerdir",
+    "upperdir",
+    "workdir"
+  ],
+  "device_power_loss": "unknown",
+  "rust": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+  "rust_elfs": {
+    "acceptance-closed": "4865e4e776f642c6ebfee46457daf8665e7d44ad20b6d6c855f12646741c3c5a",
+    "acceptance-open": "cfe6efa40a0f52373c50a7691b025d4258e23481692b237b731a99cdb1be121c",
+    "acceptance-observer": "c9897be43e39636e97cf3a575f9fe619e61fe6f5c1b87704d64c24d1c6ccd38e",
+    "acceptance-crash": "28c5743d2a6ec976421b2fd7cb7a7baac2377b86ff646bf661e40511e950b072"
+  },
+  "registry_packages": 48,
+  "references": {
+    "redis": {
+      "repository": "https://github.com/redis/redis",
+      "commit": "215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2",
+      "source_tree": "be27259ef075808cd67dc84f89ef1cc4f6f85019",
+      "argv": [
+        "make",
+        "-j4",
+        "BUILD_TLS=no"
+      ],
+      "cc_version": "cc (Debian 14.2.0-19) 14.2.0\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+      "binary_sha256": "a59ce008b95dd466a3f1a5e5a79d6ac257de099b04494d0654116288bda5d152",
+      "version": "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=8c969c26c18efe06"
+    },
+    "valkey": {
+      "repository": "https://github.com/valkey-io/valkey",
+      "commit": "d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef",
+      "source_tree": "8c2c66205ac30e6ae7beb012276d1a4c89b6a0fc",
+      "argv": [
+        "make",
+        "-j4",
+        "BUILD_TLS=no"
+      ],
+      "cc_version": "cc (Debian 14.2.0-19) 14.2.0\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+      "binary_sha256": "29b385f707d36ec0276d7be28587a818c554c580115fc7be5601afdafe6ba8ff",
+      "version": "Valkey server v=9.2.1 sha=d1a55172:0 malloc=jemalloc-5.3.0 bits=64 build=6a761492d3a6447f"
+    }
+  },
+  "cooperative_lock": "/tmp/nazo-state-round5-timing.lock"
+}

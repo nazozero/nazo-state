@@ -1,0 +1,36 @@
+{
+  "arguments": {
+    "baseline_build": "/workspace/scratch/3dd28f6bb068/nazo-state-baseline/target/persistence-sync-bench",
+    "candidate_build": "/workspace/scratch/3dd28f6bb068/nazo-state/target/persistence-sync-bench",
+    "out": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/fixed-work-screen-v1",
+    "variants": "baseline,candidate,kevy",
+    "works": "changing_write,mixed50,mixed_tx",
+    "threads": "1,4",
+    "payloads": "64,4096",
+    "passes": "throughput,latency",
+    "repetitions": 3,
+    "operations": 1024,
+    "keys": 1024,
+    "shards": 256,
+    "seed": 490064,
+    "cpus": "0,1,2,3",
+    "timeout": 1800,
+    "lock": "/tmp/nazo-state-round5-timing.lock"
+  },
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "findmnt": "{\n   \"filesystems\": [\n      {\n         \"target\": \"/workspace\",\n         \"source\": \"/dev/vdb\",\n         \"fstype\": \"ext4\",\n         \"options\": \"rw,nosuid,nodev,relatime\"\n      }\n   ]\n}\n",
+  "uname": "Linux cdbec172c02f 6.18.57 #1 SMP Tue Oct 20 21:56:04 UTC 2026 x86_64 GNU/Linux\n",
+  "runner_sha256": "3196e4ea68e66f9bb9015e7a763f52c80a5ca2883b6ac69831d0cd92d8023e93",
+  "physical_exclusivity": "unknown",
+  "power_loss": "not tested"
+}

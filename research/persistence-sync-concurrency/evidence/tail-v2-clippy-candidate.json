@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "/home/agent/.cargo/bin/cargo",
+    "+1.100.0",
+    "clippy",
+    "--release",
+    "--locked",
+    "--offline",
+    "-j4",
+    "--manifest-path",
+    "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/bench/Cargo.toml",
+    "--target-dir",
+    "/workspace/scratch/3dd28f6bb068/nazo-state/target/persistence-tail-v2",
+    "--",
+    "-D",
+    "warnings"
+  ],
+  "start_utc_ns": 1796068251335360629,
+  "end_utc_ns": 1796068255584291577,
+  "returncode": 0,
+  "ranking_eligible": false
+}

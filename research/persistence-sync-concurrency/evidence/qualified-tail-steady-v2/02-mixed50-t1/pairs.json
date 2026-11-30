@@ -1,0 +1,404 @@
+[
+  {
+    "work": "mixed50",
+    "threads": 1,
+    "payload": 64,
+    "pass": "latency",
+    "ratio": "candidate/baseline",
+    "metrics": {
+      "ops_s": {
+        "per_rep": [
+          1.0697148073750142
+        ],
+        "median": 1.0697148073750142,
+        "min": 1.0697148073750142,
+        "max": 1.0697148073750142
+      },
+      "cpu_ns_op": {
+        "per_rep": [
+          0.8583655384423963
+        ],
+        "median": 0.8583655384423963,
+        "min": 0.8583655384423963,
+        "max": 0.8583655384423963
+      },
+      "worker_cpu_ns_op": {
+        "per_rep": [
+          0.8448534574531056
+        ],
+        "median": 0.8448534574531056,
+        "min": 0.8448534574531056,
+        "max": 0.8448534574531056
+      },
+      "sampled_peak.rss_kib": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          0.9828620394173093
+        ],
+        "median": 0.9828620394173093,
+        "min": 0.9828620394173093,
+        "max": 0.9828620394173093
+      },
+      "sampled_peak.pss_kib": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          0.9799196787148594
+        ],
+        "median": 0.9799196787148594,
+        "min": 0.9799196787148594,
+        "max": 0.9799196787148594
+      },
+      "read.request.p95_ns": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          1.1044083526682134
+        ],
+        "median": 1.1044083526682134,
+        "min": 1.1044083526682134,
+        "max": 1.1044083526682134
+      },
+      "read.request.p99_ns": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          1.0623608017817372
+        ],
+        "median": 1.0623608017817372,
+        "min": 1.0623608017817372,
+        "max": 1.0623608017817372
+      },
+      "read.request.p999_ns": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          0.45563466051430324
+        ],
+        "median": 0.45563466051430324,
+        "min": 0.45563466051430324,
+        "max": 0.45563466051430324
+      },
+      "read.api.p95_ns": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          1.1053604436229205
+        ],
+        "median": 1.1053604436229205,
+        "min": 1.1053604436229205,
+        "max": 1.1053604436229205
+      },
+      "read.api.p99_ns": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          1.0712589073634204
+        ],
+        "median": 1.0712589073634204,
+        "min": 1.0712589073634204,
+        "max": 1.0712589073634204
+      },
+      "read.api.p999_ns": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          0.44983476272726364
+        ],
+        "median": 0.44983476272726364,
+        "min": 0.44983476272726364,
+        "max": 0.44983476272726364
+      },
+      "write.request.p95_ns": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          0.9672641995568549
+        ],
+        "median": 0.9672641995568549,
+        "min": 0.9672641995568549,
+        "max": 0.9672641995568549
+      },
+      "write.request.p99_ns": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          0.9378577020908268
+        ],
+        "median": 0.9378577020908268,
+        "min": 0.9378577020908268,
+        "max": 0.9378577020908268
+      },
+      "write.request.p999_ns": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          0.9419014022076462
+        ],
+        "median": 0.9419014022076462,
+        "min": 0.9419014022076462,
+        "max": 0.9419014022076462
+      },
+      "write.api.p95_ns": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          0.9679937304792173
+        ],
+        "median": 0.9679937304792173,
+        "min": 0.9679937304792173,
+        "max": 0.9679937304792173
+      },
+      "write.api.p99_ns": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          0.9362223784616379
+        ],
+        "median": 0.9362223784616379,
+        "min": 0.9362223784616379,
+        "max": 0.9362223784616379
+      },
+      "write.api.p999_ns": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          0.9419014022076462
+        ],
+        "median": 0.9419014022076462,
+        "min": 0.9419014022076462,
+        "max": 0.9419014022076462
+      },
+      "transaction.request.p95_ns": {
+        "valid_repetitions": 0,
+        "per_rep": [],
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "transaction.request.p99_ns": {
+        "valid_repetitions": 0,
+        "per_rep": [],
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "transaction.request.p999_ns": {
+        "valid_repetitions": 0,
+        "per_rep": [],
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "transaction.api.p95_ns": {
+        "valid_repetitions": 0,
+        "per_rep": [],
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "transaction.api.p99_ns": {
+        "valid_repetitions": 0,
+        "per_rep": [],
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "transaction.api.p999_ns": {
+        "valid_repetitions": 0,
+        "per_rep": [],
+        "median": null,
+        "min": null,
+        "max": null
+      }
+    }
+  },
+  {
+    "work": "mixed50",
+    "threads": 1,
+    "payload": 4096,
+    "pass": "latency",
+    "ratio": "candidate/baseline",
+    "metrics": {
+      "ops_s": {
+        "per_rep": [
+          1.0130805090739716
+        ],
+        "median": 1.0130805090739716,
+        "min": 1.0130805090739716,
+        "max": 1.0130805090739716
+      },
+      "cpu_ns_op": {
+        "per_rep": [
+          0.9830259643721442
+        ],
+        "median": 0.9830259643721442,
+        "min": 0.9830259643721442,
+        "max": 0.9830259643721442
+      },
+      "worker_cpu_ns_op": {
+        "per_rep": [
+          0.9936223794036994
+        ],
+        "median": 0.9936223794036994,
+        "min": 0.9936223794036994,
+        "max": 0.9936223794036994
+      },
+      "sampled_peak.rss_kib": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          0.9984399375975039
+        ],
+        "median": 0.9984399375975039,
+        "min": 0.9984399375975039,
+        "max": 0.9984399375975039
+      },
+      "sampled_peak.pss_kib": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          0.9983861206374823
+        ],
+        "median": 0.9983861206374823,
+        "min": 0.9983861206374823,
+        "max": 0.9983861206374823
+      },
+      "read.request.p95_ns": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          1.0250521920668059
+        ],
+        "median": 1.0250521920668059,
+        "min": 1.0250521920668059,
+        "max": 1.0250521920668059
+      },
+      "read.request.p99_ns": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          21.180974477958237
+        ],
+        "median": 21.180974477958237,
+        "min": 21.180974477958237,
+        "max": 21.180974477958237
+      },
+      "read.request.p999_ns": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          2.1430857384899578
+        ],
+        "median": 2.1430857384899578,
+        "min": 2.1430857384899578,
+        "max": 2.1430857384899578
+      },
+      "read.api.p95_ns": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          1.026258205689278
+        ],
+        "median": 1.026258205689278,
+        "min": 1.026258205689278,
+        "max": 1.026258205689278
+      },
+      "read.api.p99_ns": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          22.167188043100452
+        ],
+        "median": 22.167188043100452,
+        "min": 22.167188043100452,
+        "max": 22.167188043100452
+      },
+      "read.api.p999_ns": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          2.1578285971713433
+        ],
+        "median": 2.1578285971713433,
+        "min": 2.1578285971713433,
+        "max": 2.1578285971713433
+      },
+      "write.request.p95_ns": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          0.9726224591240059
+        ],
+        "median": 0.9726224591240059,
+        "min": 0.9726224591240059,
+        "max": 0.9726224591240059
+      },
+      "write.request.p99_ns": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          0.9359648848533807
+        ],
+        "median": 0.9359648848533807,
+        "min": 0.9359648848533807,
+        "max": 0.9359648848533807
+      },
+      "write.request.p999_ns": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          0.7695810308494394
+        ],
+        "median": 0.7695810308494394,
+        "min": 0.7695810308494394,
+        "max": 0.7695810308494394
+      },
+      "write.api.p95_ns": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          0.969696948345726
+        ],
+        "median": 0.969696948345726,
+        "min": 0.969696948345726,
+        "max": 0.969696948345726
+      },
+      "write.api.p99_ns": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          0.9323968103517384
+        ],
+        "median": 0.9323968103517384,
+        "min": 0.9323968103517384,
+        "max": 0.9323968103517384
+      },
+      "write.api.p999_ns": {
+        "valid_repetitions": 1,
+        "per_rep": [
+          0.7695810308494394
+        ],
+        "median": 0.7695810308494394,
+        "min": 0.7695810308494394,
+        "max": 0.7695810308494394
+      },
+      "transaction.request.p95_ns": {
+        "valid_repetitions": 0,
+        "per_rep": [],
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "transaction.request.p99_ns": {
+        "valid_repetitions": 0,
+        "per_rep": [],
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "transaction.request.p999_ns": {
+        "valid_repetitions": 0,
+        "per_rep": [],
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "transaction.api.p95_ns": {
+        "valid_repetitions": 0,
+        "per_rep": [],
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "transaction.api.p99_ns": {
+        "valid_repetitions": 0,
+        "per_rep": [],
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "transaction.api.p999_ns": {
+        "valid_repetitions": 0,
+        "per_rep": [],
+        "median": null,
+        "min": null,
+        "max": null
+      }
+    }
+  }
+]
