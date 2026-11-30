@@ -1,14 +1,14 @@
 //! Caller-driven group commit. One caller writes the current queue; other callers
 //! can enqueue while it synchronizes. Each caller waits for its own durable ticket.
 
-use crate::journal::Journal;
+use crate::journal::{Journal, PreparedFrame};
 use parking_lot::{Condvar, Mutex};
 use std::io;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 struct State {
     journal: Option<Journal>,
-    pending: Vec<Vec<u8>>,
+    pending: Vec<PreparedFrame>,
     next_ticket: u64,
     completed: u64,
 }
@@ -37,13 +37,13 @@ impl Committer {
         self.failed.load(Ordering::Acquire)
     }
 
-    pub(crate) fn append(&self, payload: Vec<u8>) -> io::Result<()> {
+    pub(crate) fn append(&self, frame: PreparedFrame) -> io::Result<()> {
         let mut state = self.state.lock();
         self.healthy()?;
         let ticket = state.next_ticket.checked_add(1).ok_or_else(|| {
             io::Error::other("commit ticket space exhausted; close and reopen the store")
         })?;
-        state.pending.push(payload);
+        state.pending.push(frame);
         state.next_ticket = ticket;
 
         loop {
@@ -61,17 +61,18 @@ impl Committer {
                     owner: self,
                     journal: Some(journal),
                 };
-                let result = leader
-                    .journal
-                    .as_mut()
-                    .unwrap()
-                    .append_batch(batch.iter().map(Vec::as_slice));
+                let result = leader.journal.as_mut().unwrap().append_frames(&batch);
                 // Release leadership after this batch, even if others queued
                 // during sync. The caller can now publish and release its shards.
                 return leader.finish(result, Some(completed));
             }
             self.ready.wait(&mut state);
         }
+    }
+
+    #[cfg(test)]
+    fn append_raw(&self, payload: Vec<u8>) -> io::Result<()> {
+        self.append(PreparedFrame::from_payload(&payload))
     }
 
     /// The caller holds every store shard, so no append may be active or queued.
@@ -214,7 +215,7 @@ mod tests {
                 let sender = sender.clone();
                 thread::spawn(move || {
                     sender
-                        .send(committer.append(i.to_le_bytes().to_vec()))
+                        .send(committer.append_raw(i.to_le_bytes().to_vec()))
                         .unwrap()
                 })
             })
@@ -265,7 +266,7 @@ mod tests {
                     start.wait();
                     for index in 0..32u64 {
                         committer
-                            .append((thread * 32 + index).to_le_bytes().to_vec())
+                            .append_raw((thread * 32 + index).to_le_bytes().to_vec())
                             .unwrap();
                     }
                 })
@@ -298,7 +299,7 @@ mod tests {
                 let sender = sender.clone();
                 thread::spawn(move || {
                     sender
-                        .send(committer.append(i.to_le_bytes().to_vec()))
+                        .send(committer.append_raw(i.to_le_bytes().to_vec()))
                         .unwrap()
                 })
             })
@@ -318,7 +319,7 @@ mod tests {
             writer.join().unwrap();
         }
         assert!(committer.is_failed());
-        assert!(committer.append(vec![9]).is_err());
+        assert!(committer.append_raw(vec![9]).is_err());
         assert!(committer.checkpoint(&[9]).is_err());
         assert_eq!(committer.state.lock().completed, 0);
         drop(committer);
@@ -332,7 +333,7 @@ mod tests {
         let journal = committer.state.lock().journal.take().unwrap();
         let (sender, receiver) = mpsc::channel();
         let follower = Arc::clone(&committer);
-        let writer = thread::spawn(move || sender.send(follower.append(vec![1])).unwrap());
+        let writer = thread::spawn(move || sender.send(follower.append_raw(vec![1])).unwrap());
         wait_until_queued(&committer, 1);
         assert!(
             catch_unwind(AssertUnwindSafe(|| {
@@ -361,9 +362,9 @@ mod tests {
     fn checkpoint_and_subsequent_commit_preserve_progress() {
         let directory = Directory::new();
         let committer = directory.committer();
-        committer.append(b"old".to_vec()).unwrap();
+        committer.append_raw(b"old".to_vec()).unwrap();
         committer.checkpoint(b"snapshot").unwrap();
-        committer.append(b"new".to_vec()).unwrap();
+        committer.append_raw(b"new".to_vec()).unwrap();
         assert_eq!(committer.state.lock().completed, 2);
         drop(committer);
         assert_eq!(directory.replay(), [b"snapshot".to_vec(), b"new".to_vec()]);
@@ -374,7 +375,7 @@ mod tests {
         let directory = Directory::new();
         let committer = directory.committer();
         committer.state.lock().next_ticket = u64::MAX;
-        assert!(committer.append(vec![1]).is_err());
+        assert!(committer.append_raw(vec![1]).is_err());
         assert!(committer.state.lock().pending.is_empty());
         assert!(!committer.is_failed());
         drop(committer);
@@ -400,7 +401,7 @@ mod tests {
                 scope.spawn(move || {
                     for index in 0..128u64 {
                         let id = thread * 128 + index;
-                        committer.append(id.to_le_bytes().to_vec()).unwrap();
+                        committer.append_raw(id.to_le_bytes().to_vec()).unwrap();
                         let mut stdout = io::stdout().lock();
                         writeln!(stdout, "GROUP_ACK {id}").unwrap();
                         stdout.flush().unwrap();

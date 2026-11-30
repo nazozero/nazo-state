@@ -1,0 +1,3841 @@
+{
+  "schema": 1,
+  "fields": [
+    "service_ns",
+    "precommit_ns",
+    "serialize_ns",
+    "queue_lock_ns",
+    "frame_prepare_write_ns",
+    "sync_ns",
+    "leader_finish_ns",
+    "committer_total_ns",
+    "leader_count",
+    "leader_batch_frames",
+    "condvar_wait_ns",
+    "durable_change_or_tx_total_ns",
+    "condvar_wait_count"
+  ],
+  "runs": [
+    {
+      "dataset": "regression-diagnostic",
+      "index": 1,
+      "case": {
+        "rep": 0,
+        "engine": "baseline",
+        "workload": "write",
+        "workers": 4,
+        "payload": 4096,
+        "ops": 12000,
+        "keys": 256,
+        "shards": 256,
+        "checkpoint": false
+      },
+      "observations": 12000,
+      "all": {
+        "n": 12000,
+        "service_ns": {
+          "count": 12000,
+          "sum": 6788642268,
+          "mean": 565720.189,
+          "p50": 595639,
+          "p95": 694607,
+          "p99": 933123,
+          "max": 2862286
+        },
+        "leader_calls": 5563,
+        "followers": 6437,
+        "stage_ns": {
+          "precommit_ns": {
+            "count": 12000,
+            "sum": 35204753,
+            "mean": 2933.7294166666666,
+            "p50": 251,
+            "p95": 371,
+            "p99": 2654,
+            "max": 970790
+          },
+          "serialize_ns": {
+            "count": 12000,
+            "sum": 109739172,
+            "mean": 9144.931,
+            "p50": 8476,
+            "p95": 19546,
+            "p99": 22492,
+            "max": 40876
+          },
+          "queue_lock_ns": {
+            "count": 12000,
+            "sum": 10410483,
+            "mean": 867.54025,
+            "p50": 60,
+            "p95": 171,
+            "p99": 40215,
+            "max": 139967
+          },
+          "frame_prepare_write_ns": {
+            "count": 12000,
+            "sum": 168667108,
+            "mean": 14055.592333333334,
+            "p50": 0,
+            "p95": 40365,
+            "p99": 49111,
+            "max": 2262203
+          },
+          "sync_ns": {
+            "count": 12000,
+            "sum": 1442519886,
+            "mean": 120209.9905,
+            "p50": 0,
+            "p95": 277527,
+            "p99": 344332,
+            "max": 1590332
+          },
+          "leader_finish_ns": {
+            "count": 12000,
+            "sum": 26302332,
+            "mean": 2191.861,
+            "p50": 0,
+            "p95": 6041,
+            "p99": 7053,
+            "max": 32100
+          },
+          "committer_total_ns": {
+            "count": 12000,
+            "sum": 6627738461,
+            "mean": 552311.5384166667,
+            "p50": 583876,
+            "p95": 674787,
+            "p99": 833936,
+            "max": 2853289
+          },
+          "condvar_wait_ns": {
+            "count": 12000,
+            "sum": 4935806468,
+            "mean": 411317.2056666667,
+            "p50": 551698,
+            "p95": 649132,
+            "p99": 789128,
+            "max": 2852898
+          },
+          "durable_change_or_tx_total_ns": {
+            "count": 12000,
+            "sum": 6779360751,
+            "mean": 564946.72925,
+            "p50": 594866,
+            "p95": 693809,
+            "p99": 932542,
+            "max": 2861525
+          }
+        },
+        "individual_stage_fraction_of_sum_service": {
+          "precommit_ns": 0.005185831217819003,
+          "serialize_ns": 0.016165113386116047,
+          "queue_lock_ns": 0.0015335147425682557,
+          "frame_prepare_write_ns": 0.024845484758425924,
+          "sync_ns": 0.21249019009289769,
+          "leader_finish_ns": 0.0038744613372813535,
+          "committer_total_ns": 0.9762980872098003,
+          "condvar_wait_ns": 0.7270682815717342,
+          "durable_change_or_tx_total_ns": 0.9986327874361931
+        },
+        "nonoverlapping_service_partition": {
+          "precommit": {
+            "count": 12000,
+            "sum": 35204753,
+            "mean": 2933.7294166666666,
+            "p50": 251,
+            "p95": 371,
+            "p99": 2654,
+            "max": 970790,
+            "fraction_of_sum_service": 0.005185831217819003
+          },
+          "serialize": {
+            "count": 12000,
+            "sum": 109739172,
+            "mean": 9144.931,
+            "p50": 8476,
+            "p95": 19546,
+            "p99": 22492,
+            "max": 40876,
+            "fraction_of_sum_service": 0.016165113386116047
+          },
+          "committer_total": {
+            "count": 12000,
+            "sum": 6627738461,
+            "mean": 552311.5384166667,
+            "p50": 583876,
+            "p95": 674787,
+            "p99": 833936,
+            "max": 2853289,
+            "fraction_of_sum_service": 0.9762980872098003
+          },
+          "unattributed_service": {
+            "count": 12000,
+            "sum": 15959882,
+            "mean": 1329.9901666666667,
+            "p50": 1112,
+            "p95": 3176,
+            "p99": 5871,
+            "max": 27822,
+            "fraction_of_sum_service": 0.002350968186264724
+          }
+        },
+        "largest_partition_counts": {
+          "committer_total": 11994,
+          "precommit": 6
+        },
+        "encoding_plus_frame_prepare_write_ns": {
+          "count": 12000,
+          "sum": 278406280,
+          "mean": 23200.523333333334,
+          "p50": 20108,
+          "p95": 48641,
+          "p99": 58138,
+          "max": 2269327
+        },
+        "wait_calls": 16359
+      },
+      "slowest_one_percent": {
+        "n": 120,
+        "service_ns": {
+          "count": 120,
+          "sum": 160141620,
+          "mean": 1334513.5,
+          "p50": 1161575,
+          "p95": 2346530,
+          "p99": 2848595,
+          "max": 2862286
+        },
+        "leader_calls": 27,
+        "followers": 93,
+        "stage_ns": {
+          "precommit_ns": {
+            "count": 120,
+            "sum": 18755718,
+            "mean": 156297.65,
+            "p50": 301,
+            "p95": 633479,
+            "p99": 946703,
+            "max": 970790
+          },
+          "serialize_ns": {
+            "count": 120,
+            "sum": 1078325,
+            "mean": 8986.041666666666,
+            "p50": 8496,
+            "p95": 10861,
+            "p99": 22982,
+            "max": 29606
+          },
+          "queue_lock_ns": {
+            "count": 120,
+            "sum": 160170,
+            "mean": 1334.75,
+            "p50": 50,
+            "p95": 180,
+            "p99": 42519,
+            "max": 52227
+          },
+          "frame_prepare_write_ns": {
+            "count": 120,
+            "sum": 3869267,
+            "mean": 32243.891666666666,
+            "p50": 0,
+            "p95": 30187,
+            "p99": 960469,
+            "max": 2262203
+          },
+          "sync_ns": {
+            "count": 120,
+            "sum": 18210329,
+            "mean": 151752.74166666667,
+            "p50": 0,
+            "p95": 1157566,
+            "p99": 1503540,
+            "max": 1590332
+          },
+          "leader_finish_ns": {
+            "count": 120,
+            "sum": 123761,
+            "mean": 1031.3416666666667,
+            "p50": 0,
+            "p95": 5300,
+            "p99": 5921,
+            "max": 7585
+          },
+          "committer_total_ns": {
+            "count": 120,
+            "sum": 140127644,
+            "mean": 1167730.3666666667,
+            "p50": 1020010,
+            "p95": 2336902,
+            "p99": 2828897,
+            "max": 2853289
+          },
+          "condvar_wait_ns": {
+            "count": 120,
+            "sum": 117120678,
+            "mean": 976005.65,
+            "p50": 934160,
+            "p95": 1806573,
+            "p99": 2828455,
+            "max": 2852898
+          },
+          "durable_change_or_tx_total_ns": {
+            "count": 120,
+            "sum": 160032751,
+            "mean": 1333606.2583333333,
+            "p50": 1160834,
+            "p95": 2346060,
+            "p99": 2847924,
+            "max": 2861525
+          }
+        },
+        "individual_stage_fraction_of_sum_service": {
+          "precommit_ns": 0.11711957203879916,
+          "serialize_ns": 0.006733571197793553,
+          "queue_lock_ns": 0.001000177218139794,
+          "frame_prepare_write_ns": 0.024161532773304028,
+          "sync_ns": 0.11371390522963362,
+          "leader_finish_ns": 0.0007728222057451398,
+          "committer_total_ns": 0.8750232700281164,
+          "condvar_wait_ns": 0.7313568952281112,
+          "durable_change_or_tx_total_ns": 0.9993201704841003
+        },
+        "nonoverlapping_service_partition": {
+          "precommit": {
+            "count": 120,
+            "sum": 18755718,
+            "mean": 156297.65,
+            "p50": 301,
+            "p95": 633479,
+            "p99": 946703,
+            "max": 970790,
+            "fraction_of_sum_service": 0.11711957203879916
+          },
+          "serialize": {
+            "count": 120,
+            "sum": 1078325,
+            "mean": 8986.041666666666,
+            "p50": 8496,
+            "p95": 10861,
+            "p99": 22982,
+            "max": 29606,
+            "fraction_of_sum_service": 0.006733571197793553
+          },
+          "committer_total": {
+            "count": 120,
+            "sum": 140127644,
+            "mean": 1167730.3666666667,
+            "p50": 1020010,
+            "p95": 2336902,
+            "p99": 2828897,
+            "max": 2853289,
+            "fraction_of_sum_service": 0.8750232700281164
+          },
+          "unattributed_service": {
+            "count": 120,
+            "sum": 179933,
+            "mean": 1499.4416666666666,
+            "p50": 1092,
+            "p95": 3386,
+            "p99": 5961,
+            "max": 27061,
+            "fraction_of_sum_service": 0.0011235867352909256
+          }
+        },
+        "largest_partition_counts": {
+          "committer_total": 114,
+          "precommit": 6
+        },
+        "encoding_plus_frame_prepare_write_ns": {
+          "count": 120,
+          "sum": 4947592,
+          "mean": 41229.933333333334,
+          "p50": 8707,
+          "p95": 37530,
+          "p99": 969035,
+          "max": 2269327
+        },
+        "wait_calls": 207
+      },
+      "cohort_method": "top ceil(N/100) complete calls ranked by raw service_ns; ties use retained worker/order; no phase-wise quantile addition",
+      "slowest_one_percent_min_service_ns": 934962,
+      "leaders": 5563,
+      "leader_batch_frames_total": 12000,
+      "leader_batch_frames_mean": 2.1571094733057703,
+      "leader_batch_frame_count_distribution": {
+        "1": 1181,
+        "2": 2513,
+        "3": 1683,
+        "4": 186
+      },
+      "leader_sync_wall_ns": {
+        "count": 5563,
+        "sum": 1442519886,
+        "mean": 259306.10929354664,
+        "p50": 251428,
+        "p95": 293897,
+        "p99": 405715,
+        "max": 1590332
+      },
+      "leader_write_wall_ns": {
+        "count": 5563,
+        "sum": 168667108,
+        "mean": 30319.45137515729,
+        "p50": 28824,
+        "p95": 44012,
+        "p99": 54892,
+        "max": 2262203
+      },
+      "leader_finish_wall_ns": {
+        "count": 5563,
+        "sum": 26302332,
+        "mean": 4728.084127269459,
+        "p50": 4628,
+        "p95": 6642,
+        "p99": 7494,
+        "max": 32100
+      },
+      "sync_count_scope": "leader_count is an instrumented successful append-batch count, not an independent syscall trace; source has one sync_data per such batch",
+      "scope": "intrusive mechanism observations only; not acceptance P99.9, scheduler attribution, physical I/O decomposition or causal fractions"
+    },
+    {
+      "dataset": "regression-diagnostic",
+      "index": 2,
+      "case": {
+        "rep": 0,
+        "engine": "lazy",
+        "workload": "write",
+        "workers": 4,
+        "payload": 4096,
+        "ops": 12000,
+        "keys": 256,
+        "shards": 256,
+        "checkpoint": false
+      },
+      "observations": 12000,
+      "all": {
+        "n": 12000,
+        "service_ns": {
+          "count": 12000,
+          "sum": 7445932821,
+          "mean": 620494.40175,
+          "p50": 620546,
+          "p95": 784922,
+          "p99": 1098647,
+          "max": 6729054
+        },
+        "leader_calls": 5631,
+        "followers": 6369,
+        "stage_ns": {
+          "precommit_ns": {
+            "count": 12000,
+            "sum": 34227556,
+            "mean": 2852.296333333333,
+            "p50": 221,
+            "p95": 341,
+            "p99": 2505,
+            "max": 785713
+          },
+          "serialize_ns": {
+            "count": 12000,
+            "sum": 109600454,
+            "mean": 9133.371166666666,
+            "p50": 8586,
+            "p95": 19296,
+            "p99": 22542,
+            "max": 39744
+          },
+          "queue_lock_ns": {
+            "count": 12000,
+            "sum": 6285667,
+            "mean": 523.8055833333333,
+            "p50": 61,
+            "p95": 161,
+            "p99": 25287,
+            "max": 76092
+          },
+          "frame_prepare_write_ns": {
+            "count": 12000,
+            "sum": 159028270,
+            "mean": 13252.355833333333,
+            "p50": 0,
+            "p95": 37690,
+            "p99": 47128,
+            "max": 1263242
+          },
+          "sync_ns": {
+            "count": 12000,
+            "sum": 1607711668,
+            "mean": 133975.97233333334,
+            "p50": 0,
+            "p95": 331367,
+            "p99": 406447,
+            "max": 3955232
+          },
+          "leader_finish_ns": {
+            "count": 12000,
+            "sum": 25679762,
+            "mean": 2139.9801666666667,
+            "p50": 0,
+            "p95": 5921,
+            "p99": 7033,
+            "max": 24175
+          },
+          "committer_total_ns": {
+            "count": 12000,
+            "sum": 7286025819,
+            "mean": 607168.81825,
+            "p50": 609559,
+            "p95": 763576,
+            "p99": 976649,
+            "max": 6718545
+          },
+          "condvar_wait_ns": {
+            "count": 12000,
+            "sum": 5446964509,
+            "mean": 453913.7090833333,
+            "p50": 564471,
+            "p95": 738706,
+            "p99": 892402,
+            "max": 5758014
+          },
+          "durable_change_or_tx_total_ns": {
+            "count": 12000,
+            "sum": 7436335089,
+            "mean": 619694.59075,
+            "p50": 619835,
+            "p95": 784310,
+            "p99": 1097987,
+            "max": 6728383
+          }
+        },
+        "individual_stage_fraction_of_sum_service": {
+          "precommit_ns": 0.004596812356870443,
+          "serialize_ns": 0.014719506156554403,
+          "queue_lock_ns": 0.0008441745515447486,
+          "frame_prepare_write_ns": 0.02135773634050089,
+          "sync_ns": 0.21591810007548282,
+          "leader_finish_ns": 0.0034488307398603643,
+          "committer_total_ns": 0.978524248627518,
+          "condvar_wait_ns": 0.7315355429527586,
+          "durable_change_or_tx_total_ns": 0.9987110101271756
+        },
+        "nonoverlapping_service_partition": {
+          "precommit": {
+            "count": 12000,
+            "sum": 34227556,
+            "mean": 2852.296333333333,
+            "p50": 221,
+            "p95": 341,
+            "p99": 2505,
+            "max": 785713,
+            "fraction_of_sum_service": 0.004596812356870443
+          },
+          "serialize": {
+            "count": 12000,
+            "sum": 109600454,
+            "mean": 9133.371166666666,
+            "p50": 8586,
+            "p95": 19296,
+            "p99": 22542,
+            "max": 39744,
+            "fraction_of_sum_service": 0.014719506156554403
+          },
+          "committer_total": {
+            "count": 12000,
+            "sum": 7286025819,
+            "mean": 607168.81825,
+            "p50": 609559,
+            "p95": 763576,
+            "p99": 976649,
+            "max": 6718545,
+            "fraction_of_sum_service": 0.978524248627518
+          },
+          "unattributed_service": {
+            "count": 12000,
+            "sum": 16078992,
+            "mean": 1339.916,
+            "p50": 1062,
+            "p95": 3355,
+            "p99": 5401,
+            "max": 29354,
+            "fraction_of_sum_service": 0.002159432859057217
+          }
+        },
+        "largest_partition_counts": {
+          "committer_total": 11987,
+          "precommit": 13
+        },
+        "encoding_plus_frame_prepare_write_ns": {
+          "count": 12000,
+          "sum": 268628724,
+          "mean": 22385.727,
+          "p50": 20347,
+          "p95": 46096,
+          "p99": 56275,
+          "max": 1270406
+        },
+        "wait_calls": 16753
+      },
+      "slowest_one_percent": {
+        "n": 120,
+        "service_ns": {
+          "count": 120,
+          "sum": 222471234,
+          "mean": 1853926.95,
+          "p50": 1381182,
+          "p95": 4103382,
+          "p99": 5766370,
+          "max": 6729054
+        },
+        "leader_calls": 34,
+        "followers": 86,
+        "stage_ns": {
+          "precommit_ns": {
+            "count": 120,
+            "sum": 16319344,
+            "mean": 135994.53333333333,
+            "p50": 251,
+            "p95": 656824,
+            "p99": 742207,
+            "max": 785713
+          },
+          "serialize_ns": {
+            "count": 120,
+            "sum": 1106602,
+            "mean": 9221.683333333332,
+            "p50": 8646,
+            "p95": 11321,
+            "p99": 21490,
+            "max": 23253
+          },
+          "queue_lock_ns": {
+            "count": 120,
+            "sum": 83781,
+            "mean": 698.175,
+            "p50": 60,
+            "p95": 180,
+            "p99": 23945,
+            "max": 49524
+          },
+          "frame_prepare_write_ns": {
+            "count": 120,
+            "sum": 2134099,
+            "mean": 17784.158333333333,
+            "p50": 0,
+            "p95": 30396,
+            "p99": 51086,
+            "max": 1263242
+          },
+          "sync_ns": {
+            "count": 120,
+            "sum": 37235631,
+            "mean": 310296.925,
+            "p50": 0,
+            "p95": 1690859,
+            "p99": 2689243,
+            "max": 3955232
+          },
+          "leader_finish_ns": {
+            "count": 120,
+            "sum": 156889,
+            "mean": 1307.4083333333333,
+            "p50": 0,
+            "p95": 5511,
+            "p99": 7073,
+            "max": 7194
+          },
+          "committer_total_ns": {
+            "count": 120,
+            "sum": 204906402,
+            "mean": 1707553.35,
+            "p50": 1356456,
+            "p95": 4093163,
+            "p99": 5758234,
+            "max": 6718545
+          },
+          "condvar_wait_ns": {
+            "count": 120,
+            "sum": 164943741,
+            "mean": 1374531.175,
+            "p50": 1169810,
+            "p95": 3730118,
+            "p99": 5747336,
+            "max": 5758014
+          },
+          "durable_change_or_tx_total_ns": {
+            "count": 120,
+            "sum": 222384353,
+            "mean": 1853202.9416666667,
+            "p50": 1380461,
+            "p95": 4102611,
+            "p99": 5765879,
+            "max": 6728383
+          }
+        },
+        "individual_stage_fraction_of_sum_service": {
+          "precommit_ns": 0.07335485000276486,
+          "serialize_ns": 0.004974135217859222,
+          "queue_lock_ns": 0.00037659250813523157,
+          "frame_prepare_write_ns": 0.00959269637529857,
+          "sync_ns": 0.16737278941869851,
+          "leader_finish_ns": 0.0007052102745112656,
+          "committer_total_ns": 0.921046727326554,
+          "condvar_wait_ns": 0.7414160385337729,
+          "durable_change_or_tx_total_ns": 0.9996094731060826
+        },
+        "nonoverlapping_service_partition": {
+          "precommit": {
+            "count": 120,
+            "sum": 16319344,
+            "mean": 135994.53333333333,
+            "p50": 251,
+            "p95": 656824,
+            "p99": 742207,
+            "max": 785713,
+            "fraction_of_sum_service": 0.07335485000276486
+          },
+          "serialize": {
+            "count": 120,
+            "sum": 1106602,
+            "mean": 9221.683333333332,
+            "p50": 8646,
+            "p95": 11321,
+            "p99": 21490,
+            "max": 23253,
+            "fraction_of_sum_service": 0.004974135217859222
+          },
+          "committer_total": {
+            "count": 120,
+            "sum": 204906402,
+            "mean": 1707553.35,
+            "p50": 1356456,
+            "p95": 4093163,
+            "p99": 5758234,
+            "max": 6718545,
+            "fraction_of_sum_service": 0.921046727326554
+          },
+          "unattributed_service": {
+            "count": 120,
+            "sum": 138886,
+            "mean": 1157.3833333333334,
+            "p50": 1062,
+            "p95": 1463,
+            "p99": 3446,
+            "max": 3516,
+            "fraction_of_sum_service": 0.000624287452821878
+          }
+        },
+        "largest_partition_counts": {
+          "committer_total": 107,
+          "precommit": 13
+        },
+        "encoding_plus_frame_prepare_write_ns": {
+          "count": 120,
+          "sum": 3240701,
+          "mean": 27005.841666666667,
+          "p50": 9037,
+          "p95": 39023,
+          "p99": 60263,
+          "max": 1270406
+        },
+        "wait_calls": 201
+      },
+      "cohort_method": "top ceil(N/100) complete calls ranked by raw service_ns; ties use retained worker/order; no phase-wise quantile addition",
+      "slowest_one_percent_min_service_ns": 1107344,
+      "leaders": 5631,
+      "leader_batch_frames_total": 12000,
+      "leader_batch_frames_mean": 2.131060202450719,
+      "leader_batch_frame_count_distribution": {
+        "1": 1343,
+        "2": 2306,
+        "3": 1883,
+        "4": 99
+      },
+      "leader_sync_wall_ns": {
+        "count": 5631,
+        "sum": 1607711668,
+        "mean": 285510.8627242053,
+        "p50": 269372,
+        "p95": 364029,
+        "p99": 477499,
+        "max": 3955232
+      },
+      "leader_write_wall_ns": {
+        "count": 5631,
+        "sum": 159028270,
+        "mean": 28241.568105132304,
+        "p50": 27201,
+        "p95": 42368,
+        "p99": 52127,
+        "max": 1263242
+      },
+      "leader_finish_wall_ns": {
+        "count": 5631,
+        "sum": 25679762,
+        "mean": 4560.4265672171905,
+        "p50": 4208,
+        "p95": 6482,
+        "p99": 7494,
+        "max": 24175
+      },
+      "sync_count_scope": "leader_count is an instrumented successful append-batch count, not an independent syscall trace; source has one sync_data per such batch",
+      "scope": "intrusive mechanism observations only; not acceptance P99.9, scheduler attribution, physical I/O decomposition or causal fractions"
+    },
+    {
+      "dataset": "regression-diagnostic",
+      "index": 3,
+      "case": {
+        "rep": 0,
+        "engine": "writev",
+        "workload": "write",
+        "workers": 4,
+        "payload": 4096,
+        "ops": 12000,
+        "keys": 256,
+        "shards": 256,
+        "checkpoint": false
+      },
+      "observations": 12000,
+      "all": {
+        "n": 12000,
+        "service_ns": {
+          "count": 12000,
+          "sum": 7134262317,
+          "mean": 594521.85975,
+          "p50": 588356,
+          "p95": 716033,
+          "p99": 972953,
+          "max": 2733681
+        },
+        "leader_calls": 5931,
+        "followers": 6069,
+        "stage_ns": {
+          "precommit_ns": {
+            "count": 12000,
+            "sum": 32574691,
+            "mean": 2714.5575833333332,
+            "p50": 220,
+            "p95": 331,
+            "p99": 490,
+            "max": 969055
+          },
+          "serialize_ns": {
+            "count": 12000,
+            "sum": 99341873,
+            "mean": 8278.489416666667,
+            "p50": 8125,
+            "p95": 10269,
+            "p99": 17503,
+            "max": 32851
+          },
+          "queue_lock_ns": {
+            "count": 12000,
+            "sum": 2309793,
+            "mean": 192.48275,
+            "p50": 61,
+            "p95": 180,
+            "p99": 1954,
+            "max": 46206
+          },
+          "frame_prepare_write_ns": {
+            "count": 12000,
+            "sum": 124559944,
+            "mean": 10379.995333333334,
+            "p50": 0,
+            "p95": 24625,
+            "p99": 32010,
+            "max": 1077818
+          },
+          "sync_ns": {
+            "count": 12000,
+            "sum": 1570969961,
+            "mean": 130914.16341666666,
+            "p50": 0,
+            "p95": 318670,
+            "p99": 377879,
+            "max": 2368688
+          },
+          "leader_finish_ns": {
+            "count": 12000,
+            "sum": 28145381,
+            "mean": 2345.4484166666666,
+            "p50": 0,
+            "p95": 5971,
+            "p99": 7754,
+            "max": 24346
+          },
+          "committer_total_ns": {
+            "count": 12000,
+            "sum": 6987826149,
+            "mean": 582318.84575,
+            "p50": 578387,
+            "p95": 698381,
+            "p99": 868037,
+            "max": 2723472
+          },
+          "condvar_wait_ns": {
+            "count": 12000,
+            "sum": 5228055621,
+            "mean": 435671.30175,
+            "p50": 482519,
+            "p95": 671310,
+            "p99": 813586,
+            "max": 2723212
+          },
+          "durable_change_or_tx_total_ns": {
+            "count": 12000,
+            "sum": 7126158998,
+            "mean": 593846.5831666667,
+            "p50": 587685,
+            "p95": 715232,
+            "p99": 972431,
+            "max": 2733020
+          }
+        },
+        "individual_stage_fraction_of_sum_service": {
+          "precommit_ns": 0.0045659508373246714,
+          "serialize_ns": 0.013924617372602281,
+          "queue_lock_ns": 0.00032376059322854867,
+          "frame_prepare_write_ns": 0.01745940063111924,
+          "sync_ns": 0.2202007567420933,
+          "leader_finish_ns": 0.003945100383109449,
+          "committer_total_ns": 0.9794742383314022,
+          "condvar_wait_ns": 0.7328095588162266,
+          "durable_change_or_tx_total_ns": 0.9988641686217942
+        },
+        "nonoverlapping_service_partition": {
+          "precommit": {
+            "count": 12000,
+            "sum": 32574691,
+            "mean": 2714.5575833333332,
+            "p50": 220,
+            "p95": 331,
+            "p99": 490,
+            "max": 969055,
+            "fraction_of_sum_service": 0.0045659508373246714
+          },
+          "serialize": {
+            "count": 12000,
+            "sum": 99341873,
+            "mean": 8278.489416666667,
+            "p50": 8125,
+            "p95": 10269,
+            "p99": 17503,
+            "max": 32851,
+            "fraction_of_sum_service": 0.013924617372602281
+          },
+          "committer_total": {
+            "count": 12000,
+            "sum": 6987826149,
+            "mean": 582318.84575,
+            "p50": 578387,
+            "p95": 698381,
+            "p99": 868037,
+            "max": 2723472,
+            "fraction_of_sum_service": 0.9794742383314022
+          },
+          "unattributed_service": {
+            "count": 12000,
+            "sum": 14519604,
+            "mean": 1209.967,
+            "p50": 1052,
+            "p95": 1683,
+            "p99": 3766,
+            "max": 18725,
+            "fraction_of_sum_service": 0.002035193458670802
+          }
+        },
+        "largest_partition_counts": {
+          "committer_total": 11988,
+          "precommit": 12
+        },
+        "encoding_plus_frame_prepare_write_ns": {
+          "count": 12000,
+          "sum": 223901817,
+          "mean": 18658.48475,
+          "p50": 11681,
+          "p95": 33232,
+          "p99": 43251,
+          "max": 1084951
+        },
+        "wait_calls": 17614
+      },
+      "slowest_one_percent": {
+        "n": 120,
+        "service_ns": {
+          "count": 120,
+          "sum": 162441901,
+          "mean": 1353682.5083333333,
+          "p50": 1189805,
+          "p95": 2322085,
+          "p99": 2731507,
+          "max": 2733681
+        },
+        "leader_calls": 42,
+        "followers": 78,
+        "stage_ns": {
+          "precommit_ns": {
+            "count": 120,
+            "sum": 18966183,
+            "mean": 158051.525,
+            "p50": 260,
+            "p95": 628521,
+            "p99": 956442,
+            "max": 969055
+          },
+          "serialize_ns": {
+            "count": 120,
+            "sum": 1007893,
+            "mean": 8399.108333333334,
+            "p50": 8155,
+            "p95": 10860,
+            "p99": 11191,
+            "max": 22001
+          },
+          "queue_lock_ns": {
+            "count": 120,
+            "sum": 9164,
+            "mean": 76.36666666666666,
+            "p50": 60,
+            "p95": 151,
+            "p99": 181,
+            "max": 190
+          },
+          "frame_prepare_write_ns": {
+            "count": 120,
+            "sum": 1944538,
+            "mean": 16204.483333333334,
+            "p50": 0,
+            "p95": 23774,
+            "p99": 37820,
+            "max": 1077818
+          },
+          "sync_ns": {
+            "count": 120,
+            "sum": 27814853,
+            "mean": 231790.44166666668,
+            "p50": 0,
+            "p95": 1026372,
+            "p99": 1995637,
+            "max": 2368688
+          },
+          "leader_finish_ns": {
+            "count": 120,
+            "sum": 208437,
+            "mean": 1736.975,
+            "p50": 0,
+            "p95": 6002,
+            "p99": 8014,
+            "max": 18184
+          },
+          "committer_total_ns": {
+            "count": 120,
+            "sum": 142324940,
+            "mean": 1186041.1666666667,
+            "p50": 1088447,
+            "p95": 2312817,
+            "p99": 2721268,
+            "max": 2723472
+          },
+          "condvar_wait_ns": {
+            "count": 120,
+            "sum": 112084972,
+            "mean": 934041.4333333333,
+            "p50": 730970,
+            "p95": 1892754,
+            "p99": 2720447,
+            "max": 2723212
+          },
+          "durable_change_or_tx_total_ns": {
+            "count": 120,
+            "sum": 162362269,
+            "mean": 1353018.9083333334,
+            "p50": 1189215,
+            "p95": 2321513,
+            "p99": 2730686,
+            "max": 2733020
+          }
+        },
+        "individual_stage_fraction_of_sum_service": {
+          "precommit_ns": 0.11675671660601904,
+          "serialize_ns": 0.006204636819658987,
+          "queue_lock_ns": 5.641401598716824e-05,
+          "frame_prepare_write_ns": 0.011970667592716734,
+          "sync_ns": 0.17122954624866155,
+          "leader_finish_ns": 0.0012831479976339356,
+          "committer_total_ns": 0.8761590397787822,
+          "condvar_wait_ns": 0.690000371271203,
+          "durable_change_or_tx_total_ns": 0.9995097816541805
+        },
+        "nonoverlapping_service_partition": {
+          "precommit": {
+            "count": 120,
+            "sum": 18966183,
+            "mean": 158051.525,
+            "p50": 260,
+            "p95": 628521,
+            "p99": 956442,
+            "max": 969055,
+            "fraction_of_sum_service": 0.11675671660601904
+          },
+          "serialize": {
+            "count": 120,
+            "sum": 1007893,
+            "mean": 8399.108333333334,
+            "p50": 8155,
+            "p95": 10860,
+            "p99": 11191,
+            "max": 22001,
+            "fraction_of_sum_service": 0.006204636819658987
+          },
+          "committer_total": {
+            "count": 120,
+            "sum": 142324940,
+            "mean": 1186041.1666666667,
+            "p50": 1088447,
+            "p95": 2312817,
+            "p99": 2721268,
+            "max": 2723472,
+            "fraction_of_sum_service": 0.8761590397787822
+          },
+          "unattributed_service": {
+            "count": 120,
+            "sum": 142885,
+            "mean": 1190.7083333333333,
+            "p50": 1053,
+            "p95": 1502,
+            "p99": 3396,
+            "max": 6021,
+            "fraction_of_sum_service": 0.0008796067955397789
+          }
+        },
+        "largest_partition_counts": {
+          "committer_total": 108,
+          "precommit": 12
+        },
+        "encoding_plus_frame_prepare_write_ns": {
+          "count": 120,
+          "sum": 2952431,
+          "mean": 24603.591666666667,
+          "p50": 8866,
+          "p95": 34965,
+          "p99": 45254,
+          "max": 1084951
+        },
+        "wait_calls": 196
+      },
+      "cohort_method": "top ceil(N/100) complete calls ranked by raw service_ns; ties use retained worker/order; no phase-wise quantile addition",
+      "slowest_one_percent_min_service_ns": 978552,
+      "leaders": 5931,
+      "leader_batch_frames_total": 12000,
+      "leader_batch_frames_mean": 2.0232675771370765,
+      "leader_batch_frame_count_distribution": {
+        "1": 1694,
+        "2": 2425,
+        "3": 1792,
+        "4": 20
+      },
+      "leader_sync_wall_ns": {
+        "count": 5931,
+        "sum": 1570969961,
+        "mean": 264874.38222896645,
+        "p50": 255345,
+        "p95": 342237,
+        "p99": 425618,
+        "max": 2368688
+      },
+      "leader_write_wall_ns": {
+        "count": 5931,
+        "sum": 124559944,
+        "mean": 21001.508008767494,
+        "p50": 20238,
+        "p95": 26289,
+        "p99": 38181,
+        "max": 1077818
+      },
+      "leader_finish_wall_ns": {
+        "count": 5931,
+        "sum": 28145381,
+        "mean": 4745.469735289159,
+        "p50": 4318,
+        "p95": 6362,
+        "p99": 8295,
+        "max": 24346
+      },
+      "sync_count_scope": "leader_count is an instrumented successful append-batch count, not an independent syscall trace; source has one sync_data per such batch",
+      "scope": "intrusive mechanism observations only; not acceptance P99.9, scheduler attribution, physical I/O decomposition or causal fractions"
+    },
+    {
+      "dataset": "regression-diagnostic",
+      "index": 4,
+      "case": {
+        "rep": 0,
+        "engine": "prior",
+        "workload": "write",
+        "workers": 4,
+        "payload": 4096,
+        "ops": 12000,
+        "keys": 256,
+        "shards": 256,
+        "checkpoint": false
+      },
+      "observations": 12000,
+      "all": {
+        "n": 12000,
+        "service_ns": {
+          "count": 12000,
+          "sum": 6598475896,
+          "mean": 549872.9913333333,
+          "p50": 583025,
+          "p95": 670880,
+          "p99": 901850,
+          "max": 3056693
+        },
+        "leader_calls": 5607,
+        "followers": 6393,
+        "stage_ns": {
+          "precommit_ns": {
+            "count": 12000,
+            "sum": 36358260,
+            "mean": 3029.855,
+            "p50": 230,
+            "p95": 350,
+            "p99": 2364,
+            "max": 1253695
+          },
+          "serialize_ns": {
+            "count": 12000,
+            "sum": 108705818,
+            "mean": 9058.818166666666,
+            "p50": 8596,
+            "p95": 15078,
+            "p99": 22703,
+            "max": 39995
+          },
+          "queue_lock_ns": {
+            "count": 12000,
+            "sum": 10118156,
+            "mean": 843.1796666666667,
+            "p50": 60,
+            "p95": 181,
+            "p99": 39727,
+            "max": 102355
+          },
+          "frame_prepare_write_ns": {
+            "count": 12000,
+            "sum": 131906453,
+            "mean": 10992.204416666667,
+            "p50": 0,
+            "p95": 33262,
+            "p99": 39634,
+            "max": 272748
+          },
+          "sync_ns": {
+            "count": 12000,
+            "sum": 1453667122,
+            "mean": 121138.92683333333,
+            "p50": 0,
+            "p95": 277467,
+            "p99": 333041,
+            "max": 2355978
+          },
+          "leader_finish_ns": {
+            "count": 12000,
+            "sum": 26569398,
+            "mean": 2214.1165,
+            "p50": 0,
+            "p95": 6261,
+            "p99": 7033,
+            "max": 22462
+          },
+          "committer_total_ns": {
+            "count": 12000,
+            "sum": 6437115037,
+            "mean": 536426.2530833334,
+            "p50": 571720,
+            "p95": 652966,
+            "p99": 806041,
+            "max": 3046384
+          },
+          "condvar_wait_ns": {
+            "count": 12000,
+            "sum": 4771896911,
+            "mean": 397658.07591666665,
+            "p50": 540938,
+            "p95": 630098,
+            "p99": 760586,
+            "max": 3045682
+          },
+          "durable_change_or_tx_total_ns": {
+            "count": 12000,
+            "sum": 6589251903,
+            "mean": 549104.32525,
+            "p50": 582214,
+            "p95": 670319,
+            "p99": 901286,
+            "max": 3055721
+          }
+        },
+        "individual_stage_fraction_of_sum_service": {
+          "precommit_ns": 0.005510099691663706,
+          "serialize_ns": 0.016474382829207202,
+          "queue_lock_ns": 0.0015334080414135683,
+          "frame_prepare_write_ns": 0.01999044250202714,
+          "sync_ns": 0.22030346778734372,
+          "leader_finish_ns": 0.004026596204754857,
+          "committer_total_ns": 0.9755457379032305,
+          "condvar_wait_ns": 0.7231816841056776,
+          "durable_change_or_tx_total_ns": 0.9986021024937605
+        },
+        "nonoverlapping_service_partition": {
+          "precommit": {
+            "count": 12000,
+            "sum": 36358260,
+            "mean": 3029.855,
+            "p50": 230,
+            "p95": 350,
+            "p99": 2364,
+            "max": 1253695,
+            "fraction_of_sum_service": 0.005510099691663706
+          },
+          "serialize": {
+            "count": 12000,
+            "sum": 108705818,
+            "mean": 9058.818166666666,
+            "p50": 8596,
+            "p95": 15078,
+            "p99": 22703,
+            "max": 39995,
+            "fraction_of_sum_service": 0.016474382829207202
+          },
+          "committer_total": {
+            "count": 12000,
+            "sum": 6437115037,
+            "mean": 536426.2530833334,
+            "p50": 571720,
+            "p95": 652966,
+            "p99": 806041,
+            "max": 3046384,
+            "fraction_of_sum_service": 0.9755457379032305
+          },
+          "unattributed_service": {
+            "count": 12000,
+            "sum": 16296781,
+            "mean": 1358.0650833333334,
+            "p50": 1112,
+            "p95": 3255,
+            "p99": 5792,
+            "max": 34493,
+            "fraction_of_sum_service": 0.002469779575898598
+          }
+        },
+        "largest_partition_counts": {
+          "committer_total": 11981,
+          "precommit": 19
+        },
+        "encoding_plus_frame_prepare_write_ns": {
+          "count": 12000,
+          "sum": 240612271,
+          "mean": 20051.02258333333,
+          "p50": 19857,
+          "p95": 41738,
+          "p99": 48599,
+          "max": 281214
+        },
+        "wait_calls": 16170
+      },
+      "slowest_one_percent": {
+        "n": 120,
+        "service_ns": {
+          "count": 120,
+          "sum": 150706660,
+          "mean": 1255888.8333333333,
+          "p50": 1148086,
+          "p95": 1922891,
+          "p99": 2984339,
+          "max": 3056693
+        },
+        "leader_calls": 31,
+        "followers": 89,
+        "stage_ns": {
+          "precommit_ns": {
+            "count": 120,
+            "sum": 24593847,
+            "mean": 204948.725,
+            "p50": 311,
+            "p95": 677602,
+            "p99": 968003,
+            "max": 1253695
+          },
+          "serialize_ns": {
+            "count": 120,
+            "sum": 1054103,
+            "mean": 8784.191666666668,
+            "p50": 8596,
+            "p95": 11151,
+            "p99": 21270,
+            "max": 22201
+          },
+          "queue_lock_ns": {
+            "count": 120,
+            "sum": 8144,
+            "mean": 67.86666666666666,
+            "p50": 50,
+            "p95": 151,
+            "p99": 311,
+            "max": 441
+          },
+          "frame_prepare_write_ns": {
+            "count": 120,
+            "sum": 612961,
+            "mean": 5108.008333333333,
+            "p50": 0,
+            "p95": 23454,
+            "p99": 27070,
+            "max": 29445
+          },
+          "sync_ns": {
+            "count": 120,
+            "sum": 20325890,
+            "mean": 169382.41666666666,
+            "p50": 0,
+            "p95": 941994,
+            "p99": 1339885,
+            "max": 2355978
+          },
+          "leader_finish_ns": {
+            "count": 120,
+            "sum": 147003,
+            "mean": 1225.025,
+            "p50": 0,
+            "p95": 5531,
+            "p99": 6162,
+            "max": 6222
+          },
+          "committer_total_ns": {
+            "count": 120,
+            "sum": 124896043,
+            "mean": 1040800.3583333333,
+            "p50": 982964,
+            "p95": 1663565,
+            "p99": 2968710,
+            "max": 3046384
+          },
+          "condvar_wait_ns": {
+            "count": 120,
+            "sum": 103503658,
+            "mean": 862530.4833333333,
+            "p50": 612420,
+            "p95": 1625773,
+            "p99": 2967577,
+            "max": 3045682
+          },
+          "durable_change_or_tx_total_ns": {
+            "count": 120,
+            "sum": 150620842,
+            "mean": 1255173.6833333333,
+            "p50": 1147384,
+            "p95": 1921839,
+            "p99": 2983687,
+            "max": 3055721
+          }
+        },
+        "individual_stage_fraction_of_sum_service": {
+          "precommit_ns": 0.1631901801818181,
+          "serialize_ns": 0.006994402238096179,
+          "queue_lock_ns": 5.40387531645914e-05,
+          "frame_prepare_write_ns": 0.004067245601488348,
+          "sync_ns": 0.13487054918475402,
+          "leader_finish_ns": 0.0009754247091668013,
+          "committer_total_ns": 0.8287360558584471,
+          "condvar_wait_ns": 0.6867888784742493,
+          "durable_change_or_tx_total_ns": 0.999430562657284
+        },
+        "nonoverlapping_service_partition": {
+          "precommit": {
+            "count": 120,
+            "sum": 24593847,
+            "mean": 204948.725,
+            "p50": 311,
+            "p95": 677602,
+            "p99": 968003,
+            "max": 1253695,
+            "fraction_of_sum_service": 0.1631901801818181
+          },
+          "serialize": {
+            "count": 120,
+            "sum": 1054103,
+            "mean": 8784.191666666668,
+            "p50": 8596,
+            "p95": 11151,
+            "p99": 21270,
+            "max": 22201,
+            "fraction_of_sum_service": 0.006994402238096179
+          },
+          "committer_total": {
+            "count": 120,
+            "sum": 124896043,
+            "mean": 1040800.3583333333,
+            "p50": 982964,
+            "p95": 1663565,
+            "p99": 2968710,
+            "max": 3046384,
+            "fraction_of_sum_service": 0.8287360558584471
+          },
+          "unattributed_service": {
+            "count": 120,
+            "sum": 162667,
+            "mean": 1355.5583333333334,
+            "p50": 1122,
+            "p95": 3216,
+            "p99": 7053,
+            "max": 7574,
+            "fraction_of_sum_service": 0.0010793617216385792
+          }
+        },
+        "largest_partition_counts": {
+          "committer_total": 101,
+          "precommit": 19
+        },
+        "encoding_plus_frame_prepare_write_ns": {
+          "count": 120,
+          "sum": 1667064,
+          "mean": 13892.2,
+          "p50": 8807,
+          "p95": 30917,
+          "p99": 34704,
+          "max": 38041
+        },
+        "wait_calls": 207
+      },
+      "cohort_method": "top ceil(N/100) complete calls ranked by raw service_ns; ties use retained worker/order; no phase-wise quantile addition",
+      "slowest_one_percent_min_service_ns": 902464,
+      "leaders": 5607,
+      "leader_batch_frames_total": 12000,
+      "leader_batch_frames_mean": 2.1401819154628146,
+      "leader_batch_frame_count_distribution": {
+        "1": 1218,
+        "2": 2505,
+        "3": 1764,
+        "4": 120
+      },
+      "leader_sync_wall_ns": {
+        "count": 5607,
+        "sum": 1453667122,
+        "mean": 259259.34046727305,
+        "p50": 251959,
+        "p95": 294078,
+        "p99": 395958,
+        "max": 2355978
+      },
+      "leader_write_wall_ns": {
+        "count": 5607,
+        "sum": 131906453,
+        "mean": 23525.317103620473,
+        "p50": 21931,
+        "p95": 36478,
+        "p99": 43872,
+        "max": 272748
+      },
+      "leader_finish_wall_ns": {
+        "count": 5607,
+        "sum": 26569398,
+        "mean": 4738.612092027823,
+        "p50": 4579,
+        "p95": 6672,
+        "p99": 7404,
+        "max": 22462
+      },
+      "sync_count_scope": "leader_count is an instrumented successful append-batch count, not an independent syscall trace; source has one sync_data per such batch",
+      "scope": "intrusive mechanism observations only; not acceptance P99.9, scheduler attribution, physical I/O decomposition or causal fractions"
+    },
+    {
+      "dataset": "regression-diagnostic",
+      "index": 5,
+      "case": {
+        "rep": 0,
+        "engine": "candidate",
+        "workload": "write",
+        "workers": 4,
+        "payload": 4096,
+        "ops": 12000,
+        "keys": 256,
+        "shards": 256,
+        "checkpoint": false
+      },
+      "observations": 12000,
+      "all": {
+        "n": 12000,
+        "service_ns": {
+          "count": 12000,
+          "sum": 6485373197,
+          "mean": 540447.7664166667,
+          "p50": 574141,
+          "p95": 674757,
+          "p99": 911668,
+          "max": 2946758
+        },
+        "leader_calls": 5565,
+        "followers": 6435,
+        "stage_ns": {
+          "precommit_ns": {
+            "count": 12000,
+            "sum": 33092888,
+            "mean": 2757.7406666666666,
+            "p50": 231,
+            "p95": 340,
+            "p99": 2325,
+            "max": 1164639
+          },
+          "serialize_ns": {
+            "count": 12000,
+            "sum": 112162278,
+            "mean": 9346.8565,
+            "p50": 8666,
+            "p95": 20278,
+            "p99": 22742,
+            "max": 46597
+          },
+          "queue_lock_ns": {
+            "count": 12000,
+            "sum": 8332462,
+            "mean": 694.3718333333334,
+            "p50": 60,
+            "p95": 190,
+            "p99": 35286,
+            "max": 82104
+          },
+          "frame_prepare_write_ns": {
+            "count": 12000,
+            "sum": 124891046,
+            "mean": 10407.587166666666,
+            "p50": 0,
+            "p95": 32251,
+            "p99": 38852,
+            "max": 244816
+          },
+          "sync_ns": {
+            "count": 12000,
+            "sum": 1427128873,
+            "mean": 118927.40608333334,
+            "p50": 0,
+            "p95": 275283,
+            "p99": 336757,
+            "max": 2106589
+          },
+          "leader_finish_ns": {
+            "count": 12000,
+            "sum": 26372458,
+            "mean": 2197.704833333333,
+            "p50": 0,
+            "p95": 6211,
+            "p99": 7154,
+            "max": 25037
+          },
+          "committer_total_ns": {
+            "count": 12000,
+            "sum": 6324939092,
+            "mean": 527078.2576666666,
+            "p50": 562618,
+            "p95": 657074,
+            "p99": 796584,
+            "max": 2937410
+          },
+          "condvar_wait_ns": {
+            "count": 12000,
+            "sum": 4693761238,
+            "mean": 391146.7698333333,
+            "p50": 523003,
+            "p95": 636005,
+            "p99": 743328,
+            "max": 2937179
+          },
+          "durable_change_or_tx_total_ns": {
+            "count": 12000,
+            "sum": 6475926779,
+            "mean": 539660.5649166667,
+            "p50": 573288,
+            "p95": 673976,
+            "p99": 910706,
+            "max": 2946328
+          }
+        },
+        "individual_stage_fraction_of_sum_service": {
+          "precommit_ns": 0.005102696019915722,
+          "serialize_ns": 0.017294652843090657,
+          "queue_lock_ns": 0.0012848084060689715,
+          "frame_prepare_write_ns": 0.01925734143684623,
+          "sync_ns": 0.22005346949966742,
+          "leader_finish_ns": 0.004066451875460206,
+          "committer_total_ns": 0.9752621630048656,
+          "condvar_wait_ns": 0.7237457422143783,
+          "durable_change_or_tx_total_ns": 0.9985434272303143
+        },
+        "nonoverlapping_service_partition": {
+          "precommit": {
+            "count": 12000,
+            "sum": 33092888,
+            "mean": 2757.7406666666666,
+            "p50": 231,
+            "p95": 340,
+            "p99": 2325,
+            "max": 1164639,
+            "fraction_of_sum_service": 0.005102696019915722
+          },
+          "serialize": {
+            "count": 12000,
+            "sum": 112162278,
+            "mean": 9346.8565,
+            "p50": 8666,
+            "p95": 20278,
+            "p99": 22742,
+            "max": 46597,
+            "fraction_of_sum_service": 0.017294652843090657
+          },
+          "committer_total": {
+            "count": 12000,
+            "sum": 6324939092,
+            "mean": 527078.2576666666,
+            "p50": 562618,
+            "p95": 657074,
+            "p99": 796584,
+            "max": 2937410,
+            "fraction_of_sum_service": 0.9752621630048656
+          },
+          "unattributed_service": {
+            "count": 12000,
+            "sum": 15178939,
+            "mean": 1264.9115833333333,
+            "p50": 1001,
+            "p95": 3166,
+            "p99": 5731,
+            "max": 33162,
+            "fraction_of_sum_service": 0.002340488132128073
+          }
+        },
+        "largest_partition_counts": {
+          "committer_total": 11990,
+          "precommit": 10
+        },
+        "encoding_plus_frame_prepare_write_ns": {
+          "count": 12000,
+          "sum": 237053324,
+          "mean": 19754.443666666666,
+          "p50": 20398,
+          "p95": 40855,
+          "p99": 47728,
+          "max": 254233
+        },
+        "wait_calls": 16121
+      },
+      "slowest_one_percent": {
+        "n": 120,
+        "service_ns": {
+          "count": 120,
+          "sum": 160503591,
+          "mean": 1337529.925,
+          "p50": 1131811,
+          "p95": 2426529,
+          "p99": 2936589,
+          "max": 2946758
+        },
+        "leader_calls": 36,
+        "followers": 84,
+        "stage_ns": {
+          "precommit_ns": {
+            "count": 120,
+            "sum": 16968259,
+            "mean": 141402.15833333333,
+            "p50": 251,
+            "p95": 588539,
+            "p99": 895265,
+            "max": 1164639
+          },
+          "serialize_ns": {
+            "count": 120,
+            "sum": 1181758,
+            "mean": 9847.983333333334,
+            "p50": 8706,
+            "p95": 20888,
+            "p99": 23003,
+            "max": 38862
+          },
+          "queue_lock_ns": {
+            "count": 120,
+            "sum": 7546,
+            "mean": 62.88333333333333,
+            "p50": 41,
+            "p95": 150,
+            "p99": 210,
+            "max": 280
+          },
+          "frame_prepare_write_ns": {
+            "count": 120,
+            "sum": 770395,
+            "mean": 6419.958333333333,
+            "p50": 0,
+            "p95": 26429,
+            "p99": 36859,
+            "max": 38202
+          },
+          "sync_ns": {
+            "count": 120,
+            "sum": 25668750,
+            "mean": 213906.25,
+            "p50": 0,
+            "p95": 1111861,
+            "p99": 1967604,
+            "max": 2106589
+          },
+          "leader_finish_ns": {
+            "count": 120,
+            "sum": 164798,
+            "mean": 1373.3166666666666,
+            "p50": 0,
+            "p95": 5510,
+            "p99": 6512,
+            "max": 7154
+          },
+          "committer_total_ns": {
+            "count": 120,
+            "sum": 142209867,
+            "mean": 1185082.225,
+            "p50": 1054293,
+            "p95": 2416300,
+            "p99": 2926640,
+            "max": 2937410
+          },
+          "condvar_wait_ns": {
+            "count": 120,
+            "sum": 115269644,
+            "mean": 960580.3666666667,
+            "p50": 899165,
+            "p95": 2294924,
+            "p99": 2476257,
+            "max": 2937179
+          },
+          "durable_change_or_tx_total_ns": {
+            "count": 120,
+            "sum": 160421243,
+            "mean": 1336843.6916666667,
+            "p50": 1131179,
+            "p95": 2425808,
+            "p99": 2935918,
+            "max": 2946328
+          }
+        },
+        "individual_stage_fraction_of_sum_service": {
+          "precommit_ns": 0.10571887453907496,
+          "serialize_ns": 0.007362813458796694,
+          "queue_lock_ns": 4.701452442892695e-05,
+          "frame_prepare_write_ns": 0.0047998614560592606,
+          "sync_ns": 0.15992632837728846,
+          "leader_finish_ns": 0.0010267558437368545,
+          "committer_total_ns": 0.886022961318043,
+          "condvar_wait_ns": 0.7181748600254059,
+          "durable_change_or_tx_total_ns": 0.9994869398280316
+        },
+        "nonoverlapping_service_partition": {
+          "precommit": {
+            "count": 120,
+            "sum": 16968259,
+            "mean": 141402.15833333333,
+            "p50": 251,
+            "p95": 588539,
+            "p99": 895265,
+            "max": 1164639,
+            "fraction_of_sum_service": 0.10571887453907496
+          },
+          "serialize": {
+            "count": 120,
+            "sum": 1181758,
+            "mean": 9847.983333333334,
+            "p50": 8706,
+            "p95": 20888,
+            "p99": 23003,
+            "max": 38862,
+            "fraction_of_sum_service": 0.007362813458796694
+          },
+          "committer_total": {
+            "count": 120,
+            "sum": 142209867,
+            "mean": 1185082.225,
+            "p50": 1054293,
+            "p95": 2416300,
+            "p99": 2926640,
+            "max": 2937410,
+            "fraction_of_sum_service": 0.886022961318043
+          },
+          "unattributed_service": {
+            "count": 120,
+            "sum": 143707,
+            "mean": 1197.5583333333334,
+            "p50": 1022,
+            "p95": 1582,
+            "p99": 3466,
+            "max": 13555,
+            "fraction_of_sum_service": 0.0008953506840853174
+          }
+        },
+        "largest_partition_counts": {
+          "committer_total": 110,
+          "precommit": 10
+        },
+        "encoding_plus_frame_prepare_write_ns": {
+          "count": 120,
+          "sum": 1952153,
+          "mean": 16267.941666666668,
+          "p50": 9046,
+          "p95": 36247,
+          "p99": 44183,
+          "max": 45716
+        },
+        "wait_calls": 203
+      },
+      "cohort_method": "top ceil(N/100) complete calls ranked by raw service_ns; ties use retained worker/order; no phase-wise quantile addition",
+      "slowest_one_percent_min_service_ns": 912000,
+      "leaders": 5565,
+      "leader_batch_frames_total": 12000,
+      "leader_batch_frames_mean": 2.1563342318059298,
+      "leader_batch_frame_count_distribution": {
+        "1": 981,
+        "2": 2868,
+        "3": 1581,
+        "4": 135
+      },
+      "leader_sync_wall_ns": {
+        "count": 5565,
+        "sum": 1427128873,
+        "mean": 256447.23683737646,
+        "p50": 248723,
+        "p95": 295740,
+        "p99": 392181,
+        "max": 2106589
+      },
+      "leader_write_wall_ns": {
+        "count": 5565,
+        "sum": 124891046,
+        "mean": 22442.236477987422,
+        "p50": 20648,
+        "p95": 35726,
+        "p99": 43601,
+        "max": 244816
+      },
+      "leader_finish_wall_ns": {
+        "count": 5565,
+        "sum": 26372458,
+        "mean": 4738.986163522012,
+        "p50": 4548,
+        "p95": 6703,
+        "p99": 7664,
+        "max": 25037
+      },
+      "sync_count_scope": "leader_count is an instrumented successful append-batch count, not an independent syscall trace; source has one sync_data per such batch",
+      "scope": "intrusive mechanism observations only; not acceptance P99.9, scheduler attribution, physical I/O decomposition or causal fractions"
+    },
+    {
+      "dataset": "regression-diagnostic",
+      "index": 6,
+      "case": {
+        "rep": 0,
+        "engine": "baseline",
+        "workload": "write",
+        "workers": 1,
+        "payload": 64,
+        "ops": 12000,
+        "keys": 256,
+        "shards": 256,
+        "checkpoint": false
+      },
+      "observations": 12000,
+      "all": {
+        "n": 12000,
+        "service_ns": {
+          "count": 12000,
+          "sum": 2343359258,
+          "mean": 195279.93816666666,
+          "p50": 185425,
+          "p95": 252621,
+          "p99": 357095,
+          "max": 1957826
+        },
+        "leader_calls": 12000,
+        "followers": 0,
+        "stage_ns": {
+          "precommit_ns": {
+            "count": 12000,
+            "sum": 2107368,
+            "mean": 175.614,
+            "p50": 170,
+            "p95": 291,
+            "p99": 360,
+            "max": 541
+          },
+          "serialize_ns": {
+            "count": 12000,
+            "sum": 10278074,
+            "mean": 856.5061666666667,
+            "p50": 861,
+            "p95": 1102,
+            "p99": 1202,
+            "max": 20408
+          },
+          "queue_lock_ns": {
+            "count": 12000,
+            "sum": 432006,
+            "mean": 36.0005,
+            "p50": 40,
+            "p95": 41,
+            "p99": 41,
+            "max": 181
+          },
+          "frame_prepare_write_ns": {
+            "count": 12000,
+            "sum": 106841447,
+            "mean": 8903.453916666667,
+            "p50": 8296,
+            "p95": 11621,
+            "p99": 16430,
+            "max": 240939
+          },
+          "sync_ns": {
+            "count": 12000,
+            "sum": 2208877947,
+            "mean": 184073.16225,
+            "p50": 174295,
+            "p95": 239676,
+            "p99": 341856,
+            "max": 1947076
+          },
+          "leader_finish_ns": {
+            "count": 12000,
+            "sum": 557361,
+            "mean": 46.44675,
+            "p50": 40,
+            "p95": 61,
+            "p99": 100,
+            "max": 290
+          },
+          "committer_total_ns": {
+            "count": 12000,
+            "sum": 2323197480,
+            "mean": 193599.79,
+            "p50": 183742,
+            "p95": 250697,
+            "p99": 355302,
+            "max": 1956153
+          },
+          "condvar_wait_ns": {
+            "count": 12000,
+            "sum": 0,
+            "mean": 0.0,
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "durable_change_or_tx_total_ns": {
+            "count": 12000,
+            "sum": 2340124878,
+            "mean": 195010.4065,
+            "p50": 185135,
+            "p95": 252319,
+            "p99": 356785,
+            "max": 1957566
+          }
+        },
+        "individual_stage_fraction_of_sum_service": {
+          "precommit_ns": 0.000899293607160597,
+          "serialize_ns": 0.004386042799417826,
+          "queue_lock_ns": 0.0001843532947520418,
+          "frame_prepare_write_ns": 0.0455932852102185,
+          "sync_ns": 0.9426117397318,
+          "leader_finish_ns": 0.00023784701304216326,
+          "committer_total_ns": 0.991396206991664,
+          "condvar_wait_ns": 0.0,
+          "durable_change_or_tx_total_ns": 0.9986197677590587
+        },
+        "nonoverlapping_service_partition": {
+          "precommit": {
+            "count": 12000,
+            "sum": 2107368,
+            "mean": 175.614,
+            "p50": 170,
+            "p95": 291,
+            "p99": 360,
+            "max": 541,
+            "fraction_of_sum_service": 0.000899293607160597
+          },
+          "serialize": {
+            "count": 12000,
+            "sum": 10278074,
+            "mean": 856.5061666666667,
+            "p50": 861,
+            "p95": 1102,
+            "p99": 1202,
+            "max": 20408,
+            "fraction_of_sum_service": 0.004386042799417826
+          },
+          "committer_total": {
+            "count": 12000,
+            "sum": 2323197480,
+            "mean": 193599.79,
+            "p50": 183742,
+            "p95": 250697,
+            "p99": 355302,
+            "max": 1956153,
+            "fraction_of_sum_service": 0.991396206991664
+          },
+          "unattributed_service": {
+            "count": 12000,
+            "sum": 7776336,
+            "mean": 648.028,
+            "p50": 640,
+            "p95": 772,
+            "p99": 852,
+            "max": 18083,
+            "fraction_of_sum_service": 0.0033184566017576463
+          }
+        },
+        "largest_partition_counts": {
+          "committer_total": 12000
+        },
+        "encoding_plus_frame_prepare_write_ns": {
+          "count": 12000,
+          "sum": 117119521,
+          "mean": 9759.960083333333,
+          "p50": 9257,
+          "p95": 12573,
+          "p99": 17853,
+          "max": 241951
+        },
+        "wait_calls": 0
+      },
+      "slowest_one_percent": {
+        "n": 120,
+        "service_ns": {
+          "count": 120,
+          "sum": 69522239,
+          "mean": 579351.9916666667,
+          "p50": 413240,
+          "p95": 1171271,
+          "p99": 1356958,
+          "max": 1957826
+        },
+        "leader_calls": 120,
+        "followers": 0,
+        "stage_ns": {
+          "precommit_ns": {
+            "count": 120,
+            "sum": 22166,
+            "mean": 184.71666666666667,
+            "p50": 180,
+            "p95": 280,
+            "p99": 321,
+            "max": 341
+          },
+          "serialize_ns": {
+            "count": 120,
+            "sum": 103028,
+            "mean": 858.5666666666667,
+            "p50": 871,
+            "p95": 1092,
+            "p99": 1162,
+            "max": 1253
+          },
+          "queue_lock_ns": {
+            "count": 120,
+            "sum": 4374,
+            "mean": 36.45,
+            "p50": 40,
+            "p95": 40,
+            "p99": 50,
+            "max": 170
+          },
+          "frame_prepare_write_ns": {
+            "count": 120,
+            "sum": 1795511,
+            "mean": 14962.591666666667,
+            "p50": 9308,
+            "p95": 23284,
+            "p99": 203009,
+            "max": 240939
+          },
+          "sync_ns": {
+            "count": 120,
+            "sum": 67440106,
+            "mean": 562000.8833333333,
+            "p50": 403010,
+            "p95": 1162114,
+            "p99": 1347690,
+            "max": 1947076
+          },
+          "leader_finish_ns": {
+            "count": 120,
+            "sum": 6276,
+            "mean": 52.3,
+            "p50": 49,
+            "p95": 110,
+            "p99": 181,
+            "max": 190
+          },
+          "committer_total_ns": {
+            "count": 120,
+            "sum": 69319955,
+            "mean": 577666.2916666666,
+            "p50": 411246,
+            "p95": 1169958,
+            "p99": 1355605,
+            "max": 1956153
+          },
+          "condvar_wait_ns": {
+            "count": 120,
+            "sum": 0,
+            "mean": 0.0,
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "durable_change_or_tx_total_ns": {
+            "count": 120,
+            "sum": 69490613,
+            "mean": 579088.4416666667,
+            "p50": 412958,
+            "p95": 1171061,
+            "p99": 1356727,
+            "max": 1957566
+          }
+        },
+        "individual_stage_fraction_of_sum_service": {
+          "precommit_ns": 0.00031883322975256883,
+          "serialize_ns": 0.0014819430657289389,
+          "queue_lock_ns": 6.291511986545773e-05,
+          "frame_prepare_write_ns": 0.025826426562585245,
+          "sync_ns": 0.9700508351004058,
+          "leader_finish_ns": 9.027327212519723e-05,
+          "committer_total_ns": 0.9970903698886913,
+          "condvar_wait_ns": 0.0,
+          "durable_change_or_tx_total_ns": 0.9995450952032773
+        },
+        "nonoverlapping_service_partition": {
+          "precommit": {
+            "count": 120,
+            "sum": 22166,
+            "mean": 184.71666666666667,
+            "p50": 180,
+            "p95": 280,
+            "p99": 321,
+            "max": 341,
+            "fraction_of_sum_service": 0.00031883322975256883
+          },
+          "serialize": {
+            "count": 120,
+            "sum": 103028,
+            "mean": 858.5666666666667,
+            "p50": 871,
+            "p95": 1092,
+            "p99": 1162,
+            "max": 1253,
+            "fraction_of_sum_service": 0.0014819430657289389
+          },
+          "committer_total": {
+            "count": 120,
+            "sum": 69319955,
+            "mean": 577666.2916666666,
+            "p50": 411246,
+            "p95": 1169958,
+            "p99": 1355605,
+            "max": 1956153,
+            "fraction_of_sum_service": 0.9970903698886913
+          },
+          "unattributed_service": {
+            "count": 120,
+            "sum": 77090,
+            "mean": 642.4166666666666,
+            "p50": 652,
+            "p95": 751,
+            "p99": 782,
+            "max": 793,
+            "fraction_of_sum_service": 0.0011088538158271917
+          }
+        },
+        "largest_partition_counts": {
+          "committer_total": 120
+        },
+        "encoding_plus_frame_prepare_write_ns": {
+          "count": 120,
+          "sum": 1898539,
+          "mean": 15821.158333333333,
+          "p50": 10129,
+          "p95": 24136,
+          "p99": 203490,
+          "max": 241951
+        },
+        "wait_calls": 0
+      },
+      "cohort_method": "top ceil(N/100) complete calls ranked by raw service_ns; ties use retained worker/order; no phase-wise quantile addition",
+      "slowest_one_percent_min_service_ns": 357125,
+      "leaders": 12000,
+      "leader_batch_frames_total": 12000,
+      "leader_batch_frames_mean": 1.0,
+      "leader_batch_frame_count_distribution": {
+        "1": 12000
+      },
+      "leader_sync_wall_ns": {
+        "count": 12000,
+        "sum": 2208877947,
+        "mean": 184073.16225,
+        "p50": 174295,
+        "p95": 239676,
+        "p99": 341856,
+        "max": 1947076
+      },
+      "leader_write_wall_ns": {
+        "count": 12000,
+        "sum": 106841447,
+        "mean": 8903.453916666667,
+        "p50": 8296,
+        "p95": 11621,
+        "p99": 16430,
+        "max": 240939
+      },
+      "leader_finish_wall_ns": {
+        "count": 12000,
+        "sum": 557361,
+        "mean": 46.44675,
+        "p50": 40,
+        "p95": 61,
+        "p99": 100,
+        "max": 290
+      },
+      "sync_count_scope": "leader_count is an instrumented successful append-batch count, not an independent syscall trace; source has one sync_data per such batch",
+      "scope": "intrusive mechanism observations only; not acceptance P99.9, scheduler attribution, physical I/O decomposition or causal fractions"
+    },
+    {
+      "dataset": "regression-diagnostic",
+      "index": 7,
+      "case": {
+        "rep": 0,
+        "engine": "lazy",
+        "workload": "write",
+        "workers": 1,
+        "payload": 64,
+        "ops": 12000,
+        "keys": 256,
+        "shards": 256,
+        "checkpoint": false
+      },
+      "observations": 12000,
+      "all": {
+        "n": 12000,
+        "service_ns": {
+          "count": 12000,
+          "sum": 2270092385,
+          "mean": 189174.36541666667,
+          "p50": 181178,
+          "p95": 231021,
+          "p99": 322270,
+          "max": 2702443
+        },
+        "leader_calls": 12000,
+        "followers": 0,
+        "stage_ns": {
+          "precommit_ns": {
+            "count": 12000,
+            "sum": 2266062,
+            "mean": 188.8385,
+            "p50": 190,
+            "p95": 281,
+            "p99": 351,
+            "max": 15369
+          },
+          "serialize_ns": {
+            "count": 12000,
+            "sum": 8732600,
+            "mean": 727.7166666666667,
+            "p50": 771,
+            "p95": 962,
+            "p99": 1062,
+            "max": 18524
+          },
+          "queue_lock_ns": {
+            "count": 12000,
+            "sum": 452113,
+            "mean": 37.67608333333333,
+            "p50": 40,
+            "p95": 41,
+            "p99": 130,
+            "max": 15509
+          },
+          "frame_prepare_write_ns": {
+            "count": 12000,
+            "sum": 100639016,
+            "mean": 8386.584666666668,
+            "p50": 7905,
+            "p95": 10850,
+            "p99": 15228,
+            "max": 301381
+          },
+          "sync_ns": {
+            "count": 12000,
+            "sum": 2144787586,
+            "mean": 178732.29883333333,
+            "p50": 171038,
+            "p95": 218447,
+            "p99": 308806,
+            "max": 2690551
+          },
+          "leader_finish_ns": {
+            "count": 12000,
+            "sum": 577214,
+            "mean": 48.101166666666664,
+            "p50": 50,
+            "p95": 51,
+            "p99": 81,
+            "max": 13705
+          },
+          "committer_total_ns": {
+            "count": 12000,
+            "sum": 2252515437,
+            "mean": 187709.61975,
+            "p50": 179665,
+            "p95": 229627,
+            "p99": 320627,
+            "max": 2701391
+          },
+          "condvar_wait_ns": {
+            "count": 12000,
+            "sum": 0,
+            "mean": 0.0,
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "durable_change_or_tx_total_ns": {
+            "count": 12000,
+            "sum": 2267341745,
+            "mean": 188945.14541666667,
+            "p50": 180947,
+            "p95": 230810,
+            "p99": 322029,
+            "max": 2702252
+          }
+        },
+        "individual_stage_fraction_of_sum_service": {
+          "precommit_ns": 0.0009982245722567806,
+          "serialize_ns": 0.003846803794286989,
+          "queue_lock_ns": 0.00019916061698079305,
+          "frame_prepare_write_ns": 0.04433256402470158,
+          "sync_ns": 0.9448018944832502,
+          "leader_finish_ns": 0.000254268946856099,
+          "committer_total_ns": 0.9922571662210127,
+          "condvar_wait_ns": 0.0,
+          "durable_change_or_tx_total_ns": 0.9987883136306808
+        },
+        "nonoverlapping_service_partition": {
+          "precommit": {
+            "count": 12000,
+            "sum": 2266062,
+            "mean": 188.8385,
+            "p50": 190,
+            "p95": 281,
+            "p99": 351,
+            "max": 15369,
+            "fraction_of_sum_service": 0.0009982245722567806
+          },
+          "serialize": {
+            "count": 12000,
+            "sum": 8732600,
+            "mean": 727.7166666666667,
+            "p50": 771,
+            "p95": 962,
+            "p99": 1062,
+            "max": 18524,
+            "fraction_of_sum_service": 0.003846803794286989
+          },
+          "committer_total": {
+            "count": 12000,
+            "sum": 2252515437,
+            "mean": 187709.61975,
+            "p50": 179665,
+            "p95": 229627,
+            "p99": 320627,
+            "max": 2701391,
+            "fraction_of_sum_service": 0.9922571662210127
+          },
+          "unattributed_service": {
+            "count": 12000,
+            "sum": 6578286,
+            "mean": 548.1905,
+            "p50": 541,
+            "p95": 681,
+            "p99": 752,
+            "max": 16359,
+            "fraction_of_sum_service": 0.0028978054124436
+          }
+        },
+        "largest_partition_counts": {
+          "committer_total": 12000
+        },
+        "encoding_plus_frame_prepare_write_ns": {
+          "count": 12000,
+          "sum": 109371616,
+          "mean": 9114.301333333333,
+          "p50": 8647,
+          "p95": 11703,
+          "p99": 16581,
+          "max": 301942
+        },
+        "wait_calls": 0
+      },
+      "slowest_one_percent": {
+        "n": 120,
+        "service_ns": {
+          "count": 120,
+          "sum": 60667547,
+          "mean": 505562.89166666666,
+          "p50": 376080,
+          "p95": 1119946,
+          "p99": 2170422,
+          "max": 2702443
+        },
+        "leader_calls": 120,
+        "followers": 0,
+        "stage_ns": {
+          "precommit_ns": {
+            "count": 120,
+            "sum": 23756,
+            "mean": 197.96666666666667,
+            "p50": 200,
+            "p95": 290,
+            "p99": 340,
+            "max": 341
+          },
+          "serialize_ns": {
+            "count": 120,
+            "sum": 88896,
+            "mean": 740.8,
+            "p50": 791,
+            "p95": 1002,
+            "p99": 1062,
+            "max": 1092
+          },
+          "queue_lock_ns": {
+            "count": 120,
+            "sum": 4252,
+            "mean": 35.43333333333333,
+            "p50": 40,
+            "p95": 40,
+            "p99": 41,
+            "max": 41
+          },
+          "frame_prepare_write_ns": {
+            "count": 120,
+            "sum": 1813381,
+            "mean": 15111.508333333333,
+            "p50": 8235,
+            "p95": 12674,
+            "p99": 210071,
+            "max": 301381
+          },
+          "sync_ns": {
+            "count": 120,
+            "sum": 58600710,
+            "mean": 488339.25,
+            "p50": 361924,
+            "p95": 1107914,
+            "p99": 2161275,
+            "max": 2690551
+          },
+          "leader_finish_ns": {
+            "count": 120,
+            "sum": 5540,
+            "mean": 46.166666666666664,
+            "p50": 50,
+            "p95": 51,
+            "p99": 60,
+            "max": 80
+          },
+          "committer_total_ns": {
+            "count": 120,
+            "sum": 60487832,
+            "mean": 504065.26666666666,
+            "p50": 374517,
+            "p95": 1118293,
+            "p99": 2169050,
+            "max": 2701391
+          },
+          "condvar_wait_ns": {
+            "count": 120,
+            "sum": 0,
+            "mean": 0.0,
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "durable_change_or_tx_total_ns": {
+            "count": 120,
+            "sum": 60639286,
+            "mean": 505327.38333333336,
+            "p50": 375890,
+            "p95": 1119656,
+            "p99": 2170192,
+            "max": 2702252
+          }
+        },
+        "individual_stage_fraction_of_sum_service": {
+          "precommit_ns": 0.00039157673541671297,
+          "serialize_ns": 0.0014652974184039451,
+          "queue_lock_ns": 7.008689505774809e-05,
+          "frame_prepare_write_ns": 0.02989046186423196,
+          "sync_ns": 0.9659317526057218,
+          "leader_finish_ns": 9.131735621352879e-05,
+          "committer_total_ns": 0.9970377078209541,
+          "condvar_wait_ns": 0.0,
+          "durable_change_or_tx_total_ns": 0.9995341661003699
+        },
+        "nonoverlapping_service_partition": {
+          "precommit": {
+            "count": 120,
+            "sum": 23756,
+            "mean": 197.96666666666667,
+            "p50": 200,
+            "p95": 290,
+            "p99": 340,
+            "max": 341,
+            "fraction_of_sum_service": 0.00039157673541671297
+          },
+          "serialize": {
+            "count": 120,
+            "sum": 88896,
+            "mean": 740.8,
+            "p50": 791,
+            "p95": 1002,
+            "p99": 1062,
+            "max": 1092,
+            "fraction_of_sum_service": 0.0014652974184039451
+          },
+          "committer_total": {
+            "count": 120,
+            "sum": 60487832,
+            "mean": 504065.26666666666,
+            "p50": 374517,
+            "p95": 1118293,
+            "p99": 2169050,
+            "max": 2701391,
+            "fraction_of_sum_service": 0.9970377078209541
+          },
+          "unattributed_service": {
+            "count": 120,
+            "sum": 67063,
+            "mean": 558.8583333333333,
+            "p50": 551,
+            "p95": 732,
+            "p99": 801,
+            "max": 832,
+            "fraction_of_sum_service": 0.0011054180252252493
+          }
+        },
+        "largest_partition_counts": {
+          "committer_total": 120
+        },
+        "encoding_plus_frame_prepare_write_ns": {
+          "count": 120,
+          "sum": 1902277,
+          "mean": 15852.308333333332,
+          "p50": 9057,
+          "p95": 13215,
+          "p99": 210482,
+          "max": 301942
+        },
+        "wait_calls": 0
+      },
+      "cohort_method": "top ceil(N/100) complete calls ranked by raw service_ns; ties use retained worker/order; no phase-wise quantile addition",
+      "slowest_one_percent_min_service_ns": 322300,
+      "leaders": 12000,
+      "leader_batch_frames_total": 12000,
+      "leader_batch_frames_mean": 1.0,
+      "leader_batch_frame_count_distribution": {
+        "1": 12000
+      },
+      "leader_sync_wall_ns": {
+        "count": 12000,
+        "sum": 2144787586,
+        "mean": 178732.29883333333,
+        "p50": 171038,
+        "p95": 218447,
+        "p99": 308806,
+        "max": 2690551
+      },
+      "leader_write_wall_ns": {
+        "count": 12000,
+        "sum": 100639016,
+        "mean": 8386.584666666668,
+        "p50": 7905,
+        "p95": 10850,
+        "p99": 15228,
+        "max": 301381
+      },
+      "leader_finish_wall_ns": {
+        "count": 12000,
+        "sum": 577214,
+        "mean": 48.101166666666664,
+        "p50": 50,
+        "p95": 51,
+        "p99": 81,
+        "max": 13705
+      },
+      "sync_count_scope": "leader_count is an instrumented successful append-batch count, not an independent syscall trace; source has one sync_data per such batch",
+      "scope": "intrusive mechanism observations only; not acceptance P99.9, scheduler attribution, physical I/O decomposition or causal fractions"
+    },
+    {
+      "dataset": "regression-diagnostic",
+      "index": 8,
+      "case": {
+        "rep": 0,
+        "engine": "writev",
+        "workload": "write",
+        "workers": 1,
+        "payload": 64,
+        "ops": 12000,
+        "keys": 256,
+        "shards": 256,
+        "checkpoint": false
+      },
+      "observations": 12000,
+      "all": {
+        "n": 12000,
+        "service_ns": {
+          "count": 12000,
+          "sum": 2264715717,
+          "mean": 188726.30975,
+          "p50": 181438,
+          "p95": 237353,
+          "p99": 312842,
+          "max": 1855886
+        },
+        "leader_calls": 12000,
+        "followers": 0,
+        "stage_ns": {
+          "precommit_ns": {
+            "count": 12000,
+            "sum": 2617193,
+            "mean": 218.09941666666666,
+            "p50": 210,
+            "p95": 341,
+            "p99": 401,
+            "max": 15980
+          },
+          "serialize_ns": {
+            "count": 12000,
+            "sum": 8604590,
+            "mean": 717.0491666666667,
+            "p50": 711,
+            "p95": 962,
+            "p99": 1052,
+            "max": 25248
+          },
+          "queue_lock_ns": {
+            "count": 12000,
+            "sum": 425658,
+            "mean": 35.4715,
+            "p50": 31,
+            "p95": 40,
+            "p99": 41,
+            "max": 191
+          },
+          "frame_prepare_write_ns": {
+            "count": 12000,
+            "sum": 79604241,
+            "mean": 6633.68675,
+            "p50": 6191,
+            "p95": 9107,
+            "p99": 13054,
+            "max": 252550
+          },
+          "sync_ns": {
+            "count": 12000,
+            "sum": 2158814245,
+            "mean": 179901.18708333332,
+            "p50": 172822,
+            "p95": 225861,
+            "p99": 301151,
+            "max": 1846780
+          },
+          "leader_finish_ns": {
+            "count": 12000,
+            "sum": 551412,
+            "mean": 45.951,
+            "p50": 40,
+            "p95": 61,
+            "p99": 90,
+            "max": 521
+          },
+          "committer_total_ns": {
+            "count": 12000,
+            "sum": 2246016417,
+            "mean": 187168.03475,
+            "p50": 179845,
+            "p95": 235950,
+            "p99": 311661,
+            "max": 1853993
+          },
+          "condvar_wait_ns": {
+            "count": 12000,
+            "sum": 0,
+            "mean": 0.0,
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "durable_change_or_tx_total_ns": {
+            "count": 12000,
+            "sum": 2262144936,
+            "mean": 188512.078,
+            "p50": 181227,
+            "p95": 237152,
+            "p99": 312702,
+            "max": 1855626
+          }
+        },
+        "individual_stage_fraction_of_sum_service": {
+          "precommit_ns": 0.0011556386438943056,
+          "serialize_ns": 0.0037994128514276565,
+          "queue_lock_ns": 0.00018795206692160735,
+          "frame_prepare_write_ns": 0.03514977195700718,
+          "sync_ns": 0.9532385141300276,
+          "leader_finish_ns": 0.0002434795660492164,
+          "committer_total_ns": 0.991743202089501,
+          "condvar_wait_ns": 0.0,
+          "durable_change_or_tx_total_ns": 0.9988648548775008
+        },
+        "nonoverlapping_service_partition": {
+          "precommit": {
+            "count": 12000,
+            "sum": 2617193,
+            "mean": 218.09941666666666,
+            "p50": 210,
+            "p95": 341,
+            "p99": 401,
+            "max": 15980,
+            "fraction_of_sum_service": 0.0011556386438943056
+          },
+          "serialize": {
+            "count": 12000,
+            "sum": 8604590,
+            "mean": 717.0491666666667,
+            "p50": 711,
+            "p95": 962,
+            "p99": 1052,
+            "max": 25248,
+            "fraction_of_sum_service": 0.0037994128514276565
+          },
+          "committer_total": {
+            "count": 12000,
+            "sum": 2246016417,
+            "mean": 187168.03475,
+            "p50": 179845,
+            "p95": 235950,
+            "p99": 311661,
+            "max": 1853993,
+            "fraction_of_sum_service": 0.991743202089501
+          },
+          "unattributed_service": {
+            "count": 12000,
+            "sum": 7477517,
+            "mean": 623.1264166666666,
+            "p50": 621,
+            "p95": 762,
+            "p99": 831,
+            "max": 16922,
+            "fraction_of_sum_service": 0.003301746415177106
+          }
+        },
+        "largest_partition_counts": {
+          "committer_total": 12000
+        },
+        "encoding_plus_frame_prepare_write_ns": {
+          "count": 12000,
+          "sum": 88208831,
+          "mean": 7350.7359166666665,
+          "p50": 6974,
+          "p95": 9949,
+          "p99": 14206,
+          "max": 253322
+        },
+        "wait_calls": 0
+      },
+      "slowest_one_percent": {
+        "n": 120,
+        "service_ns": {
+          "count": 120,
+          "sum": 60555993,
+          "mean": 504633.275,
+          "p50": 359770,
+          "p95": 1269044,
+          "p99": 1655293,
+          "max": 1855886
+        },
+        "leader_calls": 120,
+        "followers": 0,
+        "stage_ns": {
+          "precommit_ns": {
+            "count": 120,
+            "sum": 25407,
+            "mean": 211.725,
+            "p50": 211,
+            "p95": 320,
+            "p99": 350,
+            "max": 381
+          },
+          "serialize_ns": {
+            "count": 120,
+            "sum": 86241,
+            "mean": 718.675,
+            "p50": 741,
+            "p95": 992,
+            "p99": 1052,
+            "max": 1052
+          },
+          "queue_lock_ns": {
+            "count": 120,
+            "sum": 4046,
+            "mean": 33.71666666666667,
+            "p50": 30,
+            "p95": 41,
+            "p99": 41,
+            "max": 41
+          },
+          "frame_prepare_write_ns": {
+            "count": 120,
+            "sum": 1424835,
+            "mean": 11873.625,
+            "p50": 6331,
+            "p95": 11311,
+            "p99": 220530,
+            "max": 252550
+          },
+          "sync_ns": {
+            "count": 120,
+            "sum": 58866391,
+            "mean": 490553.25833333336,
+            "p50": 349491,
+            "p95": 1260687,
+            "p99": 1648630,
+            "max": 1846780
+          },
+          "leader_finish_ns": {
+            "count": 120,
+            "sum": 5574,
+            "mean": 46.45,
+            "p50": 41,
+            "p95": 70,
+            "p99": 81,
+            "max": 81
+          },
+          "committer_total_ns": {
+            "count": 120,
+            "sum": 60370342,
+            "mean": 503086.18333333335,
+            "p50": 358297,
+            "p95": 1267400,
+            "p99": 1654191,
+            "max": 1853993
+          },
+          "condvar_wait_ns": {
+            "count": 120,
+            "sum": 0,
+            "mean": 0.0,
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "durable_change_or_tx_total_ns": {
+            "count": 120,
+            "sum": 60530137,
+            "mean": 504417.80833333335,
+            "p50": 359560,
+            "p95": 1268834,
+            "p99": 1655163,
+            "max": 1855626
+          }
+        },
+        "individual_stage_fraction_of_sum_service": {
+          "precommit_ns": 0.00041956210675960675,
+          "serialize_ns": 0.001424153014879964,
+          "queue_lock_ns": 6.68141962431365e-05,
+          "frame_prepare_write_ns": 0.02352921534950306,
+          "sync_ns": 0.9720985171525467,
+          "leader_finish_ns": 9.204704148770213e-05,
+          "committer_total_ns": 0.9969342258164274,
+          "condvar_wait_ns": 0.0,
+          "durable_change_or_tx_total_ns": 0.9995730232679034
+        },
+        "nonoverlapping_service_partition": {
+          "precommit": {
+            "count": 120,
+            "sum": 25407,
+            "mean": 211.725,
+            "p50": 211,
+            "p95": 320,
+            "p99": 350,
+            "max": 381,
+            "fraction_of_sum_service": 0.00041956210675960675
+          },
+          "serialize": {
+            "count": 120,
+            "sum": 86241,
+            "mean": 718.675,
+            "p50": 741,
+            "p95": 992,
+            "p99": 1052,
+            "max": 1052,
+            "fraction_of_sum_service": 0.001424153014879964
+          },
+          "committer_total": {
+            "count": 120,
+            "sum": 60370342,
+            "mean": 503086.18333333335,
+            "p50": 358297,
+            "p95": 1267400,
+            "p99": 1654191,
+            "max": 1853993,
+            "fraction_of_sum_service": 0.9969342258164274
+          },
+          "unattributed_service": {
+            "count": 120,
+            "sum": 74003,
+            "mean": 616.6916666666667,
+            "p50": 621,
+            "p95": 772,
+            "p99": 803,
+            "max": 821,
+            "fraction_of_sum_service": 0.0012220590619329782
+          }
+        },
+        "largest_partition_counts": {
+          "committer_total": 120
+        },
+        "encoding_plus_frame_prepare_write_ns": {
+          "count": 120,
+          "sum": 1511076,
+          "mean": 12592.3,
+          "p50": 7203,
+          "p95": 12162,
+          "p99": 221341,
+          "max": 253322
+        },
+        "wait_calls": 0
+      },
+      "cohort_method": "top ceil(N/100) complete calls ranked by raw service_ns; ties use retained worker/order; no phase-wise quantile addition",
+      "slowest_one_percent_min_service_ns": 313103,
+      "leaders": 12000,
+      "leader_batch_frames_total": 12000,
+      "leader_batch_frames_mean": 1.0,
+      "leader_batch_frame_count_distribution": {
+        "1": 12000
+      },
+      "leader_sync_wall_ns": {
+        "count": 12000,
+        "sum": 2158814245,
+        "mean": 179901.18708333332,
+        "p50": 172822,
+        "p95": 225861,
+        "p99": 301151,
+        "max": 1846780
+      },
+      "leader_write_wall_ns": {
+        "count": 12000,
+        "sum": 79604241,
+        "mean": 6633.68675,
+        "p50": 6191,
+        "p95": 9107,
+        "p99": 13054,
+        "max": 252550
+      },
+      "leader_finish_wall_ns": {
+        "count": 12000,
+        "sum": 551412,
+        "mean": 45.951,
+        "p50": 40,
+        "p95": 61,
+        "p99": 90,
+        "max": 521
+      },
+      "sync_count_scope": "leader_count is an instrumented successful append-batch count, not an independent syscall trace; source has one sync_data per such batch",
+      "scope": "intrusive mechanism observations only; not acceptance P99.9, scheduler attribution, physical I/O decomposition or causal fractions"
+    },
+    {
+      "dataset": "regression-diagnostic",
+      "index": 9,
+      "case": {
+        "rep": 0,
+        "engine": "prior",
+        "workload": "write",
+        "workers": 1,
+        "payload": 64,
+        "ops": 12000,
+        "keys": 256,
+        "shards": 256,
+        "checkpoint": false
+      },
+      "observations": 12000,
+      "all": {
+        "n": 12000,
+        "service_ns": {
+          "count": 12000,
+          "sum": 2234797519,
+          "mean": 186233.12658333333,
+          "p50": 178894,
+          "p95": 227764,
+          "p99": 306160,
+          "max": 3081929
+        },
+        "leader_calls": 12000,
+        "followers": 0,
+        "stage_ns": {
+          "precommit_ns": {
+            "count": 12000,
+            "sum": 1791385,
+            "mean": 149.28208333333333,
+            "p50": 141,
+            "p95": 230,
+            "p99": 311,
+            "max": 571
+          },
+          "serialize_ns": {
+            "count": 12000,
+            "sum": 9329288,
+            "mean": 777.4406666666666,
+            "p50": 721,
+            "p95": 1062,
+            "p99": 1162,
+            "max": 18474
+          },
+          "queue_lock_ns": {
+            "count": 12000,
+            "sum": 449168,
+            "mean": 37.43066666666667,
+            "p50": 40,
+            "p95": 40,
+            "p99": 41,
+            "max": 18013
+          },
+          "frame_prepare_write_ns": {
+            "count": 12000,
+            "sum": 79946210,
+            "mean": 6662.184166666667,
+            "p50": 5911,
+            "p95": 9207,
+            "p99": 12794,
+            "max": 294959
+          },
+          "sync_ns": {
+            "count": 12000,
+            "sum": 2130151049,
+            "mean": 177512.58741666668,
+            "p50": 170608,
+            "p95": 217094,
+            "p99": 296583,
+            "max": 3072432
+          },
+          "leader_finish_ns": {
+            "count": 12000,
+            "sum": 673031,
+            "mean": 56.08591666666667,
+            "p50": 50,
+            "p95": 71,
+            "p99": 100,
+            "max": 15359
+          },
+          "committer_total_ns": {
+            "count": 12000,
+            "sum": 2217424708,
+            "mean": 184785.39233333332,
+            "p50": 177450,
+            "p95": 226151,
+            "p99": 304978,
+            "max": 3080106
+          },
+          "condvar_wait_ns": {
+            "count": 12000,
+            "sum": 0,
+            "mean": 0.0,
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "durable_change_or_tx_total_ns": {
+            "count": 12000,
+            "sum": 2232111038,
+            "mean": 186009.25316666666,
+            "p50": 178663,
+            "p95": 227353,
+            "p99": 305919,
+            "max": 3081669
+          }
+        },
+        "individual_stage_fraction_of_sum_service": {
+          "precommit_ns": 0.0008015871615973456,
+          "serialize_ns": 0.004174556272182796,
+          "queue_lock_ns": 0.0002009882310058176,
+          "frame_prepare_write_ns": 0.035773357237202125,
+          "sync_ns": 0.9531740709794478,
+          "leader_finish_ns": 0.0003011597222021079,
+          "committer_total_ns": 0.9922262259321937,
+          "condvar_wait_ns": 0.0,
+          "durable_change_or_tx_total_ns": 0.9987978861721656
+        },
+        "nonoverlapping_service_partition": {
+          "precommit": {
+            "count": 12000,
+            "sum": 1791385,
+            "mean": 149.28208333333333,
+            "p50": 141,
+            "p95": 230,
+            "p99": 311,
+            "max": 571,
+            "fraction_of_sum_service": 0.0008015871615973456
+          },
+          "serialize": {
+            "count": 12000,
+            "sum": 9329288,
+            "mean": 777.4406666666666,
+            "p50": 721,
+            "p95": 1062,
+            "p99": 1162,
+            "max": 18474,
+            "fraction_of_sum_service": 0.004174556272182796
+          },
+          "committer_total": {
+            "count": 12000,
+            "sum": 2217424708,
+            "mean": 184785.39233333332,
+            "p50": 177450,
+            "p95": 226151,
+            "p99": 304978,
+            "max": 3080106,
+            "fraction_of_sum_service": 0.9922262259321937
+          },
+          "unattributed_service": {
+            "count": 12000,
+            "sum": 6252138,
+            "mean": 521.0115,
+            "p50": 492,
+            "p95": 671,
+            "p99": 751,
+            "max": 19877,
+            "fraction_of_sum_service": 0.0027976306340261334
+          }
+        },
+        "largest_partition_counts": {
+          "committer_total": 12000
+        },
+        "encoding_plus_frame_prepare_write_ns": {
+          "count": 12000,
+          "sum": 89275498,
+          "mean": 7439.624833333333,
+          "p50": 6703,
+          "p95": 10198,
+          "p99": 14075,
+          "max": 295680
+        },
+        "wait_calls": 0
+      },
+      "slowest_one_percent": {
+        "n": 120,
+        "service_ns": {
+          "count": 120,
+          "sum": 62433245,
+          "mean": 520277.0416666667,
+          "p50": 358908,
+          "p95": 1468474,
+          "p99": 2614860,
+          "max": 3081929
+        },
+        "leader_calls": 120,
+        "followers": 0,
+        "stage_ns": {
+          "precommit_ns": {
+            "count": 120,
+            "sum": 18632,
+            "mean": 155.26666666666668,
+            "p50": 150,
+            "p95": 241,
+            "p99": 301,
+            "max": 341
+          },
+          "serialize_ns": {
+            "count": 120,
+            "sum": 93855,
+            "mean": 782.125,
+            "p50": 722,
+            "p95": 1051,
+            "p99": 1112,
+            "max": 1503
+          },
+          "queue_lock_ns": {
+            "count": 120,
+            "sum": 4325,
+            "mean": 36.041666666666664,
+            "p50": 40,
+            "p95": 40,
+            "p99": 50,
+            "max": 141
+          },
+          "frame_prepare_write_ns": {
+            "count": 120,
+            "sum": 1934474,
+            "mean": 16120.616666666667,
+            "p50": 6642,
+            "p95": 12464,
+            "p99": 251198,
+            "max": 294959
+          },
+          "sync_ns": {
+            "count": 120,
+            "sum": 60246906,
+            "mean": 502057.55,
+            "p50": 343410,
+            "p95": 1461452,
+            "p99": 2604972,
+            "max": 3072432
+          },
+          "leader_finish_ns": {
+            "count": 120,
+            "sum": 6961,
+            "mean": 58.00833333333333,
+            "p50": 50,
+            "p95": 81,
+            "p99": 140,
+            "max": 240
+          },
+          "committer_total_ns": {
+            "count": 120,
+            "sum": 62258146,
+            "mean": 518817.88333333336,
+            "p50": 357757,
+            "p95": 1467393,
+            "p99": 2612886,
+            "max": 3080106
+          },
+          "condvar_wait_ns": {
+            "count": 120,
+            "sum": 0,
+            "mean": 0.0,
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "durable_change_or_tx_total_ns": {
+            "count": 120,
+            "sum": 62406391,
+            "mean": 520053.25833333336,
+            "p50": 358718,
+            "p95": 1468334,
+            "p99": 2614389,
+            "max": 3081669
+          }
+        },
+        "individual_stage_fraction_of_sum_service": {
+          "precommit_ns": 0.00029843074791323116,
+          "serialize_ns": 0.0015032856293149587,
+          "queue_lock_ns": 6.927399016341374e-05,
+          "frame_prepare_write_ns": 0.03098467811500107,
+          "sync_ns": 0.9649811730913554,
+          "leader_finish_ns": 0.0001114950856711036,
+          "committer_total_ns": 0.9971954204847113,
+          "condvar_wait_ns": 0.0,
+          "durable_change_or_tx_total_ns": 0.9995698765937923
+        },
+        "nonoverlapping_service_partition": {
+          "precommit": {
+            "count": 120,
+            "sum": 18632,
+            "mean": 155.26666666666668,
+            "p50": 150,
+            "p95": 241,
+            "p99": 301,
+            "max": 341,
+            "fraction_of_sum_service": 0.00029843074791323116
+          },
+          "serialize": {
+            "count": 120,
+            "sum": 93855,
+            "mean": 782.125,
+            "p50": 722,
+            "p95": 1051,
+            "p99": 1112,
+            "max": 1503,
+            "fraction_of_sum_service": 0.0015032856293149587
+          },
+          "committer_total": {
+            "count": 120,
+            "sum": 62258146,
+            "mean": 518817.88333333336,
+            "p50": 357757,
+            "p95": 1467393,
+            "p99": 2612886,
+            "max": 3080106,
+            "fraction_of_sum_service": 0.9971954204847113
+          },
+          "unattributed_service": {
+            "count": 120,
+            "sum": 62612,
+            "mean": 521.7666666666667,
+            "p50": 501,
+            "p95": 694,
+            "p99": 780,
+            "max": 832,
+            "fraction_of_sum_service": 0.0010028631380604996
+          }
+        },
+        "largest_partition_counts": {
+          "committer_total": 120
+        },
+        "encoding_plus_frame_prepare_write_ns": {
+          "count": 120,
+          "sum": 2028329,
+          "mean": 16902.741666666665,
+          "p50": 7644,
+          "p95": 13145,
+          "p99": 252099,
+          "max": 295680
+        },
+        "wait_calls": 0
+      },
+      "cohort_method": "top ceil(N/100) complete calls ranked by raw service_ns; ties use retained worker/order; no phase-wise quantile addition",
+      "slowest_one_percent_min_service_ns": 306461,
+      "leaders": 12000,
+      "leader_batch_frames_total": 12000,
+      "leader_batch_frames_mean": 1.0,
+      "leader_batch_frame_count_distribution": {
+        "1": 12000
+      },
+      "leader_sync_wall_ns": {
+        "count": 12000,
+        "sum": 2130151049,
+        "mean": 177512.58741666668,
+        "p50": 170608,
+        "p95": 217094,
+        "p99": 296583,
+        "max": 3072432
+      },
+      "leader_write_wall_ns": {
+        "count": 12000,
+        "sum": 79946210,
+        "mean": 6662.184166666667,
+        "p50": 5911,
+        "p95": 9207,
+        "p99": 12794,
+        "max": 294959
+      },
+      "leader_finish_wall_ns": {
+        "count": 12000,
+        "sum": 673031,
+        "mean": 56.08591666666667,
+        "p50": 50,
+        "p95": 71,
+        "p99": 100,
+        "max": 15359
+      },
+      "sync_count_scope": "leader_count is an instrumented successful append-batch count, not an independent syscall trace; source has one sync_data per such batch",
+      "scope": "intrusive mechanism observations only; not acceptance P99.9, scheduler attribution, physical I/O decomposition or causal fractions"
+    },
+    {
+      "dataset": "regression-diagnostic",
+      "index": 10,
+      "case": {
+        "rep": 0,
+        "engine": "candidate",
+        "workload": "write",
+        "workers": 1,
+        "payload": 64,
+        "ops": 12000,
+        "keys": 256,
+        "shards": 256,
+        "checkpoint": false
+      },
+      "observations": 12000,
+      "all": {
+        "n": 12000,
+        "service_ns": {
+          "count": 12000,
+          "sum": 2241137593,
+          "mean": 186761.46608333333,
+          "p50": 179324,
+          "p95": 237351,
+          "p99": 318283,
+          "max": 2944974
+        },
+        "leader_calls": 12000,
+        "followers": 0,
+        "stage_ns": {
+          "precommit_ns": {
+            "count": 12000,
+            "sum": 2464604,
+            "mean": 205.38366666666667,
+            "p50": 190,
+            "p95": 311,
+            "p99": 381,
+            "max": 17723
+          },
+          "serialize_ns": {
+            "count": 12000,
+            "sum": 13181765,
+            "mean": 1098.4804166666668,
+            "p50": 1112,
+            "p95": 1353,
+            "p99": 1493,
+            "max": 18204
+          },
+          "queue_lock_ns": {
+            "count": 12000,
+            "sum": 436420,
+            "mean": 36.36833333333333,
+            "p50": 40,
+            "p95": 40,
+            "p99": 50,
+            "max": 241
+          },
+          "frame_prepare_write_ns": {
+            "count": 12000,
+            "sum": 77028166,
+            "mean": 6419.013833333333,
+            "p50": 5871,
+            "p95": 8746,
+            "p99": 12222,
+            "max": 277136
+          },
+          "sync_ns": {
+            "count": 12000,
+            "sum": 2134222872,
+            "mean": 177851.906,
+            "p50": 170978,
+            "p95": 226612,
+            "p99": 307202,
+            "max": 2936689
+          },
+          "leader_finish_ns": {
+            "count": 12000,
+            "sum": 599459,
+            "mean": 49.95491666666667,
+            "p50": 50,
+            "p95": 70,
+            "p99": 100,
+            "max": 231
+          },
+          "committer_total_ns": {
+            "count": 12000,
+            "sum": 2218683006,
+            "mean": 184890.2505,
+            "p50": 177501,
+            "p95": 235268,
+            "p99": 316770,
+            "max": 2942990
+          },
+          "condvar_wait_ns": {
+            "count": 12000,
+            "sum": 0,
+            "mean": 0.0,
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "durable_change_or_tx_total_ns": {
+            "count": 12000,
+            "sum": 2238361250,
+            "mean": 186530.10416666666,
+            "p50": 179093,
+            "p95": 237121,
+            "p99": 318073,
+            "max": 2944694
+          }
+        },
+        "individual_stage_fraction_of_sum_service": {
+          "precommit_ns": 0.0010997111501310664,
+          "serialize_ns": 0.00588172945791999,
+          "queue_lock_ns": 0.0001947314619874836,
+          "frame_prepare_write_ns": 0.03437011910406163,
+          "sync_ns": 0.9522944412989461,
+          "leader_finish_ns": 0.0002674797843168391,
+          "committer_total_ns": 0.9899807191356145,
+          "condvar_wait_ns": 0.0,
+          "durable_change_or_tx_total_ns": 0.9987611902952003
+        },
+        "nonoverlapping_service_partition": {
+          "precommit": {
+            "count": 12000,
+            "sum": 2464604,
+            "mean": 205.38366666666667,
+            "p50": 190,
+            "p95": 311,
+            "p99": 381,
+            "max": 17723,
+            "fraction_of_sum_service": 0.0010997111501310664
+          },
+          "serialize": {
+            "count": 12000,
+            "sum": 13181765,
+            "mean": 1098.4804166666668,
+            "p50": 1112,
+            "p95": 1353,
+            "p99": 1493,
+            "max": 18204,
+            "fraction_of_sum_service": 0.00588172945791999
+          },
+          "committer_total": {
+            "count": 12000,
+            "sum": 2218683006,
+            "mean": 184890.2505,
+            "p50": 177501,
+            "p95": 235268,
+            "p99": 316770,
+            "max": 2942990,
+            "fraction_of_sum_service": 0.9899807191356145
+          },
+          "unattributed_service": {
+            "count": 12000,
+            "sum": 6808218,
+            "mean": 567.3515,
+            "p50": 562,
+            "p95": 701,
+            "p99": 772,
+            "max": 19557,
+            "fraction_of_sum_service": 0.003037840256334498
+          }
+        },
+        "largest_partition_counts": {
+          "committer_total": 12000
+        },
+        "encoding_plus_frame_prepare_write_ns": {
+          "count": 12000,
+          "sum": 90209931,
+          "mean": 7517.49425,
+          "p50": 7033,
+          "p95": 10059,
+          "p99": 13736,
+          "max": 278198
+        },
+        "wait_calls": 0
+      },
+      "slowest_one_percent": {
+        "n": 120,
+        "service_ns": {
+          "count": 120,
+          "sum": 59074910,
+          "mean": 492290.9166666667,
+          "p50": 366783,
+          "p95": 1233988,
+          "p99": 2454211,
+          "max": 2944974
+        },
+        "leader_calls": 120,
+        "followers": 0,
+        "stage_ns": {
+          "precommit_ns": {
+            "count": 120,
+            "sum": 24546,
+            "mean": 204.55,
+            "p50": 191,
+            "p95": 361,
+            "p99": 411,
+            "max": 411
+          },
+          "serialize_ns": {
+            "count": 120,
+            "sum": 129032,
+            "mean": 1075.2666666666667,
+            "p50": 1092,
+            "p95": 1313,
+            "p99": 1363,
+            "max": 1493
+          },
+          "queue_lock_ns": {
+            "count": 120,
+            "sum": 4271,
+            "mean": 35.59166666666667,
+            "p50": 40,
+            "p95": 40,
+            "p99": 41,
+            "max": 41
+          },
+          "frame_prepare_write_ns": {
+            "count": 120,
+            "sum": 1216746,
+            "mean": 10139.55,
+            "p50": 5951,
+            "p95": 11491,
+            "p99": 150380,
+            "max": 277136
+          },
+          "sync_ns": {
+            "count": 120,
+            "sum": 57544712,
+            "mean": 479539.26666666666,
+            "p50": 357977,
+            "p95": 1224781,
+            "p99": 2445444,
+            "max": 2936689
+          },
+          "leader_finish_ns": {
+            "count": 120,
+            "sum": 5808,
+            "mean": 48.4,
+            "p50": 50,
+            "p95": 60,
+            "p99": 70,
+            "max": 91
+          },
+          "committer_total_ns": {
+            "count": 120,
+            "sum": 58853324,
+            "mean": 490444.36666666664,
+            "p50": 364799,
+            "p95": 1232405,
+            "p99": 2452106,
+            "max": 2942990
+          },
+          "condvar_wait_ns": {
+            "count": 120,
+            "sum": 0,
+            "mean": 0.0,
+            "p50": 0,
+            "p95": 0,
+            "p99": 0,
+            "max": 0
+          },
+          "durable_change_or_tx_total_ns": {
+            "count": 120,
+            "sum": 59047227,
+            "mean": 492060.225,
+            "p50": 366482,
+            "p95": 1233868,
+            "p99": 2453880,
+            "max": 2944694
+          }
+        },
+        "individual_stage_fraction_of_sum_service": {
+          "precommit_ns": 0.00041550634609515276,
+          "serialize_ns": 0.002184209844754736,
+          "queue_lock_ns": 7.229803650991597e-05,
+          "frame_prepare_write_ns": 0.02059666277951164,
+          "sync_ns": 0.9740973282904706,
+          "leader_finish_ns": 9.831585016380051e-05,
+          "committer_total_ns": 0.9962490674975214,
+          "condvar_wait_ns": 0.0,
+          "durable_change_or_tx_total_ns": 0.9995313915840075
+        },
+        "nonoverlapping_service_partition": {
+          "precommit": {
+            "count": 120,
+            "sum": 24546,
+            "mean": 204.55,
+            "p50": 191,
+            "p95": 361,
+            "p99": 411,
+            "max": 411,
+            "fraction_of_sum_service": 0.00041550634609515276
+          },
+          "serialize": {
+            "count": 120,
+            "sum": 129032,
+            "mean": 1075.2666666666667,
+            "p50": 1092,
+            "p95": 1313,
+            "p99": 1363,
+            "max": 1493,
+            "fraction_of_sum_service": 0.002184209844754736
+          },
+          "committer_total": {
+            "count": 120,
+            "sum": 58853324,
+            "mean": 490444.36666666664,
+            "p50": 364799,
+            "p95": 1232405,
+            "p99": 2452106,
+            "max": 2942990,
+            "fraction_of_sum_service": 0.9962490674975214
+          },
+          "unattributed_service": {
+            "count": 120,
+            "sum": 68008,
+            "mean": 566.7333333333333,
+            "p50": 572,
+            "p95": 712,
+            "p99": 761,
+            "max": 772,
+            "fraction_of_sum_service": 0.001151216311628744
+          }
+        },
+        "largest_partition_counts": {
+          "committer_total": 120
+        },
+        "encoding_plus_frame_prepare_write_ns": {
+          "count": 120,
+          "sum": 1345778,
+          "mean": 11214.816666666668,
+          "p50": 7152,
+          "p95": 12633,
+          "p99": 151342,
+          "max": 278198
+        },
+        "wait_calls": 0
+      },
+      "cohort_method": "top ceil(N/100) complete calls ranked by raw service_ns; ties use retained worker/order; no phase-wise quantile addition",
+      "slowest_one_percent_min_service_ns": 319134,
+      "leaders": 12000,
+      "leader_batch_frames_total": 12000,
+      "leader_batch_frames_mean": 1.0,
+      "leader_batch_frame_count_distribution": {
+        "1": 12000
+      },
+      "leader_sync_wall_ns": {
+        "count": 12000,
+        "sum": 2134222872,
+        "mean": 177851.906,
+        "p50": 170978,
+        "p95": 226612,
+        "p99": 307202,
+        "max": 2936689
+      },
+      "leader_write_wall_ns": {
+        "count": 12000,
+        "sum": 77028166,
+        "mean": 6419.013833333333,
+        "p50": 5871,
+        "p95": 8746,
+        "p99": 12222,
+        "max": 277136
+      },
+      "leader_finish_wall_ns": {
+        "count": 12000,
+        "sum": 599459,
+        "mean": 49.95491666666667,
+        "p50": 50,
+        "p95": 70,
+        "p99": 100,
+        "max": 231
+      },
+      "sync_count_scope": "leader_count is an instrumented successful append-batch count, not an independent syscall trace; source has one sync_data per such batch",
+      "scope": "intrusive mechanism observations only; not acceptance P99.9, scheduler attribution, physical I/O decomposition or causal fractions"
+    }
+  ],
+  "scope": "separate intrusive mechanism evidence; no acceptance tail or CPU conclusions",
+  "crc_boundary": "candidate CRC moves into serialize_ns; historical CRC is in frame_prepare_write_ns",
+  "overlap": "committer/condvar/durable totals overlap; only named service partition is additive",
+  "precommit_boundary": "hashing, shard acquisition and callback; clock translation and Operation construction remain in the residual",
+  "batch_attribution": "leader journal spans include work for other callers; individual rows are not equal one-transaction CPU units",
+  "wall_time_boundary": "stage wall time includes preemption; sync span is not measured device latency or syscall-only service"
+}

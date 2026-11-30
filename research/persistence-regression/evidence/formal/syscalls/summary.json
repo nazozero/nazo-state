@@ -1,0 +1,597 @@
+[
+  {
+    "engine": "baseline",
+    "workers": 1,
+    "payload": 64,
+    "operations": 512,
+    "wal_syscalls": {
+      "write": 1024,
+      "fdatasync": 512
+    },
+    "argv": [
+      "strace",
+      "-f",
+      "-qq",
+      "-yy",
+      "-s",
+      "128",
+      "-e",
+      "trace=write,writev,fdatasync,fsync",
+      "-o",
+      "/home/runner/work/_temp/syscall-data/syscall-n17_lz1l/trace.txt",
+      "/home/runner/work/_temp/syscalls-build/release/nazo-persistence-regression-bench",
+      "--engine",
+      "baseline",
+      "--workload",
+      "write",
+      "--workers",
+      "1",
+      "--keys",
+      "256",
+      "--payload",
+      "64",
+      "--ops",
+      "512",
+      "--warmup-ops",
+      "128",
+      "--shards",
+      "256",
+      "--directory",
+      "/home/runner/work/_temp/syscall-data"
+    ],
+    "elf_sha256": "9286c11d11f6facae6d41a88f52b0efb30b96a04369490fd8d79816a0429911a",
+    "complete_trace_sha256": "fa07760339cddad80e5a904c168db4bf55a39d66327d3ff4152b50e17591175d",
+    "phase_lines": 1542,
+    "verification": {
+      "all_payload_bytes": true,
+      "cardinality_checked": true,
+      "keys": 256,
+      "seconds": 3.5305e-05
+    },
+    "recovery": {
+      "all_payload_bytes": true,
+      "cardinality_checked": true,
+      "loading_polls": null,
+      "open_resource_scope": "old backend already dropped; open/startup only, before verification. Embedded: parent CPU delta. RESP: parent CPU delta plus new server cumulative CPU. Wall time includes startup polling and --version probe; probe subprocess CPU is excluded",
+      "open_resources": {
+        "client_cpu_seconds": 0.0,
+        "cpu_scope": "/proc/PID/stat user+system ticks. Same-PID CPU is after minus before; a newly started RESP server contributes its cumulative CPU since startup. CPU includes resource-observation overhead; no extra --version subprocess CPU is counted",
+        "cpu_seconds_total": 0.0,
+        "memory_scope": "RSS/PSS are immediate interval endpoints, not transient interval peaks. Each lifetime_rss_peak_kib is the OS-reported VmHWM from /proc/PID/status for that process's entire lifetime, including earlier phases; it is not a checkpoint/recovery peak or a simultaneous summed peak",
+        "resources_after": {
+          "client": {
+            "cpu_seconds": 0.05,
+            "lifetime_rss_peak_kib": 3956,
+            "pss_kib": 2035,
+            "rss_kib": 3956
+          },
+          "server": null
+        },
+        "resources_before": {
+          "client": {
+            "cpu_seconds": 0.05,
+            "lifetime_rss_peak_kib": 3956,
+            "pss_kib": 2035,
+            "rss_kib": 3956
+          },
+          "server": null
+        },
+        "server_cpu_seconds": null,
+        "total_pss_kib_after": 2035,
+        "total_pss_kib_before": 2035,
+        "total_rss_kib_after": 3956,
+        "total_rss_kib_before": 3956
+      },
+      "open_seconds": 0.000506734,
+      "resources": {
+        "client": {
+          "cpu_seconds": 0.05,
+          "lifetime_rss_peak_kib": 3956,
+          "pss_kib": 2035,
+          "rss_kib": 3956
+        },
+        "server": null
+      },
+      "scope": "embedded clean close/reopen or RESP post-ack SIGKILL/restart; no power-loss claim",
+      "verified_keys": 256,
+      "verify_seconds": 2.034e-05
+    },
+    "scope": "strace changes scheduling; counts describe only this invocation, not normal timing or physical barriers"
+  },
+  {
+    "engine": "prior",
+    "workers": 1,
+    "payload": 64,
+    "operations": 512,
+    "wal_syscalls": {
+      "writev": 512,
+      "fdatasync": 512
+    },
+    "argv": [
+      "strace",
+      "-f",
+      "-qq",
+      "-yy",
+      "-s",
+      "128",
+      "-e",
+      "trace=write,writev,fdatasync,fsync",
+      "-o",
+      "/home/runner/work/_temp/syscall-data/syscall-0w3y9hi5/trace.txt",
+      "/home/runner/work/_temp/syscalls-build/release/nazo-persistence-regression-bench",
+      "--engine",
+      "prior",
+      "--workload",
+      "write",
+      "--workers",
+      "1",
+      "--keys",
+      "256",
+      "--payload",
+      "64",
+      "--ops",
+      "512",
+      "--warmup-ops",
+      "128",
+      "--shards",
+      "256",
+      "--directory",
+      "/home/runner/work/_temp/syscall-data"
+    ],
+    "elf_sha256": "9286c11d11f6facae6d41a88f52b0efb30b96a04369490fd8d79816a0429911a",
+    "complete_trace_sha256": "839b24a4a115c2ed33e84bf077427e3bac8a08bcb05e7cad52254833b0005f7f",
+    "phase_lines": 1030,
+    "verification": {
+      "all_payload_bytes": true,
+      "cardinality_checked": true,
+      "keys": 256,
+      "seconds": 5.1292e-05
+    },
+    "recovery": {
+      "all_payload_bytes": true,
+      "cardinality_checked": true,
+      "loading_polls": null,
+      "open_resource_scope": "old backend already dropped; open/startup only, before verification. Embedded: parent CPU delta. RESP: parent CPU delta plus new server cumulative CPU. Wall time includes startup polling and --version probe; probe subprocess CPU is excluded",
+      "open_resources": {
+        "client_cpu_seconds": 0.0,
+        "cpu_scope": "/proc/PID/stat user+system ticks. Same-PID CPU is after minus before; a newly started RESP server contributes its cumulative CPU since startup. CPU includes resource-observation overhead; no extra --version subprocess CPU is counted",
+        "cpu_seconds_total": 0.0,
+        "memory_scope": "RSS/PSS are immediate interval endpoints, not transient interval peaks. Each lifetime_rss_peak_kib is the OS-reported VmHWM from /proc/PID/status for that process's entire lifetime, including earlier phases; it is not a checkpoint/recovery peak or a simultaneous summed peak",
+        "resources_after": {
+          "client": {
+            "cpu_seconds": 0.03,
+            "lifetime_rss_peak_kib": 3960,
+            "pss_kib": 2039,
+            "rss_kib": 3960
+          },
+          "server": null
+        },
+        "resources_before": {
+          "client": {
+            "cpu_seconds": 0.03,
+            "lifetime_rss_peak_kib": 3960,
+            "pss_kib": 2039,
+            "rss_kib": 3960
+          },
+          "server": null
+        },
+        "server_cpu_seconds": null,
+        "total_pss_kib_after": 2039,
+        "total_pss_kib_before": 2039,
+        "total_rss_kib_after": 3960,
+        "total_rss_kib_before": 3960
+      },
+      "open_seconds": 0.00058641,
+      "resources": {
+        "client": {
+          "cpu_seconds": 0.03,
+          "lifetime_rss_peak_kib": 3960,
+          "pss_kib": 2039,
+          "rss_kib": 3960
+        },
+        "server": null
+      },
+      "scope": "embedded clean close/reopen or RESP post-ack SIGKILL/restart; no power-loss claim",
+      "verified_keys": 256,
+      "verify_seconds": 1.8922e-05
+    },
+    "scope": "strace changes scheduling; counts describe only this invocation, not normal timing or physical barriers"
+  },
+  {
+    "engine": "candidate",
+    "workers": 1,
+    "payload": 64,
+    "operations": 512,
+    "wal_syscalls": {
+      "write": 512,
+      "fdatasync": 512
+    },
+    "argv": [
+      "strace",
+      "-f",
+      "-qq",
+      "-yy",
+      "-s",
+      "128",
+      "-e",
+      "trace=write,writev,fdatasync,fsync",
+      "-o",
+      "/home/runner/work/_temp/syscall-data/syscall-2vw3gx90/trace.txt",
+      "/home/runner/work/_temp/syscalls-build/release/nazo-persistence-regression-bench",
+      "--engine",
+      "candidate",
+      "--workload",
+      "write",
+      "--workers",
+      "1",
+      "--keys",
+      "256",
+      "--payload",
+      "64",
+      "--ops",
+      "512",
+      "--warmup-ops",
+      "128",
+      "--shards",
+      "256",
+      "--directory",
+      "/home/runner/work/_temp/syscall-data"
+    ],
+    "elf_sha256": "9286c11d11f6facae6d41a88f52b0efb30b96a04369490fd8d79816a0429911a",
+    "complete_trace_sha256": "e2b2081ff8faff4a60d59d8c1aa39b662bd21705d132285349d3e46359e1c786",
+    "phase_lines": 1030,
+    "verification": {
+      "all_payload_bytes": true,
+      "cardinality_checked": true,
+      "keys": 256,
+      "seconds": 3.2592e-05
+    },
+    "recovery": {
+      "all_payload_bytes": true,
+      "cardinality_checked": true,
+      "loading_polls": null,
+      "open_resource_scope": "old backend already dropped; open/startup only, before verification. Embedded: parent CPU delta. RESP: parent CPU delta plus new server cumulative CPU. Wall time includes startup polling and --version probe; probe subprocess CPU is excluded",
+      "open_resources": {
+        "client_cpu_seconds": 0.0,
+        "cpu_scope": "/proc/PID/stat user+system ticks. Same-PID CPU is after minus before; a newly started RESP server contributes its cumulative CPU since startup. CPU includes resource-observation overhead; no extra --version subprocess CPU is counted",
+        "cpu_seconds_total": 0.0,
+        "memory_scope": "RSS/PSS are immediate interval endpoints, not transient interval peaks. Each lifetime_rss_peak_kib is the OS-reported VmHWM from /proc/PID/status for that process's entire lifetime, including earlier phases; it is not a checkpoint/recovery peak or a simultaneous summed peak",
+        "resources_after": {
+          "client": {
+            "cpu_seconds": 0.01,
+            "lifetime_rss_peak_kib": 3900,
+            "pss_kib": 1983,
+            "rss_kib": 3900
+          },
+          "server": null
+        },
+        "resources_before": {
+          "client": {
+            "cpu_seconds": 0.01,
+            "lifetime_rss_peak_kib": 3900,
+            "pss_kib": 1983,
+            "rss_kib": 3900
+          },
+          "server": null
+        },
+        "server_cpu_seconds": null,
+        "total_pss_kib_after": 1983,
+        "total_pss_kib_before": 1983,
+        "total_rss_kib_after": 3900,
+        "total_rss_kib_before": 3900
+      },
+      "open_seconds": 0.000470973,
+      "resources": {
+        "client": {
+          "cpu_seconds": 0.01,
+          "lifetime_rss_peak_kib": 3900,
+          "pss_kib": 1983,
+          "rss_kib": 3900
+        },
+        "server": null
+      },
+      "scope": "embedded clean close/reopen or RESP post-ack SIGKILL/restart; no power-loss claim",
+      "verified_keys": 256,
+      "verify_seconds": 1.0021e-05
+    },
+    "scope": "strace changes scheduling; counts describe only this invocation, not normal timing or physical barriers"
+  },
+  {
+    "engine": "baseline",
+    "workers": 4,
+    "payload": 4096,
+    "operations": 512,
+    "wal_syscalls": {
+      "write": 1024,
+      "fdatasync": 243
+    },
+    "argv": [
+      "strace",
+      "-f",
+      "-qq",
+      "-yy",
+      "-s",
+      "128",
+      "-e",
+      "trace=write,writev,fdatasync,fsync",
+      "-o",
+      "/home/runner/work/_temp/syscall-data/syscall-36sbltio/trace.txt",
+      "/home/runner/work/_temp/syscalls-build/release/nazo-persistence-regression-bench",
+      "--engine",
+      "baseline",
+      "--workload",
+      "write",
+      "--workers",
+      "4",
+      "--keys",
+      "256",
+      "--payload",
+      "4096",
+      "--ops",
+      "512",
+      "--warmup-ops",
+      "128",
+      "--shards",
+      "256",
+      "--directory",
+      "/home/runner/work/_temp/syscall-data"
+    ],
+    "elf_sha256": "9286c11d11f6facae6d41a88f52b0efb30b96a04369490fd8d79816a0429911a",
+    "complete_trace_sha256": "6de9341b213a78348bf082124014a8a20b87d38cf0d46a9d087779028ad7499d",
+    "phase_lines": 1273,
+    "verification": {
+      "all_payload_bytes": true,
+      "cardinality_checked": true,
+      "keys": 256,
+      "seconds": 0.000102793
+    },
+    "recovery": {
+      "all_payload_bytes": true,
+      "cardinality_checked": true,
+      "loading_polls": null,
+      "open_resource_scope": "old backend already dropped; open/startup only, before verification. Embedded: parent CPU delta. RESP: parent CPU delta plus new server cumulative CPU. Wall time includes startup polling and --version probe; probe subprocess CPU is excluded",
+      "open_resources": {
+        "client_cpu_seconds": 0.010000000000000009,
+        "cpu_scope": "/proc/PID/stat user+system ticks. Same-PID CPU is after minus before; a newly started RESP server contributes its cumulative CPU since startup. CPU includes resource-observation overhead; no extra --version subprocess CPU is counted",
+        "cpu_seconds_total": 0.010000000000000009,
+        "memory_scope": "RSS/PSS are immediate interval endpoints, not transient interval peaks. Each lifetime_rss_peak_kib is the OS-reported VmHWM from /proc/PID/status for that process's entire lifetime, including earlier phases; it is not a checkpoint/recovery peak or a simultaneous summed peak",
+        "resources_after": {
+          "client": {
+            "cpu_seconds": 0.07,
+            "lifetime_rss_peak_kib": 6436,
+            "pss_kib": 3627,
+            "rss_kib": 5548
+          },
+          "server": null
+        },
+        "resources_before": {
+          "client": {
+            "cpu_seconds": 0.06,
+            "lifetime_rss_peak_kib": 6436,
+            "pss_kib": 3623,
+            "rss_kib": 5544
+          },
+          "server": null
+        },
+        "server_cpu_seconds": null,
+        "total_pss_kib_after": 3627,
+        "total_pss_kib_before": 3623,
+        "total_rss_kib_after": 5548,
+        "total_rss_kib_before": 5544
+      },
+      "open_seconds": 0.00833464,
+      "resources": {
+        "client": {
+          "cpu_seconds": 0.07,
+          "lifetime_rss_peak_kib": 6436,
+          "pss_kib": 3627,
+          "rss_kib": 5548
+        },
+        "server": null
+      },
+      "scope": "embedded clean close/reopen or RESP post-ack SIGKILL/restart; no power-loss claim",
+      "verified_keys": 256,
+      "verify_seconds": 6.1958e-05
+    },
+    "scope": "strace changes scheduling; counts describe only this invocation, not normal timing or physical barriers"
+  },
+  {
+    "engine": "prior",
+    "workers": 4,
+    "payload": 4096,
+    "operations": 512,
+    "wal_syscalls": {
+      "writev": 233,
+      "fdatasync": 233
+    },
+    "argv": [
+      "strace",
+      "-f",
+      "-qq",
+      "-yy",
+      "-s",
+      "128",
+      "-e",
+      "trace=write,writev,fdatasync,fsync",
+      "-o",
+      "/home/runner/work/_temp/syscall-data/syscall-eoa3e8tx/trace.txt",
+      "/home/runner/work/_temp/syscalls-build/release/nazo-persistence-regression-bench",
+      "--engine",
+      "prior",
+      "--workload",
+      "write",
+      "--workers",
+      "4",
+      "--keys",
+      "256",
+      "--payload",
+      "4096",
+      "--ops",
+      "512",
+      "--warmup-ops",
+      "128",
+      "--shards",
+      "256",
+      "--directory",
+      "/home/runner/work/_temp/syscall-data"
+    ],
+    "elf_sha256": "9286c11d11f6facae6d41a88f52b0efb30b96a04369490fd8d79816a0429911a",
+    "complete_trace_sha256": "3ff28da23bd8eaa5990bba18bcbda4a31676546dc52eb6865d68976c985eb3ff",
+    "phase_lines": 472,
+    "verification": {
+      "all_payload_bytes": true,
+      "cardinality_checked": true,
+      "keys": 256,
+      "seconds": 0.000145066
+    },
+    "recovery": {
+      "all_payload_bytes": true,
+      "cardinality_checked": true,
+      "loading_polls": null,
+      "open_resource_scope": "old backend already dropped; open/startup only, before verification. Embedded: parent CPU delta. RESP: parent CPU delta plus new server cumulative CPU. Wall time includes startup polling and --version probe; probe subprocess CPU is excluded",
+      "open_resources": {
+        "client_cpu_seconds": 0.0,
+        "cpu_scope": "/proc/PID/stat user+system ticks. Same-PID CPU is after minus before; a newly started RESP server contributes its cumulative CPU since startup. CPU includes resource-observation overhead; no extra --version subprocess CPU is counted",
+        "cpu_seconds_total": 0.0,
+        "memory_scope": "RSS/PSS are immediate interval endpoints, not transient interval peaks. Each lifetime_rss_peak_kib is the OS-reported VmHWM from /proc/PID/status for that process's entire lifetime, including earlier phases; it is not a checkpoint/recovery peak or a simultaneous summed peak",
+        "resources_after": {
+          "client": {
+            "cpu_seconds": 0.05,
+            "lifetime_rss_peak_kib": 6188,
+            "pss_kib": 3655,
+            "rss_kib": 5576
+          },
+          "server": null
+        },
+        "resources_before": {
+          "client": {
+            "cpu_seconds": 0.05,
+            "lifetime_rss_peak_kib": 6188,
+            "pss_kib": 3655,
+            "rss_kib": 5576
+          },
+          "server": null
+        },
+        "server_cpu_seconds": null,
+        "total_pss_kib_after": 3655,
+        "total_pss_kib_before": 3655,
+        "total_rss_kib_after": 5576,
+        "total_rss_kib_before": 5576
+      },
+      "open_seconds": 0.00727522,
+      "resources": {
+        "client": {
+          "cpu_seconds": 0.05,
+          "lifetime_rss_peak_kib": 6188,
+          "pss_kib": 3655,
+          "rss_kib": 5576
+        },
+        "server": null
+      },
+      "scope": "embedded clean close/reopen or RESP post-ack SIGKILL/restart; no power-loss claim",
+      "verified_keys": 256,
+      "verify_seconds": 0.000170077
+    },
+    "scope": "strace changes scheduling; counts describe only this invocation, not normal timing or physical barriers"
+  },
+  {
+    "engine": "candidate",
+    "workers": 4,
+    "payload": 4096,
+    "operations": 512,
+    "wal_syscalls": {
+      "write": 35,
+      "fdatasync": 240,
+      "writev": 205
+    },
+    "argv": [
+      "strace",
+      "-f",
+      "-qq",
+      "-yy",
+      "-s",
+      "128",
+      "-e",
+      "trace=write,writev,fdatasync,fsync",
+      "-o",
+      "/home/runner/work/_temp/syscall-data/syscall-j3sxhrtw/trace.txt",
+      "/home/runner/work/_temp/syscalls-build/release/nazo-persistence-regression-bench",
+      "--engine",
+      "candidate",
+      "--workload",
+      "write",
+      "--workers",
+      "4",
+      "--keys",
+      "256",
+      "--payload",
+      "4096",
+      "--ops",
+      "512",
+      "--warmup-ops",
+      "128",
+      "--shards",
+      "256",
+      "--directory",
+      "/home/runner/work/_temp/syscall-data"
+    ],
+    "elf_sha256": "9286c11d11f6facae6d41a88f52b0efb30b96a04369490fd8d79816a0429911a",
+    "complete_trace_sha256": "2e5b56f667b5b568224d1bae5dd542e3ecfd0b760d73d278af3a20baeb558572",
+    "phase_lines": 486,
+    "verification": {
+      "all_payload_bytes": true,
+      "cardinality_checked": true,
+      "keys": 256,
+      "seconds": 8.9115e-05
+    },
+    "recovery": {
+      "all_payload_bytes": true,
+      "cardinality_checked": true,
+      "loading_polls": null,
+      "open_resource_scope": "old backend already dropped; open/startup only, before verification. Embedded: parent CPU delta. RESP: parent CPU delta plus new server cumulative CPU. Wall time includes startup polling and --version probe; probe subprocess CPU is excluded",
+      "open_resources": {
+        "client_cpu_seconds": 0.0,
+        "cpu_scope": "/proc/PID/stat user+system ticks. Same-PID CPU is after minus before; a newly started RESP server contributes its cumulative CPU since startup. CPU includes resource-observation overhead; no extra --version subprocess CPU is counted",
+        "cpu_seconds_total": 0.0,
+        "memory_scope": "RSS/PSS are immediate interval endpoints, not transient interval peaks. Each lifetime_rss_peak_kib is the OS-reported VmHWM from /proc/PID/status for that process's entire lifetime, including earlier phases; it is not a checkpoint/recovery peak or a simultaneous summed peak",
+        "resources_after": {
+          "client": {
+            "cpu_seconds": 0.06,
+            "lifetime_rss_peak_kib": 6324,
+            "pss_kib": 3631,
+            "rss_kib": 5552
+          },
+          "server": null
+        },
+        "resources_before": {
+          "client": {
+            "cpu_seconds": 0.06,
+            "lifetime_rss_peak_kib": 6324,
+            "pss_kib": 3631,
+            "rss_kib": 5552
+          },
+          "server": null
+        },
+        "server_cpu_seconds": null,
+        "total_pss_kib_after": 3631,
+        "total_pss_kib_before": 3631,
+        "total_rss_kib_after": 5552,
+        "total_rss_kib_before": 5552
+      },
+      "open_seconds": 0.024265695,
+      "resources": {
+        "client": {
+          "cpu_seconds": 0.06,
+          "lifetime_rss_peak_kib": 6324,
+          "pss_kib": 3631,
+          "rss_kib": 5552
+        },
+        "server": null
+      },
+      "scope": "embedded clean close/reopen or RESP post-ack SIGKILL/restart; no power-loss claim",
+      "verified_keys": 256,
+      "verify_seconds": 6.0338e-05
+    },
+    "scope": "strace changes scheduling; counts describe only this invocation, not normal timing or physical barriers"
+  }
+]

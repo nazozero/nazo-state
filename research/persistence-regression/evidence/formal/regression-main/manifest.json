@@ -1,0 +1,1345 @@
+{
+  "schema": 1,
+  "plan": "main",
+  "runs": [
+    {
+      "rep": 0,
+      "engine": "baseline",
+      "workload": "write",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "prior",
+      "workload": "write",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "candidate",
+      "workload": "write",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "kevy",
+      "workload": "write",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "redis",
+      "workload": "write",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "valkey",
+      "workload": "write",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "baseline",
+      "workload": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "prior",
+      "workload": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "candidate",
+      "workload": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "kevy",
+      "workload": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 1,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "redis",
+      "workload": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "valkey",
+      "workload": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "baseline",
+      "workload": "write",
+      "workers": 4,
+      "payload": 4096,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "prior",
+      "workload": "write",
+      "workers": 4,
+      "payload": 4096,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "candidate",
+      "workload": "write",
+      "workers": 4,
+      "payload": 4096,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "kevy",
+      "workload": "write",
+      "workers": 4,
+      "payload": 4096,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "redis",
+      "workload": "write",
+      "workers": 4,
+      "payload": 4096,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "valkey",
+      "workload": "write",
+      "workers": 4,
+      "payload": 4096,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "baseline",
+      "workload": "write",
+      "workers": 1,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "prior",
+      "workload": "write",
+      "workers": 1,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "candidate",
+      "workload": "write",
+      "workers": 1,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "kevy",
+      "workload": "write",
+      "workers": 1,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "redis",
+      "workload": "write",
+      "workers": 1,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "valkey",
+      "workload": "write",
+      "workers": 1,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "baseline",
+      "workload": "mixed50",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "prior",
+      "workload": "mixed50",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "candidate",
+      "workload": "mixed50",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "kevy",
+      "workload": "mixed50",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "redis",
+      "workload": "mixed50",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 0,
+      "engine": "valkey",
+      "workload": "mixed50",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "baseline",
+      "workload": "mixed50",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "valkey",
+      "workload": "mixed50",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "redis",
+      "workload": "mixed50",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "kevy",
+      "workload": "mixed50",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "candidate",
+      "workload": "mixed50",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "prior",
+      "workload": "mixed50",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "baseline",
+      "workload": "write",
+      "workers": 1,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "valkey",
+      "workload": "write",
+      "workers": 1,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "redis",
+      "workload": "write",
+      "workers": 1,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "kevy",
+      "workload": "write",
+      "workers": 1,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "candidate",
+      "workload": "write",
+      "workers": 1,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "prior",
+      "workload": "write",
+      "workers": 1,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "baseline",
+      "workload": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "valkey",
+      "workload": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "redis",
+      "workload": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "kevy",
+      "workload": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 1,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "candidate",
+      "workload": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "prior",
+      "workload": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "baseline",
+      "workload": "write",
+      "workers": 4,
+      "payload": 4096,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "valkey",
+      "workload": "write",
+      "workers": 4,
+      "payload": 4096,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "redis",
+      "workload": "write",
+      "workers": 4,
+      "payload": 4096,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "kevy",
+      "workload": "write",
+      "workers": 4,
+      "payload": 4096,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "candidate",
+      "workload": "write",
+      "workers": 4,
+      "payload": 4096,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "prior",
+      "workload": "write",
+      "workers": 4,
+      "payload": 4096,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "baseline",
+      "workload": "write",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "valkey",
+      "workload": "write",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "redis",
+      "workload": "write",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "kevy",
+      "workload": "write",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "candidate",
+      "workload": "write",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 1,
+      "engine": "prior",
+      "workload": "write",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "candidate",
+      "workload": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "kevy",
+      "workload": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 1,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "redis",
+      "workload": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "valkey",
+      "workload": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "baseline",
+      "workload": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "prior",
+      "workload": "tx2",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "candidate",
+      "workload": "write",
+      "workers": 1,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "kevy",
+      "workload": "write",
+      "workers": 1,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "redis",
+      "workload": "write",
+      "workers": 1,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "valkey",
+      "workload": "write",
+      "workers": 1,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "baseline",
+      "workload": "write",
+      "workers": 1,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "prior",
+      "workload": "write",
+      "workers": 1,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "candidate",
+      "workload": "write",
+      "workers": 4,
+      "payload": 4096,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "kevy",
+      "workload": "write",
+      "workers": 4,
+      "payload": 4096,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "redis",
+      "workload": "write",
+      "workers": 4,
+      "payload": 4096,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "valkey",
+      "workload": "write",
+      "workers": 4,
+      "payload": 4096,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "baseline",
+      "workload": "write",
+      "workers": 4,
+      "payload": 4096,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "prior",
+      "workload": "write",
+      "workers": 4,
+      "payload": 4096,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "candidate",
+      "workload": "mixed50",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "kevy",
+      "workload": "mixed50",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "redis",
+      "workload": "mixed50",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "valkey",
+      "workload": "mixed50",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "baseline",
+      "workload": "mixed50",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "prior",
+      "workload": "mixed50",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "candidate",
+      "workload": "write",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "kevy",
+      "workload": "write",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "redis",
+      "workload": "write",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "valkey",
+      "workload": "write",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "baseline",
+      "workload": "write",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    },
+    {
+      "rep": 2,
+      "engine": "prior",
+      "workload": "write",
+      "workers": 4,
+      "payload": 64,
+      "ops": 100000,
+      "keys": 256,
+      "shards": 256,
+      "checkpoint": false
+    }
+  ],
+  "source_revision": {
+    "argv": [
+      "git",
+      "rev-parse",
+      "HEAD"
+    ],
+    "status": 0,
+    "stdout": "835a35653b9030727714eb058f1da8a579257e26\n",
+    "stderr": ""
+  },
+  "source_status": {
+    "argv": [
+      "git",
+      "status",
+      "--porcelain"
+    ],
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "inputs_sha256": {
+    "research/persistence-regression/bench/generated/baseline/src/commit.rs": "2499f29e16ffa0baf46935ae6e30da94c3c562d97f95eb2df1a92d79f4a33ba8",
+    "research/persistence-regression/bench/generated/baseline/src/diagnostic.rs": "5df9200269ae469b21f64d6c36af6608e6217a0de0992cb2e26e706e8e88da37",
+    "research/persistence-regression/bench/generated/baseline/src/durable.rs": "a83d1bd9624861afabb9ef6758dc760ad1c5f52b9f36e9d005c2705cc3ef5abc",
+    "research/persistence-regression/bench/generated/baseline/src/journal.rs": "e99cb1325ed10391e49dfe972d7825e3660c0b91a9aa6d672f7bef44a4c5636c",
+    "research/persistence-regression/bench/generated/baseline/src/lib.rs": "b8356148916c5addb4f5d768636e71d09a512ea1b7ddd1b22bac650cca2bd4d7",
+    "research/persistence-regression/bench/generated/baseline/src/store.rs": "59df3bd3f064a857f8aaf193e79a92fa30bec0299e9c218dd13462435be88496",
+    "research/persistence-regression/bench/generated/candidate/src/commit.rs": "b9f451dc205ca353a786ebab956687a2b55bd1657b52084a1188ed144fb74191",
+    "research/persistence-regression/bench/generated/candidate/src/diagnostic.rs": "5df9200269ae469b21f64d6c36af6608e6217a0de0992cb2e26e706e8e88da37",
+    "research/persistence-regression/bench/generated/candidate/src/durable.rs": "baff6520b82f75306ca34a9c81617ac76729311bffeb3d22c837acd7a47f7499",
+    "research/persistence-regression/bench/generated/candidate/src/journal.rs": "3f0414567f5e440b3f664c8f59d4451985efb2aa3891915112e084018b224d84",
+    "research/persistence-regression/bench/generated/candidate/src/lib.rs": "b8356148916c5addb4f5d768636e71d09a512ea1b7ddd1b22bac650cca2bd4d7",
+    "research/persistence-regression/bench/generated/candidate/src/store.rs": "59df3bd3f064a857f8aaf193e79a92fa30bec0299e9c218dd13462435be88496",
+    "research/persistence-regression/bench/generated/lazy/src/commit.rs": "2499f29e16ffa0baf46935ae6e30da94c3c562d97f95eb2df1a92d79f4a33ba8",
+    "research/persistence-regression/bench/generated/lazy/src/diagnostic.rs": "5df9200269ae469b21f64d6c36af6608e6217a0de0992cb2e26e706e8e88da37",
+    "research/persistence-regression/bench/generated/lazy/src/durable.rs": "986554a79ef1b0c0dabc4405422b4d9514a70030899f7a8b7f90c16ca21ecd7b",
+    "research/persistence-regression/bench/generated/lazy/src/journal.rs": "e99cb1325ed10391e49dfe972d7825e3660c0b91a9aa6d672f7bef44a4c5636c",
+    "research/persistence-regression/bench/generated/lazy/src/lib.rs": "b8356148916c5addb4f5d768636e71d09a512ea1b7ddd1b22bac650cca2bd4d7",
+    "research/persistence-regression/bench/generated/lazy/src/store.rs": "59df3bd3f064a857f8aaf193e79a92fa30bec0299e9c218dd13462435be88496",
+    "research/persistence-regression/bench/generated/prior/src/commit.rs": "2499f29e16ffa0baf46935ae6e30da94c3c562d97f95eb2df1a92d79f4a33ba8",
+    "research/persistence-regression/bench/generated/prior/src/diagnostic.rs": "5df9200269ae469b21f64d6c36af6608e6217a0de0992cb2e26e706e8e88da37",
+    "research/persistence-regression/bench/generated/prior/src/durable.rs": "986554a79ef1b0c0dabc4405422b4d9514a70030899f7a8b7f90c16ca21ecd7b",
+    "research/persistence-regression/bench/generated/prior/src/journal.rs": "3f3a0747e54186078cd02a08a867c4cac70abf3f9bf574f64454b534027a8b5d",
+    "research/persistence-regression/bench/generated/prior/src/lib.rs": "b8356148916c5addb4f5d768636e71d09a512ea1b7ddd1b22bac650cca2bd4d7",
+    "research/persistence-regression/bench/generated/prior/src/store.rs": "59df3bd3f064a857f8aaf193e79a92fa30bec0299e9c218dd13462435be88496",
+    "research/persistence-regression/bench/generated/writev/src/commit.rs": "2499f29e16ffa0baf46935ae6e30da94c3c562d97f95eb2df1a92d79f4a33ba8",
+    "research/persistence-regression/bench/generated/writev/src/diagnostic.rs": "5df9200269ae469b21f64d6c36af6608e6217a0de0992cb2e26e706e8e88da37",
+    "research/persistence-regression/bench/generated/writev/src/durable.rs": "a83d1bd9624861afabb9ef6758dc760ad1c5f52b9f36e9d005c2705cc3ef5abc",
+    "research/persistence-regression/bench/generated/writev/src/journal.rs": "3f3a0747e54186078cd02a08a867c4cac70abf3f9bf574f64454b534027a8b5d",
+    "research/persistence-regression/bench/generated/writev/src/lib.rs": "b8356148916c5addb4f5d768636e71d09a512ea1b7ddd1b22bac650cca2bd4d7",
+    "research/persistence-regression/bench/generated/writev/src/store.rs": "59df3bd3f064a857f8aaf193e79a92fa30bec0299e9c218dd13462435be88496",
+    "research/persistence-regression/bench/Cargo.toml": "80baa359dc7b9caebc46c648637fc7fce82114d2723d79aa346641eb6ec99c1b",
+    "research/persistence-regression/bench/Cargo.lock": "c2cae3ac8f66ca83e1f5d4f2bbaa3a43dc871e34ed17ad53724edcbcd82db431",
+    "research/persistence-regression/bench/src/main.rs": "3c2d0482efcedd2394a71d3da6ab83518b46f5fac0dc51d38b241bdafa3a1fd4"
+  },
+  "variants": {
+    "schema": 1,
+    "baseline_commit": "306d40af3cbf2fa591ddc7735064078ce2000903",
+    "prior_commit": "fea801e0e62a8936300f9520768d37836c7986ab",
+    "generator_sha256": "fef41f716f8018a0482efc2a2afdeecf381826647b32e6f37366391410a2426b",
+    "benchmark_only_changes": [
+      "Optional fixed-hash feature uses BuildHasherDefault<DefaultHasher> in every Nazo variant.",
+      "Default build preserves each store's ordinary independently keyed RandomState.",
+      "Read-only key-to-shard observer is called outside all timed operation intervals."
+    ],
+    "variants": {
+      "baseline": {
+        "src/commit.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+          "generated_sha256": "2499f29e16ffa0baf46935ae6e30da94c3c562d97f95eb2df1a92d79f4a33ba8",
+          "uninstrumented_sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6"
+        },
+        "src/durable.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+          "generated_sha256": "a83d1bd9624861afabb9ef6758dc760ad1c5f52b9f36e9d005c2705cc3ef5abc",
+          "uninstrumented_sha256": "95ed9325a14d938684c3309ca460744cda8a4cbb7e679c0bb6e1ea07cf4d2723"
+        },
+        "src/journal.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+          "generated_sha256": "e99cb1325ed10391e49dfe972d7825e3660c0b91a9aa6d672f7bef44a4c5636c",
+          "uninstrumented_sha256": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45"
+        },
+        "src/lib.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+          "generated_sha256": "b8356148916c5addb4f5d768636e71d09a512ea1b7ddd1b22bac650cca2bd4d7",
+          "uninstrumented_sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637"
+        },
+        "src/store.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+          "generated_sha256": "59df3bd3f064a857f8aaf193e79a92fa30bec0299e9c218dd13462435be88496"
+        },
+        "Cargo.toml": {
+          "origin": "fea801e0e62a8936300f9520768d37836c7986ab",
+          "generated_sha256": "0d7e5f2e244a64f17ddd3a19801d757a0fdf840cd5d708e2e4c76ba1f2157f0f",
+          "uninstrumented_sha256": "21e06f561ffae8a5b7885599978cd03b507acbbe7d90d1bee4ebfddc6e276776"
+        },
+        "src/diagnostic.rs": {
+          "origin": "benchmark-diagnostic.rs",
+          "generated_sha256": "5df9200269ae469b21f64d6c36af6608e6217a0de0992cb2e26e706e8e88da37"
+        }
+      },
+      "lazy": {
+        "src/commit.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+          "generated_sha256": "2499f29e16ffa0baf46935ae6e30da94c3c562d97f95eb2df1a92d79f4a33ba8",
+          "uninstrumented_sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6"
+        },
+        "src/durable.rs": {
+          "origin": "fea801e0e62a8936300f9520768d37836c7986ab",
+          "input_sha256": "e816b144fc6b5f91a2462bd50fc6d5e2e123ebcdd1c56467851469186aceb91f",
+          "generated_sha256": "986554a79ef1b0c0dabc4405422b4d9514a70030899f7a8b7f90c16ca21ecd7b",
+          "uninstrumented_sha256": "bc4ea24cef2508886bad7af7518b856db00bbc2c1b9dd75da380f289f0ce4335"
+        },
+        "src/journal.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+          "generated_sha256": "e99cb1325ed10391e49dfe972d7825e3660c0b91a9aa6d672f7bef44a4c5636c",
+          "uninstrumented_sha256": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45"
+        },
+        "src/lib.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+          "generated_sha256": "b8356148916c5addb4f5d768636e71d09a512ea1b7ddd1b22bac650cca2bd4d7",
+          "uninstrumented_sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637"
+        },
+        "src/store.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+          "generated_sha256": "59df3bd3f064a857f8aaf193e79a92fa30bec0299e9c218dd13462435be88496"
+        },
+        "Cargo.toml": {
+          "origin": "fea801e0e62a8936300f9520768d37836c7986ab",
+          "generated_sha256": "57217a641b4b3e83ba062e9006ea5eac102694e35a9cb3d5459cd3bf4fbc4fe7",
+          "uninstrumented_sha256": "1bc1c24844d9ef5dd8f06ca054295595921055094927474379fddbf624e48f10"
+        },
+        "src/diagnostic.rs": {
+          "origin": "benchmark-diagnostic.rs",
+          "generated_sha256": "5df9200269ae469b21f64d6c36af6608e6217a0de0992cb2e26e706e8e88da37"
+        }
+      },
+      "writev": {
+        "src/commit.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+          "generated_sha256": "2499f29e16ffa0baf46935ae6e30da94c3c562d97f95eb2df1a92d79f4a33ba8",
+          "uninstrumented_sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6"
+        },
+        "src/durable.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+          "generated_sha256": "a83d1bd9624861afabb9ef6758dc760ad1c5f52b9f36e9d005c2705cc3ef5abc",
+          "uninstrumented_sha256": "95ed9325a14d938684c3309ca460744cda8a4cbb7e679c0bb6e1ea07cf4d2723"
+        },
+        "src/journal.rs": {
+          "origin": "fea801e0e62a8936300f9520768d37836c7986ab",
+          "input_sha256": "a97efbdc2cc0d28c26200a2e370df617564e155f42b6fe01eb79117ee7b680b1",
+          "generated_sha256": "3f3a0747e54186078cd02a08a867c4cac70abf3f9bf574f64454b534027a8b5d",
+          "uninstrumented_sha256": "a97efbdc2cc0d28c26200a2e370df617564e155f42b6fe01eb79117ee7b680b1"
+        },
+        "src/lib.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+          "generated_sha256": "b8356148916c5addb4f5d768636e71d09a512ea1b7ddd1b22bac650cca2bd4d7",
+          "uninstrumented_sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637"
+        },
+        "src/store.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+          "generated_sha256": "59df3bd3f064a857f8aaf193e79a92fa30bec0299e9c218dd13462435be88496"
+        },
+        "Cargo.toml": {
+          "origin": "fea801e0e62a8936300f9520768d37836c7986ab",
+          "generated_sha256": "9deb80aebbccc457f1fce6f8e89850a7dbe558203c8a469a25c9af3cd7cbbfa1",
+          "uninstrumented_sha256": "7968c8bb03c2b028d25320acb4b74b59f8c0ca5ef6ff7921e383d06e83309a5e"
+        },
+        "src/diagnostic.rs": {
+          "origin": "benchmark-diagnostic.rs",
+          "generated_sha256": "5df9200269ae469b21f64d6c36af6608e6217a0de0992cb2e26e706e8e88da37"
+        }
+      },
+      "prior": {
+        "src/commit.rs": {
+          "origin": "fea801e0e62a8936300f9520768d37836c7986ab",
+          "input_sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+          "generated_sha256": "2499f29e16ffa0baf46935ae6e30da94c3c562d97f95eb2df1a92d79f4a33ba8",
+          "uninstrumented_sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6"
+        },
+        "src/durable.rs": {
+          "origin": "fea801e0e62a8936300f9520768d37836c7986ab",
+          "input_sha256": "e816b144fc6b5f91a2462bd50fc6d5e2e123ebcdd1c56467851469186aceb91f",
+          "generated_sha256": "986554a79ef1b0c0dabc4405422b4d9514a70030899f7a8b7f90c16ca21ecd7b",
+          "uninstrumented_sha256": "bc4ea24cef2508886bad7af7518b856db00bbc2c1b9dd75da380f289f0ce4335"
+        },
+        "src/journal.rs": {
+          "origin": "fea801e0e62a8936300f9520768d37836c7986ab",
+          "input_sha256": "a97efbdc2cc0d28c26200a2e370df617564e155f42b6fe01eb79117ee7b680b1",
+          "generated_sha256": "3f3a0747e54186078cd02a08a867c4cac70abf3f9bf574f64454b534027a8b5d",
+          "uninstrumented_sha256": "a97efbdc2cc0d28c26200a2e370df617564e155f42b6fe01eb79117ee7b680b1"
+        },
+        "src/lib.rs": {
+          "origin": "fea801e0e62a8936300f9520768d37836c7986ab",
+          "input_sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+          "generated_sha256": "b8356148916c5addb4f5d768636e71d09a512ea1b7ddd1b22bac650cca2bd4d7",
+          "uninstrumented_sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637"
+        },
+        "src/store.rs": {
+          "origin": "fea801e0e62a8936300f9520768d37836c7986ab",
+          "input_sha256": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+          "generated_sha256": "59df3bd3f064a857f8aaf193e79a92fa30bec0299e9c218dd13462435be88496"
+        },
+        "Cargo.toml": {
+          "origin": "fea801e0e62a8936300f9520768d37836c7986ab",
+          "generated_sha256": "53bc4e77f720177b80584f5c8aff9721e0517ed8915d80fc8bea93fb7519e74d",
+          "uninstrumented_sha256": "7a3be98f77919a2709236743fc4b9dcb4b32a1c6ee6aff721b74b4bedd3818d5"
+        },
+        "src/diagnostic.rs": {
+          "origin": "benchmark-diagnostic.rs",
+          "generated_sha256": "5df9200269ae469b21f64d6c36af6608e6217a0de0992cb2e26e706e8e88da37"
+        }
+      },
+      "candidate": {
+        "src/commit.rs": {
+          "origin": "working-tree",
+          "input_sha256": "28858f7bc637cfcec894a38ac54fdecc7d6c0a2df76400ba9b07563180ce7734",
+          "generated_sha256": "b9f451dc205ca353a786ebab956687a2b55bd1657b52084a1188ed144fb74191",
+          "uninstrumented_sha256": "28858f7bc637cfcec894a38ac54fdecc7d6c0a2df76400ba9b07563180ce7734"
+        },
+        "src/durable.rs": {
+          "origin": "working-tree",
+          "input_sha256": "e9f1272577bf51632b3d83c2b4901210d8afca4a3082fcd6971b81e682b92a9c",
+          "generated_sha256": "baff6520b82f75306ca34a9c81617ac76729311bffeb3d22c837acd7a47f7499",
+          "uninstrumented_sha256": "ca4482041686f2e8e194ece46006998917bde991b01d503cd66e937cc0394ac2"
+        },
+        "src/journal.rs": {
+          "origin": "working-tree",
+          "input_sha256": "2fcb2240b0d9350938bb1ef9460d9d6214e9547158b8368883bd5adfdb0316b9",
+          "generated_sha256": "3f0414567f5e440b3f664c8f59d4451985efb2aa3891915112e084018b224d84",
+          "uninstrumented_sha256": "2fcb2240b0d9350938bb1ef9460d9d6214e9547158b8368883bd5adfdb0316b9"
+        },
+        "src/lib.rs": {
+          "origin": "working-tree",
+          "input_sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+          "generated_sha256": "b8356148916c5addb4f5d768636e71d09a512ea1b7ddd1b22bac650cca2bd4d7",
+          "uninstrumented_sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637"
+        },
+        "src/store.rs": {
+          "origin": "working-tree",
+          "input_sha256": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+          "generated_sha256": "59df3bd3f064a857f8aaf193e79a92fa30bec0299e9c218dd13462435be88496"
+        },
+        "Cargo.toml": {
+          "origin": "fea801e0e62a8936300f9520768d37836c7986ab",
+          "generated_sha256": "f3d7136115c408cb80bd3f3f9a7063c5b1fcd145b0ed2eb3d4622d3b21b5438d",
+          "uninstrumented_sha256": "c9271db503a487ecb332af82f07329968c17f53d9c41541b1e64c94373f3575e"
+        },
+        "src/diagnostic.rs": {
+          "origin": "benchmark-diagnostic.rs",
+          "generated_sha256": "5df9200269ae469b21f64d6c36af6608e6217a0de0992cb2e26e706e8e88da37"
+        }
+      }
+    },
+    "diagnostic_instrumentation": {
+      "script_sha256": "db628e651c80031e4be03e27fe38a7281b01c7a44c1eeda8840b2088e0044bd8",
+      "diagnostic_source_sha256": "5df9200269ae469b21f64d6c36af6608e6217a0de0992cb2e26e706e8e88da37",
+      "uninstrumented_receipt_sha256": "923547fac9914e3990b5e00d7ce000117103c25596a632adc5e13d5f9b8179d2",
+      "fields": [
+        "precommit_ns",
+        "serialize_ns",
+        "queue_lock_ns",
+        "frame_prepare_write_ns",
+        "sync_ns",
+        "leader_finish_ns",
+        "committer_total_ns",
+        "leader_count",
+        "leader_batch_frames",
+        "condvar_wait_ns",
+        "durable_change_or_tx_total_ns",
+        "condvar_wait_count"
+      ],
+      "journal_entrypoints": {
+        "baseline": "append_batch",
+        "lazy": "append_batch",
+        "writev": "append_batch",
+        "prior": "append_batch",
+        "candidate": "append_frames"
+      },
+      "enabled_only_by_feature": "diagnostic",
+      "normal_build_timestamp_and_tls_calls": 0,
+      "overlap": "committer_total, condvar_wait and durable total are inclusive; do not sum all columns",
+      "crc_boundary": "prepared-frame CRC is in serialize_ns; historical CRC is in frame_prepare_write_ns",
+      "scope": "per-thread intrusive mechanism diagnosis, never normal performance acceptance"
+    }
+  },
+  "binary": "/home/runner/work/_temp/regression-build/release/nazo-persistence-regression-bench",
+  "elf_sha256": "9286c11d11f6facae6d41a88f52b0efb30b96a04369490fd8d79816a0429911a",
+  "affinity": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "environment": {
+    "uname": {
+      "argv": [
+        "uname",
+        "-a"
+      ],
+      "status": 0,
+      "stdout": "Linux ip-10-0-136-90 7.0.0-1018-aws #19-Ubuntu SMP PREEMPT Tue Nov 10 20:30:58 UTC 2026 x86_64 GNU/Linux\n",
+      "stderr": ""
+    },
+    "cpu": {
+      "argv": [
+        "lscpu"
+      ],
+      "status": 0,
+      "stdout": "Architecture:                            x86_64\nCPU op-mode(s):                          32-bit, 64-bit\nAddress sizes:                           48 bits physical, 48 bits virtual\nByte Order:                              Little Endian\nCPU(s):                                  4\nOn-line CPU(s) list:                     0-3\nVendor ID:                               GenuineIntel\nModel name:                              Intel(R) Xeon(R) 6975P-C\nCPU family:                              6\nModel:                                   173\nThread(s) per core:                      2\nCore(s) per socket:                      2\nSocket(s):                               1\nStepping:                                1\nBogoMIPS:                                5400.00\nFlags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq monitor vmx ssse3 fma cx16 pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 wbnoinvd ida arat vnmi avx512vbmi umip pku ospke waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg tme avx512_vpopcntdq rdpid bus_lock_detect cldemote movdiri movdir64b md_clear serialize amx_bf16 avx512_fp16 amx_tile amx_int8 flush_l1d arch_capabilities\nVirtualization:                          VT-x\nHypervisor vendor:                       KVM\nVirtualization type:                     full\nL1d cache:                               96 KiB (2 instances)\nL1i cache:                               128 KiB (2 instances)\nL2 cache:                                4 MiB (2 instances)\nL3 cache:                                480 MiB (1 instance)\nNUMA node(s):                            1\nNUMA node0 CPU(s):                       0-3\nVulnerability Gather data sampling:      Not affected\nVulnerability Ghostwrite:                Not affected\nVulnerability Indirect target selection: Not affected\nVulnerability Itlb multihit:             Not affected\nVulnerability L1tf:                      Not affected\nVulnerability Mds:                       Not affected\nVulnerability Meltdown:                  Not affected\nVulnerability Mmio stale data:           Not affected\nVulnerability Old microcode:             Not affected\nVulnerability Reg file data sampling:    Not affected\nVulnerability Retbleed:                  Not affected\nVulnerability Spec rstack overflow:      Not affected\nVulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl\nVulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization\nVulnerability Spectre v2:                Mitigation; Enhanced / Automatic IBRS; IBPB conditional; PBRSB-eIBRS Not affected; BHI BHI_DIS_S\nVulnerability Srbds:                     Not affected\nVulnerability Tsa:                       Not affected\nVulnerability Tsx async abort:           Not affected\nVulnerability Vmscape:                   Not affected\n",
+      "stderr": ""
+    },
+    "filesystem": {
+      "argv": [
+        "findmnt",
+        "-T",
+        "/home/runner/work/_temp/regression-data"
+      ],
+      "status": 0,
+      "stdout": "TARGET SOURCE               FSTYPE OPTIONS\n/      /dev/mapper/cow-root ext4   rw,relatime,discard,journal_async_commit,nobarrier,errors=remount-ro,commit=30,data=writeback\n",
+      "stderr": ""
+    },
+    "rustc": {
+      "argv": [
+        "rustc",
+        "--version",
+        "--verbose"
+      ],
+      "status": 0,
+      "stdout": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+      "stderr": ""
+    }
+  },
+  "started_unix": 1795998727.6737525,
+  "lock": "/tmp/nazo-state-round5-timing.lock",
+  "scope": "Ext4 guest / synchronous acknowledged operations; no physical power-loss proof; no retries."
+}

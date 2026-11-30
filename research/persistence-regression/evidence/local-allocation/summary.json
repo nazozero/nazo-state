@@ -1,0 +1,418 @@
+{
+  "rows": [
+    {
+      "file": "baseline-4096.json",
+      "sha256": "1fad1dc0bc1ea724013f7145cb0c3c5144eecb79a959472b8ab8b0fd349e843b",
+      "engine": "baseline",
+      "bytes": 4096,
+      "insert": {
+        "alloc_calls": 3,
+        "alloc_requested_bytes": 4200,
+        "dealloc_calls": 3,
+        "dealloc_layout_bytes": 12384,
+        "realloc_calls": 10,
+        "realloc_old_layout_bytes": 8184,
+        "realloc_requested_bytes": 16368
+      },
+      "insert_total_requested": 20568,
+      "tx2": {
+        "alloc_calls": 8,
+        "alloc_requested_bytes": 8568,
+        "dealloc_calls": 8,
+        "dealloc_layout_bytes": 24944,
+        "realloc_calls": 11,
+        "realloc_old_layout_bytes": 16376,
+        "realloc_requested_bytes": 32752
+      },
+      "operations": 128,
+      "elf_sha256": "056690d151a05f55f7ee4fe8a69e3c21b9cf6110a62bc14ed999bb1d753f1070"
+    },
+    {
+      "file": "baseline-64.json",
+      "sha256": "6609afd82c97ac48a8f8c9eccdd9def51fe2a9b9e3bd1303b6b75f5584d7fc03",
+      "engine": "baseline",
+      "bytes": 64,
+      "insert": {
+        "alloc_calls": 3,
+        "alloc_requested_bytes": 168,
+        "dealloc_calls": 3,
+        "dealloc_layout_bytes": 288,
+        "realloc_calls": 4,
+        "realloc_old_layout_bytes": 120,
+        "realloc_requested_bytes": 240
+      },
+      "insert_total_requested": 408,
+      "tx2": {
+        "alloc_calls": 8,
+        "alloc_requested_bytes": 504,
+        "dealloc_calls": 8,
+        "dealloc_layout_bytes": 752,
+        "realloc_calls": 5,
+        "realloc_old_layout_bytes": 248,
+        "realloc_requested_bytes": 496
+      },
+      "operations": 128,
+      "elf_sha256": "056690d151a05f55f7ee4fe8a69e3c21b9cf6110a62bc14ed999bb1d753f1070"
+    },
+    {
+      "file": "candidate-4096.json",
+      "sha256": "ba00bc683fcb09a9f6c2383b6a861fce058b2a8d53e1d56a3c6a98e420a179da",
+      "engine": "candidate",
+      "bytes": 4096,
+      "insert": {
+        "alloc_calls": 3,
+        "alloc_requested_bytes": 4212,
+        "dealloc_calls": 3,
+        "dealloc_layout_bytes": 9312,
+        "realloc_calls": 8,
+        "realloc_old_layout_bytes": 5100,
+        "realloc_requested_bytes": 10200
+      },
+      "insert_total_requested": 14412,
+      "tx2": {
+        "alloc_calls": 8,
+        "alloc_requested_bytes": 8580,
+        "dealloc_calls": 8,
+        "dealloc_layout_bytes": 18800,
+        "realloc_calls": 9,
+        "realloc_old_layout_bytes": 10220,
+        "realloc_requested_bytes": 20440
+      },
+      "operations": 128,
+      "elf_sha256": "056690d151a05f55f7ee4fe8a69e3c21b9cf6110a62bc14ed999bb1d753f1070"
+    },
+    {
+      "file": "candidate-64.json",
+      "sha256": "123be2afab30bd19e22cfba3b4fdb008d79a43c4faaad58e2182d042b16d7c51",
+      "engine": "candidate",
+      "bytes": 64,
+      "insert": {
+        "alloc_calls": 3,
+        "alloc_requested_bytes": 180,
+        "dealloc_calls": 3,
+        "dealloc_layout_bytes": 320,
+        "realloc_calls": 3,
+        "realloc_old_layout_bytes": 140,
+        "realloc_requested_bytes": 280
+      },
+      "insert_total_requested": 460,
+      "tx2": {
+        "alloc_calls": 8,
+        "alloc_requested_bytes": 516,
+        "dealloc_calls": 8,
+        "dealloc_layout_bytes": 816,
+        "realloc_calls": 4,
+        "realloc_old_layout_bytes": 300,
+        "realloc_requested_bytes": 600
+      },
+      "operations": 128,
+      "elf_sha256": "056690d151a05f55f7ee4fe8a69e3c21b9cf6110a62bc14ed999bb1d753f1070"
+    },
+    {
+      "file": "prior-4096.json",
+      "sha256": "f2b5671980e7f9820c8c841aefb747944147abcbce68151c5a98212f25074e2b",
+      "engine": "prior",
+      "bytes": 4096,
+      "insert": {
+        "alloc_calls": 3,
+        "alloc_requested_bytes": 4200,
+        "dealloc_calls": 3,
+        "dealloc_layout_bytes": 12384,
+        "realloc_calls": 10,
+        "realloc_old_layout_bytes": 8184,
+        "realloc_requested_bytes": 16368
+      },
+      "insert_total_requested": 20568,
+      "tx2": {
+        "alloc_calls": 8,
+        "alloc_requested_bytes": 8568,
+        "dealloc_calls": 8,
+        "dealloc_layout_bytes": 24944,
+        "realloc_calls": 11,
+        "realloc_old_layout_bytes": 16376,
+        "realloc_requested_bytes": 32752
+      },
+      "operations": 128,
+      "elf_sha256": "056690d151a05f55f7ee4fe8a69e3c21b9cf6110a62bc14ed999bb1d753f1070"
+    },
+    {
+      "file": "prior-64.json",
+      "sha256": "2931f32efa184f95c967c0ac7794388e85269824bba889a6a2c3007b9f056012",
+      "engine": "prior",
+      "bytes": 64,
+      "insert": {
+        "alloc_calls": 3,
+        "alloc_requested_bytes": 168,
+        "dealloc_calls": 3,
+        "dealloc_layout_bytes": 288,
+        "realloc_calls": 4,
+        "realloc_old_layout_bytes": 120,
+        "realloc_requested_bytes": 240
+      },
+      "insert_total_requested": 408,
+      "tx2": {
+        "alloc_calls": 8,
+        "alloc_requested_bytes": 504,
+        "dealloc_calls": 8,
+        "dealloc_layout_bytes": 752,
+        "realloc_calls": 5,
+        "realloc_old_layout_bytes": 248,
+        "realloc_requested_bytes": 496
+      },
+      "operations": 128,
+      "elf_sha256": "056690d151a05f55f7ee4fe8a69e3c21b9cf6110a62bc14ed999bb1d753f1070"
+    }
+  ],
+  "source_inputs": {
+    "schema": 1,
+    "baseline_commit": "306d40af3cbf2fa591ddc7735064078ce2000903",
+    "prior_commit": "fea801e0e62a8936300f9520768d37836c7986ab",
+    "generator_sha256": "fef41f716f8018a0482efc2a2afdeecf381826647b32e6f37366391410a2426b",
+    "benchmark_only_changes": [
+      "Optional fixed-hash feature uses BuildHasherDefault<DefaultHasher> in every Nazo variant.",
+      "Default build preserves each store's ordinary independently keyed RandomState.",
+      "Read-only key-to-shard observer is called outside all timed operation intervals."
+    ],
+    "variants": {
+      "baseline": {
+        "src/commit.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+          "generated_sha256": "2499f29e16ffa0baf46935ae6e30da94c3c562d97f95eb2df1a92d79f4a33ba8",
+          "uninstrumented_sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6"
+        },
+        "src/durable.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+          "generated_sha256": "a83d1bd9624861afabb9ef6758dc760ad1c5f52b9f36e9d005c2705cc3ef5abc",
+          "uninstrumented_sha256": "95ed9325a14d938684c3309ca460744cda8a4cbb7e679c0bb6e1ea07cf4d2723"
+        },
+        "src/journal.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+          "generated_sha256": "e99cb1325ed10391e49dfe972d7825e3660c0b91a9aa6d672f7bef44a4c5636c",
+          "uninstrumented_sha256": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45"
+        },
+        "src/lib.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+          "generated_sha256": "b8356148916c5addb4f5d768636e71d09a512ea1b7ddd1b22bac650cca2bd4d7",
+          "uninstrumented_sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637"
+        },
+        "src/store.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+          "generated_sha256": "59df3bd3f064a857f8aaf193e79a92fa30bec0299e9c218dd13462435be88496"
+        },
+        "Cargo.toml": {
+          "origin": "fea801e0e62a8936300f9520768d37836c7986ab",
+          "generated_sha256": "0d7e5f2e244a64f17ddd3a19801d757a0fdf840cd5d708e2e4c76ba1f2157f0f",
+          "uninstrumented_sha256": "21e06f561ffae8a5b7885599978cd03b507acbbe7d90d1bee4ebfddc6e276776"
+        },
+        "src/diagnostic.rs": {
+          "origin": "benchmark-diagnostic.rs",
+          "generated_sha256": "5df9200269ae469b21f64d6c36af6608e6217a0de0992cb2e26e706e8e88da37"
+        }
+      },
+      "lazy": {
+        "src/commit.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+          "generated_sha256": "2499f29e16ffa0baf46935ae6e30da94c3c562d97f95eb2df1a92d79f4a33ba8",
+          "uninstrumented_sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6"
+        },
+        "src/durable.rs": {
+          "origin": "fea801e0e62a8936300f9520768d37836c7986ab",
+          "input_sha256": "e816b144fc6b5f91a2462bd50fc6d5e2e123ebcdd1c56467851469186aceb91f",
+          "generated_sha256": "986554a79ef1b0c0dabc4405422b4d9514a70030899f7a8b7f90c16ca21ecd7b",
+          "uninstrumented_sha256": "bc4ea24cef2508886bad7af7518b856db00bbc2c1b9dd75da380f289f0ce4335"
+        },
+        "src/journal.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+          "generated_sha256": "e99cb1325ed10391e49dfe972d7825e3660c0b91a9aa6d672f7bef44a4c5636c",
+          "uninstrumented_sha256": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45"
+        },
+        "src/lib.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+          "generated_sha256": "b8356148916c5addb4f5d768636e71d09a512ea1b7ddd1b22bac650cca2bd4d7",
+          "uninstrumented_sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637"
+        },
+        "src/store.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+          "generated_sha256": "59df3bd3f064a857f8aaf193e79a92fa30bec0299e9c218dd13462435be88496"
+        },
+        "Cargo.toml": {
+          "origin": "fea801e0e62a8936300f9520768d37836c7986ab",
+          "generated_sha256": "57217a641b4b3e83ba062e9006ea5eac102694e35a9cb3d5459cd3bf4fbc4fe7",
+          "uninstrumented_sha256": "1bc1c24844d9ef5dd8f06ca054295595921055094927474379fddbf624e48f10"
+        },
+        "src/diagnostic.rs": {
+          "origin": "benchmark-diagnostic.rs",
+          "generated_sha256": "5df9200269ae469b21f64d6c36af6608e6217a0de0992cb2e26e706e8e88da37"
+        }
+      },
+      "writev": {
+        "src/commit.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+          "generated_sha256": "2499f29e16ffa0baf46935ae6e30da94c3c562d97f95eb2df1a92d79f4a33ba8",
+          "uninstrumented_sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6"
+        },
+        "src/durable.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "888e2dcac27b0c79fc30618e1b6c76fc9ef3a77d3edbece8b4dcc9e47fc67663",
+          "generated_sha256": "a83d1bd9624861afabb9ef6758dc760ad1c5f52b9f36e9d005c2705cc3ef5abc",
+          "uninstrumented_sha256": "95ed9325a14d938684c3309ca460744cda8a4cbb7e679c0bb6e1ea07cf4d2723"
+        },
+        "src/journal.rs": {
+          "origin": "fea801e0e62a8936300f9520768d37836c7986ab",
+          "input_sha256": "a97efbdc2cc0d28c26200a2e370df617564e155f42b6fe01eb79117ee7b680b1",
+          "generated_sha256": "3f3a0747e54186078cd02a08a867c4cac70abf3f9bf574f64454b534027a8b5d",
+          "uninstrumented_sha256": "a97efbdc2cc0d28c26200a2e370df617564e155f42b6fe01eb79117ee7b680b1"
+        },
+        "src/lib.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+          "generated_sha256": "b8356148916c5addb4f5d768636e71d09a512ea1b7ddd1b22bac650cca2bd4d7",
+          "uninstrumented_sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637"
+        },
+        "src/store.rs": {
+          "origin": "306d40af3cbf2fa591ddc7735064078ce2000903",
+          "input_sha256": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+          "generated_sha256": "59df3bd3f064a857f8aaf193e79a92fa30bec0299e9c218dd13462435be88496"
+        },
+        "Cargo.toml": {
+          "origin": "fea801e0e62a8936300f9520768d37836c7986ab",
+          "generated_sha256": "9deb80aebbccc457f1fce6f8e89850a7dbe558203c8a469a25c9af3cd7cbbfa1",
+          "uninstrumented_sha256": "7968c8bb03c2b028d25320acb4b74b59f8c0ca5ef6ff7921e383d06e83309a5e"
+        },
+        "src/diagnostic.rs": {
+          "origin": "benchmark-diagnostic.rs",
+          "generated_sha256": "5df9200269ae469b21f64d6c36af6608e6217a0de0992cb2e26e706e8e88da37"
+        }
+      },
+      "prior": {
+        "src/commit.rs": {
+          "origin": "fea801e0e62a8936300f9520768d37836c7986ab",
+          "input_sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+          "generated_sha256": "2499f29e16ffa0baf46935ae6e30da94c3c562d97f95eb2df1a92d79f4a33ba8",
+          "uninstrumented_sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6"
+        },
+        "src/durable.rs": {
+          "origin": "fea801e0e62a8936300f9520768d37836c7986ab",
+          "input_sha256": "e816b144fc6b5f91a2462bd50fc6d5e2e123ebcdd1c56467851469186aceb91f",
+          "generated_sha256": "986554a79ef1b0c0dabc4405422b4d9514a70030899f7a8b7f90c16ca21ecd7b",
+          "uninstrumented_sha256": "bc4ea24cef2508886bad7af7518b856db00bbc2c1b9dd75da380f289f0ce4335"
+        },
+        "src/journal.rs": {
+          "origin": "fea801e0e62a8936300f9520768d37836c7986ab",
+          "input_sha256": "a97efbdc2cc0d28c26200a2e370df617564e155f42b6fe01eb79117ee7b680b1",
+          "generated_sha256": "3f3a0747e54186078cd02a08a867c4cac70abf3f9bf574f64454b534027a8b5d",
+          "uninstrumented_sha256": "a97efbdc2cc0d28c26200a2e370df617564e155f42b6fe01eb79117ee7b680b1"
+        },
+        "src/lib.rs": {
+          "origin": "fea801e0e62a8936300f9520768d37836c7986ab",
+          "input_sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+          "generated_sha256": "b8356148916c5addb4f5d768636e71d09a512ea1b7ddd1b22bac650cca2bd4d7",
+          "uninstrumented_sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637"
+        },
+        "src/store.rs": {
+          "origin": "fea801e0e62a8936300f9520768d37836c7986ab",
+          "input_sha256": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+          "generated_sha256": "59df3bd3f064a857f8aaf193e79a92fa30bec0299e9c218dd13462435be88496"
+        },
+        "Cargo.toml": {
+          "origin": "fea801e0e62a8936300f9520768d37836c7986ab",
+          "generated_sha256": "53bc4e77f720177b80584f5c8aff9721e0517ed8915d80fc8bea93fb7519e74d",
+          "uninstrumented_sha256": "7a3be98f77919a2709236743fc4b9dcb4b32a1c6ee6aff721b74b4bedd3818d5"
+        },
+        "src/diagnostic.rs": {
+          "origin": "benchmark-diagnostic.rs",
+          "generated_sha256": "5df9200269ae469b21f64d6c36af6608e6217a0de0992cb2e26e706e8e88da37"
+        }
+      },
+      "candidate": {
+        "src/commit.rs": {
+          "origin": "working-tree",
+          "input_sha256": "28858f7bc637cfcec894a38ac54fdecc7d6c0a2df76400ba9b07563180ce7734",
+          "generated_sha256": "b9f451dc205ca353a786ebab956687a2b55bd1657b52084a1188ed144fb74191",
+          "uninstrumented_sha256": "28858f7bc637cfcec894a38ac54fdecc7d6c0a2df76400ba9b07563180ce7734"
+        },
+        "src/durable.rs": {
+          "origin": "working-tree",
+          "input_sha256": "e9f1272577bf51632b3d83c2b4901210d8afca4a3082fcd6971b81e682b92a9c",
+          "generated_sha256": "baff6520b82f75306ca34a9c81617ac76729311bffeb3d22c837acd7a47f7499",
+          "uninstrumented_sha256": "ca4482041686f2e8e194ece46006998917bde991b01d503cd66e937cc0394ac2"
+        },
+        "src/journal.rs": {
+          "origin": "working-tree",
+          "input_sha256": "2fcb2240b0d9350938bb1ef9460d9d6214e9547158b8368883bd5adfdb0316b9",
+          "generated_sha256": "3f0414567f5e440b3f664c8f59d4451985efb2aa3891915112e084018b224d84",
+          "uninstrumented_sha256": "2fcb2240b0d9350938bb1ef9460d9d6214e9547158b8368883bd5adfdb0316b9"
+        },
+        "src/lib.rs": {
+          "origin": "working-tree",
+          "input_sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+          "generated_sha256": "b8356148916c5addb4f5d768636e71d09a512ea1b7ddd1b22bac650cca2bd4d7",
+          "uninstrumented_sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637"
+        },
+        "src/store.rs": {
+          "origin": "working-tree",
+          "input_sha256": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+          "generated_sha256": "59df3bd3f064a857f8aaf193e79a92fa30bec0299e9c218dd13462435be88496"
+        },
+        "Cargo.toml": {
+          "origin": "fea801e0e62a8936300f9520768d37836c7986ab",
+          "generated_sha256": "f3d7136115c408cb80bd3f3f9a7063c5b1fcd145b0ed2eb3d4622d3b21b5438d",
+          "uninstrumented_sha256": "c9271db503a487ecb332af82f07329968c17f53d9c41541b1e64c94373f3575e"
+        },
+        "src/diagnostic.rs": {
+          "origin": "benchmark-diagnostic.rs",
+          "generated_sha256": "5df9200269ae469b21f64d6c36af6608e6217a0de0992cb2e26e706e8e88da37"
+        }
+      }
+    },
+    "diagnostic_instrumentation": {
+      "script_sha256": "db628e651c80031e4be03e27fe38a7281b01c7a44c1eeda8840b2088e0044bd8",
+      "diagnostic_source_sha256": "5df9200269ae469b21f64d6c36af6608e6217a0de0992cb2e26e706e8e88da37",
+      "uninstrumented_receipt_sha256": "923547fac9914e3990b5e00d7ce000117103c25596a632adc5e13d5f9b8179d2",
+      "fields": [
+        "precommit_ns",
+        "serialize_ns",
+        "queue_lock_ns",
+        "frame_prepare_write_ns",
+        "sync_ns",
+        "leader_finish_ns",
+        "committer_total_ns",
+        "leader_count",
+        "leader_batch_frames",
+        "condvar_wait_ns",
+        "durable_change_or_tx_total_ns",
+        "condvar_wait_count"
+      ],
+      "journal_entrypoints": {
+        "baseline": "append_batch",
+        "lazy": "append_batch",
+        "writev": "append_batch",
+        "prior": "append_batch",
+        "candidate": "append_frames"
+      },
+      "enabled_only_by_feature": "diagnostic",
+      "normal_build_timestamp_and_tls_calls": 0,
+      "overlap": "committer_total, condvar_wait and durable total are inclusive; do not sum all columns",
+      "crc_boundary": "prepared-frame CRC is in serialize_ns; historical CRC is in frame_prepare_write_ns",
+      "scope": "per-thread intrusive mechanism diagnosis, never normal performance acceptance"
+    }
+  },
+  "probe_sha256": {
+    "research/persistence-regression/allocation-probe/Cargo.toml": "1b49e00a8a8b1d878825ab03650363192f6eaed9802ce8421c908a6236d567bf",
+    "research/persistence-regression/allocation-probe/Cargo.lock": "bc45a2211366c717216540d6591d44b2ea9173a270c10b8b45516ce7dcabc362",
+    "research/persistence-regression/allocation-probe/README.md": "065211ac05ab5b022f87df1800d26586f461ee96022d40e3a71554b8ce5bc848",
+    "research/persistence-regression/allocation-probe/src/main.rs": "72bd3543a3b3c9d810198c51de194643c035610664456fa0739e35515ba19037"
+  },
+  "filesystem": "TARGET     SOURCE   FSTYPE OPTIONS\n/workspace /dev/vdb ext4   rw,nosuid,nodev,relatime\n",
+  "scope": "allocation requests, not timings, physical copies, live bytes, or RSS; all 128 replacement calls per case had identical counts"
+}

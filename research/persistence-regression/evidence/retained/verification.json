@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "bundle_sha256": "5cd6dd9840fbdc14431b60cd32ccb76c5788a366e1ef1849dc9ca3187680fe68",
+  "file_count": 237,
+  "all_runs_retained": 152,
+  "unchanged_row_checks": 15178,
+  "errors": [],
+  "warnings": [
+    {
+      "location": "formal/regression-main/run-023.json.gz/measurement",
+      "message": "reported server VmHWM decreased; retained, not interpreted as a peak"
+    },
+    {
+      "location": "formal/regression-main/run-024.json.gz/measurement",
+      "message": "reported server VmHWM decreased; retained, not interpreted as a peak"
+    },
+    {
+      "location": "formal/regression-main/run-038.json.gz/measurement",
+      "message": "reported server VmHWM decreased; retained, not interpreted as a peak"
+    },
+    {
+      "location": "formal/regression-main/run-039.json.gz/measurement",
+      "message": "reported server VmHWM decreased; retained, not interpreted as a peak"
+    },
+    {
+      "location": "formal/regression-main/run-069.json.gz/measurement",
+      "message": "reported server VmHWM decreased; retained, not interpreted as a peak"
+    },
+    {
+      "location": "formal/regression-main/run-070.json.gz/measurement",
+      "message": "reported server VmHWM decreased; retained, not interpreted as a peak"
+    }
+  ],
+  "diagnostic_joint_samples_original": 130000,
+  "diagnostic_joint_samples_retained": 1300,
+  "diagnostic_tail_cohorts_recomputed_exactly": 10,
+  "separate_local_preflight_runs_preserved": 40,
+  "local_scope": "These 30 smoke and 10 local diagnostic runs are not part of the 152 formal observations; their original dirty/source and admission labels remain unchanged.",
+  "full_diagnostic_raw_revalidation": false,
+  "scope": "Retained aggregate/oracle/HDR/resource/topology checks and exact slow-cohort recomputation. Full diagnostic-body checks require the original archive."
+}

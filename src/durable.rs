@@ -1,5 +1,5 @@
 use crate::commit::Committer;
-use crate::journal::Journal;
+use crate::journal::{Journal, PreparedFrame};
 use crate::store::TxError;
 use crate::{Change, EntryRef, PreparedRead, Store, SweepStats};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -273,8 +273,8 @@ where
     fn append(&self, operations: &[Operation<&K, &V>]) -> io::Result<()> {
         // Serialize before taking the global journal lock. Serialization failure
         // has not modified the journal and does not poison the store.
-        let bytes = postcard::to_stdvec(operations).map_err(codec_error)?;
-        self.journal.append(bytes)
+        let frame = PreparedFrame::encode(operations).map_err(codec_error)?;
+        self.journal.append(frame)
     }
 
     fn healthy(&self) -> io::Result<()> {

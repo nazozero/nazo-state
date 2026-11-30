@@ -1,0 +1,30 @@
+[package]
+name = "nazo-persistence-allocation-probe"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[features]
+default = []
+allocation-counts = []
+
+[[bin]]
+name = "nazo-persistence-allocation-probe"
+path = "src/main.rs"
+required-features = ["allocation-counts"]
+
+[dependencies]
+nazo-regression-baseline = { path = "../bench/generated/baseline", features = ["persistence"] }
+nazo-regression-prior = { path = "../bench/generated/prior", features = ["persistence"] }
+nazo-regression-candidate = { path = "../bench/generated/candidate", features = ["persistence"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+libc = "0.2"
+
+[profile.release]
+debug = 1
+lto = "thin"
+codegen-units = 1
+
+[workspace]
