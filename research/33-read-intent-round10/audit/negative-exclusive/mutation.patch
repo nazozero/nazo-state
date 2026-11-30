@@ -1,0 +1,11 @@
+--- a/src/store.rs
++++ b/src/store.rs
+@@ -269,7 +269,7 @@
+         let mut locked: Vec<(usize, _)> = Vec::with_capacity(N);
+         for id in order {
+             if locked.last().is_none_or(|(last, _)| *last != id) {
+-                locked.push((id, self.shards[id].0.read()));
++                locked.push((id, self.shards[id].0.write()));
+             }
+         }
+         let now = Instant::now();

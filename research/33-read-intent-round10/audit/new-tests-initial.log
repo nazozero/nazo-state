@@ -1,0 +1,41 @@
+   Compiling nazo-state v0.1.0 (/workspace/scratch/b33a0b663bb4/nazo-state)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.22s
+     Running tests/linearizability.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/7a6d655dfa124369/out/linearizability-7a6d655dfa124369)
+
+running 3 tests
+test checker_rejects_stale_reads_and_fractured_transactions ... ok
+test concurrent_histories_have_a_legal_serialization ... ok
+test shared_observations_have_a_legal_serialization_with_native_mutations ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/read_many.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/7347f7d35d4c537e/out/read_many-7347f7d35d4c537e)
+
+running 6 tests
+test borrowed_nonclone_owners_support_empty_repeated_and_absent_queries ... ok
+test collisions_and_same_shard_queries_preserve_full_identity_and_input_order ... ok
+test panicking_callback_releases_every_guard_and_applies_no_change ... ok
+test held_read_many_admits_ordinary_reads_and_preserves_native_retirement ... ok
+test concurrent_read_many_never_observes_a_fractured_transaction ... ok
+test every_deadline_in_one_read_many_uses_one_protected_observation ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/ttl_durable.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/3f080e7238bde494/out/ttl_durable-3f080e7238bde494)
+
+running 12 tests
+test deadline_ack_writer ... ignored, subprocess entrypoint for acknowledged_deadline_changes_survive_process_kill
+test absent_and_expired_deadline_changes_do_not_append_or_serialize ... ok
+test mixed_transaction_encoding_failure_does_not_publish_any_change ... ok
+test failed_journal_rejects_deadline_changes_even_for_absent_keys ... ok
+test durable_deadline_changes_preserve_native_identity_and_serialize_full_puts ... ok
+test shared_multi_key_reads_fail_closed_before_calling_the_callback ... ok
+test serialization_failure_leaves_value_deadline_and_wal_unchanged_without_poisoning ... ok
+test shortening_to_the_past_and_expired_replacement_never_replay_an_older_incarnation ... ok
+test shared_multi_key_reads_preserve_native_owners_and_never_serialize_or_append ... ok
+test acknowledged_deadline_changes_survive_process_kill ... ok
+test shared_multi_key_reads_observe_only_complete_synced_transactions ... ok
+test renewal_cancellation_and_shortening_recover_after_the_original_deadline ... ok
+
+test result: ok. 11 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.03s
+

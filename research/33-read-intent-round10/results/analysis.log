@@ -1,0 +1,8 @@
+{
+  "checks": 30372,
+  "processes": 192,
+  "measured_calls": 2496000000,
+  "warmup_calls": 62400000,
+  "latency_samples": 1248000000,
+  "unqualified_cpu": []
+}

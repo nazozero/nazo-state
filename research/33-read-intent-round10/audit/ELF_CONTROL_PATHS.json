@@ -1,0 +1,52 @@
+{
+  "elf_path": "/workspace/scratch/b33a0b663bb4/executables/p10-normal",
+  "original_build_path": "/workspace/scratch/b33a0b663bb4/build-bench/release/nazo-read-intent-bench",
+  "sha256": "e0d9aa15e540a948b51a6e729e7560bcb5cf3aa36db3f10436461eeb2d1ccacc",
+  "size_bytes": 4139256,
+  "target_executed": false,
+  "worker_symbol_count": 2,
+  "worker_symbols": [
+    "00000000000295a0 0000000000003115 t nazo_read_intent_bench::worker_phase::<nazo_read_intent_bench::StoreEngine<core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>>>",
+    "000000000002c6c0 000000000000278d t nazo_read_intent_bench::worker_phase::<nazo_read_intent_bench::StoreEngine<std::hash::random::RandomState>>"
+  ],
+  "stable": {
+    "entry": "0x295a0",
+    "size_bytes": 12565,
+    "frame_reserve_bytes": 792,
+    "loop_header": "0x29772",
+    "loop_latch": "0x29750",
+    "role_jump": "0x297f0",
+    "role_table": "0xa47c",
+    "role_targets": {
+      "read": "0x297f2",
+      "write": "0x29fc0",
+      "read_pair": "0x29840",
+      "write_pair": "0x29c10"
+    },
+    "mode_compare": "0x2985c",
+    "mode_conditional_jump": "0x2986f",
+    "candidate_fallthrough": "0x29875",
+    "baseline_target": "0x2a25b"
+  },
+  "random": {
+    "entry": "0x2c6c0",
+    "size_bytes": 10125,
+    "frame_reserve_bytes": 792,
+    "loop_header": "0x2c892",
+    "loop_latch": "0x2c870",
+    "role_jump": "0x2c91a",
+    "role_table": "0xa48c",
+    "role_targets": {
+      "read": "0x2c91c",
+      "write": "0x2cc00",
+      "read_pair": "0x2c990",
+      "write_pair": "0x2cab0"
+    },
+    "mode_load": "0x2c9a8",
+    "mode_compare": "0x2ca0c",
+    "mode_conditional_jump": "0x2ca11",
+    "candidate_fallthrough": "0x2ca17",
+    "baseline_target": "0x2cd56"
+  },
+  "conclusion": "The mode decision remains inside the read_pair role block in one worker loop per hasher; no mode-specialized whole-loop clones found. No outline change needed."
+}

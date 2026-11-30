@@ -1,0 +1,507 @@
+{
+  "passed": true,
+  "source_commit": "1b8be0e032726016f4327ec70a4fd7781330f3de",
+  "binary_sha256": "e0d9aa15e540a948b51a6e729e7560bcb5cf3aa36db3f10436461eeb2d1ccacc",
+  "frozen_inputs_checked": 26,
+  "totals": {
+    "processes": 192,
+    "measured_calls": 2496000000,
+    "warmup_calls": 62400000,
+    "latency_samples": 1248000000
+  },
+  "raw_streams": 384,
+  "inventory_sha256": "80b0aa7482e206652a9f3c7861b3a578fb5c929180fb6e4049a9de570b21dc04",
+  "manifest_sha256": "1caa700bfb482ef44f8bce6a8d715d907b0b8ed52594a9fcef9443c81d257308",
+  "plan_sha256": "a7a877857974dfb78198da0fe842cc77720b3e0f5dc5737a400886b0154032e6",
+  "cpu_qualified_measurements": 192,
+  "cpu_unqualified_phases": [],
+  "nonempty_stderr": [],
+  "trace_review": {
+    "admission_processes": 12,
+    "recorded_worker_phase_digests": 72,
+    "unique_rebuilt_small_traces": 10,
+    "engine_calls_reexecuted": 0,
+    "formal_scope": "Every formal mode/pass worker digest matched; full 4M traces not regenerated."
+  },
+  "author_outputs": {
+    "summary_sha256": "fba71299858459eb3ff39178ac779813ddd15d42791c0734a40194d56496e9cc",
+    "paired_csv_sha256": "29590ec5472515de7daf5dbbd1d2118a070622897a6fdfd71ef0a9ef93660d9f",
+    "paired_numeric_rows": 510
+  },
+  "all_three_adverse": [
+    {
+      "condition": "random64-mixed_ro5-t4",
+      "metric": "write.p999_ns",
+      "ratios": [
+        1.0076219512195121,
+        1.5980511571254568,
+        1.64977192093259
+      ]
+    },
+    {
+      "condition": "random64-mixed_ro5-t4",
+      "metric": "write_pair.p999_ns",
+      "ratios": [
+        1.045500701126638,
+        6.291979949874687,
+        1.3723664577737988
+      ]
+    },
+    {
+      "condition": "stable4096-mixed_ro5-t4",
+      "metric": "throughput",
+      "ratios": [
+        0.9637490701720227,
+        0.9748009821609054,
+        0.9354677383682132
+      ]
+    },
+    {
+      "condition": "stable4096-mixed_ro5-t4",
+      "metric": "cpu_per_call",
+      "ratios": [
+        1.036416042818303,
+        1.0512520225188464,
+        1.0849490056231272
+      ],
+      "raw_cpu_pairs_qualified": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "condition": "stable64-mixed_ro10-t1",
+      "metric": "write_pair.p99_ns",
+      "ratios": [
+        1.0322061191626408,
+        1.031201248049922,
+        1.0554785020804438
+      ]
+    },
+    {
+      "condition": "stable64-mixed_ro10-t4",
+      "metric": "throughput",
+      "ratios": [
+        0.9783916297737859,
+        0.8282243060303879,
+        0.8605517988170073
+      ]
+    },
+    {
+      "condition": "stable64-mixed_ro10-t4",
+      "metric": "cpu_per_call",
+      "ratios": [
+        1.0614405084505119,
+        1.1517005324798655,
+        1.22523644060155
+      ],
+      "raw_cpu_pairs_qualified": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "condition": "stable64-mixed_ro10-t4",
+      "metric": "read.p95_ns",
+      "ratios": [
+        1.0767263427109974,
+        1.0207900207900207,
+        1.0212314225053079
+      ]
+    },
+    {
+      "condition": "stable64-mixed_ro10-t4",
+      "metric": "read.p99_ns",
+      "ratios": [
+        1.022,
+        1.015228426395939,
+        1.0175131348511384
+      ]
+    },
+    {
+      "condition": "stable64-mixed_ro10-t4",
+      "metric": "write.p95_ns",
+      "ratios": [
+        1.0748129675810474,
+        1.002,
+        1.0224489795918368
+      ]
+    },
+    {
+      "condition": "stable64-mixed_ro10-t4",
+      "metric": "write.p99_ns",
+      "ratios": [
+        1.0391389432485323,
+        1.0163666121112929,
+        1.0332778702163061
+      ]
+    },
+    {
+      "condition": "stable64-mixed_ro10-t4",
+      "metric": "read_pair.p95_ns",
+      "ratios": [
+        1.0411764705882354,
+        1.0147299509001637,
+        1.0169204737732656
+      ]
+    },
+    {
+      "condition": "stable64-mixed_ro10-t4",
+      "metric": "write_pair.p95_ns",
+      "ratios": [
+        1.0578871201157742,
+        1.0321507760532151,
+        1.080046403712297
+      ]
+    },
+    {
+      "condition": "stable64-mixed_ro10-t4",
+      "metric": "write_pair.p99_ns",
+      "ratios": [
+        1.0329308452250274,
+        1.0279850746268657,
+        1.0765503875968991
+      ]
+    },
+    {
+      "condition": "stable64-mixed_ro5-t1",
+      "metric": "read.p999_ns",
+      "ratios": [
+        1.046801872074883,
+        1.5324459234608985,
+        3.2348336594911937
+      ]
+    },
+    {
+      "condition": "stable64-mixed_ro5-t1",
+      "metric": "write.p999_ns",
+      "ratios": [
+        1.014265335235378,
+        1.7606973058637083,
+        3.583804143126177
+      ]
+    },
+    {
+      "condition": "stable64-mixed_ro5-t1",
+      "metric": "read_pair.p999_ns",
+      "ratios": [
+        1.0201612903225807,
+        3.3258426966292136,
+        22.43010752688172
+      ]
+    },
+    {
+      "condition": "stable64-mixed_ro5-t1",
+      "metric": "write_pair.p95_ns",
+      "ratios": [
+        1.0175131348511384,
+        1.017825311942959,
+        1.291060291060291
+      ]
+    },
+    {
+      "condition": "stable64-mixed_ro5-t1",
+      "metric": "write_pair.p99_ns",
+      "ratios": [
+        1.0440528634361232,
+        1.0921658986175116,
+        1.2753872633390706
+      ]
+    },
+    {
+      "condition": "stable64-mixed_ro5-t1",
+      "metric": "write_pair.p999_ns",
+      "ratios": [
+        1.2949061662198391,
+        10.103754940711463,
+        20.60181582360571
+      ]
+    },
+    {
+      "condition": "stable64-mixed_ro5-t4",
+      "metric": "write.p95_ns",
+      "ratios": [
+        1.0598802395209581,
+        1.0188323917137476,
+        1.0018867924528303
+      ]
+    },
+    {
+      "condition": "stable64-ro50-t4",
+      "metric": "read.p95_ns",
+      "ratios": [
+        1.3157894736842106,
+        1.218978102189781,
+        1.063265306122449
+      ]
+    },
+    {
+      "condition": "stable64-ro50-t4",
+      "metric": "read.p99_ns",
+      "ratios": [
+        1.1996007984031936,
+        1.196078431372549,
+        1.032733224222586
+      ]
+    },
+    {
+      "condition": "stable64-ro50-t4",
+      "metric": "write.p95_ns",
+      "ratios": [
+        1.2642857142857142,
+        1.1552106430155211,
+        1.0575815738963532
+      ]
+    },
+    {
+      "condition": "stable64-ro50-t4",
+      "metric": "write.p99_ns",
+      "ratios": [
+        1.22181146025878,
+        1.1814882032667877,
+        1.0614439324116745
+      ]
+    },
+    {
+      "condition": "stable64-ro50-t4",
+      "metric": "write.p999_ns",
+      "ratios": [
+        1.3543383422200679,
+        1.748874887488749,
+        1.175333640128854
+      ]
+    },
+    {
+      "condition": "stable64-ro50-t4",
+      "metric": "read_pair.p95_ns",
+      "ratios": [
+        1.3480278422273781,
+        1.2016293279022403,
+        1.0700525394045535
+      ]
+    },
+    {
+      "condition": "stable64-ro50-t4",
+      "metric": "write_pair.p95_ns",
+      "ratios": [
+        1.4336810730253353,
+        1.1726263871763256,
+        1.0760043431053203
+      ]
+    },
+    {
+      "condition": "stable64-ro50-t4",
+      "metric": "write_pair.p99_ns",
+      "ratios": [
+        1.2789699570815452,
+        1.1612903225806452,
+        1.1079136690647482
+      ]
+    }
+  ],
+  "all_three_improved": [
+    {
+      "condition": "random64-mixed_ro10-t4",
+      "metric": "throughput",
+      "ratios": [
+        1.0412479322711996,
+        1.0631973710895837,
+        1.37442431639568
+      ]
+    },
+    {
+      "condition": "random64-mixed_ro10-t4",
+      "metric": "cpu_per_call",
+      "ratios": [
+        0.9063236196364831,
+        0.9261577518241904,
+        0.683453208201262
+      ],
+      "raw_cpu_pairs_qualified": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "condition": "random64-mixed_ro10-t4",
+      "metric": "read_pair.p999_ns",
+      "ratios": [
+        0.3721674394305492,
+        0.6210479524365172,
+        0.1629673945557882
+      ]
+    },
+    {
+      "condition": "random64-mixed_ro5-t4",
+      "metric": "throughput",
+      "ratios": [
+        1.066642041779479,
+        1.311077840775352,
+        1.350566191657853
+      ]
+    },
+    {
+      "condition": "random64-mixed_ro5-t4",
+      "metric": "cpu_per_call",
+      "ratios": [
+        0.9952517257939438,
+        0.7628297487149015,
+        0.7436453609004585
+      ],
+      "raw_cpu_pairs_qualified": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "condition": "stable4096-mixed_ro5-t4",
+      "metric": "read_pair.p99_ns",
+      "ratios": [
+        0.9659671015314805,
+        0.8766001024065541,
+        0.9706227967097533
+      ]
+    },
+    {
+      "condition": "stable64-mixed20-t4",
+      "metric": "read.p95_ns",
+      "ratios": [
+        0.9376299376299376,
+        0.997920997920998,
+        0.7272727272727273
+      ]
+    },
+    {
+      "condition": "stable64-mixed20-t4",
+      "metric": "read.p99_ns",
+      "ratios": [
+        0.9153976311336718,
+        0.9847457627118644,
+        0.8116760828625236
+      ]
+    },
+    {
+      "condition": "stable64-mixed20-t4",
+      "metric": "write.p95_ns",
+      "ratios": [
+        0.9246704331450094,
+        0.9634615384615385,
+        0.6746203904555315
+      ]
+    },
+    {
+      "condition": "stable64-mixed20-t4",
+      "metric": "write.p99_ns",
+      "ratios": [
+        0.9375975039001561,
+        0.9683042789223455,
+        0.7723292469352014
+      ]
+    },
+    {
+      "condition": "stable64-mixed50-t1",
+      "metric": "read.p95_ns",
+      "ratios": [
+        0.9476309226932669,
+        0.9711286089238845,
+        0.9418282548476454
+      ]
+    },
+    {
+      "condition": "stable64-mixed50-t1",
+      "metric": "read.p99_ns",
+      "ratios": [
+        0.9401197604790419,
+        0.9604166666666667,
+        0.8934782608695652
+      ]
+    },
+    {
+      "condition": "stable64-mixed50-t1",
+      "metric": "write.p95_ns",
+      "ratios": [
+        0.9418282548476454,
+        0.9384164222873901,
+        0.896551724137931
+      ]
+    },
+    {
+      "condition": "stable64-mixed50-t1",
+      "metric": "write.p99_ns",
+      "ratios": [
+        0.911062906724512,
+        0.9090909090909091,
+        0.9448818897637795
+      ]
+    },
+    {
+      "condition": "stable64-mixed50-t1",
+      "metric": "write.p999_ns",
+      "ratios": [
+        0.7785923753665689,
+        0.964349376114082,
+        0.6054254007398274
+      ]
+    },
+    {
+      "condition": "stable64-mixed_ro10-t1",
+      "metric": "write_pair.p999_ns",
+      "ratios": [
+        0.9769903359410953,
+        0.5235385411277806,
+        0.9050686763097119
+      ]
+    },
+    {
+      "condition": "stable64-mixed_ro10-t4",
+      "metric": "read_pair.p999_ns",
+      "ratios": [
+        0.897340177321512,
+        0.9790104947526237,
+        0.8639652677279306
+      ]
+    },
+    {
+      "condition": "stable64-read-t4",
+      "metric": "read.p999_ns",
+      "ratios": [
+        0.7767332549941246,
+        0.7702702702702703,
+        0.9572039942938659
+      ]
+    },
+    {
+      "condition": "stable64-ro50-t4",
+      "metric": "throughput",
+      "ratios": [
+        1.169061018197785,
+        1.0591914170299275,
+        1.1713040715559015
+      ]
+    },
+    {
+      "condition": "stable64-ro50-t4",
+      "metric": "cpu_per_call",
+      "ratios": [
+        0.8639322069087723,
+        0.9055686084915107,
+        0.9184443618536233
+      ],
+      "raw_cpu_pairs_qualified": [
+        true,
+        true,
+        true
+      ]
+    }
+  ],
+  "limitations": [
+    "RandomState uses a fresh seed and physical routing per process.",
+    "CPU-unqualified ratios remain raw observations, not qualified adoption evidence.",
+    "Oracle receipts/source checked; arbitrary-history linearizability or final-state dumps not independently replayed.",
+    "Three finite repeats yield ranges, not population confidence or open-arrival SLO."
+  ]
+}

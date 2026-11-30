@@ -1,0 +1,29 @@
+{
+  "id": "census-candidate_shared-stable-t4-b4096",
+  "command": [
+    "/workspace/scratch/b33a0b663bb4/executables/p10-census",
+    "--mode",
+    "candidate_shared",
+    "--hash",
+    "stable",
+    "--pass",
+    "verify",
+    "--threads",
+    "4",
+    "--bytes",
+    "4096",
+    "--ops",
+    "1000",
+    "--warmup-ops",
+    "1000",
+    "--percent",
+    "50,30,10,10",
+    "--seed",
+    "6520"
+  ],
+  "exit_code": 0,
+  "elapsed_ns": 750516053,
+  "binary_sha256": "e5fa14dec3f0fafaae7dba7381dd88ee6d550a618d7c36bf4dd7fd50004ca718",
+  "stdout_sha256": "6dd56312b9a62ed57c8fd79860923574f09e9cc3d402f88b5abbc97ee6813b1f",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

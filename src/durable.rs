@@ -133,6 +133,25 @@ where
         })
     }
 
+    /// Observe several keys atomically under shared locks, without a journal write.
+    ///
+    /// This uses the same before/after health checks as [`Self::transaction`].
+    /// The callback follows [`Store::read_many`]'s borrowing and isolation rules.
+    pub fn read_many<Q, const N: usize, R>(
+        &self,
+        keys: [&Q; N],
+        read: impl FnOnce([Option<EntryRef<'_, V>>; N]) -> R,
+    ) -> io::Result<R>
+    where
+        K: Borrow<Q>,
+        Q: Eq + Hash + ?Sized,
+    {
+        self.healthy()?;
+        let result = self.inner.read_many(keys, read);
+        self.healthy()?;
+        Ok(result)
+    }
+
     /// Prepare a stable repeated query while preserving the durable failure check.
     #[inline]
     pub fn prepare_read<'a, Q>(&'a self, key: &'a Q) -> DurablePreparedRead<'a, K, V, Q>
@@ -154,6 +173,37 @@ where
     pub fn insert_until(&self, key: K, value: V, deadline: Instant) -> io::Result<Option<V>> {
         self.change(key, |_| (Change::until(value, deadline), ()))
             .map(|(_, old)| old)
+    }
+
+    /// Change a live entry's deadline without replacing its native value.
+    ///
+    /// `None` cancels expiration; absent or expired entries return false. A complete
+    /// synced Put preserves the value for recovery; an elapsed new deadline uses
+    /// Delete. Publication follows sync and never relies on an older incarnation.
+    pub fn set_expiration<Q>(&self, key: &Q, expires_at: Option<Instant>) -> io::Result<bool>
+    where
+        K: Borrow<Q>,
+        Q: Eq + Hash + ?Sized,
+    {
+        self.healthy()?;
+        let result = self
+            .inner
+            .change_expiration(key, expires_at, |key, value, expires_at| {
+                let wall = SystemTime::now();
+                let monotonic = Instant::now();
+                let operation = if expires_at.is_some_and(|deadline| deadline <= monotonic) {
+                    Operation::Delete { key }
+                } else {
+                    Operation::Put {
+                        key,
+                        value,
+                        expires_at: absolute_deadline(expires_at, wall, monotonic)?,
+                    }
+                };
+                self.append(&[operation])
+            })?;
+        self.healthy()?;
+        Ok(result)
     }
 
     pub fn update<R>(
@@ -252,6 +302,17 @@ where
     pub fn sweep(&self, shard_budget: usize) -> io::Result<SweepStats> {
         self.healthy()?;
         Ok(self.inner.sweep(shard_budget))
+    }
+
+    /// Release spare in-memory table capacity, one shard at a time.
+    ///
+    /// This has the same blocking and later-regrowth costs as
+    /// [`Store::shrink_to_fit`]. It changes no logical state or journal records;
+    /// expired resident entries are retained until normal reclamation.
+    pub fn shrink_to_fit(&self) -> io::Result<()> {
+        self.healthy()?;
+        self.inner.shrink_to_fit();
+        Ok(())
     }
 
     pub fn resident_len(&self) -> io::Result<usize> {

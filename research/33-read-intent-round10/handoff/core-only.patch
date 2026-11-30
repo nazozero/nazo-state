@@ -1,0 +1,89 @@
+diff --git a/src/durable.rs b/src/durable.rs
+index 26204d2d09fd3a833d354798279479c8bbef0358..edb50217b3afaee8795dadf57b1afd503c8ab1a4 100644
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -133,6 +133,25 @@ where
+         })
+     }
+ 
++    /// Observe several keys atomically under shared locks, without a journal write.
++    ///
++    /// This uses the same before/after health checks as [`Self::transaction`].
++    /// The callback follows [`Store::read_many`]'s borrowing and isolation rules.
++    pub fn read_many<Q, const N: usize, R>(
++        &self,
++        keys: [&Q; N],
++        read: impl FnOnce([Option<EntryRef<'_, V>>; N]) -> R,
++    ) -> io::Result<R>
++    where
++        K: Borrow<Q>,
++        Q: Eq + Hash + ?Sized,
++    {
++        self.healthy()?;
++        let result = self.inner.read_many(keys, read);
++        self.healthy()?;
++        Ok(result)
++    }
++
+     /// Prepare a stable repeated query while preserving the durable failure check.
+     #[inline]
+     pub fn prepare_read<'a, Q>(&'a self, key: &'a Q) -> DurablePreparedRead<'a, K, V, Q>
+diff --git a/src/store.rs b/src/store.rs
+index dac2b1abf8fe36513eefbd36c7705104dda03f1f..f4fc40c69cc6d28321c671462a4bfaf6ca9c1e73 100644
+--- a/src/store.rs
++++ b/src/store.rs
+@@ -238,6 +238,54 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
+         self.prepare_read(key).read(read)
+     }
+ 
++    /// Observe several keys atomically without reserving write access.
++    ///
++    /// All affected shards remain read-locked for the single callback. Deadlines
++    /// are checked at one instant after all locks are acquired. Queries may be
++    /// repeated or borrowed (for example, `&str` for stored `String` keys).
++    /// The callback must not re-enter this store; its result cannot borrow values.
++    /// Interior mutability and external aliases are outside this isolation guarantee.
++    ///
++    /// ```compile_fail
++    /// use nazo_state::Store;
++    /// let store = Store::new();
++    /// store.insert(1, vec![7u8]);
++    /// let escaped = store.read_many([&1], |entries| entries[0].unwrap().value);
++    /// println!("{}", escaped[0]);
++    /// ```
++    pub fn read_many<Q, const N: usize, R>(
++        &self,
++        keys: [&Q; N],
++        read: impl FnOnce([Option<EntryRef<'_, V>>; N]) -> R,
++    ) -> R
++    where
++        K: Borrow<Q>,
++        Q: Eq + Hash + ?Sized,
++    {
++        let hashes = keys.map(|key| self.hash_builder.hash_one(key));
++        let shard_ids = hashes.map(|hash| self.shard_for(hash));
++        let mut order = shard_ids;
++        order.sort_unstable();
++        let mut locked: Vec<(usize, _)> = Vec::with_capacity(N);
++        for id in order {
++            if locked.last().is_none_or(|(last, _)| *last != id) {
++                locked.push((id, self.shards[id].0.read()));
++            }
++        }
++        let now = Instant::now();
++        let entries = std::array::from_fn(|i| {
++            let position = locked
++                .binary_search_by_key(&shard_ids[i], |(id, _)| *id)
++                .unwrap();
++            locked[position]
++                .1
++                .entries
++                .find(hashes[i], |entry| entry.key.borrow() == keys[i])
++                .and_then(|entry| entry.at(now))
++        });
++        read(entries)
++    }
++
+     /// Hash and route a stable query once for repeated reads from this store.
+     /// The handle borrows the query and this store; it cannot target another store.
+     #[inline]

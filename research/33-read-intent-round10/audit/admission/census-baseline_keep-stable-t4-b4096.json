@@ -1,0 +1,29 @@
+{
+  "id": "census-baseline_keep-stable-t4-b4096",
+  "command": [
+    "/workspace/scratch/b33a0b663bb4/executables/p10-census",
+    "--mode",
+    "baseline_keep",
+    "--hash",
+    "stable",
+    "--pass",
+    "verify",
+    "--threads",
+    "4",
+    "--bytes",
+    "4096",
+    "--ops",
+    "1000",
+    "--warmup-ops",
+    "1000",
+    "--percent",
+    "50,30,10,10",
+    "--seed",
+    "6520"
+  ],
+  "exit_code": 0,
+  "elapsed_ns": 728461666,
+  "binary_sha256": "e5fa14dec3f0fafaae7dba7381dd88ee6d550a618d7c36bf4dd7fd50004ca718",
+  "stdout_sha256": "d32be74586ea2e2c21c50d64760515067052920c39f90f242836af6bf8179f15",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

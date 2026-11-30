@@ -1,0 +1,29 @@
+{
+  "id": "normal-baseline_keep-stable-t4-b64",
+  "command": [
+    "/workspace/scratch/b33a0b663bb4/executables/p10-normal",
+    "--mode",
+    "baseline_keep",
+    "--hash",
+    "stable",
+    "--pass",
+    "verify",
+    "--threads",
+    "4",
+    "--bytes",
+    "64",
+    "--ops",
+    "1000",
+    "--warmup-ops",
+    "1000",
+    "--percent",
+    "50,30,10,10",
+    "--seed",
+    "6520"
+  ],
+  "exit_code": 0,
+  "elapsed_ns": 46645892,
+  "binary_sha256": "e0d9aa15e540a948b51a6e729e7560bcb5cf3aa36db3f10436461eeb2d1ccacc",
+  "stdout_sha256": "2d545a1fa64081c21046a8a0dac98f14fcb82a1fb3f8bd2a64e035ab5438346e",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

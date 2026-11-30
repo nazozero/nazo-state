@@ -97,6 +97,25 @@ Callbacks must not re-enter the same store. A blocking callback keeps its locks
 for that duration. `Hash`, `Eq` and destructors must not panic or re-enter. See
 the full [semantic contract](docs/semantics.md).
 
+For an atomic observation that cannot change any key, use `read_many`:
+
+```rust
+use nazo_state::Store;
+let balances = Store::<String, u64>::new();
+balances.insert("left".into(), 90);
+balances.insert("right".into(), 10);
+let total = balances.read_many(["left", "right"], |entries| {
+    entries.into_iter().map(|entry| *entry.unwrap().value).sum::<u64>()
+});
+assert_eq!(total, 100);
+```
+
+The callback borrows one consistent observation under shared shard locks, with a
+common expiration instant. Queries may repeat and do not transfer key ownership.
+Use `read` for a single key and `transaction` when the callback may change state.
+`DurableStore::read_many` checks journal health before and after the observation;
+it does not append a journal record. A queued writer can still delay new readers.
+
 ## Optional synchronous persistence
 
 Enable the `persistence` feature:
@@ -138,14 +157,16 @@ sync plus atomic replacement to meet the same contract.
 
 [Benchmark results](docs/results.md) retain the key measured outcomes, including
 the ordinary-read and synchronous-write deficits. The full-engine benchmark
-and research programs can be rerun using the pinned dependencies. Generated
-raw samples, command manifests, plots and profiler artifacts are intentionally
-not committed.
+and research programs use pinned dependencies. Frozen research campaigns retain
+their source-bound plans, raw results and audit evidence under `research/`;
+each handoff states its completed scope, rejected candidates and reproduction
+limits.
 
 - [Engine design](docs/design.md) and [semantic contract](docs/semantics.md)
 - [Reference source study](docs/reference-engines.md) and [concurrency research](docs/concurrency-research.md)
 - [Benchmark reproduction](benchmarks/README.md) and [candidate experiments](experiments/README.md)
 - [Implementation review](docs/review.md) and [persistence review](docs/persistence-review.md)
+- [Read-only coordination study](research/33-read-intent-round10/COORDINATION.md)
 
 ## Build and test
 
@@ -155,8 +176,8 @@ cargo test --all-features --locked
 cargo clippy --all-targets --all-features --locked -- -D warnings
 ```
 
-The core requires Rust 1.95 or newer; the retained Kevy benchmark requires Rust
-1.97 or newer. The lockfiles record the exact dependencies used in the experiments.
+The project uses Rust 1.100.0, as pinned in `rust-toolchain.toml`. The lockfiles
+record the exact dependencies used in the experiments.
 
 Correctness checks include a sequential model, real concurrent history
 linearizability checks, competing single-use claims and consumption, multi-key
