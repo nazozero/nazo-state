@@ -1,0 +1,33 @@
+name: Persistence submission diagnostic
+on:
+  push:
+    branches: [research/persistence-regression-20261130]
+    paths: [.github/workflows/persistence-syscalls.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  submissions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.100.0
+      - name: Require unchanged production and measured benchmark inputs
+        run: git diff --exit-code 835a35653b9030727714eb058f1da8a579257e26 -- src Cargo.toml Cargo.lock rust-toolchain.toml research/persistence-regression/bench research/persistence-regression/generate_variants.py research/persistence-regression/instrument.py research/persistence-regression/diagnostic.rs
+      - name: Build the ordinary executable
+        run: |
+          python3 research/persistence-regression/generate_variants.py
+          python3 research/persistence-regression/instrument.py
+          cargo build --manifest-path research/persistence-regression/bench/Cargo.toml --release --locked --target-dir "$RUNNER_TEMP/syscalls-build"
+      - name: Phase-bounded WAL syscall observations
+        run: python3 research/persistence-regression/syscalls.py --binary "$RUNNER_TEMP/syscalls-build/release/nazo-persistence-regression-bench" --output target/regression-syscalls --data "$RUNNER_TEMP/syscall-data"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regression-syscalls-${{ github.run_id }}
+          path: target/regression-syscalls/
+          retention-days: 7
