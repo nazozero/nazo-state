@@ -1,0 +1,186 @@
+{
+  "reviewed_commit": "835a35653b9030727714eb058f1da8a579257e26",
+  "scope": "Read-only semantic/count audit of stored local diagnostics; not a benchmark or performance acceptance. Counts are instrumented logical groups/waits, not direct syscall or kernel scheduling event counts.",
+  "passed": true,
+  "checks": 84154,
+  "errors": [],
+  "total_joint_rows": 12000,
+  "same_key_shards_all_runs": true,
+  "diagnostic_elf_sha256": "27f14d7c7ef11497f92f457ca656c6f958be74216fa6c4600cd4ea57a25186f1",
+  "evidence_hashes": {
+    "research/persistence-regression/evidence/local-diagnostic/manifest.json": "00677aa64dc08f467405240b979b5b168f3575afe724df88ec25ecf1d5c2c30d",
+    "research/persistence-regression/evidence/local-diagnostic/index.jsonl": "06c80e47cfb77ef78266bb5445fe67dd0d4e35be85c60f14561ccb1385fe28e5",
+    "research/persistence-regression/evidence/local-diagnostic/COMPLETE.json": "da9e1a40bfe0ef917275d7d43c1734f3db7836908a0b48d226f504e5ae80b6f1",
+    "research/persistence-regression/evidence/local-faults.json": "11ccd07b57f73a26396c62cafffb82ea676f8926fba1f765f5914287be85a39f"
+  },
+  "faults_passed": 23,
+  "fault_sources_checked": 13,
+  "diagnostic_inputs_checked": 33,
+  "rows": [
+    {
+      "index": 1,
+      "engine": "baseline",
+      "workers": 4,
+      "payload": 4096,
+      "samples": 1200,
+      "leaders": 542,
+      "frames": 1200,
+      "batch_histogram": {
+        "1": 209,
+        "2": 119,
+        "3": 103,
+        "4": 111
+      },
+      "condvar_wait_calls": 1325,
+      "wait_then_lead_calls": 9,
+      "wal_growth_bytes": 4964400
+    },
+    {
+      "index": 2,
+      "engine": "lazy",
+      "workers": 4,
+      "payload": 4096,
+      "samples": 1200,
+      "leaders": 539,
+      "frames": 1200,
+      "batch_histogram": {
+        "1": 71,
+        "2": 276,
+        "3": 191,
+        "4": 1
+      },
+      "condvar_wait_calls": 1331,
+      "wait_then_lead_calls": 10,
+      "wal_growth_bytes": 4964400
+    },
+    {
+      "index": 3,
+      "engine": "writev",
+      "workers": 4,
+      "payload": 4096,
+      "samples": 1200,
+      "leaders": 588,
+      "frames": 1200,
+      "batch_histogram": {
+        "1": 156,
+        "2": 261,
+        "3": 162,
+        "4": 9
+      },
+      "condvar_wait_calls": 1650,
+      "wait_then_lead_calls": 426,
+      "wal_growth_bytes": 4964400
+    },
+    {
+      "index": 4,
+      "engine": "prior",
+      "workers": 4,
+      "payload": 4096,
+      "samples": 1200,
+      "leaders": 549,
+      "frames": 1200,
+      "batch_histogram": {
+        "1": 112,
+        "2": 252,
+        "3": 156,
+        "4": 29
+      },
+      "condvar_wait_calls": 1371,
+      "wait_then_lead_calls": 69,
+      "wal_growth_bytes": 4964400
+    },
+    {
+      "index": 5,
+      "engine": "candidate",
+      "workers": 4,
+      "payload": 4096,
+      "samples": 1200,
+      "leaders": 543,
+      "frames": 1200,
+      "batch_histogram": {
+        "1": 67,
+        "2": 298,
+        "3": 175,
+        "4": 3
+      },
+      "condvar_wait_calls": 1330,
+      "wait_then_lead_calls": 16,
+      "wal_growth_bytes": 4964400
+    },
+    {
+      "index": 6,
+      "engine": "baseline",
+      "workers": 1,
+      "payload": 64,
+      "samples": 1200,
+      "leaders": 1200,
+      "frames": 1200,
+      "batch_histogram": {
+        "1": 1200
+      },
+      "condvar_wait_calls": 0,
+      "wait_then_lead_calls": 0,
+      "wal_growth_bytes": 124800
+    },
+    {
+      "index": 7,
+      "engine": "lazy",
+      "workers": 1,
+      "payload": 64,
+      "samples": 1200,
+      "leaders": 1200,
+      "frames": 1200,
+      "batch_histogram": {
+        "1": 1200
+      },
+      "condvar_wait_calls": 0,
+      "wait_then_lead_calls": 0,
+      "wal_growth_bytes": 124800
+    },
+    {
+      "index": 8,
+      "engine": "writev",
+      "workers": 1,
+      "payload": 64,
+      "samples": 1200,
+      "leaders": 1200,
+      "frames": 1200,
+      "batch_histogram": {
+        "1": 1200
+      },
+      "condvar_wait_calls": 0,
+      "wait_then_lead_calls": 0,
+      "wal_growth_bytes": 124800
+    },
+    {
+      "index": 9,
+      "engine": "prior",
+      "workers": 1,
+      "payload": 64,
+      "samples": 1200,
+      "leaders": 1200,
+      "frames": 1200,
+      "batch_histogram": {
+        "1": 1200
+      },
+      "condvar_wait_calls": 0,
+      "wait_then_lead_calls": 0,
+      "wal_growth_bytes": 124800
+    },
+    {
+      "index": 10,
+      "engine": "candidate",
+      "workers": 1,
+      "payload": 64,
+      "samples": 1200,
+      "leaders": 1200,
+      "frames": 1200,
+      "batch_histogram": {
+        "1": 1200
+      },
+      "condvar_wait_calls": 0,
+      "wait_then_lead_calls": 0,
+      "wal_growth_bytes": 124800
+    }
+  ]
+}

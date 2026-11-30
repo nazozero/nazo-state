@@ -1,0 +1,10 @@
+# Full local/formal intermediates are kept in place and represented by the
+# documented retained package. Do not re-add their per-run duplicates.
+/formal/regression-*/run-*.json.gz
+/local-smoke/
+/local-diagnostic/
+/local-analysis/
+/preflight/
+/local-allocation/baseline-*.json
+/local-allocation/prior-*.json
+/local-allocation/candidate-*.json

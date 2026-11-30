@@ -1,0 +1,1036 @@
+{
+  "schema": 1,
+  "measured_source": "835a35653b9030727714eb058f1da8a579257e26",
+  "generator_sha256": "a35cc83e63ce7ab6a5a9836c4082f7fc6a12645b13ea02b9a55c62a886543330",
+  "format": "UTF-8 JSONL compressed once with gzip level 9; each record contains path, original identities and retained UTF-8 text",
+  "bundle_sha256": "5cd6dd9840fbdc14431b60cd32ccb76c5788a366e1ef1849dc9ca3187680fe68",
+  "bundle_bytes": 3151359,
+  "jsonl_bytes": 12974288,
+  "file_count": 237,
+  "input_files": {
+    "formal/controls/faults.json": {
+      "sha256": "fa867d05b81a3e153af633cd6a1f2e922f9fca0d9a8c5a69a20d909c972c8476",
+      "bytes": 8628
+    },
+    "formal/regression-ablation/COMPLETE.json": {
+      "sha256": "1cdfd873c546e6019d855edbddc61049545bc751d68037e1f617b21baeb80d70",
+      "bytes": 131
+    },
+    "formal/regression-ablation/index.jsonl": {
+      "sha256": "265c2676caf89502a7d195c08c9051e74b7def7c813a0122d130d2c47682f6e5",
+      "bytes": 11607
+    },
+    "formal/regression-ablation/manifest.json": {
+      "sha256": "7c9d4367ebbbeb1df3d9d9a15de2cff8fde33fa8a6ee3e788ed8ba21c2c93724",
+      "bytes": 32051
+    },
+    "formal/regression-ablation/run-001.json.gz": {
+      "sha256": "55d57001e34b452c614e41e1e30998f340caa619fb916da400030e35f4c3c3e8",
+      "bytes": 14851
+    },
+    "formal/regression-ablation/run-002.json.gz": {
+      "sha256": "bb6e89d4d749c609ca9b5a20af96073ec8b9ed82fc8972fe837d2a277d23b348",
+      "bytes": 14874
+    },
+    "formal/regression-ablation/run-003.json.gz": {
+      "sha256": "e8f05100dfa0642b45aba2efb9343479f411354516d68c7718876f6b747e7742",
+      "bytes": 14688
+    },
+    "formal/regression-ablation/run-004.json.gz": {
+      "sha256": "6e2ffc85e2ad303c127d9f6fd5cb1dbdbde39c0243632d11c9146bf161e6a241",
+      "bytes": 15205
+    },
+    "formal/regression-ablation/run-005.json.gz": {
+      "sha256": "c1951a866b479cf6bab8ffb8f8c0e166d36e01e3c338baa6df3dac2a8afc4b74",
+      "bytes": 14754
+    },
+    "formal/regression-ablation/run-006.json.gz": {
+      "sha256": "fe08b9762f3bf12a17117ffd3e3f42c3cf44ff24ace7c94f9bc5adad7104f6f0",
+      "bytes": 11120
+    },
+    "formal/regression-ablation/run-007.json.gz": {
+      "sha256": "250abfa91b5aef690ab289178a6385a2c6d851ea102aa6071896d71c22e38d6f",
+      "bytes": 10873
+    },
+    "formal/regression-ablation/run-008.json.gz": {
+      "sha256": "4a63818d02b3a505994d7627b6f665912e6400f75c69c503cfbd7ecb8578c0c4",
+      "bytes": 11127
+    },
+    "formal/regression-ablation/run-009.json.gz": {
+      "sha256": "23fe21e8720079161fd0fc918450ae08079519b1c87ddd8d0da1dec598080afb",
+      "bytes": 11280
+    },
+    "formal/regression-ablation/run-010.json.gz": {
+      "sha256": "b339775a2474b067642266738e95e4574e5dca766a543cb196e782a25a4e5463",
+      "bytes": 11027
+    },
+    "formal/regression-ablation/run-011.json.gz": {
+      "sha256": "b1ef65bc781cfff0e12c6a370ab50c99f21434e672604c43f20d6d75b306bbf4",
+      "bytes": 16134
+    },
+    "formal/regression-ablation/run-012.json.gz": {
+      "sha256": "3ede8c45bf4007bb47df4f8ab5ae9d3aed4e564c4ee11db0d7d2f7e90a24044a",
+      "bytes": 13280
+    },
+    "formal/regression-ablation/run-013.json.gz": {
+      "sha256": "c8fe72c497d134a532481f91d99dc01fe34e5be4dfb7482d28437a75a589fc83",
+      "bytes": 13907
+    },
+    "formal/regression-ablation/run-014.json.gz": {
+      "sha256": "6e31a33e7e613d3441d755c23790ffb394bf09f92d14fca93684dd7286398906",
+      "bytes": 16297
+    },
+    "formal/regression-ablation/run-015.json.gz": {
+      "sha256": "2d9d75889d62aaadf85369329784a933acb4385d6a8ea32caab64474130c54d0",
+      "bytes": 14951
+    },
+    "formal/regression-ablation/run-016.json.gz": {
+      "sha256": "ca10eadc423efea9dafecbce8e8c2c2449b9e24876602fca5da20cc6517b267f",
+      "bytes": 11053
+    },
+    "formal/regression-ablation/run-017.json.gz": {
+      "sha256": "68d03416d4a579bcebff221c41fbe28bbe392d60967617e529e3d56d83107a45",
+      "bytes": 10962
+    },
+    "formal/regression-ablation/run-018.json.gz": {
+      "sha256": "de5c7885f2b58ee282516f3f41c00ead5a819dbf36c922626b4deca8463ddf19",
+      "bytes": 10718
+    },
+    "formal/regression-ablation/run-019.json.gz": {
+      "sha256": "e9ee369c3df9d1f5fded1bb6ba3cc10ecdafcbc17de317cdda7600867a2a03f1",
+      "bytes": 11008
+    },
+    "formal/regression-ablation/run-020.json.gz": {
+      "sha256": "62bf4d88c8a0204964b5f615835b37e4f504e87dc915e199d0a6968abc70c4b0",
+      "bytes": 11025
+    },
+    "formal/regression-ablation/run-021.json.gz": {
+      "sha256": "17fb262e3d4a9a57c74c02432684dd30eee8871f1859deac25b3863d77c4ea69",
+      "bytes": 14042
+    },
+    "formal/regression-ablation/run-022.json.gz": {
+      "sha256": "a59bb726aedaf9509f6f0cb2480cec914d1fe2bdb8c54c8dbe45d7430084bb24",
+      "bytes": 16162
+    },
+    "formal/regression-ablation/run-023.json.gz": {
+      "sha256": "928bfaef336762c6a8eea2a20a8663b181ea75f31c220face9988f3ad969b736",
+      "bytes": 16361
+    },
+    "formal/regression-ablation/run-024.json.gz": {
+      "sha256": "377a1d1703848afd58eca5acca8818435cdc507ed6f621d80769efa51880ee2a",
+      "bytes": 13599
+    },
+    "formal/regression-ablation/run-025.json.gz": {
+      "sha256": "ee12beca9f577b917fbcf573931b486e915ab700027f2d1c6aafabdcf817a08b",
+      "bytes": 14729
+    },
+    "formal/regression-ablation/run-026.json.gz": {
+      "sha256": "1fb48fd2f8be8226359199ab76c720d4db55d332882a999dcdb80824d4ed153c",
+      "bytes": 11939
+    },
+    "formal/regression-ablation/run-027.json.gz": {
+      "sha256": "b5c7fc794fdee0f4b9b502ec1dafe0d32b6ad8acfb95337e19cd08049028cf5c",
+      "bytes": 11394
+    },
+    "formal/regression-ablation/run-028.json.gz": {
+      "sha256": "e8abb66e5c6769d7b5757fb63b54dc5252a030ba30eb836b5d66836f22e61398",
+      "bytes": 11193
+    },
+    "formal/regression-ablation/run-029.json.gz": {
+      "sha256": "c18cb94bfe35b03ffbb2101d0eb7255c31fd339f3297664237fb558b853ed70f",
+      "bytes": 11145
+    },
+    "formal/regression-ablation/run-030.json.gz": {
+      "sha256": "a1136260c22d5a16700e73735d7783864ecec990ba5d313667723f9624856cfb",
+      "bytes": 10904
+    },
+    "formal/regression-ablation/run-031.json.gz": {
+      "sha256": "cca3b1d719f3f35dbd63200f4e91b33c3da5d63d19f9fd7fe9b724e67463c0fb",
+      "bytes": 11356
+    },
+    "formal/regression-ablation/run-032.json.gz": {
+      "sha256": "38be91fc7dd1f62df2f629766c3faf03c547f8e57458ec2b4996e563797b1431",
+      "bytes": 11193
+    },
+    "formal/regression-ablation/run-033.json.gz": {
+      "sha256": "36460d9746636a5d3b3847d6bc7f4705a2eabe81009603608257993f0ca75404",
+      "bytes": 11341
+    },
+    "formal/regression-ablation/run-034.json.gz": {
+      "sha256": "46e50ee262dee73deeb731af73fd5a5946198896235d74eaaabe4a2b0ed7c466",
+      "bytes": 11164
+    },
+    "formal/regression-ablation/run-035.json.gz": {
+      "sha256": "737d0e097ac5225bd4c2396977172221ca1dd81229a7124186489d96c80c1187",
+      "bytes": 10807
+    },
+    "formal/regression-ablation/run-036.json.gz": {
+      "sha256": "8cf6a58a5b69349311fa0e6c882319a73a8fe53119e482db4f1fd264cf205701",
+      "bytes": 14934
+    },
+    "formal/regression-ablation/run-037.json.gz": {
+      "sha256": "47d9f406ebcc269cec84bd3c8511d198bac12f3389aa27e61616db81c0f86c2d",
+      "bytes": 15936
+    },
+    "formal/regression-ablation/run-038.json.gz": {
+      "sha256": "b32b68c8c0594245b3e6055f4aa97ed26c41383c86acbece944b69f8240a0150",
+      "bytes": 15814
+    },
+    "formal/regression-ablation/run-039.json.gz": {
+      "sha256": "2a580ce4f925a62fd20b392f2da1162dbf0887ee1960cb586815cce2511bc6e4",
+      "bytes": 14118
+    },
+    "formal/regression-ablation/run-040.json.gz": {
+      "sha256": "debb3ccbcaf1f574d32459031a3f4e4b420cd3f44f2adaf58c0fac2172e5246b",
+      "bytes": 14144
+    },
+    "formal/regression-diagnostic/COMPLETE.json": {
+      "sha256": "d03c904b2bb518b0ec7c3ef363cbbbcc5ca88816346fa256caeda5143f22f2d6",
+      "bytes": 131
+    },
+    "formal/regression-diagnostic/index.jsonl": {
+      "sha256": "9a1ec590bd9baa33b2ba9d25db7eed7852c260b76c0bedf579db58c013397425",
+      "bytes": 2885
+    },
+    "formal/regression-diagnostic/manifest.json": {
+      "sha256": "56f8ecb655b38e131e49b813c0c2a57d874a542f3696e2186cf5e1232b3153cc",
+      "bytes": 25703
+    },
+    "formal/regression-diagnostic/run-001.json.gz": {
+      "sha256": "0cee1645c83e384aacca7c085fe5d6c368d2e350fc34e5f217acc34f68c3ffb0",
+      "bytes": 318182
+    },
+    "formal/regression-diagnostic/run-002.json.gz": {
+      "sha256": "25c3b4ce22810356a4ed5816ee17e2874ddc9f1d156ff51a7f83c872596dea32",
+      "bytes": 323829
+    },
+    "formal/regression-diagnostic/run-003.json.gz": {
+      "sha256": "d4af811e52f2777e87c0b2a950337cd879a8d7f4ce2c6ac6ccbcdd185157004c",
+      "bytes": 324229
+    },
+    "formal/regression-diagnostic/run-004.json.gz": {
+      "sha256": "f2f2bfe3e9c6ca3b753f828f33fe413738a0d3e5d1458befa22e69fee0190180",
+      "bytes": 317547
+    },
+    "formal/regression-diagnostic/run-005.json.gz": {
+      "sha256": "3ac179c350a3d62f4ff4ef2346255001405cde236cdec9ab25fca6473d3a7987",
+      "bytes": 316945
+    },
+    "formal/regression-diagnostic/run-006.json.gz": {
+      "sha256": "1252b320d408507f65770c05205ed8b5cfa0fcc18737d860114549796728ef17",
+      "bytes": 263685
+    },
+    "formal/regression-diagnostic/run-007.json.gz": {
+      "sha256": "923e761fa4c4c6436a907eff921f05d80a5c5a264c6f51c6d6eac9431ff77d35",
+      "bytes": 259623
+    },
+    "formal/regression-diagnostic/run-008.json.gz": {
+      "sha256": "2a8682b79f84fc5077ed4762bce2ea45bab23da68c5897a3b672fd53eb92c1f2",
+      "bytes": 260216
+    },
+    "formal/regression-diagnostic/run-009.json.gz": {
+      "sha256": "0f41ce237f603989d5449c0d7516c4244254214ed2a425e6ea360ec39c6de644",
+      "bytes": 258450
+    },
+    "formal/regression-diagnostic/run-010.json.gz": {
+      "sha256": "db1173994cd5eef04f634a81e33d1b14ead27fc24ca000201be97dfe17abafe8",
+      "bytes": 262807
+    },
+    "formal/regression-lifecycle/COMPLETE.json": {
+      "sha256": "be4c368cce48178526ac857cadbaeaf0834dc14eac7e2dc77328d0ee55bfa01c",
+      "bytes": 130
+    },
+    "formal/regression-lifecycle/index.jsonl": {
+      "sha256": "f7afa44ec14225832e23a12dd61fb378a48e65b729de2c6b489276163770664d",
+      "bytes": 3475
+    },
+    "formal/regression-lifecycle/manifest.json": {
+      "sha256": "6da4155001298e0455c23a2837aa315430b4057cae7510231507e688216a6b8c",
+      "bytes": 26392
+    },
+    "formal/regression-lifecycle/run-001.json.gz": {
+      "sha256": "874a3ec601a8481da8a6973b6453cdbb4cece15e9094ce3596bb53cc8df6591e",
+      "bytes": 32429
+    },
+    "formal/regression-lifecycle/run-002.json.gz": {
+      "sha256": "71dc261ee6f534b177d979f71d7469f10ef424e3cd420b4bfde949925447deb3",
+      "bytes": 32592
+    },
+    "formal/regression-lifecycle/run-003.json.gz": {
+      "sha256": "91ff5be5f3a25c699225c75b5f8d94a774122711b6996cc4d9b2c5046586491a",
+      "bytes": 32547
+    },
+    "formal/regression-lifecycle/run-004.json.gz": {
+      "sha256": "f7f0317f5348e6452d1e8077cdd36f92d2d903f7badc2a0b1288ca7c45179b80",
+      "bytes": 35595
+    },
+    "formal/regression-lifecycle/run-005.json.gz": {
+      "sha256": "02ac01e5fcfc37b110dae716b8ed89707136411a4d41e4b356550466ef22196c",
+      "bytes": 35536
+    },
+    "formal/regression-lifecycle/run-006.json.gz": {
+      "sha256": "4b2d628de9cc0adf4cc0321968727c95ed3c8ac11f767f32fd91c4469a3d6afc",
+      "bytes": 35756
+    },
+    "formal/regression-lifecycle/run-007.json.gz": {
+      "sha256": "af2179f4828539f918d7456cec7b6a52efe7f92cb692b4d5ccc16b7fa742e25b",
+      "bytes": 32260
+    },
+    "formal/regression-lifecycle/run-008.json.gz": {
+      "sha256": "842a1b814377cd48ac60394b43734520aabf5dbe2f1d66b8b1c05a57e1ffe1d0",
+      "bytes": 32861
+    },
+    "formal/regression-lifecycle/run-009.json.gz": {
+      "sha256": "2ee5c44a93c8482912208d9b11921537ba0d0644778c15294b71482f8139854b",
+      "bytes": 33258
+    },
+    "formal/regression-lifecycle/run-010.json.gz": {
+      "sha256": "8908361c981e69ce184c81969c72c5662b358c197ddc8bb792fbbf4b64bdb6db",
+      "bytes": 35800
+    },
+    "formal/regression-lifecycle/run-011.json.gz": {
+      "sha256": "6b14109e761b72de9af49cb013d6a585edd58c32c69260a7c2b9e7150778f429",
+      "bytes": 36591
+    },
+    "formal/regression-lifecycle/run-012.json.gz": {
+      "sha256": "d0af7ae9edc9d9cff00eb3ff1407ea331befba45de82264eeab3357341be82c9",
+      "bytes": 36049
+    },
+    "formal/regression-main/COMPLETE.json": {
+      "sha256": "b4379ff35d3217e1fe1bf468d06490932240e9579566c74b600f35290a9bd75c",
+      "bytes": 132
+    },
+    "formal/regression-main/index.jsonl": {
+      "sha256": "4a1cdbf22d3b4a698636f65ed29c6533a63dd0f29c30d3a95b5ea6cbdbf1aeda",
+      "bytes": 26046
+    },
+    "formal/regression-main/manifest.json": {
+      "sha256": "fb35c461560b92d57f87e73a645033610486bdee5a04a94a419721910e78a0ea",
+      "bytes": 42798
+    },
+    "formal/regression-main/run-001.json.gz": {
+      "sha256": "50da37617cd19f06db0f770635dfcdb812d3cb2470dfe13a5d0790ef42f74f0a",
+      "bytes": 15728
+    },
+    "formal/regression-main/run-002.json.gz": {
+      "sha256": "741e6ab22a9798aeb628f90377ea99905cb915b3ea63cc0be417738bdc8cddbc",
+      "bytes": 15810
+    },
+    "formal/regression-main/run-003.json.gz": {
+      "sha256": "195740a92a5d082530dfdc408f75facae3f4d9d92c79a61ac0b2d1d1c1db0bfd",
+      "bytes": 15322
+    },
+    "formal/regression-main/run-004.json.gz": {
+      "sha256": "5cc69b69906c0c1bc9016d4ce3f44a9085c08a29d69a7a0bb2ab3cc01544577a",
+      "bytes": 20136
+    },
+    "formal/regression-main/run-005.json.gz": {
+      "sha256": "21ac682396a344f8ba75821514eb5e9ddf7ad1fb491c0324a7b26139c8806252",
+      "bytes": 11506
+    },
+    "formal/regression-main/run-006.json.gz": {
+      "sha256": "669bbd47a9a1a8010aa5e61d0c3cee2fd63324b7ab1a6e5a50006c6e17d915ed",
+      "bytes": 12344
+    },
+    "formal/regression-main/run-007.json.gz": {
+      "sha256": "d14af84551697cd59cf52743fa894ba7ec0b536e2da5c022c07201b0a00b562d",
+      "bytes": 17295
+    },
+    "formal/regression-main/run-008.json.gz": {
+      "sha256": "c9687417d240f6a35df1cd3dde06b786947627d87edf87eb88c2fc7d9093dfaa",
+      "bytes": 16814
+    },
+    "formal/regression-main/run-009.json.gz": {
+      "sha256": "9c8f42283042bfd82476adf3cac332682e41756c09b354241c6ac039a40ce72e",
+      "bytes": 16750
+    },
+    "formal/regression-main/run-010.json.gz": {
+      "sha256": "5710676e21ef20f8e7e475f105505afb7bb27ccbba8a58763744e4234d82f9da",
+      "bytes": 10771
+    },
+    "formal/regression-main/run-011.json.gz": {
+      "sha256": "873e7e844e3761ef5f78a416a7a827d3b44b5775bafbe26a6d6e026e9b9e5217",
+      "bytes": 11701
+    },
+    "formal/regression-main/run-012.json.gz": {
+      "sha256": "78aab43adfdcaafbf04c810c42af778dd637fc655310f82a7be3901383413e48",
+      "bytes": 11272
+    },
+    "formal/regression-main/run-013.json.gz": {
+      "sha256": "85107f19ce0f3c047d4a11dc4352fe15fe21df642a3cf64928c9c2639ec2dd6e",
+      "bytes": 13021
+    },
+    "formal/regression-main/run-014.json.gz": {
+      "sha256": "44efa64a1f19964ad0ab2adc745b8d6616e322eeb5722dce54354ac4903f5d45",
+      "bytes": 13986
+    },
+    "formal/regression-main/run-015.json.gz": {
+      "sha256": "2fa28e4abad94bb0bdd969e5ab24121526dea591b336317c2898e7fadaa1fc71",
+      "bytes": 12074
+    },
+    "formal/regression-main/run-016.json.gz": {
+      "sha256": "471156eb0ea60b7f45a6546af023b08267d9475ebf63e8e4c741111407094a99",
+      "bytes": 18866
+    },
+    "formal/regression-main/run-017.json.gz": {
+      "sha256": "cda8bbd665d243db2c83f8655fb32050176bf5f3eab7ba81009002820da9bf45",
+      "bytes": 9662
+    },
+    "formal/regression-main/run-018.json.gz": {
+      "sha256": "cff1e7d30743ab358a19670deeb098bc3f17a9c8f14b27aea7aac6283d5a0b42",
+      "bytes": 10324
+    },
+    "formal/regression-main/run-019.json.gz": {
+      "sha256": "4709fd7b2cb57ad9e771c2c6fd3c95a5ce92039f187e23178a0e494f261184fe",
+      "bytes": 11947
+    },
+    "formal/regression-main/run-020.json.gz": {
+      "sha256": "19b85f45f4e1c0816d17023712a21d9761efba42980fdfc197708bb2dced828e",
+      "bytes": 9587
+    },
+    "formal/regression-main/run-021.json.gz": {
+      "sha256": "36e87fe0f5eb7838fff07ebce1341cf0feea2bb9a4674ec3454694223b699a9c",
+      "bytes": 10331
+    },
+    "formal/regression-main/run-022.json.gz": {
+      "sha256": "bacf1cc8a42853ae205e941ef2f131393adcb1a9ede561dbfa6ee639178e8680",
+      "bytes": 12023
+    },
+    "formal/regression-main/run-023.json.gz": {
+      "sha256": "51940ea261bfff0cf7febab6733c4af44edaa12697f899c6b5f4621ad7233196",
+      "bytes": 10638
+    },
+    "formal/regression-main/run-024.json.gz": {
+      "sha256": "b50130d95ed64e776160897eca0d1a18b567baebdaf339a8c13d034488f4752c",
+      "bytes": 10293
+    },
+    "formal/regression-main/run-025.json.gz": {
+      "sha256": "2f06d3e281619ab040b386ef25d9866c3904145aa57f6cb89213f829ad20e95d",
+      "bytes": 19370
+    },
+    "formal/regression-main/run-026.json.gz": {
+      "sha256": "c6736f7016c2c165d1d907b2529f05a0412c8bab9871e84b5e28d70be0bdfe3f",
+      "bytes": 20362
+    },
+    "formal/regression-main/run-027.json.gz": {
+      "sha256": "0ffbe5067552324f6e06482bd2c39ecea5f74cfb7935d219da0abc1395685200",
+      "bytes": 20272
+    },
+    "formal/regression-main/run-028.json.gz": {
+      "sha256": "31d90ccbf0b3e3808f726276a4ecd7acd178db0d4d7336c74f425661fff6dcbd",
+      "bytes": 21272
+    },
+    "formal/regression-main/run-029.json.gz": {
+      "sha256": "9a1de5b699fb85c6817472e4ee99821286081dc564d0508a510464e42cdb1793",
+      "bytes": 18245
+    },
+    "formal/regression-main/run-030.json.gz": {
+      "sha256": "54b74ecb6490dc3398c4447a41c39f4b471fc6069c84d65e03daa122f2dce619",
+      "bytes": 18862
+    },
+    "formal/regression-main/run-031.json.gz": {
+      "sha256": "b36ecb4cd07e5f686d478abe4188053f4c2e3ecc6ae0b79657b9de1d150170db",
+      "bytes": 19858
+    },
+    "formal/regression-main/run-032.json.gz": {
+      "sha256": "15e7a4dbfa68b1f909bfbcf0890202756752f7f1a92d17d6ea3e52f6c5336285",
+      "bytes": 18874
+    },
+    "formal/regression-main/run-033.json.gz": {
+      "sha256": "e8112130cf2a131da644a3a70700943d0ae87df50652b633b59ab01ecaff04f8",
+      "bytes": 18316
+    },
+    "formal/regression-main/run-034.json.gz": {
+      "sha256": "d00beb8856e2298da250ecbbf6cf55d93d6bfd843662e71d8db57adc7685a089",
+      "bytes": 20093
+    },
+    "formal/regression-main/run-035.json.gz": {
+      "sha256": "cd7a4ded21ea5a865ee99f7f375517897926d988872c3157e70d410b23d375d3",
+      "bytes": 19807
+    },
+    "formal/regression-main/run-036.json.gz": {
+      "sha256": "3f307de2da28bdfca85d2c8da835c1a4a197e38162dcb541055e58aa239ad152",
+      "bytes": 19646
+    },
+    "formal/regression-main/run-037.json.gz": {
+      "sha256": "b867d9cefa6ea41b14fec23c3a0fe1f2794e14b425bd94ef16c3ed011ffcfcfa",
+      "bytes": 10021
+    },
+    "formal/regression-main/run-038.json.gz": {
+      "sha256": "e4db9b0c85aadb33473fcab2b4aa4151e272e6c734bec8d16161c5ff122c7b96",
+      "bytes": 10164
+    },
+    "formal/regression-main/run-039.json.gz": {
+      "sha256": "da56ce28a3585d78ac8b6acfb60b6b2e7b2764ceb0b3433e85585829a03452d5",
+      "bytes": 9922
+    },
+    "formal/regression-main/run-040.json.gz": {
+      "sha256": "e042aaca997954f68613b2d0bcec53be948e17b1017711ec6ee7b04348c9a68a",
+      "bytes": 12152
+    },
+    "formal/regression-main/run-041.json.gz": {
+      "sha256": "769e8e07cd0f058fe876825aaf12e0de3b61a6b2e5fda63678beb9f49bcba5c2",
+      "bytes": 10739
+    },
+    "formal/regression-main/run-042.json.gz": {
+      "sha256": "76e43bcd8a8a6ff43114a5fda488a4c80590b6de2de6fc7c99c6723bb8034fbf",
+      "bytes": 9775
+    },
+    "formal/regression-main/run-043.json.gz": {
+      "sha256": "091bb969dd39767c5fe6c6cdb6701756642488cc686a477272557d9ad04b0184",
+      "bytes": 17535
+    },
+    "formal/regression-main/run-044.json.gz": {
+      "sha256": "0cee0a0698bcc0e439c51b27e08fd465d23945c5fec6ff87152609ae04d6093f",
+      "bytes": 12608
+    },
+    "formal/regression-main/run-045.json.gz": {
+      "sha256": "cf3c5258cb35e6da31b4a80843705095eea4d642bae4d77fe9db341cf2abe4aa",
+      "bytes": 11670
+    },
+    "formal/regression-main/run-046.json.gz": {
+      "sha256": "b995a1912ded3d80a8b5b2407f92ba5df8130c6565a1b5f5a3d4d9b8690e2afb",
+      "bytes": 10734
+    },
+    "formal/regression-main/run-047.json.gz": {
+      "sha256": "bde4245df8c214dd2db4d6766328c89269adc893fb077b2e94f655c33bbf9cab",
+      "bytes": 17844
+    },
+    "formal/regression-main/run-048.json.gz": {
+      "sha256": "599632d4a7a6d3870625236658332da45a8b9a3978557e082ce793c77477b115",
+      "bytes": 17360
+    },
+    "formal/regression-main/run-049.json.gz": {
+      "sha256": "4f55a6603e9822389c8a342f862a914ebb8a9b2a444adb76f2f2355e148d93d9",
+      "bytes": 12216
+    },
+    "formal/regression-main/run-050.json.gz": {
+      "sha256": "3ba6cfc4bc38afeb9a83f7d0819904be112df3474fa7519ef8113a89804e3210",
+      "bytes": 9407
+    },
+    "formal/regression-main/run-051.json.gz": {
+      "sha256": "eed66e2bda7701cb4859406a957c6567c6d60fc14eba69189038dc42cb178850",
+      "bytes": 9047
+    },
+    "formal/regression-main/run-052.json.gz": {
+      "sha256": "b2486001a7a1c56330bc858288d433b4b19041bf3c7a13373a7237a6e9fc5c74",
+      "bytes": 21065
+    },
+    "formal/regression-main/run-053.json.gz": {
+      "sha256": "c4ae38eb7ebc52f50211550abf9dafd768862f60a6901fdedb7e7c9296f69db0",
+      "bytes": 13995
+    },
+    "formal/regression-main/run-054.json.gz": {
+      "sha256": "eb2dc1cd0f45bc7cac7c79632d11dd8f3e855f0219261fb3e227ef9fb0d1497e",
+      "bytes": 15402
+    },
+    "formal/regression-main/run-055.json.gz": {
+      "sha256": "5a211020eec306f28d82d5a954bfa205e641294d9c725d1531313b180946ca75",
+      "bytes": 17484
+    },
+    "formal/regression-main/run-056.json.gz": {
+      "sha256": "7a8a2b82a575cb954d3aef8c09f86997abc063bddefffd7122fe57f6fb0edd86",
+      "bytes": 12491
+    },
+    "formal/regression-main/run-057.json.gz": {
+      "sha256": "0804d8d1cc87b5d184ac28642a7e01e7627ca089c0d50fcfae9bf1b3feee4ab5",
+      "bytes": 12207
+    },
+    "formal/regression-main/run-058.json.gz": {
+      "sha256": "aa905c1ccaf8e8f5c6524c5df1aa9303aa56cdd972ee195dad225fcad9211e66",
+      "bytes": 19644
+    },
+    "formal/regression-main/run-059.json.gz": {
+      "sha256": "f00b55bf6896455f6c1c0a2b3f103f57ac227dbf09a1813b0c99682a19846fcf",
+      "bytes": 15529
+    },
+    "formal/regression-main/run-060.json.gz": {
+      "sha256": "6a67df2d931915c11c859b01f617efa2f1d95c4bace597a4a59d87cb4a98dadb",
+      "bytes": 15679
+    },
+    "formal/regression-main/run-061.json.gz": {
+      "sha256": "3b02382c9dd6c10ef92060389c2557e6d4dae7b4abd611d0e23587c9cec2dcae",
+      "bytes": 16862
+    },
+    "formal/regression-main/run-062.json.gz": {
+      "sha256": "c8964f29dacbfc9bc45adfb6f5a8c1e0e247696add5536c9bd9a0f744a1e75f1",
+      "bytes": 10005
+    },
+    "formal/regression-main/run-063.json.gz": {
+      "sha256": "39dda2ad818615677ec46d2698696c0342512b2a170830b49cf8d3bdacba8efe",
+      "bytes": 11475
+    },
+    "formal/regression-main/run-064.json.gz": {
+      "sha256": "b56178602003f7cc8688f7071afa282d8da6bf4868e618ad709fc423cbb02399",
+      "bytes": 12965
+    },
+    "formal/regression-main/run-065.json.gz": {
+      "sha256": "33122dc49a87f5137d97b8c102f578b0476943cb64c96774709221127fb3b85a",
+      "bytes": 16918
+    },
+    "formal/regression-main/run-066.json.gz": {
+      "sha256": "dc7aee09f77d157c5b638b413ce665472cb7bd46ad879477998a42ad81442156",
+      "bytes": 17047
+    },
+    "formal/regression-main/run-067.json.gz": {
+      "sha256": "b396dbda3d561ffe5541472de03bfe6b07a99e435f7286457b9755b82427a038",
+      "bytes": 10775
+    },
+    "formal/regression-main/run-068.json.gz": {
+      "sha256": "a5619c37dd1a96466211e71bf21246ba49b66f19a31f7bcfea8e384bdbaafeec",
+      "bytes": 12597
+    },
+    "formal/regression-main/run-069.json.gz": {
+      "sha256": "a564c9cb64523eacae6135debc1d2254a9bc780de53b9dd6c0435a8e172440d8",
+      "bytes": 9916
+    },
+    "formal/regression-main/run-070.json.gz": {
+      "sha256": "1db1c2c6d437e109940b057ffe815c94d427978cc2503b6b725a2d30cb75a914",
+      "bytes": 10149
+    },
+    "formal/regression-main/run-071.json.gz": {
+      "sha256": "560274efe99c5dd6cc5c87e228a087c5460f4699a27e48a6ff57a4587cb2aaf4",
+      "bytes": 9844
+    },
+    "formal/regression-main/run-072.json.gz": {
+      "sha256": "c2405da978deea50ba5aa2aa58aaec7f02487024dbc512101ae574ced5c5f316",
+      "bytes": 11663
+    },
+    "formal/regression-main/run-073.json.gz": {
+      "sha256": "6501d2f699f6bb0823aabb8b503eae48e43de66a66d15018c2228bbd2969b66e",
+      "bytes": 13947
+    },
+    "formal/regression-main/run-074.json.gz": {
+      "sha256": "9fa1e90808a215ec206ef1ddd1c7e4751e7d56279b0e348b071d2b8f51f68dc6",
+      "bytes": 20809
+    },
+    "formal/regression-main/run-075.json.gz": {
+      "sha256": "aee463fc9f9054b06356a95e904c8cb224a9d9758defee07e76dea76ee3d7cfb",
+      "bytes": 9570
+    },
+    "formal/regression-main/run-076.json.gz": {
+      "sha256": "f4b64add8cd5125fc6a2e5915676fb2cdebf44f75a9029f75165de0f5efde90a",
+      "bytes": 8651
+    },
+    "formal/regression-main/run-077.json.gz": {
+      "sha256": "91a6d2ff48af35c9d4a65657524aba5c6a86445f46bd66fab5ebe4fb98cad1f8",
+      "bytes": 12704
+    },
+    "formal/regression-main/run-078.json.gz": {
+      "sha256": "55ce98486aba4228630e3534c00d334a196cd07261b7424056b9547c9c64e4c2",
+      "bytes": 11894
+    },
+    "formal/regression-main/run-079.json.gz": {
+      "sha256": "0d03e9607b7596eb55c6a81db4098c9e54b581e01ad71670b090580868a4e1cd",
+      "bytes": 19530
+    },
+    "formal/regression-main/run-080.json.gz": {
+      "sha256": "b7727d4f41010767eec8a3b9779a77c40cc7daf301e4c4e474cd9a11bd1edd95",
+      "bytes": 20044
+    },
+    "formal/regression-main/run-081.json.gz": {
+      "sha256": "29b17b7b866828842770449bb6fdcd0d859a6cdb032616399150fad718437d62",
+      "bytes": 17985
+    },
+    "formal/regression-main/run-082.json.gz": {
+      "sha256": "b86f19c05a370a2367463b68a98c671da47fb0f5d96728369ac7b85100bb7d6c",
+      "bytes": 17610
+    },
+    "formal/regression-main/run-083.json.gz": {
+      "sha256": "62943322bef7dcc42b90432ca8bde10a1adc0d088f7b077f38751ea0c01e41bd",
+      "bytes": 19833
+    },
+    "formal/regression-main/run-084.json.gz": {
+      "sha256": "30f1cfe607c71d563b1422fda907ced2f13ef9da039ebe6022eff01a59716ccd",
+      "bytes": 20080
+    },
+    "formal/regression-main/run-085.json.gz": {
+      "sha256": "a0e3756f6cb5823f6bd5a749b453a4c6f7d8c5c74d1fb83332bf865412b2fe10",
+      "bytes": 15029
+    },
+    "formal/regression-main/run-086.json.gz": {
+      "sha256": "c92960d5a78a794d25c2340b08c38b6a4c59fa88ba8cd3939ea0d664ff30e64b",
+      "bytes": 19887
+    },
+    "formal/regression-main/run-087.json.gz": {
+      "sha256": "03040a430b059bdc1b7778c6c7b25b81cfd8515eeceacc827b3f9c958ad0fbf9",
+      "bytes": 11092
+    },
+    "formal/regression-main/run-088.json.gz": {
+      "sha256": "838efdf16e4235648d533a62632661761f648e4bf6c2a0e9e5b60943e0cb159f",
+      "bytes": 10990
+    },
+    "formal/regression-main/run-089.json.gz": {
+      "sha256": "708a858ea6e485ec367e98794be27206f2ff4048369787e58bd98a1673a72246",
+      "bytes": 15121
+    },
+    "formal/regression-main/run-090.json.gz": {
+      "sha256": "11472beab49b267025bafb4d7641ee02816be0c595f7fca62459c786a80afb36",
+      "bytes": 14989
+    },
+    "formal/syscalls/baseline-1-64.phase.txt.gz": {
+      "sha256": "e12629ce5ba254f94fa2be93977e3f7bbe38522dead16763e5a3f10af86457ab",
+      "bytes": 9954
+    },
+    "formal/syscalls/baseline-4-4096.phase.txt.gz": {
+      "sha256": "b66675226ffb463fc44924d8b3d65a4296d9562f18be44f008d8fe694c5a7fd2",
+      "bytes": 10443
+    },
+    "formal/syscalls/candidate-1-64.phase.txt.gz": {
+      "sha256": "be5b947bf667e51228d28622a38b07978056394e413db8de58f13be12a6edd4b",
+      "bytes": 9507
+    },
+    "formal/syscalls/candidate-4-4096.phase.txt.gz": {
+      "sha256": "67e8d38e0d0e3546920f062f6579acf319a3471f422574898067e12045926902",
+      "bytes": 9703
+    },
+    "formal/syscalls/prior-1-64.phase.txt.gz": {
+      "sha256": "1751aac2e74c006c95c5e68038a3b752c694dbe69ae39b3d9fbdbfeb49a60ebf",
+      "bytes": 9857
+    },
+    "formal/syscalls/prior-4-4096.phase.txt.gz": {
+      "sha256": "69f001a31eb60552e02f339bce432d05594469980303cb3da7cc43079f74126e",
+      "bytes": 10067
+    },
+    "formal/syscalls/summary.json": {
+      "sha256": "855254cfd5a4e1e50c550f511a7c2af67641c2f12b664328f5efd402c7fb5dbc",
+      "bytes": 20504
+    },
+    "analysis/diagnostic-summary.json": {
+      "sha256": "77e8dababa843d8877803379f143eceb4271507020e8ab50327e40f3950b540c",
+      "bytes": 110672
+    },
+    "analysis/metrics.csv": {
+      "sha256": "f4f27c479c4f27eb729fabf85bfd286c467d2c666a930e5b61847cdd16c18113",
+      "bytes": 505072
+    },
+    "analysis/summary.md": {
+      "sha256": "30bf85711caf0021dc4781d638fa8d3f305c79d78f9b9928ca41d6fb503596a5",
+      "bytes": 56941
+    },
+    "analysis/validation.json": {
+      "sha256": "c804b35d75c8948ebb13c8262964eb853ea3210a8007d31a946a5c9d38b423c0",
+      "bytes": 394114
+    },
+    "local-allocation/baseline-4096.json": {
+      "sha256": "1fad1dc0bc1ea724013f7145cb0c3c5144eecb79a959472b8ab8b0fd349e843b",
+      "bytes": 35741
+    },
+    "local-allocation/baseline-64.json": {
+      "sha256": "6609afd82c97ac48a8f8c9eccdd9def51fe2a9b9e3bd1303b6b75f5584d7fc03",
+      "bytes": 34825
+    },
+    "local-allocation/candidate-4096.json": {
+      "sha256": "ba00bc683fcb09a9f6c2383b6a861fce058b2a8d53e1d56a3c6a98e420a179da",
+      "bytes": 35485
+    },
+    "local-allocation/candidate-64.json": {
+      "sha256": "123be2afab30bd19e22cfba3b4fdb008d79a43c4faaad58e2182d042b16d7c51",
+      "bytes": 34826
+    },
+    "local-allocation/prior-4096.json": {
+      "sha256": "f2b5671980e7f9820c8c841aefb747944147abcbce68151c5a98212f25074e2b",
+      "bytes": 35738
+    },
+    "local-allocation/prior-64.json": {
+      "sha256": "2931f32efa184f95c967c0ac7794388e85269824bba889a6a2c3007b9f056012",
+      "bytes": 34822
+    },
+    "local-allocation/summary.json": {
+      "sha256": "5f671e78b1440fedc5ffe0948af7f871a7a632ef31411dc94f2a7631d46a0887",
+      "bytes": 19716
+    },
+    "local-analysis/diagnostic-summary.json": {
+      "sha256": "5054c6f39ac0332e94e5486d5b19430f92325cc04001675c97d6cfcf73d4f559",
+      "bytes": 109664
+    },
+    "local-analysis/metrics.csv": {
+      "sha256": "2f09ab4541f73ad84c49a9699044c0197918c2ffcf3ab3a67380368ed5735552",
+      "bytes": 5197
+    },
+    "local-analysis/summary.md": {
+      "sha256": "be866a7f03524bb95e9fbc0bf0c7d27b4669cb631c46d3ccd370780550431580",
+      "bytes": 7070
+    },
+    "local-analysis/validation.json": {
+      "sha256": "cfa90198dc0cb219a3807fb87343e4d9d3ad4736afa8205bbbe888d3a07da365",
+      "bytes": 3196
+    },
+    "local-diagnostic/COMPLETE.json": {
+      "sha256": "da9e1a40bfe0ef917275d7d43c1734f3db7836908a0b48d226f504e5ae80b6f1",
+      "bytes": 132
+    },
+    "local-diagnostic/index.jsonl": {
+      "sha256": "06c80e47cfb77ef78266bb5445fe67dd0d4e35be85c60f14561ccb1385fe28e5",
+      "bytes": 2875
+    },
+    "local-diagnostic/manifest.json": {
+      "sha256": "00677aa64dc08f467405240b979b5b168f3575afe724df88ec25ecf1d5c2c30d",
+      "bytes": 22562
+    },
+    "local-diagnostic/run-001.json.gz": {
+      "sha256": "02e8b17ffa0baa7dab57afa98e5d321e7c766ff0ed73b893f52a5306a2d61a61",
+      "bytes": 63850
+    },
+    "local-diagnostic/run-002.json.gz": {
+      "sha256": "7da9b354be4acfc64de01660121064fb5ba9aa02794fc0d1801264328f02ef39",
+      "bytes": 64560
+    },
+    "local-diagnostic/run-003.json.gz": {
+      "sha256": "f9e05fa673a099b8bc8052e32bc6f1b49243966dac73dfd6f832041e3b592afd",
+      "bytes": 65068
+    },
+    "local-diagnostic/run-004.json.gz": {
+      "sha256": "752cc763d837c9440e412be05497672af4299326de4ccc9bb4b9f09c3a3f5e59",
+      "bytes": 63960
+    },
+    "local-diagnostic/run-005.json.gz": {
+      "sha256": "450498cbdf8d043cfbb8ca64dc697448ad91e3a729db277b9b1c8ea4407d0588",
+      "bytes": 62328
+    },
+    "local-diagnostic/run-006.json.gz": {
+      "sha256": "a5f1be98a53880455360ce44f8f563a1716b0a31ec5e912ee5e588bf5dd65eef",
+      "bytes": 58173
+    },
+    "local-diagnostic/run-007.json.gz": {
+      "sha256": "2c82ba30a9a2c6aa46eaf84704f742980b01afd3b7ad45056e4f9e9656507562",
+      "bytes": 57002
+    },
+    "local-diagnostic/run-008.json.gz": {
+      "sha256": "9b903235f51c832d6c1dc00e68fed2c55ae4deb2f437ac920ea44d20ed297e82",
+      "bytes": 58929
+    },
+    "local-diagnostic/run-009.json.gz": {
+      "sha256": "23cb5bf9be64b0e8906b68cc3ea2d77d6dde0655857d43da25695141e66a9b77",
+      "bytes": 56836
+    },
+    "local-diagnostic/run-010.json.gz": {
+      "sha256": "186177f074f7dbdc2fcbd5948216274b4161cfe61b640fb45a649afdbc9357bd",
+      "bytes": 59857
+    },
+    "local-smoke/COMPLETE.json": {
+      "sha256": "aa8f79549bf5116447eb186782357aada94f385a9d2e8fb306e15193e41358f3",
+      "bytes": 131
+    },
+    "local-smoke/index.jsonl": {
+      "sha256": "3479e14513b2beb4663056bbc68cecd0af4f6168dc791139050608239107b542",
+      "bytes": 8581
+    },
+    "local-smoke/manifest.json": {
+      "sha256": "ff3bf752de4bdd1f4ebbbdb9666ec96cf5faa2d4dff34b2a18a89a8f238fd6e6",
+      "bytes": 26827
+    },
+    "local-smoke/run-001.json.gz": {
+      "sha256": "053bb829b8350e1accb1477e4e74e8f633c5ae8600933fe4f9d61dc4dc9c2f71",
+      "bytes": 4157
+    },
+    "local-smoke/run-002.json.gz": {
+      "sha256": "504a5e14458a31b8288a6c7164be4df37c1cdd34e5c232e49d7661b1b9f3d487",
+      "bytes": 4177
+    },
+    "local-smoke/run-003.json.gz": {
+      "sha256": "7f05a3dc2bdf06cb23103af0c7aa9fb3e7370e65a9a766ce248001eff2fd3825",
+      "bytes": 4122
+    },
+    "local-smoke/run-004.json.gz": {
+      "sha256": "125e7611c0a294b99f6c65d2af4eb33dfcdeeef5126965e0e2b9534f8ff58810",
+      "bytes": 4126
+    },
+    "local-smoke/run-005.json.gz": {
+      "sha256": "0f6681af5b75e84a2685a695f50042b8c323c61be6cd02fb3d897fae96ed25be",
+      "bytes": 4160
+    },
+    "local-smoke/run-006.json.gz": {
+      "sha256": "3cb45e98714f82116a74d0e336980e9c6a2cefa6fe92de58d747d3dfd2b094de",
+      "bytes": 4421
+    },
+    "local-smoke/run-007.json.gz": {
+      "sha256": "c0d4b5af0e69164a7cf186fa7e97990f1cb730c972ef1e77e828b11cc715f02d",
+      "bytes": 4145
+    },
+    "local-smoke/run-008.json.gz": {
+      "sha256": "8e7f59afa646103590fbf136d3a722e1819fefc01ade9bf06ddbdcf142dec627",
+      "bytes": 4200
+    },
+    "local-smoke/run-009.json.gz": {
+      "sha256": "81b8900b443add249b7fab750020535948873a099c88aaa61cfc675788ac9ddf",
+      "bytes": 4165
+    },
+    "local-smoke/run-010.json.gz": {
+      "sha256": "58b0825f3a7261638061d1dbbbd0afb32510c8f1387ca56a7a275a35de04333f",
+      "bytes": 4120
+    },
+    "local-smoke/run-011.json.gz": {
+      "sha256": "5080bc4f725f2d7567e21267b2993b8ed0b7e7bb11c66af36cc6688a8d4b39f6",
+      "bytes": 4177
+    },
+    "local-smoke/run-012.json.gz": {
+      "sha256": "20897cbb61d0a30e4db8add1ef76c2afcd9a060a17578bc370bc9669fc4d205a",
+      "bytes": 3302
+    },
+    "local-smoke/run-013.json.gz": {
+      "sha256": "99f03d78e9aa7dd98897652a0db9d252a07d273443d581cd6b1c7f8d5d638811",
+      "bytes": 4183
+    },
+    "local-smoke/run-014.json.gz": {
+      "sha256": "770e48905382e0a68f0337a156f454da04351b09f8472c9492f5ba552394847e",
+      "bytes": 4166
+    },
+    "local-smoke/run-015.json.gz": {
+      "sha256": "596a8257057ec6db81e9e2ead4ab937b4d3e9110de5421f5b15fffd4ec1cd9b2",
+      "bytes": 4212
+    },
+    "local-smoke/run-016.json.gz": {
+      "sha256": "f4fa3b789b56c6f3c15d7f62dbeec2f747141ee0b8ce7b890750758a824645d7",
+      "bytes": 4132
+    },
+    "local-smoke/run-017.json.gz": {
+      "sha256": "8acfaf9bac7d6f240d87fc3cafce16d8453de0c787bdae11ac3b3698b4f0474e",
+      "bytes": 4121
+    },
+    "local-smoke/run-018.json.gz": {
+      "sha256": "febbfe3eacec81883b120e20e00f5289d326fdcd618f36539cdaab7d2efd462b",
+      "bytes": 4586
+    },
+    "local-smoke/run-019.json.gz": {
+      "sha256": "011b579d416448b3f926abbe4ea0d43919500563c28f4aef4603765dcfd79e71",
+      "bytes": 4008
+    },
+    "local-smoke/run-020.json.gz": {
+      "sha256": "8b77269cc6edddca4e43ceea1f7a0d9ca4ea65fc13cff0b10515d5056c4637a9",
+      "bytes": 4041
+    },
+    "local-smoke/run-021.json.gz": {
+      "sha256": "31caaa48ad49099f784703d5768b53db6e878f52e5800f171f490d1e65d0e4ff",
+      "bytes": 4023
+    },
+    "local-smoke/run-022.json.gz": {
+      "sha256": "c897d0128dbf316f806739bc1a81e2203f50f22ce40b46fe18e4889138811c2c",
+      "bytes": 4012
+    },
+    "local-smoke/run-023.json.gz": {
+      "sha256": "9480e5461558c68d9505ce17eab56bdded70c35867a69fbf2c639ce17f1a664c",
+      "bytes": 4042
+    },
+    "local-smoke/run-024.json.gz": {
+      "sha256": "e3f7b6cbc4c7ca40171b4c7cb6662f029a142bd0b1afc03795f7181127edde44",
+      "bytes": 4463
+    },
+    "local-smoke/run-025.json.gz": {
+      "sha256": "a5ffc5918ac7d0440ea7fe0a91ad18cfc3a0e659ad51773b98c233533202b126",
+      "bytes": 3930
+    },
+    "local-smoke/run-026.json.gz": {
+      "sha256": "f958d52703d28ccaf5cfa129e57715558c2fe88428ab12d589e17a49ec13d908",
+      "bytes": 3938
+    },
+    "local-smoke/run-027.json.gz": {
+      "sha256": "cf8afc2862e2f0906bd9f342e6fb05e8cec9f9956e522f13d4e331011d43acb7",
+      "bytes": 3919
+    },
+    "local-smoke/run-028.json.gz": {
+      "sha256": "cb5f14eb12926eadfd278f7e248e308ed628f86b2472f8666c2682ba8ffaa26c",
+      "bytes": 3863
+    },
+    "local-smoke/run-029.json.gz": {
+      "sha256": "dace96a5c609bb67b62971a603c85e1e09d6e4e780c561008172b11c135f73ca",
+      "bytes": 3899
+    },
+    "local-smoke/run-030.json.gz": {
+      "sha256": "eac8522c4ccb86c6e2384bf94fda69e36891952506f86d069ec30744e1cd6e09",
+      "bytes": 4207
+    },
+    "local-faults.json": {
+      "sha256": "11ccd07b57f73a26396c62cafffb82ea676f8926fba1f765f5914287be85a39f",
+      "bytes": 8627
+    },
+    "local-tests.txt": {
+      "sha256": "582bbdfb62319712d5dfe606b14a79e2854fcad08411fb138547cfd0d198b836",
+      "bytes": 6251
+    },
+    "local-syscalls/failure.json": {
+      "sha256": "ca8a9460e4028425cbaae7a79261e569ce1aff108dafa56f5a2c90e07de94316",
+      "bytes": 768
+    },
+    "preflight/baseline.json": {
+      "sha256": "0b9a92a16bf1f61024e9e1fbd21dc456ae8d317d31a13ce3ae515dda1db3acc8",
+      "bytes": 13134
+    }
+  },
+  "original_archives": [
+    {
+      "filename": "main.zip",
+      "bytes": 1753040,
+      "sha256": "2a70dd0d132d07f663deb42eb26bb5a64e003afd500507dc675d341acded29cd",
+      "artifact_id": 15336989761,
+      "workflow_run": "https://github.com/nazozero/nazo-state/actions/runs/46328869692",
+      "artifact_api": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/15336989761",
+      "expires_at_observed_utc": "2026-12-07T00:43:18Z",
+      "file_count": 108,
+      "extraction_prefix": "formal/"
+    },
+    {
+      "filename": "ablation.zip",
+      "bytes": 3450537,
+      "sha256": "eff1d4f6beddc2ee108227944759ffb0c0f0063ca21a917cb91f663a53726271",
+      "artifact_id": 15337627797,
+      "workflow_run": "https://github.com/nazozero/nazo-state/actions/runs/46328869692",
+      "artifact_api": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/15337627797",
+      "expires_at_observed_utc": "2026-12-07T00:40:34Z",
+      "file_count": 56,
+      "extraction_prefix": "formal/"
+    },
+    {
+      "filename": "controls.zip",
+      "bytes": 1774,
+      "sha256": "0ffd1f049a6e52c39ef1d708f0f521c3f82c3ae111c66bb08f40df4eb5b0c8fe",
+      "artifact_id": 15337241061,
+      "workflow_run": "https://github.com/nazozero/nazo-state/actions/runs/46328869692",
+      "artifact_api": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/15337241061",
+      "expires_at_observed_utc": "2026-12-07T00:27:05Z",
+      "file_count": 1,
+      "extraction_prefix": "formal/controls/"
+    },
+    {
+      "filename": "syscalls.zip",
+      "bytes": 62814,
+      "sha256": "ba8ffc5502ce40d23af6508f420500e0aa749812d86d7177e0898c61b2fe5f1c",
+      "artifact_id": 15337273372,
+      "workflow_run": "https://github.com/nazozero/nazo-state/actions/runs/46329831353",
+      "artifact_api": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/15337273372",
+      "expires_at_observed_utc": "2026-12-07T00:36:28Z",
+      "file_count": 7,
+      "extraction_prefix": "formal/syscalls/"
+    }
+  ],
+  "source_files_bytes": 7652736,
+  "formal_and_analysis_bytes": 6472988,
+  "original_zip_bytes": 5268165,
+  "original_validation": {
+    "status": "passed",
+    "checks": 17040,
+    "retained_rows": 152,
+    "valid_rows": 152
+  },
+  "run_counts": {
+    "regression-main": 90,
+    "regression-ablation": 40,
+    "regression-diagnostic": 10,
+    "regression-lifecycle": 12
+  },
+  "selection": "all runs retained, regardless of favorable or adverse outcome",
+  "separate_local_inputs": [
+    "local-allocation",
+    "local-analysis",
+    "local-diagnostic",
+    "local-smoke",
+    "local-faults.json",
+    "local-tests.txt",
+    "local-syscalls/failure.json",
+    "preflight"
+  ],
+  "local_scope": "Allocation census, test/fault records, ptrace rejection, original preflight, and all 30 smoke plus 10 local diagnostic runs/analysis are retained without reduction. They are not formal performance observations and are not pooled with the 152-run campaign.",
+  "adoption": "prefix candidate rejected for general adoption; baseline retained",
+  "loss_boundary": "Only diagnostic worker_joint_samples are reduced: preserve each run's slowest complete-call 1% (120 measurement, 10 warmup), with worker/index identities. Full diagnostic summaries and every other run field are retained. Omitted raw diagnostic vectors cannot be reconstructed from this package.",
+  "raw_availability": "Original ZIP hashes and Actions references are recorded. The observed artifacts expire on 2026-12-07 UTC; access after expiration is not promised. Local raw files were not modified or deleted."
+}

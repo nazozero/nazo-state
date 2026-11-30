@@ -1,0 +1,151 @@
+{
+  "f_commit": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+  "baseline": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "prior": "fea801e0e62a8936300f9520768d37836c7986ab",
+  "candidate_inputs": {
+    "src/commit.rs": "28858f7bc637cfcec894a38ac54fdecc7d6c0a2df76400ba9b07563180ce7734",
+    "src/durable.rs": "e9f1272577bf51632b3d83c2b4901210d8afca4a3082fcd6971b81e682b92a9c",
+    "src/journal.rs": "2fcb2240b0d9350938bb1ef9460d9d6214e9547158b8368883bd5adfdb0316b9"
+  },
+  "patches": {
+    "baseline-to-current.patch": {
+      "sha256": "a848bcda3f2b6e28d328ed21c646e0b0f9ac45aaa6a27912b88e2755c2c58543",
+      "bytes": 17258
+    },
+    "prior-to-current.patch": {
+      "sha256": "e7b12de12b342007917a8f4d8c2d3747c12831cdcac38d397c793dbfc8016b24",
+      "bytes": 13655
+    },
+    "baseline-to-prior.patch": {
+      "sha256": "0c6a031c842116adf461bdb79730d7a202b7a56be38e36c13075bd0120f88cbc",
+      "bytes": 6480
+    }
+  },
+  "checks": [
+    {
+      "directory": "pristine",
+      "patch": "prior-to-current.patch",
+      "check_only": true,
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "error: patch failed: src/journal.rs:4\nerror: src/journal.rs: patch does not apply\n"
+    },
+    {
+      "directory": "direct",
+      "patch": "baseline-to-current.patch",
+      "check_only": true,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "directory": "direct",
+      "patch": "baseline-to-current.patch",
+      "check_only": false,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "directory": "sequential",
+      "patch": "baseline-to-prior.patch",
+      "check_only": true,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "directory": "sequential",
+      "patch": "baseline-to-prior.patch",
+      "check_only": false,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "directory": "sequential",
+      "patch": "prior-to-current.patch",
+      "check_only": true,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "directory": "sequential",
+      "patch": "prior-to-current.patch",
+      "check_only": false,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "directory": "f-then-p-then-d",
+      "patch": "p8-normal-reverse-release.patch",
+      "check_only": true,
+      "exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "directory": "f-then-p-then-d",
+      "patch": "baseline-to-current.patch",
+      "check_only": true,
+      "exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "directory": "f-then-d-then-p",
+      "patch": "p8-normal-reverse-release.patch",
+      "check_only": true,
+      "exit_code": 0,
+      "stderr": ""
+    }
+  ],
+  "direct_and_sequential_byte_identical": true,
+  "changed_files": [
+    "src/commit.rs",
+    "src/durable.rs",
+    "src/journal.rs"
+  ],
+  "unchanged_files": [
+    "Cargo.toml",
+    "Cargo.lock",
+    "README.md",
+    "rust-toolchain.toml",
+    "src/store.rs",
+    "src/lib.rs",
+    "tests/crash.rs",
+    "tests/round8_transaction_retirement.rs",
+    "tests/state.rs",
+    "tests/round7_durable_rejected_drop.rs",
+    "tests/round7_rejected_candidate_drop.rs",
+    "tests/linearizability.rs",
+    "tests/persistence.rs"
+  ],
+  "receiver_sha256": {
+    "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+    "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+    "README.md": "2dd376882ac146c2da26616f1f422123ad24e72022b995d2fba9290dc49a0d1d",
+    "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+    "src/commit.rs": "28858f7bc637cfcec894a38ac54fdecc7d6c0a2df76400ba9b07563180ce7734",
+    "src/durable.rs": "fe29489c6cf69576fd165eeb03ca53dd45df08c588afed1f96effa60572858cc",
+    "src/store.rs": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae",
+    "src/journal.rs": "2fcb2240b0d9350938bb1ef9460d9d6214e9547158b8368883bd5adfdb0316b9",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "tests/crash.rs": "b0da47ff209a0e8bf94887f9ce1ef5b6bedc237da708e6c14d791d14e4d65b68",
+    "tests/round8_transaction_retirement.rs": "f7b5602e0c5ee074a626deddea163bd41b57a19c34e06be59024726999dd6e05",
+    "tests/state.rs": "c208ba504bd96c2576f65dd87431391903c2781f952b33eed6f4bad46dcec32b",
+    "tests/round7_durable_rejected_drop.rs": "3f18637931695337fed11efb2d2138c2f428c16fa7787234f100ca052487fc8e",
+    "tests/round7_rejected_candidate_drop.rs": "20aeb2778688c71c03f3afdc897e2a5d0a9b380e5333fa016582e2565ca836c8",
+    "tests/linearizability.rs": "3e00451eb91e5d75b13f7714e4fd773e2048640837efb1c9714ea8237e465e20",
+    "tests/persistence.rs": "b9be22fe75e94c700017a62461929494206912c34512a0e7337baa59aede5be9"
+  },
+  "f_rejected_value_fix_preserved": true,
+  "tests_run": false,
+  "p8_patch": {
+    "commit": "59527a8b240287a2d679ae6d805c5463b75e9806",
+    "path": "research/33-full-engine-round8/candidates/f8-normal-reverse-release.patch",
+    "sha256": "b431dde9641ff46c6c1339f9dd7a31198d115797cdd1f9d0ec4d48fbefa11945",
+    "order_independent": true,
+    "performance_adoption_implied": false
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "measurement_source": "835a35653b9030727714eb058f1da8a579257e26",
+  "historical_parent": "fea801e0e62a8936300f9520768d37836c7986ab",
+  "supplement_source": "2f34ae14e57cdabd6905a75f909dd6c3336fb8c0",
+  "data_validation": {
+    "status": "passed",
+    "checks": 17040,
+    "errors": 0,
+    "retained_warnings": 6,
+    "formal_rows": 152,
+    "normal_performance_rows": 130,
+    "measured_calls_including_diagnostic_and_lifecycle": 13316608
+  },
+  "performance_adoption": {
+    "status": "rejected",
+    "f_default_action": "preserve_existing_baseline",
+    "prior_is_not_promoted": true,
+    "source_remaining_in_branch": "measured_research_candidate_only",
+    "root_cause_of_historical_regressions": "not_uniquely_identified"
+  },
+  "production_sha256": {
+    "src/commit.rs": "28858f7bc637cfcec894a38ac54fdecc7d6c0a2df76400ba9b07563180ce7734",
+    "src/durable.rs": "e9f1272577bf51632b3d83c2b4901210d8afca4a3082fcd6971b81e682b92a9c",
+    "src/journal.rs": "2fcb2240b0d9350938bb1ef9460d9d6214e9547158b8368883bd5adfdb0316b9",
+    "src/store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637"
+  },
+  "receiver": {
+    "commit": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+    "ordinary_tests_passed": 59,
+    "doctests_passed": 2,
+    "ignored_subprocess_entrypoints": 3,
+    "performance_matrix_on_receiver": false,
+    "log_sha256": "589de1c9809ed6b2742907384dd6ff41c663686bc600e74b126c831699b891de"
+  },
+  "ordinary_candidate_tests_passed": 45,
+  "candidate_doctests_passed": 2,
+  "actual_syscall_fault_cases_passed": 23,
+  "limits": [
+    "formal main uses Intel/AWS and ablation uses AMD/Azure; no cross-panel hash causation",
+    "formal ext4 mount includes journal_async_commit,nobarrier,commit=30,data=writeback",
+    "no physical power-loss or complete cross-engine failure-contract equivalence",
+    "CI ELF byte files absent; recorded identities checked",
+    "retained package reduces only formal diagnostic joint rows; full raw gate not reproducible from that subset alone"
+  ],
+  "frozen_production_bytes_preserved": true
+}

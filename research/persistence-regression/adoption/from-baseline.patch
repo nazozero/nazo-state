@@ -1,0 +1,415 @@
+diff --git a/src/commit.rs b/src/commit.rs
+index 2421097..f6bad16 100644
+--- a/src/commit.rs
++++ b/src/commit.rs
+@@ -1,14 +1,14 @@
+ //! Caller-driven group commit. One caller writes the current queue; other callers
+ //! can enqueue while it synchronizes. Each caller waits for its own durable ticket.
+ 
+-use crate::journal::Journal;
++use crate::journal::{Journal, PreparedFrame};
+ use parking_lot::{Condvar, Mutex};
+ use std::io;
+ use std::sync::atomic::{AtomicBool, Ordering};
+ 
+ struct State {
+     journal: Option<Journal>,
+-    pending: Vec<Vec<u8>>,
++    pending: Vec<PreparedFrame>,
+     next_ticket: u64,
+     completed: u64,
+ }
+@@ -37,13 +37,13 @@ impl Committer {
+         self.failed.load(Ordering::Acquire)
+     }
+ 
+-    pub(crate) fn append(&self, payload: Vec<u8>) -> io::Result<()> {
++    pub(crate) fn append(&self, frame: PreparedFrame) -> io::Result<()> {
+         let mut state = self.state.lock();
+         self.healthy()?;
+         let ticket = state.next_ticket.checked_add(1).ok_or_else(|| {
+             io::Error::other("commit ticket space exhausted; close and reopen the store")
+         })?;
+-        state.pending.push(payload);
++        state.pending.push(frame);
+         state.next_ticket = ticket;
+ 
+         loop {
+@@ -61,11 +61,7 @@ impl Committer {
+                     owner: self,
+                     journal: Some(journal),
+                 };
+-                let result = leader
+-                    .journal
+-                    .as_mut()
+-                    .unwrap()
+-                    .append_batch(batch.iter().map(Vec::as_slice));
++                let result = leader.journal.as_mut().unwrap().append_frames(&batch);
+                 // Release leadership after this batch, even if others queued
+                 // during sync. The caller can now publish and release its shards.
+                 return leader.finish(result, Some(completed));
+@@ -74,6 +70,11 @@ impl Committer {
+         }
+     }
+ 
++    #[cfg(test)]
++    fn append_raw(&self, payload: Vec<u8>) -> io::Result<()> {
++        self.append(PreparedFrame::from_payload(&payload))
++    }
++
+     /// The caller holds every store shard, so no append may be active or queued.
+     pub(crate) fn checkpoint(&self, payload: &[u8]) -> io::Result<()> {
+         let mut state = self.state.lock();
+@@ -214,7 +215,7 @@ mod tests {
+                 let sender = sender.clone();
+                 thread::spawn(move || {
+                     sender
+-                        .send(committer.append(i.to_le_bytes().to_vec()))
++                        .send(committer.append_raw(i.to_le_bytes().to_vec()))
+                         .unwrap()
+                 })
+             })
+@@ -265,7 +266,7 @@ mod tests {
+                     start.wait();
+                     for index in 0..32u64 {
+                         committer
+-                            .append((thread * 32 + index).to_le_bytes().to_vec())
++                            .append_raw((thread * 32 + index).to_le_bytes().to_vec())
+                             .unwrap();
+                     }
+                 })
+@@ -298,7 +299,7 @@ mod tests {
+                 let sender = sender.clone();
+                 thread::spawn(move || {
+                     sender
+-                        .send(committer.append(i.to_le_bytes().to_vec()))
++                        .send(committer.append_raw(i.to_le_bytes().to_vec()))
+                         .unwrap()
+                 })
+             })
+@@ -318,7 +319,7 @@ mod tests {
+             writer.join().unwrap();
+         }
+         assert!(committer.is_failed());
+-        assert!(committer.append(vec![9]).is_err());
++        assert!(committer.append_raw(vec![9]).is_err());
+         assert!(committer.checkpoint(&[9]).is_err());
+         assert_eq!(committer.state.lock().completed, 0);
+         drop(committer);
+@@ -332,7 +333,7 @@ mod tests {
+         let journal = committer.state.lock().journal.take().unwrap();
+         let (sender, receiver) = mpsc::channel();
+         let follower = Arc::clone(&committer);
+-        let writer = thread::spawn(move || sender.send(follower.append(vec![1])).unwrap());
++        let writer = thread::spawn(move || sender.send(follower.append_raw(vec![1])).unwrap());
+         wait_until_queued(&committer, 1);
+         assert!(
+             catch_unwind(AssertUnwindSafe(|| {
+@@ -361,9 +362,9 @@ mod tests {
+     fn checkpoint_and_subsequent_commit_preserve_progress() {
+         let directory = Directory::new();
+         let committer = directory.committer();
+-        committer.append(b"old".to_vec()).unwrap();
++        committer.append_raw(b"old".to_vec()).unwrap();
+         committer.checkpoint(b"snapshot").unwrap();
+-        committer.append(b"new".to_vec()).unwrap();
++        committer.append_raw(b"new".to_vec()).unwrap();
+         assert_eq!(committer.state.lock().completed, 2);
+         drop(committer);
+         assert_eq!(directory.replay(), [b"snapshot".to_vec(), b"new".to_vec()]);
+@@ -374,7 +375,7 @@ mod tests {
+         let directory = Directory::new();
+         let committer = directory.committer();
+         committer.state.lock().next_ticket = u64::MAX;
+-        assert!(committer.append(vec![1]).is_err());
++        assert!(committer.append_raw(vec![1]).is_err());
+         assert!(committer.state.lock().pending.is_empty());
+         assert!(!committer.is_failed());
+         drop(committer);
+@@ -400,7 +401,7 @@ mod tests {
+                 scope.spawn(move || {
+                     for index in 0..128u64 {
+                         let id = thread * 128 + index;
+-                        committer.append(id.to_le_bytes().to_vec()).unwrap();
++                        committer.append_raw(id.to_le_bytes().to_vec()).unwrap();
+                         let mut stdout = io::stdout().lock();
+                         writeln!(stdout, "GROUP_ACK {id}").unwrap();
+                         stdout.flush().unwrap();
+diff --git a/src/durable.rs b/src/durable.rs
+index 49b0961..c21d54b 100644
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -1,5 +1,5 @@
+ use crate::commit::Committer;
+-use crate::journal::Journal;
++use crate::journal::{Journal, PreparedFrame};
+ use crate::store::TxError;
+ use crate::{Change, EntryRef, PreparedRead, Store, SweepStats};
+ use serde::{Deserialize, Serialize, de::DeserializeOwned};
+@@ -195,11 +195,10 @@ where
+         let result = self
+             .inner
+             .transact(keys, update, |keys, changes| {
+-                let wall = SystemTime::now();
+-                let monotonic = Instant::now();
++                let mut clocks = None;
+                 let mut operations = Vec::with_capacity(N);
+                 for (key, change) in keys.iter().zip(changes) {
+-                    if let Some(operation) = encode_operation(key, change, wall, monotonic)? {
++                    if let Some(operation) = encode_operation(key, change, &mut clocks)? {
+                         operations.push(operation);
+                     }
+                 }
+@@ -264,9 +263,7 @@ where
+     ) -> io::Result<(R, Option<V>)> {
+         self.healthy()?;
+         let result = self.inner.mutate(key, update, |key, change| {
+-            let wall = SystemTime::now();
+-            let monotonic = Instant::now();
+-            let operation = encode_operation(key, change, wall, monotonic)?.unwrap();
++            let operation = encode_operation(key, change, &mut None)?.unwrap();
+             self.append(&[operation])
+         })?;
+         self.healthy()?;
+@@ -276,8 +273,8 @@ where
+     fn append(&self, operations: &[Operation<&K, &V>]) -> io::Result<()> {
+         // Serialize before taking the global journal lock. Serialization failure
+         // has not modified the journal and does not poison the store.
+-        let bytes = postcard::to_stdvec(operations).map_err(codec_error)?;
+-        self.journal.append(bytes)
++        let frame = PreparedFrame::encode(operations).map_err(codec_error)?;
++        self.journal.append(frame)
+     }
+ 
+     fn healthy(&self) -> io::Result<()> {
+@@ -294,22 +291,29 @@ where
+ fn encode_operation<'a, K, V>(
+     key: &'a K,
+     change: &'a Change<V>,
+-    wall: SystemTime,
+-    monotonic: Instant,
++    clocks: &mut Option<(SystemTime, Instant)>,
+ ) -> io::Result<Option<Operation<&'a K, &'a V>>> {
+     match change {
+         Change::Keep => Ok(None),
+         Change::Delete => Ok(Some(Operation::Delete { key })),
+         Change::Put { value, expires_at } => {
+-            if expires_at.is_some_and(|deadline| deadline <= monotonic) {
+-                Ok(Some(Operation::Delete { key }))
++            let expires_at = if let Some(deadline) = expires_at {
++                // Capture one mapping for all TTL changes in this transaction.
++                // Ordinary puts and deletions have no deadline to translate.
++                let (wall, monotonic) =
++                    *clocks.get_or_insert_with(|| (SystemTime::now(), Instant::now()));
++                if *deadline <= monotonic {
++                    return Ok(Some(Operation::Delete { key }));
++                }
++                absolute_deadline(Some(*deadline), wall, monotonic)?
+             } else {
+-                Ok(Some(Operation::Put {
+-                    key,
+-                    value,
+-                    expires_at: absolute_deadline(*expires_at, wall, monotonic)?,
+-                }))
+-            }
++                None
++            };
++            Ok(Some(Operation::Put {
++                key,
++                value,
++                expires_at,
++            }))
+         }
+     }
+ }
+diff --git a/src/journal.rs b/src/journal.rs
+index 914e2c5..b52e13a 100644
+--- a/src/journal.rs
++++ b/src/journal.rs
+@@ -4,16 +4,44 @@
+ //! uncertain and poisons this handle: close and recover before writing again.
+ //! Recovery discards only an incomplete final frame, never a checksum failure.
+ 
++use postcard::ser_flavors::{AllocVec, Flavor};
++use serde::Serialize;
+ use std::fs::{self, File, OpenOptions, TryLockError};
+-use std::io::{self, BufReader, Read, Seek, SeekFrom, Write};
++use std::io::{self, BufReader, IoSlice, Read, Seek, SeekFrom, Write};
+ use std::path::{Path, PathBuf};
+ 
+ const MAGIC: &[u8; 8] = b"NZSTATE1";
+ const FRAME_HEADER_LEN: usize = 20;
++// Only group frames already ready to write. Each owns its header and payload,
++// so no concatenation, batching delay or larger transaction is required.
++const WRITE_BATCH_FRAMES: usize = 4;
+ const WAL_NAME: &str = "state.wal";
+ const TEMP_NAME: &str = "checkpoint.tmp";
+ const LOCK_NAME: &str = ".lock";
+ 
++/// A complete frame, prepared before entering the single-writer journal path.
++/// Keeping the bytes private prevents appending an unframed payload by mistake.
++pub(crate) struct PreparedFrame(Vec<u8>);
++
++impl PreparedFrame {
++    pub(crate) fn encode<T: Serialize + ?Sized>(value: &T) -> Result<Self, postcard::Error> {
++        let mut buffer = AllocVec::new();
++        buffer.try_extend(&[0; FRAME_HEADER_LEN])?;
++        let mut bytes = postcard::serialize_with_flavor(value, buffer)?;
++        let header = frame_header(&bytes[FRAME_HEADER_LEN..]);
++        bytes[..FRAME_HEADER_LEN].copy_from_slice(&header);
++        Ok(Self(bytes))
++    }
++
++    #[cfg(test)]
++    pub(crate) fn from_payload(payload: &[u8]) -> Self {
++        let mut bytes = Vec::with_capacity(FRAME_HEADER_LEN + payload.len());
++        bytes.extend_from_slice(&frame_header(payload));
++        bytes.extend_from_slice(payload);
++        Self(bytes)
++    }
++}
++
+ // A separately owned, explicitly released file lock. On Unix a fork or dup can
+ // temporarily retain the open file description after our File is closed.
+ // Release only locks we successfully acquired, including on open/replay errors.
+@@ -99,16 +127,48 @@ impl Journal {
+         self.append_batch(std::iter::once(payload))
+     }
+ 
+-    /// Keep each transaction in its own frame, then synchronize the entire batch.
+-    /// Callers may acknowledge only after this method returns success.
++    #[cfg(test)]
+     pub(crate) fn append_batch<'a>(
+         &mut self,
+         payloads: impl IntoIterator<Item = &'a [u8]>,
++    ) -> io::Result<()> {
++        let frames: Vec<_> = payloads
++            .into_iter()
++            .map(PreparedFrame::from_payload)
++            .collect();
++        self.append_frames(&frames)
++    }
++
++    /// Keep each transaction in its own frame, then synchronize the entire batch.
++    /// Callers may acknowledge only after this method returns success.
++    pub(crate) fn append_frames<'a>(
++        &mut self,
++        frames: impl IntoIterator<Item = &'a PreparedFrame>,
+     ) -> io::Result<()> {
+         self.check_healthy()?;
+         self.poisoned = true;
+-        for payload in payloads {
+-            write_frame(&mut self.file, payload)?;
++        let mut frames = frames.into_iter();
++        loop {
++            let mut slices = [IoSlice::new(&[]); WRITE_BATCH_FRAMES];
++            let mut count = 0;
++            for slice in &mut slices {
++                let Some(frame) = frames.next() else {
++                    break;
++                };
++                *slice = IoSlice::new(&frame.0);
++                count += 1;
++            }
++            if count == 0 {
++                break;
++            }
++            if count == 1 {
++                self.file.write_all(&slices[0])?;
++            } else {
++                write_slices(&mut self.file, &mut slices[..count])?;
++            }
++            if count < WRITE_BATCH_FRAMES {
++                break;
++            }
+         }
+         self.file.sync_data()?;
+         #[cfg(test)]
+@@ -165,14 +225,33 @@ impl Journal {
+     }
+ }
+ 
+-fn write_frame(file: &mut File, payload: &[u8]) -> io::Result<()> {
++fn frame_header(payload: &[u8]) -> [u8; FRAME_HEADER_LEN] {
+     let length = payload.len() as u64;
+     let mut header = [0; FRAME_HEADER_LEN];
+     header[..8].copy_from_slice(&length.to_le_bytes());
+     header[8..16].copy_from_slice(&(!length).to_le_bytes());
+     header[16..].copy_from_slice(&crc32fast::hash(payload).to_le_bytes());
+-    file.write_all(&header)?;
+-    file.write_all(payload)
++    header
++}
++
++fn write_frame(file: &mut File, payload: &[u8]) -> io::Result<()> {
++    let header = frame_header(payload);
++    write_slices(file, &mut [IoSlice::new(&header), IoSlice::new(payload)])
++}
++
++fn write_slices(file: &mut File, mut remaining: &mut [IoSlice<'_>]) -> io::Result<()> {
++    // One syscall on the normal path, without copying the serialized payload.
++    // A vectored write may stop inside either slice; only advance bytes actually
++    // written. The enclosing append/checkpoint retains the sync and poison rules.
++    while !remaining.is_empty() {
++        match file.write_vectored(remaining) {
++            Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
++            Ok(written) => IoSlice::advance_slices(&mut remaining, written),
++            Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
++            Err(error) => return Err(error),
++        }
++    }
++    Ok(())
+ }
+ 
+ fn recover(file: &mut File, replay: &mut impl FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
+@@ -297,6 +376,50 @@ mod tests {
+         }
+     }
+ 
++    #[test]
++    fn prepared_frames_preserve_legacy_payload_bytes() {
++        fn check<T: Serialize + ?Sized>(value: &T) {
++            let payload = postcard::to_stdvec(value).unwrap();
++            let frame = PreparedFrame::encode(value).unwrap();
++            let directory = TestDirectory::new();
++            let mut journal = directory.open();
++            journal.append_frames(std::iter::once(&frame)).unwrap();
++            drop(journal);
++            let mut expected = MAGIC.to_vec();
++            expected.extend_from_slice(&(payload.len() as u64).to_le_bytes());
++            expected.extend_from_slice(&(!(payload.len() as u64)).to_le_bytes());
++            expected.extend_from_slice(&crc32fast::hash(&payload).to_le_bytes());
++            expected.extend_from_slice(&payload);
++            assert_eq!(fs::read(directory.wal()).unwrap(), expected);
++            assert_eq!(directory.replay().unwrap(), [payload]);
++        }
++        check(&());
++        check(&(u64::MAX, "native state", [0u8, 255], Some(2u64)));
++        for length in [0, 1, 64, 127, 128, 4096, 16384] {
++            check(&vec![42u8; length]);
++        }
++    }
++
++    #[test]
++    fn prepared_frame_serializes_once_before_submission() {
++        struct Counted<'a>(&'a AtomicU64);
++        impl Serialize for Counted<'_> {
++            fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
++                self.0.fetch_add(1, Ordering::Relaxed);
++                serializer.serialize_u64(123)
++            }
++        }
++        let calls = AtomicU64::new(0);
++        let frame = PreparedFrame::encode(&Counted(&calls)).unwrap();
++        assert_eq!(calls.load(Ordering::Relaxed), 1);
++        let directory = TestDirectory::new();
++        let mut journal = directory.open();
++        journal.append_frames(std::iter::once(&frame)).unwrap();
++        assert_eq!(calls.load(Ordering::Relaxed), 1);
++        drop(journal);
++        assert_eq!(directory.replay().unwrap(), [vec![123]]);
++    }
++
+     #[test]
+     fn append_replays_each_frame_including_empty_payload() {
+         let dir = TestDirectory::new();
