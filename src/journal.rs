@@ -4,18 +4,43 @@
 //! uncertain and poisons this handle: close and recover before writing again.
 //! Recovery discards only an incomplete final frame, never a checksum failure.
 
+use postcard::ser_flavors::{AllocVec, Flavor};
+use serde::Serialize;
 use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::{self, BufReader, IoSlice, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
 const MAGIC: &[u8; 8] = b"NZSTATE1";
 const FRAME_HEADER_LEN: usize = 20;
-// Eight iovecs fit Linux's small-vector import path. This only groups frames
-// already ready to write; it introduces no batching delay or larger transaction.
+// Only group frames already ready to write. Each owns its header and payload,
+// so no concatenation, batching delay or larger transaction is required.
 const WRITE_BATCH_FRAMES: usize = 4;
 const WAL_NAME: &str = "state.wal";
 const TEMP_NAME: &str = "checkpoint.tmp";
 const LOCK_NAME: &str = ".lock";
+
+/// A complete frame, prepared before entering the single-writer journal path.
+/// Keeping the bytes private prevents appending an unframed payload by mistake.
+pub(crate) struct PreparedFrame(Vec<u8>);
+
+impl PreparedFrame {
+    pub(crate) fn encode<T: Serialize + ?Sized>(value: &T) -> Result<Self, postcard::Error> {
+        let mut buffer = AllocVec::new();
+        buffer.try_extend(&[0; FRAME_HEADER_LEN])?;
+        let mut bytes = postcard::serialize_with_flavor(value, buffer)?;
+        let header = frame_header(&bytes[FRAME_HEADER_LEN..]);
+        bytes[..FRAME_HEADER_LEN].copy_from_slice(&header);
+        Ok(Self(bytes))
+    }
+
+    #[cfg(test)]
+    pub(crate) fn from_payload(payload: &[u8]) -> Self {
+        let mut bytes = Vec::with_capacity(FRAME_HEADER_LEN + payload.len());
+        bytes.extend_from_slice(&frame_header(payload));
+        bytes.extend_from_slice(payload);
+        Self(bytes)
+    }
+}
 
 // A separately owned, explicitly released file lock. On Unix a fork or dup can
 // temporarily retain the open file description after our File is closed.
@@ -102,36 +127,45 @@ impl Journal {
         self.append_batch(std::iter::once(payload))
     }
 
-    /// Keep each transaction in its own frame, then synchronize the entire batch.
-    /// Callers may acknowledge only after this method returns success.
+    #[cfg(test)]
     pub(crate) fn append_batch<'a>(
         &mut self,
         payloads: impl IntoIterator<Item = &'a [u8]>,
     ) -> io::Result<()> {
+        let frames: Vec<_> = payloads
+            .into_iter()
+            .map(PreparedFrame::from_payload)
+            .collect();
+        self.append_frames(&frames)
+    }
+
+    /// Keep each transaction in its own frame, then synchronize the entire batch.
+    /// Callers may acknowledge only after this method returns success.
+    pub(crate) fn append_frames<'a>(
+        &mut self,
+        frames: impl IntoIterator<Item = &'a PreparedFrame>,
+    ) -> io::Result<()> {
         self.check_healthy()?;
         self.poisoned = true;
-        let mut payloads = payloads.into_iter();
+        let mut frames = frames.into_iter();
         loop {
-            let mut headers = [[0; FRAME_HEADER_LEN]; WRITE_BATCH_FRAMES];
-            let mut data = [&[][..]; WRITE_BATCH_FRAMES];
+            let mut slices = [IoSlice::new(&[]); WRITE_BATCH_FRAMES];
             let mut count = 0;
-            for (header, slot) in headers.iter_mut().zip(&mut data) {
-                let Some(payload) = payloads.next() else {
+            for slice in &mut slices {
+                let Some(frame) = frames.next() else {
                     break;
                 };
-                *header = frame_header(payload);
-                *slot = payload;
+                *slice = IoSlice::new(&frame.0);
                 count += 1;
             }
             if count == 0 {
                 break;
             }
-            let mut slices = [IoSlice::new(&[]); WRITE_BATCH_FRAMES * 2];
-            for i in 0..count {
-                slices[2 * i] = IoSlice::new(&headers[i]);
-                slices[2 * i + 1] = IoSlice::new(data[i]);
+            if count == 1 {
+                self.file.write_all(&slices[0])?;
+            } else {
+                write_slices(&mut self.file, &mut slices[..count])?;
             }
-            write_slices(&mut self.file, &mut slices[..2 * count])?;
             if count < WRITE_BATCH_FRAMES {
                 break;
             }
@@ -340,6 +374,50 @@ mod tests {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(&self.0);
         }
+    }
+
+    #[test]
+    fn prepared_frames_preserve_legacy_payload_bytes() {
+        fn check<T: Serialize + ?Sized>(value: &T) {
+            let payload = postcard::to_stdvec(value).unwrap();
+            let frame = PreparedFrame::encode(value).unwrap();
+            let directory = TestDirectory::new();
+            let mut journal = directory.open();
+            journal.append_frames(std::iter::once(&frame)).unwrap();
+            drop(journal);
+            let mut expected = MAGIC.to_vec();
+            expected.extend_from_slice(&(payload.len() as u64).to_le_bytes());
+            expected.extend_from_slice(&(!(payload.len() as u64)).to_le_bytes());
+            expected.extend_from_slice(&crc32fast::hash(&payload).to_le_bytes());
+            expected.extend_from_slice(&payload);
+            assert_eq!(fs::read(directory.wal()).unwrap(), expected);
+            assert_eq!(directory.replay().unwrap(), [payload]);
+        }
+        check(&());
+        check(&(u64::MAX, "native state", [0u8, 255], Some(2u64)));
+        for length in [0, 1, 64, 127, 128, 4096, 16384] {
+            check(&vec![42u8; length]);
+        }
+    }
+
+    #[test]
+    fn prepared_frame_serializes_once_before_submission() {
+        struct Counted<'a>(&'a AtomicU64);
+        impl Serialize for Counted<'_> {
+            fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+                self.0.fetch_add(1, Ordering::Relaxed);
+                serializer.serialize_u64(123)
+            }
+        }
+        let calls = AtomicU64::new(0);
+        let frame = PreparedFrame::encode(&Counted(&calls)).unwrap();
+        assert_eq!(calls.load(Ordering::Relaxed), 1);
+        let directory = TestDirectory::new();
+        let mut journal = directory.open();
+        journal.append_frames(std::iter::once(&frame)).unwrap();
+        assert_eq!(calls.load(Ordering::Relaxed), 1);
+        drop(journal);
+        assert_eq!(directory.replay().unwrap(), [vec![123]]);
     }
 
     #[test]

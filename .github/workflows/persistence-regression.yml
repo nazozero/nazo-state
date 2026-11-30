@@ -1,0 +1,110 @@
+name: Persistence regression complete paths
+
+on:
+  push:
+    branches: [research/persistence-regression-20261130]
+    paths: [.github/workflows/persistence-regression.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          components: rustfmt, clippy
+      - name: Production correctness and strict static checks
+        run: |
+          cargo fmt -- --check
+          cargo clippy --all-targets --all-features --locked -- -D warnings
+          cargo test --no-default-features --locked
+          cargo test --all-features --locked
+          cargo test --all-features --release --locked
+      - name: Real write, writev, sync and replacement failures
+        run: |
+          cargo build --manifest-path research/persistence-regression/faults/Cargo.toml --release --locked --target-dir "$RUNNER_TEMP/fault-build"
+          python3 research/persistence-regression/faults/run.py --target-dir "$RUNNER_TEMP/fault-build" --work-dir "$RUNNER_TEMP/fault-data" --output target/regression-controls/faults.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regression-controls-${{ github.run_id }}
+          path: target/regression-controls/
+          retention-days: 7
+
+  full-path:
+    needs: controls
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      CARGO_BUILD_JOBS: "2"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.100.0
+      - name: Fixed competitors with default allocators
+        run: |
+          git clone --depth 1 --branch 8.12.0 https://github.com/redis/redis.git "$RUNNER_TEMP/redis"
+          test "$(git -C "$RUNNER_TEMP/redis" rev-parse HEAD)" = 215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2
+          make -C "$RUNNER_TEMP/redis" -j2
+          git clone --depth 1 --branch 9.2.1 https://github.com/valkey-io/valkey.git "$RUNNER_TEMP/valkey"
+          test "$(git -C "$RUNNER_TEMP/valkey" rev-parse HEAD)" = d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef
+          make -C "$RUNNER_TEMP/valkey" -j2
+      - name: Same executable, default production hashing
+        run: |
+          python3 research/persistence-regression/generate_variants.py
+          python3 research/persistence-regression/instrument.py
+          cargo build --manifest-path research/persistence-regression/bench/Cargo.toml --release --locked --target-dir "$RUNNER_TEMP/regression-build"
+      - name: Ninety complete-path observations
+        run: python3 research/persistence-regression/run.py --plan main --binary "$RUNNER_TEMP/regression-build/release/nazo-persistence-regression-bench" --output target/regression-main --data "$RUNNER_TEMP/regression-data" --redis "$RUNNER_TEMP/redis/src/redis-server" --valkey "$RUNNER_TEMP/valkey/src/valkey-server"
+      - name: Twelve separate checkpoint and recovery observations
+        run: python3 research/persistence-regression/run.py --plan lifecycle --binary "$RUNNER_TEMP/regression-build/release/nazo-persistence-regression-bench" --output target/regression-lifecycle --data "$RUNNER_TEMP/regression-data"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regression-main-${{ github.run_id }}
+          path: |
+            target/regression-main/
+            target/regression-lifecycle/
+          retention-days: 7
+
+  ablation:
+    needs: controls
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      CARGO_BUILD_JOBS: "2"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.100.0
+      - name: Same executable and fixed shard topology
+        run: |
+          python3 research/persistence-regression/generate_variants.py
+          python3 research/persistence-regression/instrument.py
+          cargo build --manifest-path research/persistence-regression/bench/Cargo.toml --features fixed-hash --release --locked --target-dir "$RUNNER_TEMP/ablation-build"
+      - name: Forty balanced ablation observations
+        run: python3 research/persistence-regression/run.py --plan ablation --binary "$RUNNER_TEMP/ablation-build/release/nazo-persistence-regression-bench" --output target/regression-ablation --data "$RUNNER_TEMP/regression-data"
+      - name: Separate joint stage diagnostic executable
+        run: |
+          cargo build --manifest-path research/persistence-regression/bench/Cargo.toml --features fixed-hash,diagnostic --release --locked --target-dir "$RUNNER_TEMP/diagnostic-build"
+          python3 research/persistence-regression/run.py --plan diagnostic --binary "$RUNNER_TEMP/diagnostic-build/release/nazo-persistence-regression-bench" --output target/regression-diagnostic --data "$RUNNER_TEMP/regression-data"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regression-ablation-${{ github.run_id }}
+          path: |
+            target/regression-ablation/
+            target/regression-diagnostic/
+          retention-days: 7

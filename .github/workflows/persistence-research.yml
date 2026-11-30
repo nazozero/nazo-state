@@ -39,6 +39,6 @@ jobs:
             done
           done
       - name: Prepare syscall fault dependencies
-        run: cargo build --manifest-path research/persistence-minimum-cost/tests/Cargo.toml --locked
+        run: cargo build --manifest-path research/persistence-regression/faults/Cargo.toml --locked
       - name: Real syscall failure recovery
-        run: python3 research/persistence-minimum-cost/tests/run.py --work-dir "$RUNNER_TEMP/persistence-faults" --output "$RUNNER_TEMP/persistence-faults/results.json"
+        run: python3 research/persistence-regression/faults/run.py --work-dir "$RUNNER_TEMP/persistence-faults" --output "$RUNNER_TEMP/persistence-faults/results.json"
