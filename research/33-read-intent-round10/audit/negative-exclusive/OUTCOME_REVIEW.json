@@ -1,0 +1,20 @@
+{
+  "unique_mutation_verified": true,
+  "failed_test": "held_read_many_admits_ordinary_reads_and_preserves_native_retirement",
+  "failure_source_line": 275,
+  "failure_source_text": "assert_eq!(read_progress.unwrap(), 0);",
+  "actual_cargo_exit_code": 101,
+  "watchdog_fired": false,
+  "test_reported_elapsed_seconds": 2.04,
+  "binary_path": "/workspace/scratch/b33a0b663bb4/build-negative/release/build/nazo-state/9df3131df5531eea/out/read_many-9df3131df5531eea",
+  "binary_bytes": 7284104,
+  "binary_sha256": "93feaf7f66aad10925f7a5d9bc4cd2d1e143739a0b6d78baf495d362ecf0ce45",
+  "test_source_sha256": "ee072103ba9c2ac955d0c64a6cb477579c2bbd20e716e2e1db55817bb84873fb",
+  "output_sha256_verified": true,
+  "conclusion": "The actual exclusive-admission variant fails at ordinary-reader progress after releasing the gate and joining all workers, as intended.",
+  "limits": [
+    "Not a performance comparison or a starvation-freedom proof.",
+    "The final owning-remove section follows this assertion and is not executed in this intentionally failing variant.",
+    "The positive shared variant is validated by separate author test receipts."
+  ]
+}

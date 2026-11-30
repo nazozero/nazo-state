@@ -1,0 +1,11 @@
+{
+  "measured_source_commit": "1b8be0e032726016f4327ec70a4fd7781330f3de",
+  "prerequisite_public_f8": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+  "ref": "refs/tags/p10-read-intent-measured-source",
+  "file": "p10-measured-source.bundle",
+  "bytes": 138467,
+  "sha256": "7e3113f6ef457c4a7219dccb84c6c642934027c694d85233bfb67c19ca14a3a3",
+  "verify_stdout": "The bundle contains this ref:\n1b8be0e032726016f4327ec70a4fd7781330f3de refs/tags/p10-read-intent-measured-source\nThe bundle requires this ref:\ncb6b816923bd6f074599e7eda7afed3dea2df7d5 \nThe bundle uses this hash algorithm: sha1\n",
+  "verify_stderr": "research/33-read-intent-round10/audit/source/p10-measured-source.bundle is okay\n",
+  "purpose": "Preserve the exact local measured commit graph when the connected GitHub API creates a different publication commit."
+}

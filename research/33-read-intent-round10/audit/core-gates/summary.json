@@ -1,0 +1,513 @@
+[
+  {
+    "label": "fmt",
+    "exit_code": 0,
+    "timed_out": false,
+    "changed_inputs": [],
+    "tests": null
+  },
+  {
+    "label": "fmt-check",
+    "exit_code": 0,
+    "timed_out": false,
+    "changed_inputs": [],
+    "tests": null
+  },
+  {
+    "label": "debug-all",
+    "exit_code": 0,
+    "timed_out": false,
+    "changed_inputs": [],
+    "tests": {
+      "ordinary_passed": 90,
+      "ordinary_failed": 0,
+      "ordinary_ignored": 4,
+      "doctests_passed": 3,
+      "doctests_failed": 0,
+      "doctests_ignored": 0,
+      "summaries": [
+        {
+          "suite": "Running unittests src/lib.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/7c20776f5d4c8ad3/out/nazo_state-7c20776f5d4c8ad3)",
+          "status": "ok",
+          "passed": 28,
+          "failed": 0,
+          "ignored": 2,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/crash.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/a2597ad5be596208/out/crash-a2597ad5be596208)",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 1,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/linearizability.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/7a6d655dfa124369/out/linearizability-7a6d655dfa124369)",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/persistence.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/b68716828a5180ca/out/persistence-b68716828a5180ca)",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/read_many.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/7347f7d35d4c537e/out/read_many-7347f7d35d4c537e)",
+          "status": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/round7_durable_rejected_drop.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/df662af89d021419/out/round7_durable_rejected_drop-df662af89d021419)",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/round7_rejected_candidate_drop.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/6fc5c5aca9c950d2/out/round7_rejected_candidate_drop-6fc5c5aca9c950d2)",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/round8_transaction_retirement.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/33094064bc059047/out/round8_transaction_retirement-33094064bc059047)",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/state.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/90f077b00d111fcc/out/state-90f077b00d111fcc)",
+          "status": "ok",
+          "passed": 18,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/storage_capacity.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/ef9f165b860d14b9/out/storage_capacity-ef9f165b860d14b9)",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/storage_reclaim.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/275cb92c217e5e3d/out/storage_reclaim-275cb92c217e5e3d)",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/ttl_durable.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/3f080e7238bde494/out/ttl_durable-3f080e7238bde494)",
+          "status": "ok",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 1,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/ttl_minimum_cost.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/65619e8602fd9706/out/ttl_minimum_cost-65619e8602fd9706)",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Doc-tests nazo_state",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Doc-tests nazo_state",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        }
+      ],
+      "ignored_entries": [
+        {
+          "suite": "Running unittests src/lib.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/7c20776f5d4c8ad3/out/nazo_state-7c20776f5d4c8ad3)",
+          "test": "test commit::tests::crash_group_writer ... ignored, subprocess entrypoint for concurrent_acknowledgements_survive_process_kill"
+        },
+        {
+          "suite": "Running unittests src/lib.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/7c20776f5d4c8ad3/out/nazo_state-7c20776f5d4c8ad3)",
+          "test": "test journal::tests::crash_writer_subprocess ... ignored, subprocess entrypoint for acknowledged_frames_survive_process_kill"
+        },
+        {
+          "suite": "Running tests/crash.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/a2597ad5be596208/out/crash-a2597ad5be596208)",
+          "test": "test crash_writer ... ignored, subprocess entrypoint for the process-kill integration tests"
+        },
+        {
+          "suite": "Running tests/ttl_durable.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/3f080e7238bde494/out/ttl_durable-3f080e7238bde494)",
+          "test": "test deadline_ack_writer ... ignored, subprocess entrypoint for acknowledged_deadline_changes_survive_process_kill"
+        }
+      ]
+    }
+  },
+  {
+    "label": "release-all",
+    "exit_code": 0,
+    "timed_out": false,
+    "changed_inputs": [],
+    "tests": {
+      "ordinary_passed": 90,
+      "ordinary_failed": 0,
+      "ordinary_ignored": 4,
+      "doctests_passed": 3,
+      "doctests_failed": 0,
+      "doctests_ignored": 0,
+      "summaries": [
+        {
+          "suite": "Running unittests src/lib.rs (/workspace/scratch/b33a0b663bb4/build-core/release/build/nazo-state/83397a9dbf6ece07/out/nazo_state-83397a9dbf6ece07)",
+          "status": "ok",
+          "passed": 28,
+          "failed": 0,
+          "ignored": 2,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/crash.rs (/workspace/scratch/b33a0b663bb4/build-core/release/build/nazo-state/2c88fd7f1f96ef35/out/crash-2c88fd7f1f96ef35)",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 1,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/linearizability.rs (/workspace/scratch/b33a0b663bb4/build-core/release/build/nazo-state/e99a5673782b4fb6/out/linearizability-e99a5673782b4fb6)",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/persistence.rs (/workspace/scratch/b33a0b663bb4/build-core/release/build/nazo-state/e9c2eca676545be3/out/persistence-e9c2eca676545be3)",
+          "status": "ok",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/read_many.rs (/workspace/scratch/b33a0b663bb4/build-core/release/build/nazo-state/63ac3a4e662d88f9/out/read_many-63ac3a4e662d88f9)",
+          "status": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/round7_durable_rejected_drop.rs (/workspace/scratch/b33a0b663bb4/build-core/release/build/nazo-state/ebc0d9d0a1ccf1a3/out/round7_durable_rejected_drop-ebc0d9d0a1ccf1a3)",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/round7_rejected_candidate_drop.rs (/workspace/scratch/b33a0b663bb4/build-core/release/build/nazo-state/3993c50a9a928388/out/round7_rejected_candidate_drop-3993c50a9a928388)",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/round8_transaction_retirement.rs (/workspace/scratch/b33a0b663bb4/build-core/release/build/nazo-state/ece060a0c12e4ad2/out/round8_transaction_retirement-ece060a0c12e4ad2)",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/state.rs (/workspace/scratch/b33a0b663bb4/build-core/release/build/nazo-state/f1f3a356b38f3e12/out/state-f1f3a356b38f3e12)",
+          "status": "ok",
+          "passed": 18,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/storage_capacity.rs (/workspace/scratch/b33a0b663bb4/build-core/release/build/nazo-state/9c7567fb3aebaa74/out/storage_capacity-9c7567fb3aebaa74)",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/storage_reclaim.rs (/workspace/scratch/b33a0b663bb4/build-core/release/build/nazo-state/b758b8f8f73499ae/out/storage_reclaim-b758b8f8f73499ae)",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/ttl_durable.rs (/workspace/scratch/b33a0b663bb4/build-core/release/build/nazo-state/ea7966ee76ffaea3/out/ttl_durable-ea7966ee76ffaea3)",
+          "status": "ok",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 1,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/ttl_minimum_cost.rs (/workspace/scratch/b33a0b663bb4/build-core/release/build/nazo-state/923ee3c742ef8add/out/ttl_minimum_cost-923ee3c742ef8add)",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Doc-tests nazo_state",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Doc-tests nazo_state",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        }
+      ],
+      "ignored_entries": [
+        {
+          "suite": "Running unittests src/lib.rs (/workspace/scratch/b33a0b663bb4/build-core/release/build/nazo-state/83397a9dbf6ece07/out/nazo_state-83397a9dbf6ece07)",
+          "test": "test commit::tests::crash_group_writer ... ignored, subprocess entrypoint for concurrent_acknowledgements_survive_process_kill"
+        },
+        {
+          "suite": "Running unittests src/lib.rs (/workspace/scratch/b33a0b663bb4/build-core/release/build/nazo-state/83397a9dbf6ece07/out/nazo_state-83397a9dbf6ece07)",
+          "test": "test journal::tests::crash_writer_subprocess ... ignored, subprocess entrypoint for acknowledged_frames_survive_process_kill"
+        },
+        {
+          "suite": "Running tests/crash.rs (/workspace/scratch/b33a0b663bb4/build-core/release/build/nazo-state/2c88fd7f1f96ef35/out/crash-2c88fd7f1f96ef35)",
+          "test": "test crash_writer ... ignored, subprocess entrypoint for the process-kill integration tests"
+        },
+        {
+          "suite": "Running tests/ttl_durable.rs (/workspace/scratch/b33a0b663bb4/build-core/release/build/nazo-state/ea7966ee76ffaea3/out/ttl_durable-ea7966ee76ffaea3)",
+          "test": "test deadline_ack_writer ... ignored, subprocess entrypoint for acknowledged_deadline_changes_survive_process_kill"
+        }
+      ]
+    }
+  },
+  {
+    "label": "no-default",
+    "exit_code": 0,
+    "timed_out": false,
+    "changed_inputs": [],
+    "tests": {
+      "ordinary_passed": 47,
+      "ordinary_failed": 0,
+      "ordinary_ignored": 0,
+      "doctests_passed": 3,
+      "doctests_failed": 0,
+      "doctests_ignored": 0,
+      "summaries": [
+        {
+          "suite": "Running unittests src/lib.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/fa94d74ef97f3e16/out/nazo_state-fa94d74ef97f3e16)",
+          "status": "ok",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/crash.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/3bfec9d8f5d474d2/out/crash-3bfec9d8f5d474d2)",
+          "status": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/linearizability.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/09f381491d0c83d9/out/linearizability-09f381491d0c83d9)",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/persistence.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/cfaa4accf5cf7f43/out/persistence-cfaa4accf5cf7f43)",
+          "status": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/read_many.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/fe5ce6881e981381/out/read_many-fe5ce6881e981381)",
+          "status": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/round7_durable_rejected_drop.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/5b7d7b3c60bff9a7/out/round7_durable_rejected_drop-5b7d7b3c60bff9a7)",
+          "status": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/round7_rejected_candidate_drop.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/bddcf6be49afa27c/out/round7_rejected_candidate_drop-bddcf6be49afa27c)",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/round8_transaction_retirement.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/d4d5fcb66a0b9c8f/out/round8_transaction_retirement-d4d5fcb66a0b9c8f)",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/state.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/d457cee9b0a4ede2/out/state-d457cee9b0a4ede2)",
+          "status": "ok",
+          "passed": 18,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/storage_capacity.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/7ce6ce1ae54a7fc1/out/storage_capacity-7ce6ce1ae54a7fc1)",
+          "status": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/storage_reclaim.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/86b12cfee0070933/out/storage_reclaim-86b12cfee0070933)",
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/ttl_durable.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/a065a2c97c992563/out/ttl_durable-a065a2c97c992563)",
+          "status": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Running tests/ttl_minimum_cost.rs (/workspace/scratch/b33a0b663bb4/build-core/debug/build/nazo-state/13c6e3799f0099a4/out/ttl_minimum_cost-13c6e3799f0099a4)",
+          "status": "ok",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Doc-tests nazo_state",
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        },
+        {
+          "suite": "Doc-tests nazo_state",
+          "status": "ok",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 0
+        }
+      ],
+      "ignored_entries": []
+    }
+  },
+  {
+    "label": "clippy",
+    "exit_code": 0,
+    "timed_out": false,
+    "changed_inputs": [],
+    "tests": null
+  }
+]

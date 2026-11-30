@@ -24,6 +24,11 @@ The engine does not implement a Redis-compatible service or distributed consensu
 * Transactions declare their complete key set. All their reads and writes are
   isolated from both other transactions and ordinary operations on those keys.
   All changes publish together. Duplicate declared keys are rejected.
+* `read_many` declares a read-only key set and borrows one atomic observation.
+  Its callback runs once under the complete shared lock set. Duplicate queries
+  are allowed and preserve input order. Queries may borrow the stored key type;
+  neither keys nor values need to be cloned. Interior mutations remain outside
+  the isolation guarantee. Lock acquisition still waits for conflicting writers.
 * A callback must not re-enter the same store. A callback that blocks keeps its
   keys protected for that duration. Destructors and Hash/Eq implementations must
   obey Rust's normal collection contracts and must not panic or re-enter.
@@ -45,6 +50,7 @@ The engine does not implement a Redis-compatible service or distributed consensu
   not depend on a background thread or on cleanup running on time.
 * Cleanup and renewal must serialize. Cleanup may not delete a renewed value.
 * Transactions use one expiration instant after acquiring their complete key set.
+  `read_many` follows the same common-instant rule.
 * A sweep observes shard positions independently. An insertion or deadline change
   overlapping that shard's observation may be reclaimed by a later sweep. This
   does not delay logical expiration, which ordinary operations check exactly.
@@ -62,6 +68,11 @@ The engine does not implement a Redis-compatible service or distributed consensu
   Only an incomplete final record may be discarded as an interrupted append.
 * An I/O failure makes the writer unusable until it is reopened. An error does
   not mean that the transaction is guaranteed absent from the durable file.
+* Durable `read_many` checks journal health before and after its observation,
+  like a transaction returning all `Keep` changes. It does not write or sync a
+  new record. A concurrent failure after the first check can allow the callback
+  to execute and cause the final check to return an error; checks do not reserve
+  future journal health.
 * One live writer owns a directory. Recovery, checkpointing, and normal writes
   must share that ownership.
 * Recovered TTLs use recorded absolute UTC deadlines. Correct downtime accounting

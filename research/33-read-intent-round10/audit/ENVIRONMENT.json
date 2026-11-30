@@ -1,0 +1,28 @@
+{
+  "uname": [
+    "Linux",
+    "f0963f678597",
+    "6.18.57",
+    "#1 SMP Tue Oct 20 21:56:04 UTC 2026",
+    "x86_64",
+    ""
+  ],
+  "allowed_cpus": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "lscpu": "",
+  "mount": "{\n   \"filesystems\": [\n      {\n         \"target\": \"/workspace\",\n         \"source\": \"/dev/vdb\",\n         \"fstype\": \"ext4\",\n         \"options\": \"rw,nosuid,nodev,relatime\"\n      }\n   ]\n}\n",
+  "cpu_model": [
+    "model name\t: AMD EPYC 9V74 80-Core Processor"
+  ],
+  "physical_exclusivity": false,
+  "pmu_available_evidence": false
+}

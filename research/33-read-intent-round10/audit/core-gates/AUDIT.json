@@ -1,0 +1,22 @@
+{
+  "checked_receipts": [
+    "fmt",
+    "fmt-check",
+    "debug-all",
+    "release-all",
+    "no-default",
+    "clippy"
+  ],
+  "all_exit_zero": true,
+  "all_timeouts_false": true,
+  "all_six_before_after_maps_identical": true,
+  "all_log_sha256_verified": true,
+  "fmt_changed_files": [],
+  "ordinary_passed_all_features_debug": 90,
+  "ordinary_passed_all_features_release": 90,
+  "ordinary_ignored_all_features": 4,
+  "ordinary_passed_no_default": 47,
+  "ordinary_ignored_no_default": 0,
+  "doctests_passed_each_test_gate": 3,
+  "status": "passed"
+}

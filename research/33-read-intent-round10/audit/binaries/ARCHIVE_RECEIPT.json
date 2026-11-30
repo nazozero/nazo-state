@@ -1,0 +1,32 @@
+{
+  "archives": [
+    {
+      "name": "p10-normal",
+      "source_path": "/workspace/scratch/b33a0b663bb4/executables/p10-normal",
+      "original_bytes": 4139256,
+      "original_sha256": "e0d9aa15e540a948b51a6e729e7560bcb5cf3aa36db3f10436461eeb2d1ccacc",
+      "archive_file": "p10-normal.elf.gz",
+      "archive_bytes": 1136630,
+      "archive_sha256": "392493ff89992cb874e8867db2c2bca64af96e57fc927a20aed5505e03d55440",
+      "decoded_stream_sha256": "e0d9aa15e540a948b51a6e729e7560bcb5cf3aa36db3f10436461eeb2d1ccacc",
+      "verified_lossless": true
+    },
+    {
+      "name": "p10-census",
+      "source_path": "/workspace/scratch/b33a0b663bb4/executables/p10-census",
+      "original_bytes": 4172680,
+      "original_sha256": "e5fa14dec3f0fafaae7dba7381dd88ee6d550a618d7c36bf4dd7fd50004ca718",
+      "archive_file": "p10-census.elf.gz",
+      "archive_bytes": 1146621,
+      "archive_sha256": "f974a9b0484cc239fa7a499d5ea7bd58de1a3ac599c9272558bb14fea125f833",
+      "decoded_stream_sha256": "e5fa14dec3f0fafaae7dba7381dd88ee6d550a618d7c36bf4dd7fd50004ca718",
+      "verified_lossless": true
+    }
+  ],
+  "format": "gzip; empty original filename; mtime=0; compression level 6",
+  "timing_lock": "/tmp/nazo-state-round5-timing.lock",
+  "timing_lock_inode": 6,
+  "target_executed": false,
+  "recompiled": false,
+  "limitations": "Exact ELF archive; not a portable sysroot, dynamic-library archive or reconstruction of the runtime host."
+}

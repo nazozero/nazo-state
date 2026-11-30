@@ -1,0 +1,12 @@
+normal-baseline_keep-stable-t1-b64 passed
+normal-baseline_keep-stable-t4-b64 passed
+normal-baseline_keep-random-t1-b64 passed
+normal-baseline_keep-random-t4-b64 passed
+census-baseline_keep-stable-t4-b64 passed
+census-baseline_keep-stable-t4-b4096 passed
+normal-candidate_shared-stable-t1-b64 passed
+normal-candidate_shared-stable-t4-b64 passed
+normal-candidate_shared-random-t1-b64 passed
+normal-candidate_shared-random-t4-b64 passed
+census-candidate_shared-stable-t4-b64 passed
+census-candidate_shared-stable-t4-b4096 passed

@@ -1,0 +1,866 @@
+diff --git a/README.md b/README.md
+index f4b32fd4d81694e0dd0ede714a6ac5d92bd65ded..c5112fc18b332e7bbf45c772a63b83f4db3b3a57 100644
+--- a/README.md
++++ b/README.md
+@@ -97,6 +97,25 @@ Callbacks must not re-enter the same store. A blocking callback keeps its locks
+ for that duration. `Hash`, `Eq` and destructors must not panic or re-enter. See
+ the full [semantic contract](docs/semantics.md).
+ 
++For an atomic observation that cannot change any key, use `read_many`:
++
++```rust
++use nazo_state::Store;
++let balances = Store::<String, u64>::new();
++balances.insert("left".into(), 90);
++balances.insert("right".into(), 10);
++let total = balances.read_many(["left", "right"], |entries| {
++    entries.into_iter().map(|entry| *entry.unwrap().value).sum::<u64>()
++});
++assert_eq!(total, 100);
++```
++
++The callback borrows one consistent observation under shared shard locks, with a
++common expiration instant. Queries may repeat and do not transfer key ownership.
++Use `read` for a single key and `transaction` when the callback may change state.
++`DurableStore::read_many` checks journal health before and after the observation;
++it does not append a journal record. A queued writer can still delay new readers.
++
+ ## Optional synchronous persistence
+ 
+ Enable the `persistence` feature:
+@@ -147,7 +166,7 @@ limits.
+ - [Reference source study](docs/reference-engines.md) and [concurrency research](docs/concurrency-research.md)
+ - [Benchmark reproduction](benchmarks/README.md) and [candidate experiments](experiments/README.md)
+ - [Implementation review](docs/review.md) and [persistence review](docs/persistence-review.md)
+-- [Round 9 read-path research](research/42-read-path-round9/REPORT.zh_CN.md)
++- [Read-only coordination study](research/33-read-intent-round10/COORDINATION.md)
+ 
+ ## Build and test
+ 
+@@ -157,8 +176,8 @@ cargo test --all-features --locked
+ cargo clippy --all-targets --all-features --locked -- -D warnings
+ ```
+ 
+-The core requires Rust 1.95 or newer; the retained Kevy benchmark requires Rust
+-1.97 or newer. The lockfiles record the exact dependencies used in the experiments.
++The project uses Rust 1.100.0, as pinned in `rust-toolchain.toml`. The lockfiles
++record the exact dependencies used in the experiments.
+ 
+ Correctness checks include a sequential model, real concurrent history
+ linearizability checks, competing single-use claims and consumption, multi-key
+diff --git a/docs/semantics.md b/docs/semantics.md
+index e5294830b6950d2e813b34920a8395f552f2a86d..08802d90f6298fce4836fc3520671cb337651c03 100644
+--- a/docs/semantics.md
++++ b/docs/semantics.md
+@@ -24,6 +24,11 @@ The engine does not implement a Redis-compatible service or distributed consensu
+ * Transactions declare their complete key set. All their reads and writes are
+   isolated from both other transactions and ordinary operations on those keys.
+   All changes publish together. Duplicate declared keys are rejected.
++* `read_many` declares a read-only key set and borrows one atomic observation.
++  Its callback runs once under the complete shared lock set. Duplicate queries
++  are allowed and preserve input order. Queries may borrow the stored key type;
++  neither keys nor values need to be cloned. Interior mutations remain outside
++  the isolation guarantee. Lock acquisition still waits for conflicting writers.
+ * A callback must not re-enter the same store. A callback that blocks keeps its
+   keys protected for that duration. Destructors and Hash/Eq implementations must
+   obey Rust's normal collection contracts and must not panic or re-enter.
+@@ -45,6 +50,7 @@ The engine does not implement a Redis-compatible service or distributed consensu
+   not depend on a background thread or on cleanup running on time.
+ * Cleanup and renewal must serialize. Cleanup may not delete a renewed value.
+ * Transactions use one expiration instant after acquiring their complete key set.
++  `read_many` follows the same common-instant rule.
+ * A sweep observes shard positions independently. An insertion or deadline change
+   overlapping that shard's observation may be reclaimed by a later sweep. This
+   does not delay logical expiration, which ordinary operations check exactly.
+@@ -62,6 +68,11 @@ The engine does not implement a Redis-compatible service or distributed consensu
+   Only an incomplete final record may be discarded as an interrupted append.
+ * An I/O failure makes the writer unusable until it is reopened. An error does
+   not mean that the transaction is guaranteed absent from the durable file.
++* Durable `read_many` checks journal health before and after its observation,
++  like a transaction returning all `Keep` changes. It does not write or sync a
++  new record. A concurrent failure after the first check can allow the callback
++  to execute and cause the final check to return an error; checks do not reserve
++  future journal health.
+ * One live writer owns a directory. Recovery, checkpointing, and normal writes
+   must share that ownership.
+ * Recovered TTLs use recorded absolute UTC deadlines. Correct downtime accounting
+diff --git a/research/33-read-intent-round10/COORDINATION.md b/research/33-read-intent-round10/COORDINATION.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..c3b3c624c26e0cc0e908b44e4d163f6c2997c901
+--- /dev/null
++++ b/research/33-read-intent-round10/COORDINATION.md
+@@ -0,0 +1,88 @@
++# P10：显式只读多键观察与最低必要协调
++
++这是独立架构审查，已对实际新增的 `Store::read_many` / `DurableStore::read_many` 方法正文进行只读复核。它提出可以删除的具体工作及证明责任，不宣称尚未测得的性能收益。基线源为 F8 `cb6b816923bd6f074599e7eda7afed3dea2df7d5`；已只读核对 F9 本地生产源码 `0315067ab2db031e88f5e73a81ff8d7a663ae543`、P9 `4be945cf1aa7582beda3d85eb3cf57524eda709a`、U9 `8b6db7ed8535135e0b1b342f76215fc071202954`。F9 本地报告尚未公开，不将其作为已发布 GitHub 链接。正式输入身份由本轮 source manifest 绑定；本文不将审查时尚在编辑的工作树称为固定提交。
++
++## 1. 先区分逻辑冲突和物理冲突
++
++一次操作的逻辑支持是它需要观察、保持或改变的那些键。当前实现的物理支持是这些键映射到的分片及其 inline HashTable。两个不同键可能落在同一分片；插入、删除或扩容还可能移动该表的其他记录。因此，在这个表示下，拿到某条 native `&V` 后，不能立即释放分片保护而继续使用该引用。
++
++当前普通 `read` 的完整引擎路径是 hash → 一个分片共享锁 → table probe/完整 Eq → 必要时判断 TTL → 消费真实借用值 → 解锁。它不经过事务的 guard Vec、排序、重复键检查或全分片锁。P9 的准入 helper 不在这个普通路径内；U9 的历史 memory mixed20 没有 transaction/checkpoint/WAL，不能由本轮多键只读 API 解释其旧 44 ms 尾部。
++
++当前写事务先锁声明键涉及的全部分片，之后才执行 `FnOnce` callback。返回 `Change::Keep` 的分支只有在 callback 执行完毕后才知道。调用期间 callback 本可观察旧值并决定替换，因此即使某个调用最终全部 Keep，通用事务仍预先获取独占锁。这是一个真实的接口信息限制，并不表示原子多键观察在语义上必然需要独占锁。
++
++## 2. 最小架构分离
++
++新增独立的 `read_many`：调用者事先选择只读多键语义；引擎只接受返回普通结果的 readonly callback，不接收 `Change`。对声明键涉及的分片去重，按既有全局递增顺序取得共享 guards，完整锁集保持到 callback 返回。普通单键 `read`、写入、写事务、发布、持久化、回收路径无需增加任何字段或检查。
++
++建议接口接受借用查询，例如 `[&Q; N]`，并向 callback 传递 `[Option<EntryRef<'_, V>>; N]`。这样不要求克隆 K/V，也不为了只读而拥有、移动或析构查询键。重复逻辑查询可以合法存在：两个不可变引用指向同一个 V 是安全的；重复分片仍只锁一次。若最终实现为了兼容现有 API 选择拒绝重复键，也必须单独说明，不能将这个限制当作 readonly 的必要条件。
++
++它直接删除的是只读事务的读读排斥及只为未知写能力准备的工作，如 staged `Change` 数组、其全 Keep 判定和 owned key 工作。排序、完整键定位、原生借用保护及统一 TTL 观察仍有必要。新方法本身仍可能需要保存 guards；它不是零分配或零协调 API，除非实际代码和计数另有证明。
++
++这属于已成熟的、按声明资源集实施的严格两阶段锁定：先取得整个相关共享锁集，在观察完成前不释放。新意不在另造锁算法，而在接口提前表达只读意图，避免让只读调用承担未使用的写权限成本。
++
++## 3. 同一观察时点为什么成立
++
++令完成最后一个相关分片锁获取的时刻为 `t_lock`。在此之前获取的每个 guard 都仍持有，因此这些分片的表、key/value 及 deadline 不会被通过 Store API 的写者改变。最后一个分片也已经受保护。故在 `t_lock` 之后、释放任一 guard 之前，所有声明键的物理状态同时存在。
++
++在这个区间读取一次共同的 `Instant`，记为 `t_obs`。对全部条目以同一个 `t_obs` 判断存活，可把返回的多键观察线性化到 `t_obs`。查询参数的顺序只影响返回数组顺序，不影响锁顺序。共享 guard 释放之后，其他事务可以发布；这不改变已完成观察的合法性。
++
++callback 可以持续到某个 deadline 之后；它看到的是 `t_obs` 的统一 TTL 状态，不是 callback 每条表达式执行时的动态存活状态。不能对每个键分别调用普通 `read` 并宣称相同合同。也不能把一个键的 `.live()` 时刻复用成与另一个晚得多的查询自然一致的快照。
++
++不将这一证明扩展到外部别名或 V 的内部可变状态。现有 API 明确将这些行为排除于隔离/回滚保证之外；`read_many` 保持同一边界。
++
++## 4. 与写事务的关系
++
++现有写事务按同一全局分片顺序取得独占 guards，在完整锁集取得后调用一次 callback，并在全部变化发布之前保留完整锁集。`read_many` 遇到其中任意重叠分片就必须与写事务互斥；这是阻止读到部分发布状态的必要成本。
++
++无重叠分片的操作无需参与这些 guards。不同逻辑键但同一分片的写操作仍可能受到阻塞，因为当前物理表示允许表变化移动记录；本方法没有消除这一粗粒度物理冲突。不同只读操作可以共享同一分片，正是本轮删除的独占关联。
++
++所有 multi-shard 操作必须遵守同一递增获取顺序，即使所有新 guards 都是共享模式。反例：reader 先读锁高编号 B，随后等待低编号 A；writer 已写锁 A，随后等写锁 B。双方都保留一个 guard，形成死锁。按 caller 输入顺序获取 readonly locks 因而不安全。
++
++先释放已有 guard 再取得下一 guard 虽然能避开某些等待，却会失去同时观察的见证。若 callback 已执行，还不能在冲突后重跑：任意 `FnOnce` callback 可以有不可重复的外部副作用，或消耗唯一拥有的输入。自动重试不是等价实现。
++
++## 5. 原生生命周期与错误出口
++
++本方法在 callback 中只产生由实际 guards 保护的 `&V`，不引入数字句柄、generation、Arc、epoch 或额外退休队列。callback 的返回类型 R 不得借用传入的 `EntryRef`；编译失败用例必须验证不可逃逸。能够返回的只是独立拥有的结果或原本与该借用无关的引用。
++
++写者替换、删除、扩容以及 sweep 必须先取得相同分片的独占锁，因此不会在 readonly callback 仍使用 V 时移动、销毁该 V。callback 正常结束或 unwind 后，guards 以 RAII 释放，后继写者仍执行原来的同步退休流程。这里保证的是借用期间的原生对象存活及地址稳定，不保证跨调用地址不变，也不推迟旧值析构到后台。
++
++“定位后先解锁再 callback”不是可接受优化：并发删除可使该引用失效；并发扩容可能移动 inline Record；重新查同名键也可能得到另一 incarnation。使用 Arc/稳定节点可以另行解决一部分寿命问题，但会增加拥有权/间接访问/回收成本，不能在此当作免费替换。
++
++持久化版本不写 journal，也不新增 sync，但必须保留明确的失败检查合同。现有单键 `DurableStore::read` 在持有 read guard 的 callback 内检查一次健康状态；现有 `transaction` 在调用前和返回前各检查一次。实际新增 durable wrapper 选择与 all-Keep transaction 对齐：在 `inner.read_many` 前后各调用一次 `healthy`，不新加第三次锁内检查。若失败在第一次检查之后、callback 之前发生，callback 仍可能执行，而最后的检查返回错误；这保留旧事务的窗口，并非声称 callback 只会在 journal 始终健康时执行。读取不会让未 sync 的写提前可见：原写者在 sync 成功及发布之前仍持有独占 guards。
++
++## 6. 不承诺无条件读进展
++
++固定依赖 parking_lot 0.13.0 的默认 RawRwLock 会让新 readers 排在 pending writer 之后。其 `try_lock_shared_fast` 在 writer bit 设置时拒绝新的 shared acquisition。这意味着 readonly callback 持锁期间，如果 writer 已排队，另一个 ordinary read 仍可能被阻塞。
++
++因此受控进展见证只能证明：在没有 pending writer 的指定调度中，已有 `read_many` 不以独占权限排斥另一个同分片只读操作。它不能证明任意并发写负载下 reader 无等待、无饥饿或有有限最大延迟。正式 mixed 的写 P99/P99.9 必须同时观察，不能只报读侧收益。
++
++## 7. 最小、可证伪的验证
++
++以下验证分别针对不同错误，不能互相替代：
++
++1. 一对跨分片值由原写事务始终同时更新；新只读多键调用每次必须观察相同版本。用“两次普通 read”作为受控负例，在二次读取之间完成 writer，必须可观察旧/新混合。不能把未见错当作证明。
++2. 持有新 readonly callback，确保没有 pending writer；另一 ordinary read 在同一个相关分片内完成。原 all-Keep 独占事务作为负控，应在 callback 释放前不能完成。
++3. 原生 non-Clone V 的 Drop 由见证记录：readonly callback 使用期间不能析构；writer 返回后旧值应已按原合同同步析构。测试拥有权返回、替换、删除和 unwind；不得由额外 Arc 保活掩盖错误。
++4. 同 deadline 的多个键使用统一观察时刻；重复查询、缺失键、已过期键、零键及同分片多个键均保留合法结果。真实 TTL 时间测试要避免依赖极窄调度窗口。
++5. 共享 guards 按递增分片获取；源审查和有界受控竞争覆盖与相反 caller-key 顺序的 writer/readers。单纯超时不是正确性的完整证明。
++6. 完整性能负载同时包含 ordinary read、independent write、readonly multi-key、write transaction。按真实公共调用计数给出完整 CPU/op，并逐角色给出尾部，吞吐另 pass；没有独立角色 CPU 计量就不拆造角色 CPU 占比。read-many 与原 all-Keep callback 消费相同实际值，不能把两次普通读、缓存副本或减小 payload 当作等价对照。
++
++## 8. 强对照与停止线
++
++parking_lot Mutex 可作为另一种成熟互斥实现，但这里没有其减少原子操作的证据：固定 0.13.0 的 Mutex unlock 和 shared RwLock unlock 都使用 Release `fetch_sub`，正常 acquisition 也都含原子 RMW。把所有 ordinary reads 改为 exclusive 不会验证本轮只读事务接口分离，反而扩大无关改变，因此不建议为此另开性能面板。
++
++若需要分离本轮收益来源，更相关的研究控制是：保持 `read_many` 的借用查询、hash、排序、完整定位、统一 TTL 及 callback 完全相同，仅把其 shared guards 改为 exclusive guards。本轮选择将它用于正确性负控：持 readonly callback 时，另一个同分片 ordinary read 在 exclusive 变体中应无法完成。这个负控隔离的是准入性质，不是性能贡献百分比。它没有独立正式性能面板，故报告不得把全部吞吐/CPU/尾部收益百分比归给锁模式。
++
++完整性能面板对比实际可调用 API 的整体代价：旧 all-Keep transaction 与新 read_many 同时还存在 key ownership、重复键检查、staging 框架及单态化/代码布局的差别。即使源码改动只新增方法，整个 worker 的机器码布局也可能变化；无 read_many 的普通控制必须保留。短共享 guest 实验和大样本数都不自动证明物理独占、无调度干扰或生产开放到达 SLO。P99/P99.9 的逐轮正负方向及绝对值需要同时报告。
++
++RCU、MVCC、key-level locks 或 per-value Arc 不能只按没有 reader CAS 来比较。它们还必须满足任意 native V、不可重跑 FnOnce、原子 multi-key 观察以及同步拥有权回收；需要计算稳定寻址、版本、注册/保护、回收、额外 indirection 和写冲突成本。本轮没有实现这些机制，因此不作性能判断或宣称普遍下界。
++
++采用门是当前普通混合负载的完整证据。新 API 有确定的语义价值，也不自动意味着其完整引擎调用路径必然更快。若写尾部、CPU 或普通控制出现反例，应保留并限制采用结论；不能通过热点负载、只列中位数或额外补跑挑选更好结果。即使本轮成功，也只解决事先可声明 readonly 的多键观察，不能声称修复无 readonly transaction 的 mixed20，或已全面超过 Kevy/Redis/Valkey。
++
++## 本地源码依据
++
++- F8/F9 `src/store.rs`：`PreparedRead::read`、`Store::read`、`Store::mutate`、`Store::transact`、`Store::remove` 和 `Store::sweep`。
++- F9 `src/durable.rs`：`DurableStore::read`、`DurableStore::transaction`；写前 sync 通过现有 `before_publish` 路径保持。
++- F9 `src/lib.rs`：`#![forbid(unsafe_code)]` 与公开借用 API。
++- 固定依赖 `parking_lot-0.13.0/src/raw_rwlock.rs`：`try_lock_shared_fast`、`unlock_shared`、`lock_exclusive`；`raw_mutex.rs`：`lock`、`unlock_inner`。
++- P9 `research/33-coordination-round9/REPORT.zh_CN.md` 及 F_HANDOFF；U9 `research/tail-stability-round9/REPORT.zh_CN.md`。本文不将各自正式性能数字转移到新 API。
+diff --git a/src/durable.rs b/src/durable.rs
+index 26204d2d09fd3a833d354798279479c8bbef0358..edb50217b3afaee8795dadf57b1afd503c8ab1a4 100644
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -133,6 +133,25 @@ where
+         })
+     }
+ 
++    /// Observe several keys atomically under shared locks, without a journal write.
++    ///
++    /// This uses the same before/after health checks as [`Self::transaction`].
++    /// The callback follows [`Store::read_many`]'s borrowing and isolation rules.
++    pub fn read_many<Q, const N: usize, R>(
++        &self,
++        keys: [&Q; N],
++        read: impl FnOnce([Option<EntryRef<'_, V>>; N]) -> R,
++    ) -> io::Result<R>
++    where
++        K: Borrow<Q>,
++        Q: Eq + Hash + ?Sized,
++    {
++        self.healthy()?;
++        let result = self.inner.read_many(keys, read);
++        self.healthy()?;
++        Ok(result)
++    }
++
+     /// Prepare a stable repeated query while preserving the durable failure check.
+     #[inline]
+     pub fn prepare_read<'a, Q>(&'a self, key: &'a Q) -> DurablePreparedRead<'a, K, V, Q>
+diff --git a/src/store.rs b/src/store.rs
+index dac2b1abf8fe36513eefbd36c7705104dda03f1f..f4fc40c69cc6d28321c671462a4bfaf6ca9c1e73 100644
+--- a/src/store.rs
++++ b/src/store.rs
+@@ -238,6 +238,54 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
+         self.prepare_read(key).read(read)
+     }
+ 
++    /// Observe several keys atomically without reserving write access.
++    ///
++    /// All affected shards remain read-locked for the single callback. Deadlines
++    /// are checked at one instant after all locks are acquired. Queries may be
++    /// repeated or borrowed (for example, `&str` for stored `String` keys).
++    /// The callback must not re-enter this store; its result cannot borrow values.
++    /// Interior mutability and external aliases are outside this isolation guarantee.
++    ///
++    /// ```compile_fail
++    /// use nazo_state::Store;
++    /// let store = Store::new();
++    /// store.insert(1, vec![7u8]);
++    /// let escaped = store.read_many([&1], |entries| entries[0].unwrap().value);
++    /// println!("{}", escaped[0]);
++    /// ```
++    pub fn read_many<Q, const N: usize, R>(
++        &self,
++        keys: [&Q; N],
++        read: impl FnOnce([Option<EntryRef<'_, V>>; N]) -> R,
++    ) -> R
++    where
++        K: Borrow<Q>,
++        Q: Eq + Hash + ?Sized,
++    {
++        let hashes = keys.map(|key| self.hash_builder.hash_one(key));
++        let shard_ids = hashes.map(|hash| self.shard_for(hash));
++        let mut order = shard_ids;
++        order.sort_unstable();
++        let mut locked: Vec<(usize, _)> = Vec::with_capacity(N);
++        for id in order {
++            if locked.last().is_none_or(|(last, _)| *last != id) {
++                locked.push((id, self.shards[id].0.read()));
++            }
++        }
++        let now = Instant::now();
++        let entries = std::array::from_fn(|i| {
++            let position = locked
++                .binary_search_by_key(&shard_ids[i], |(id, _)| *id)
++                .unwrap();
++            locked[position]
++                .1
++                .entries
++                .find(hashes[i], |entry| entry.key.borrow() == keys[i])
++                .and_then(|entry| entry.at(now))
++        });
++        read(entries)
++    }
++
+     /// Hash and route a stable query once for repeated reads from this store.
+     /// The handle borrows the query and this store; it cannot target another store.
+     #[inline]
+diff --git a/tests/linearizability.rs b/tests/linearizability.rs
+index 28e8a527bd69c6bd4b202fc18dfd46e6ad34238c..69384f2033d5a175642397a0b799aa47613e49fb 100644
+--- a/tests/linearizability.rs
++++ b/tests/linearizability.rs
+@@ -16,6 +16,7 @@ enum Operation {
+     Compare(usize, Option<u64>, u64),
+     Swap,
+     ReadPair,
++    ReadMany,
+ }
+ 
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+@@ -57,7 +58,7 @@ fn model(operation: Operation, state: &mut [Option<u64>; 2]) -> Outcome {
+             state.swap(0, 1);
+             Outcome::Pair(old)
+         }
+-        Operation::ReadPair => Outcome::Pair(*state),
++        Operation::ReadPair | Operation::ReadMany => Outcome::Pair(*state),
+     }
+ }
+ 
+@@ -97,6 +98,12 @@ fn execute(store: &Store<usize, u64>, operation: Operation, pause: bool) -> Outc
+                 })
+                 .unwrap(),
+         ),
++        Operation::ReadMany => Outcome::Pair(store.read_many([&0, &1], |entries| {
++            if pause {
++                std::thread::yield_now();
++            }
++            entries.map(|entry| entry.map(|entry| *entry.value))
++        })),
+     }
+ }
+ 
+@@ -168,6 +175,15 @@ fn plan(seed: u64, thread: usize, step: usize) -> Operation {
+ 
+ #[test]
+ fn concurrent_histories_have_a_legal_serialization() {
++    concurrent_histories(false);
++}
++
++#[test]
++fn shared_observations_have_a_legal_serialization_with_native_mutations() {
++    concurrent_histories(true);
++}
++
++fn concurrent_histories(shared: bool) {
+     for shards in [1, 4, 256] {
+         for seed in 0..64 {
+             let store = Store::with_shards(0, shards);
+@@ -189,7 +205,10 @@ fn concurrent_histories_have_a_legal_serialization() {
+                                 if (seed + thread as u64 + step as u64).is_multiple_of(2) {
+                                     std::thread::yield_now();
+                                 }
+-                                let operation = plan(seed, thread, step);
++                                let operation = match plan(seed, thread, step) {
++                                    Operation::ReadPair if shared => Operation::ReadMany,
++                                    operation => operation,
++                                };
+                                 let invocation = order.fetch_add(1, Ordering::SeqCst);
+                                 let result = execute(store, operation, seed.is_multiple_of(3));
+                                 let response = order.fetch_add(1, Ordering::SeqCst);
+@@ -210,10 +229,15 @@ fn concurrent_histories_have_a_legal_serialization() {
+                     .collect::<Vec<_>>()
+             });
+             let invocation = order.fetch_add(1, Ordering::SeqCst);
+-            let result = execute(&store, Operation::ReadPair, false);
++            let operation = if shared {
++                Operation::ReadMany
++            } else {
++                Operation::ReadPair
++            };
++            let result = execute(&store, operation, false);
+             let response = order.fetch_add(1, Ordering::SeqCst);
+             events.push(Event {
+-                operation: Operation::ReadPair,
++                operation,
+                 result,
+                 invocation,
+                 response,
+@@ -258,6 +282,9 @@ fn checker_rejects_stale_reads_and_fractured_transactions() {
+         },
+     ];
+     assert!(!is_linearizable(&fractured, [Some(1), Some(2)]));
++    let mut fractured_shared = fractured;
++    fractured_shared[1].operation = Operation::ReadMany;
++    assert!(!is_linearizable(&fractured_shared, [Some(1), Some(2)]));
+     let legal_overlap = [
+         Event {
+             operation: Operation::Put(0, 7),
+diff --git a/tests/read_many.rs b/tests/read_many.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..b6cc21cd8cb4638c713583007bbba9a2fbdb59da
+--- /dev/null
++++ b/tests/read_many.rs
+@@ -0,0 +1,359 @@
++//! Public-contract tests for the explicitly read-only, multi-key operation.
++//! These are not performance tests. Gates observe a callback holding its borrows;
++//! timeouts bound failures rather than infer that a lock has already been acquired.
++use nazo_state::{Change, Store};
++use std::borrow::Borrow;
++use std::hash::{BuildHasherDefault, Hash, Hasher};
++use std::sync::{
++    Arc, Barrier,
++    atomic::{AtomicUsize, Ordering},
++    mpsc,
++};
++use std::time::{Duration, Instant};
++
++const WAIT: Duration = Duration::from_secs(5);
++
++#[derive(Eq, PartialEq, Hash)]
++struct OwnedKey(String);
++
++impl Borrow<str> for OwnedKey {
++    fn borrow(&self) -> &str {
++        &self.0
++    }
++}
++
++struct Native {
++    id: usize,
++    bytes: Box<[u8]>,
++    drops: Arc<[AtomicUsize; 4]>,
++}
++
++impl Native {
++    fn new(id: usize, drops: &Arc<[AtomicUsize; 4]>) -> Self {
++        Self {
++            id,
++            bytes: vec![id as u8; 64].into_boxed_slice(),
++            drops: Arc::clone(drops),
++        }
++    }
++}
++
++impl Drop for Native {
++    fn drop(&mut self) {
++        self.drops[self.id].fetch_add(1, Ordering::SeqCst);
++    }
++}
++
++fn counters() -> Arc<[AtomicUsize; 4]> {
++    Arc::new(std::array::from_fn(|_| AtomicUsize::new(0)))
++}
++
++#[derive(Default)]
++struct RouteHasher(u64);
++
++impl Hasher for RouteHasher {
++    fn finish(&self) -> u64 {
++        (self.0 << 32) | (self.0 & 0xffff_ffff)
++    }
++
++    fn write(&mut self, bytes: &[u8]) {
++        for byte in bytes {
++            self.0 = self.0.wrapping_mul(257).wrapping_add(u64::from(*byte));
++        }
++    }
++
++    fn write_u64(&mut self, value: u64) {
++        self.0 = value;
++    }
++}
++
++type Routed<V> = Store<u64, V, BuildHasherDefault<RouteHasher>>;
++
++fn routed<V>() -> Routed<V> {
++    Store::with_hasher_and_shards(4, 4, BuildHasherDefault::default())
++}
++
++#[test]
++fn borrowed_nonclone_owners_support_empty_repeated_and_absent_queries() {
++    let drops = counters();
++    let state = Store::with_shards(4, 1);
++    state.insert(OwnedKey("alpha".into()), Native::new(0, &drops));
++    state.insert(OwnedKey("beta".into()), Native::new(1, &drops));
++    let calls = AtomicUsize::new(0);
++    let captured = Box::new(7);
++    let ids = state.read_many(["alpha", "missing", "alpha", "beta"], move |entries| {
++        assert_eq!(*captured, 7);
++        drop(captured); // Consuming a capture requires only FnOnce.
++        let first = entries[0].unwrap();
++        let repeated = entries[2].unwrap();
++        assert!(std::ptr::eq(first.value, repeated.value));
++        assert_eq!(first.expires_at, None);
++        assert_eq!(first.value.bytes.as_ref(), &[0; 64]);
++        entries.map(|entry| entry.map(|entry| entry.value.id))
++    });
++    assert_eq!(ids, [Some(0), None, Some(0), Some(1)]);
++    let empty: [&str; 0] = [];
++    assert_eq!(
++        state.read_many(empty, |entries| {
++            calls.fetch_add(1, Ordering::Relaxed);
++            assert!(entries.is_empty());
++            23
++        }),
++        23
++    );
++    assert_eq!(calls.load(Ordering::Relaxed), 1);
++    assert_eq!(drops[0].load(Ordering::Relaxed), 0);
++    drop(state);
++    assert_eq!(drops[0].load(Ordering::Relaxed), 1);
++    assert_eq!(drops[1].load(Ordering::Relaxed), 1);
++}
++
++#[derive(Default)]
++struct CollisionHasher;
++
++impl Hasher for CollisionHasher {
++    fn finish(&self) -> u64 {
++        0
++    }
++    fn write(&mut self, _: &[u8]) {}
++}
++
++#[test]
++fn collisions_and_same_shard_queries_preserve_full_identity_and_input_order() {
++    let state =
++        Store::with_hasher_and_shards(0, 1, BuildHasherDefault::<CollisionHasher>::default());
++    for key in 0_u64..64 {
++        state.insert(key, key * 3);
++    }
++    let observed = state.read_many([&63, &2, &65, &0, &2], |entries| {
++        entries.map(|entry| entry.map(|entry| *entry.value))
++    });
++    assert_eq!(observed, [Some(189), Some(6), None, Some(0), Some(6)]);
++    assert_eq!(state.remove(&2), Some(6));
++    state.insert(65, 195);
++    assert_eq!(
++        state.read_many([&2, &65], |entries| entries
++            .map(|entry| entry.map(|entry| *entry.value))),
++        [None, Some(195)]
++    );
++}
++
++#[test]
++fn panicking_callback_releases_every_guard_and_applies_no_change() {
++    let state = Arc::new(routed());
++    state.insert(0, 10_u64);
++    state.insert(1, 20);
++    let calls = AtomicUsize::new(0);
++    let panic = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
++        state.read_many([&1, &0, &1], |_| {
++            calls.fetch_add(1, Ordering::Relaxed);
++            panic!("intentional read-many callback panic");
++        });
++    }));
++    assert!(panic.is_err());
++    assert_eq!(calls.load(Ordering::Relaxed), 1);
++    let writer_state = Arc::clone(&state);
++    let (done_tx, done_rx) = mpsc::channel();
++    let writer = std::thread::spawn(move || {
++        writer_state
++            .transaction([0, 1], |entries| {
++                assert_eq!(entries.map(|entry| *entry.unwrap().value), [10, 20]);
++                ([Change::set(11), Change::set(21)], ())
++            })
++            .unwrap();
++        done_tx.send(()).unwrap();
++    });
++    done_rx
++        .recv_timeout(WAIT)
++        .expect("a read-many guard leaked after panic");
++    writer.join().unwrap();
++}
++
++#[test]
++fn concurrent_read_many_never_observes_a_fractured_transaction() {
++    let state = routed();
++    state.insert(0, 0_u64);
++    state.insert(1, 0);
++    let start = Barrier::new(4);
++    std::thread::scope(|scope| {
++        for worker in 0..4 {
++            let state = &state;
++            let start = &start;
++            scope.spawn(move || {
++                start.wait();
++                for round in 0..2_000 {
++                    if worker < 2 {
++                        state
++                            .transaction([0, 1], |entries| {
++                                let old = entries.map(|entry| *entry.unwrap().value);
++                                assert_eq!(old[0], old[1]);
++                                if round % 16 == 0 {
++                                    std::thread::yield_now();
++                                }
++                                ([Change::set(old[0] + 1), Change::set(old[1] + 1)], ())
++                            })
++                            .unwrap();
++                    } else {
++                        let order = if round % 2 == 0 { [&0, &1] } else { [&1, &0] };
++                        state.read_many(order, |entries| {
++                            let pair = entries.map(|entry| *entry.unwrap().value);
++                            assert_eq!(pair[0], pair[1]);
++                        });
++                    }
++                }
++            });
++        }
++    });
++    assert_eq!(
++        state.read_many([&0, &1], |entries| entries
++            .map(|entry| *entry.unwrap().value)),
++        [4_000, 4_000]
++    );
++}
++
++#[test]
++fn held_read_many_admits_ordinary_reads_and_preserves_native_retirement() {
++    let drops = counters();
++    let state = routed();
++    state.insert(0, Native::new(0, &drops));
++    state.insert(1, Native::new(1, &drops));
++    let (entered_tx, entered_rx) = mpsc::channel();
++    let (release_tx, release_rx) = mpsc::channel();
++    let (read_tx, read_rx) = mpsc::channel();
++    let (attempt_tx, attempt_rx) = mpsc::channel();
++    let (write_tx, write_rx) = mpsc::channel();
++
++    std::thread::scope(|scope| {
++        let state = &state;
++        let drops = &drops;
++        let borrower = scope.spawn(move || {
++            state.read_many([&1, &0], |entries| {
++                assert_eq!(entries.map(|entry| entry.unwrap().value.id), [1, 0]);
++                entered_tx.send(()).unwrap();
++                release_rx.recv_timeout(WAIT).unwrap();
++                assert_eq!(drops[0].load(Ordering::SeqCst), 0);
++                assert_eq!(drops[1].load(Ordering::SeqCst), 0);
++                assert_eq!(entries[0].unwrap().value.bytes.as_ref(), &[1; 64]);
++                assert_eq!(entries[1].unwrap().value.bytes.as_ref(), &[0; 64]);
++            });
++        });
++        entered_rx.recv_timeout(WAIT).unwrap();
++        let reader = scope.spawn(move || {
++            read_tx
++                .send(state.read(&0, |value| value.unwrap().id))
++                .unwrap();
++        });
++        // Probe shared-reader progress before queuing a writer. Writer preference
++        // would otherwise legitimately keep a new ordinary reader out.
++        let read_progress = read_rx.recv_timeout(Duration::from_secs(2));
++        let writer = scope.spawn(move || {
++            attempt_tx.send(()).unwrap();
++            state
++                .transaction([0, 1], |_| {
++                    (
++                        [
++                            Change::set(Native::new(2, drops)),
++                            Change::set(Native::new(3, drops)),
++                        ],
++                        (),
++                    )
++                })
++                .unwrap();
++            // Retirement is complete on this successful public return.
++            assert_eq!(drops[0].load(Ordering::SeqCst), 1);
++            assert_eq!(drops[1].load(Ordering::SeqCst), 1);
++            write_tx.send(()).unwrap();
++        });
++        attempt_rx.recv_timeout(WAIT).unwrap();
++        let premature_write = write_rx.recv_timeout(Duration::from_millis(30));
++        // Release even if the progress assertion is going to fail, so an
++        // exclusive-read negative control terminates instead of deadlocking.
++        release_tx.send(()).unwrap();
++        borrower.join().unwrap();
++        reader.join().unwrap();
++        writer.join().unwrap();
++        assert_eq!(read_progress.unwrap(), 0);
++        assert!(matches!(
++            premature_write,
++            Err(mpsc::RecvTimeoutError::Timeout)
++        ));
++        write_rx.recv_timeout(WAIT).unwrap();
++    });
++
++    let address = state.read_many([&0], |entries| {
++        entries[0].unwrap().value.bytes.as_ptr().addr()
++    });
++    let owner = state.remove(&0).unwrap();
++    assert_eq!((owner.id, owner.bytes.as_ptr().addr()), (2, address));
++    assert_eq!(drops[2].load(Ordering::SeqCst), 0);
++    assert!(state.read_many([&0], |entries| entries[0].is_none()));
++    drop(owner);
++    assert_eq!(drops[2].load(Ordering::SeqCst), 1);
++    drop(state);
++    assert!(drops.iter().all(|count| count.load(Ordering::SeqCst) == 1));
++}
++
++struct DeadlineGate {
++    deadline: Instant,
++    visited: AtomicUsize,
++}
++
++struct TimedKey {
++    id: u64,
++    gate: Option<Arc<DeadlineGate>>,
++}
++
++impl PartialEq for TimedKey {
++    fn eq(&self, other: &Self) -> bool {
++        if self.id != other.id {
++            return false;
++        }
++        if let Some(gate) = self.gate.as_ref().or(other.gate.as_ref()) {
++            gate.visited.fetch_add(1, Ordering::Relaxed);
++            let now = Instant::now();
++            assert!(
++                now < gate.deadline,
++                "test did not reach its gated comparison before the deadline"
++            );
++            // Waiting for a real deadline is the test's semantic boundary. This
++            // sleep is not used to infer another thread's lock state.
++            std::thread::sleep(gate.deadline.duration_since(now) + Duration::from_millis(1));
++        }
++        true
++    }
++}
++impl Eq for TimedKey {}
++impl Hash for TimedKey {
++    fn hash<H: Hasher>(&self, state: &mut H) {
++        self.id.hash(state);
++    }
++}
++
++#[test]
++fn every_deadline_in_one_read_many_uses_one_protected_observation() {
++    let state = Store::with_shards(2, 1);
++    let deadline = Instant::now() + Duration::from_millis(250);
++    for id in 0..2 {
++        state.insert_until(TimedKey { id, gate: None }, id, deadline);
++    }
++    let gate = Arc::new(DeadlineGate {
++        deadline,
++        visited: AtomicUsize::new(0),
++    });
++    let first = TimedKey { id: 0, gate: None };
++    let second = TimedKey {
++        id: 1,
++        gate: Some(Arc::clone(&gate)),
++    };
++    let live = state.read_many([&first, &second], |entries| {
++        entries.map(|entry| entry.map(|entry| (*entry.value, entry.expires_at)))
++    });
++    assert_eq!(gate.visited.load(Ordering::Relaxed), 1);
++    // A common observation can validly fall before or after lookup, but cannot
++    // split identical deadlines across the artificial lookup-time crossing.
++    assert_eq!(live[0].is_some(), live[1].is_some());
++    if let [Some(first), Some(second)] = live {
++        assert_eq!((first, second), ((0, Some(deadline)), (1, Some(deadline))));
++    }
++    assert!(state.read_many([&first], |entries| entries[0].is_none()));
++}
+diff --git a/tests/ttl_durable.rs b/tests/ttl_durable.rs
+index 132369392ff2e1c4582458ae0dc096822df8ebcf..09631e7585e65353840dfa15e8e31ab08b48b5dc 100644
+--- a/tests/ttl_durable.rs
++++ b/tests/ttl_durable.rs
+@@ -380,6 +380,137 @@ fn failed_journal_rejects_deadline_changes_even_for_absent_keys() {
+ 
+ struct ChildGuard(Child);
+ 
++#[test]
++fn shared_multi_key_reads_preserve_native_owners_and_never_serialize_or_append() {
++    let directory = Directory::new();
++    let probe = Arc::new(Probe::default());
++    let store = DurableStore::<String, Native>::open_with_shards(&directory.0, 4).unwrap();
++    store
++        .insert("a".into(), Native::new(11, Some(&probe)))
++        .unwrap();
++    store
++        .insert("b".into(), Native::new(12, Some(&probe)))
++        .unwrap();
++    let wal = directory.wal();
++    let serializations = probe.serializations.load(Ordering::Relaxed);
++    for _ in 0..100 {
++        store
++            .read_many(["b", "a", "b", "absent"], |entries| {
++                entries[0].unwrap().value.check(12);
++                entries[1].unwrap().value.check(11);
++                assert!(std::ptr::eq(
++                    entries[0].unwrap().value,
++                    entries[2].unwrap().value
++                ));
++                assert!(entries[3].is_none());
++            })
++            .unwrap();
++    }
++    assert_eq!(probe.serializations.load(Ordering::Relaxed), serializations);
++    assert_eq!(probe.drops.load(Ordering::Relaxed), 0);
++    assert_eq!(directory.wal(), wal);
++    drop(store);
++    assert_eq!(probe.drops.load(Ordering::Relaxed), 2);
++    let reopened = DurableStore::<String, Native>::open(&directory.0).unwrap();
++    reopened
++        .read_many(["a", "b"], |entries| {
++            entries[0].unwrap().value.check(11);
++            entries[1].unwrap().value.check(12);
++        })
++        .unwrap();
++}
++
++#[test]
++fn shared_multi_key_reads_fail_closed_before_calling_the_callback() {
++    let directory = Directory::new();
++    let store = DurableStore::<u64, u64>::open(&directory.0).unwrap();
++    store.insert(1, 7).unwrap();
++    std::fs::create_dir(directory.0.join("checkpoint.tmp")).unwrap();
++    assert!(store.checkpoint().is_err());
++    assert!(
++        store
++            .read_many([&1, &2], |_| panic!("failed store called reader"))
++            .is_err()
++    );
++    assert!(
++        store
++            .read_many::<u64, 0, ()>([], |_| panic!("failed store called empty reader"))
++            .is_err()
++    );
++}
++
++#[test]
++fn shared_multi_key_reads_recheck_health_after_the_callback() {
++    let directory = Directory::new();
++    let store = DurableStore::<u64, u64>::open(&directory.0).unwrap();
++    store.insert(1, 7).unwrap();
++    std::fs::create_dir(directory.0.join("checkpoint.tmp")).unwrap();
++    let (entered_tx, entered_rx) = mpsc::channel();
++    let (failed_tx, failed_rx) = mpsc::channel();
++    std::thread::scope(|scope| {
++        let observed = &store;
++        let observer = scope.spawn(move || {
++            // The empty declaration holds no shard, so another thread can cause
++            // a real checkpoint I/O failure while this callback is running.
++            observed.read_many::<u64, 0, _>([], |_| {
++                entered_tx.send(()).unwrap();
++                failed_rx.recv_timeout(Duration::from_secs(5)).unwrap();
++                9
++            })
++        });
++        entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
++        assert!(store.checkpoint().is_err());
++        failed_tx.send(()).unwrap();
++        assert!(observer.join().unwrap().is_err());
++    });
++}
++
++#[test]
++fn shared_multi_key_reads_observe_only_complete_synced_transactions() {
++    let directory = Directory::new();
++    let store = DurableStore::<u64, u64>::open_with_shards(&directory.0, 64).unwrap();
++    store
++        .transaction([0, 1], |_| ([Change::set(0), Change::set(0)], ()))
++        .unwrap();
++    let start = std::sync::Barrier::new(3);
++    std::thread::scope(|scope| {
++        scope.spawn(|| {
++            start.wait();
++            for version in 1..=128 {
++                store
++                    .transaction([1, 0], |entries| {
++                        assert_eq!(*entries[0].unwrap().value, version - 1);
++                        assert_eq!(*entries[1].unwrap().value, version - 1);
++                        ([Change::set(version), Change::set(version)], ())
++                    })
++                    .unwrap();
++            }
++        });
++        for _ in 0..2 {
++            scope.spawn(|| {
++                start.wait();
++                for _ in 0..2048 {
++                    store
++                        .read_many([&0, &1], |entries| {
++                            assert_eq!(entries[0].unwrap().value, entries[1].unwrap().value);
++                        })
++                        .unwrap();
++                }
++            });
++        }
++    });
++    store.checkpoint().unwrap();
++    drop(store);
++    let reopened = DurableStore::<u64, u64>::open(&directory.0).unwrap();
++    assert_eq!(
++        reopened
++            .read_many([&0, &1], |entries| entries
++                .map(|entry| *entry.unwrap().value))
++            .unwrap(),
++        [128, 128]
++    );
++}
++
+ impl Drop for ChildGuard {
+     fn drop(&mut self) {
+         let _ = self.0.kill();

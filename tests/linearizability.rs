@@ -16,6 +16,7 @@ enum Operation {
     Compare(usize, Option<u64>, u64),
     Swap,
     ReadPair,
+    ReadMany,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -57,7 +58,7 @@ fn model(operation: Operation, state: &mut [Option<u64>; 2]) -> Outcome {
             state.swap(0, 1);
             Outcome::Pair(old)
         }
-        Operation::ReadPair => Outcome::Pair(*state),
+        Operation::ReadPair | Operation::ReadMany => Outcome::Pair(*state),
     }
 }
 
@@ -97,6 +98,12 @@ fn execute(store: &Store<usize, u64>, operation: Operation, pause: bool) -> Outc
                 })
                 .unwrap(),
         ),
+        Operation::ReadMany => Outcome::Pair(store.read_many([&0, &1], |entries| {
+            if pause {
+                std::thread::yield_now();
+            }
+            entries.map(|entry| entry.map(|entry| *entry.value))
+        })),
     }
 }
 
@@ -168,6 +175,15 @@ fn plan(seed: u64, thread: usize, step: usize) -> Operation {
 
 #[test]
 fn concurrent_histories_have_a_legal_serialization() {
+    concurrent_histories(false);
+}
+
+#[test]
+fn shared_observations_have_a_legal_serialization_with_native_mutations() {
+    concurrent_histories(true);
+}
+
+fn concurrent_histories(shared: bool) {
     for shards in [1, 4, 256] {
         for seed in 0..64 {
             let store = Store::with_shards(0, shards);
@@ -189,7 +205,10 @@ fn concurrent_histories_have_a_legal_serialization() {
                                 if (seed + thread as u64 + step as u64).is_multiple_of(2) {
                                     std::thread::yield_now();
                                 }
-                                let operation = plan(seed, thread, step);
+                                let operation = match plan(seed, thread, step) {
+                                    Operation::ReadPair if shared => Operation::ReadMany,
+                                    operation => operation,
+                                };
                                 let invocation = order.fetch_add(1, Ordering::SeqCst);
                                 let result = execute(store, operation, seed.is_multiple_of(3));
                                 let response = order.fetch_add(1, Ordering::SeqCst);
@@ -210,10 +229,15 @@ fn concurrent_histories_have_a_legal_serialization() {
                     .collect::<Vec<_>>()
             });
             let invocation = order.fetch_add(1, Ordering::SeqCst);
-            let result = execute(&store, Operation::ReadPair, false);
+            let operation = if shared {
+                Operation::ReadMany
+            } else {
+                Operation::ReadPair
+            };
+            let result = execute(&store, operation, false);
             let response = order.fetch_add(1, Ordering::SeqCst);
             events.push(Event {
-                operation: Operation::ReadPair,
+                operation,
                 result,
                 invocation,
                 response,
@@ -258,6 +282,9 @@ fn checker_rejects_stale_reads_and_fractured_transactions() {
         },
     ];
     assert!(!is_linearizable(&fractured, [Some(1), Some(2)]));
+    let mut fractured_shared = fractured;
+    fractured_shared[1].operation = Operation::ReadMany;
+    assert!(!is_linearizable(&fractured_shared, [Some(1), Some(2)]));
     let legal_overlap = [
         Event {
             operation: Operation::Put(0, 7),

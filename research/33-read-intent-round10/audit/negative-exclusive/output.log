@@ -1,0 +1,29 @@
+   Compiling libc v0.2.191
+   Compiling scopeguard v1.2.0
+   Compiling smallvec v1.16.6
+   Compiling hashbrown v0.17.2
+   Compiling lock_api v0.5.0
+   Compiling parking_lot_core v0.10.0
+   Compiling parking_lot v0.13.0
+   Compiling nazo-state v0.1.0 (/workspace/scratch/b33a0b663bb4/negative-read-intent)
+    Finished `release` profile [optimized + debuginfo] target(s) in 6.38s
+     Running tests/read_many.rs (/workspace/scratch/b33a0b663bb4/build-negative/release/build/nazo-state/9df3131df5531eea/out/read_many-9df3131df5531eea)
+
+running 1 test
+test held_read_many_admits_ordinary_reads_and_preserves_native_retirement ... FAILED
+
+failures:
+
+---- held_read_many_admits_ordinary_reads_and_preserves_native_retirement stdout ----
+
+thread 'held_read_many_admits_ordinary_reads_and_preserves_native_retirement' (149) panicked at tests/read_many.rs:275:34:
+called `Result::unwrap()` on an `Err` value: Timeout
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    held_read_many_admits_ordinary_reads_and_preserves_native_retirement
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 2.04s
+
+error: test failed, to rerun pass `--test read_many`

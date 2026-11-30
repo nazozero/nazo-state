@@ -1,0 +1,51 @@
+     Locking 22 packages to highest Rust 1.100 compatible versions
+   Compiling libc v0.2.191
+    Checking scopeguard v1.2.0
+   Compiling serde_core v1.0.229
+    Checking smallvec v1.16.6
+   Compiling zmij v1.0.23
+   Compiling serde_json v1.0.154
+    Checking itoa v1.0.19
+    Checking memchr v2.8.3
+    Checking hashbrown v0.17.2
+    Checking lock_api v0.5.0
+    Checking parking_lot_core v0.10.0
+    Checking parking_lot v0.13.0
+    Checking nazo-state v0.1.0 (/workspace/scratch/b33a0b663bb4/nazo-state)
+    Checking nazo-read-intent-bench v0.0.0 (/workspace/scratch/b33a0b663bb4/nazo-state/research/33-read-intent-round10/bench)
+error: using `chunks_exact` with a constant chunk size
+  --> src/main.rs:69:42
+   |
+69 |             for (i, chunk) in self.bytes.chunks_exact(8).enumerate() {
+   |                                          ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<8>().0.iter()`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#chunks_exact_to_as_chunks
+   = note: `-D clippy::chunks-exact-to-as-chunks` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::chunks_exact_to_as_chunks)]`
+
+error: this `if` statement can be collapsed
+   --> src/main.rs:709:9
+    |
+709 | /         if let Some(last) = histogram.last_mut() {
+710 | |             if last[0] == sample {
+711 | |                 last[1] += 1;
+712 | |                 continue;
+713 | |             }
+714 | |         }
+    | |_________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#collapsible_if
+    = note: `-D clippy::collapsible-if` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::collapsible_if)]`
+help: collapse nested if block
+    |
+709 ~         if let Some(last) = histogram.last_mut()
+710 ~             && last[0] == sample {
+711 |                 last[1] += 1;
+712 |                 continue;
+713 ~             }
+    |
+
+error: could not compile `nazo-read-intent-bench` (bin "nazo-read-intent-bench") due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `nazo-read-intent-bench` (bin "nazo-read-intent-bench" test) due to 2 previous errors

@@ -1,0 +1,102 @@
+[
+  {
+    "id": "normal-baseline_keep-stable-t1-b64",
+    "verified_keys": 65536,
+    "calls_per_phase": 1000,
+    "census": null,
+    "passed": true
+  },
+  {
+    "id": "normal-baseline_keep-stable-t4-b64",
+    "verified_keys": 65536,
+    "calls_per_phase": 4000,
+    "census": null,
+    "passed": true
+  },
+  {
+    "id": "normal-baseline_keep-random-t1-b64",
+    "verified_keys": 65536,
+    "calls_per_phase": 1000,
+    "census": null,
+    "passed": true
+  },
+  {
+    "id": "normal-baseline_keep-random-t4-b64",
+    "verified_keys": 65536,
+    "calls_per_phase": 4000,
+    "census": null,
+    "passed": true
+  },
+  {
+    "id": "census-baseline_keep-stable-t4-b64",
+    "verified_keys": 65536,
+    "calls_per_phase": 4000,
+    "census": {
+      "born": 69536,
+      "died": 69536,
+      "per_call_synchronous_drop_checked": true
+    },
+    "passed": true
+  },
+  {
+    "id": "census-baseline_keep-stable-t4-b4096",
+    "verified_keys": 65536,
+    "calls_per_phase": 4000,
+    "census": {
+      "born": 69536,
+      "died": 69536,
+      "per_call_synchronous_drop_checked": true
+    },
+    "passed": true
+  },
+  {
+    "id": "normal-candidate_shared-stable-t1-b64",
+    "verified_keys": 65536,
+    "calls_per_phase": 1000,
+    "census": null,
+    "passed": true
+  },
+  {
+    "id": "normal-candidate_shared-stable-t4-b64",
+    "verified_keys": 65536,
+    "calls_per_phase": 4000,
+    "census": null,
+    "passed": true
+  },
+  {
+    "id": "normal-candidate_shared-random-t1-b64",
+    "verified_keys": 65536,
+    "calls_per_phase": 1000,
+    "census": null,
+    "passed": true
+  },
+  {
+    "id": "normal-candidate_shared-random-t4-b64",
+    "verified_keys": 65536,
+    "calls_per_phase": 4000,
+    "census": null,
+    "passed": true
+  },
+  {
+    "id": "census-candidate_shared-stable-t4-b64",
+    "verified_keys": 65536,
+    "calls_per_phase": 4000,
+    "census": {
+      "born": 69536,
+      "died": 69536,
+      "per_call_synchronous_drop_checked": true
+    },
+    "passed": true
+  },
+  {
+    "id": "census-candidate_shared-stable-t4-b4096",
+    "verified_keys": 65536,
+    "calls_per_phase": 4000,
+    "census": {
+      "born": 69536,
+      "died": 69536,
+      "per_call_synchronous_drop_checked": true
+    },
+    "passed": true
+  }
+]
