@@ -81,3 +81,24 @@ Large diagnostic CSVs and perf files stay outside Git. Retain small original
 run JSON, source/ELF bindings, exact derived summaries, outlier witnesses and
 reproduction commands. The report must state which data can be independently
 recomputed from the retained package.
+
+## Independently registered trace-overhead control
+
+Before the original nine formal CPU-trace runs began, the measurement audit
+identified a concrete intervention risk: three bracketed thread-CPU clock calls
+per operation may themselves change CPU use, pacing, queueing and service tails.
+`results/trace-control-plan.json` therefore adds exactly six timestamp-only
+controls: noop and Nazo, three rotated repeats, the same 15k calls/s, 10 s
+measurement, 1 s warmup, keys, values, shards and CPU policy; `trace_cpu=0`.
+The original nine-row trace plan, Rust source and frozen ELFs are unchanged.
+The independent registration binds both plan hashes and records which ledgers
+existed at registration in `results/trace-control-preregistration.json`.
+
+These six controls follow the original 48 non-checkpoint runs and precede the
+30 checkpoint runs, bringing the finite formal plan to 84. Their joint analysis
+compares no tracing, timestamp-only tracing and CPU tracing as measurement
+interventions. Neither traced mode can support a performance-adoption claim.
+All per-run observations remain; there is no percentile subtraction, replacement
+of adverse runs or outcome-selected repeat count. The temporally separate
+cohorts cannot independently remove time-varying host noise, and the control
+does not cover timestamp-only Kevy.

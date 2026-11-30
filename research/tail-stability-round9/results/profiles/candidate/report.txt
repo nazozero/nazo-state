@@ -1,0 +1,24 @@
+# ========
+# captured on    : Mon Nov 30 10:20:09 2026
+# header version : 1
+# data offset    : 104
+# data size      : 96
+# feat offset    : 200
+# hostname : f0963f678597
+# os release : 6.18.57
+# perf version : 6.12.118
+# arch : x86_64
+# nrcpus online : 9
+# nrcpus avail : 4096
+# cpudesc : AMD EPYC 9V74 80-Core Processor
+# cpuid : AuthenticAMD,25,17,1
+# total memory : 10206472 kB
+# cmdline : /workspace/scratch/f24e11454917/toolchain/packages/usr/bin/perf record --event task-clock --freq 199 --call-graph dwarf,4096 --no-buildid-cache --output /workspace/scratch/73045e703372/u9-work/profiles/candidate/perf.data -- /usr/bin/taskset -c 0-7 /usr/bin/env -u LD_LIBRARY_PATH /workspace/scratch/73045e703372/u9-work/bin/candidate --engine nazo-durable --work read --keys 8192 --value-bytes 256 --shards 256 --workers 4 --rate 50000 --warmup-ms 1000 --duration-ms 6000 --checkpoint-ms 100 --spin-ns 0 --worker-cpus 0,1,2,3 --background-cpu 4 --durable-dir /workspace/scratch/73045e703372/u9-work/profiles/candidate/embedded 
+# pmu mappings: not available
+# CACHE info available, use -I to display
+# time of first sample : 0.000000
+# time of last sample : 0.000000
+# sample duration :      0.000 ms
+# missing features: TRACING_DATA BUILD_ID CPU_TOPOLOGY NUMA_TOPOLOGY BRANCH_STACK GROUP_DESC AUXTRACE STAT MEM_TOPOLOGY CLOCKID DIR_FORMAT COMPRESSED CPU_PMU_CAPS CLOCK_DATA HYBRID_TOPOLOGY 
+# ========
+#

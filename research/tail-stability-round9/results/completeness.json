@@ -1,0 +1,69 @@
+{
+  "schema": "u9-matrix-audit-v1",
+  "panels": {
+    "durability": {
+      "planned": 12,
+      "recorded": 12,
+      "ok": 12,
+      "plan_sha256": "cc4f47ec70a23bd6f541e745f3b3b27dd785a7cc2f24e96f4b24d14bfdde8cd7",
+      "raw_jsonl_sha256": "c4e05c23d670d534711926a68efc3be475e50d8de6d757444cf1a61a98914070"
+    },
+    "memory": {
+      "planned": 15,
+      "recorded": 15,
+      "ok": 15,
+      "plan_sha256": "dea9faa7ae1fe309e5ac14b5265894939ba90538397757db9103ef9862d0ca2d",
+      "raw_jsonl_sha256": "c406f845d85fde07a2233372871e39f1a87ca4d305499a749cc33d788e881413"
+    },
+    "transactions": {
+      "planned": 12,
+      "recorded": 12,
+      "ok": 12,
+      "plan_sha256": "df4c12a6cf8bf9c6a975e7801b481162b2745c665dd389b08de749178bb3121a",
+      "raw_jsonl_sha256": "48044a41f9a7fb6e8a98439c7d310adbf59b387b426c969d258e3fb37b91ebe0"
+    },
+    "trace": {
+      "planned": 9,
+      "recorded": 9,
+      "ok": 9,
+      "plan_sha256": "306cdff9126c207d6479ad5696e74cc002efdfab0a582ac4976895c500ae2456",
+      "raw_jsonl_sha256": "12bca0a5497798aeeadb75cec2a37ee7006eb5bd3792dcb836bcf5e97395286e"
+    },
+    "trace-control": {
+      "planned": 6,
+      "recorded": 6,
+      "ok": 6,
+      "plan_sha256": "2ff0c8449d060d089f7e56b02d2abad82944bf6078f0d49291641167816e94cd",
+      "raw_jsonl_sha256": "67336899306918ce5a74d881fbbc027b52940284a840f0ab246ee9dd92d68ba5"
+    },
+    "checkpoint": {
+      "planned": 30,
+      "recorded": 30,
+      "ok": 30,
+      "plan_sha256": "a99803d9db60d743add6b47b164fcab90a873635e7e33e0dce106ba0ecc2e55b",
+      "raw_jsonl_sha256": "90962a1c41536ac5e7434651e3cad6c5d5880f031a5c0315e72cdbeafba8bc8a"
+    }
+  },
+  "planned": 84,
+  "ok": 84,
+  "missing": [],
+  "errors": [],
+  "measurement_api_calls": 13860000,
+  "logical_keys": 14040156,
+  "cpu_qualified": 23,
+  "strict_cpu_window_qualified": 23,
+  "background_warmup_overhang_runs": [],
+  "build_receipt_sha256": "3424c2d9f735a0003741648fcb6377c74a5e126e7c77e80f9591929a7fc75a69",
+  "checkpoint_no_cp_pairs": 12,
+  "checkpoint_workloads_without_no_cp_control": [
+    "split"
+  ],
+  "accounting_notes": [
+    "Native cohort CPU includes worker plus background calling-thread intervals; background attribution starts at the first event scheduled in measurement, excluding late-running warmup events.",
+    "Process CPU uses snapshot boundaries and can include CPU from background events scheduled in warmup; strict_cpu_window_qualified additionally requires no warmup background end beyond measurement start.",
+    "Original cpu_qualified and all raw values are unchanged. A qualification flag is an accounting boundary check, not a performance acceptance gate.",
+    "Checkpoint/noCP ratios compare each read/mixed20 variant and repeat; split has no noCP control and no checkpoint-increment estimate.",
+    "Ratios are descriptive. PLAN.md registers no numerical tolerance; adoption requires repeated tail improvement without more CPU, lower completion/drain throughput or weaker correctness."
+  ],
+  "no_main_merge_or_performance_promotion_implied": true
+}

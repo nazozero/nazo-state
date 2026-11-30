@@ -1,0 +1,11 @@
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -228,7 +228,7 @@
+         self.healthy()?;
+         // This is the same global order used by transactions. The journal is
+         // always acquired AFTER shard locks, including ordinary writes.
+-        let tables: Vec<_> = self.inner.shards.iter().map(|s| s.0.write()).collect();
++        let tables: Vec<_> = self.inner.shards.iter().map(|s| s.0.upgradable_read()).collect();
+         let wall = SystemTime::now();
+         let monotonic = Instant::now();
+         let mut operations = Vec::new();

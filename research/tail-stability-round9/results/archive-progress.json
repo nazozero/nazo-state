@@ -1,0 +1,44 @@
+{
+  "durability": {
+    "rows": 12,
+    "raw_sha256": "c4e05c23d670d534711926a68efc3be475e50d8de6d757444cf1a61a98914070",
+    "gzip_sha256": "c03a94b950292e7a1f2324ba8a4397768866b41d6e8a40018a3b5457aa803bf1",
+    "raw_bytes": 947148,
+    "gzip_bytes": 148862
+  },
+  "memory": {
+    "rows": 15,
+    "raw_sha256": "c406f845d85fde07a2233372871e39f1a87ca4d305499a749cc33d788e881413",
+    "gzip_sha256": "99ec3c067eb6e3056faa0602dc6e866031ede8e228c7d9d456923f94725aeb51",
+    "raw_bytes": 745885,
+    "gzip_bytes": 119726
+  },
+  "transactions": {
+    "rows": 12,
+    "raw_sha256": "48044a41f9a7fb6e8a98439c7d310adbf59b387b426c969d258e3fb37b91ebe0",
+    "gzip_sha256": "5b26a0d66fe9b70ea365db1f73144c842e667703269319f8127bbff4e3f75b95",
+    "raw_bytes": 580916,
+    "gzip_bytes": 87816
+  },
+  "trace": {
+    "rows": 9,
+    "raw_sha256": "12bca0a5497798aeeadb75cec2a37ee7006eb5bd3792dcb836bcf5e97395286e",
+    "gzip_sha256": "7a9489a6896ac4bedef6ff9c83f3259ecfd3cdf6855a42870ff59fa4add29e16",
+    "raw_bytes": 444426,
+    "gzip_bytes": 70277
+  },
+  "trace-control": {
+    "rows": 6,
+    "raw_sha256": "67336899306918ce5a74d881fbbc027b52940284a840f0ab246ee9dd92d68ba5",
+    "gzip_sha256": "951970f82ea3cf37896c14a5f0308a8dcc94bf04c8d37d5f7f5e3fdf23c233ec",
+    "raw_bytes": 296754,
+    "gzip_bytes": 46734
+  },
+  "checkpoint": {
+    "rows": 30,
+    "raw_sha256": "90962a1c41536ac5e7434651e3cad6c5d5880f031a5c0315e72cdbeafba8bc8a",
+    "gzip_sha256": "b7d879db4d455c874d9e3d0c6cae5b7fa68ba90efeeb0dd433ff599ba0a86d3b",
+    "raw_bytes": 1763720,
+    "gzip_bytes": 266836
+  }
+}

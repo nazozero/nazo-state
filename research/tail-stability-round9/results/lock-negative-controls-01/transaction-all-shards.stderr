@@ -1,0 +1,10 @@
+   Compiling nazo-state v0.1.0 (/workspace/scratch/73045e703372/u9-work/lock-negative-01/transaction-all-shards)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.77s
+     Running tests/u9_blocking_causes.rs (/workspace/scratch/73045e703372/u9-work/lock-negative-target/debug/build/nazo-state/132ff778481f7ee0/out/u9_blocking_causes-132ff778481f7ee0)
+
+thread 'u9_read_transaction_excludes_selected_shards_and_preserves_native_pair' (1090) panicked at tests/u9_blocking_causes.rs:189:9:
+assertion `left == right` failed: a Keep-only transaction must exclude exactly its selected shards
+  left: [(false, false), (false, false), (false, false), (false, false)]
+ right: [(false, false), (false, false), (true, true), (true, true)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+error: test failed, to rerun pass `--test u9_blocking_causes`

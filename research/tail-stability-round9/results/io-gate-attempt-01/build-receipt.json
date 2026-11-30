@@ -1,0 +1,166 @@
+{
+  "status": "passed",
+  "started_unix": 1795999015.0976458,
+  "commands": [
+    {
+      "name": "format",
+      "command": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "fmt",
+        "--manifest-path",
+        "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/io-gate/Cargo.toml"
+      ],
+      "target_dir": null,
+      "started_unix": 1795999021.9443324,
+      "stdout": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/io-gate-attempt-01/format.stdout",
+      "stderr": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/io-gate-attempt-01/format.stderr",
+      "exit_code": 0,
+      "elapsed_seconds": 0.06472015380859375
+    },
+    {
+      "name": "lockfile",
+      "command": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "generate-lockfile",
+        "--offline",
+        "--manifest-path",
+        "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/io-gate/Cargo.toml"
+      ],
+      "target_dir": null,
+      "started_unix": 1795999022.009392,
+      "stdout": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/io-gate-attempt-01/lockfile.stdout",
+      "stderr": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/io-gate-attempt-01/lockfile.stderr",
+      "exit_code": 0,
+      "elapsed_seconds": 0.06444931030273438
+    },
+    {
+      "name": "build-baseline",
+      "command": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "build",
+        "--offline",
+        "--release",
+        "--manifest-path",
+        "/workspace/scratch/73045e703372/f8-baseline/research/tail-stability-round9/io-gate/Cargo.toml"
+      ],
+      "target_dir": "/workspace/scratch/73045e703372/u9-work/io-gate-target/baseline",
+      "started_unix": 1795999022.0793295,
+      "stdout": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/io-gate-attempt-01/build-baseline.stdout",
+      "stderr": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/io-gate-attempt-01/build-baseline.stderr",
+      "exit_code": 0,
+      "elapsed_seconds": 19.70102620124817
+    },
+    {
+      "name": "build-candidate",
+      "command": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "build",
+        "--offline",
+        "--release",
+        "--manifest-path",
+        "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/io-gate/Cargo.toml"
+      ],
+      "target_dir": "/workspace/scratch/73045e703372/u9-work/io-gate-target/candidate",
+      "started_unix": 1795999041.7989523,
+      "stdout": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/io-gate-attempt-01/build-candidate.stdout",
+      "stderr": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/io-gate-attempt-01/build-candidate.stderr",
+      "exit_code": 0,
+      "elapsed_seconds": 19.00122308731079
+    },
+    {
+      "name": "build-shim",
+      "command": [
+        "/usr/bin/cc",
+        "-std=c11",
+        "-O2",
+        "-fPIC",
+        "-shared",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/io-gate/gate.c",
+        "-ldl",
+        "-pthread",
+        "-o",
+        "/workspace/scratch/73045e703372/u9-work/io-gate-bins/u9-io-gate.so"
+      ],
+      "target_dir": null,
+      "started_unix": 1795999060.8168702,
+      "stdout": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/io-gate-attempt-01/build-shim.stdout",
+      "stderr": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/io-gate-attempt-01/build-shim.stderr",
+      "exit_code": 0,
+      "elapsed_seconds": 0.1145925521850586
+    },
+    {
+      "name": "controller",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/io-gate/run.py",
+        "--baseline",
+        "/workspace/scratch/73045e703372/u9-work/io-gate-bins/nazo-u9-io-gate-baseline",
+        "--candidate",
+        "/workspace/scratch/73045e703372/u9-work/io-gate-bins/nazo-u9-io-gate-candidate",
+        "--shim",
+        "/workspace/scratch/73045e703372/u9-work/io-gate-bins/u9-io-gate.so",
+        "--output",
+        "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/io-gate-attempt-01/cases",
+        "--work-root",
+        "/workspace/scratch/73045e703372/u9-work/io-gate-data"
+      ],
+      "target_dir": null,
+      "started_unix": 1795999060.9333951,
+      "stdout": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/io-gate-attempt-01/controller.stdout",
+      "stderr": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/io-gate-attempt-01/controller.stderr",
+      "exit_code": 0,
+      "elapsed_seconds": 3.290118455886841
+    }
+  ],
+  "toolchain": "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu",
+  "cargo_home": "/workspace/scratch/f24e11454917/toolchain/cargo",
+  "lock_acquired_unix": 1795999021.9440403,
+  "source_inputs": {
+    "baseline": {
+      "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+      "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+      "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+      "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+      "src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+      "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+      "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+      "src/store.rs": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae"
+    },
+    "candidate": {
+      "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+      "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+      "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+      "src/commit.rs": "b6c68f5f4101e9af4230a63a630134d4f83b0f3295e2b771be5d4fd500dc0d11",
+      "src/durable.rs": "31641e69981fcdbabe4fccdd898d326b5b4c99118fe9d902e0b5a365af6fa21b",
+      "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+      "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+      "src/store.rs": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae"
+    }
+  },
+  "helper_inputs": {
+    "run.py": "edad4a356b6238544d2098de4e66449f4ed4daa278bf8cda39533f703daf6a45",
+    "Cargo.toml": "59bd3ffbce806be4738512046f2440856619e11e7ff98a41cb0c884647212190",
+    "Cargo.lock": "76ed77bfd2720ce547f64af7acd20c0cd7c3e5889858e964efe8bfc23afd77f2",
+    "README.md": "b928f4852e4aea43dae6173fa950a6c53ce65a7bd2654c5c844c5c0ac6f8fb8a",
+    "gate.c": "77fd72b867514542ec85e41c832839ca40f88acb52c0bdb6425e551b96c8bc96",
+    "src/main.rs": "8e9950c1bbc1d08632028827814593017fe2887f35f980eb15f58b448090eab1"
+  },
+  "binaries": {
+    "baseline": {
+      "path": "/workspace/scratch/73045e703372/u9-work/io-gate-bins/nazo-u9-io-gate-baseline",
+      "sha256": "3cc178290bddb284af9d233adf0681d544f8f70d2868e971bf558688ce90768e"
+    },
+    "candidate": {
+      "path": "/workspace/scratch/73045e703372/u9-work/io-gate-bins/nazo-u9-io-gate-candidate",
+      "sha256": "2d9d77f404124a978c1aa7950ffe87afabb6367fe62ca180809bf4b592816740"
+    },
+    "shim": {
+      "path": "/workspace/scratch/73045e703372/u9-work/io-gate-bins/u9-io-gate.so",
+      "sha256": "c41310b77e987456f2c0ee14e4175b879862b6db7c6d77e1c520a66b22652be2"
+    }
+  },
+  "finished_unix": 1795999064.2285168
+}

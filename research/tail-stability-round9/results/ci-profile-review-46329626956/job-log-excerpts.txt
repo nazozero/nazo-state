@@ -1,0 +1,12 @@
+﻿2026-11-30T00:33:43.1181514Z Current runner version: '2.338.2'
+2026-11-30T00:33:43.1204153Z Region: us-east-1
+2026-11-30T00:33:43.1204591Z Cloud: AWS
+2026-11-30T00:33:43.1208551Z Image: ubuntu-26.04
+2026-11-30T00:33:43.1209005Z Version: 20261122.9.1
+2026-11-30T00:33:46.6713022Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +07fd285d4eb523777f9f6b5bb09caf25dc3c7a8e:refs/remotes/pull/58/merge
+2026-11-30T00:33:47.0762232Z  * [new ref]         07fd285d4eb523777f9f6b5bb09caf25dc3c7a8e -> pull/58/merge
+2026-11-30T00:33:47.1513670Z HEAD is now at 07fd285 Merge 03d81b36cfb2a50a06f1203fb84f7b0faf3116e4 into cb6b816923bd6f074599e7eda7afed3dea2df7d5
+2026-11-30T00:33:47.1584189Z 07fd285d4eb523777f9f6b5bb09caf25dc3c7a8e
+2026-11-30T00:36:03.7573441Z Uploaded bytes 742229
+2026-11-30T00:36:03.7750972Z SHA256 digest of uploaded artifact zip is 052096d80546d4b3c061797f92d8bb6a2d348dc54b350d9760c646b4bf5122ca
+2026-11-30T00:36:04.0576584Z Artifact cpu-profiles-46329626956-1.zip successfully finalized. Artifact ID 15336963870

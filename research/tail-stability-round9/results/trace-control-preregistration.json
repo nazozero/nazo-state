@@ -1,0 +1,53 @@
+{
+  "schema": "u9-independent-trace-control-preregistration-v1",
+  "registered_host_utc": "2026-11-30T00:37:06.449994+00:00",
+  "reason": "Three bracketed CLOCK_THREAD_CPUTIME_ID probes per operation can themselves consume CPU and reshape pacing, queueing or service tails. Timestamp-only tracing isolates this measurement intervention while preserving the original offered schedule and engine path.",
+  "source_of_change": "Independent measurement audit and parent request, before any formal full-CPU trace receipt existed.",
+  "frozen_original_trace_plan_sha256": "306cdff9126c207d6479ad5696e74cc002efdfab0a582ac4976895c500ae2456",
+  "new_control_plan_sha256": "2ff0c8449d060d089f7e56b02d2abad82944bf6078f0d49291641167816e94cd",
+  "new_control_run_ids": [
+    "u9-trace-control-noop-r0",
+    "u9-trace-control-nazo-r0",
+    "u9-trace-control-nazo-r1",
+    "u9-trace-control-noop-r1",
+    "u9-trace-control-noop-r2",
+    "u9-trace-control-nazo-r2"
+  ],
+  "observed_ledger_state_at_registration": {
+    "durability": {
+      "exists": true,
+      "complete_lines": 10
+    },
+    "memory": {
+      "exists": false,
+      "complete_lines": 0
+    },
+    "trace": {
+      "exists": false,
+      "complete_lines": 0
+    },
+    "transactions": {
+      "exists": false,
+      "complete_lines": 0
+    },
+    "trace-control": {
+      "exists": false,
+      "complete_lines": 0
+    },
+    "checkpoint": {
+      "exists": false,
+      "complete_lines": 0
+    }
+  },
+  "original_9_row_trace_plan_unchanged": true,
+  "rust_or_elf_changes": false,
+  "formal_total_runs_before": 78,
+  "formal_total_runs_after": 84,
+  "execution_order": "After original 48 durability/memory/trace/transaction runs, before the 30 checkpoint runs.",
+  "analysis_rule": "Compare trace_cpu=1, trace_cpu=0 and no-trace results only as separate instrumentation cohorts. Report each repetition and CPU/latency differences; do not subtract percentiles or credit either trace mode as an engine optimization.",
+  "limits": [
+    "The cohorts are temporally separated, so observed differences do not isolate probe cost from time-varying host noise.",
+    "Timestamp-only tracing still costs clocks, memory writes and bookkeeping.",
+    "The six-row control covers noop and Nazo; there is no timestamp-only Kevy control."
+  ]
+}

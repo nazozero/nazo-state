@@ -1,0 +1,43 @@
+WARNING: No sample_id_all support, falling back to unordered processing
+# To display the perf.data header info, please use --header/--header-only options.
+#
+
+0x68@/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/profiles/parent/empty.perf.data [0x28]: event: 73
+.
+. ... raw event: size 40 bytes
+.  0000:  49 00 00 00 00 00 28 00 01 00 00 00 00 00 00 00  I.....(.........
+.  0010:  06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  ................
+.  0020:  00 00 00 00 00 00 00 00                          ........        
+
+-1 -1 0x68 [0x28]: PERF_RECORD_THREAD_MAP nr: 1 thread: 6
+: unhandled!
+
+0x90@/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/profiles/parent/empty.perf.data [0x10]: event: 74
+.
+. ... raw event: size 16 bytes
+.  0000:  4a 00 00 00 00 00 10 00 00 00 01 00 ff ff 00 00  J...............
+
+-1 -1 0x90 [0x10]: PERF_RECORD_CPU_MAP: -1
+: unhandled!
+
+0xa0@/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/profiles/parent/empty.perf.data [0x20]: event: 3
+.
+. ... raw event: size 32 bytes
+.  0000:  03 00 00 00 00 00 20 00 06 00 00 00 06 00 00 00  ...... .........
+.  0010:  70 65 72 66 2d 65 78 65 63 00 00 00 00 00 00 00  perf-exec.......
+
+-1 -1 0xa0 [0x20]: PERF_RECORD_COMM: perf-exec:6/6
+
+0xc0@/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/profiles/parent/empty.perf.data [0x8]: event: 82
+.
+. ... raw event: size 8 bytes
+.  0000:  52 00 00 00 00 00 08 00                          R.......        
+
+-1 -1 0xc0 [0x8]: PERF_RECORD_FINISHED_INIT: unhandled!
+
+Aggregated stats:
+               TOTAL events:          4
+                COMM events:          1  (25.0%)
+          THREAD_MAP events:          1  (25.0%)
+             CPU_MAP events:          1  (25.0%)
+       FINISHED_INIT events:          1  (25.0%)

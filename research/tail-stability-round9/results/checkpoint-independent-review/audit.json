@@ -1,0 +1,214 @@
+{
+  "schema": "u9-independent-checkpoint-audit-v1",
+  "source_commit": "03d81b36cfb2a50a06f1203fb84f7b0faf3116e4",
+  "parent_core_commit": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+  "audit_script_sha256": "db160252e58148e7720836fd42b7d78632e3f3a2b0962f2be16fb283d1eb4ddb",
+  "checkpoint_plan_sha256": "a99803d9db60d743add6b47b164fcab90a873635e7e33e0dce106ba0ecc2e55b",
+  "checkpoint_raw_jsonl_sha256": "90962a1c41536ac5e7434651e3cad6c5d5880f031a5c0315e72cdbeafba8bc8a",
+  "build_receipt_sha256": "3424c2d9f735a0003741648fcb6377c74a5e126e7c77e80f9591929a7fc75a69",
+  "planned_recorded_validated": 30,
+  "row_omissions": 0,
+  "measurement_calls": 6120000,
+  "parent_candidate_pairs": 15,
+  "checkpoint_no_cp_pairs": 12,
+  "aggregate_p999_qualified_runs": 30,
+  "read_p999_qualified_runs": 24,
+  "write_p999_qualified_runs": 0,
+  "cpu_qualified_runs": 0,
+  "strict_cpu_window_qualified_runs": 0,
+  "global_84_cpu_qualified": 23,
+  "global_84_strict_cpu_qualified": 23,
+  "global_84_calls": 13860000,
+  "global_84_logical_keys": 14040156,
+  "warmup_backlog_ns_range": [
+    37012,
+    342749294
+  ],
+  "snapshot_late_ns_range": [
+    20945,
+    851499
+  ],
+  "background_warmup_overhang_runs": 0,
+  "production_files_changed": [
+    "src/commit.rs",
+    "src/durable.rs"
+  ],
+  "source_checks": [
+    {
+      "variant": "parent",
+      "path": "Cargo.toml",
+      "source_commit": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+      "sha256": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35"
+    },
+    {
+      "variant": "parent",
+      "path": "Cargo.lock",
+      "source_commit": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+      "sha256": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980"
+    },
+    {
+      "variant": "parent",
+      "path": "src/commit.rs",
+      "source_commit": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+      "sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6"
+    },
+    {
+      "variant": "parent",
+      "path": "src/durable.rs",
+      "source_commit": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+      "sha256": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83"
+    },
+    {
+      "variant": "parent",
+      "path": "src/journal.rs",
+      "source_commit": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+      "sha256": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45"
+    },
+    {
+      "variant": "parent",
+      "path": "src/lib.rs",
+      "source_commit": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+      "sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637"
+    },
+    {
+      "variant": "parent",
+      "path": "src/store.rs",
+      "source_commit": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+      "sha256": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae"
+    },
+    {
+      "variant": "parent",
+      "path": "research/42-baseline-round7/baseline_store.rs",
+      "source_commit": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+      "sha256": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4"
+    },
+    {
+      "variant": "parent",
+      "path": "benchmarks/src/resp.rs",
+      "source_commit": "cb6b816923bd6f074599e7eda7afed3dea2df7d5",
+      "sha256": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8"
+    },
+    {
+      "variant": "parent",
+      "path": "research/tail-stability-round9/bench/Cargo.toml",
+      "source_commit": "03d81b36cfb2a50a06f1203fb84f7b0faf3116e4",
+      "sha256": "869618f656ef7608719d52f3c4b04fa07185a8f0214e6ea7512b3745bef4010f"
+    },
+    {
+      "variant": "parent",
+      "path": "research/tail-stability-round9/bench/Cargo.lock",
+      "source_commit": "03d81b36cfb2a50a06f1203fb84f7b0faf3116e4",
+      "sha256": "51e485c4ea6064074f3e6b0bf01e1a20ba3e649703b02d75b46ef07daace96c0"
+    },
+    {
+      "variant": "parent",
+      "path": "research/tail-stability-round9/bench/src/main.rs",
+      "source_commit": "03d81b36cfb2a50a06f1203fb84f7b0faf3116e4",
+      "sha256": "c5b183f2b67b90ef2e961f6edd9babb9493c3a9b9a2076d21723d312b7598753"
+    },
+    {
+      "variant": "parent",
+      "ELF_sha256": "84da695368d0fc3d4ace097d1eb0bebb10c0f11850ac7c071326e996ff49aa1c",
+      "scratch_ELF_rehashed": true
+    },
+    {
+      "variant": "candidate",
+      "path": "Cargo.toml",
+      "source_commit": "03d81b36cfb2a50a06f1203fb84f7b0faf3116e4",
+      "sha256": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35"
+    },
+    {
+      "variant": "candidate",
+      "path": "Cargo.lock",
+      "source_commit": "03d81b36cfb2a50a06f1203fb84f7b0faf3116e4",
+      "sha256": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980"
+    },
+    {
+      "variant": "candidate",
+      "path": "src/commit.rs",
+      "source_commit": "03d81b36cfb2a50a06f1203fb84f7b0faf3116e4",
+      "sha256": "b6c68f5f4101e9af4230a63a630134d4f83b0f3295e2b771be5d4fd500dc0d11"
+    },
+    {
+      "variant": "candidate",
+      "path": "src/durable.rs",
+      "source_commit": "03d81b36cfb2a50a06f1203fb84f7b0faf3116e4",
+      "sha256": "31641e69981fcdbabe4fccdd898d326b5b4c99118fe9d902e0b5a365af6fa21b"
+    },
+    {
+      "variant": "candidate",
+      "path": "src/journal.rs",
+      "source_commit": "03d81b36cfb2a50a06f1203fb84f7b0faf3116e4",
+      "sha256": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45"
+    },
+    {
+      "variant": "candidate",
+      "path": "src/lib.rs",
+      "source_commit": "03d81b36cfb2a50a06f1203fb84f7b0faf3116e4",
+      "sha256": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637"
+    },
+    {
+      "variant": "candidate",
+      "path": "src/store.rs",
+      "source_commit": "03d81b36cfb2a50a06f1203fb84f7b0faf3116e4",
+      "sha256": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae"
+    },
+    {
+      "variant": "candidate",
+      "path": "research/42-baseline-round7/baseline_store.rs",
+      "source_commit": "03d81b36cfb2a50a06f1203fb84f7b0faf3116e4",
+      "sha256": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4"
+    },
+    {
+      "variant": "candidate",
+      "path": "benchmarks/src/resp.rs",
+      "source_commit": "03d81b36cfb2a50a06f1203fb84f7b0faf3116e4",
+      "sha256": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8"
+    },
+    {
+      "variant": "candidate",
+      "path": "research/tail-stability-round9/bench/Cargo.toml",
+      "source_commit": "03d81b36cfb2a50a06f1203fb84f7b0faf3116e4",
+      "sha256": "869618f656ef7608719d52f3c4b04fa07185a8f0214e6ea7512b3745bef4010f"
+    },
+    {
+      "variant": "candidate",
+      "path": "research/tail-stability-round9/bench/Cargo.lock",
+      "source_commit": "03d81b36cfb2a50a06f1203fb84f7b0faf3116e4",
+      "sha256": "51e485c4ea6064074f3e6b0bf01e1a20ba3e649703b02d75b46ef07daace96c0"
+    },
+    {
+      "variant": "candidate",
+      "path": "research/tail-stability-round9/bench/src/main.rs",
+      "source_commit": "03d81b36cfb2a50a06f1203fb84f7b0faf3116e4",
+      "sha256": "c5b183f2b67b90ef2e961f6edd9babb9493c3a9b9a2076d21723d312b7598753"
+    },
+    {
+      "variant": "candidate",
+      "ELF_sha256": "268493467668f7fc47e4cf33827cae1a79477a83e00f270732f8a736ec4f93d3",
+      "scratch_ELF_rehashed": true
+    }
+  ],
+  "published_summary_and_27_pairs_recomputed": true,
+  "adoption": {
+    "decision": "do not adopt",
+    "numerical_tolerance": null,
+    "reasons": [
+      "Mixed20 CP r2 aggregate/read/write P99 regresses, as do qualified aggregate/read P99.9",
+      "Split CP r0 aggregate/write tails regress severely despite improving read tails",
+      "Read CP r0 qualified aggregate/read P99.9 regresses",
+      "Observed native cohort CPU is not non-increasing in all repeats; no CP row passes process CPU window qualification",
+      "All-work completion throughput is retained without tolerance and does not improve or stay equal in all repeats",
+      "No-CP pairs also vary widely, so temporal/ELF effects cannot be separated into patch-only causality"
+    ]
+  },
+  "limits": [
+    "Receipt arithmetic, identities, deterministic workload counts and recorded schedules verified; no per-operation raw CP timestamps are retained",
+    "HDR quantiles checked for counts/qualification/order and against receipts, not independently recomputed from absent raw histograms",
+    ">=100000 sample rule is the preregistered reporting threshold, not a confidence interval",
+    "Process CPU window overlaps unfinished warmup in every CP run; native calling-thread cohort excludes warmup calling intervals but group commit can cross cohorts",
+    "Shared flock serializes owned experiments only; no proof of physical host exclusivity",
+    "Single CP background thread; concurrent-CP amplification not dynamically exercised",
+    "split has no no-checkpoint control; no split CP-increment estimate"
+  ]
+}

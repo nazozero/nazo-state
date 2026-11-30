@@ -1,0 +1,144 @@
+{
+  "variant": "candidate",
+  "original_status": "no_parsed_samples",
+  "raw_perf": {
+    "path": "research/tail-stability-round9/results/profiles/candidate/empty.perf.data",
+    "bytes": 4352,
+    "sha256": "e4932bd995b7c604f5c452ee3325372ebba97a951d5e62fde34ea96bcfdd0b89"
+  },
+  "container": {
+    "magic": "PERFILE2",
+    "header_bytes": 104,
+    "attribute_entry_bytes": 152,
+    "attributes_section": {
+      "offset": 104,
+      "size": 0
+    },
+    "data_section": {
+      "offset": 104,
+      "size": 96
+    },
+    "legacy_event_types_section": {
+      "offset": 0,
+      "size": 0
+    },
+    "records": [
+      {
+        "offset": 104,
+        "type": 73,
+        "misc": 0,
+        "bytes": 40
+      },
+      {
+        "offset": 144,
+        "type": 74,
+        "misc": 0,
+        "bytes": 16
+      },
+      {
+        "offset": 160,
+        "type": 3,
+        "misc": 0,
+        "bytes": 32
+      },
+      {
+        "offset": 192,
+        "type": 82,
+        "misc": 0,
+        "bytes": 8
+      }
+    ],
+    "record_type_counts": {
+      "73": 1,
+      "74": 1,
+      "3": 1,
+      "82": 1
+    },
+    "data_section_fully_walked": true,
+    "recorded_event_attributes": [],
+    "sample_records_type_9": 0,
+    "lost_records_type_2": 0,
+    "lost_samples_records_type_13": 0
+  },
+  "decodes": {
+    "evlist": {
+      "command": [
+        "/usr/bin/taskset",
+        "-c",
+        "8",
+        "/workspace/scratch/f24e11454917/toolchain/packages/usr/bin/perf",
+        "evlist",
+        "--input",
+        "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/profiles/candidate/empty.perf.data",
+        "--verbose"
+      ],
+      "timeout_seconds": 15,
+      "started_unix": 1796001961.0179975,
+      "threads": {},
+      "timed_out": false,
+      "cancelled": false,
+      "owned_process_group": 7,
+      "exit_code": 0,
+      "owned_group_gone": true,
+      "elapsed_seconds": 0.018705368041992188,
+      "stdout_bytes": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "raw_report": {
+      "command": [
+        "/usr/bin/taskset",
+        "-c",
+        "8",
+        "/workspace/scratch/f24e11454917/toolchain/packages/usr/bin/perf",
+        "report",
+        "--input",
+        "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/profiles/candidate/empty.perf.data",
+        "--stdio",
+        "-D"
+      ],
+      "timeout_seconds": 15,
+      "started_unix": 1796001961.0370047,
+      "threads": {},
+      "timed_out": false,
+      "cancelled": false,
+      "owned_process_group": 8,
+      "exit_code": 0,
+      "owned_group_gone": true,
+      "elapsed_seconds": 0.015871286392211914,
+      "stdout_bytes": 1878,
+      "stdout_sha256": "58616894fe3921ed596d62e30c7200565c78543313d117deed07e1503fd6ffeb",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "status": "zero_recorded_samples",
+  "actual_event_attributes_observable": false,
+  "requested_event": "task-clock",
+  "actual_event": null,
+  "exclude_kernel": null,
+  "exclude_user": null,
+  "original_flat_script_bytes": 0,
+  "original_unparsed_headers": 0,
+  "recorded_sample_parse_fraction": null,
+  "observed_thread_inventory": {},
+  "thread_roles_available": false,
+  "unresolved_symbol_count": null,
+  "lost_samples_total_established": false,
+  "target": {
+    "semantic_checks_pass": true,
+    "offered": 300000,
+    "completed": 300000,
+    "process_cpu_ns": 3465513000,
+    "cpu_accounting_qualified": false,
+    "warmup_backlog_ns": 42628,
+    "cpu_snapshot_late_ns": 67956,
+    "configured_worker_cpus": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "configured_background_cpu": 4,
+    "measured_checkpoint_events": 60
+  }
+}

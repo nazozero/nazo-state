@@ -1,0 +1,178 @@
+{
+  "schema": "u9-io-independent-data-review-v1",
+  "method": "Read existing immutable event records; no benchmark, helper, I/O gate or recovery process was rerun.",
+  "input_sha256": {
+    "cases/cases.jsonl": "57bfe7973962844c0365aae3d490e99ff823adeffe8c17e46ee55232c218f00b",
+    "cases/manifest.json": "a77cd43f9670a624db912dcc46abdda16d21a6cb3065f7f1b57559f1484b8998",
+    "cases/summary.json": "97ae4ff049ba533e56cf11f26f4e9a8b9b94c5c29cd5c3a78bd92abc1fadc80e",
+    "build-receipt.json": "e6bf0fda720c3620b3af3ba453937583a09f330d1351cd0a50bc3da9a9681d6b"
+  },
+  "cases_reviewed": 10,
+  "explicitly_counted_assertions_passed": 49,
+  "stronger_complete_baseline_snapshot_oracle_passed": true,
+  "no_queued_write_ack_before_gate_release": true,
+  "all_recovery_payloads_and_pair_versions_valid": true,
+  "cases": [
+    {
+      "variant": "baseline",
+      "action": "success",
+      "phase": "before-sync",
+      "cp2_snapshot": {
+        "0": 1,
+        "1": 1,
+        "2": 0
+      },
+      "write_ack": true,
+      "write_completion_after_release_ns": 3729535,
+      "recovery_versions": [
+        2,
+        2,
+        0
+      ],
+      "reader_completed_inside_gate": false
+    },
+    {
+      "variant": "baseline",
+      "action": "error",
+      "phase": "before-sync",
+      "cp2_snapshot": {
+        "2": 0,
+        "0": 1,
+        "1": 1
+      },
+      "write_ack": false,
+      "write_completion_after_release_ns": 254231,
+      "recovery_versions": [
+        1,
+        1,
+        0
+      ],
+      "reader_completed_inside_gate": false
+    },
+    {
+      "variant": "baseline",
+      "action": "kill",
+      "phase": "before-sync",
+      "cp2_snapshot": null,
+      "write_ack": null,
+      "write_completion_after_release_ns": null,
+      "recovery_versions": [
+        1,
+        1,
+        0
+      ],
+      "reader_completed_inside_gate": false
+    },
+    {
+      "variant": "baseline",
+      "action": "kill",
+      "phase": "after-sync",
+      "cp2_snapshot": null,
+      "write_ack": null,
+      "write_completion_after_release_ns": null,
+      "recovery_versions": [
+        1,
+        1,
+        0
+      ],
+      "reader_completed_inside_gate": false
+    },
+    {
+      "variant": "baseline",
+      "action": "kill",
+      "phase": "after-rename",
+      "cp2_snapshot": null,
+      "write_ack": null,
+      "write_completion_after_release_ns": null,
+      "recovery_versions": [
+        1,
+        1,
+        0
+      ],
+      "reader_completed_inside_gate": false
+    },
+    {
+      "variant": "candidate",
+      "action": "success",
+      "phase": "before-sync",
+      "cp2_snapshot": {
+        "2": 0,
+        "0": 2,
+        "1": 2
+      },
+      "write_ack": true,
+      "write_completion_after_release_ns": 2825915,
+      "recovery_versions": [
+        2,
+        2,
+        0
+      ],
+      "reader_completed_inside_gate": true
+    },
+    {
+      "variant": "candidate",
+      "action": "error",
+      "phase": "before-sync",
+      "cp2_snapshot": {
+        "0": 1,
+        "1": 1,
+        "2": 0
+      },
+      "write_ack": false,
+      "write_completion_after_release_ns": 152946,
+      "recovery_versions": [
+        1,
+        1,
+        0
+      ],
+      "reader_completed_inside_gate": true
+    },
+    {
+      "variant": "candidate",
+      "action": "kill",
+      "phase": "before-sync",
+      "cp2_snapshot": null,
+      "write_ack": null,
+      "write_completion_after_release_ns": null,
+      "recovery_versions": [
+        1,
+        1,
+        0
+      ],
+      "reader_completed_inside_gate": true
+    },
+    {
+      "variant": "candidate",
+      "action": "kill",
+      "phase": "after-sync",
+      "cp2_snapshot": null,
+      "write_ack": null,
+      "write_completion_after_release_ns": null,
+      "recovery_versions": [
+        1,
+        1,
+        0
+      ],
+      "reader_completed_inside_gate": true
+    },
+    {
+      "variant": "candidate",
+      "action": "kill",
+      "phase": "after-rename",
+      "cp2_snapshot": null,
+      "write_ack": null,
+      "write_completion_after_release_ns": null,
+      "recovery_versions": [
+        1,
+        1,
+        0
+      ],
+      "reader_completed_inside_gate": true
+    }
+  ],
+  "limits": [
+    "Existing SIGKILL evidence is process-crash ACK lower bound, not physical power-loss validation.",
+    "Finite non-completion observation is supplemented by code and committer invariants, not treated as an exact blocking-stack sample.",
+    "Controller external-SIGTERM cleanup limitation identified separately in INDEPENDENT_REVIEW.md."
+  ]
+}

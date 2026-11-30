@@ -1,0 +1,11 @@
+{"variant": "baseline", "action": "success", "phase": "before-sync", "status": "pass"}
+{"variant": "baseline", "action": "error", "phase": "before-sync", "status": "pass"}
+{"variant": "baseline", "action": "kill", "phase": "before-sync", "status": "pass"}
+{"variant": "baseline", "action": "kill", "phase": "after-sync", "status": "pass"}
+{"variant": "baseline", "action": "kill", "phase": "after-rename", "status": "pass"}
+{"variant": "candidate", "action": "success", "phase": "before-sync", "status": "pass"}
+{"variant": "candidate", "action": "error", "phase": "before-sync", "status": "pass"}
+{"variant": "candidate", "action": "kill", "phase": "before-sync", "status": "pass"}
+{"variant": "candidate", "action": "kill", "phase": "after-sync", "status": "pass"}
+{"variant": "candidate", "action": "kill", "phase": "after-rename", "status": "pass"}
+{"planned": 10, "completed": 10, "passed": 10, "all_passed": true, "manifest_sha256": "a77cd43f9670a624db912dcc46abdda16d21a6cb3065f7f1b57559f1484b8998", "cases_sha256": "57bfe7973962844c0365aae3d490e99ff823adeffe8c17e46ee55232c218f00b"}

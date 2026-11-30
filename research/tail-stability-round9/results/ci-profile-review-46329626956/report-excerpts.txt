@@ -1,0 +1,487 @@
+## kevy-churn
+# ========
+# captured on    : Mon Nov 30 00:35:42 2026
+# header version : 1
+# data offset    : 296
+# data size      : 139072
+# feat offset    : 139368
+# hostname : ip-10-0-142-0
+# os release : 7.0.0-1018-aws
+# perf version : 7.0.14
+# arch : x86_64
+# nrcpus online : 4
+# nrcpus avail : 4
+# cpudesc : Intel(R) Xeon(R) 6975P-C
+# cpuid : GenuineIntel,6,173,1
+# total memory : 16077528 kB
+# cmdline : /usr/bin/perf 
+# event desc: not available or unable to read
+# CPU_TOPOLOGY info available, use -I to display
+# NUMA_TOPOLOGY info available, use -I to display
+# pmu mappings: cpu = 4, breakpoint = 5, hwmon_nvme = 4294901760, hwmon_nvme = 4294901761, kprobe = 8, msr = 10, software = 1, tool = 4294967294, tracepoint = 2, uprobe = 9
+# CACHE info available, use -I to display
+# time of first sample : 0.000000
+# time of last sample : 0.000000
+# sample duration :      0.000 ms
+# MEM_TOPOLOGY info available, use -I to display
+# bpf_prog_info empty
+# btf info empty
+# cpu pmu capabilities: max_precise=0, pmu_name=granite_rapids
+# CPU_DOMAIN_INFO info available, use -I to display
+# e_machine : 62
+#   e_flags : 0
+# missing features: TRACING_DATA BUILD_ID BRANCH_STACK GROUP_DESC AUXTRACE STAT CLOCKID DIR_FORMAT COMPRESSED CLOCK_DATA HYBRID_TOPOLOGY 
+# ========
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 1K of event 'cpu-clock:u'
+# Event count (approx.): 10929292820
+#
+# Overhead       Samples  Shared Object     Symbol                                                                                                                                                          IPC   [IPC Coverage]
+# ........  ............  ................  ..............................................................................................................................................................  ....................
+#
+    14.79%           160  nazo-state-bench  [.] <kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::find_by_borrow::<[u8]>                                                          -      -            
+            |
+    14.79%           160  nazo-state-bench  [.] <kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::find_by_borrow::<[u8]>                                                          -      -            
+     6.84%            74  libc.so.6         [.] cfree                                                                                                                                                       -      -            
+     6.01%            65  [vdso]            [.] 0x0000000000000a09                                                                                                                                          -      -            
+     5.82%            63  nazo-state-bench  [.] <kevy_embedded::store::Store>::getdel                                                                                                                       -      -            
+     5.36%            58  nazo-state-bench  [.] <kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::insert                                                                          -      -            
+     4.71%            51  nazo-state-bench  [.] <kevy_store::Store>::set_value                                                                                                                              -      -            
+     3.33%            36  nazo-state-bench  [.] <kevy_embedded::store::Store>::shard_for                                                                                                                    -      -            
+     3.33%            36  nazo-state-bench  [.] <kevy_store::Store>::live_entry                                                                                                                             -      -            
+     3.23%            35  libc.so.6         [.] realloc                                                                                                                                                     -      -            
+     3.23%            35  nazo-state-bench  [.] std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>  -      -            
+     3.14%            34  nazo-state-bench  [.] <kevy_store::Store>::take_entry_keepalive                                                                                                                   -      -            
+     1.94%            21  nazo-state-bench  [.] <kevy_store::Store>::insert_entry                                                                                                                           -      -            
+     1.85%            20  libc.so.6         [.] 0x00000000000bc14c                                                                                                                                          -      -            
+     1.66%            18  nazo-state-bench  [.] <kevy_embedded::store::Store>::set_with_ttl                                                                                                                 -      -            
+     1.66%            18  nazo-state-bench  [.] <std::sys::pal::unix::time::Timespec>::sub_timespec                                                                                                         -      -            
+     1.57%            17  libc.so.6         [.] __lll_lock_wait_private                                                                                                                                     -      -            
+     1.57%            17  libc.so.6         [.] 0x00000000000ba7b9                                                                                                                                          -      -            
+     1.57%            17  libc.so.6         [.] 0x00000000000ba7cc                                                                                                                                          -      -            
+     1.48%            16  libc.so.6         [.] 0x00000000000bc168                                                                                                                                          -      -            
+     1.48%            16  nazo-state-bench  [.] <kevy_store::Store>::note_expired                                                                                                                           -      -            
+     1.39%            15  libc.so.6         [.] __lll_lock_wake_private                                                                                                                                     -      -            
+     1.20%            13  libc.so.6         [.] 0x00000000000baa9e                                                                                                                                          -      -            
+     1.20%            13  libc.so.6         [.] 0x00000000001b2b65                                                                                                                                          -      -            
+     1.20%            13  nazo-state-bench  [.] kevy_embedded::store_glue::commit_write                                                                                                                     -      -            
+     1.02%            11  nazo-state-bench  [.] kevy_verbs::aof::deadline_frame                                                                                                                             -      -            
+     0.83%             9  libc.so.6         [.] malloc                                                                                                                                                      -      -            
+     0.83%             9  nazo-state-bench  [.] <kevy_store::Store>::deadline_unix_ms                                                                                                                       -      -            
+     0.74%             8  libc.so.6         [.] 0x00000000000bab20                                                                                                                                          -      -            
+     0.74%             8  nazo-state-bench  [.] <kevy_store::Store>::getdel                                                                                                                                 -      -            
+     0.65%             7  [vdso]            [.] 0x0000000000000a3f                                                                                                                                          -      -            
+     0.65%             7  libc.so.6         [.] 0x00000000000ba595                                                                                                                                          -      -            
+     0.65%             7  libc.so.6         [.] 0x00000000000ba60b                                                                                                                                          -      -            
+     0.55%             6  libc.so.6         [.] 0x00000000000ba5f1                                                                                                                                          -      -            
+report.stderr:
+Invalid HEADER_EVENT_DESC: nre=1 sz=144 (min 64)
+
+## kevy-read
+# ========
+# captured on    : Mon Nov 30 00:35:20 2026
+# header version : 1
+# data offset    : 296
+# data size      : 127768
+# feat offset    : 128064
+# hostname : ip-10-0-142-0
+# os release : 7.0.0-1018-aws
+# perf version : 7.0.14
+# arch : x86_64
+# nrcpus online : 4
+# nrcpus avail : 4
+# cpudesc : Intel(R) Xeon(R) 6975P-C
+# cpuid : GenuineIntel,6,173,1
+# total memory : 16077528 kB
+# cmdline : /usr/bin/perf 
+# event desc: not available or unable to read
+# CPU_TOPOLOGY info available, use -I to display
+# NUMA_TOPOLOGY info available, use -I to display
+# pmu mappings: cpu = 4, breakpoint = 5, hwmon_nvme = 4294901760, hwmon_nvme = 4294901761, kprobe = 8, msr = 10, software = 1, tool = 4294967294, tracepoint = 2, uprobe = 9
+# CACHE info available, use -I to display
+# time of first sample : 0.000000
+# time of last sample : 0.000000
+# sample duration :      0.000 ms
+# MEM_TOPOLOGY info available, use -I to display
+# bpf_prog_info empty
+# btf info empty
+# cpu pmu capabilities: max_precise=0, pmu_name=granite_rapids
+# CPU_DOMAIN_INFO info available, use -I to display
+# e_machine : 62
+#   e_flags : 0
+# missing features: TRACING_DATA BUILD_ID BRANCH_STACK GROUP_DESC AUXTRACE STAT CLOCKID DIR_FORMAT COMPRESSED CLOCK_DATA HYBRID_TOPOLOGY 
+# ========
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 1K of event 'cpu-clock:u'
+# Event count (approx.): 11979797860
+#
+# Overhead       Samples  Shared Object     Symbol                                                                                                                                                                   IPC   [IPC Coverage]
+# ........  ............  ................  .......................................................................................................................................................................  ....................
+#
+    38.45%           456  nazo-state-bench  [.] std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>           -      -            
+            |
+    38.45%           456  nazo-state-bench  [.] std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>           -      -            
+    29.43%           349  nazo-state-bench  [.] <kevy_store::Store>::get_shared_with::<core::option::Option<u64>, <nazo_state_bench::backend::KevyWorker as nazo_state_bench::backend::Worker>::apply::{closure#0}>  -      -            
+    27.49%           326  nazo-state-bench  [.] <kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::get::<[u8]>                                                                              -      -            
+     3.29%            39  nazo-state-bench  [.] <kevy_embedded::store::Store>::shard_for                                                                                                                             -      -            
+     0.93%            11  [vdso]            [.] 0x0000000000000a09                                                                                                                                                   -      -            
+report.stderr:
+Invalid HEADER_EVENT_DESC: nre=1 sz=144 (min 64)
+
+## kevy-txn
+# ========
+# captured on    : Mon Nov 30 00:35:59 2026
+# header version : 1
+# data offset    : 296
+# data size      : 73344
+# feat offset    : 73640
+# hostname : ip-10-0-142-0
+# os release : 7.0.0-1018-aws
+# perf version : 7.0.14
+# arch : x86_64
+# nrcpus online : 4
+# nrcpus avail : 4
+# cpudesc : Intel(R) Xeon(R) 6975P-C
+# cpuid : GenuineIntel,6,173,1
+# total memory : 16077528 kB
+# cmdline : /usr/bin/perf 
+# event desc: not available or unable to read
+# CPU_TOPOLOGY info available, use -I to display
+# NUMA_TOPOLOGY info available, use -I to display
+# pmu mappings: cpu = 4, breakpoint = 5, hwmon_nvme = 4294901760, hwmon_nvme = 4294901761, kprobe = 8, msr = 10, software = 1, tool = 4294967294, tracepoint = 2, uprobe = 9
+# CACHE info available, use -I to display
+# time of first sample : 0.000000
+# time of last sample : 0.000000
+# sample duration :      0.000 ms
+# MEM_TOPOLOGY info available, use -I to display
+# bpf_prog_info empty
+# btf info empty
+# cpu pmu capabilities: max_precise=0, pmu_name=granite_rapids
+# CPU_DOMAIN_INFO info available, use -I to display
+# e_machine : 62
+#   e_flags : 0
+# missing features: TRACING_DATA BUILD_ID BRANCH_STACK GROUP_DESC AUXTRACE STAT CLOCKID DIR_FORMAT COMPRESSED CLOCK_DATA HYBRID_TOPOLOGY 
+# ========
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 639  of event 'cpu-clock:u'
+# Event count (approx.): 6454545390
+#
+# Overhead       Samples  Shared Object     Symbol                                                                                                                                                                          IPC   [IPC Coverage]
+# ........  ............  ................  ..............................................................................................................................................................................  ....................
+#
+    41.63%           266  nazo-state-bench  [.] std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>                  -      -            
+            |
+    41.63%           266  nazo-state-bench  [.] std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>                  -      -            
+    31.77%           203  nazo-state-bench  [.] core::ptr::drop_glue::<alloc::vec::Vec<std::sync::poison::rwlock::RwLockWriteGuard<kevy_embedded::store_inner::Inner>>>                                                     -      -            
+     5.16%            33  nazo-state-bench  [.] kevy_embedded::ops_atomic_all::commit_group_all                                                                                                                             -      -            
+     4.69%            30  nazo-state-bench  [.] <std::sys::sync::rwlock::futex::RwLock>::write_contended                                                                                                                    -      -            
+     3.60%            23  nazo-state-bench  [.] <kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::find_by_borrow::<[u8]>                                                                          -      -            
+     1.56%            10  libc.so.6         [.] syscall                                                                                                                                                                     -      -            
+     1.41%             9  libc.so.6         [.] malloc                                                                                                                                                                      -      -            
+     0.94%             6  [vdso]            [.] 0x0000000000000a09                                                                                                                                                          -      -            
+     0.94%             6  libc.so.6         [.] cfree                                                                                                                                                                       -      -            
+     0.94%             6  nazo-state-bench  [.] <kevy_embedded::ops_atomic_all::AtomicAllShards>::idx                                                                                                                       -      -            
+     0.63%             4  nazo-state-bench  [.] <kevy_embedded::ops_atomic_all::AtomicAllShards>::log_arg                                                                                                                   -      -            
+report.stderr:
+Invalid HEADER_EVENT_DESC: nre=1 sz=144 (min 64)
+
+## kevy-write
+# ========
+# captured on    : Mon Nov 30 00:35:30 2026
+# header version : 1
+# data offset    : 296
+# data size      : 136288
+# feat offset    : 136584
+# hostname : ip-10-0-142-0
+# os release : 7.0.0-1018-aws
+# perf version : 7.0.14
+# arch : x86_64
+# nrcpus online : 4
+# nrcpus avail : 4
+# cpudesc : Intel(R) Xeon(R) 6975P-C
+# cpuid : GenuineIntel,6,173,1
+# total memory : 16077528 kB
+# cmdline : /usr/bin/perf 
+# event desc: not available or unable to read
+# CPU_TOPOLOGY info available, use -I to display
+# NUMA_TOPOLOGY info available, use -I to display
+# pmu mappings: cpu = 4, breakpoint = 5, hwmon_nvme = 4294901760, hwmon_nvme = 4294901761, kprobe = 8, msr = 10, software = 1, tool = 4294967294, tracepoint = 2, uprobe = 9
+# CACHE info available, use -I to display
+# time of first sample : 0.000000
+# time of last sample : 0.000000
+# sample duration :      0.000 ms
+# MEM_TOPOLOGY info available, use -I to display
+# bpf_prog_info empty
+# btf info empty
+# cpu pmu capabilities: max_precise=0, pmu_name=granite_rapids
+# CPU_DOMAIN_INFO info available, use -I to display
+# e_machine : 62
+#   e_flags : 0
+# missing features: TRACING_DATA BUILD_ID BRANCH_STACK GROUP_DESC AUXTRACE STAT CLOCKID DIR_FORMAT COMPRESSED CLOCK_DATA HYBRID_TOPOLOGY 
+# ========
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 1K of event 'cpu-clock:u'
+# Event count (approx.): 11979797860
+#
+# Overhead       Samples  Shared Object     Symbol                                                                                                                                                                                                                                                           IPC   [IPC Coverage]
+# ........  ............  ................  ...............................................................................................................................................................................................................................................................  ....................
+#
+    43.51%           516  nazo-state-bench  [.] <kevy_store::Store>::set_value                                                                                                                                                                                                                               -      -            
+            |
+    43.51%           516  nazo-state-bench  [.] <kevy_store::Store>::set_value                                                                                                                                                                                                                               -      -            
+    19.48%           231  libc.so.6         [.] cfree                                                                                                                                                                                                                                                        -      -            
+    17.79%           211  nazo-state-bench  [.] <kevy_embedded::store::Store>::set                                                                                                                                                                                                                           -      -            
+     3.12%            37  libc.so.6         [.] 0x00000000001b2b65                                                                                                                                                                                                                                           -      -            
+     2.45%            29  nazo-state-bench  [.] core::ptr::drop_glue::<kevy_store::value_enum::Value>                                                                                                                                                                                                        -      -            
+     2.28%            27  nazo-state-bench  [.] kevy_embedded::store_glue::commit_write                                                                                                                                                                                                                      -      -            
+     2.19%            26  nazo-state-bench  [.] std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::KevyBackend>::{closure#0}::{closure#0}, ()>                                                                                                   -      -            
+     1.77%            21  nazo-state-bench  [.] <kevy_embedded::store::Store>::shard_for                                                                                                                                                                                                                     -      -            
+     0.93%            11  nazo-state-bench  [.] kevy_store::string_set::pick_value_for_set_owned                                                                                                                                                                                                             -      -            
+     0.76%             9  nazo-state-bench  [.] <kevy_store::Store>::maybe_offload_drop                                                                                                                                                                                                                      -      -            
+     0.76%             9  nazo-state-bench  [.] <kevy_store::Store>::tier_note_dead                                                                                                                                                                                                                          -      -            
+     0.76%             9  nazo-state-bench  [.] <kevy_store::value_enum::Value>::weight                                                                                                                                                                                                                      -      -            
+     0.59%             7  libc.so.6         [.] malloc                                                                                                                                                                                                                                                       -      -            
+     0.51%             6  libc.so.6         [.] 0x00000000001b2b6d                                                                                                                                                                                                                                           -      -            
+     0.51%             6  nazo-state-bench  [.] <kevy_store::keyspace_map::Keyspace>::note                                                                                                                                                                                                                   -      -            
+report.stderr:
+Invalid HEADER_EVENT_DESC: nre=1 sz=144 (min 64)
+
+## nazo-churn
+# ========
+# captured on    : Mon Nov 30 00:34:59 2026
+# header version : 1
+# data offset    : 296
+# data size      : 141688
+# feat offset    : 141984
+# hostname : ip-10-0-142-0
+# os release : 7.0.0-1018-aws
+# perf version : 7.0.14
+# arch : x86_64
+# nrcpus online : 4
+# nrcpus avail : 4
+# cpudesc : Intel(R) Xeon(R) 6975P-C
+# cpuid : GenuineIntel,6,173,1
+# total memory : 16077528 kB
+# cmdline : /usr/bin/perf 
+# event desc: not available or unable to read
+# CPU_TOPOLOGY info available, use -I to display
+# NUMA_TOPOLOGY info available, use -I to display
+# pmu mappings: cpu = 4, breakpoint = 5, hwmon_nvme = 4294901760, hwmon_nvme = 4294901761, kprobe = 8, msr = 10, software = 1, tool = 4294967294, tracepoint = 2, uprobe = 9
+# CACHE info available, use -I to display
+# time of first sample : 0.000000
+# time of last sample : 0.000000
+# sample duration :      0.000 ms
+# MEM_TOPOLOGY info available, use -I to display
+# bpf_prog_info empty
+# btf info empty
+# cpu pmu capabilities: max_precise=0, pmu_name=granite_rapids
+# CPU_DOMAIN_INFO info available, use -I to display
+# e_machine : 62
+#   e_flags : 0
+# missing features: TRACING_DATA BUILD_ID BRANCH_STACK GROUP_DESC AUXTRACE STAT CLOCKID DIR_FORMAT COMPRESSED CLOCK_DATA HYBRID_TOPOLOGY 
+# ========
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 1K of event 'cpu-clock:u'
+# Event count (approx.): 12010100890
+#
+# Overhead       Samples  Shared Object     Symbol                                                                                                                                                                                                                                                      IPC   [IPC Coverage]
+# ........  ............  ................  ..........................................................................................................................................................................................................................................................  ....................
+#
+    45.25%           538  nazo-state-bench  [.] <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>                                                                                                                                                                           -      -            
+            |
+    45.25%           538  nazo-state-bench  [.] <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>                                                                                                                                                                           -      -            
+    11.10%           132  nazo-state-bench  [.] <nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply                                                                                                                                                                     -      -            
+    11.02%           131  [vdso]            [.] 0x0000000000000a09                                                                                                                                                                                                                                      -      -            
+     9.08%           108  nazo-state-bench  [.] <std::hash::random::DefaultHasher as core::hash::Hasher>::write                                                                                                                                                                                         -      -            
+     8.16%            97  nazo-state-bench  [.] <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert_until::{closure#1}>  -      -            
+     4.37%            52  libc.so.6         [.] cfree                                                                                                                                                                                                                                                   -      -            
+     4.29%            51  nazo-state-bench  [.] <std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>                                                                                                                                                                      -      -            
+     1.85%            22  nazo-state-bench  [.] std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>                                                                                                     -      -            
+     0.50%             6  [vdso]            [.] 0x0000000000000a3f                                                                                                                                                                                                                                      -      -            
+     0.50%             6  libc.so.6         [.] clock_gettime                                                                                                                                                                                                                                           -      -            
+report.stderr:
+Invalid HEADER_EVENT_DESC: nre=1 sz=144 (min 64)
+
+## nazo-read
+# ========
+# captured on    : Mon Nov 30 00:34:41 2026
+# header version : 1
+# data offset    : 296
+# data size      : 137688
+# feat offset    : 137984
+# hostname : ip-10-0-142-0
+# os release : 7.0.0-1018-aws
+# perf version : 7.0.14
+# arch : x86_64
+# nrcpus online : 4
+# nrcpus avail : 4
+# cpudesc : Intel(R) Xeon(R) 6975P-C
+# cpuid : GenuineIntel,6,173,1
+# total memory : 16077528 kB
+# cmdline : /usr/bin/perf 
+# event desc: not available or unable to read
+# CPU_TOPOLOGY info available, use -I to display
+# NUMA_TOPOLOGY info available, use -I to display
+# pmu mappings: cpu = 4, breakpoint = 5, hwmon_nvme = 4294901760, hwmon_nvme = 4294901761, kprobe = 8, msr = 10, software = 1, tool = 4294967294, tracepoint = 2, uprobe = 9
+# CACHE info available, use -I to display
+# time of first sample : 0.000000
+# time of last sample : 0.000000
+# sample duration :      0.000 ms
+# MEM_TOPOLOGY info available, use -I to display
+# bpf_prog_info empty
+# btf info empty
+# cpu pmu capabilities: max_precise=0, pmu_name=granite_rapids
+# CPU_DOMAIN_INFO info available, use -I to display
+# e_machine : 62
+#   e_flags : 0
+# missing features: TRACING_DATA BUILD_ID BRANCH_STACK GROUP_DESC AUXTRACE STAT CLOCKID DIR_FORMAT COMPRESSED CLOCK_DATA HYBRID_TOPOLOGY 
+# ========
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 1K of event 'cpu-clock:u'
+# Event count (approx.): 11929292810
+#
+# Overhead       Samples  Shared Object     Symbol                                                                                                                                                   IPC   [IPC Coverage]
+# ........  ............  ................  .......................................................................................................................................................  ....................
+#
+    87.04%          1028  nazo-state-bench  [.] <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>> as nazo_state_bench::backend::Bytes>::read                                                  -      -            
+            |
+    87.04%          1028  nazo-state-bench  [.] <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>> as nazo_state_bench::backend::Bytes>::read                                                  -      -            
+     4.32%            51  nazo-state-bench  [.] <std::hash::random::DefaultHasher as core::hash::Hasher>::write                                                                                      -      -            
+     3.39%            40  nazo-state-bench  [.] <std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>                                                                   -      -            
+     3.30%            39  nazo-state-bench  [.] std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>  -      -            
+     1.61%            19  nazo-state-bench  [.] <nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply                                                                  -      -            
+report.stderr:
+Invalid HEADER_EVENT_DESC: nre=1 sz=144 (min 64)
+
+## nazo-txn
+# ========
+# captured on    : Mon Nov 30 00:35:11 2026
+# header version : 1
+# data offset    : 296
+# data size      : 132256
+# feat offset    : 132552
+# hostname : ip-10-0-142-0
+# os release : 7.0.0-1018-aws
+# perf version : 7.0.14
+# arch : x86_64
+# nrcpus online : 4
+# nrcpus avail : 4
+# cpudesc : Intel(R) Xeon(R) 6975P-C
+# cpuid : GenuineIntel,6,173,1
+# total memory : 16077528 kB
+# cmdline : /usr/bin/perf 
+# event desc: not available or unable to read
+# CPU_TOPOLOGY info available, use -I to display
+# NUMA_TOPOLOGY info available, use -I to display
+# pmu mappings: cpu = 4, breakpoint = 5, hwmon_nvme = 4294901760, hwmon_nvme = 4294901761, kprobe = 8, msr = 10, software = 1, tool = 4294967294, tracepoint = 2, uprobe = 9
+# CACHE info available, use -I to display
+# time of first sample : 0.000000
+# time of last sample : 0.000000
+# sample duration :      0.000 ms
+# MEM_TOPOLOGY info available, use -I to display
+# bpf_prog_info empty
+# btf info empty
+# cpu pmu capabilities: max_precise=0, pmu_name=granite_rapids
+# CPU_DOMAIN_INFO info available, use -I to display
+# e_machine : 62
+#   e_flags : 0
+# missing features: TRACING_DATA BUILD_ID BRANCH_STACK GROUP_DESC AUXTRACE STAT CLOCKID DIR_FORMAT COMPRESSED CLOCK_DATA HYBRID_TOPOLOGY 
+# ========
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 1K of event 'cpu-clock:u'
+# Event count (approx.): 11949494830
+#
+# Overhead       Samples  Shared Object     Symbol                                                                                                                                                                 IPC   [IPC Coverage]
+# ........  ............  ................  .....................................................................................................................................................................  ....................
+#
+    70.50%           834  nazo-state-bench  [.] <nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply                                                                                -      -            
+            |
+    70.50%           834  nazo-state-bench  [.] <nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply                                                                                -      -            
+     8.03%            95  nazo-state-bench  [.] core::ptr::drop_glue::<alloc::vec::Vec<(usize, lock_api::rwlock::RwLockWriteGuard<parking_lot::raw_rwlock::RawRwLock, nazo_state::store::Table<[u8; 16], i64>>)>>  -      -            
+     6.76%            80  [vdso]            [.] 0x0000000000000a09                                                                                                                                                 -      -            
+     4.14%            49  nazo-state-bench  [.] <std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>                                                                                 -      -            
+     3.63%            43  nazo-state-bench  [.] <std::hash::random::DefaultHasher as core::hash::Hasher>::write                                                                                                    -      -            
+     2.79%            33  nazo-state-bench  [.] std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>                -      -            
+     1.27%            15  nazo-state-bench  [.] <parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow                                                                                                          -      -            
+     0.51%             6  [vdso]            [.] 0x0000000000000a3f                                                                                                                                                 -      -            
+report.stderr:
+Invalid HEADER_EVENT_DESC: nre=1 sz=144 (min 64)
+
+## nazo-write
+# ========
+# captured on    : Mon Nov 30 00:34:49 2026
+# header version : 1
+# data offset    : 296
+# data size      : 134912
+# feat offset    : 135208
+# hostname : ip-10-0-142-0
+# os release : 7.0.0-1018-aws
+# perf version : 7.0.14
+# arch : x86_64
+# nrcpus online : 4
+# nrcpus avail : 4
+# cpudesc : Intel(R) Xeon(R) 6975P-C
+# cpuid : GenuineIntel,6,173,1
+# total memory : 16077528 kB
+# cmdline : /usr/bin/perf 
+# event desc: not available or unable to read
+# CPU_TOPOLOGY info available, use -I to display
+# NUMA_TOPOLOGY info available, use -I to display
+# pmu mappings: cpu = 4, breakpoint = 5, hwmon_nvme = 4294901760, hwmon_nvme = 4294901761, kprobe = 8, msr = 10, software = 1, tool = 4294967294, tracepoint = 2, uprobe = 9
+# CACHE info available, use -I to display
+# time of first sample : 0.000000
+# time of last sample : 0.000000
+# sample duration :      0.000 ms
+# MEM_TOPOLOGY info available, use -I to display
+# bpf_prog_info empty
+# btf info empty
+# cpu pmu capabilities: max_precise=0, pmu_name=granite_rapids
+# CPU_DOMAIN_INFO info available, use -I to display
+# e_machine : 62
+#   e_flags : 0
+# missing features: TRACING_DATA BUILD_ID BRANCH_STACK GROUP_DESC AUXTRACE STAT CLOCKID DIR_FORMAT COMPRESSED CLOCK_DATA HYBRID_TOPOLOGY 
+# ========
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 1K of event 'cpu-clock:u'
+# Event count (approx.): 11939393820
+#
+# Overhead       Samples  Shared Object     Symbol                                                                                                                                                                                                                                          IPC   [IPC Coverage]
+# ........  ............  ................  ..............................................................................................................................................................................................................................................  ....................
+#
+    64.55%           763  nazo-state-bench  [.] <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>  -      -            
+            |
+    64.55%           763  nazo-state-bench  [.] <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>  -      -            
+    21.32%           252  libc.so.6         [.] cfree                                                                                                                                                                                                                                       -      -            
+     4.23%            50  nazo-state-bench  [.] std::sys::backtrace::__rust_begin_short_backtrace::<nazo_state_bench::runner::phase<nazo_state_bench::backend::Nazo>::{closure#0}::{closure#0}, ()>                                                                                         -      -            
+     2.71%            32  nazo-state-bench  [.] <nazo_state_bench::backend::NazoWorker as nazo_state_bench::backend::Worker>::apply                                                                                                                                                         -      -            
+     2.45%            29  nazo-state-bench  [.] <std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&[u8; 16]>                                                                                                                                                          -      -            
+     2.28%            27  nazo-state-bench  [.] <std::hash::random::DefaultHasher as core::hash::Hasher>::write                                                                                                                                                                             -      -            
+     0.59%             7  [vdso]            [.] 0x0000000000000a09                                                                                                                                                                                                                          -      -            
+     0.51%             6  libc.so.6         [.] malloc                                                                                                                                                                                                                                      -      -            
+report.stderr:
+Invalid HEADER_EVENT_DESC: nre=1 sz=144 (min 64)
+

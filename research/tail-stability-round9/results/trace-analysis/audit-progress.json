@@ -1,0 +1,167 @@
+[
+  {
+    "output": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/trace-analysis/u9-trace-noop-r0",
+    "records_audited": 165000,
+    "measured_api_calls": 150000,
+    "worst_events_retained": 28,
+    "response_p99_ns": 131180,
+    "cpu_probe_enabled": true,
+    "run_id": "u9-trace-noop-r0",
+    "status": "pass",
+    "elapsed_seconds": 3.2758777520002695
+  },
+  {
+    "output": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/trace-analysis/u9-trace-nazo-r0",
+    "records_audited": 165000,
+    "measured_api_calls": 150000,
+    "worst_events_retained": 29,
+    "response_p99_ns": 130337,
+    "cpu_probe_enabled": true,
+    "run_id": "u9-trace-nazo-r0",
+    "status": "pass",
+    "elapsed_seconds": 3.2309965829999783
+  },
+  {
+    "output": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/trace-analysis/u9-trace-kevy-r0",
+    "records_audited": 165000,
+    "measured_api_calls": 150000,
+    "worst_events_retained": 30,
+    "response_p99_ns": 129337,
+    "cpu_probe_enabled": true,
+    "run_id": "u9-trace-kevy-r0",
+    "status": "pass",
+    "elapsed_seconds": 3.203548899999987
+  },
+  {
+    "output": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/trace-analysis/u9-trace-nazo-r1",
+    "records_audited": 165000,
+    "measured_api_calls": 150000,
+    "worst_events_retained": 30,
+    "response_p99_ns": 151741,
+    "cpu_probe_enabled": true,
+    "run_id": "u9-trace-nazo-r1",
+    "status": "pass",
+    "elapsed_seconds": 3.2222672240000065
+  },
+  {
+    "output": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/trace-analysis/u9-trace-kevy-r1",
+    "records_audited": 165000,
+    "measured_api_calls": 150000,
+    "worst_events_retained": 33,
+    "response_p99_ns": 164205,
+    "cpu_probe_enabled": true,
+    "run_id": "u9-trace-kevy-r1",
+    "status": "pass",
+    "elapsed_seconds": 3.2479464939997342
+  },
+  {
+    "output": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/trace-analysis/u9-trace-noop-r1",
+    "records_audited": 165000,
+    "measured_api_calls": 150000,
+    "worst_events_retained": 31,
+    "response_p99_ns": 141089,
+    "cpu_probe_enabled": true,
+    "run_id": "u9-trace-noop-r1",
+    "status": "pass",
+    "elapsed_seconds": 3.2837818830003016
+  },
+  {
+    "output": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/trace-analysis/u9-trace-kevy-r2",
+    "records_audited": 165000,
+    "measured_api_calls": 150000,
+    "worst_events_retained": 32,
+    "response_p99_ns": 133150,
+    "cpu_probe_enabled": true,
+    "run_id": "u9-trace-kevy-r2",
+    "status": "pass",
+    "elapsed_seconds": 3.2496483850000004
+  },
+  {
+    "output": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/trace-analysis/u9-trace-noop-r2",
+    "records_audited": 165000,
+    "measured_api_calls": 150000,
+    "worst_events_retained": 33,
+    "response_p99_ns": 121513,
+    "cpu_probe_enabled": true,
+    "run_id": "u9-trace-noop-r2",
+    "status": "pass",
+    "elapsed_seconds": 3.2573863560000973
+  },
+  {
+    "output": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/trace-analysis/u9-trace-nazo-r2",
+    "records_audited": 165000,
+    "measured_api_calls": 150000,
+    "worst_events_retained": 29,
+    "response_p99_ns": 137177,
+    "cpu_probe_enabled": true,
+    "run_id": "u9-trace-nazo-r2",
+    "status": "pass",
+    "elapsed_seconds": 3.194420491999608
+  },
+  {
+    "output": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/trace-analysis/u9-trace-control-noop-r0",
+    "records_audited": 165000,
+    "measured_api_calls": 150000,
+    "worst_events_retained": 31,
+    "response_p99_ns": 124154,
+    "cpu_probe_enabled": false,
+    "run_id": "u9-trace-control-noop-r0",
+    "status": "pass",
+    "elapsed_seconds": 2.5997937490001277
+  },
+  {
+    "output": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/trace-analysis/u9-trace-control-nazo-r0",
+    "records_audited": 165000,
+    "measured_api_calls": 150000,
+    "worst_events_retained": 30,
+    "response_p99_ns": 162436,
+    "cpu_probe_enabled": false,
+    "run_id": "u9-trace-control-nazo-r0",
+    "status": "pass",
+    "elapsed_seconds": 2.5370806189998802
+  },
+  {
+    "output": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/trace-analysis/u9-trace-control-nazo-r1",
+    "records_audited": 165000,
+    "measured_api_calls": 150000,
+    "worst_events_retained": 30,
+    "response_p99_ns": 133538,
+    "cpu_probe_enabled": false,
+    "run_id": "u9-trace-control-nazo-r1",
+    "status": "pass",
+    "elapsed_seconds": 2.517971622999994
+  },
+  {
+    "output": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/trace-analysis/u9-trace-control-noop-r1",
+    "records_audited": 165000,
+    "measured_api_calls": 150000,
+    "worst_events_retained": 30,
+    "response_p99_ns": 107767,
+    "cpu_probe_enabled": false,
+    "run_id": "u9-trace-control-noop-r1",
+    "status": "pass",
+    "elapsed_seconds": 2.5186200560001453
+  },
+  {
+    "output": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/trace-analysis/u9-trace-control-noop-r2",
+    "records_audited": 165000,
+    "measured_api_calls": 150000,
+    "worst_events_retained": 29,
+    "response_p99_ns": 107403,
+    "cpu_probe_enabled": false,
+    "run_id": "u9-trace-control-noop-r2",
+    "status": "pass",
+    "elapsed_seconds": 2.5757216130000415
+  },
+  {
+    "output": "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/results/trace-analysis/u9-trace-control-nazo-r2",
+    "records_audited": 165000,
+    "measured_api_calls": 150000,
+    "worst_events_retained": 31,
+    "response_p99_ns": 239201,
+    "cpu_probe_enabled": false,
+    "run_id": "u9-trace-control-nazo-r2",
+    "status": "pass",
+    "elapsed_seconds": 2.5169357669997225
+  }
+]

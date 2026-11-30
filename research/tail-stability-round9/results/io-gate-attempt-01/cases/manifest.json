@@ -1,0 +1,72 @@
+{
+  "schema": "u9-public-io-correctness-v1",
+  "files": {
+    "candidate": {
+      "path": "/workspace/scratch/73045e703372/u9-work/io-gate-bins/nazo-u9-io-gate-candidate",
+      "sha256": "2d9d77f404124a978c1aa7950ffe87afabb6367fe62ca180809bf4b592816740"
+    },
+    "baseline": {
+      "path": "/workspace/scratch/73045e703372/u9-work/io-gate-bins/nazo-u9-io-gate-baseline",
+      "sha256": "3cc178290bddb284af9d233adf0681d544f8f70d2868e971bf558688ce90768e"
+    },
+    "shim": {
+      "path": "/workspace/scratch/73045e703372/u9-work/io-gate-bins/u9-io-gate.so",
+      "sha256": "c41310b77e987456f2c0ee14e4175b879862b6db7c6d77e1c520a66b22652be2"
+    }
+  },
+  "plan": [
+    [
+      "baseline",
+      "success",
+      "before-sync"
+    ],
+    [
+      "baseline",
+      "error",
+      "before-sync"
+    ],
+    [
+      "baseline",
+      "kill",
+      "before-sync"
+    ],
+    [
+      "baseline",
+      "kill",
+      "after-sync"
+    ],
+    [
+      "baseline",
+      "kill",
+      "after-rename"
+    ],
+    [
+      "candidate",
+      "success",
+      "before-sync"
+    ],
+    [
+      "candidate",
+      "error",
+      "before-sync"
+    ],
+    [
+      "candidate",
+      "kill",
+      "before-sync"
+    ],
+    [
+      "candidate",
+      "kill",
+      "after-sync"
+    ],
+    [
+      "candidate",
+      "kill",
+      "after-rename"
+    ]
+  ],
+  "controller_sha256": "edad4a356b6238544d2098de4e66449f4ed4daa278bf8cda39533f703daf6a45",
+  "timeout_seconds": 10.0,
+  "purpose": "correctness/progress; no latency or physical power-loss claim"
+}

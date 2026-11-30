@@ -1,0 +1,7 @@
+engine,repeat,cpu_trace_over_timestamp_cohort_cpu_ratio,cpu_trace_over_timestamp_response_p99_ratio,interpretation
+noop,0,1.0413959251481224,1.056701487608631,"Separate temporal cohorts; descriptive instrumentation comparison, not isolated probe cost or engine improvement"
+noop,1,1.1151075694952213,1.3099791231732776,"Separate temporal cohorts; descriptive instrumentation comparison, not isolated probe cost or engine improvement"
+noop,2,1.1055892503129365,1.131031594621004,"Separate temporal cohorts; descriptive instrumentation comparison, not isolated probe cost or engine improvement"
+nazo,0,1.0283198213654685,0.8019672857239525,"Separate temporal cohorts; descriptive instrumentation comparison, not isolated probe cost or engine improvement"
+nazo,1,1.0693227406594394,1.136016343513107,"Separate temporal cohorts; descriptive instrumentation comparison, not isolated probe cost or engine improvement"
+nazo,2,1.0127050353505846,0.5735669708357195,"Separate temporal cohorts; descriptive instrumentation comparison, not isolated probe cost or engine improvement"

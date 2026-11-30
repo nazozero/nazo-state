@@ -1,0 +1,11 @@
+
+running 1 test
+test u9_read_transaction_excludes_selected_shards_and_preserves_native_pair ... FAILED
+
+failures:
+
+failures:
+    u9_read_transaction_excludes_selected_shards_and_preserves_native_pair
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.00s
+
