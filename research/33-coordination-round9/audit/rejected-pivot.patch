@@ -1,0 +1,86 @@
+diff --git a/src/durable.rs b/src/durable.rs
+index 21ae6f3..c6b28a7 100644
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -223,8 +223,9 @@ where
+     /// its latency and memory cost should be scheduled by the embedding host.
+     pub fn checkpoint(&self) -> io::Result<()> {
+         self.healthy()?;
+-        // This is the same global order used by transactions. The journal is
+-        // always acquired AFTER shard locks, including ordinary writes.
++        // Checkpoints acquire shards in increasing order; transactions never
++        // wait for another shard while holding any. The journal is always
++        // acquired AFTER shard locks, including ordinary writes.
+         let tables: Vec<_> = self.inner.shards.iter().map(|s| s.0.write()).collect();
+         let wall = SystemTime::now();
+         let monotonic = Instant::now();
+diff --git a/src/store.rs b/src/store.rs
+index 0e1bf8c..e399a6b 100644
+--- a/src/store.rs
++++ b/src/store.rs
+@@ -390,7 +390,8 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
+     ///
+     /// `Change::Keep` can abort any or all staged writes. A callback panic applies
+     /// none of the staged changes; interior mutability is outside this guarantee.
+-    /// Keys are locked in a global shard order; unrelated shards remain available.
++    /// All affected shards are held before the callback runs. A transaction does
++    /// not wait for one shard while retaining other shard locks.
+     pub fn transaction<const N: usize, R>(
+         &self,
+         keys: [K; N],
+@@ -423,7 +424,14 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
+         let mut locked: Vec<(usize, RwLockWriteGuard<'_, Table<K, V>>)> = Vec::with_capacity(N);
+         for id in order {
+             if locked.last().is_none_or(|(last, _)| *last != id) {
+-                locked.push((id, self.shards[id].0.write()));
++                if locked.is_empty() {
++                    locked.push((id, self.shards[id].0.write()));
++                } else if let Some(guard) = self.shards[id].0.try_write() {
++                    locked.push((id, guard));
++                } else {
++                    self.lock_contended(&order, id, &mut locked);
++                    break;
++                }
+             }
+         }
+         let positions =
+@@ -517,6 +525,39 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
+         Ok(result)
+     }
+ 
++    // Wait only with an empty lock set. Keep the acquired contended shard while
++    // trying the rest; every failed attempt releases everything before waiting.
++    // Successful guards are still stored in shard order, without another sort.
++    #[cold]
++    fn lock_contended<'a>(
++        &'a self,
++        order: &[usize],
++        mut blocked: usize,
++        locked: &mut Vec<(usize, RwLockWriteGuard<'a, Table<K, V>>)>,
++    ) {
++        'retry: loop {
++            locked.clear();
++            let mut pivot = Some(self.shards[blocked].0.write());
++            for &id in order {
++                if locked.last().is_some_and(|(last, _)| *last == id) {
++                    continue;
++                }
++                let guard = if id == blocked {
++                    pivot.take()
++                } else {
++                    self.shards[id].0.try_write()
++                };
++                if let Some(guard) = guard {
++                    locked.push((id, guard));
++                } else {
++                    blocked = id;
++                    continue 'retry;
++                }
++            }
++            return;
++        }
++    }
++
+     /// Reclaim due entries from at most `shard_budget` shard positions.
+     ///
+     /// Work is O(shard positions + capacity of due shards), not a fixed time

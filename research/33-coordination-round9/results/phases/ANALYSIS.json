@@ -1,0 +1,1583 @@
+{
+  "schema": 1,
+  "plan_sha256": "e7d1c605da8e8dec1b005e060900d155698ee5e0b60c9338241948edb3f4e927",
+  "build_sha256": "8f96af5d4e73cd13b6851f1c2908e827a38c2fe0a2554a6f04c711e9b3f5f483",
+  "diagnostic_elf_sha256": "5cbf0be53d2bed8a000f994b44e9fd775a6013fb5b4540c3ad192b9f63d6ab29",
+  "jobs_verified": 16,
+  "completed_calls": 5760000,
+  "phase_samples": 5664,
+  "missing_callback_samples": 0,
+  "joint_samples_verified": 2048,
+  "frozen_unchanged_receipts_verified": 32,
+  "interpretation": "diagnostic only; 1/1024 systematic sampling can alias; actual top64 joint phase shares are not normal-performance quantiles; no exact blocked-time subtraction",
+  "rows": [
+    {
+      "job": "00-r1-hot-pair-f8",
+      "repeat": 1,
+      "case": "hot-pair",
+      "backend": "f8",
+      "completed_calls": 400000,
+      "diagnostic_timing_only": true,
+      "scheduler": {
+        "all_raw_available": true,
+        "thread_cpu_ns_sum": 4274930964,
+        "voluntary_switches_sum": 521677,
+        "involuntary_switches_sum": 34,
+        "voluntary_switches_per_call": 1.3041925,
+        "runtime_ns_sum": 4275161826,
+        "runqueue_ns_sum": 68329706,
+        "timeslices_sum": 521711
+      },
+      "roles": {
+        "read": {
+          "sample_count": 195,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 6856825,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 6288735,
+            "callback_ns": 7600,
+            "post_ns": 560490
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.9171497012101082,
+            "callback_ns": 0.0011083847115829848,
+            "post_ns": 0.08174191407830884
+          },
+          "slow_joint_pre_dominant_count": 63,
+          "slow_joint_pre_at_least_90_percent_count": 48,
+          "slowest_actual_joint": {
+            "callback_ns": 160,
+            "cpu_ns": 30445,
+            "post_ns": 10105,
+            "pre_ns": 309215,
+            "wall_ns": 319480
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 37979.123076923075,
+            "callback_ns": 96.94871794871794,
+            "post_callback_ns": 7011.902564102564,
+            "operation_wall_ns": 45087.97435897436,
+            "operation_cpu_ns": 11131.733333333334
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 309215,
+            "callback_ns": 480,
+            "post_callback_ns": 87442,
+            "operation_wall_ns": 319480,
+            "operation_cpu_ns": 90824
+          },
+          "no_qualified_p999": true
+        },
+        "write": {
+          "sample_count": 197,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 7493949,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 6926106,
+            "callback_ns": 80750,
+            "post_ns": 487093
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.9242264659126984,
+            "callback_ns": 0.010775360227298051,
+            "post_ns": 0.06499817386000359
+          },
+          "slow_joint_pre_dominant_count": 64,
+          "slow_joint_pre_at_least_90_percent_count": 47,
+          "slowest_actual_joint": {
+            "callback_ns": 71527,
+            "cpu_ns": 105007,
+            "post_ns": 8363,
+            "pre_ns": 377027,
+            "wall_ns": 456917
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 41123.766497461926,
+            "callback_ns": 457.93908629441626,
+            "post_callback_ns": 6695.116751269035,
+            "operation_wall_ns": 48276.82233502538,
+            "operation_cpu_ns": 11503.964467005077
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 377027,
+            "callback_ns": 71527,
+            "post_callback_ns": 18038,
+            "operation_wall_ns": 456917,
+            "operation_cpu_ns": 105007
+          },
+          "no_qualified_p999": true
+        }
+      }
+    },
+    {
+      "job": "01-r1-hot-pair-candidate",
+      "repeat": 1,
+      "case": "hot-pair",
+      "backend": "candidate",
+      "completed_calls": 400000,
+      "diagnostic_timing_only": true,
+      "scheduler": {
+        "all_raw_available": true,
+        "thread_cpu_ns_sum": 2025452048,
+        "voluntary_switches_sum": 233397,
+        "involuntary_switches_sum": 16,
+        "voluntary_switches_per_call": 0.5834925,
+        "runtime_ns_sum": 2025673606,
+        "runqueue_ns_sum": 6301604,
+        "timeslices_sum": 233413
+      },
+      "roles": {
+        "read": {
+          "sample_count": 195,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 3295617,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 3001519,
+            "callback_ns": 5372,
+            "post_ns": 288726
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.9107608681469964,
+            "callback_ns": 0.0016300437823934032,
+            "post_ns": 0.08760908807061014
+          },
+          "slow_joint_pre_dominant_count": 57,
+          "slow_joint_pre_at_least_90_percent_count": 39,
+          "slowest_actual_joint": {
+            "callback_ns": 90,
+            "cpu_ns": 31847,
+            "post_ns": 5078,
+            "pre_ns": 139870,
+            "wall_ns": 145038
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 15944.969230769231,
+            "callback_ns": 75.24102564102564,
+            "post_callback_ns": 1824.3384615384616,
+            "operation_wall_ns": 17844.548717948717,
+            "operation_cpu_ns": 6057.8564102564105
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 139870,
+            "callback_ns": 291,
+            "post_callback_ns": 13170,
+            "operation_wall_ns": 145038,
+            "operation_cpu_ns": 48471
+          },
+          "no_qualified_p999": true
+        },
+        "write": {
+          "sample_count": 197,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 4338558,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 3968862,
+            "callback_ns": 5437,
+            "post_ns": 364259
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.9147882775797858,
+            "callback_ns": 0.001253181356570547,
+            "post_ns": 0.08395854106364373
+          },
+          "slow_joint_pre_dominant_count": 61,
+          "slow_joint_pre_at_least_90_percent_count": 40,
+          "slowest_actual_joint": {
+            "callback_ns": 170,
+            "cpu_ns": 142803,
+            "post_ns": 4828,
+            "pre_ns": 278799,
+            "wall_ns": 283797
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 20745.502538071065,
+            "callback_ns": 69.18781725888324,
+            "post_callback_ns": 2735.959390862944,
+            "operation_wall_ns": 23550.649746192892,
+            "operation_cpu_ns": 8115.61421319797
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 278799,
+            "callback_ns": 251,
+            "post_callback_ns": 27952,
+            "operation_wall_ns": 283797,
+            "operation_cpu_ns": 142803
+          },
+          "no_qualified_p999": true
+        }
+      }
+    },
+    {
+      "job": "02-r1-shared-shard-pair-point-candidate",
+      "repeat": 1,
+      "case": "shared-shard-pair-point",
+      "backend": "candidate",
+      "completed_calls": 400000,
+      "diagnostic_timing_only": true,
+      "scheduler": {
+        "all_raw_available": true,
+        "thread_cpu_ns_sum": 2058287418,
+        "voluntary_switches_sum": 193833,
+        "involuntary_switches_sum": 85,
+        "voluntary_switches_per_call": 0.4845825,
+        "runtime_ns_sum": 2059148225,
+        "runqueue_ns_sum": 201620520,
+        "timeslices_sum": 193918
+      },
+      "roles": {
+        "read": {
+          "sample_count": 195,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 2057603,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 2043604,
+            "callback_ns": 5428,
+            "post_ns": 8571
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.9931964523768676,
+            "callback_ns": 0.0026380210370999654,
+            "post_ns": 0.0041655265860323885
+          },
+          "slow_joint_pre_dominant_count": 64,
+          "slow_joint_pre_at_least_90_percent_count": 46,
+          "slowest_actual_joint": {
+            "callback_ns": 50,
+            "cpu_ns": 10937,
+            "post_ns": 91,
+            "pre_ns": 144327,
+            "wall_ns": 144468
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 10682.358974358975,
+            "callback_ns": 74.8,
+            "post_callback_ns": 103.94358974358974,
+            "operation_wall_ns": 10861.102564102564,
+            "operation_cpu_ns": 1940.1538461538462
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 144327,
+            "callback_ns": 411,
+            "post_callback_ns": 351,
+            "operation_wall_ns": 144468,
+            "operation_cpu_ns": 10937
+          },
+          "no_qualified_p999": true
+        },
+        "write": {
+          "sample_count": 197,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 5154258,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 4717566,
+            "callback_ns": 6780,
+            "post_ns": 429912
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.9152754867916972,
+            "callback_ns": 0.0013154172724764652,
+            "post_ns": 0.08340909593582627
+          },
+          "slow_joint_pre_dominant_count": 59,
+          "slow_joint_pre_at_least_90_percent_count": 42,
+          "slowest_actual_joint": {
+            "callback_ns": 191,
+            "cpu_ns": 50433,
+            "post_ns": 24216,
+            "pre_ns": 347703,
+            "wall_ns": 372110
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 25140.02538071066,
+            "callback_ns": 79.78680203045685,
+            "post_callback_ns": 3248.3807106598983,
+            "operation_wall_ns": 28468.192893401014,
+            "operation_cpu_ns": 9687.492385786802
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 347703,
+            "callback_ns": 351,
+            "post_callback_ns": 34281,
+            "operation_wall_ns": 372110,
+            "operation_cpu_ns": 73180
+          },
+          "no_qualified_p999": true
+        }
+      }
+    },
+    {
+      "job": "03-r1-shared-shard-pair-point-f8",
+      "repeat": 1,
+      "case": "shared-shard-pair-point",
+      "backend": "f8",
+      "completed_calls": 400000,
+      "diagnostic_timing_only": true,
+      "scheduler": {
+        "all_raw_available": true,
+        "thread_cpu_ns_sum": 8669223563,
+        "voluntary_switches_sum": 1045552,
+        "involuntary_switches_sum": 264,
+        "voluntary_switches_per_call": 2.61388,
+        "runtime_ns_sum": 8670611724,
+        "runqueue_ns_sum": 472302934,
+        "timeslices_sum": 1045817
+      },
+      "roles": {
+        "read": {
+          "sample_count": 195,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 18990027,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 18970427,
+            "callback_ns": 6397,
+            "post_ns": 13203
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.9989678792979073,
+            "callback_ns": 0.0003368610271064912,
+            "post_ns": 0.0006952596749862441
+          },
+          "slow_joint_pre_dominant_count": 64,
+          "slow_joint_pre_at_least_90_percent_count": 64,
+          "slowest_actual_joint": {
+            "callback_ns": 140,
+            "cpu_ns": 482451,
+            "post_ns": 50,
+            "pre_ns": 8446552,
+            "wall_ns": 8446742
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 112022.44615384615,
+            "callback_ns": 81.6923076923077,
+            "post_callback_ns": 173.15897435897435,
+            "operation_wall_ns": 112277.29743589743,
+            "operation_cpu_ns": 7574.553846153846
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 8446552,
+            "callback_ns": 811,
+            "post_callback_ns": 491,
+            "operation_wall_ns": 8446742,
+            "operation_cpu_ns": 482451
+          },
+          "no_qualified_p999": true
+        },
+        "write": {
+          "sample_count": 197,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 9325835,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 7307224,
+            "callback_ns": 8772,
+            "post_ns": 2009839
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.7835463526858453,
+            "callback_ns": 0.0009406128244816684,
+            "post_ns": 0.21551303448967304
+          },
+          "slow_joint_pre_dominant_count": 46,
+          "slow_joint_pre_at_least_90_percent_count": 14,
+          "slowest_actual_joint": {
+            "callback_ns": 160,
+            "cpu_ns": 89312,
+            "post_ns": 20471,
+            "pre_ns": 1104186,
+            "wall_ns": 1124817
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 49116.35532994924,
+            "callback_ns": 98.19796954314721,
+            "post_callback_ns": 26533.25888324873,
+            "operation_wall_ns": 75747.81218274112,
+            "operation_cpu_ns": 32256.675126903552
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 1104186,
+            "callback_ns": 1903,
+            "post_callback_ns": 58698,
+            "operation_wall_ns": 1124817,
+            "operation_cpu_ns": 89312
+          },
+          "no_qualified_p999": true
+        }
+      }
+    },
+    {
+      "job": "04-r1-overlap-point-f8",
+      "repeat": 1,
+      "case": "overlap-point",
+      "backend": "f8",
+      "completed_calls": 400000,
+      "diagnostic_timing_only": true,
+      "scheduler": {
+        "all_raw_available": true,
+        "thread_cpu_ns_sum": 231868767,
+        "voluntary_switches_sum": 9231,
+        "involuntary_switches_sum": 6,
+        "voluntary_switches_per_call": 0.0230775,
+        "runtime_ns_sum": 232261401,
+        "runqueue_ns_sum": 2552210,
+        "timeslices_sum": 9237
+      },
+      "roles": {
+        "read": {
+          "sample_count": 195,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 118922,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 109600,
+            "callback_ns": 5116,
+            "post_ns": 4206
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.921612485494694,
+            "callback_ns": 0.04301979448714283,
+            "post_ns": 0.035367720018163164
+          },
+          "slow_joint_pre_dominant_count": 58,
+          "slow_joint_pre_at_least_90_percent_count": 9,
+          "slowest_actual_joint": {
+            "callback_ns": 20,
+            "cpu_ns": 4948,
+            "post_ns": 80,
+            "pre_ns": 24838,
+            "wall_ns": 24938
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 612.0512820512821,
+            "callback_ns": 52.52820512820513,
+            "post_callback_ns": 44.84615384615385,
+            "operation_wall_ns": 709.425641025641,
+            "operation_cpu_ns": 614.4051282051282
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 24838,
+            "callback_ns": 761,
+            "post_callback_ns": 200,
+            "operation_wall_ns": 24938,
+            "operation_cpu_ns": 5038
+          },
+          "no_qualified_p999": true
+        },
+        "write": {
+          "sample_count": 197,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 438558,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 373575,
+            "callback_ns": 5125,
+            "post_ns": 59858
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.8518257562283666,
+            "callback_ns": 0.011686025565603638,
+            "post_ns": 0.13648821820602977
+          },
+          "slow_joint_pre_dominant_count": 60,
+          "slow_joint_pre_at_least_90_percent_count": 6,
+          "slowest_actual_joint": {
+            "callback_ns": 60,
+            "cpu_ns": 19198,
+            "post_ns": 10426,
+            "pre_ns": 84868,
+            "wall_ns": 95354
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 2047.482233502538,
+            "callback_ns": 59.243654822335024,
+            "post_callback_ns": 392.2233502538071,
+            "operation_wall_ns": 2498.9492385786803,
+            "operation_cpu_ns": 1497.0406091370558
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 84868,
+            "callback_ns": 250,
+            "post_callback_ns": 10436,
+            "operation_wall_ns": 95354,
+            "operation_cpu_ns": 36094
+          },
+          "no_qualified_p999": true
+        }
+      }
+    },
+    {
+      "job": "05-r1-overlap-point-candidate",
+      "repeat": 1,
+      "case": "overlap-point",
+      "backend": "candidate",
+      "completed_calls": 400000,
+      "diagnostic_timing_only": true,
+      "scheduler": {
+        "all_raw_available": true,
+        "thread_cpu_ns_sum": 136207190,
+        "voluntary_switches_sum": 68,
+        "involuntary_switches_sum": 1,
+        "voluntary_switches_per_call": 0.00017,
+        "runtime_ns_sum": 136425674,
+        "runqueue_ns_sum": 20170,
+        "timeslices_sum": 69
+      },
+      "roles": {
+        "read": {
+          "sample_count": 195,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 22254,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 16875,
+            "callback_ns": 2712,
+            "post_ns": 2667
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.7582906443785387,
+            "callback_ns": 0.12186573200323537,
+            "post_ns": 0.11984362361822594
+          },
+          "slow_joint_pre_dominant_count": 64,
+          "slow_joint_pre_at_least_90_percent_count": 0,
+          "slowest_actual_joint": {
+            "callback_ns": 50,
+            "cpu_ns": 1342,
+            "post_ns": 51,
+            "pre_ns": 891,
+            "wall_ns": 992
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 146.51282051282053,
+            "callback_ns": 38.302564102564105,
+            "post_callback_ns": 37.82051282051282,
+            "operation_wall_ns": 222.63589743589745,
+            "operation_cpu_ns": 495.4871794871795
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 891,
+            "callback_ns": 60,
+            "post_callback_ns": 80,
+            "operation_wall_ns": 992,
+            "operation_cpu_ns": 1342
+          },
+          "no_qualified_p999": true
+        },
+        "write": {
+          "sample_count": 197,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 56264,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 42171,
+            "callback_ns": 4292,
+            "post_ns": 9801
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.7495201194369402,
+            "callback_ns": 0.07628323617233045,
+            "post_ns": 0.1741966443907294
+          },
+          "slow_joint_pre_dominant_count": 63,
+          "slow_joint_pre_at_least_90_percent_count": 0,
+          "slowest_actual_joint": {
+            "callback_ns": 70,
+            "cpu_ns": 1763,
+            "post_ns": 150,
+            "pre_ns": 1302,
+            "wall_ns": 1522
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 372.78680203045684,
+            "callback_ns": 62.380710659898476,
+            "post_callback_ns": 134.39593908629442,
+            "operation_wall_ns": 569.5634517766498,
+            "operation_cpu_ns": 845.6700507614213
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 1302,
+            "callback_ns": 281,
+            "post_callback_ns": 601,
+            "operation_wall_ns": 1522,
+            "operation_cpu_ns": 1823
+          },
+          "no_qualified_p999": true
+        }
+      }
+    },
+    {
+      "job": "06-r1-all256-point-candidate",
+      "repeat": 1,
+      "case": "all256-point",
+      "backend": "candidate",
+      "completed_calls": 240000,
+      "diagnostic_timing_only": true,
+      "scheduler": {
+        "all_raw_available": true,
+        "thread_cpu_ns_sum": 9240955827,
+        "voluntary_switches_sum": 515120,
+        "involuntary_switches_sum": 88,
+        "voluntary_switches_per_call": 2.146333333333333,
+        "runtime_ns_sum": 9241299467,
+        "runqueue_ns_sum": 87128631,
+        "timeslices_sum": 515209
+      },
+      "roles": {
+        "read": {
+          "sample_count": 118,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 16753005,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 16740661,
+            "callback_ns": 1694,
+            "post_ns": 10650
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.9992631769643715,
+            "callback_ns": 0.00010111618781227607,
+            "post_ns": 0.0006357068478162574
+          },
+          "slow_joint_pre_dominant_count": 60,
+          "slow_joint_pre_at_least_90_percent_count": 48,
+          "slowest_actual_joint": {
+            "callback_ns": 30,
+            "cpu_ns": 126306,
+            "post_ns": 210,
+            "pre_ns": 1813773,
+            "wall_ns": 1814013
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 141942.9406779661,
+            "callback_ns": 25.983050847457626,
+            "post_callback_ns": 134.3135593220339,
+            "operation_wall_ns": 142103.2372881356,
+            "operation_cpu_ns": 11642.372881355932
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 1813773,
+            "callback_ns": 50,
+            "post_callback_ns": 381,
+            "operation_wall_ns": 1814013,
+            "operation_cpu_ns": 142990
+          },
+          "no_qualified_p999": true
+        },
+        "write": {
+          "sample_count": 122,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 23678076,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 21981050,
+            "callback_ns": 24841,
+            "post_ns": 1672185
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.928329227425404,
+            "callback_ns": 0.0010491139567252,
+            "post_ns": 0.07062165861787081
+          },
+          "slow_joint_pre_dominant_count": 64,
+          "slow_joint_pre_at_least_90_percent_count": 47,
+          "slowest_actual_joint": {
+            "callback_ns": 321,
+            "cpu_ns": 129486,
+            "post_ns": 39069,
+            "pre_ns": 1072505,
+            "wall_ns": 1111895
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 224482.81967213115,
+            "callback_ns": 379.1393442622951,
+            "post_callback_ns": 27426.180327868853,
+            "operation_wall_ns": 252288.1393442623,
+            "operation_cpu_ns": 73906.4918032787
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 1072505,
+            "callback_ns": 561,
+            "post_callback_ns": 82524,
+            "operation_wall_ns": 1111895,
+            "operation_cpu_ns": 267738
+          },
+          "no_qualified_p999": true
+        }
+      }
+    },
+    {
+      "job": "07-r1-all256-point-f8",
+      "repeat": 1,
+      "case": "all256-point",
+      "backend": "f8",
+      "completed_calls": 240000,
+      "diagnostic_timing_only": true,
+      "scheduler": {
+        "all_raw_available": true,
+        "thread_cpu_ns_sum": 8358120906,
+        "voluntary_switches_sum": 482567,
+        "involuntary_switches_sum": 47,
+        "voluntary_switches_per_call": 2.010695833333333,
+        "runtime_ns_sum": 8358346751,
+        "runqueue_ns_sum": 64070039,
+        "timeslices_sum": 482614
+      },
+      "roles": {
+        "read": {
+          "sample_count": 118,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 16390952,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 16361640,
+            "callback_ns": 1711,
+            "post_ns": 27601
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.9982116963065965,
+            "callback_ns": 0.00010438685928675771,
+            "post_ns": 0.0016839168341167736
+          },
+          "slow_joint_pre_dominant_count": 54,
+          "slow_joint_pre_at_least_90_percent_count": 54,
+          "slowest_actual_joint": {
+            "callback_ns": 20,
+            "cpu_ns": 108390,
+            "post_ns": 110,
+            "pre_ns": 1698096,
+            "wall_ns": 1698226
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 138729.2627118644,
+            "callback_ns": 26.228813559322035,
+            "post_callback_ns": 276.3220338983051,
+            "operation_wall_ns": 139031.81355932204,
+            "operation_cpu_ns": 10735.64406779661
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 1698096,
+            "callback_ns": 40,
+            "post_callback_ns": 14882,
+            "operation_wall_ns": 1698226,
+            "operation_cpu_ns": 116290
+          },
+          "no_qualified_p999": true
+        },
+        "write": {
+          "sample_count": 122,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 21198048,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 19601400,
+            "callback_ns": 42991,
+            "post_ns": 1553657
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.9246794799219249,
+            "callback_ns": 0.0020280640934486043,
+            "post_ns": 0.07329245598462651
+          },
+          "slow_joint_pre_dominant_count": 64,
+          "slow_joint_pre_at_least_90_percent_count": 44,
+          "slowest_actual_joint": {
+            "callback_ns": 371,
+            "cpu_ns": 71987,
+            "post_ns": 12288,
+            "pre_ns": 1857144,
+            "wall_ns": 1869803
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 194739.59836065574,
+            "callback_ns": 537.2459016393443,
+            "post_callback_ns": 26355.090163934427,
+            "operation_wall_ns": 221631.9344262295,
+            "operation_cpu_ns": 62820.62295081967
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 1857144,
+            "callback_ns": 18528,
+            "post_callback_ns": 71858,
+            "operation_wall_ns": 1869803,
+            "operation_cpu_ns": 116382
+          },
+          "no_qualified_p999": true
+        }
+      }
+    },
+    {
+      "job": "08-r2-hot-pair-candidate",
+      "repeat": 2,
+      "case": "hot-pair",
+      "backend": "candidate",
+      "completed_calls": 400000,
+      "diagnostic_timing_only": true,
+      "scheduler": {
+        "all_raw_available": true,
+        "thread_cpu_ns_sum": 2284958780,
+        "voluntary_switches_sum": 250588,
+        "involuntary_switches_sum": 18,
+        "voluntary_switches_per_call": 0.62647,
+        "runtime_ns_sum": 2285394466,
+        "runqueue_ns_sum": 12096953,
+        "timeslices_sum": 250607
+      },
+      "roles": {
+        "read": {
+          "sample_count": 195,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 4698355,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 4255491,
+            "callback_ns": 5800,
+            "post_ns": 437064
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.9057406262404608,
+            "callback_ns": 0.0012344746193082472,
+            "post_ns": 0.093024899140231
+          },
+          "slow_joint_pre_dominant_count": 60,
+          "slow_joint_pre_at_least_90_percent_count": 44,
+          "slowest_actual_joint": {
+            "callback_ns": 90,
+            "cpu_ns": 35814,
+            "post_ns": 13200,
+            "pre_ns": 232948,
+            "wall_ns": 246238
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 22444.933333333334,
+            "callback_ns": 87.43076923076923,
+            "post_callback_ns": 2577.9128205128204,
+            "operation_wall_ns": 25110.276923076923,
+            "operation_cpu_ns": 7777.584615384615
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 232948,
+            "callback_ns": 440,
+            "post_callback_ns": 110254,
+            "operation_wall_ns": 246238,
+            "operation_cpu_ns": 110985
+          },
+          "no_qualified_p999": true
+        },
+        "write": {
+          "sample_count": 197,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 4120252,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 3717078,
+            "callback_ns": 5287,
+            "post_ns": 397887
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.9021482181186976,
+            "callback_ns": 0.0012831739417880266,
+            "post_ns": 0.09656860793951438
+          },
+          "slow_joint_pre_dominant_count": 52,
+          "slow_joint_pre_at_least_90_percent_count": 40,
+          "slowest_actual_joint": {
+            "callback_ns": 100,
+            "cpu_ns": 37515,
+            "post_ns": 5318,
+            "pre_ns": 253449,
+            "wall_ns": 258867
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 19378.979695431473,
+            "callback_ns": 68.8274111675127,
+            "post_callback_ns": 2499.060913705584,
+            "operation_wall_ns": 21946.86802030457,
+            "operation_cpu_ns": 6827.314720812183
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 253449,
+            "callback_ns": 261,
+            "post_callback_ns": 13921,
+            "operation_wall_ns": 258867,
+            "operation_cpu_ns": 41823
+          },
+          "no_qualified_p999": true
+        }
+      }
+    },
+    {
+      "job": "09-r2-hot-pair-f8",
+      "repeat": 2,
+      "case": "hot-pair",
+      "backend": "f8",
+      "completed_calls": 400000,
+      "diagnostic_timing_only": true,
+      "scheduler": {
+        "all_raw_available": true,
+        "thread_cpu_ns_sum": 4548581644,
+        "voluntary_switches_sum": 529966,
+        "involuntary_switches_sum": 16,
+        "voluntary_switches_per_call": 1.324915,
+        "runtime_ns_sum": 4548869020,
+        "runqueue_ns_sum": 36024602,
+        "timeslices_sum": 529982
+      },
+      "roles": {
+        "read": {
+          "sample_count": 195,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 7558045,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 7019873,
+            "callback_ns": 30077,
+            "post_ns": 508095
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.9287948140028275,
+            "callback_ns": 0.0039794682355027,
+            "post_ns": 0.06722571776166986
+          },
+          "slow_joint_pre_dominant_count": 61,
+          "slow_joint_pre_at_least_90_percent_count": 51,
+          "slowest_actual_joint": {
+            "callback_ns": 281,
+            "cpu_ns": 21842,
+            "post_ns": 5628,
+            "pre_ns": 376825,
+            "wall_ns": 382734
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 40910.446153846155,
+            "callback_ns": 231.46153846153845,
+            "post_callback_ns": 7043.810256410256,
+            "operation_wall_ns": 48185.717948717946,
+            "operation_cpu_ns": 11495.57435897436
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 376825,
+            "callback_ns": 20851,
+            "post_callback_ns": 36675,
+            "operation_wall_ns": 382734,
+            "operation_cpu_ns": 37456
+          },
+          "no_qualified_p999": true
+        },
+        "write": {
+          "sample_count": 197,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 8296974,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 7778829,
+            "callback_ns": 5605,
+            "post_ns": 512540
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.9375501236956992,
+            "callback_ns": 0.0006755474947854483,
+            "post_ns": 0.061774328809515375
+          },
+          "slow_joint_pre_dominant_count": 63,
+          "slow_joint_pre_at_least_90_percent_count": 56,
+          "slowest_actual_joint": {
+            "callback_ns": 180,
+            "cpu_ns": 31637,
+            "post_ns": 5528,
+            "pre_ns": 428352,
+            "wall_ns": 434060
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 43909.289340101524,
+            "callback_ns": 90.71573604060913,
+            "post_callback_ns": 7614.36040609137,
+            "operation_wall_ns": 51614.3654822335,
+            "operation_cpu_ns": 12010.908629441625
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 428352,
+            "callback_ns": 2143,
+            "post_callback_ns": 55322,
+            "operation_wall_ns": 434060,
+            "operation_cpu_ns": 60160
+          },
+          "no_qualified_p999": true
+        }
+      }
+    },
+    {
+      "job": "10-r2-shared-shard-pair-point-f8",
+      "repeat": 2,
+      "case": "shared-shard-pair-point",
+      "backend": "f8",
+      "completed_calls": 400000,
+      "diagnostic_timing_only": true,
+      "scheduler": {
+        "all_raw_available": true,
+        "thread_cpu_ns_sum": 7842738212,
+        "voluntary_switches_sum": 1039591,
+        "involuntary_switches_sum": 99,
+        "voluntary_switches_per_call": 2.5989775,
+        "runtime_ns_sum": 7843021924,
+        "runqueue_ns_sum": 188731428,
+        "timeslices_sum": 1039692
+      },
+      "roles": {
+        "read": {
+          "sample_count": 195,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 22709456,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 22640726,
+            "callback_ns": 59610,
+            "post_ns": 9120
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.9969735074235155,
+            "callback_ns": 0.0026248977518439896,
+            "post_ns": 0.0004015948246404493
+          },
+          "slow_joint_pre_dominant_count": 64,
+          "slow_joint_pre_at_least_90_percent_count": 63,
+          "slowest_actual_joint": {
+            "callback_ns": 20,
+            "cpu_ns": 315833,
+            "post_ns": 301,
+            "pre_ns": 7914699,
+            "wall_ns": 7915020
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 126524.44102564102,
+            "callback_ns": 355.96923076923076,
+            "post_callback_ns": 114.53846153846153,
+            "operation_wall_ns": 126994.94871794872,
+            "operation_cpu_ns": 9149.923076923076
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 7914699,
+            "callback_ns": 53661,
+            "post_callback_ns": 361,
+            "operation_wall_ns": 7915020,
+            "operation_cpu_ns": 315833
+          },
+          "no_qualified_p999": true
+        },
+        "write": {
+          "sample_count": 197,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 15372673,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 13112022,
+            "callback_ns": 10855,
+            "post_ns": 2249796
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.8529435316811852,
+            "callback_ns": 0.0007061231316115291,
+            "post_ns": 0.1463503451872033
+          },
+          "slow_joint_pre_dominant_count": 49,
+          "slow_joint_pre_at_least_90_percent_count": 16,
+          "slowest_actual_joint": {
+            "callback_ns": 3986,
+            "cpu_ns": 241467,
+            "post_ns": 44587,
+            "pre_ns": 3162278,
+            "wall_ns": 3210851
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 78022.15228426395,
+            "callback_ns": 111.7005076142132,
+            "post_callback_ns": 28201.53807106599,
+            "operation_wall_ns": 106335.39086294416,
+            "operation_cpu_ns": 35248.345177664974
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 3162278,
+            "callback_ns": 3986,
+            "post_callback_ns": 237446,
+            "operation_wall_ns": 3210851,
+            "operation_cpu_ns": 241467
+          },
+          "no_qualified_p999": true
+        }
+      }
+    },
+    {
+      "job": "11-r2-shared-shard-pair-point-candidate",
+      "repeat": 2,
+      "case": "shared-shard-pair-point",
+      "backend": "candidate",
+      "completed_calls": 400000,
+      "diagnostic_timing_only": true,
+      "scheduler": {
+        "all_raw_available": true,
+        "thread_cpu_ns_sum": 1924161915,
+        "voluntary_switches_sum": 189499,
+        "involuntary_switches_sum": 24,
+        "voluntary_switches_per_call": 0.4737475,
+        "runtime_ns_sum": 1924400390,
+        "runqueue_ns_sum": 18667289,
+        "timeslices_sum": 189523
+      },
+      "roles": {
+        "read": {
+          "sample_count": 195,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 1837912,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 1826163,
+            "callback_ns": 4479,
+            "post_ns": 7270
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.9936074197241217,
+            "callback_ns": 0.0024370046008731646,
+            "post_ns": 0.0039555756750051145
+          },
+          "slow_joint_pre_dominant_count": 64,
+          "slow_joint_pre_at_least_90_percent_count": 39,
+          "slowest_actual_joint": {
+            "callback_ns": 30,
+            "cpu_ns": 9625,
+            "post_ns": 60,
+            "pre_ns": 175774,
+            "wall_ns": 175864
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 9518.789743589743,
+            "callback_ns": 70.55384615384615,
+            "post_callback_ns": 91.43589743589743,
+            "operation_wall_ns": 9680.779487179487,
+            "operation_cpu_ns": 1772.948717948718
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 175774,
+            "callback_ns": 441,
+            "post_callback_ns": 380,
+            "operation_wall_ns": 175864,
+            "operation_cpu_ns": 15534
+          },
+          "no_qualified_p999": true
+        },
+        "write": {
+          "sample_count": 197,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 5490962,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 5053904,
+            "callback_ns": 6699,
+            "post_ns": 430359
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.9204041113378676,
+            "callback_ns": 0.001220004800615994,
+            "post_ns": 0.07837588386151643
+          },
+          "slow_joint_pre_dominant_count": 62,
+          "slow_joint_pre_at_least_90_percent_count": 43,
+          "slowest_actual_joint": {
+            "callback_ns": 70,
+            "cpu_ns": 36063,
+            "post_ns": 9785,
+            "pre_ns": 278218,
+            "wall_ns": 288073
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 27139.629441624365,
+            "callback_ns": 78.89340101522842,
+            "post_callback_ns": 3370.56345177665,
+            "operation_wall_ns": 30589.086294416244,
+            "operation_cpu_ns": 9657.629441624365
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 278218,
+            "callback_ns": 471,
+            "post_callback_ns": 32048,
+            "operation_wall_ns": 288073,
+            "operation_cpu_ns": 46649
+          },
+          "no_qualified_p999": true
+        }
+      }
+    },
+    {
+      "job": "12-r2-overlap-point-candidate",
+      "repeat": 2,
+      "case": "overlap-point",
+      "backend": "candidate",
+      "completed_calls": 400000,
+      "diagnostic_timing_only": true,
+      "scheduler": {
+        "all_raw_available": true,
+        "thread_cpu_ns_sum": 192787461,
+        "voluntary_switches_sum": 475,
+        "involuntary_switches_sum": 5,
+        "voluntary_switches_per_call": 0.0011875,
+        "runtime_ns_sum": 193042551,
+        "runqueue_ns_sum": 49292,
+        "timeslices_sum": 480
+      },
+      "roles": {
+        "read": {
+          "sample_count": 195,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 37679,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 28734,
+            "callback_ns": 5150,
+            "post_ns": 3795
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.7625998566840946,
+            "callback_ns": 0.13668090979059955,
+            "post_ns": 0.10071923352530587
+          },
+          "slow_joint_pre_dominant_count": 60,
+          "slow_joint_pre_at_least_90_percent_count": 11,
+          "slowest_actual_joint": {
+            "callback_ns": 140,
+            "cpu_ns": 1603,
+            "post_ns": 141,
+            "pre_ns": 1021,
+            "wall_ns": 1302
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 200.22564102564104,
+            "callback_ns": 48.55384615384615,
+            "post_callback_ns": 41.12820512820513,
+            "operation_wall_ns": 289.9076923076923,
+            "operation_cpu_ns": 538.148717948718
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 1081,
+            "callback_ns": 271,
+            "post_callback_ns": 181,
+            "operation_wall_ns": 1302,
+            "operation_cpu_ns": 1603
+          },
+          "no_qualified_p999": true
+        },
+        "write": {
+          "sample_count": 197,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 86743,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 61903,
+            "callback_ns": 5984,
+            "post_ns": 18856
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.7136368352489538,
+            "callback_ns": 0.06898539363406846,
+            "post_ns": 0.21737777111697773
+          },
+          "slow_joint_pre_dominant_count": 61,
+          "slow_joint_pre_at_least_90_percent_count": 3,
+          "slowest_actual_joint": {
+            "callback_ns": 171,
+            "cpu_ns": 4006,
+            "post_ns": 651,
+            "pre_ns": 2844,
+            "wall_ns": 3666
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 472.33502538071065,
+            "callback_ns": 64.74111675126903,
+            "post_callback_ns": 186.99492385786803,
+            "operation_wall_ns": 724.0710659898477,
+            "operation_cpu_ns": 996.6598984771574
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 2844,
+            "callback_ns": 330,
+            "post_callback_ns": 711,
+            "operation_wall_ns": 3666,
+            "operation_cpu_ns": 4006
+          },
+          "no_qualified_p999": true
+        }
+      }
+    },
+    {
+      "job": "13-r2-overlap-point-f8",
+      "repeat": 2,
+      "case": "overlap-point",
+      "backend": "f8",
+      "completed_calls": 400000,
+      "diagnostic_timing_only": true,
+      "scheduler": {
+        "all_raw_available": true,
+        "thread_cpu_ns_sum": 171591098,
+        "voluntary_switches_sum": 4528,
+        "involuntary_switches_sum": 5,
+        "voluntary_switches_per_call": 0.01132,
+        "runtime_ns_sum": 171871233,
+        "runqueue_ns_sum": 144425,
+        "timeslices_sum": 4534
+      },
+      "roles": {
+        "read": {
+          "sample_count": 195,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 39069,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 31579,
+            "callback_ns": 4098,
+            "post_ns": 3392
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.8082879008932914,
+            "callback_ns": 0.10489134608001228,
+            "post_ns": 0.08682075302669635
+          },
+          "slow_joint_pre_dominant_count": 56,
+          "slow_joint_pre_at_least_90_percent_count": 6,
+          "slowest_actual_joint": {
+            "callback_ns": 30,
+            "cpu_ns": 2645,
+            "post_ns": 50,
+            "pre_ns": 12248,
+            "wall_ns": 12328
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 206.15897435897435,
+            "callback_ns": 40.99487179487179,
+            "post_callback_ns": 38.91794871794872,
+            "operation_wall_ns": 286.07179487179485,
+            "operation_cpu_ns": 502.8820512820513
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 12248,
+            "callback_ns": 201,
+            "post_callback_ns": 160,
+            "operation_wall_ns": 12328,
+            "operation_cpu_ns": 2645
+          },
+          "no_qualified_p999": true
+        },
+        "write": {
+          "sample_count": 197,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 327399,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 225497,
+            "callback_ns": 5438,
+            "post_ns": 96464
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.6887528672964792,
+            "callback_ns": 0.016609702534216658,
+            "post_ns": 0.2946374301693041
+          },
+          "slow_joint_pre_dominant_count": 57,
+          "slow_joint_pre_at_least_90_percent_count": 3,
+          "slowest_actual_joint": {
+            "callback_ns": 70,
+            "cpu_ns": 27402,
+            "post_ns": 24307,
+            "pre_ns": 43455,
+            "wall_ns": 67832
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 1270.3908629441623,
+            "callback_ns": 62.02030456852792,
+            "post_callback_ns": 567.3604060913706,
+            "operation_wall_ns": 1899.771573604061,
+            "operation_cpu_ns": 1363.0
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 52108,
+            "callback_ns": 301,
+            "post_callback_ns": 24307,
+            "operation_wall_ns": 67832,
+            "operation_cpu_ns": 27402
+          },
+          "no_qualified_p999": true
+        }
+      }
+    },
+    {
+      "job": "14-r2-all256-point-f8",
+      "repeat": 2,
+      "case": "all256-point",
+      "backend": "f8",
+      "completed_calls": 240000,
+      "diagnostic_timing_only": true,
+      "scheduler": {
+        "all_raw_available": true,
+        "thread_cpu_ns_sum": 9368803843,
+        "voluntary_switches_sum": 616155,
+        "involuntary_switches_sum": 74,
+        "voluntary_switches_per_call": 2.5673125,
+        "runtime_ns_sum": 9369098840,
+        "runqueue_ns_sum": 55102606,
+        "timeslices_sum": 616229
+      },
+      "roles": {
+        "read": {
+          "sample_count": 118,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 26695068,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 26684720,
+            "callback_ns": 1613,
+            "post_ns": 8735
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.9996123628529435,
+            "callback_ns": 6.042314632800336e-05,
+            "post_ns": 0.0003272140007285241
+          },
+          "slow_joint_pre_dominant_count": 64,
+          "slow_joint_pre_at_least_90_percent_count": 64,
+          "slowest_actual_joint": {
+            "callback_ns": 30,
+            "cpu_ns": 93558,
+            "post_ns": 90,
+            "pre_ns": 2129118,
+            "wall_ns": 2129238
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 228126.40677966102,
+            "callback_ns": 42.932203389830505,
+            "post_callback_ns": 118.80508474576271,
+            "operation_wall_ns": 228288.14406779662,
+            "operation_cpu_ns": 14867.745762711864
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 2129118,
+            "callback_ns": 2093,
+            "post_callback_ns": 361,
+            "operation_wall_ns": 2129238,
+            "operation_cpu_ns": 118539
+          },
+          "no_qualified_p999": true
+        },
+        "write": {
+          "sample_count": 122,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 20413507,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 18100727,
+            "callback_ns": 26000,
+            "post_ns": 2286780
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.8867034459096127,
+            "callback_ns": 0.0012736664993428127,
+            "post_ns": 0.11202288759104449
+          },
+          "slow_joint_pre_dominant_count": 64,
+          "slow_joint_pre_at_least_90_percent_count": 30,
+          "slowest_actual_joint": {
+            "callback_ns": 451,
+            "cpu_ns": 105215,
+            "post_ns": 49884,
+            "pre_ns": 619555,
+            "wall_ns": 669890
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 188944.4836065574,
+            "callback_ns": 401.3360655737705,
+            "post_callback_ns": 32595.573770491803,
+            "operation_wall_ns": 221941.39344262294,
+            "operation_cpu_ns": 72728.37704918033
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 619555,
+            "callback_ns": 561,
+            "post_callback_ns": 85228,
+            "operation_wall_ns": 669890,
+            "operation_cpu_ns": 147949
+          },
+          "no_qualified_p999": true
+        }
+      }
+    },
+    {
+      "job": "15-r2-all256-point-candidate",
+      "repeat": 2,
+      "case": "all256-point",
+      "backend": "candidate",
+      "completed_calls": 240000,
+      "diagnostic_timing_only": true,
+      "scheduler": {
+        "all_raw_available": true,
+        "thread_cpu_ns_sum": 9520283940,
+        "voluntary_switches_sum": 664505,
+        "involuntary_switches_sum": 141,
+        "voluntary_switches_per_call": 2.7687708333333334,
+        "runtime_ns_sum": 9520544164,
+        "runqueue_ns_sum": 142176027,
+        "timeslices_sum": 664646
+      },
+      "roles": {
+        "read": {
+          "sample_count": 118,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 11021463,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 11007366,
+            "callback_ns": 1663,
+            "post_ns": 12434
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.9987209502041607,
+            "callback_ns": 0.00015088740941198095,
+            "post_ns": 0.0011281623864272828
+          },
+          "slow_joint_pre_dominant_count": 55,
+          "slow_joint_pre_at_least_90_percent_count": 52,
+          "slowest_actual_joint": {
+            "callback_ns": 31,
+            "cpu_ns": 65454,
+            "post_ns": 80,
+            "pre_ns": 1103697,
+            "wall_ns": 1103808
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 93348.17796610169,
+            "callback_ns": 25.050847457627118,
+            "post_callback_ns": 150.60169491525423,
+            "operation_wall_ns": 93523.83050847458,
+            "operation_cpu_ns": 8325.042372881357
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 1103697,
+            "callback_ns": 31,
+            "post_callback_ns": 461,
+            "operation_wall_ns": 1103808,
+            "operation_cpu_ns": 88532
+          },
+          "no_qualified_p999": true
+        },
+        "write": {
+          "sample_count": 122,
+          "joint_retained": 64,
+          "slow_joint_wall_ns_sum": 19621024,
+          "slow_joint_phase_ns_sum": {
+            "pre_ns": 17617514,
+            "callback_ns": 25469,
+            "post_ns": 1978041
+          },
+          "slow_joint_phase_share": {
+            "pre_ns": 0.8978896310406633,
+            "callback_ns": 0.0012980464220419892,
+            "post_ns": 0.10081232253729469
+          },
+          "slow_joint_pre_dominant_count": 64,
+          "slow_joint_pre_at_least_90_percent_count": 32,
+          "slowest_actual_joint": {
+            "callback_ns": 490,
+            "cpu_ns": 56534,
+            "post_ns": 21603,
+            "pre_ns": 810750,
+            "wall_ns": 832843
+          },
+          "sampled_mean_ns": {
+            "pre_callback_ns": 181720.40983606558,
+            "callback_ns": 387.77868852459017,
+            "post_callback_ns": 28240.16393442623,
+            "operation_wall_ns": 210348.3524590164,
+            "operation_cpu_ns": 74791.87704918033
+          },
+          "sampled_max_ns": {
+            "pre_callback_ns": 810750,
+            "callback_ns": 641,
+            "post_callback_ns": 71547,
+            "operation_wall_ns": 832843,
+            "operation_cpu_ns": 142441
+          },
+          "no_qualified_p999": true
+        }
+      }
+    }
+  ]
+}

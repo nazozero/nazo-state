@@ -1,0 +1,125 @@
+{
+  "review_type": "read-only static JSON arithmetic and Python AST; no harness/runner execution",
+  "plan_sha256": "13e9c352159bf2ee73867c33105de16d945865b5154bfe5f3e17ac52e56fa844",
+  "jobs": 330,
+  "jobs_by_panel": {
+    "normal": 294,
+    "durable": 36
+  },
+  "public_calls": 183900000,
+  "public_calls_by_panel": {
+    "normal": 179520000,
+    "durable": 4380000
+  },
+  "case_role_counts": {
+    "churn-vec64-uniform": {
+      "read_calls": 200000,
+      "write_calls": 200000,
+      "read_p999_qualified": true,
+      "write_p999_qualified": true
+    },
+    "ordinary-mixed50-8": {
+      "read_calls": 500000,
+      "write_calls": 500000,
+      "read_p999_qualified": true,
+      "write_p999_qualified": true
+    },
+    "point-overlap-vec64": {
+      "read_calls": 200000,
+      "write_calls": 200000,
+      "read_p999_qualified": true,
+      "write_p999_qualified": true
+    },
+    "ordinary-mixed50-1": {
+      "read_calls": 200000,
+      "write_calls": 200000,
+      "read_p999_qualified": true,
+      "write_p999_qualified": true
+    },
+    "point-pair-inline4096-hot": {
+      "read_calls": 200000,
+      "write_calls": 200000,
+      "read_p999_qualified": true,
+      "write_p999_qualified": true
+    },
+    "ordinary-mixed20-8": {
+      "read_calls": 800000,
+      "write_calls": 200000,
+      "read_p999_qualified": true,
+      "write_p999_qualified": true
+    },
+    "point-pair-vec64-uniform": {
+      "read_calls": 500000,
+      "write_calls": 500000,
+      "read_p999_qualified": true,
+      "write_p999_qualified": true
+    },
+    "point-pair-vec64-disjoint": {
+      "read_calls": 500000,
+      "write_calls": 500000,
+      "read_p999_qualified": true,
+      "write_p999_qualified": true
+    },
+    "point-pair-vec64-hot": {
+      "read_calls": 200000,
+      "write_calls": 200000,
+      "read_p999_qualified": true,
+      "write_p999_qualified": true
+    },
+    "point-pair-inline4096-disjoint": {
+      "read_calls": 200000,
+      "write_calls": 200000,
+      "read_p999_qualified": true,
+      "write_p999_qualified": true
+    },
+    "keep-pair-vec64-hot": {
+      "read_calls": 200000,
+      "write_calls": 200000,
+      "read_p999_qualified": true,
+      "write_p999_qualified": true
+    },
+    "point-pair-vec64-shard": {
+      "read_calls": 200000,
+      "write_calls": 200000,
+      "read_p999_qualified": true,
+      "write_p999_qualified": true
+    },
+    "pair-scalar-hot-write": {
+      "read_calls": 0,
+      "write_calls": 400000,
+      "read_p999_qualified": false,
+      "write_p999_qualified": true
+    },
+    "ordinary-read-8": {
+      "read_calls": 1000000,
+      "write_calls": 0,
+      "read_p999_qualified": true,
+      "write_p999_qualified": false
+    },
+    "point-all256-scalar": {
+      "read_calls": 120000,
+      "write_calls": 120000,
+      "read_p999_qualified": true,
+      "write_p999_qualified": true
+    },
+    "durable-mixed50-8": {
+      "read_calls": 120000,
+      "write_calls": 120000,
+      "read_p999_qualified": true,
+      "write_p999_qualified": true
+    },
+    "durable-pair-4": {
+      "read_calls": 0,
+      "write_calls": 120000,
+      "read_p999_qualified": false,
+      "write_p999_qualified": true
+    },
+    "durable-pair-1": {
+      "read_calls": 0,
+      "write_calls": 5000,
+      "read_p999_qualified": false,
+      "write_p999_qualified": false
+    }
+  },
+  "inventory_issues": []
+}

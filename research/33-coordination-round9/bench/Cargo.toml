@@ -1,0 +1,31 @@
+[package]
+name = "nazo-coordination-round9"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[workspace]
+
+[[bin]]
+name = "bench-coordination"
+path = "src/main.rs"
+
+[features]
+default = []
+census = []
+phases = []
+
+[dependencies]
+nazo-state = { path = "../../..", features = ["persistence"] }
+nazo-state-f8 = { path = "../baseline-f8", features = ["persistence"] }
+nazo-state-reverse = { path = "../baseline-reverse", features = ["persistence"] }
+kevy-embedded = { version = "=7.0.0", default-features = false, features = ["core", "persist"] }
+libc = "=0.2.191"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+debug = 1
+lto = "thin"
+codegen-units = 1

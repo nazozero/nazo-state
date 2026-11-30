@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "plan_sha256": "e7d1c605da8e8dec1b005e060900d155698ee5e0b60c9338241948edb3f4e927",
+  "build_sha256": "8f96af5d4e73cd13b6851f1c2908e827a38c2fe0a2554a6f04c711e9b3f5f483",
+  "diagnostic_elf_sha256": "5cbf0be53d2bed8a000f994b44e9fd775a6013fb5b4540c3ad192b9f63d6ab29",
+  "jobs_verified": 16,
+  "completed_calls": 5760000,
+  "phase_samples": 5664,
+  "missing_callback_samples": 0,
+  "joint_samples_verified": 2048,
+  "frozen_unchanged_receipts_verified": 32,
+  "interpretation": "diagnostic only; 1/1024 systematic sampling can alias; actual top64 joint phase shares are not normal-performance quantiles; no exact blocked-time subtraction"
+}
+{"job": "00-r1-hot-pair-f8", "pre_share_read": 0.9171497012101082, "pre_share_write": 0.9242264659126984, "voluntary_per_call": 1.3041925, "runqueue_ms_sum": 68.329706}
+{"job": "01-r1-hot-pair-candidate", "pre_share_read": 0.9107608681469964, "pre_share_write": 0.9147882775797858, "voluntary_per_call": 0.5834925, "runqueue_ms_sum": 6.301604}
+{"job": "02-r1-shared-shard-pair-point-candidate", "pre_share_read": 0.9931964523768676, "pre_share_write": 0.9152754867916972, "voluntary_per_call": 0.4845825, "runqueue_ms_sum": 201.62052}
+{"job": "03-r1-shared-shard-pair-point-f8", "pre_share_read": 0.9989678792979073, "pre_share_write": 0.7835463526858453, "voluntary_per_call": 2.61388, "runqueue_ms_sum": 472.302934}
+{"job": "04-r1-overlap-point-f8", "pre_share_read": 0.921612485494694, "pre_share_write": 0.8518257562283666, "voluntary_per_call": 0.0230775, "runqueue_ms_sum": 2.55221}
+{"job": "05-r1-overlap-point-candidate", "pre_share_read": 0.7582906443785387, "pre_share_write": 0.7495201194369402, "voluntary_per_call": 0.00017, "runqueue_ms_sum": 0.02017}
+{"job": "06-r1-all256-point-candidate", "pre_share_read": 0.9992631769643715, "pre_share_write": 0.928329227425404, "voluntary_per_call": 2.146333333333333, "runqueue_ms_sum": 87.128631}
+{"job": "07-r1-all256-point-f8", "pre_share_read": 0.9982116963065965, "pre_share_write": 0.9246794799219249, "voluntary_per_call": 2.010695833333333, "runqueue_ms_sum": 64.070039}
+{"job": "08-r2-hot-pair-candidate", "pre_share_read": 0.9057406262404608, "pre_share_write": 0.9021482181186976, "voluntary_per_call": 0.62647, "runqueue_ms_sum": 12.096953}
+{"job": "09-r2-hot-pair-f8", "pre_share_read": 0.9287948140028275, "pre_share_write": 0.9375501236956992, "voluntary_per_call": 1.324915, "runqueue_ms_sum": 36.024602}
+{"job": "10-r2-shared-shard-pair-point-f8", "pre_share_read": 0.9969735074235155, "pre_share_write": 0.8529435316811852, "voluntary_per_call": 2.5989775, "runqueue_ms_sum": 188.731428}
+{"job": "11-r2-shared-shard-pair-point-candidate", "pre_share_read": 0.9936074197241217, "pre_share_write": 0.9204041113378676, "voluntary_per_call": 0.4737475, "runqueue_ms_sum": 18.667289}
+{"job": "12-r2-overlap-point-candidate", "pre_share_read": 0.7625998566840946, "pre_share_write": 0.7136368352489538, "voluntary_per_call": 0.0011875, "runqueue_ms_sum": 0.049292}
+{"job": "13-r2-overlap-point-f8", "pre_share_read": 0.8082879008932914, "pre_share_write": 0.6887528672964792, "voluntary_per_call": 0.01132, "runqueue_ms_sum": 0.144425}
+{"job": "14-r2-all256-point-f8", "pre_share_read": 0.9996123628529435, "pre_share_write": 0.8867034459096127, "voluntary_per_call": 2.5673125, "runqueue_ms_sum": 55.102606}
+{"job": "15-r2-all256-point-candidate", "pre_share_read": 0.9987209502041607, "pre_share_write": 0.8978896310406633, "voluntary_per_call": 2.7687708333333334, "runqueue_ms_sum": 142.176027}

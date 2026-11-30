@@ -1,0 +1,11 @@
+# Expanded evidence is preserved byte-for-byte in evidence/archive.part-*.
+# See evidence/README.md before restoring or recomputing any observation.
+/results/formal/
+/validation/admission/
+/audit/elf/
+/audit/PREFIX_NUMERIC_REVIEW.json
+/audit/FINAL_NUMERIC_REVIEW.json
+/results/processed/summary.json
+/results/profiles/[0-9][0-9]-*/
+/results/phases/[0-9][0-9]-*/
+/results/partial-summary.log

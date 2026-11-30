@@ -1,0 +1,2043 @@
+{
+  "schema": "p9-report-printed-numeric-v1",
+  "all_passed": true,
+  "checks": [
+    {
+      "label": "ordinary-mixed50-1/table-column-count",
+      "observed": 5,
+      "expected": 5,
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/table-column-0/count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/table-column-0/0",
+      "printed": "0.9618",
+      "independent_exact": 0.9617944985335724,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/table-column-0/1",
+      "printed": "0.7764",
+      "independent_exact": 0.7763691773584818,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/table-column-0/2",
+      "printed": "1.300",
+      "independent_exact": 1.3003307567892344,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/table-column-1/count",
+      "observed": 1,
+      "expected": 1,
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/table-column-1/0",
+      "printed": "1.040",
+      "independent_exact": 1.0396613615417667,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/table-column-2/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/table-column-2/0",
+      "printed": "1.036",
+      "independent_exact": 1.0362068965517242,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/table-column-2/1",
+      "printed": "1.194",
+      "independent_exact": 1.1941747572815533,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/table-column-3/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/table-column-3/0",
+      "printed": "1.050",
+      "independent_exact": 1.0499168053244592,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/table-column-3/1",
+      "printed": "1.414",
+      "independent_exact": 1.413841151881096,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed20-8/table-column-count",
+      "observed": 5,
+      "expected": 5,
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed20-8/table-column-0/count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed20-8/table-column-0/0",
+      "printed": "0.9155",
+      "independent_exact": 0.9154852693297815,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed20-8/table-column-0/1",
+      "printed": "0.7534",
+      "independent_exact": 0.7533852886689025,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed20-8/table-column-0/2",
+      "printed": "2.015",
+      "independent_exact": 2.015329380147414,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed20-8/table-column-1/count",
+      "observed": 1,
+      "expected": 1,
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed20-8/table-column-1/0",
+      "printed": "0.5950",
+      "independent_exact": 0.5949833056628759,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed20-8/table-column-2/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed20-8/table-column-2/0",
+      "printed": "0.8453",
+      "independent_exact": 0.8452883263009845,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed20-8/table-column-2/1",
+      "printed": "0.6154",
+      "independent_exact": 0.6153846153846154,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed20-8/table-column-3/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed20-8/table-column-3/0",
+      "printed": "0.7891",
+      "independent_exact": 0.7891231964483907,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed20-8/table-column-3/1",
+      "printed": "0.7827",
+      "independent_exact": 0.782733224222586,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-8/table-column-count",
+      "observed": 5,
+      "expected": 5,
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-8/table-column-0/count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-8/table-column-0/0",
+      "printed": "1.285",
+      "independent_exact": 1.2849368471096587,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-8/table-column-0/1",
+      "printed": "1.129",
+      "independent_exact": 1.1288266667276734,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-8/table-column-0/2",
+      "printed": "2.080",
+      "independent_exact": 2.07964857354378,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-8/table-column-1/count",
+      "observed": 1,
+      "expected": 1,
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-8/table-column-1/0",
+      "printed": "0.8194",
+      "independent_exact": 0.8193833756956073,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-8/table-column-2/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-8/table-column-2/0",
+      "printed": "0.9861",
+      "independent_exact": 0.986130374479889,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-8/table-column-2/1",
+      "printed": "1.056",
+      "independent_exact": 1.0560852495793607,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-8/table-column-3/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-8/table-column-3/0",
+      "printed": "0.9625",
+      "independent_exact": 0.9625468164794008,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-8/table-column-3/1",
+      "printed": "1.124",
+      "independent_exact": 1.1241714538223597,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-hot/table-column-count",
+      "observed": 5,
+      "expected": 5,
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-hot/table-column-0/count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-hot/table-column-0/0",
+      "printed": "17.77",
+      "independent_exact": 17.77338031868584,
+      "half_last_printed_unit": "0.005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-hot/table-column-0/1",
+      "printed": "15.72",
+      "independent_exact": 15.720183165842696,
+      "half_last_printed_unit": "0.005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-hot/table-column-0/2",
+      "printed": "18.13",
+      "independent_exact": 18.127204255054927,
+      "half_last_printed_unit": "0.005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-hot/table-column-1/count",
+      "observed": 1,
+      "expected": 1,
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-hot/table-column-1/0",
+      "printed": "0.1103",
+      "independent_exact": 0.11029595300867273,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-hot/table-column-2/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-hot/table-column-2/0",
+      "printed": "0.02951",
+      "independent_exact": 0.02951450519773037,
+      "half_last_printed_unit": "0.000005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-hot/table-column-2/1",
+      "printed": "0.02382",
+      "independent_exact": 0.02381794181050592,
+      "half_last_printed_unit": "0.000005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-hot/table-column-3/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-hot/table-column-3/0",
+      "printed": "0.2359",
+      "independent_exact": 0.23588863599920543,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-hot/table-column-3/1",
+      "printed": "0.06078",
+      "independent_exact": 0.06077846403866638,
+      "half_last_printed_unit": "0.000005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-shard/table-column-count",
+      "observed": 5,
+      "expected": 5,
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-shard/table-column-0/count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-shard/table-column-0/0",
+      "printed": "7.607",
+      "independent_exact": 7.606824233931808,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-shard/table-column-0/1",
+      "printed": "5.919",
+      "independent_exact": 5.918953057729728,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-shard/table-column-0/2",
+      "printed": "11.75",
+      "independent_exact": 11.749370387422715,
+      "half_last_printed_unit": "0.005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-shard/table-column-1/count",
+      "observed": 1,
+      "expected": 1,
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-shard/table-column-1/0",
+      "printed": "0.2220",
+      "independent_exact": 0.2220030244451445,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-shard/table-column-2/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-shard/table-column-2/0",
+      "printed": "0.02112",
+      "independent_exact": 0.021121687441480293,
+      "half_last_printed_unit": "0.000005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-shard/table-column-2/1",
+      "printed": "0.01649",
+      "independent_exact": 0.016487098405931568,
+      "half_last_printed_unit": "0.000005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-shard/table-column-3/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-shard/table-column-3/0",
+      "printed": "0.1542",
+      "independent_exact": 0.15424931577862452,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-shard/table-column-3/1",
+      "printed": "0.04752",
+      "independent_exact": 0.047522433802146935,
+      "half_last_printed_unit": "0.000005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-disjoint/table-column-count",
+      "observed": 5,
+      "expected": 5,
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-disjoint/table-column-0/count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-disjoint/table-column-0/0",
+      "printed": "0.9823",
+      "independent_exact": 0.9823106933102382,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-disjoint/table-column-0/1",
+      "printed": "0.8720",
+      "independent_exact": 0.8719843660263888,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-disjoint/table-column-0/2",
+      "printed": "1.079",
+      "independent_exact": 1.0785281143199563,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-disjoint/table-column-1/count",
+      "observed": 1,
+      "expected": 1,
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-disjoint/table-column-1/0",
+      "printed": "1.024",
+      "independent_exact": 1.0242950016143815,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-disjoint/table-column-2/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-disjoint/table-column-2/0",
+      "printed": "0.9890",
+      "independent_exact": 0.989010989010989,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-disjoint/table-column-2/1",
+      "printed": "1.005",
+      "independent_exact": 1.005,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-disjoint/table-column-3/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-disjoint/table-column-3/0",
+      "printed": "0.8621",
+      "independent_exact": 0.8620689655172413,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-disjoint/table-column-3/1",
+      "printed": "1.023",
+      "independent_exact": 1.0226757369614512,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-overlap-vec64/table-column-count",
+      "observed": 5,
+      "expected": 5,
+      "passed": true
+    },
+    {
+      "label": "point-overlap-vec64/table-column-0/count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "point-overlap-vec64/table-column-0/0",
+      "printed": "1.554",
+      "independent_exact": 1.5538341813196612,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-overlap-vec64/table-column-0/1",
+      "printed": "1.464",
+      "independent_exact": 1.4643950300220103,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-overlap-vec64/table-column-0/2",
+      "printed": "2.968",
+      "independent_exact": 2.9681733071458383,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-overlap-vec64/table-column-1/count",
+      "observed": 1,
+      "expected": 1,
+      "passed": true
+    },
+    {
+      "label": "point-overlap-vec64/table-column-1/0",
+      "printed": "1.087",
+      "independent_exact": 1.086856763404245,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-overlap-vec64/table-column-2/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "point-overlap-vec64/table-column-2/0",
+      "printed": "0.8404",
+      "independent_exact": 0.840393343419062,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-overlap-vec64/table-column-2/1",
+      "printed": "0.1530",
+      "independent_exact": 0.15304869731278134,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-overlap-vec64/table-column-3/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "point-overlap-vec64/table-column-3/0",
+      "printed": "0.1692",
+      "independent_exact": 0.16920777279521673,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-overlap-vec64/table-column-3/1",
+      "printed": "0.2753",
+      "independent_exact": 0.2752929429385334,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/table-column-count",
+      "observed": 5,
+      "expected": 5,
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/table-column-0/count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/table-column-0/0",
+      "printed": "1.070",
+      "independent_exact": 1.0702702154025583,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/table-column-0/1",
+      "printed": "1.070",
+      "independent_exact": 1.0698618601272605,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/table-column-0/2",
+      "printed": "1.072",
+      "independent_exact": 1.071851167903714,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/table-column-1/count",
+      "observed": 1,
+      "expected": 1,
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/table-column-1/0",
+      "printed": "1.139",
+      "independent_exact": 1.1386693071218423,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/table-column-2/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/table-column-2/0",
+      "printed": "0.6253",
+      "independent_exact": 0.6252881961126573,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/table-column-2/1",
+      "printed": "0.5236",
+      "independent_exact": 0.5236138701810488,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/table-column-3/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/table-column-3/0",
+      "printed": "1.131",
+      "independent_exact": 1.131323003853787,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/table-column-3/1",
+      "printed": "0.7533",
+      "independent_exact": 0.7532840710185044,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "keep-pair-vec64-hot/reverse-table-column-count",
+      "observed": 4,
+      "expected": 4,
+      "passed": true
+    },
+    {
+      "label": "keep-pair-vec64-hot/candidate-reverse/throughput",
+      "printed": "0.1050",
+      "independent_exact": 0.1050244516038705,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "keep-pair-vec64-hot/candidate-reverse/cpu_ns_op",
+      "printed": "4.184",
+      "independent_exact": 4.184367451370035,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "keep-pair-vec64-hot/candidate-reverse/read_p999_ns",
+      "printed": "4.883",
+      "independent_exact": 4.882867109678617,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-hot/reverse-table-column-count",
+      "observed": 4,
+      "expected": 4,
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-hot/candidate-reverse/throughput",
+      "printed": "0.2635",
+      "independent_exact": 0.26346257430361975,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-hot/candidate-reverse/cpu_ns_op",
+      "printed": "2.136",
+      "independent_exact": 2.1355712857867633,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-hot/candidate-reverse/read_p999_ns",
+      "printed": "3.233",
+      "independent_exact": 3.2330019880715706,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-shard/reverse-table-column-count",
+      "observed": 4,
+      "expected": 4,
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-shard/candidate-reverse/throughput",
+      "printed": "0.2097",
+      "independent_exact": 0.20974332504549578,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-shard/candidate-reverse/cpu_ns_op",
+      "printed": "2.231",
+      "independent_exact": 2.2310401655487193,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-shard/candidate-reverse/read_p999_ns",
+      "printed": "2.336",
+      "independent_exact": 2.335808383233533,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/reverse-table-column-count",
+      "observed": 4,
+      "expected": 4,
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/candidate-reverse/throughput",
+      "printed": "0.5074",
+      "independent_exact": 0.5073993272116357,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/candidate-reverse/cpu_ns_op",
+      "printed": "2.106",
+      "independent_exact": 2.106106583535919,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/candidate-reverse/read_p999_ns",
+      "printed": "15.04",
+      "independent_exact": 15.041259858755605,
+      "half_last_printed_unit": "0.005",
+      "passed": true
+    },
+    {
+      "label": "durable-pair-1/table-column-count",
+      "observed": 5,
+      "expected": 5,
+      "passed": true
+    },
+    {
+      "label": "durable-pair-1/throughput/count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "durable-pair-1/throughput/0",
+      "printed": "0.8798",
+      "independent_exact": 0.8797707789002411,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "durable-pair-1/throughput/1",
+      "printed": "0.7378",
+      "independent_exact": 0.7378492497780931,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "durable-pair-1/throughput/2",
+      "printed": "1.007",
+      "independent_exact": 1.0067851299491823,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "durable-pair-1/cpu_ns_op/count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "durable-pair-1/cpu_ns_op/0",
+      "printed": "1.063",
+      "independent_exact": 1.0632645704524823,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "durable-pair-1/cpu_ns_op/1",
+      "printed": "1.027",
+      "independent_exact": 1.0273111413536127,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "durable-pair-1/cpu_ns_op/2",
+      "printed": "1.624",
+      "independent_exact": 1.6235810882088793,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "durable-pair-1/write_p99_ns/count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "durable-pair-1/write_p99_ns/0",
+      "printed": "0.6443",
+      "independent_exact": 0.6442887877336927,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "durable-pair-1/write_p99_ns/1",
+      "printed": "0.5142",
+      "independent_exact": 0.5141612816161228,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "durable-pair-1/write_p99_ns/2",
+      "printed": "1.532",
+      "independent_exact": 1.5322286061578176,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "durable-pair-1/unqualified-label",
+      "observed": "\u4e0d\u8db3\u6837\u672c",
+      "expected": "\u4e0d\u8db3\u6837\u672c",
+      "passed": true
+    },
+    {
+      "label": "durable-pair-1/all-p999-null",
+      "observed": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "durable-pair-4/table-column-count",
+      "observed": 5,
+      "expected": 5,
+      "passed": true
+    },
+    {
+      "label": "durable-pair-4/throughput/count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "durable-pair-4/throughput/0",
+      "printed": "0.9743",
+      "independent_exact": 0.9743143342424362,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "durable-pair-4/throughput/1",
+      "printed": "0.8888",
+      "independent_exact": 0.8887673326808531,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "durable-pair-4/throughput/2",
+      "printed": "1.025",
+      "independent_exact": 1.0254835298952805,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "durable-pair-4/cpu_ns_op/count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "durable-pair-4/cpu_ns_op/0",
+      "printed": "1.011",
+      "independent_exact": 1.0111635857512293,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "durable-pair-4/cpu_ns_op/1",
+      "printed": "0.9158",
+      "independent_exact": 0.9157660733509451,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "durable-pair-4/cpu_ns_op/2",
+      "printed": "1.220",
+      "independent_exact": 1.2196605622081191,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "durable-pair-4/write_p99_ns/count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "durable-pair-4/write_p99_ns/0",
+      "printed": "0.9345",
+      "independent_exact": 0.9344919765306329,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "durable-pair-4/write_p99_ns/1",
+      "printed": "0.9215",
+      "independent_exact": 0.9215394008788126,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "durable-pair-4/write_p99_ns/2",
+      "printed": "2.000",
+      "independent_exact": 1.9995175168198998,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "durable-pair-4/write_p999_ns/count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "durable-pair-4/write_p999_ns/0",
+      "printed": "0.9388",
+      "independent_exact": 0.9387564156955889,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "durable-pair-4/write_p999_ns/1",
+      "printed": "0.7979",
+      "independent_exact": 0.7978723665268364,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "durable-pair-4/write_p999_ns/2",
+      "printed": "2.043",
+      "independent_exact": 2.0427759738175117,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "durable-mixed50-8/table-column-count",
+      "observed": 5,
+      "expected": 5,
+      "passed": true
+    },
+    {
+      "label": "durable-mixed50-8/throughput/count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "durable-mixed50-8/throughput/0",
+      "printed": "0.6637",
+      "independent_exact": 0.6637083229370481,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "durable-mixed50-8/throughput/1",
+      "printed": "0.6490",
+      "independent_exact": 0.648984601826301,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "durable-mixed50-8/throughput/2",
+      "printed": "1.093",
+      "independent_exact": 1.0926712149676145,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "durable-mixed50-8/cpu_ns_op/count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "durable-mixed50-8/cpu_ns_op/0",
+      "printed": "1.067",
+      "independent_exact": 1.0669184629773938,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "durable-mixed50-8/cpu_ns_op/1",
+      "printed": "0.9058",
+      "independent_exact": 0.9058468827958601,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "durable-mixed50-8/cpu_ns_op/2",
+      "printed": "1.136",
+      "independent_exact": 1.1357644696136362,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "durable-mixed50-8/write_p99_ns/count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "durable-mixed50-8/write_p99_ns/0",
+      "printed": "1.053",
+      "independent_exact": 1.0532204996218855,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "durable-mixed50-8/write_p99_ns/1",
+      "printed": "0.8437",
+      "independent_exact": 0.843729995914524,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "durable-mixed50-8/write_p99_ns/2",
+      "printed": "1.528",
+      "independent_exact": 1.5278640424227636,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "durable-mixed50-8/write_p999_ns/count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "durable-mixed50-8/write_p999_ns/0",
+      "printed": "0.7473",
+      "independent_exact": 0.7473221200977629,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "durable-mixed50-8/write_p999_ns/1",
+      "printed": "0.1905",
+      "independent_exact": 0.1904893018352324,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "durable-mixed50-8/write_p999_ns/2",
+      "printed": "15.44",
+      "independent_exact": 15.4420119112946,
+      "half_last_printed_unit": "0.005",
+      "passed": true
+    },
+    {
+      "label": "all representative formal table rows exactly once",
+      "observed": {
+        "ordinary-mixed50-1": 1,
+        "ordinary-mixed20-8": 1,
+        "ordinary-mixed50-8": 1,
+        "point-pair-vec64-hot": 1,
+        "point-pair-vec64-shard": 1,
+        "point-pair-vec64-disjoint": 1,
+        "point-overlap-vec64": 1,
+        "point-all256-scalar": 1,
+        "reverse/keep-pair-vec64-hot": 1,
+        "reverse/point-pair-vec64-hot": 1,
+        "reverse/point-pair-vec64-shard": 1,
+        "reverse/point-all256-scalar": 1,
+        "durable-pair-1": 1,
+        "durable-pair-4": 1,
+        "durable-mixed50-8": 1
+      },
+      "expected": {
+        "ordinary-mixed50-1": 1,
+        "ordinary-mixed20-8": 1,
+        "ordinary-mixed50-8": 1,
+        "point-pair-vec64-hot": 1,
+        "point-pair-vec64-shard": 1,
+        "point-pair-vec64-disjoint": 1,
+        "point-overlap-vec64": 1,
+        "point-all256-scalar": 1,
+        "reverse/keep-pair-vec64-hot": 1,
+        "reverse/point-pair-vec64-hot": 1,
+        "reverse/point-pair-vec64-shard": 1,
+        "reverse/point-all256-scalar": 1,
+        "durable-pair-1": 1,
+        "durable-pair-4": 1,
+        "durable-mixed50-8": 1
+      },
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/printed-repeats/read_p999_ns/count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/printed-repeats/read_p999_ns/0",
+      "printed": "1.0476",
+      "independent_exact": 1.04756242568371,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/printed-repeats/read_p999_ns/1",
+      "printed": "1.1942",
+      "independent_exact": 1.1941747572815533,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/printed-repeats/read_p999_ns/2",
+      "printed": "2.2652",
+      "independent_exact": 2.265212399540758,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/all-three-adverse/read_p999_ns",
+      "observed": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/printed-repeats/write_p999_ns/count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/printed-repeats/write_p999_ns/0",
+      "printed": "1.3742",
+      "independent_exact": 1.3742478941034897,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/printed-repeats/write_p999_ns/1",
+      "printed": "1.4453",
+      "independent_exact": 1.4453441295546559,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/printed-repeats/write_p999_ns/2",
+      "printed": "1.4138",
+      "independent_exact": 1.413841151881096,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/all-three-adverse/write_p999_ns",
+      "observed": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/printed-repeats/cpu_ns_op/count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/printed-repeats/cpu_ns_op/0",
+      "printed": "1.1413",
+      "independent_exact": 1.141260481446227,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/printed-repeats/cpu_ns_op/1",
+      "printed": "1.1387",
+      "independent_exact": 1.1386693071218423,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/printed-repeats/cpu_ns_op/2",
+      "printed": "1.1263",
+      "independent_exact": 1.126347318871177,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/all-three-adverse/cpu_ns_op",
+      "observed": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/printed-repeats/write_p99_ns/count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/printed-repeats/write_p99_ns/0",
+      "printed": "1.2939",
+      "independent_exact": 1.2939178870046115,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/printed-repeats/write_p99_ns/1",
+      "printed": "1.0257",
+      "independent_exact": 1.0257456506010378,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/printed-repeats/write_p99_ns/2",
+      "printed": "1.1313",
+      "independent_exact": 1.131323003853787,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/all-three-adverse/write_p99_ns",
+      "observed": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "all256/candidate/read-p999/absolute-ms/count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "all256/candidate/read-p999/absolute-ms/0",
+      "printed": "1.652",
+      "independent_exact": 1.652339,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "all256/candidate/read-p999/absolute-ms/1",
+      "printed": "1.422",
+      "independent_exact": 1.422193,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "all256/candidate/read-p999/absolute-ms/2",
+      "printed": "1.459",
+      "independent_exact": 1.458927,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed20-8/printed-range/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed20-8/printed-range/0",
+      "printed": "0.7534",
+      "independent_exact": 0.7533852886689025,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed20-8/printed-range/1",
+      "printed": "2.015",
+      "independent_exact": 2.015329380147414,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-read-8/printed-range/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "ordinary-read-8/printed-range/0",
+      "printed": "0.4741",
+      "independent_exact": 0.474137129827923,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-read-8/printed-range/1",
+      "printed": "2.171",
+      "independent_exact": 2.1709022644339697,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-8/extreme-write-p999",
+      "printed": "5.122",
+      "independent_exact": 5.121841890790546,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "all256/reverse-f8/throughput",
+      "printed": "2.109",
+      "independent_exact": 2.1093252552858623,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "all256/reverse-f8/cpu",
+      "printed": "0.5354",
+      "independent_exact": 0.535379399514398,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-read-8/reverse-f8/all-three-adverse/throughput",
+      "observed": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "ordinary-read-8/reverse-f8/all-three-adverse/cpu_ns_op",
+      "observed": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-disjoint/reverse-f8/all-three-adverse/throughput",
+      "observed": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-disjoint/reverse-f8/all-three-adverse/cpu_ns_op",
+      "observed": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "point-overlap-vec64/reverse-f8/all-three-adverse/write_p999_ns",
+      "observed": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "durable-one-worker/all-three-cpu-adverse",
+      "observed": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "durable-mixed50-8/repeat-2/read_p999_ns/candidate-ms",
+      "printed": "10.437301",
+      "independent_exact": 10.437301,
+      "half_last_printed_unit": "5E-7",
+      "passed": true
+    },
+    {
+      "label": "durable-mixed50-8/repeat-2/read_p999_ns/f8-ms",
+      "printed": "0.002664",
+      "independent_exact": 0.002664,
+      "half_last_printed_unit": "5E-7",
+      "passed": true
+    },
+    {
+      "label": "durable-mixed50-8/repeat-2/read_p999_ns/ratio",
+      "printed": "3,918",
+      "independent_exact": 3917.905780780781,
+      "half_last_printed_unit": "0.5",
+      "passed": true
+    },
+    {
+      "label": "durable-mixed50-8/repeat-2/write_p999_ns/candidate-ms",
+      "printed": "116.923903",
+      "independent_exact": 116.923903,
+      "half_last_printed_unit": "5E-7",
+      "passed": true
+    },
+    {
+      "label": "durable-mixed50-8/repeat-2/write_p999_ns/f8-ms",
+      "printed": "7.571805",
+      "independent_exact": 7.571805,
+      "half_last_printed_unit": "5E-7",
+      "passed": true
+    },
+    {
+      "label": "durable-mixed50-8/repeat-2/write_p999_ns/ratio",
+      "printed": "15.44",
+      "independent_exact": 15.4420119112946,
+      "half_last_printed_unit": "0.005",
+      "passed": true
+    },
+    {
+      "label": "durable extreme paired receipt IDs",
+      "observed": [
+        "319",
+        "325"
+      ],
+      "expected": [
+        "319",
+        "325"
+      ],
+      "passed": true
+    },
+    {
+      "label": "durable-pair-4/repeat-2/write-p999",
+      "printed": "2.043",
+      "independent_exact": 2.0427759738175117,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "phase/hot-pair/f8/voluntary-per-call/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "phase/hot-pair/f8/voluntary-per-call/0",
+      "printed": "1.3042",
+      "independent_exact": 1.3041925,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "phase/hot-pair/f8/voluntary-per-call/1",
+      "printed": "1.3249",
+      "independent_exact": 1.324915,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "phase/hot-pair/candidate/voluntary-per-call/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "phase/hot-pair/candidate/voluntary-per-call/0",
+      "printed": "0.5835",
+      "independent_exact": 0.5834925,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "phase/hot-pair/candidate/voluntary-per-call/1",
+      "printed": "0.6265",
+      "independent_exact": 0.62647,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "phase/shared-shard-pair-point/f8/voluntary-per-call/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "phase/shared-shard-pair-point/f8/voluntary-per-call/0",
+      "printed": "2.6139",
+      "independent_exact": 2.61388,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "phase/shared-shard-pair-point/f8/voluntary-per-call/1",
+      "printed": "2.5990",
+      "independent_exact": 2.5989775,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "phase/shared-shard-pair-point/candidate/voluntary-per-call/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "phase/shared-shard-pair-point/candidate/voluntary-per-call/0",
+      "printed": "0.4846",
+      "independent_exact": 0.4845825,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "phase/shared-shard-pair-point/candidate/voluntary-per-call/1",
+      "printed": "0.4737",
+      "independent_exact": 0.4737475,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "phase/all256-point/f8/voluntary-per-call/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "phase/all256-point/f8/voluntary-per-call/0",
+      "printed": "2.0107",
+      "independent_exact": 2.010695833333333,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "phase/all256-point/f8/voluntary-per-call/1",
+      "printed": "2.5673",
+      "independent_exact": 2.5673125,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "phase/all256-point/candidate/voluntary-per-call/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "phase/all256-point/candidate/voluntary-per-call/0",
+      "printed": "2.1463",
+      "independent_exact": 2.146333333333333,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "phase/all256-point/candidate/voluntary-per-call/1",
+      "printed": "2.7688",
+      "independent_exact": 2.7687708333333334,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "diagnostic displayed cases",
+      "observed": [
+        "all256-point",
+        "hot-pair",
+        "shared-shard-pair-point"
+      ],
+      "expected": [
+        "all256-point",
+        "hot-pair",
+        "shared-shard-pair-point"
+      ],
+      "passed": true
+    },
+    {
+      "label": "phase/wide-read/pre-percent/count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "phase/wide-read/pre-percent/0",
+      "printed": "99.87",
+      "independent_exact": 99.87209502041607,
+      "half_last_printed_unit": "0.005",
+      "passed": true
+    },
+    {
+      "label": "phase/wide-read/pre-percent/1",
+      "printed": "99.93",
+      "independent_exact": 99.92631769643715,
+      "half_last_printed_unit": "0.005",
+      "passed": true
+    },
+    {
+      "label": "phase/hot-pair/1/switch-direction",
+      "observed": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "phase/hot-pair/2/switch-direction",
+      "observed": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "phase/shared-shard-pair-point/1/switch-direction",
+      "observed": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "phase/shared-shard-pair-point/2/switch-direction",
+      "observed": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "phase/all256-point/1/switch-direction",
+      "observed": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "phase/all256-point/1/worker-cpu-adverse",
+      "observed": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "phase/all256-point/2/switch-direction",
+      "observed": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "phase/all256-point/2/worker-cpu-adverse",
+      "observed": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "phase/overlap/repeat-2/cpu-adverse",
+      "observed": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "native release admitted tests",
+      "observed": [
+        [
+          "2",
+          "0",
+          "0"
+        ]
+      ],
+      "expected": [
+        [
+          "2",
+          "0",
+          "0"
+        ]
+      ],
+      "passed": true
+    },
+    {
+      "label": "formal-total/prose-count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "formal-total/0",
+      "observed": 330,
+      "expected": 330,
+      "passed": true
+    },
+    {
+      "label": "formal-total/1",
+      "observed": 330,
+      "expected": 330,
+      "passed": true
+    },
+    {
+      "label": "formal-total/2",
+      "observed": 183900000,
+      "expected": 183900000,
+      "passed": true
+    },
+    {
+      "label": "normal-total/prose-count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "normal-total/0",
+      "observed": 294,
+      "expected": 294,
+      "passed": true
+    },
+    {
+      "label": "normal-total/1",
+      "observed": 179520000,
+      "expected": 179520000,
+      "passed": true
+    },
+    {
+      "label": "normal-total/2",
+      "observed": 15,
+      "expected": 15,
+      "passed": true
+    },
+    {
+      "label": "durable-total/prose-count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "durable-total/0",
+      "observed": 36,
+      "expected": 36,
+      "passed": true
+    },
+    {
+      "label": "durable-total/1",
+      "observed": 4380000,
+      "expected": 4380000,
+      "passed": true
+    },
+    {
+      "label": "native-debug-tests/prose-count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "native-debug-tests/0",
+      "observed": 58,
+      "expected": 58,
+      "passed": true
+    },
+    {
+      "label": "native-debug-tests/1",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "native-owner-counts/prose-count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "native-owner-counts/0",
+      "observed": 2048,
+      "expected": 2048,
+      "passed": true
+    },
+    {
+      "label": "native-owner-counts/1",
+      "observed": 4100,
+      "expected": 4100,
+      "passed": true
+    },
+    {
+      "label": "smoke-counts/prose-count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "smoke-counts/0",
+      "observed": 49,
+      "expected": 49,
+      "passed": true
+    },
+    {
+      "label": "smoke-counts/1",
+      "observed": 12,
+      "expected": 12,
+      "passed": true
+    },
+    {
+      "label": "smoke-counts/2",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "diagnostic-calls/prose-count",
+      "observed": 3,
+      "expected": 3,
+      "passed": true
+    },
+    {
+      "label": "diagnostic-calls/0",
+      "observed": 16,
+      "expected": 16,
+      "passed": true
+    },
+    {
+      "label": "diagnostic-calls/1",
+      "observed": 16,
+      "expected": 16,
+      "passed": true
+    },
+    {
+      "label": "diagnostic-calls/2",
+      "observed": 5760000,
+      "expected": 5760000,
+      "passed": true
+    },
+    {
+      "label": "diagnostic-samples/prose-count",
+      "observed": 2,
+      "expected": 2,
+      "passed": true
+    },
+    {
+      "label": "diagnostic-samples/0",
+      "observed": 5664,
+      "expected": 5664,
+      "passed": true
+    },
+    {
+      "label": "diagnostic-samples/1",
+      "observed": 2048,
+      "expected": 2048,
+      "passed": true
+    },
+    {
+      "label": "profile-calls/prose-count",
+      "observed": 1,
+      "expected": 1,
+      "passed": true
+    },
+    {
+      "label": "profile-calls/0",
+      "observed": 9600000,
+      "expected": 9600000,
+      "passed": true
+    },
+    {
+      "label": "profile record count",
+      "observed": 4,
+      "expected": 4,
+      "passed": true
+    },
+    {
+      "label": "phase missing callbacks",
+      "observed": 0,
+      "expected": 0,
+      "passed": true
+    },
+    {
+      "label": "printed binding/source",
+      "observed": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "printed binding/plan",
+      "observed": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "printed binding/bench-coordination",
+      "observed": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "printed binding/durable",
+      "observed": true,
+      "expected": true,
+      "passed": true
+    },
+    {
+      "label": "frozen source input count",
+      "observed": 31,
+      "expected": 31,
+      "passed": true
+    },
+    {
+      "label": "strict-qualified CPU records",
+      "observed": 330,
+      "expected": 330,
+      "passed": true
+    },
+    {
+      "label": "durable-one-worker p999 sample gate",
+      "observed": [
+        5000
+      ],
+      "expected": [
+        5000
+      ],
+      "passed": true
+    },
+    {
+      "label": "durable other-role samples",
+      "observed": [
+        120000
+      ],
+      "expected": [
+        120000
+      ],
+      "passed": true
+    },
+    {
+      "label": "successful bound CI workflows",
+      "observed": 5,
+      "expected": 5,
+      "passed": true
+    },
+    {
+      "label": "CI source binding",
+      "observed": "ac4e5e838676e87426e218af969b6d25886b5979",
+      "expected": "ac4e5e838676e87426e218af969b6d25886b5979",
+      "passed": true
+    },
+    {
+      "label": "report stable during review",
+      "observed": "3d90d0ae081405f28dec1d938d452bef3c0529ab59de79c68b793aaed44afa9e",
+      "expected": "3d90d0ae081405f28dec1d938d452bef3c0529ab59de79c68b793aaed44afa9e",
+      "passed": true
+    }
+  ],
+  "checked_claims": 292,
+  "rounded_printed_values": 152,
+  "report_sha256": "3d90d0ae081405f28dec1d938d452bef3c0529ab59de79c68b793aaed44afa9e",
+  "input_manifest": {
+    "research/33-coordination-round9/audit/FINAL_NUMERIC_REVIEW.json": "c1b1491090fb8771a3c66738fee27a89312fbdc84d6e2219107b3a2c45c0b961",
+    "research/33-coordination-round9/REPORT.zh_CN.md": "3d90d0ae081405f28dec1d938d452bef3c0529ab59de79c68b793aaed44afa9e",
+    "research/33-coordination-round9/results/phases/PLAN.json": "e7d1c605da8e8dec1b005e060900d155698ee5e0b60c9338241948edb3f4e927",
+    "research/33-coordination-round9/results/phases/00-r1-hot-pair-f8/RECEIPT.json": "32593ffcd297918b23c36cf9014c0f49f6e529dcdee1ab7fd45a525f95609d01",
+    "research/33-coordination-round9/results/phases/00-r1-hot-pair-f8/stdout.json.gz": "ff3f46f9ed8a5cd0b55255ab6f6787e5dd5e59e67f7a78c9e6bbe61e8ff4f169",
+    "research/33-coordination-round9/results/phases/01-r1-hot-pair-candidate/RECEIPT.json": "798cf45396ad822553b5b41427d04ae97f59f3ad5c56fb5774ee35c542674ee0",
+    "research/33-coordination-round9/results/phases/01-r1-hot-pair-candidate/stdout.json.gz": "e7297ad6b0749b41370743ffcf9874040c6f0412a9435c2763275b07f1a52b4f",
+    "research/33-coordination-round9/results/phases/02-r1-shared-shard-pair-point-candidate/RECEIPT.json": "12a01eeb7a4dceb082b93973fc4b1082ca9c83f9e350669911b79e032366b30b",
+    "research/33-coordination-round9/results/phases/02-r1-shared-shard-pair-point-candidate/stdout.json.gz": "7ab9734dbc4d57caa19168d45a733bb6f0facc3ab9cad1d2262bb712fd65923c",
+    "research/33-coordination-round9/results/phases/03-r1-shared-shard-pair-point-f8/RECEIPT.json": "43c168f510dfab74cf58e0d7a27832e8610de677ff3098fe627dc23172275e97",
+    "research/33-coordination-round9/results/phases/03-r1-shared-shard-pair-point-f8/stdout.json.gz": "fd290f28e5f8d5b847ae189d278d79169d5a8b7e924fb6dc7c6556ed9b952c62",
+    "research/33-coordination-round9/results/phases/04-r1-overlap-point-f8/RECEIPT.json": "c3ebc5bfd89b5dcd3113e86949a6c7c50edd9981ad19857a501f63c998e69736",
+    "research/33-coordination-round9/results/phases/04-r1-overlap-point-f8/stdout.json.gz": "579f3e9269936835e568e42eb22f9bc94b633f8630b4e23c9c19f1898e59f29b",
+    "research/33-coordination-round9/results/phases/05-r1-overlap-point-candidate/RECEIPT.json": "6ee22348116dc63fbb03e6581aaf637890b8b3f7361f915ffdbf7cc9ce88908a",
+    "research/33-coordination-round9/results/phases/05-r1-overlap-point-candidate/stdout.json.gz": "34647a7311f384c7371ed8cb48dfa183bd740721f8397761fd2fc12f1e39cf4f",
+    "research/33-coordination-round9/results/phases/06-r1-all256-point-candidate/RECEIPT.json": "c787b90a137cd0db55fc221c54668be624cd5e22c7747f6a5b90fb6c384dbc7e",
+    "research/33-coordination-round9/results/phases/06-r1-all256-point-candidate/stdout.json.gz": "2fb8929355a1b956535a11ec23334635e62db7c6c00b5e0f8991b233a4590b75",
+    "research/33-coordination-round9/results/phases/07-r1-all256-point-f8/RECEIPT.json": "b879a23179d53cb26732e09089ecb634a1f763dee3d764af20aa309fc21eec00",
+    "research/33-coordination-round9/results/phases/07-r1-all256-point-f8/stdout.json.gz": "f879457f3a9b90c6e7e5f346f83ed9fd7c1f357f67f963df4add9ddf3fbd19bf",
+    "research/33-coordination-round9/results/phases/08-r2-hot-pair-candidate/RECEIPT.json": "aa6b0def9b0907363675ee7a29fdfda941944a3396b8d80eec41786b28875e6e",
+    "research/33-coordination-round9/results/phases/08-r2-hot-pair-candidate/stdout.json.gz": "c7f48bca021c7741e9a5ae1c150c08a51e6b9632015ae22853a036dbb5678164",
+    "research/33-coordination-round9/results/phases/09-r2-hot-pair-f8/RECEIPT.json": "8368d1e590026cb7a8461e8117476dbb77de3bd985422c178b9cbd2cabf92ba8",
+    "research/33-coordination-round9/results/phases/09-r2-hot-pair-f8/stdout.json.gz": "5d9c9f33224c2e19db6919f91daf2a63d3d4808763f24fb71915cb2b780980c4",
+    "research/33-coordination-round9/results/phases/10-r2-shared-shard-pair-point-f8/RECEIPT.json": "913a3ef67892144d28be8b762b4618ba8e2410a3b855203e5f7b8698f8283fe7",
+    "research/33-coordination-round9/results/phases/10-r2-shared-shard-pair-point-f8/stdout.json.gz": "c1c02b18aa7c97cedbb0da7d646ec62895730ae618846e2a34132d099c589021",
+    "research/33-coordination-round9/results/phases/11-r2-shared-shard-pair-point-candidate/RECEIPT.json": "a79a22f01a34cf9f11d90811b4b356ba26b884bfcaf11a9d06929bc1b02f713c",
+    "research/33-coordination-round9/results/phases/11-r2-shared-shard-pair-point-candidate/stdout.json.gz": "8a82b329982db94dc54d5d46bac84072bf07f76bd54ef7162c104baba0ffc0ef",
+    "research/33-coordination-round9/results/phases/12-r2-overlap-point-candidate/RECEIPT.json": "a1f1fe97f39270eada155eb4a46fe3b7b9a679bec0353e0d60ead3bf20295ae3",
+    "research/33-coordination-round9/results/phases/12-r2-overlap-point-candidate/stdout.json.gz": "9baf87f9051e69f181493c16e8f5bc7432bb532969baa2330ce0f5de462ac917",
+    "research/33-coordination-round9/results/phases/13-r2-overlap-point-f8/RECEIPT.json": "5511f40109f6649610566b86fdc4c7cbae2ed7abb1154c78e6c194b64a6faf64",
+    "research/33-coordination-round9/results/phases/13-r2-overlap-point-f8/stdout.json.gz": "8a398ed0e00e8f32a6729ab3ee56d674f67632923c373d0d29b25df808860aaa",
+    "research/33-coordination-round9/results/phases/14-r2-all256-point-f8/RECEIPT.json": "e52f2a79b1c2b7cf8d253e9ff690bd10e6e7d9ea319ceeba5da4d4f4faf7a808",
+    "research/33-coordination-round9/results/phases/14-r2-all256-point-f8/stdout.json.gz": "91ff5abd984d50cea3c1ba7156aed0a528f38e5a0ab742105526896f9ccaec40",
+    "research/33-coordination-round9/results/phases/15-r2-all256-point-candidate/RECEIPT.json": "cf1f6598dcec2d095bdc0d16f21f062d92cd78d30448f7188ad4a4648ec58459",
+    "research/33-coordination-round9/results/phases/15-r2-all256-point-candidate/stdout.json.gz": "36aca0ad652dbc34164027548020b6bc22b01156d94578303bd44b0f813a2998",
+    "research/33-coordination-round9/results/profiles/00-ordinary-write20-f8/benchmark.stdout.json": "48cf7e2e61ae9aa1b3b427885539aa81f0a0cfb536dd379eb181417b4f382f1c",
+    "research/33-coordination-round9/results/profiles/00-ordinary-write20-f8/perf-script.txt.gz": "e253d3b2d0d8be9cda8246fb04705b3553fb111fc36d0fc14b5cfd13e8c94f1b",
+    "research/33-coordination-round9/results/profiles/00-ordinary-write20-f8/report.stderr.log": "2082ab377b8fd684efd4d6951e2a08471784fe9c5563856d48412b6e1915ed96",
+    "research/33-coordination-round9/results/profiles/01-ordinary-write20-candidate/benchmark.stdout.json": "6384d54298742796ca4537adbfd47d9b36e29a3f04a60bfd6d9e06d562e808c9",
+    "research/33-coordination-round9/results/profiles/01-ordinary-write20-candidate/perf-script.txt.gz": "e253d3b2d0d8be9cda8246fb04705b3553fb111fc36d0fc14b5cfd13e8c94f1b",
+    "research/33-coordination-round9/results/profiles/01-ordinary-write20-candidate/report.stderr.log": "e503fcaf92315003b26d6eb5a8ba2fe6cec74b4ee8c2760724ddcbe3b09d9c22",
+    "research/33-coordination-round9/results/profiles/02-same-shard-pair-point-candidate/benchmark.stdout.json": "fab1cf2faa854b1668839cc108e39694f9bc970d9bdf9c1350f7ac455bf28cc0",
+    "research/33-coordination-round9/results/profiles/02-same-shard-pair-point-candidate/perf-script.txt.gz": "e253d3b2d0d8be9cda8246fb04705b3553fb111fc36d0fc14b5cfd13e8c94f1b",
+    "research/33-coordination-round9/results/profiles/02-same-shard-pair-point-candidate/report.stderr.log": "d49bde5235f28a215263978876e234c08d668c79c2ee06ed3aaa1c0bed4c5fa6",
+    "research/33-coordination-round9/results/profiles/03-same-shard-pair-point-f8/benchmark.stdout.json": "56a9ec9b0fef1b4a76c5b5b90d45933929470cde14e2b82ff17d4e3f8ba15ff6",
+    "research/33-coordination-round9/results/profiles/03-same-shard-pair-point-f8/perf-script.txt.gz": "e253d3b2d0d8be9cda8246fb04705b3553fb111fc36d0fc14b5cfd13e8c94f1b",
+    "research/33-coordination-round9/results/profiles/03-same-shard-pair-point-f8/report.stderr.log": "17d1071f231251e58e6a9992df72eca739fcc3d47be3ceeb402426c174aad8ac",
+    "tests/coordination_round9.rs": "dde8069108b869e42859e887eb36766d214e0ed6d47ebbfcd5e5380e5e1b4d84",
+    "research/33-coordination-round9/validation/admission/full-gate.log": "61c70751b96a9dde1a0cddc4c6e2c4d7c53fc9324dbe6aa9c87c912a198372a2",
+    "research/33-coordination-round9/validation/admission/targeted-release.log": "b71cb092e4eb09fb5b0c2de0ad00e887e95a512d53f83c0f533f0b17088f0dd1",
+    "research/33-coordination-round9/validation/admission/normal-smoke.json.gz": "36a44d5dac932419d7a9ccb37449de069840d12985884367ba024f391050b849",
+    "research/33-coordination-round9/validation/admission/final-smoke.json.gz": "05086c704d407792132bfc391d8d7d9667447de7b88ae605fd845b58dba559c3",
+    "research/33-coordination-round9/validation/admission/cpu-bracket-smoke.json.gz": "05ddfe052e129f5656f987e9bef1e175c0c8686e68995ab7ab05d8ca5a0888e2",
+    "research/33-coordination-round9/validation/FROZEN.json": "24fbe94de7d92a13229c0ac5a1947ac1af677a929ba9a18ce5a1a24eccd8cf2f",
+    "research/33-coordination-round9/validation/SOURCE_CI.json": "0010bb3bb7383577f3f25437138e64c7fdf43f99f806be3738966f5e5cc414b2"
+  },
+  "review_utc": "2026-11-30T01:28:29.945664+00:00",
+  "reviewer_sha256": "4f253f7655743bacf6b16e4829ab3d690a343529960bf82840dad42f2c57d155",
+  "cpu_set": [
+    0
+  ],
+  "shared_lock": "/tmp/nazo-state-round5-timing.lock",
+  "scope": "Formal tables and adverse prose independently from raw audit; phase numbers freshly recomputed from all 16 raw outputs; profile zero-sample evidence, native logs/counts and fixed bindings. ELF code facts separately confirmed by their independent source reviewer and FORMAL_ELF_REVIEW.md."
+}

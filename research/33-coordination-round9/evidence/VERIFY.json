@@ -1,0 +1,17 @@
+{
+  "members_restored": 1134,
+  "member_bytes": 20090816,
+  "archive_sha256": "536831b7f419bd330d2b7d0cf1d90aeae75ecca044111c07330948dba0bab14f",
+  "manifest_sha256": "9310a69f1d0d324dc62f53c0f4c7a839f63b05e99523c721face684023625234",
+  "all_member_hashes_verified": true,
+  "actual_byte_comparison_against_originals": true,
+  "destination": "/workspace/scratch/8fc155a8ccb5/nazo-p9-evidence-pack-qmmochb_/restored",
+  "verified_utc": "2026-11-30T01:23:25.119505+00:00",
+  "source_root": "/workspace/scratch/8fc155a8ccb5/nazo-state/research/33-coordination-round9",
+  "originals_unchanged": true,
+  "temporary_restore_removed_after_verification": true,
+  "lock": "/tmp/nazo-state-round5-timing.lock",
+  "cpu_affinity": [
+    0
+  ]
+}
