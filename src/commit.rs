@@ -1,16 +1,28 @@
-//! Caller-driven group commit. One caller writes the current queue; other callers
-//! can enqueue while it synchronizes. Each caller waits for its own durable ticket.
+//! Caller-driven group commit with overlapping syncs on the same WAL.
+//! Frames retain one append order. Once a sync returns, admission closes until
+//! every already-admitted batch has reported its sync result. Only then can the
+//! epoch acknowledge: concurrent syncs share a writeback-error cursor.
 
 use crate::journal::Journal;
 use parking_lot::{Condvar, Mutex};
+use std::fs::File;
 use std::io;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
 
 struct State {
     journal: Option<Journal>,
+    sync: Arc<File>,
     pending: Vec<Vec<u8>>,
     next_ticket: u64,
     completed: u64,
+    active: usize,
+    written_through: u64,
+    sealed: bool,
+    #[cfg(test)]
+    syncs: usize,
 }
 
 pub(crate) struct Committer {
@@ -20,17 +32,24 @@ pub(crate) struct Committer {
 }
 
 impl Committer {
-    pub(crate) fn new(journal: Journal) -> Self {
-        Self {
+    pub(crate) fn new(journal: Journal) -> io::Result<Self> {
+        let sync = Arc::new(journal.sync_handle()?);
+        Ok(Self {
             state: Mutex::new(State {
                 journal: Some(journal),
+                sync,
                 pending: Vec::new(),
                 next_ticket: 0,
                 completed: 0,
+                active: 0,
+                written_through: 0,
+                sealed: false,
+                #[cfg(test)]
+                syncs: 0,
             }),
             ready: Condvar::new(),
             failed: AtomicBool::new(false),
-        }
+        })
     }
 
     pub(crate) fn is_failed(&self) -> bool {
@@ -51,24 +70,32 @@ impl Committer {
             if state.completed >= ticket {
                 return Ok(());
             }
-            if let Some(journal) = state.journal.take() {
-                // Tickets are assigned in queue order without gaps. Taking the
-                // entire queue commits exactly through its last issued ticket.
-                let completed = state.next_ticket;
+            if !state.sealed
+                && !state.pending.is_empty()
+                && let Some(journal) = state.journal.take()
+            {
+                let through = state.next_ticket;
                 let batch = std::mem::take(&mut state.pending);
+                let sync = Arc::clone(&state.sync);
+                // Count the writer before releasing state: another sync may
+                // seal this epoch while this admitted batch is still appending.
+                state.active += 1;
                 drop(state);
                 let mut leader = Leadership {
                     owner: self,
                     journal: Some(journal),
+                    active: true,
                 };
                 let result = leader
                     .journal
                     .as_mut()
                     .unwrap()
-                    .append_batch(batch.iter().map(Vec::as_slice));
-                // Release leadership after this batch, even if others queued
-                // during sync. The caller can now publish and release its shards.
-                return leader.finish(result, Some(completed));
+                    .write_batch(batch.iter().map(Vec::as_slice));
+                let result = result.and_then(|()| {
+                    leader.release_writer(through);
+                    sync.sync_data()
+                });
+                return leader.finish(result.map(|()| None), Some(ticket));
             }
             self.ready.wait(&mut state);
         }
@@ -78,7 +105,7 @@ impl Committer {
     pub(crate) fn checkpoint(&self, payload: &[u8]) -> io::Result<()> {
         let mut state = self.state.lock();
         self.healthy()?;
-        if state.journal.is_none() || !state.pending.is_empty() {
+        if state.journal.is_none() || !state.pending.is_empty() || state.active != 0 {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "checkpoint requires all store shards to be exclusively held",
@@ -89,8 +116,17 @@ impl Committer {
         let mut leader = Leadership {
             owner: self,
             journal: Some(journal),
+            active: false,
         };
-        let result = leader.journal.as_mut().unwrap().checkpoint(payload);
+        // Replacement changes the inode. Renew the shared sync handle only after
+        // file sync, rename and directory sync; a dup error also fails closed.
+        let result = leader
+            .journal
+            .as_mut()
+            .unwrap()
+            .checkpoint(payload)
+            .and_then(|()| leader.journal.as_ref().unwrap().sync_handle())
+            .map(Some);
         leader.finish(result, None)
     }
 
@@ -105,37 +141,80 @@ impl Committer {
     }
 }
 
-/// No user code runs while this guard owns the journal. The guard still makes
-/// unwinding fail closed and wakes followers instead of losing the leadership
-/// slot forever. Synchronous callers cannot cancel while waiting in append.
+/// Owns an admitted batch from its first write through classification of its sync
+/// result. A panic in either phase poisons the store and wakes every waiter.
 struct Leadership<'a> {
     owner: &'a Committer,
     journal: Option<Journal>,
+    active: bool,
 }
 
 impl Leadership<'_> {
-    fn finish(mut self, result: io::Result<()>, completed: Option<u64>) -> io::Result<()> {
+    fn release_writer(&mut self, through: u64) {
+        let mut state = self.owner.state.lock();
+        // Journal ownership serializes full frame writes, so this advances in
+        // append order, even when their sync calls finish in a different order.
+        state.written_through = through;
+        state.journal = self.journal.take();
+        drop(state);
+        self.owner.ready.notify_all();
+    }
+
+    fn finish(mut self, result: io::Result<Option<File>>, ticket: Option<u64>) -> io::Result<()> {
         let mut state = self.owner.state.lock();
         if result.is_err() {
             self.owner.failed.store(true, Ordering::Release);
             state.pending.clear();
-        } else if let Some(completed) = completed {
-            state.completed = completed;
         }
-        state.journal = self.journal.take();
-        drop(state);
+        if let Some(journal) = self.journal.take() {
+            state.journal = Some(journal);
+        }
+        if self.active {
+            state.active -= 1;
+            self.active = false;
+            // The first classified sync result seals admission. Existing writers
+            // remain active and must still finish appending and synchronizing.
+            state.sealed = state.active != 0;
+            #[cfg(test)]
+            if result.is_ok() {
+                state.syncs += 1;
+            }
+            if state.active == 0 && !self.owner.is_failed() {
+                // next_ticket can include queued, not-yet-written requests.
+                state.completed = state.written_through;
+            }
+        }
+        let result = result.map(|replacement| {
+            if let Some(sync) = replacement {
+                state.sync = Arc::new(sync);
+            }
+        });
         self.owner.ready.notify_all();
-        result
+        result?;
+        loop {
+            self.owner.healthy()?;
+            if ticket.is_none_or(|ticket| state.completed >= ticket) {
+                return Ok(());
+            }
+            self.owner.ready.wait(&mut state);
+        }
     }
 }
 
 impl Drop for Leadership<'_> {
     fn drop(&mut self) {
-        if let Some(journal) = self.journal.take() {
+        if self.active || self.journal.is_some() {
             self.owner.failed.store(true, Ordering::Release);
             let mut state = self.owner.state.lock();
             state.pending.clear();
-            state.journal = Some(journal);
+            if let Some(journal) = self.journal.take() {
+                state.journal = Some(journal);
+            }
+            if self.active {
+                state.active -= 1;
+                self.active = false;
+                state.sealed = state.active != 0;
+            }
             drop(state);
             self.owner.ready.notify_all();
         }
@@ -172,7 +251,7 @@ mod tests {
         }
 
         fn committer(&self) -> Committer {
-            Committer::new(Journal::open(&self.0, |_| Ok(())).unwrap())
+            Committer::new(Journal::open(&self.0, |_| Ok(())).unwrap()).unwrap()
         }
 
         fn replay(&self) -> Vec<Vec<u8>> {
@@ -235,16 +314,7 @@ mod tests {
         for writer in writers {
             writer.join().unwrap();
         }
-        assert_eq!(
-            committer
-                .state
-                .lock()
-                .journal
-                .as_ref()
-                .unwrap()
-                .sync_count(),
-            1
-        );
+        assert_eq!(committer.state.lock().syncs, 1);
         assert_eq!(committer.state.lock().completed, 8);
         drop(committer);
         let frames = directory.replay();
@@ -339,6 +409,7 @@ mod tests {
                 let _leader = Leadership {
                     owner: &committer,
                     journal: Some(journal),
+                    active: false,
                 };
                 panic!("injected leader unwind");
             }))
@@ -393,7 +464,8 @@ mod tests {
     #[ignore = "subprocess entrypoint for concurrent_acknowledgements_survive_process_kill"]
     fn crash_group_writer() {
         let path = PathBuf::from(std::env::var_os("NAZO_GROUP_CRASH_DIRECTORY").unwrap());
-        let committer = Arc::new(Committer::new(Journal::open(&path, |_| Ok(())).unwrap()));
+        let committer =
+            Arc::new(Committer::new(Journal::open(&path, |_| Ok(())).unwrap()).unwrap());
         thread::scope(|scope| {
             for thread in 0..8u64 {
                 let committer = Arc::clone(&committer);
@@ -469,5 +541,255 @@ mod tests {
             acknowledged.is_subset(&recovered),
             "a successfully synced ticket was lost"
         );
+    }
+    // Append inside commit.rs's existing `mod tests`.
+    // These tests separate real frame writes from classification of sync results so
+    // that error delivery and sealing boundaries are deterministic. They do not
+    // simulate a device or claim physical power-loss coverage.
+
+    fn epoch_test_wait(committer: &Committer, condition: impl Fn(&State) -> bool) {
+        let until = Instant::now() + Duration::from_secs(10);
+        loop {
+            if condition(&committer.state.lock()) {
+                return;
+            }
+            assert!(
+                Instant::now() < until,
+                "epoch did not reach the required state"
+            );
+            thread::yield_now();
+        }
+    }
+
+    // Admit a controlled batch; optionally pause it before the first frame write.
+    fn epoch_test_admit<'a>(
+        committer: &'a Committer,
+        payload: Option<&[u8]>,
+    ) -> (Leadership<'a>, u64) {
+        let mut state = committer.state.lock();
+        assert!(!state.sealed);
+        assert!(state.pending.is_empty());
+        state.next_ticket += 1;
+        let ticket = state.next_ticket;
+        state.active += 1;
+        let journal = state.journal.take().unwrap();
+        drop(state);
+        let mut leader = Leadership {
+            owner: committer,
+            journal: Some(journal),
+            active: true,
+        };
+        if let Some(payload) = payload {
+            leader
+                .journal
+                .as_mut()
+                .unwrap()
+                .write_batch(std::iter::once(payload))
+                .unwrap();
+            leader.release_writer(ticket);
+        }
+        (leader, ticket)
+    }
+
+    // A failed assertion must not leave scoped test threads asleep forever.
+    struct EpochTestCleanup<'a>(&'a Committer);
+
+    impl Drop for EpochTestCleanup<'_> {
+        fn drop(&mut self) {
+            let state = self.0.state.lock();
+            self.0.failed.store(true, Ordering::Release);
+            drop(state);
+            self.0.ready.notify_all();
+        }
+    }
+
+    #[test]
+    fn successful_sync_waits_for_overlapping_error_or_sync_phase_unwind() {
+        for unwind in [false, true] {
+            let directory = Directory::new();
+            let committer = Arc::new(directory.committer());
+            thread::scope(|scope| {
+                let _cleanup = EpochTestCleanup(&committer);
+                let (first, first_ticket) = epoch_test_admit(&committer, Some(b"first"));
+                let (second, second_ticket) = epoch_test_admit(&committer, Some(b"second"));
+                committer.state.lock().sync.sync_data().unwrap();
+                let (first_send, first_recv) = mpsc::channel();
+                scope.spawn(move || {
+                    first_send
+                        .send(first.finish(Ok(None), Some(first_ticket)))
+                        .unwrap();
+                });
+                epoch_test_wait(&committer, |state| state.sealed && state.active == 1);
+                assert!(
+                    first_recv.try_recv().is_err(),
+                    "success escaped its incomplete epoch"
+                );
+
+                let (queued_send, queued_recv) = mpsc::channel();
+                let queued_committer = Arc::clone(&committer);
+                scope.spawn(move || {
+                    queued_send
+                        .send(queued_committer.append(b"queued".to_vec()))
+                        .unwrap();
+                });
+                wait_until_queued(&committer, 1);
+                if unwind {
+                    // Journal was already released. Only active ownership can make
+                    // this sync-phase unwind fail closed and wake the first caller.
+                    assert!(second.journal.is_none());
+                    let panic = catch_unwind(AssertUnwindSafe(move || {
+                        let _second = second;
+                        panic!("controlled panic after writer release");
+                    }));
+                    assert!(panic.is_err());
+                } else {
+                    assert!(
+                        second
+                            .finish(
+                                Err(io::Error::other("delayed sync EIO")),
+                                Some(second_ticket)
+                            )
+                            .is_err()
+                    );
+                }
+                assert!(
+                    first_recv
+                        .recv_timeout(Duration::from_secs(10))
+                        .unwrap()
+                        .is_err()
+                );
+                assert!(
+                    queued_recv
+                        .recv_timeout(Duration::from_secs(10))
+                        .unwrap()
+                        .is_err()
+                );
+                let state = committer.state.lock();
+                assert_eq!(state.active, 0);
+                assert_eq!(state.completed, 0, "a failed epoch advanced durability");
+                assert!(state.pending.is_empty());
+                assert!(state.journal.is_some());
+                assert!(committer.is_failed());
+                drop(state);
+                assert!(committer.append(b"after-error".to_vec()).is_err());
+            });
+            drop(committer);
+            assert_eq!(directory.replay(), [b"first".to_vec(), b"second".to_vec()]);
+        }
+    }
+
+    #[test]
+    fn sealed_epoch_does_not_complete_a_queued_unwritten_ticket() {
+        let directory = Directory::new();
+        let committer = Arc::new(directory.committer());
+        thread::scope(|scope| {
+            let _cleanup = EpochTestCleanup(&committer);
+            let (first, first_ticket) = epoch_test_admit(&committer, Some(b"first"));
+            let (second, second_ticket) = epoch_test_admit(&committer, Some(b"second"));
+            committer.state.lock().sync.sync_data().unwrap();
+            let (first_send, first_recv) = mpsc::channel();
+            scope.spawn(move || {
+                first_send
+                    .send(first.finish(Ok(None), Some(first_ticket)))
+                    .unwrap();
+            });
+            epoch_test_wait(&committer, |state| state.sealed && state.active == 1);
+            let (queued_send, queued_recv) = mpsc::channel();
+            let queued_committer = Arc::clone(&committer);
+            scope.spawn(move || {
+                queued_send
+                    .send(queued_committer.append(b"third".to_vec()))
+                    .unwrap();
+            });
+            wait_until_queued(&committer, 1);
+            // Keep the next epoch from doing I/O until its predecessor's boundary
+            // has been observed. This is the same availability gate used above by
+            // queued_callers_share_one_real_sync.
+            let journal = committer.state.lock().journal.take().unwrap();
+            committer.state.lock().sync.sync_data().unwrap();
+            second.finish(Ok(None), Some(second_ticket)).unwrap();
+            let (completed, written_through, next_ticket, pending) = {
+                let state = committer.state.lock();
+                (
+                    state.completed,
+                    state.written_through,
+                    state.next_ticket,
+                    state.pending.len(),
+                )
+            };
+            let acknowledged_without_write = queued_recv.try_recv().ok();
+            committer.state.lock().journal = Some(journal);
+            committer.ready.notify_all();
+            assert_eq!(
+                (completed, written_through, next_ticket, pending),
+                (2, 2, 3, 1)
+            );
+            assert!(
+                acknowledged_without_write.is_none(),
+                "queued ticket acknowledged without a frame"
+            );
+            first_recv
+                .recv_timeout(Duration::from_secs(10))
+                .unwrap()
+                .unwrap();
+            queued_recv
+                .recv_timeout(Duration::from_secs(10))
+                .unwrap()
+                .unwrap();
+            assert_eq!(committer.state.lock().completed, 3);
+        });
+        drop(committer);
+        assert_eq!(
+            directory.replay(),
+            [b"first".to_vec(), b"second".to_vec(), b"third".to_vec()]
+        );
+    }
+
+    #[test]
+    fn sealing_includes_an_admitted_batch_still_in_its_write_phase() {
+        let directory = Directory::new();
+        let committer = Arc::new(directory.committer());
+        thread::scope(|scope| {
+            let _cleanup = EpochTestCleanup(&committer);
+            let (first, first_ticket) = epoch_test_admit(&committer, Some(b"first"));
+            // The second batch is active and owns Journal but has not yet written.
+            let (mut second, second_ticket) = epoch_test_admit(&committer, None);
+            committer.state.lock().sync.sync_data().unwrap();
+            let (first_send, first_recv) = mpsc::channel();
+            scope.spawn(move || {
+                first_send
+                    .send(first.finish(Ok(None), Some(first_ticket)))
+                    .unwrap();
+            });
+            epoch_test_wait(&committer, |state| state.sealed && state.active == 1);
+            {
+                let state = committer.state.lock();
+                assert!(state.journal.is_none());
+                assert_eq!(state.written_through, 1);
+                assert_eq!(state.completed, 0);
+            }
+            assert!(first_recv.try_recv().is_err());
+            second
+                .journal
+                .as_mut()
+                .unwrap()
+                .write_batch(std::iter::once(&b"second"[..]))
+                .unwrap();
+            // Already admitted work must progress despite sealed admission.
+            second.release_writer(second_ticket);
+            committer.state.lock().sync.sync_data().unwrap();
+            second.finish(Ok(None), Some(second_ticket)).unwrap();
+            first_recv
+                .recv_timeout(Duration::from_secs(10))
+                .unwrap()
+                .unwrap();
+            let state = committer.state.lock();
+            assert_eq!(state.active, 0);
+            assert!(!state.sealed);
+            assert_eq!((state.written_through, state.completed), (2, 2));
+            assert!(state.journal.is_some());
+        });
+        drop(committer);
+        assert_eq!(directory.replay(), [b"first".to_vec(), b"second".to_vec()]);
     }
 }

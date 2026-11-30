@@ -1,0 +1,100 @@
+{
+  "source_candidate": "af3f425c13d345e168eddb91dec60ee53baee237",
+  "methods_sha256": "f4ebd03c66fdab1aecf719325b825f587c71d8a74096358b1ad4a819bbcbe6ea",
+  "results_sha256": "bdf32d1e4d9e7078f9ac3f0e7d36af37beacc761101a16dcc8b8c5bce2e3b913",
+  "durable_w4_4096": {
+    "ops_s": {
+      "nazo_over_kevy_per_rep": [
+        0.6624298127910611,
+        0.6423891343642193,
+        0.6288246639339959,
+        0.6523648985576841,
+        0.6599991458721355
+      ],
+      "median": 0.6523648985576841,
+      "min": 0.6288246639339959,
+      "max": 0.6624298127910611
+    },
+    "cpu_ns_op": {
+      "nazo_over_kevy_per_rep": [
+        0.9113315159459305,
+        0.8660058990617517,
+        0.9204507369090978,
+        0.8920566986700597,
+        0.8836951735785266
+      ],
+      "median": 0.8920566986700597,
+      "min": 0.8660058990617517,
+      "max": 0.9204507369090978
+    },
+    "rss_kib": {
+      "nazo_over_kevy_per_rep": [
+        0.8530931640336631,
+        0.8504411764705883,
+        0.8493372606774668,
+        0.8577974870657797,
+        0.8546845124282982
+      ],
+      "median": 0.8530931640336631,
+      "min": 0.8493372606774668,
+      "max": 0.8577974870657797
+    },
+    "pss_kib": {
+      "nazo_over_kevy_per_rep": [
+        0.8390144060458159,
+        0.8383318265791438,
+        0.8338496529547861,
+        0.8407397184653602,
+        0.8383179406563176
+      ],
+      "median": 0.8383318265791438,
+      "min": 0.8338496529547861,
+      "max": 0.8407397184653602
+    }
+  },
+  "file_controls": {
+    "64": {
+      "parallel_over_serial_per_rep": [
+        3.3159689565734842,
+        3.6894405093041516,
+        2.8066151168981137,
+        3.129629546442445,
+        2.7905712243099865
+      ],
+      "median": 3.129629546442445,
+      "min": 2.7905712243099865,
+      "max": 3.6894405093041516,
+      "workers": 4,
+      "files": 4,
+      "ops_per_worker": 1024,
+      "same_inode_tested": false,
+      "bytewise_verification": true,
+      "p999_available": false
+    },
+    "4096": {
+      "parallel_over_serial_per_rep": [
+        3.1149331852436535,
+        3.5586025265766574,
+        3.0162709081250076,
+        2.9062125580252105,
+        3.785999729840815
+      ],
+      "median": 3.1149331852436535,
+      "min": 2.9062125580252105,
+      "max": 3.785999729840815,
+      "workers": 4,
+      "files": 4,
+      "ops_per_worker": 1024,
+      "same_inode_tested": false,
+      "bytewise_verification": true,
+      "p999_available": false
+    }
+  },
+  "source_files": {
+    "retrieved/cnb64/results/formal.csv": "1e466e55d246367f1320b436d57f102b88127580e2e6182b5c6ee454317013bf",
+    "retrieved/cnb64/results/io_control.csv": "bc15edaf3272c040fd560fcd256221fe97eaf8d6e7287ac7ac1d9ea12e972420",
+    "retrieved/cnb64/results/sync.csv": "21edbfe1a5c8f73d5dad2481fed35935849d93396cac7a58aeec066462c82139",
+    "retrieved/cnb64/results/environment.compact.json": "d97b0b6ddafe5b295eeaec2af8d87d5e212a41c5bce99b269f6756542db2e5b6",
+    "retrieved/cnb64/methods/io_control.py": "50db7adef9d336a8edc2c7c56ed4d508d1a86f40aa610583de9fe59c8fc27684"
+  }
+}

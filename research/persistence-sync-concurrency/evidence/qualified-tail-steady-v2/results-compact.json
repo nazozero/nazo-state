@@ -1,0 +1,4399 @@
+{
+  "created_utc": "2026-11-30T20:38:13.255413+00:00",
+  "scope": "24 complete one-repetition keep-callers latency processes, source snapshot S1 versus af3 baseline; not an independent throughput pass",
+  "plan_sha256": "72e1797939339238679d8b25b25576a4340837d413d0219910688a22be4d87e0",
+  "audit_sha256": "492e49c4d9858e549354c4debd35293c353af778656ed4f49940e021dd0d2f9a",
+  "qualification_rechecked": 24,
+  "source_rows_sha256": {
+    "evidence/qualified-tail-steady-v2/00-mixed_tx-t4/rows.jsonl": "15a44be6f16c8685e5ba03c7628a06110021657be8d0284feda3c0c6587d85fb",
+    "evidence/qualified-tail-steady-v2/01-changing_write-t1/rows.jsonl": "b2018fab9740e74dadafbe0b2c3e6931c74a6d9affc83ba87faec15edcbe2546",
+    "evidence/qualified-tail-steady-v2/02-mixed50-t1/rows.jsonl": "156e770cc9c03c7bfb5e98d3beb848b950d5b55a6f290d490d4b9f817371d7d0",
+    "evidence/qualified-tail-steady-v2/03-changing_write-t4/rows.jsonl": "54592f85e9e5dbe097032b6cbbd683a166bec76b220862ac843bf5d9f0b57f83",
+    "evidence/qualified-tail-steady-v2/04-mixed50-t4/rows.jsonl": "1900f1675e8bc5e728166f614477fd8770426ddf3e4fb952ff44cae35febe7e8",
+    "evidence/qualified-tail-steady-v2/05-mixed_tx-t1/rows.jsonl": "5f0b67bce735df2804ecca7d8b84a66669ddafec21353964fdec549782b7b4e9"
+  },
+  "profiles": [
+    {
+      "id": "0000-r0-baseline-mixed_tx-t4-s64-latency",
+      "variant": "baseline",
+      "work": "mixed_tx",
+      "threads": 4,
+      "payload": 64,
+      "operations": 445168,
+      "logical_mutations": 333877,
+      "ops_s": 4339.704933356516,
+      "cpu_ns_op": 36626.07230079431,
+      "worker_cpu_ns_op": 33613.07776390037,
+      "process_cpu_ns": 16304755354,
+      "worker_cpu_ns": 14963466602,
+      "worker_service_wall_ns": 102580246085,
+      "cpu_window_wall_ns": 102580496615,
+      "sampled_peak": {
+        "pss_kib": 8609,
+        "rss_kib": 9296
+      },
+      "memory_before": {
+        "pss_kib": 7729,
+        "rss_kib": 8400
+      },
+      "memory_after": {
+        "pss_kib": 8609,
+        "rss_kib": 9296
+      },
+      "memory_sample_count": 5038,
+      "memory_max_interval_ns": 33087312,
+      "stop": {
+        "aborted": false,
+        "common_stop_drain_fraction": 8.660731806627153e-06,
+        "common_stop_drain_ns": 888420,
+        "common_stop_ns": 102579357665,
+        "first_threshold_ns": 77997166152,
+        "last_threshold_ns": 102579357524,
+        "minimum_operations_per_worker": 100000,
+        "mode": "keep-callers",
+        "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+        "thresholds_reached": 4
+      },
+      "workers": [
+        {
+          "actual_operations": 107058,
+          "end_ns": 102580246085,
+          "error": null,
+          "roles": [
+            53528,
+            26765,
+            26765
+          ],
+          "start_ns": 72053,
+          "stop_observed_ns": 102580244972,
+          "thread_cpu_ns": 3386246284,
+          "threshold_ns": 95973233684,
+          "threshold_ordinal": 2,
+          "worker_id": 0
+        },
+        {
+          "actual_operations": 100000,
+          "end_ns": 102579359729,
+          "error": null,
+          "roles": [
+            50000,
+            25000,
+            25000
+          ],
+          "start_ns": 83174,
+          "stop_observed_ns": 102579357996,
+          "thread_cpu_ns": 2950634294,
+          "threshold_ns": 102579357524,
+          "threshold_ordinal": 4,
+          "worker_id": 1
+        },
+        {
+          "actual_operations": 131796,
+          "end_ns": 102580203935,
+          "error": null,
+          "roles": [
+            65898,
+            32949,
+            32949
+          ],
+          "start_ns": 59431,
+          "stop_observed_ns": 102580202763,
+          "thread_cpu_ns": 5239871170,
+          "threshold_ns": 77997166152,
+          "threshold_ordinal": 1,
+          "worker_id": 2
+        },
+        {
+          "actual_operations": 106314,
+          "end_ns": 102580230647,
+          "error": null,
+          "roles": [
+            53157,
+            26579,
+            26578
+          ],
+          "start_ns": 48662,
+          "stop_observed_ns": 102580229495,
+          "thread_cpu_ns": 3386714854,
+          "threshold_ns": 96578439603,
+          "threshold_ordinal": 3,
+          "worker_id": 3
+        }
+      ],
+      "oracle": {
+        "clean_reopen": true,
+        "exact_version_counters": true,
+        "live_full_payload_keys": 1024,
+        "logical_mutation_count": 333877,
+        "recovered_full_payload_keys": 1024,
+        "sigkill": false
+      },
+      "config": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/00-mixed_tx-t4/data/0000-r0-baseline-mixed_tx-t4-s64-latency",
+        "engine": "nazo",
+        "fault_after": 3,
+        "fault_kind": "none",
+        "fault_worker": 0,
+        "keys": 1024,
+        "operations_per_thread": 100000,
+        "pass": "latency",
+        "payload": 64,
+        "seed": 490164,
+        "shards": 256,
+        "stop_mode": "keep-callers",
+        "threads": 4,
+        "work": "mixed_tx"
+      },
+      "extra_operations": 45168,
+      "roles": {
+        "read": {
+          "operations": 222583,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 16171007,
+            "p95_ns": 1904,
+            "p999_min_samples": 100000,
+            "p999_ns": 2471935,
+            "p99_ns": 972287,
+            "samples": 222583
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 16162815,
+            "p95_ns": 1773,
+            "p999_min_samples": 100000,
+            "p999_ns": 2471935,
+            "p99_ns": 972287,
+            "samples": 222583
+          }
+        },
+        "transaction": {
+          "operations": 111292,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 336855039,
+            "p95_ns": 3235839,
+            "p999_min_samples": 100000,
+            "p999_ns": 14999551,
+            "p99_ns": 5505023,
+            "samples": 111292
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 336855039,
+            "p95_ns": 3235839,
+            "p999_min_samples": 100000,
+            "p999_ns": 14999551,
+            "p99_ns": 5500927,
+            "samples": 111292
+          }
+        },
+        "write": {
+          "operations": 111293,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 534511615,
+            "p95_ns": 3098623,
+            "p999_min_samples": 100000,
+            "p999_ns": 16203775,
+            "p99_ns": 5529599,
+            "samples": 111293
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 534511615,
+            "p95_ns": 3098623,
+            "p999_min_samples": 100000,
+            "p999_ns": 16195583,
+            "p99_ns": 5529599,
+            "samples": 111293
+          }
+        }
+      },
+      "archive_raw_receipt_path": "evidence/qualified-tail-steady-v2/00-mixed_tx-t4/0000-r0-baseline-mixed_tx-t4-s64-latency.json"
+    },
+    {
+      "id": "0001-r0-candidate-mixed_tx-t4-s64-latency",
+      "variant": "candidate",
+      "work": "mixed_tx",
+      "threads": 4,
+      "payload": 64,
+      "operations": 400199,
+      "logical_mutations": 300149,
+      "ops_s": 4354.356489979841,
+      "cpu_ns_op": 49168.039452872195,
+      "worker_cpu_ns_op": 46922.01827091022,
+      "process_cpu_ns": 19677000221,
+      "worker_cpu_ns": 18778144790,
+      "worker_service_wall_ns": 91907725268,
+      "cpu_window_wall_ns": 91907938942,
+      "sampled_peak": {
+        "pss_kib": 8632,
+        "rss_kib": 9316
+      },
+      "memory_before": {
+        "pss_kib": 7730,
+        "rss_kib": 8404
+      },
+      "memory_after": {
+        "pss_kib": 8632,
+        "rss_kib": 9316
+      },
+      "memory_sample_count": 4527,
+      "memory_max_interval_ns": 32533514,
+      "stop": {
+        "aborted": false,
+        "common_stop_drain_fraction": 1.4099250049127002e-05,
+        "common_stop_drain_ns": 1295830,
+        "common_stop_ns": 91906429438,
+        "first_threshold_ns": 91799629070,
+        "last_threshold_ns": 91906429278,
+        "minimum_operations_per_worker": 100000,
+        "mode": "keep-callers",
+        "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+        "thresholds_reached": 4
+      },
+      "workers": [
+        {
+          "actual_operations": 100121,
+          "end_ns": 91907721384,
+          "error": null,
+          "roles": [
+            50060,
+            25031,
+            25030
+          ],
+          "start_ns": 85290,
+          "stop_observed_ns": 91907720342,
+          "thread_cpu_ns": 4658875618,
+          "threshold_ns": 91799629070,
+          "threshold_ordinal": 1,
+          "worker_id": 0
+        },
+        {
+          "actual_operations": 100036,
+          "end_ns": 91907725268,
+          "error": null,
+          "roles": [
+            50018,
+            25009,
+            25009
+          ],
+          "start_ns": 94071,
+          "stop_observed_ns": 91907724116,
+          "thread_cpu_ns": 4666598286,
+          "threshold_ns": 91880950894,
+          "threshold_ordinal": 3,
+          "worker_id": 1
+        },
+        {
+          "actual_operations": 100000,
+          "end_ns": 91906431983,
+          "error": null,
+          "roles": [
+            50000,
+            25000,
+            25000
+          ],
+          "start_ns": 104395,
+          "stop_observed_ns": 91906430029,
+          "thread_cpu_ns": 4696750662,
+          "threshold_ns": 91906429278,
+          "threshold_ordinal": 4,
+          "worker_id": 2
+        },
+        {
+          "actual_operations": 100042,
+          "end_ns": 91907720061,
+          "error": null,
+          "roles": [
+            50021,
+            25011,
+            25010
+          ],
+          "start_ns": 83456,
+          "stop_observed_ns": 91907718859,
+          "thread_cpu_ns": 4755920224,
+          "threshold_ns": 91873659530,
+          "threshold_ordinal": 2,
+          "worker_id": 3
+        }
+      ],
+      "oracle": {
+        "clean_reopen": true,
+        "exact_version_counters": true,
+        "live_full_payload_keys": 1024,
+        "logical_mutation_count": 300149,
+        "recovered_full_payload_keys": 1024,
+        "sigkill": false
+      },
+      "config": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/00-mixed_tx-t4/data/0001-r0-candidate-mixed_tx-t4-s64-latency",
+        "engine": "nazo",
+        "fault_after": 3,
+        "fault_kind": "none",
+        "fault_worker": 0,
+        "keys": 1024,
+        "operations_per_thread": 100000,
+        "pass": "latency",
+        "payload": 64,
+        "seed": 490164,
+        "shards": 256,
+        "stop_mode": "keep-callers",
+        "threads": 4,
+        "work": "mixed_tx"
+      },
+      "extra_operations": 199,
+      "roles": {
+        "read": {
+          "operations": 200099,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 190971903,
+            "p95_ns": 1743,
+            "p999_min_samples": 100000,
+            "p999_ns": 2361343,
+            "p99_ns": 962047,
+            "samples": 200099
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 190971903,
+            "p95_ns": 1613,
+            "p999_min_samples": 100000,
+            "p999_ns": 2361343,
+            "p99_ns": 961535,
+            "samples": 200099
+          }
+        },
+        "transaction": {
+          "operations": 100049,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 656408575,
+            "p95_ns": 2887679,
+            "p999_min_samples": 100000,
+            "p999_ns": 18153471,
+            "p99_ns": 5607423,
+            "samples": 100049
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 656408575,
+            "p95_ns": 2887679,
+            "p999_min_samples": 100000,
+            "p999_ns": 18153471,
+            "p99_ns": 5607423,
+            "samples": 100049
+          }
+        },
+        "write": {
+          "operations": 100051,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 656408575,
+            "p95_ns": 2752511,
+            "p999_min_samples": 100000,
+            "p999_ns": 19578879,
+            "p99_ns": 5414911,
+            "samples": 100051
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 656408575,
+            "p95_ns": 2750463,
+            "p999_min_samples": 100000,
+            "p999_ns": 19578879,
+            "p99_ns": 5414911,
+            "samples": 100051
+          }
+        }
+      },
+      "archive_raw_receipt_path": "evidence/qualified-tail-steady-v2/00-mixed_tx-t4/0001-r0-candidate-mixed_tx-t4-s64-latency.json"
+    },
+    {
+      "id": "0002-r0-baseline-mixed_tx-t4-s4096-latency",
+      "variant": "baseline",
+      "work": "mixed_tx",
+      "threads": 4,
+      "payload": 4096,
+      "operations": 421722,
+      "logical_mutations": 316291,
+      "ops_s": 3499.4859507756983,
+      "cpu_ns_op": 61672.42415619768,
+      "worker_cpu_ns_op": 56555.82241856009,
+      "process_cpu_ns": 26008618060,
+      "worker_cpu_ns": 23850834542,
+      "worker_service_wall_ns": 120509699405,
+      "cpu_window_wall_ns": 120509963846,
+      "sampled_peak": {
+        "pss_kib": 26045,
+        "rss_kib": 26716
+      },
+      "memory_before": {
+        "pss_kib": 19841,
+        "rss_kib": 20512
+      },
+      "memory_after": {
+        "pss_kib": 25804,
+        "rss_kib": 26488
+      },
+      "memory_sample_count": 5890,
+      "memory_max_interval_ns": 29826904,
+      "stop": {
+        "aborted": false,
+        "common_stop_drain_fraction": 1.0115426443005656e-05,
+        "common_stop_drain_ns": 1219007,
+        "common_stop_ns": 120508480398,
+        "first_threshold_ns": 105582468189,
+        "last_threshold_ns": 120508480348,
+        "minimum_operations_per_worker": 100000,
+        "mode": "keep-callers",
+        "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+        "thresholds_reached": 4
+      },
+      "workers": [
+        {
+          "actual_operations": 100000,
+          "end_ns": 120508482792,
+          "error": null,
+          "roles": [
+            50000,
+            25000,
+            25000
+          ],
+          "start_ns": 105964,
+          "stop_observed_ns": 120508481029,
+          "thread_cpu_ns": 5073789607,
+          "threshold_ns": 120508480348,
+          "threshold_ordinal": 4,
+          "worker_id": 0
+        },
+        {
+          "actual_operations": 112824,
+          "end_ns": 120508634271,
+          "error": null,
+          "roles": [
+            56412,
+            28206,
+            28206
+          ],
+          "start_ns": 89391,
+          "stop_observed_ns": 120508633118,
+          "thread_cpu_ns": 7305084674,
+          "threshold_ns": 105582468189,
+          "threshold_ordinal": 1,
+          "worker_id": 1
+        },
+        {
+          "actual_operations": 105603,
+          "end_ns": 120508654621,
+          "error": null,
+          "roles": [
+            52802,
+            26401,
+            26400
+          ],
+          "start_ns": 137358,
+          "stop_observed_ns": 120508653519,
+          "thread_cpu_ns": 5866390328,
+          "threshold_ns": 113611535741,
+          "threshold_ordinal": 2,
+          "worker_id": 2
+        },
+        {
+          "actual_operations": 103295,
+          "end_ns": 120509699405,
+          "error": null,
+          "roles": [
+            51647,
+            25824,
+            25824
+          ],
+          "start_ns": 83608,
+          "stop_observed_ns": 120509698253,
+          "thread_cpu_ns": 5605569933,
+          "threshold_ns": 116477711422,
+          "threshold_ordinal": 3,
+          "worker_id": 3
+        }
+      ],
+      "oracle": {
+        "clean_reopen": true,
+        "exact_version_counters": true,
+        "live_full_payload_keys": 1024,
+        "logical_mutation_count": 316291,
+        "recovered_full_payload_keys": 1024,
+        "sigkill": false
+      },
+      "config": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/00-mixed_tx-t4/data/0002-r0-baseline-mixed_tx-t4-s4096-latency",
+        "engine": "nazo",
+        "fault_after": 3,
+        "fault_kind": "none",
+        "fault_worker": 0,
+        "keys": 1024,
+        "operations_per_thread": 100000,
+        "pass": "latency",
+        "payload": 4096,
+        "seed": 490164,
+        "shards": 256,
+        "stop_mode": "keep-callers",
+        "threads": 4,
+        "work": "mixed_tx"
+      },
+      "extra_operations": 21722,
+      "roles": {
+        "read": {
+          "operations": 210861,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 14991359,
+            "p95_ns": 2205,
+            "p999_min_samples": 100000,
+            "p999_ns": 2873343,
+            "p99_ns": 1270783,
+            "samples": 210861
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 14991359,
+            "p95_ns": 2085,
+            "p999_min_samples": 100000,
+            "p999_ns": 2873343,
+            "p99_ns": 1270783,
+            "samples": 210861
+          }
+        },
+        "transaction": {
+          "operations": 105430,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 64126975,
+            "p95_ns": 3692543,
+            "p999_min_samples": 100000,
+            "p999_ns": 15310847,
+            "p99_ns": 5869567,
+            "samples": 105430
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 64126975,
+            "p95_ns": 3692543,
+            "p999_min_samples": 100000,
+            "p999_ns": 15310847,
+            "p99_ns": 5869567,
+            "samples": 105430
+          }
+        },
+        "write": {
+          "operations": 105431,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 64126975,
+            "p95_ns": 3436543,
+            "p999_min_samples": 100000,
+            "p999_ns": 15499263,
+            "p99_ns": 5660671,
+            "samples": 105431
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 64126975,
+            "p95_ns": 3436543,
+            "p999_min_samples": 100000,
+            "p999_ns": 15499263,
+            "p99_ns": 5660671,
+            "samples": 105431
+          }
+        }
+      },
+      "archive_raw_receipt_path": "evidence/qualified-tail-steady-v2/00-mixed_tx-t4/0002-r0-baseline-mixed_tx-t4-s4096-latency.json"
+    },
+    {
+      "id": "0003-r0-candidate-mixed_tx-t4-s4096-latency",
+      "variant": "candidate",
+      "work": "mixed_tx",
+      "threads": 4,
+      "payload": 4096,
+      "operations": 400554,
+      "logical_mutations": 300417,
+      "ops_s": 3440.1549643812236,
+      "cpu_ns_op": 86803.4463842578,
+      "worker_cpu_ns_op": 80849.50328045657,
+      "process_cpu_ns": 34769467663,
+      "worker_cpu_ns": 32384591937,
+      "worker_service_wall_ns": 116434871146,
+      "cpu_window_wall_ns": 116435237742,
+      "sampled_peak": {
+        "pss_kib": 24464,
+        "rss_kib": 25148
+      },
+      "memory_before": {
+        "pss_kib": 19853,
+        "rss_kib": 20524
+      },
+      "memory_after": {
+        "pss_kib": 24464,
+        "rss_kib": 25148
+      },
+      "memory_sample_count": 5666,
+      "memory_max_interval_ns": 45534764,
+      "stop": {
+        "aborted": false,
+        "common_stop_drain_fraction": 4.5970764147523027e-07,
+        "common_stop_drain_ns": 53526,
+        "common_stop_ns": 116434817620,
+        "first_threshold_ns": 116100474558,
+        "last_threshold_ns": 116434817449,
+        "minimum_operations_per_worker": 100000,
+        "mode": "keep-callers",
+        "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+        "thresholds_reached": 4
+      },
+      "workers": [
+        {
+          "actual_operations": 100110,
+          "end_ns": 116434858572,
+          "error": null,
+          "roles": [
+            50054,
+            25028,
+            25028
+          ],
+          "start_ns": 59527,
+          "stop_observed_ns": 116434857520,
+          "thread_cpu_ns": 8220577400,
+          "threshold_ns": 116318208070,
+          "threshold_ordinal": 3,
+          "worker_id": 0
+        },
+        {
+          "actual_operations": 100132,
+          "end_ns": 116434871146,
+          "error": null,
+          "roles": [
+            50066,
+            25033,
+            25033
+          ],
+          "start_ns": 236444,
+          "stop_observed_ns": 116434870093,
+          "thread_cpu_ns": 8077275536,
+          "threshold_ns": 116297478405,
+          "threshold_ordinal": 2,
+          "worker_id": 1
+        },
+        {
+          "actual_operations": 100312,
+          "end_ns": 116434831700,
+          "error": null,
+          "roles": [
+            50156,
+            25078,
+            25078
+          ],
+          "start_ns": 66762,
+          "stop_observed_ns": 116434830558,
+          "thread_cpu_ns": 8008400856,
+          "threshold_ns": 116100474558,
+          "threshold_ordinal": 1,
+          "worker_id": 2
+        },
+        {
+          "actual_operations": 100000,
+          "end_ns": 116434820034,
+          "error": null,
+          "roles": [
+            50000,
+            25000,
+            25000
+          ],
+          "start_ns": 58510,
+          "stop_observed_ns": 116434818261,
+          "thread_cpu_ns": 8078338145,
+          "threshold_ns": 116434817449,
+          "threshold_ordinal": 4,
+          "worker_id": 3
+        }
+      ],
+      "oracle": {
+        "clean_reopen": true,
+        "exact_version_counters": true,
+        "live_full_payload_keys": 1024,
+        "logical_mutation_count": 300417,
+        "recovered_full_payload_keys": 1024,
+        "sigkill": false
+      },
+      "config": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/00-mixed_tx-t4/data/0003-r0-candidate-mixed_tx-t4-s4096-latency",
+        "engine": "nazo",
+        "fault_after": 3,
+        "fault_kind": "none",
+        "fault_worker": 0,
+        "keys": 1024,
+        "operations_per_thread": 100000,
+        "pass": "latency",
+        "payload": 4096,
+        "seed": 490164,
+        "shards": 256,
+        "stop_mode": "keep-callers",
+        "threads": 4,
+        "work": "mixed_tx"
+      },
+      "extra_operations": 554,
+      "roles": {
+        "read": {
+          "operations": 200276,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 21446655,
+            "p95_ns": 2485,
+            "p999_min_samples": 100000,
+            "p999_ns": 3133439,
+            "p99_ns": 1435647,
+            "samples": 200276
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 21446655,
+            "p95_ns": 2345,
+            "p999_min_samples": 100000,
+            "p999_ns": 3133439,
+            "p99_ns": 1435647,
+            "samples": 200276
+          }
+        },
+        "transaction": {
+          "operations": 100139,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 70975487,
+            "p95_ns": 4040703,
+            "p999_min_samples": 100000,
+            "p999_ns": 17547263,
+            "p99_ns": 6848511,
+            "samples": 100139
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 70975487,
+            "p95_ns": 4040703,
+            "p999_min_samples": 100000,
+            "p999_ns": 17547263,
+            "p99_ns": 6848511,
+            "samples": 100139
+          }
+        },
+        "write": {
+          "operations": 100139,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 38567935,
+            "p95_ns": 3860479,
+            "p999_min_samples": 100000,
+            "p999_ns": 17186815,
+            "p99_ns": 6500351,
+            "samples": 100139
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 38567935,
+            "p95_ns": 3860479,
+            "p999_min_samples": 100000,
+            "p999_ns": 17186815,
+            "p99_ns": 6500351,
+            "samples": 100139
+          }
+        }
+      },
+      "archive_raw_receipt_path": "evidence/qualified-tail-steady-v2/00-mixed_tx-t4/0003-r0-candidate-mixed_tx-t4-s4096-latency.json"
+    },
+    {
+      "id": "0000-r0-candidate-changing_write-t1-s64-latency",
+      "variant": "candidate",
+      "work": "changing_write",
+      "threads": 1,
+      "payload": 64,
+      "operations": 100000,
+      "logical_mutations": 100000,
+      "ops_s": 1117.9004383794318,
+      "cpu_ns_op": 65251.90449,
+      "worker_cpu_ns_op": 58842.8473,
+      "process_cpu_ns": 6525190449,
+      "worker_cpu_ns": 5884284730,
+      "worker_service_wall_ns": 89453404406,
+      "cpu_window_wall_ns": 89454076152,
+      "sampled_peak": {
+        "pss_kib": 3912,
+        "rss_kib": 4600
+      },
+      "memory_before": {
+        "pss_kib": 3081,
+        "rss_kib": 3752
+      },
+      "memory_after": {
+        "pss_kib": 3912,
+        "rss_kib": 4600
+      },
+      "memory_sample_count": 4421,
+      "memory_max_interval_ns": 25408239,
+      "stop": {
+        "aborted": false,
+        "common_stop_drain_fraction": 4.109402011482791e-08,
+        "common_stop_drain_ns": 3676,
+        "common_stop_ns": 89453400730,
+        "first_threshold_ns": 89453400579,
+        "last_threshold_ns": 89453400579,
+        "minimum_operations_per_worker": 100000,
+        "mode": "keep-callers",
+        "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+        "thresholds_reached": 1
+      },
+      "workers": [
+        {
+          "actual_operations": 100000,
+          "end_ns": 89453404406,
+          "error": null,
+          "roles": [
+            0,
+            100000,
+            0
+          ],
+          "start_ns": 58961,
+          "stop_observed_ns": 89453402002,
+          "thread_cpu_ns": 5884284730,
+          "threshold_ns": 89453400579,
+          "threshold_ordinal": 1,
+          "worker_id": 0
+        }
+      ],
+      "oracle": {
+        "clean_reopen": true,
+        "exact_version_counters": true,
+        "live_full_payload_keys": 1024,
+        "logical_mutation_count": 100000,
+        "recovered_full_payload_keys": 1024,
+        "sigkill": false
+      },
+      "config": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/01-changing_write-t1/data/0000-r0-candidate-changing_write-t1-s64-latency",
+        "engine": "nazo",
+        "fault_after": 3,
+        "fault_kind": "none",
+        "fault_worker": 0,
+        "keys": 1024,
+        "operations_per_thread": 100000,
+        "pass": "latency",
+        "payload": 64,
+        "seed": 490165,
+        "shards": 256,
+        "stop_mode": "keep-callers",
+        "threads": 1,
+        "work": "changing_write"
+      },
+      "extra_operations": 0,
+      "roles": {
+        "read": {
+          "operations": 0,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          }
+        },
+        "transaction": {
+          "operations": 0,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          }
+        },
+        "write": {
+          "operations": 100000,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 300417023,
+            "p95_ns": 1317887,
+            "p999_min_samples": 100000,
+            "p999_ns": 12099583,
+            "p99_ns": 2779135,
+            "samples": 100000
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 300417023,
+            "p95_ns": 1314815,
+            "p999_min_samples": 100000,
+            "p999_ns": 11935743,
+            "p99_ns": 2768895,
+            "samples": 100000
+          }
+        }
+      },
+      "archive_raw_receipt_path": "evidence/qualified-tail-steady-v2/01-changing_write-t1/0000-r0-candidate-changing_write-t1-s64-latency.json"
+    },
+    {
+      "id": "0001-r0-baseline-changing_write-t1-s64-latency",
+      "variant": "baseline",
+      "work": "changing_write",
+      "threads": 1,
+      "payload": 64,
+      "operations": 100000,
+      "logical_mutations": 100000,
+      "ops_s": 1115.087737769717,
+      "cpu_ns_op": 63526.9789,
+      "worker_cpu_ns_op": 56762.33717,
+      "process_cpu_ns": 6352697890,
+      "worker_cpu_ns": 5676233717,
+      "worker_service_wall_ns": 89679041938,
+      "cpu_window_wall_ns": 89679240516,
+      "sampled_peak": {
+        "pss_kib": 3912,
+        "rss_kib": 4600
+      },
+      "memory_before": {
+        "pss_kib": 3074,
+        "rss_kib": 3748
+      },
+      "memory_after": {
+        "pss_kib": 3912,
+        "rss_kib": 4600
+      },
+      "memory_sample_count": 4431,
+      "memory_max_interval_ns": 23657125,
+      "stop": {
+        "aborted": false,
+        "common_stop_drain_fraction": 2.5245586383106395e-08,
+        "common_stop_drain_ns": 2264,
+        "common_stop_ns": 89679039674,
+        "first_threshold_ns": 89679039514,
+        "last_threshold_ns": 89679039514,
+        "minimum_operations_per_worker": 100000,
+        "mode": "keep-callers",
+        "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+        "thresholds_reached": 1
+      },
+      "workers": [
+        {
+          "actual_operations": 100000,
+          "end_ns": 89679041938,
+          "error": null,
+          "roles": [
+            0,
+            100000,
+            0
+          ],
+          "start_ns": 88897,
+          "stop_observed_ns": 89679039955,
+          "thread_cpu_ns": 5676233717,
+          "threshold_ns": 89679039514,
+          "threshold_ordinal": 1,
+          "worker_id": 0
+        }
+      ],
+      "oracle": {
+        "clean_reopen": true,
+        "exact_version_counters": true,
+        "live_full_payload_keys": 1024,
+        "logical_mutation_count": 100000,
+        "recovered_full_payload_keys": 1024,
+        "sigkill": false
+      },
+      "config": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/01-changing_write-t1/data/0001-r0-baseline-changing_write-t1-s64-latency",
+        "engine": "nazo",
+        "fault_after": 3,
+        "fault_kind": "none",
+        "fault_worker": 0,
+        "keys": 1024,
+        "operations_per_thread": 100000,
+        "pass": "latency",
+        "payload": 64,
+        "seed": 490165,
+        "shards": 256,
+        "stop_mode": "keep-callers",
+        "threads": 1,
+        "work": "changing_write"
+      },
+      "extra_operations": 0,
+      "roles": {
+        "read": {
+          "operations": 0,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          }
+        },
+        "transaction": {
+          "operations": 0,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          }
+        },
+        "write": {
+          "operations": 100000,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 88604671,
+            "p95_ns": 1356799,
+            "p999_min_samples": 100000,
+            "p999_ns": 9650175,
+            "p99_ns": 2697215,
+            "samples": 100000
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 88604671,
+            "p95_ns": 1355775,
+            "p999_min_samples": 100000,
+            "p999_ns": 9650175,
+            "p99_ns": 2697215,
+            "samples": 100000
+          }
+        }
+      },
+      "archive_raw_receipt_path": "evidence/qualified-tail-steady-v2/01-changing_write-t1/0001-r0-baseline-changing_write-t1-s64-latency.json"
+    },
+    {
+      "id": "0002-r0-candidate-changing_write-t1-s4096-latency",
+      "variant": "candidate",
+      "work": "changing_write",
+      "threads": 1,
+      "payload": 4096,
+      "operations": 100000,
+      "logical_mutations": 100000,
+      "ops_s": 1023.5214806800226,
+      "cpu_ns_op": 115977.83698,
+      "worker_cpu_ns_op": 102047.20208,
+      "process_cpu_ns": 11597783698,
+      "worker_cpu_ns": 10204720208,
+      "worker_service_wall_ns": 97701906494,
+      "cpu_window_wall_ns": 97702348750,
+      "sampled_peak": {
+        "pss_kib": 19804,
+        "rss_kib": 20492
+      },
+      "memory_before": {
+        "pss_kib": 15202,
+        "rss_kib": 15876
+      },
+      "memory_after": {
+        "pss_kib": 19804,
+        "rss_kib": 20492
+      },
+      "memory_sample_count": 4796,
+      "memory_max_interval_ns": 23643261,
+      "stop": {
+        "aborted": false,
+        "common_stop_drain_fraction": 3.0040355457958667e-08,
+        "common_stop_drain_ns": 2935,
+        "common_stop_ns": 97701903559,
+        "first_threshold_ns": 97701903338,
+        "last_threshold_ns": 97701903338,
+        "minimum_operations_per_worker": 100000,
+        "mode": "keep-callers",
+        "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+        "thresholds_reached": 1
+      },
+      "workers": [
+        {
+          "actual_operations": 100000,
+          "end_ns": 97701906494,
+          "error": null,
+          "roles": [
+            0,
+            100000,
+            0
+          ],
+          "start_ns": 39485,
+          "stop_observed_ns": 97701904230,
+          "thread_cpu_ns": 10204720208,
+          "threshold_ns": 97701903338,
+          "threshold_ordinal": 1,
+          "worker_id": 0
+        }
+      ],
+      "oracle": {
+        "clean_reopen": true,
+        "exact_version_counters": true,
+        "live_full_payload_keys": 1024,
+        "logical_mutation_count": 100000,
+        "recovered_full_payload_keys": 1024,
+        "sigkill": false
+      },
+      "config": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/01-changing_write-t1/data/0002-r0-candidate-changing_write-t1-s4096-latency",
+        "engine": "nazo",
+        "fault_after": 3,
+        "fault_kind": "none",
+        "fault_worker": 0,
+        "keys": 1024,
+        "operations_per_thread": 100000,
+        "pass": "latency",
+        "payload": 4096,
+        "seed": 490165,
+        "shards": 256,
+        "stop_mode": "keep-callers",
+        "threads": 1,
+        "work": "changing_write"
+      },
+      "extra_operations": 0,
+      "roles": {
+        "read": {
+          "operations": 0,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          }
+        },
+        "transaction": {
+          "operations": 0,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          }
+        },
+        "write": {
+          "operations": 100000,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 50135039,
+            "p95_ns": 1349631,
+            "p999_min_samples": 100000,
+            "p999_ns": 11091967,
+            "p99_ns": 2057215,
+            "samples": 100000
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 50135039,
+            "p95_ns": 1347583,
+            "p999_min_samples": 100000,
+            "p999_ns": 11091967,
+            "p99_ns": 2055167,
+            "samples": 100000
+          }
+        }
+      },
+      "archive_raw_receipt_path": "evidence/qualified-tail-steady-v2/01-changing_write-t1/0002-r0-candidate-changing_write-t1-s4096-latency.json"
+    },
+    {
+      "id": "0003-r0-baseline-changing_write-t1-s4096-latency",
+      "variant": "baseline",
+      "work": "changing_write",
+      "threads": 1,
+      "payload": 4096,
+      "operations": 100000,
+      "logical_mutations": 100000,
+      "ops_s": 945.9010870099935,
+      "cpu_ns_op": 126958.85159,
+      "worker_cpu_ns_op": 110674.53582,
+      "process_cpu_ns": 12695885159,
+      "worker_cpu_ns": 11067453582,
+      "worker_service_wall_ns": 105719299167,
+      "cpu_window_wall_ns": 105719593814,
+      "sampled_peak": {
+        "pss_kib": 19816,
+        "rss_kib": 20504
+      },
+      "memory_before": {
+        "pss_kib": 15190,
+        "rss_kib": 15864
+      },
+      "memory_after": {
+        "pss_kib": 19816,
+        "rss_kib": 20504
+      },
+      "memory_sample_count": 5183,
+      "memory_max_interval_ns": 32547849,
+      "stop": {
+        "aborted": false,
+        "common_stop_drain_fraction": 2.2275970599085348e-08,
+        "common_stop_drain_ns": 2355,
+        "common_stop_ns": 105719296812,
+        "first_threshold_ns": 105719296562,
+        "last_threshold_ns": 105719296562,
+        "minimum_operations_per_worker": 100000,
+        "mode": "keep-callers",
+        "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+        "thresholds_reached": 1
+      },
+      "workers": [
+        {
+          "actual_operations": 100000,
+          "end_ns": 105719299167,
+          "error": null,
+          "roles": [
+            0,
+            100000,
+            0
+          ],
+          "start_ns": 41052,
+          "stop_observed_ns": 105719297193,
+          "thread_cpu_ns": 11067453582,
+          "threshold_ns": 105719296562,
+          "threshold_ordinal": 1,
+          "worker_id": 0
+        }
+      ],
+      "oracle": {
+        "clean_reopen": true,
+        "exact_version_counters": true,
+        "live_full_payload_keys": 1024,
+        "logical_mutation_count": 100000,
+        "recovered_full_payload_keys": 1024,
+        "sigkill": false
+      },
+      "config": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/01-changing_write-t1/data/0003-r0-baseline-changing_write-t1-s4096-latency",
+        "engine": "nazo",
+        "fault_after": 3,
+        "fault_kind": "none",
+        "fault_worker": 0,
+        "keys": 1024,
+        "operations_per_thread": 100000,
+        "pass": "latency",
+        "payload": 4096,
+        "seed": 490165,
+        "shards": 256,
+        "stop_mode": "keep-callers",
+        "threads": 1,
+        "work": "changing_write"
+      },
+      "extra_operations": 0,
+      "roles": {
+        "read": {
+          "operations": 0,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          }
+        },
+        "transaction": {
+          "operations": 0,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          }
+        },
+        "write": {
+          "operations": 100000,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 87883775,
+            "p95_ns": 1492991,
+            "p999_min_samples": 100000,
+            "p999_ns": 10141695,
+            "p99_ns": 2500607,
+            "samples": 100000
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 87883775,
+            "p95_ns": 1487871,
+            "p999_min_samples": 100000,
+            "p999_ns": 10141695,
+            "p99_ns": 2484223,
+            "samples": 100000
+          }
+        }
+      },
+      "archive_raw_receipt_path": "evidence/qualified-tail-steady-v2/01-changing_write-t1/0003-r0-baseline-changing_write-t1-s4096-latency.json"
+    },
+    {
+      "id": "0000-r0-baseline-mixed50-t1-s64-latency",
+      "variant": "baseline",
+      "work": "mixed50",
+      "threads": 1,
+      "payload": 64,
+      "operations": 200000,
+      "logical_mutations": 100000,
+      "ops_s": 2214.3537599366364,
+      "cpu_ns_op": 33241.16725,
+      "worker_cpu_ns_op": 30034.54214,
+      "process_cpu_ns": 6648233450,
+      "worker_cpu_ns": 6006908428,
+      "worker_service_wall_ns": 90319805091,
+      "cpu_window_wall_ns": 90320116818,
+      "sampled_peak": {
+        "pss_kib": 3984,
+        "rss_kib": 4668
+      },
+      "memory_before": {
+        "pss_kib": 3145,
+        "rss_kib": 3816
+      },
+      "memory_after": {
+        "pss_kib": 3984,
+        "rss_kib": 4668
+      },
+      "memory_sample_count": 4466,
+      "memory_max_interval_ns": 25304727,
+      "stop": {
+        "aborted": false,
+        "common_stop_drain_fraction": 2.972769922714934e-08,
+        "common_stop_drain_ns": 2685,
+        "common_stop_ns": 90319802406,
+        "first_threshold_ns": 90319802216,
+        "last_threshold_ns": 90319802216,
+        "minimum_operations_per_worker": 200000,
+        "mode": "keep-callers",
+        "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+        "thresholds_reached": 1
+      },
+      "workers": [
+        {
+          "actual_operations": 200000,
+          "end_ns": 90319805091,
+          "error": null,
+          "roles": [
+            100000,
+            100000,
+            0
+          ],
+          "start_ns": 34310,
+          "stop_observed_ns": 90319803068,
+          "thread_cpu_ns": 6006908428,
+          "threshold_ns": 90319802216,
+          "threshold_ordinal": 1,
+          "worker_id": 0
+        }
+      ],
+      "oracle": {
+        "clean_reopen": true,
+        "exact_version_counters": true,
+        "live_full_payload_keys": 1024,
+        "logical_mutation_count": 100000,
+        "recovered_full_payload_keys": 1024,
+        "sigkill": false
+      },
+      "config": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/02-mixed50-t1/data/0000-r0-baseline-mixed50-t1-s64-latency",
+        "engine": "nazo",
+        "fault_after": 3,
+        "fault_kind": "none",
+        "fault_worker": 0,
+        "keys": 1024,
+        "operations_per_thread": 200000,
+        "pass": "latency",
+        "payload": 64,
+        "seed": 490166,
+        "shards": 256,
+        "stop_mode": "keep-callers",
+        "threads": 1,
+        "work": "mixed50"
+      },
+      "extra_operations": 0,
+      "roles": {
+        "read": {
+          "operations": 100000,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 497919,
+            "p95_ns": 1724,
+            "p999_min_samples": 100000,
+            "p999_ns": 100991,
+            "p99_ns": 2245,
+            "samples": 100000
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 497663,
+            "p95_ns": 1623,
+            "p999_min_samples": 100000,
+            "p999_ns": 100159,
+            "p99_ns": 2105,
+            "samples": 100000
+          }
+        },
+        "transaction": {
+          "operations": 0,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          }
+        },
+        "write": {
+          "operations": 100000,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 51380223,
+            "p95_ns": 1313791,
+            "p999_min_samples": 100000,
+            "p999_ns": 9306111,
+            "p99_ns": 2504703,
+            "samples": 100000
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 51380223,
+            "p95_ns": 1311743,
+            "p999_min_samples": 100000,
+            "p999_ns": 9306111,
+            "p99_ns": 2504703,
+            "samples": 100000
+          }
+        }
+      },
+      "archive_raw_receipt_path": "evidence/qualified-tail-steady-v2/02-mixed50-t1/0000-r0-baseline-mixed50-t1-s64-latency.json"
+    },
+    {
+      "id": "0001-r0-candidate-mixed50-t1-s64-latency",
+      "variant": "candidate",
+      "work": "mixed50",
+      "threads": 1,
+      "payload": 64,
+      "operations": 200000,
+      "logical_mutations": 100000,
+      "ops_s": 2368.7270057707574,
+      "cpu_ns_op": 28533.072425,
+      "worker_cpu_ns_op": 25374.78677,
+      "process_cpu_ns": 5706614485,
+      "worker_cpu_ns": 5074957354,
+      "worker_service_wall_ns": 84433537302,
+      "cpu_window_wall_ns": 84433753312,
+      "sampled_peak": {
+        "pss_kib": 3904,
+        "rss_kib": 4588
+      },
+      "memory_before": {
+        "pss_kib": 3077,
+        "rss_kib": 3748
+      },
+      "memory_after": {
+        "pss_kib": 3904,
+        "rss_kib": 4588
+      },
+      "memory_sample_count": 4173,
+      "memory_max_interval_ns": 24372695,
+      "stop": {
+        "aborted": false,
+        "common_stop_drain_fraction": 3.311480354067519e-08,
+        "common_stop_drain_ns": 2796,
+        "common_stop_ns": 84433534506,
+        "first_threshold_ns": 84433534456,
+        "last_threshold_ns": 84433534456,
+        "minimum_operations_per_worker": 200000,
+        "mode": "keep-callers",
+        "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+        "thresholds_reached": 1
+      },
+      "workers": [
+        {
+          "actual_operations": 200000,
+          "end_ns": 84433537302,
+          "error": null,
+          "roles": [
+            100000,
+            100000,
+            0
+          ],
+          "start_ns": 39086,
+          "stop_observed_ns": 84433535047,
+          "thread_cpu_ns": 5074957354,
+          "threshold_ns": 84433534456,
+          "threshold_ordinal": 1,
+          "worker_id": 0
+        }
+      ],
+      "oracle": {
+        "clean_reopen": true,
+        "exact_version_counters": true,
+        "live_full_payload_keys": 1024,
+        "logical_mutation_count": 100000,
+        "recovered_full_payload_keys": 1024,
+        "sigkill": false
+      },
+      "config": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/02-mixed50-t1/data/0001-r0-candidate-mixed50-t1-s64-latency",
+        "engine": "nazo",
+        "fault_after": 3,
+        "fault_kind": "none",
+        "fault_worker": 0,
+        "keys": 1024,
+        "operations_per_thread": 200000,
+        "pass": "latency",
+        "payload": 64,
+        "seed": 490166,
+        "shards": 256,
+        "stop_mode": "keep-callers",
+        "threads": 1,
+        "work": "mixed50"
+      },
+      "extra_operations": 0,
+      "roles": {
+        "read": {
+          "operations": 100000,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 367615,
+            "p95_ns": 1904,
+            "p999_min_samples": 100000,
+            "p999_ns": 46015,
+            "p99_ns": 2385,
+            "samples": 100000
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 367615,
+            "p95_ns": 1794,
+            "p999_min_samples": 100000,
+            "p999_ns": 45055,
+            "p99_ns": 2255,
+            "samples": 100000
+          }
+        },
+        "transaction": {
+          "operations": 0,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          }
+        },
+        "write": {
+          "operations": 100000,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 125960191,
+            "p95_ns": 1270783,
+            "p999_min_samples": 100000,
+            "p999_ns": 8765439,
+            "p99_ns": 2349055,
+            "samples": 100000
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 125960191,
+            "p95_ns": 1269759,
+            "p999_min_samples": 100000,
+            "p999_ns": 8765439,
+            "p99_ns": 2344959,
+            "samples": 100000
+          }
+        }
+      },
+      "archive_raw_receipt_path": "evidence/qualified-tail-steady-v2/02-mixed50-t1/0001-r0-candidate-mixed50-t1-s64-latency.json"
+    },
+    {
+      "id": "0002-r0-baseline-mixed50-t1-s4096-latency",
+      "variant": "baseline",
+      "work": "mixed50",
+      "threads": 1,
+      "payload": 4096,
+      "operations": 200000,
+      "logical_mutations": 100000,
+      "ops_s": 2011.9213117291195,
+      "cpu_ns_op": 60222.94594,
+      "worker_cpu_ns_op": 52026.58264,
+      "process_cpu_ns": 12044589188,
+      "worker_cpu_ns": 10405316528,
+      "worker_service_wall_ns": 99407466303,
+      "cpu_window_wall_ns": 99407917634,
+      "sampled_peak": {
+        "pss_kib": 19828,
+        "rss_kib": 20512
+      },
+      "memory_before": {
+        "pss_kib": 15221,
+        "rss_kib": 15892
+      },
+      "memory_after": {
+        "pss_kib": 19828,
+        "rss_kib": 20512
+      },
+      "memory_sample_count": 4868,
+      "memory_max_interval_ns": 24351137,
+      "stop": {
+        "aborted": false,
+        "common_stop_drain_fraction": 2.9032024528251193e-08,
+        "common_stop_drain_ns": 2886,
+        "common_stop_ns": 99407463417,
+        "first_threshold_ns": 99407463247,
+        "last_threshold_ns": 99407463247,
+        "minimum_operations_per_worker": 200000,
+        "mode": "keep-callers",
+        "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+        "thresholds_reached": 1
+      },
+      "workers": [
+        {
+          "actual_operations": 200000,
+          "end_ns": 99407466303,
+          "error": null,
+          "roles": [
+            100000,
+            100000,
+            0
+          ],
+          "start_ns": 30874,
+          "stop_observed_ns": 99407463998,
+          "thread_cpu_ns": 10405316528,
+          "threshold_ns": 99407463247,
+          "threshold_ordinal": 1,
+          "worker_id": 0
+        }
+      ],
+      "oracle": {
+        "clean_reopen": true,
+        "exact_version_counters": true,
+        "live_full_payload_keys": 1024,
+        "logical_mutation_count": 100000,
+        "recovered_full_payload_keys": 1024,
+        "sigkill": false
+      },
+      "config": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/02-mixed50-t1/data/0002-r0-baseline-mixed50-t1-s4096-latency",
+        "engine": "nazo",
+        "fault_after": 3,
+        "fault_kind": "none",
+        "fault_worker": 0,
+        "keys": 1024,
+        "operations_per_thread": 200000,
+        "pass": "latency",
+        "payload": 4096,
+        "seed": 490166,
+        "shards": 256,
+        "stop_mode": "keep-callers",
+        "threads": 1,
+        "work": "mixed50"
+      },
+      "extra_operations": 0,
+      "roles": {
+        "read": {
+          "operations": 100000,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 2138111,
+            "p95_ns": 2395,
+            "p999_min_samples": 100000,
+            "p999_ns": 84991,
+            "p99_ns": 3017,
+            "samples": 100000
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 2138111,
+            "p95_ns": 2285,
+            "p999_min_samples": 100000,
+            "p999_ns": 84351,
+            "p99_ns": 2877,
+            "samples": 100000
+          }
+        },
+        "transaction": {
+          "operations": 0,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          }
+        },
+        "write": {
+          "operations": 100000,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 93126655,
+            "p95_ns": 1421311,
+            "p999_min_samples": 100000,
+            "p999_ns": 8994815,
+            "p99_ns": 2334719,
+            "samples": 100000
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 93126655,
+            "p95_ns": 1419263,
+            "p999_min_samples": 100000,
+            "p999_ns": 8994815,
+            "p99_ns": 2332671,
+            "samples": 100000
+          }
+        }
+      },
+      "archive_raw_receipt_path": "evidence/qualified-tail-steady-v2/02-mixed50-t1/0002-r0-baseline-mixed50-t1-s4096-latency.json"
+    },
+    {
+      "id": "0003-r0-candidate-mixed50-t1-s4096-latency",
+      "variant": "candidate",
+      "work": "mixed50",
+      "threads": 1,
+      "payload": 4096,
+      "operations": 200000,
+      "logical_mutations": 100000,
+      "ops_s": 2038.238266703309,
+      "cpu_ns_op": 59200.71951,
+      "worker_cpu_ns_op": 51694.776835,
+      "process_cpu_ns": 11840143902,
+      "worker_cpu_ns": 10338955367,
+      "worker_service_wall_ns": 98123955019,
+      "cpu_window_wall_ns": 98124734999,
+      "sampled_peak": {
+        "pss_kib": 19796,
+        "rss_kib": 20480
+      },
+      "memory_before": {
+        "pss_kib": 15201,
+        "rss_kib": 15872
+      },
+      "memory_after": {
+        "pss_kib": 19796,
+        "rss_kib": 20480
+      },
+      "memory_sample_count": 4809,
+      "memory_max_interval_ns": 38017440,
+      "stop": {
+        "aborted": false,
+        "common_stop_drain_fraction": 3.226531176191338e-08,
+        "common_stop_drain_ns": 3166,
+        "common_stop_ns": 98123951853,
+        "first_threshold_ns": 98123951692,
+        "last_threshold_ns": 98123951692,
+        "minimum_operations_per_worker": 200000,
+        "mode": "keep-callers",
+        "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+        "thresholds_reached": 1
+      },
+      "workers": [
+        {
+          "actual_operations": 200000,
+          "end_ns": 98123955019,
+          "error": null,
+          "roles": [
+            100000,
+            100000,
+            0
+          ],
+          "start_ns": 31414,
+          "stop_observed_ns": 98123952724,
+          "thread_cpu_ns": 10338955367,
+          "threshold_ns": 98123951692,
+          "threshold_ordinal": 1,
+          "worker_id": 0
+        }
+      ],
+      "oracle": {
+        "clean_reopen": true,
+        "exact_version_counters": true,
+        "live_full_payload_keys": 1024,
+        "logical_mutation_count": 100000,
+        "recovered_full_payload_keys": 1024,
+        "sigkill": false
+      },
+      "config": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/02-mixed50-t1/data/0003-r0-candidate-mixed50-t1-s4096-latency",
+        "engine": "nazo",
+        "fault_after": 3,
+        "fault_kind": "none",
+        "fault_worker": 0,
+        "keys": 1024,
+        "operations_per_thread": 200000,
+        "pass": "latency",
+        "payload": 4096,
+        "seed": 490166,
+        "shards": 256,
+        "stop_mode": "keep-callers",
+        "threads": 1,
+        "work": "mixed50"
+      },
+      "extra_operations": 0,
+      "roles": {
+        "read": {
+          "operations": 100000,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 2404351,
+            "p95_ns": 2455,
+            "p999_min_samples": 100000,
+            "p999_ns": 182143,
+            "p99_ns": 63903,
+            "samples": 100000
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 2404351,
+            "p95_ns": 2345,
+            "p999_min_samples": 100000,
+            "p999_ns": 182015,
+            "p99_ns": 63775,
+            "samples": 100000
+          }
+        },
+        "transaction": {
+          "operations": 0,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          }
+        },
+        "write": {
+          "operations": 100000,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 32194559,
+            "p95_ns": 1382399,
+            "p999_min_samples": 100000,
+            "p999_ns": 6922239,
+            "p99_ns": 2185215,
+            "samples": 100000
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 32194559,
+            "p95_ns": 1376255,
+            "p999_min_samples": 100000,
+            "p999_ns": 6922239,
+            "p99_ns": 2174975,
+            "samples": 100000
+          }
+        }
+      },
+      "archive_raw_receipt_path": "evidence/qualified-tail-steady-v2/02-mixed50-t1/0003-r0-candidate-mixed50-t1-s4096-latency.json"
+    },
+    {
+      "id": "0000-r0-candidate-changing_write-t4-s64-latency",
+      "variant": "candidate",
+      "work": "changing_write",
+      "threads": 4,
+      "payload": 64,
+      "operations": 100054,
+      "logical_mutations": 100054,
+      "ops_s": 2611.1021827049103,
+      "cpu_ns_op": 85287.34829192236,
+      "worker_cpu_ns_op": 82221.54215723509,
+      "process_cpu_ns": 8533340346,
+      "worker_cpu_ns": 8226594179,
+      "worker_service_wall_ns": 38318684218,
+      "cpu_window_wall_ns": 38319074405,
+      "sampled_peak": {
+        "pss_kib": 8116,
+        "rss_kib": 8800
+      },
+      "memory_before": {
+        "pss_kib": 7733,
+        "rss_kib": 8404
+      },
+      "memory_after": {
+        "pss_kib": 8116,
+        "rss_kib": 8800
+      },
+      "memory_sample_count": 1893,
+      "memory_max_interval_ns": 29627969,
+      "stop": {
+        "aborted": false,
+        "common_stop_drain_fraction": 1.2206316828078515e-06,
+        "common_stop_drain_ns": 46773,
+        "common_stop_ns": 38318637445,
+        "first_threshold_ns": 38251707892,
+        "last_threshold_ns": 38318637365,
+        "minimum_operations_per_worker": 25000,
+        "mode": "keep-callers",
+        "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+        "thresholds_reached": 4
+      },
+      "workers": [
+        {
+          "actual_operations": 25003,
+          "end_ns": 38318670863,
+          "error": null,
+          "roles": [
+            0,
+            25003,
+            0
+          ],
+          "start_ns": 53631,
+          "stop_observed_ns": 38318669721,
+          "thread_cpu_ns": 2080067495,
+          "threshold_ns": 38313646843,
+          "threshold_ordinal": 3,
+          "worker_id": 0
+        },
+        {
+          "actual_operations": 25039,
+          "end_ns": 38318667581,
+          "error": null,
+          "roles": [
+            0,
+            25039,
+            0
+          ],
+          "start_ns": 72210,
+          "stop_observed_ns": 38318666149,
+          "thread_cpu_ns": 2008719335,
+          "threshold_ns": 38251707892,
+          "threshold_ordinal": 1,
+          "worker_id": 1
+        },
+        {
+          "actual_operations": 25000,
+          "end_ns": 38318640000,
+          "error": null,
+          "roles": [
+            0,
+            25000,
+            0
+          ],
+          "start_ns": 61906,
+          "stop_observed_ns": 38318637816,
+          "thread_cpu_ns": 2052815745,
+          "threshold_ns": 38318637365,
+          "threshold_ordinal": 4,
+          "worker_id": 2
+        },
+        {
+          "actual_operations": 25012,
+          "end_ns": 38318684218,
+          "error": null,
+          "roles": [
+            0,
+            25012,
+            0
+          ],
+          "start_ns": 54748,
+          "stop_observed_ns": 38318683055,
+          "thread_cpu_ns": 2084991604,
+          "threshold_ns": 38293986050,
+          "threshold_ordinal": 2,
+          "worker_id": 3
+        }
+      ],
+      "oracle": {
+        "clean_reopen": true,
+        "exact_version_counters": true,
+        "live_full_payload_keys": 1024,
+        "logical_mutation_count": 100054,
+        "recovered_full_payload_keys": 1024,
+        "sigkill": false
+      },
+      "config": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/03-changing_write-t4/data/0000-r0-candidate-changing_write-t4-s64-latency",
+        "engine": "nazo",
+        "fault_after": 3,
+        "fault_kind": "none",
+        "fault_worker": 0,
+        "keys": 1024,
+        "operations_per_thread": 25000,
+        "pass": "latency",
+        "payload": 64,
+        "seed": 490167,
+        "shards": 256,
+        "stop_mode": "keep-callers",
+        "threads": 4,
+        "work": "changing_write"
+      },
+      "extra_operations": 54,
+      "roles": {
+        "read": {
+          "operations": 0,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          }
+        },
+        "transaction": {
+          "operations": 0,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          }
+        },
+        "write": {
+          "operations": 100054,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 36929535,
+            "p95_ns": 2230271,
+            "p999_min_samples": 100000,
+            "p999_ns": 10731519,
+            "p99_ns": 3516415,
+            "samples": 100054
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 36929535,
+            "p95_ns": 2226175,
+            "p999_min_samples": 100000,
+            "p999_ns": 10731519,
+            "p99_ns": 3510271,
+            "samples": 100054
+          }
+        }
+      },
+      "archive_raw_receipt_path": "evidence/qualified-tail-steady-v2/03-changing_write-t4/0000-r0-candidate-changing_write-t4-s64-latency.json"
+    },
+    {
+      "id": "0001-r0-baseline-changing_write-t4-s64-latency",
+      "variant": "baseline",
+      "work": "changing_write",
+      "threads": 4,
+      "payload": 64,
+      "operations": 114069,
+      "logical_mutations": 114069,
+      "ops_s": 2916.4774591506875,
+      "cpu_ns_op": 51662.82238820363,
+      "worker_cpu_ns_op": 49014.422586329325,
+      "process_cpu_ns": 5893126487,
+      "worker_cpu_ns": 5591026170,
+      "worker_service_wall_ns": 39111908663,
+      "cpu_window_wall_ns": 39112098073,
+      "sampled_peak": {
+        "pss_kib": 8168,
+        "rss_kib": 8852
+      },
+      "memory_before": {
+        "pss_kib": 7793,
+        "rss_kib": 8464
+      },
+      "memory_after": {
+        "pss_kib": 8168,
+        "rss_kib": 8852
+      },
+      "memory_sample_count": 1934,
+      "memory_max_interval_ns": 24306683,
+      "stop": {
+        "aborted": false,
+        "common_stop_drain_fraction": 4.844573084699628e-05,
+        "common_stop_drain_ns": 1894805,
+        "common_stop_ns": 39110013858,
+        "first_threshold_ns": 32289414348,
+        "last_threshold_ns": 39110013487,
+        "minimum_operations_per_worker": 25000,
+        "mode": "keep-callers",
+        "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+        "thresholds_reached": 4
+      },
+      "workers": [
+        {
+          "actual_operations": 25000,
+          "end_ns": 39110016713,
+          "error": null,
+          "roles": [
+            0,
+            25000,
+            0
+          ],
+          "start_ns": 129594,
+          "stop_observed_ns": 39110014279,
+          "thread_cpu_ns": 964584661,
+          "threshold_ns": 39110013487,
+          "threshold_ordinal": 4,
+          "worker_id": 0
+        },
+        {
+          "actual_operations": 30588,
+          "end_ns": 39110717323,
+          "error": null,
+          "roles": [
+            0,
+            30588,
+            0
+          ],
+          "start_ns": 132765,
+          "stop_observed_ns": 39110716241,
+          "thread_cpu_ns": 1647447893,
+          "threshold_ns": 34454961920,
+          "threshold_ordinal": 3,
+          "worker_id": 1
+        },
+        {
+          "actual_operations": 29320,
+          "end_ns": 39111908663,
+          "error": null,
+          "roles": [
+            0,
+            29320,
+            0
+          ],
+          "start_ns": 132791,
+          "stop_observed_ns": 39111907320,
+          "thread_cpu_ns": 1481149072,
+          "threshold_ns": 32289414348,
+          "threshold_ordinal": 1,
+          "worker_id": 2
+        },
+        {
+          "actual_operations": 29161,
+          "end_ns": 39110750512,
+          "error": null,
+          "roles": [
+            0,
+            29161,
+            0
+          ],
+          "start_ns": 124586,
+          "stop_observed_ns": 39110749299,
+          "thread_cpu_ns": 1497844544,
+          "threshold_ns": 32597276229,
+          "threshold_ordinal": 2,
+          "worker_id": 3
+        }
+      ],
+      "oracle": {
+        "clean_reopen": true,
+        "exact_version_counters": true,
+        "live_full_payload_keys": 1024,
+        "logical_mutation_count": 114069,
+        "recovered_full_payload_keys": 1024,
+        "sigkill": false
+      },
+      "config": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/03-changing_write-t4/data/0001-r0-baseline-changing_write-t4-s64-latency",
+        "engine": "nazo",
+        "fault_after": 3,
+        "fault_kind": "none",
+        "fault_worker": 0,
+        "keys": 1024,
+        "operations_per_thread": 25000,
+        "pass": "latency",
+        "payload": 64,
+        "seed": 490167,
+        "shards": 256,
+        "stop_mode": "keep-callers",
+        "threads": 4,
+        "work": "changing_write"
+      },
+      "extra_operations": 14069,
+      "roles": {
+        "read": {
+          "operations": 0,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          }
+        },
+        "transaction": {
+          "operations": 0,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          }
+        },
+        "write": {
+          "operations": 114069,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 28426239,
+            "p95_ns": 2244607,
+            "p999_min_samples": 100000,
+            "p999_ns": 10133503,
+            "p99_ns": 3461119,
+            "samples": 114069
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 28426239,
+            "p95_ns": 2244607,
+            "p999_min_samples": 100000,
+            "p999_ns": 10133503,
+            "p99_ns": 3459071,
+            "samples": 114069
+          }
+        }
+      },
+      "archive_raw_receipt_path": "evidence/qualified-tail-steady-v2/03-changing_write-t4/0001-r0-baseline-changing_write-t4-s64-latency.json"
+    },
+    {
+      "id": "0002-r0-candidate-changing_write-t4-s4096-latency",
+      "variant": "candidate",
+      "work": "changing_write",
+      "threads": 4,
+      "payload": 4096,
+      "operations": 100059,
+      "logical_mutations": 100059,
+      "ops_s": 2113.6266051595035,
+      "cpu_ns_op": 135319.34631567376,
+      "worker_cpu_ns_op": 128032.06713039307,
+      "process_cpu_ns": 13539918473,
+      "worker_cpu_ns": 12810760605,
+      "worker_service_wall_ns": 47339960500,
+      "cpu_window_wall_ns": 47340501656,
+      "sampled_peak": {
+        "pss_kib": 23688,
+        "rss_kib": 24372
+      },
+      "memory_before": {
+        "pss_kib": 19909,
+        "rss_kib": 20580
+      },
+      "memory_after": {
+        "pss_kib": 23688,
+        "rss_kib": 24372
+      },
+      "memory_sample_count": 2320,
+      "memory_max_interval_ns": 25471766,
+      "stop": {
+        "aborted": false,
+        "common_stop_drain_fraction": 2.7897784156368274e-06,
+        "common_stop_drain_ns": 132068,
+        "common_stop_ns": 47339828432,
+        "first_threshold_ns": 47265054843,
+        "last_threshold_ns": 47339828352,
+        "minimum_operations_per_worker": 25000,
+        "mode": "keep-callers",
+        "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+        "thresholds_reached": 4
+      },
+      "workers": [
+        {
+          "actual_operations": 25008,
+          "end_ns": 47339925246,
+          "error": null,
+          "roles": [
+            0,
+            25008,
+            0
+          ],
+          "start_ns": 92402,
+          "stop_observed_ns": 47339923874,
+          "thread_cpu_ns": 3161870336,
+          "threshold_ns": 47325403443,
+          "threshold_ordinal": 3,
+          "worker_id": 0
+        },
+        {
+          "actual_operations": 25039,
+          "end_ns": 47339960500,
+          "error": null,
+          "roles": [
+            0,
+            25039,
+            0
+          ],
+          "start_ns": 113327,
+          "stop_observed_ns": 47339959367,
+          "thread_cpu_ns": 3287342656,
+          "threshold_ns": 47265054843,
+          "threshold_ordinal": 1,
+          "worker_id": 1
+        },
+        {
+          "actual_operations": 25000,
+          "end_ns": 47339830816,
+          "error": null,
+          "roles": [
+            0,
+            25000,
+            0
+          ],
+          "start_ns": 56606,
+          "stop_observed_ns": 47339828873,
+          "thread_cpu_ns": 3191800784,
+          "threshold_ns": 47339828352,
+          "threshold_ordinal": 4,
+          "worker_id": 2
+        },
+        {
+          "actual_operations": 25012,
+          "end_ns": 47339859219,
+          "error": null,
+          "roles": [
+            0,
+            25012,
+            0
+          ],
+          "start_ns": 61906,
+          "stop_observed_ns": 47339857647,
+          "thread_cpu_ns": 3169746829,
+          "threshold_ns": 47318487271,
+          "threshold_ordinal": 2,
+          "worker_id": 3
+        }
+      ],
+      "oracle": {
+        "clean_reopen": true,
+        "exact_version_counters": true,
+        "live_full_payload_keys": 1024,
+        "logical_mutation_count": 100059,
+        "recovered_full_payload_keys": 1024,
+        "sigkill": false
+      },
+      "config": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/03-changing_write-t4/data/0002-r0-candidate-changing_write-t4-s4096-latency",
+        "engine": "nazo",
+        "fault_after": 3,
+        "fault_kind": "none",
+        "fault_worker": 0,
+        "keys": 1024,
+        "operations_per_thread": 25000,
+        "pass": "latency",
+        "payload": 4096,
+        "seed": 490167,
+        "shards": 256,
+        "stop_mode": "keep-callers",
+        "threads": 4,
+        "work": "changing_write"
+      },
+      "extra_operations": 59,
+      "roles": {
+        "read": {
+          "operations": 0,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          }
+        },
+        "transaction": {
+          "operations": 0,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          }
+        },
+        "write": {
+          "operations": 100059,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 32063487,
+            "p95_ns": 2721791,
+            "p999_min_samples": 100000,
+            "p999_ns": 12484607,
+            "p99_ns": 4689919,
+            "samples": 100059
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 32063487,
+            "p95_ns": 2719743,
+            "p999_min_samples": 100000,
+            "p999_ns": 12476415,
+            "p99_ns": 4689919,
+            "samples": 100059
+          }
+        }
+      },
+      "archive_raw_receipt_path": "evidence/qualified-tail-steady-v2/03-changing_write-t4/0002-r0-candidate-changing_write-t4-s4096-latency.json"
+    },
+    {
+      "id": "0003-r0-baseline-changing_write-t4-s4096-latency",
+      "variant": "baseline",
+      "work": "changing_write",
+      "threads": 4,
+      "payload": 4096,
+      "operations": 112921,
+      "logical_mutations": 112921,
+      "ops_s": 1786.507424001999,
+      "cpu_ns_op": 107494.90457930765,
+      "worker_cpu_ns_op": 96352.58706529344,
+      "process_cpu_ns": 12138432120,
+      "worker_cpu_ns": 10880230484,
+      "worker_service_wall_ns": 63207685836,
+      "cpu_window_wall_ns": 63208251629,
+      "sampled_peak": {
+        "pss_kib": 23524,
+        "rss_kib": 24208
+      },
+      "memory_before": {
+        "pss_kib": 19845,
+        "rss_kib": 20516
+      },
+      "memory_after": {
+        "pss_kib": 23524,
+        "rss_kib": 24208
+      },
+      "memory_sample_count": 3084,
+      "memory_max_interval_ns": 29312271,
+      "stop": {
+        "aborted": false,
+        "common_stop_drain_fraction": 1.9256471486047778e-05,
+        "common_stop_drain_ns": 1217157,
+        "common_stop_ns": 63206468679,
+        "first_threshold_ns": 52082542615,
+        "last_threshold_ns": 63206468508,
+        "minimum_operations_per_worker": 25000,
+        "mode": "keep-callers",
+        "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+        "thresholds_reached": 4
+      },
+      "workers": [
+        {
+          "actual_operations": 28718,
+          "end_ns": 63206488816,
+          "error": null,
+          "roles": [
+            0,
+            28718,
+            0
+          ],
+          "start_ns": 46848,
+          "stop_observed_ns": 63206487303,
+          "thread_cpu_ns": 2966869818,
+          "threshold_ns": 54681091292,
+          "threshold_ordinal": 3,
+          "worker_id": 0
+        },
+        {
+          "actual_operations": 29503,
+          "end_ns": 63207685836,
+          "error": null,
+          "roles": [
+            0,
+            29503,
+            0
+          ],
+          "start_ns": 72810,
+          "stop_observed_ns": 63207684383,
+          "thread_cpu_ns": 3238442876,
+          "threshold_ns": 52082542615,
+          "threshold_ordinal": 1,
+          "worker_id": 1
+        },
+        {
+          "actual_operations": 25000,
+          "end_ns": 63206471614,
+          "error": null,
+          "roles": [
+            0,
+            25000,
+            0
+          ],
+          "start_ns": 51666,
+          "stop_observed_ns": 63206469110,
+          "thread_cpu_ns": 1753866343,
+          "threshold_ns": 63206468508,
+          "threshold_ordinal": 4,
+          "worker_id": 2
+        },
+        {
+          "actual_operations": 29700,
+          "end_ns": 63207655704,
+          "error": null,
+          "roles": [
+            0,
+            29700,
+            0
+          ],
+          "start_ns": 40286,
+          "stop_observed_ns": 63207654542,
+          "thread_cpu_ns": 2921051447,
+          "threshold_ns": 54367823588,
+          "threshold_ordinal": 2,
+          "worker_id": 3
+        }
+      ],
+      "oracle": {
+        "clean_reopen": true,
+        "exact_version_counters": true,
+        "live_full_payload_keys": 1024,
+        "logical_mutation_count": 112921,
+        "recovered_full_payload_keys": 1024,
+        "sigkill": false
+      },
+      "config": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/03-changing_write-t4/data/0003-r0-baseline-changing_write-t4-s4096-latency",
+        "engine": "nazo",
+        "fault_after": 3,
+        "fault_kind": "none",
+        "fault_worker": 0,
+        "keys": 1024,
+        "operations_per_thread": 25000,
+        "pass": "latency",
+        "payload": 4096,
+        "seed": 490167,
+        "shards": 256,
+        "stop_mode": "keep-callers",
+        "threads": 4,
+        "work": "changing_write"
+      },
+      "extra_operations": 12921,
+      "roles": {
+        "read": {
+          "operations": 0,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          }
+        },
+        "transaction": {
+          "operations": 0,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          }
+        },
+        "write": {
+          "operations": 112921,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 349962239,
+            "p95_ns": 3510271,
+            "p999_min_samples": 100000,
+            "p999_ns": 18022399,
+            "p99_ns": 5521407,
+            "samples": 112921
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 349962239,
+            "p95_ns": 3502079,
+            "p999_min_samples": 100000,
+            "p999_ns": 18022399,
+            "p99_ns": 5521407,
+            "samples": 112921
+          }
+        }
+      },
+      "archive_raw_receipt_path": "evidence/qualified-tail-steady-v2/03-changing_write-t4/0003-r0-baseline-changing_write-t4-s4096-latency.json"
+    },
+    {
+      "id": "0000-r0-baseline-mixed50-t4-s64-latency",
+      "variant": "baseline",
+      "work": "mixed50",
+      "threads": 4,
+      "payload": 64,
+      "operations": 240858,
+      "logical_mutations": 120430,
+      "ops_s": 5383.504792094846,
+      "cpu_ns_op": 29592.754216177167,
+      "worker_cpu_ns_op": 27906.217397802855,
+      "process_cpu_ns": 7127651595,
+      "worker_cpu_ns": 6721435710,
+      "worker_service_wall_ns": 44739999183,
+      "cpu_window_wall_ns": 44740135749,
+      "sampled_peak": {
+        "pss_kib": 8264,
+        "rss_kib": 8948
+      },
+      "memory_before": {
+        "pss_kib": 7733,
+        "rss_kib": 8404
+      },
+      "memory_after": {
+        "pss_kib": 8264,
+        "rss_kib": 8948
+      },
+      "memory_sample_count": 2208,
+      "memory_max_interval_ns": 25225535,
+      "stop": {
+        "aborted": false,
+        "common_stop_drain_fraction": 2.3523402307076882e-05,
+        "common_stop_drain_ns": 1052437,
+        "common_stop_ns": 44738946746,
+        "first_threshold_ns": 27320074153,
+        "last_threshold_ns": 44738946606,
+        "minimum_operations_per_worker": 50000,
+        "mode": "keep-callers",
+        "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+        "thresholds_reached": 4
+      },
+      "workers": [
+        {
+          "actual_operations": 56378,
+          "end_ns": 44739999183,
+          "error": null,
+          "roles": [
+            28189,
+            28189,
+            0
+          ],
+          "start_ns": 56020,
+          "stop_observed_ns": 44739997810,
+          "thread_cpu_ns": 1455483265,
+          "threshold_ns": 40767306765,
+          "threshold_ordinal": 3,
+          "worker_id": 0
+        },
+        {
+          "actual_operations": 77291,
+          "end_ns": 44739121745,
+          "error": null,
+          "roles": [
+            38645,
+            38646,
+            0
+          ],
+          "start_ns": 59276,
+          "stop_observed_ns": 44739120362,
+          "thread_cpu_ns": 2740887173,
+          "threshold_ns": 27320074153,
+          "threshold_ordinal": 1,
+          "worker_id": 1
+        },
+        {
+          "actual_operations": 50000,
+          "end_ns": 44738949041,
+          "error": null,
+          "roles": [
+            25000,
+            25000,
+            0
+          ],
+          "start_ns": 55985,
+          "stop_observed_ns": 44738947247,
+          "thread_cpu_ns": 1004338120,
+          "threshold_ns": 44738946606,
+          "threshold_ordinal": 4,
+          "worker_id": 2
+        },
+        {
+          "actual_operations": 57189,
+          "end_ns": 44739019530,
+          "error": null,
+          "roles": [
+            28594,
+            28595,
+            0
+          ],
+          "start_ns": 63504,
+          "stop_observed_ns": 44739017677,
+          "thread_cpu_ns": 1520727152,
+          "threshold_ns": 38815041835,
+          "threshold_ordinal": 2,
+          "worker_id": 3
+        }
+      ],
+      "oracle": {
+        "clean_reopen": true,
+        "exact_version_counters": true,
+        "live_full_payload_keys": 1024,
+        "logical_mutation_count": 120430,
+        "recovered_full_payload_keys": 1024,
+        "sigkill": false
+      },
+      "config": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/04-mixed50-t4/data/0000-r0-baseline-mixed50-t4-s64-latency",
+        "engine": "nazo",
+        "fault_after": 3,
+        "fault_kind": "none",
+        "fault_worker": 0,
+        "keys": 1024,
+        "operations_per_thread": 50000,
+        "pass": "latency",
+        "payload": 64,
+        "seed": 490168,
+        "shards": 256,
+        "stop_mode": "keep-callers",
+        "threads": 4,
+        "work": "mixed50"
+      },
+      "extra_operations": 40858,
+      "roles": {
+        "read": {
+          "operations": 120428,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 15564799,
+            "p95_ns": 1683,
+            "p999_min_samples": 100000,
+            "p999_ns": 1697791,
+            "p99_ns": 559103,
+            "samples": 120428
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 15564799,
+            "p95_ns": 1563,
+            "p999_min_samples": 100000,
+            "p999_ns": 1697791,
+            "p99_ns": 558591,
+            "samples": 120428
+          }
+        },
+        "transaction": {
+          "operations": 0,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          }
+        },
+        "write": {
+          "operations": 120430,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 394002431,
+            "p95_ns": 2375679,
+            "p999_min_samples": 100000,
+            "p999_ns": 12918783,
+            "p99_ns": 3801087,
+            "samples": 120430
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 394002431,
+            "p95_ns": 2373631,
+            "p999_min_samples": 100000,
+            "p999_ns": 12918783,
+            "p99_ns": 3786751,
+            "samples": 120430
+          }
+        }
+      },
+      "archive_raw_receipt_path": "evidence/qualified-tail-steady-v2/04-mixed50-t4/0000-r0-baseline-mixed50-t4-s64-latency.json"
+    },
+    {
+      "id": "0001-r0-candidate-mixed50-t4-s64-latency",
+      "variant": "candidate",
+      "work": "mixed50",
+      "threads": 4,
+      "payload": 64,
+      "operations": 200283,
+      "logical_mutations": 100142,
+      "ops_s": 5192.470106592107,
+      "cpu_ns_op": 43320.55597829072,
+      "worker_cpu_ns_op": 41863.75678415043,
+      "process_cpu_ns": 8676370913,
+      "worker_cpu_ns": 8384598800,
+      "worker_service_wall_ns": 38571815704,
+      "cpu_window_wall_ns": 38572232339,
+      "sampled_peak": {
+        "pss_kib": 8112,
+        "rss_kib": 8796
+      },
+      "memory_before": {
+        "pss_kib": 7729,
+        "rss_kib": 8400
+      },
+      "memory_after": {
+        "pss_kib": 8112,
+        "rss_kib": 8796
+      },
+      "memory_sample_count": 1907,
+      "memory_max_interval_ns": 25877374,
+      "stop": {
+        "aborted": false,
+        "common_stop_drain_fraction": 2.6292747216844888e-05,
+        "common_stop_drain_ns": 1014159,
+        "common_stop_ns": 38570801545,
+        "first_threshold_ns": 38474453812,
+        "last_threshold_ns": 38570801354,
+        "minimum_operations_per_worker": 50000,
+        "mode": "keep-callers",
+        "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+        "thresholds_reached": 4
+      },
+      "workers": [
+        {
+          "actual_operations": 50076,
+          "end_ns": 38571815704,
+          "error": null,
+          "roles": [
+            25038,
+            25038,
+            0
+          ],
+          "start_ns": 80933,
+          "stop_observed_ns": 38571814842,
+          "thread_cpu_ns": 2090976941,
+          "threshold_ns": 38501138644,
+          "threshold_ordinal": 3,
+          "worker_id": 0
+        },
+        {
+          "actual_operations": 50000,
+          "end_ns": 38570803679,
+          "error": null,
+          "roles": [
+            25000,
+            25000,
+            0
+          ],
+          "start_ns": 250680,
+          "stop_observed_ns": 38570802006,
+          "thread_cpu_ns": 2131977432,
+          "threshold_ns": 38570801354,
+          "threshold_ordinal": 4,
+          "worker_id": 1
+        },
+        {
+          "actual_operations": 50108,
+          "end_ns": 38570824192,
+          "error": null,
+          "roles": [
+            25054,
+            25054,
+            0
+          ],
+          "start_ns": 74375,
+          "stop_observed_ns": 38570822720,
+          "thread_cpu_ns": 2098132230,
+          "threshold_ns": 38474453812,
+          "threshold_ordinal": 1,
+          "worker_id": 2
+        },
+        {
+          "actual_operations": 50099,
+          "end_ns": 38571812083,
+          "error": null,
+          "roles": [
+            25049,
+            25050,
+            0
+          ],
+          "start_ns": 269144,
+          "stop_observed_ns": 38571810870,
+          "thread_cpu_ns": 2063512197,
+          "threshold_ns": 38484107149,
+          "threshold_ordinal": 2,
+          "worker_id": 3
+        }
+      ],
+      "oracle": {
+        "clean_reopen": true,
+        "exact_version_counters": true,
+        "live_full_payload_keys": 1024,
+        "logical_mutation_count": 100142,
+        "recovered_full_payload_keys": 1024,
+        "sigkill": false
+      },
+      "config": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/04-mixed50-t4/data/0001-r0-candidate-mixed50-t4-s64-latency",
+        "engine": "nazo",
+        "fault_after": 3,
+        "fault_kind": "none",
+        "fault_worker": 0,
+        "keys": 1024,
+        "operations_per_thread": 50000,
+        "pass": "latency",
+        "payload": 64,
+        "seed": 490168,
+        "shards": 256,
+        "stop_mode": "keep-callers",
+        "threads": 4,
+        "work": "mixed50"
+      },
+      "extra_operations": 283,
+      "roles": {
+        "read": {
+          "operations": 100141,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 7000063,
+            "p95_ns": 1693,
+            "p999_min_samples": 100000,
+            "p999_ns": 1827839,
+            "p99_ns": 43871,
+            "samples": 100141
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 7000063,
+            "p95_ns": 1563,
+            "p999_min_samples": 100000,
+            "p999_ns": 1826815,
+            "p99_ns": 43167,
+            "samples": 100141
+          }
+        },
+        "transaction": {
+          "operations": 0,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          }
+        },
+        "write": {
+          "operations": 100142,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 112590847,
+            "p95_ns": 2226175,
+            "p999_min_samples": 100000,
+            "p999_ns": 12328959,
+            "p99_ns": 3389439,
+            "samples": 100142
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 112590847,
+            "p95_ns": 2224127,
+            "p999_min_samples": 100000,
+            "p999_ns": 12328959,
+            "p99_ns": 3389439,
+            "samples": 100142
+          }
+        }
+      },
+      "archive_raw_receipt_path": "evidence/qualified-tail-steady-v2/04-mixed50-t4/0001-r0-candidate-mixed50-t4-s64-latency.json"
+    },
+    {
+      "id": "0002-r0-baseline-mixed50-t4-s4096-latency",
+      "variant": "baseline",
+      "work": "mixed50",
+      "threads": 4,
+      "payload": 4096,
+      "operations": 235181,
+      "logical_mutations": 117591,
+      "ops_s": 4507.652638392018,
+      "cpu_ns_op": 50115.45958219414,
+      "worker_cpu_ns_op": 46660.06646795447,
+      "process_cpu_ns": 11786203900,
+      "worker_cpu_ns": 10973561092,
+      "worker_service_wall_ns": 52173718533,
+      "cpu_window_wall_ns": 52174077618,
+      "sampled_peak": {
+        "pss_kib": 23504,
+        "rss_kib": 24188
+      },
+      "memory_before": {
+        "pss_kib": 19849,
+        "rss_kib": 20520
+      },
+      "memory_after": {
+        "pss_kib": 23504,
+        "rss_kib": 24188
+      },
+      "memory_sample_count": 2557,
+      "memory_max_interval_ns": 32872093,
+      "stop": {
+        "aborted": false,
+        "common_stop_drain_fraction": 1.9932334310084358e-05,
+        "common_stop_drain_ns": 1039944,
+        "common_stop_ns": 52172678589,
+        "first_threshold_ns": 34516673964,
+        "last_threshold_ns": 52172678539,
+        "minimum_operations_per_worker": 50000,
+        "mode": "keep-callers",
+        "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+        "thresholds_reached": 4
+      },
+      "workers": [
+        {
+          "actual_operations": 75008,
+          "end_ns": 52173718533,
+          "error": null,
+          "roles": [
+            37504,
+            37504,
+            0
+          ],
+          "start_ns": 55840,
+          "stop_observed_ns": 52173717321,
+          "thread_cpu_ns": 5035294634,
+          "threshold_ns": 34516673964,
+          "threshold_ordinal": 1,
+          "worker_id": 0
+        },
+        {
+          "actual_operations": 50000,
+          "end_ns": 52172681705,
+          "error": null,
+          "roles": [
+            25000,
+            25000,
+            0
+          ],
+          "start_ns": 92634,
+          "stop_observed_ns": 52172679150,
+          "thread_cpu_ns": 1477627288,
+          "threshold_ns": 52172678539,
+          "threshold_ordinal": 4,
+          "worker_id": 1
+        },
+        {
+          "actual_operations": 58082,
+          "end_ns": 52173685655,
+          "error": null,
+          "roles": [
+            29041,
+            29041,
+            0
+          ],
+          "start_ns": 64032,
+          "stop_observed_ns": 52173684022,
+          "thread_cpu_ns": 2702546676,
+          "threshold_ns": 43913867012,
+          "threshold_ordinal": 2,
+          "worker_id": 2
+        },
+        {
+          "actual_operations": 52091,
+          "end_ns": 52173648312,
+          "error": null,
+          "roles": [
+            26045,
+            26046,
+            0
+          ],
+          "start_ns": 80428,
+          "stop_observed_ns": 52173647140,
+          "thread_cpu_ns": 1758092494,
+          "threshold_ns": 51098528033,
+          "threshold_ordinal": 3,
+          "worker_id": 3
+        }
+      ],
+      "oracle": {
+        "clean_reopen": true,
+        "exact_version_counters": true,
+        "live_full_payload_keys": 1024,
+        "logical_mutation_count": 117591,
+        "recovered_full_payload_keys": 1024,
+        "sigkill": false
+      },
+      "config": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/04-mixed50-t4/data/0002-r0-baseline-mixed50-t4-s4096-latency",
+        "engine": "nazo",
+        "fault_after": 3,
+        "fault_kind": "none",
+        "fault_worker": 0,
+        "keys": 1024,
+        "operations_per_thread": 50000,
+        "pass": "latency",
+        "payload": 4096,
+        "seed": 490168,
+        "shards": 256,
+        "stop_mode": "keep-callers",
+        "threads": 4,
+        "work": "mixed50"
+      },
+      "extra_operations": 35181,
+      "roles": {
+        "read": {
+          "operations": 117590,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 10002431,
+            "p95_ns": 2245,
+            "p999_min_samples": 100000,
+            "p999_ns": 2007039,
+            "p99_ns": 254719,
+            "samples": 117590
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 10002431,
+            "p95_ns": 2115,
+            "p999_min_samples": 100000,
+            "p999_ns": 2007039,
+            "p99_ns": 254591,
+            "samples": 117590
+          }
+        },
+        "transaction": {
+          "operations": 0,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          }
+        },
+        "write": {
+          "operations": 117591,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 51380223,
+            "p95_ns": 2744319,
+            "p999_min_samples": 100000,
+            "p999_ns": 12550143,
+            "p99_ns": 4591615,
+            "samples": 117591
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 51380223,
+            "p95_ns": 2742271,
+            "p999_min_samples": 100000,
+            "p999_ns": 12550143,
+            "p99_ns": 4587519,
+            "samples": 117591
+          }
+        }
+      },
+      "archive_raw_receipt_path": "evidence/qualified-tail-steady-v2/04-mixed50-t4/0002-r0-baseline-mixed50-t4-s4096-latency.json"
+    },
+    {
+      "id": "0003-r0-candidate-mixed50-t4-s4096-latency",
+      "variant": "candidate",
+      "work": "mixed50",
+      "threads": 4,
+      "payload": 4096,
+      "operations": 200134,
+      "logical_mutations": 100068,
+      "ops_s": 4231.554565822325,
+      "cpu_ns_op": 67356.34887625292,
+      "worker_cpu_ns_op": 63766.5614788092,
+      "process_cpu_ns": 13480295526,
+      "worker_cpu_ns": 12761857015,
+      "worker_service_wall_ns": 47295620767,
+      "cpu_window_wall_ns": 47295974842,
+      "sampled_peak": {
+        "pss_kib": 23528,
+        "rss_kib": 24212
+      },
+      "memory_before": {
+        "pss_kib": 19849,
+        "rss_kib": 20520
+      },
+      "memory_after": {
+        "pss_kib": 23528,
+        "rss_kib": 24212
+      },
+      "memory_sample_count": 2318,
+      "memory_max_interval_ns": 28549946,
+      "stop": {
+        "aborted": false,
+        "common_stop_drain_fraction": 1.9970242163710387e-05,
+        "common_stop_drain_ns": 944505,
+        "common_stop_ns": 47294676262,
+        "first_threshold_ns": 47207280131,
+        "last_threshold_ns": 47294675971,
+        "minimum_operations_per_worker": 50000,
+        "mode": "keep-callers",
+        "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+        "thresholds_reached": 4
+      },
+      "workers": [
+        {
+          "actual_operations": 50004,
+          "end_ns": 47294681722,
+          "error": null,
+          "roles": [
+            25002,
+            25002,
+            0
+          ],
+          "start_ns": 39392,
+          "stop_observed_ns": 47294680449,
+          "thread_cpu_ns": 3184641165,
+          "threshold_ns": 47291126676,
+          "threshold_ordinal": 3,
+          "worker_id": 0
+        },
+        {
+          "actual_operations": 50089,
+          "end_ns": 47294684848,
+          "error": null,
+          "roles": [
+            25044,
+            25045,
+            0
+          ],
+          "start_ns": 47433,
+          "stop_observed_ns": 47294683666,
+          "thread_cpu_ns": 3253711002,
+          "threshold_ns": 47207280131,
+          "threshold_ordinal": 1,
+          "worker_id": 1
+        },
+        {
+          "actual_operations": 50000,
+          "end_ns": 47294678817,
+          "error": null,
+          "roles": [
+            25000,
+            25000,
+            0
+          ],
+          "start_ns": 38492,
+          "stop_observed_ns": 47294676753,
+          "thread_cpu_ns": 3146343126,
+          "threshold_ns": 47294675971,
+          "threshold_ordinal": 4,
+          "worker_id": 2
+        },
+        {
+          "actual_operations": 50041,
+          "end_ns": 47295620767,
+          "error": null,
+          "roles": [
+            25020,
+            25021,
+            0
+          ],
+          "start_ns": 62641,
+          "stop_observed_ns": 47295619535,
+          "thread_cpu_ns": 3177161722,
+          "threshold_ns": 47255176292,
+          "threshold_ordinal": 2,
+          "worker_id": 3
+        }
+      ],
+      "oracle": {
+        "clean_reopen": true,
+        "exact_version_counters": true,
+        "live_full_payload_keys": 1024,
+        "logical_mutation_count": 100068,
+        "recovered_full_payload_keys": 1024,
+        "sigkill": false
+      },
+      "config": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/04-mixed50-t4/data/0003-r0-candidate-mixed50-t4-s4096-latency",
+        "engine": "nazo",
+        "fault_after": 3,
+        "fault_kind": "none",
+        "fault_worker": 0,
+        "keys": 1024,
+        "operations_per_thread": 50000,
+        "pass": "latency",
+        "payload": 4096,
+        "seed": 490168,
+        "shards": 256,
+        "stop_mode": "keep-callers",
+        "threads": 4,
+        "work": "mixed50"
+      },
+      "extra_operations": 134,
+      "roles": {
+        "read": {
+          "operations": 100066,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 17154047,
+            "p95_ns": 2405,
+            "p999_min_samples": 100000,
+            "p999_ns": 2035711,
+            "p99_ns": 115327,
+            "samples": 100066
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 17154047,
+            "p95_ns": 2265,
+            "p999_min_samples": 100000,
+            "p999_ns": 2035711,
+            "p99_ns": 114687,
+            "samples": 100066
+          }
+        },
+        "transaction": {
+          "operations": 0,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": null,
+            "p95_ns": null,
+            "p999_min_samples": 100000,
+            "p999_ns": null,
+            "p99_ns": null,
+            "samples": 0
+          }
+        },
+        "write": {
+          "operations": 100068,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 79888383,
+            "p95_ns": 2598911,
+            "p999_min_samples": 100000,
+            "p999_ns": 14172159,
+            "p99_ns": 4857855,
+            "samples": 100068
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 79888383,
+            "p95_ns": 2594815,
+            "p999_min_samples": 100000,
+            "p999_ns": 14172159,
+            "p99_ns": 4849663,
+            "samples": 100068
+          }
+        }
+      },
+      "archive_raw_receipt_path": "evidence/qualified-tail-steady-v2/04-mixed50-t4/0003-r0-candidate-mixed50-t4-s4096-latency.json"
+    },
+    {
+      "id": "0000-r0-candidate-mixed_tx-t1-s4096-latency",
+      "variant": "candidate",
+      "work": "mixed_tx",
+      "threads": 1,
+      "payload": 4096,
+      "operations": 400000,
+      "logical_mutations": 300000,
+      "ops_s": 1739.7758551122552,
+      "cpu_ns_op": 71582.30649,
+      "worker_cpu_ns_op": 62047.8505325,
+      "process_cpu_ns": 28632922596,
+      "worker_cpu_ns": 24819140213,
+      "worker_service_wall_ns": 229914674827,
+      "cpu_window_wall_ns": 229916754396,
+      "sampled_peak": {
+        "pss_kib": 20092,
+        "rss_kib": 20776
+      },
+      "memory_before": {
+        "pss_kib": 15205,
+        "rss_kib": 15876
+      },
+      "memory_after": {
+        "pss_kib": 20092,
+        "rss_kib": 20776
+      },
+      "memory_sample_count": 11255,
+      "memory_max_interval_ns": 25066293,
+      "stop": {
+        "aborted": false,
+        "common_stop_drain_fraction": 1.1808728616574431e-08,
+        "common_stop_drain_ns": 2715,
+        "common_stop_ns": 229914672112,
+        "first_threshold_ns": 229914671921,
+        "last_threshold_ns": 229914671921,
+        "minimum_operations_per_worker": 400000,
+        "mode": "keep-callers",
+        "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+        "thresholds_reached": 1
+      },
+      "workers": [
+        {
+          "actual_operations": 400000,
+          "end_ns": 229914674827,
+          "error": null,
+          "roles": [
+            200000,
+            100000,
+            100000
+          ],
+          "start_ns": 40281,
+          "stop_observed_ns": 229914672472,
+          "thread_cpu_ns": 24819140213,
+          "threshold_ns": 229914671921,
+          "threshold_ordinal": 1,
+          "worker_id": 0
+        }
+      ],
+      "oracle": {
+        "clean_reopen": true,
+        "exact_version_counters": true,
+        "live_full_payload_keys": 1024,
+        "logical_mutation_count": 300000,
+        "recovered_full_payload_keys": 1024,
+        "sigkill": false
+      },
+      "config": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/05-mixed_tx-t1/data/0000-r0-candidate-mixed_tx-t1-s4096-latency",
+        "engine": "nazo",
+        "fault_after": 3,
+        "fault_kind": "none",
+        "fault_worker": 0,
+        "keys": 1024,
+        "operations_per_thread": 400000,
+        "pass": "latency",
+        "payload": 4096,
+        "seed": 490169,
+        "shards": 256,
+        "stop_mode": "keep-callers",
+        "threads": 1,
+        "work": "mixed_tx"
+      },
+      "extra_operations": 0,
+      "roles": {
+        "read": {
+          "operations": 200000,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 9109503,
+            "p95_ns": 2305,
+            "p999_min_samples": 100000,
+            "p999_ns": 155391,
+            "p99_ns": 31903,
+            "samples": 200000
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 9109503,
+            "p95_ns": 2195,
+            "p999_min_samples": 100000,
+            "p999_ns": 155263,
+            "p99_ns": 31039,
+            "samples": 200000
+          }
+        },
+        "transaction": {
+          "operations": 100000,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 351797247,
+            "p95_ns": 1630207,
+            "p999_min_samples": 100000,
+            "p999_ns": 12640255,
+            "p99_ns": 3110911,
+            "samples": 100000
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 351797247,
+            "p95_ns": 1630207,
+            "p999_min_samples": 100000,
+            "p999_ns": 12640255,
+            "p99_ns": 3110911,
+            "samples": 100000
+          }
+        },
+        "write": {
+          "operations": 100000,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 304087039,
+            "p95_ns": 1584127,
+            "p999_min_samples": 100000,
+            "p999_ns": 11124735,
+            "p99_ns": 3067903,
+            "samples": 100000
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 304087039,
+            "p95_ns": 1583103,
+            "p999_min_samples": 100000,
+            "p999_ns": 11124735,
+            "p99_ns": 3067903,
+            "samples": 100000
+          }
+        }
+      },
+      "archive_raw_receipt_path": "evidence/qualified-tail-steady-v2/05-mixed_tx-t1/0000-r0-candidate-mixed_tx-t1-s4096-latency.json"
+    },
+    {
+      "id": "0001-r0-baseline-mixed_tx-t1-s4096-latency",
+      "variant": "baseline",
+      "work": "mixed_tx",
+      "threads": 1,
+      "payload": 4096,
+      "operations": 400000,
+      "logical_mutations": 300000,
+      "ops_s": 2014.4599315909836,
+      "cpu_ns_op": 69192.3738825,
+      "worker_cpu_ns_op": 62063.7179175,
+      "process_cpu_ns": 27676949553,
+      "worker_cpu_ns": 24825487167,
+      "worker_service_wall_ns": 198564386279,
+      "cpu_window_wall_ns": 198565547259,
+      "sampled_peak": {
+        "pss_kib": 19956,
+        "rss_kib": 20640
+      },
+      "memory_before": {
+        "pss_kib": 15197,
+        "rss_kib": 15868
+      },
+      "memory_after": {
+        "pss_kib": 19956,
+        "rss_kib": 20640
+      },
+      "memory_sample_count": 9742,
+      "memory_max_interval_ns": 29252947,
+      "stop": {
+        "aborted": false,
+        "common_stop_drain_fraction": 1.3572423789094252e-08,
+        "common_stop_drain_ns": 2695,
+        "common_stop_ns": 198564383584,
+        "first_threshold_ns": 198564383464,
+        "last_threshold_ns": 198564383464,
+        "minimum_operations_per_worker": 400000,
+        "mode": "keep-callers",
+        "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+        "thresholds_reached": 1
+      },
+      "workers": [
+        {
+          "actual_operations": 400000,
+          "end_ns": 198564386279,
+          "error": null,
+          "roles": [
+            200000,
+            100000,
+            100000
+          ],
+          "start_ns": 49520,
+          "stop_observed_ns": 198564383975,
+          "thread_cpu_ns": 24825487167,
+          "threshold_ns": 198564383464,
+          "threshold_ordinal": 1,
+          "worker_id": 0
+        }
+      ],
+      "oracle": {
+        "clean_reopen": true,
+        "exact_version_counters": true,
+        "live_full_payload_keys": 1024,
+        "logical_mutation_count": 300000,
+        "recovered_full_payload_keys": 1024,
+        "sigkill": false
+      },
+      "config": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/05-mixed_tx-t1/data/0001-r0-baseline-mixed_tx-t1-s4096-latency",
+        "engine": "nazo",
+        "fault_after": 3,
+        "fault_kind": "none",
+        "fault_worker": 0,
+        "keys": 1024,
+        "operations_per_thread": 400000,
+        "pass": "latency",
+        "payload": 4096,
+        "seed": 490169,
+        "shards": 256,
+        "stop_mode": "keep-callers",
+        "threads": 1,
+        "work": "mixed_tx"
+      },
+      "extra_operations": 0,
+      "roles": {
+        "read": {
+          "operations": 200000,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 2865151,
+            "p95_ns": 2195,
+            "p999_min_samples": 100000,
+            "p999_ns": 163199,
+            "p99_ns": 45407,
+            "samples": 200000
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 2865151,
+            "p95_ns": 2095,
+            "p999_min_samples": 100000,
+            "p999_ns": 163071,
+            "p99_ns": 45279,
+            "samples": 200000
+          }
+        },
+        "transaction": {
+          "operations": 100000,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 53575679,
+            "p95_ns": 1389567,
+            "p999_min_samples": 100000,
+            "p999_ns": 9166847,
+            "p99_ns": 2365439,
+            "samples": 100000
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 53575679,
+            "p95_ns": 1389567,
+            "p999_min_samples": 100000,
+            "p999_ns": 9166847,
+            "p99_ns": 2365439,
+            "samples": 100000
+          }
+        },
+        "write": {
+          "operations": 100000,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 176160767,
+            "p95_ns": 1335295,
+            "p999_min_samples": 100000,
+            "p999_ns": 8691711,
+            "p99_ns": 2275327,
+            "samples": 100000
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 176160767,
+            "p95_ns": 1335295,
+            "p999_min_samples": 100000,
+            "p999_ns": 8691711,
+            "p99_ns": 2275327,
+            "samples": 100000
+          }
+        }
+      },
+      "archive_raw_receipt_path": "evidence/qualified-tail-steady-v2/05-mixed_tx-t1/0001-r0-baseline-mixed_tx-t1-s4096-latency.json"
+    },
+    {
+      "id": "0002-r0-candidate-mixed_tx-t1-s64-latency",
+      "variant": "candidate",
+      "work": "mixed_tx",
+      "threads": 1,
+      "payload": 64,
+      "operations": 400000,
+      "logical_mutations": 300000,
+      "ops_s": 2502.6565274525797,
+      "cpu_ns_op": 31185.6304925,
+      "worker_cpu_ns_op": 28448.57917,
+      "process_cpu_ns": 12474252197,
+      "worker_cpu_ns": 11379431668,
+      "worker_service_wall_ns": 159830162714,
+      "cpu_window_wall_ns": 159830561064,
+      "sampled_peak": {
+        "pss_kib": 4080,
+        "rss_kib": 4764
+      },
+      "memory_before": {
+        "pss_kib": 3077,
+        "rss_kib": 3748
+      },
+      "memory_after": {
+        "pss_kib": 4080,
+        "rss_kib": 4764
+      },
+      "memory_sample_count": 7902,
+      "memory_max_interval_ns": 26846397,
+      "stop": {
+        "aborted": false,
+        "common_stop_drain_fraction": 1.8807463803806136e-08,
+        "common_stop_drain_ns": 3006,
+        "common_stop_ns": 159830159708,
+        "first_threshold_ns": 159830159507,
+        "last_threshold_ns": 159830159507,
+        "minimum_operations_per_worker": 400000,
+        "mode": "keep-callers",
+        "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+        "thresholds_reached": 1
+      },
+      "workers": [
+        {
+          "actual_operations": 400000,
+          "end_ns": 159830162714,
+          "error": null,
+          "roles": [
+            200000,
+            100000,
+            100000
+          ],
+          "start_ns": 38162,
+          "stop_observed_ns": 159830160339,
+          "thread_cpu_ns": 11379431668,
+          "threshold_ns": 159830159507,
+          "threshold_ordinal": 1,
+          "worker_id": 0
+        }
+      ],
+      "oracle": {
+        "clean_reopen": true,
+        "exact_version_counters": true,
+        "live_full_payload_keys": 1024,
+        "logical_mutation_count": 300000,
+        "recovered_full_payload_keys": 1024,
+        "sigkill": false
+      },
+      "config": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/05-mixed_tx-t1/data/0002-r0-candidate-mixed_tx-t1-s64-latency",
+        "engine": "nazo",
+        "fault_after": 3,
+        "fault_kind": "none",
+        "fault_worker": 0,
+        "keys": 1024,
+        "operations_per_thread": 400000,
+        "pass": "latency",
+        "payload": 64,
+        "seed": 490169,
+        "shards": 256,
+        "stop_mode": "keep-callers",
+        "threads": 1,
+        "work": "mixed_tx"
+      },
+      "extra_operations": 0,
+      "roles": {
+        "read": {
+          "operations": 200000,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 2265087,
+            "p95_ns": 1603,
+            "p999_min_samples": 100000,
+            "p999_ns": 68991,
+            "p99_ns": 1974,
+            "samples": 200000
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 2265087,
+            "p95_ns": 1503,
+            "p999_min_samples": 100000,
+            "p999_ns": 68863,
+            "p99_ns": 1864,
+            "samples": 200000
+          }
+        },
+        "transaction": {
+          "operations": 100000,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 165675007,
+            "p95_ns": 1170431,
+            "p999_min_samples": 100000,
+            "p999_ns": 8347647,
+            "p99_ns": 1901567,
+            "samples": 100000
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 165675007,
+            "p95_ns": 1170431,
+            "p999_min_samples": 100000,
+            "p999_ns": 8347647,
+            "p99_ns": 1901567,
+            "samples": 100000
+          }
+        },
+        "write": {
+          "operations": 100000,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 25067519,
+            "p95_ns": 1168383,
+            "p999_min_samples": 100000,
+            "p999_ns": 9469951,
+            "p99_ns": 1926143,
+            "samples": 100000
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 25067519,
+            "p95_ns": 1168383,
+            "p999_min_samples": 100000,
+            "p999_ns": 9469951,
+            "p99_ns": 1926143,
+            "samples": 100000
+          }
+        }
+      },
+      "archive_raw_receipt_path": "evidence/qualified-tail-steady-v2/05-mixed_tx-t1/0002-r0-candidate-mixed_tx-t1-s64-latency.json"
+    },
+    {
+      "id": "0003-r0-baseline-mixed_tx-t1-s64-latency",
+      "variant": "baseline",
+      "work": "mixed_tx",
+      "threads": 1,
+      "payload": 64,
+      "operations": 400000,
+      "logical_mutations": 300000,
+      "ops_s": 2495.4216171286635,
+      "cpu_ns_op": 29760.26649,
+      "worker_cpu_ns_op": 27082.523195,
+      "process_cpu_ns": 11904106596,
+      "worker_cpu_ns": 10833009278,
+      "worker_service_wall_ns": 160293554105,
+      "cpu_window_wall_ns": 160293872402,
+      "sampled_peak": {
+        "pss_kib": 4076,
+        "rss_kib": 4760
+      },
+      "memory_before": {
+        "pss_kib": 3077,
+        "rss_kib": 3748
+      },
+      "memory_after": {
+        "pss_kib": 4076,
+        "rss_kib": 4760
+      },
+      "memory_sample_count": 7927,
+      "memory_max_interval_ns": 27520990,
+      "stop": {
+        "aborted": false,
+        "common_stop_drain_fraction": 1.512849355384252e-08,
+        "common_stop_drain_ns": 2425,
+        "common_stop_ns": 160293551680,
+        "first_threshold_ns": 160293551530,
+        "last_threshold_ns": 160293551530,
+        "minimum_operations_per_worker": 400000,
+        "mode": "keep-callers",
+        "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+        "thresholds_reached": 1
+      },
+      "workers": [
+        {
+          "actual_operations": 400000,
+          "end_ns": 160293554105,
+          "error": null,
+          "roles": [
+            200000,
+            100000,
+            100000
+          ],
+          "start_ns": 36811,
+          "stop_observed_ns": 160293552081,
+          "thread_cpu_ns": 10833009278,
+          "threshold_ns": 160293551530,
+          "threshold_ordinal": 1,
+          "worker_id": 0
+        }
+      ],
+      "oracle": {
+        "clean_reopen": true,
+        "exact_version_counters": true,
+        "live_full_payload_keys": 1024,
+        "logical_mutation_count": 300000,
+        "recovered_full_payload_keys": 1024,
+        "sigkill": false
+      },
+      "config": {
+        "cpus": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "directory": "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-steady-v2/05-mixed_tx-t1/data/0003-r0-baseline-mixed_tx-t1-s64-latency",
+        "engine": "nazo",
+        "fault_after": 3,
+        "fault_kind": "none",
+        "fault_worker": 0,
+        "keys": 1024,
+        "operations_per_thread": 400000,
+        "pass": "latency",
+        "payload": 64,
+        "seed": 490169,
+        "shards": 256,
+        "stop_mode": "keep-callers",
+        "threads": 1,
+        "work": "mixed_tx"
+      },
+      "extra_operations": 0,
+      "roles": {
+        "read": {
+          "operations": 200000,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 2101247,
+            "p95_ns": 1583,
+            "p999_min_samples": 100000,
+            "p999_ns": 36671,
+            "p99_ns": 1904,
+            "samples": 200000
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 2101247,
+            "p95_ns": 1483,
+            "p999_min_samples": 100000,
+            "p999_ns": 35039,
+            "p99_ns": 1794,
+            "samples": 200000
+          }
+        },
+        "transaction": {
+          "operations": 100000,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 52297727,
+            "p95_ns": 1147903,
+            "p999_min_samples": 100000,
+            "p999_ns": 8241151,
+            "p99_ns": 1754111,
+            "samples": 100000
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 52297727,
+            "p95_ns": 1147903,
+            "p999_min_samples": 100000,
+            "p999_ns": 8241151,
+            "p99_ns": 1754111,
+            "samples": 100000
+          }
+        },
+        "write": {
+          "operations": 100000,
+          "request": {
+            "hdr_significant_digits": 3,
+            "max_ns": 58359807,
+            "p95_ns": 1145855,
+            "p999_min_samples": 100000,
+            "p999_ns": 8228863,
+            "p99_ns": 1786879,
+            "samples": 100000
+          },
+          "api": {
+            "hdr_significant_digits": 3,
+            "max_ns": 58359807,
+            "p95_ns": 1144831,
+            "p999_min_samples": 100000,
+            "p999_ns": 8228863,
+            "p99_ns": 1786879,
+            "samples": 100000
+          }
+        }
+      },
+      "archive_raw_receipt_path": "evidence/qualified-tail-steady-v2/05-mixed_tx-t1/0003-r0-baseline-mixed_tx-t1-s64-latency.json"
+    }
+  ],
+  "build_identities": {
+    "baseline": {
+      "build_receipt_sha256": "cc397c748d8ec0f02c224af675dfa96cf1f74ea2c5f3abdd31cd0f0659fd8539",
+      "binary_sha256": "807e009159a6406eefcce9e8078a3a7a26db41a194664c59273e9945c03444aa",
+      "source_files": {
+        "Cargo.toml": "ef5723207938fccd844b19c43125df16165ede39825e12e01dcc2b6d8f653f4d",
+        "Cargo.lock": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783",
+        "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+        "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+        "src/durable.rs": "7cf74489d432d1c3deca29dc1b4f7b2cceb5c9db158c60ad18288f5e75cf16d2",
+        "src/journal.rs": "45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9",
+        "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+        "src/store.rs": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+        "research/persistence-sync-concurrency/bench/Cargo.toml": "0e578f638b292939667d8558dc72368a00ef241cd6ad481c946f5b090636da6b",
+        "research/persistence-sync-concurrency/bench/Cargo.lock": "3d047c619eb0bd6ca1b3cc60f81a43076b580198a6129e8a694860a0b5af456f",
+        "research/persistence-sync-concurrency/bench/main.rs": "ffa2ecb2d73a72571abc0dc146056030e505886c06d31bb5cbe63581b04e858e"
+      }
+    },
+    "candidate": {
+      "build_receipt_sha256": "97d1d238f20ecf8c93dafc39abaecc0f224b715654a0931bea28c13f701f40a7",
+      "binary_sha256": "a8d1ee8922e28f0235ed1caa19bdbf771aff5c2f52fad277d7ace56ce2d4455b",
+      "source_files": {
+        "Cargo.toml": "ef5723207938fccd844b19c43125df16165ede39825e12e01dcc2b6d8f653f4d",
+        "Cargo.lock": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783",
+        "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+        "src/commit.rs": "95a5708e8ba55712b7e6c4ec6f304e3dd10d72087a56fe60c50682cba30cceba",
+        "src/durable.rs": "0308a6a36a24788325be96e6150d488d7e58a242124eb9f8ddfbd0cbfbce62c8",
+        "src/journal.rs": "a1936090d79a5778e34d83e63d6071aaa06175b0ce14d7750bfe28e4dddec305",
+        "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+        "src/store.rs": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+        "research/persistence-sync-concurrency/bench/Cargo.toml": "0e578f638b292939667d8558dc72368a00ef241cd6ad481c946f5b090636da6b",
+        "research/persistence-sync-concurrency/bench/Cargo.lock": "3d047c619eb0bd6ca1b3cc60f81a43076b580198a6129e8a694860a0b5af456f",
+        "research/persistence-sync-concurrency/bench/main.rs": "ffa2ecb2d73a72571abc0dc146056030e505886c06d31bb5cbe63581b04e858e"
+      }
+    }
+  },
+  "total_supervisor_seconds": 2352.133753702,
+  "sum_of_completed_actual_operations": 5771202
+}

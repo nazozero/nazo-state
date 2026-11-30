@@ -1,0 +1,62 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling kevy-hash v7.0.0
+   Compiling kevy-bytes v7.0.0
+   Compiling kevy-sys v7.0.0
+   Compiling serde_core v1.0.229
+   Compiling libc v0.2.191
+   Compiling kevy-madvise v7.0.0
+   Compiling thiserror v2.0.21
+   Compiling kevy-compress v7.0.0
+   Compiling kevy-map v7.0.0
+   Compiling kevy-vlog v7.0.0
+   Compiling syn v3.0.10
+   Compiling kevy-seg v7.0.0
+   Compiling kevy-resp v7.0.0
+   Compiling serde v1.0.229
+   Compiling autocfg v1.5.1
+   Compiling kevy-ranktree v7.0.0
+   Compiling kevy-store v7.0.0
+   Compiling num-traits v0.2.19
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling zmij v1.0.23
+   Compiling crc32fast v1.5.6
+   Compiling smallvec v1.16.6
+   Compiling scopeguard v1.2.0
+   Compiling lock_api v0.5.0
+   Compiling parking_lot_core v0.10.0
+   Compiling cobs v0.3.0
+   Compiling kevy-replicate v7.0.0
+   Compiling serde_json v1.0.154
+   Compiling cfg-if v1.0.5
+   Compiling kevy-verbs v7.0.0
+   Compiling kevy-persist v7.0.0
+   Compiling parking_lot v0.13.0
+   Compiling postcard v1.2.0
+   Compiling itoa v1.0.19
+   Compiling memchr v2.8.3
+   Compiling hashbrown v0.17.2
+   Compiling byteorder v1.5.0
+   Compiling nazo-state v0.1.0 (/workspace/scratch/3dd28f6bb068/nazo-state-baseline)
+   Compiling hdrhistogram v7.6.0
+   Compiling kevy-embedded v7.0.0
+   Compiling persistence-sync-bench v0.1.0 (/workspace/scratch/3dd28f6bb068/nazo-state-baseline/research/persistence-sync-concurrency/bench)
+error: recursion limit reached while expanding `$crate::json_internal!`
+   --> main.rs:702:18
+    |
+702 |       let report = json!({"config":c,"operations":operations,"logical_mutations":logical_mutations,
+    |  __________________^
+703 | |         "worker_service_wall_ns":wall,"cpu_window_wall_ns":wall_cpu_window,"process_cpu_ns":cpu,
+704 | |         "first_worker_end_ns":first_end,"last_worker_end_ns":wall,"drain_tail_ns":wall-first_end,
+705 | |         "drain_tail_fraction":(wall-first_end)as f64/wall as f64,"workers":per_worker,
+...   |
+736 | |             "payload_input":"same reused mutable request buffer generated for both; Nazo required ownership clone charged, Kevy s...
+737 | |         "cleanup":"own newly created data directory removed after full recovery verification","data_valid":true});
+    | |_________________________________________________________________________________________________________________^
+    |
+    = help: consider increasing the recursion limit by adding a `#![recursion_limit = "256"]` attribute to your crate (`persistence_sync_bench`)
+    = note: this error originates in the macro `$crate::json_internal` which comes from the expansion of the macro `json` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: could not compile `persistence-sync-bench` (bin "persistence-sync-bench") due to 1 previous error

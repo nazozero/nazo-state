@@ -1,0 +1,134 @@
+--- a/src/commit.rs
++++ b/src/commit.rs
+@@ -72,6 +72,7 @@
+             }
+             if !state.sealed
+                 && !state.pending.is_empty()
++                && (state.active == 0 || (state.active == 1 && state.pending.len() >= 2))
+                 && let Some(journal) = state.journal.take()
+             {
+                 let through = state.next_ticket;
+@@ -157,7 +158,7 @@
+         state.written_through = through;
+         state.journal = self.journal.take();
+         drop(state);
+-        self.owner.ready.notify_all();
++        self.owner.ready.notify_one();
+     }
+ 
+     fn finish(mut self, result: io::Result<Option<File>>, ticket: Option<u64>) -> io::Result<()> {
+@@ -746,6 +747,114 @@
+     }
+ 
+     #[test]
++    fn bounded_admission_singleton_resumes_when_active_drains() {
++        let directory = Directory::new();
++        let committer = Arc::new(directory.committer());
++        thread::scope(|scope| {
++            let _cleanup = EpochTestCleanup(&committer);
++            let (first, ticket) = epoch_test_admit(&committer, Some(b"first"));
++            let (send, recv) = mpsc::channel();
++            let queued = Arc::clone(&committer);
++            scope.spawn(move || send.send(queued.append(b"second".to_vec())).unwrap());
++            epoch_test_wait(&committer, |state| state.pending.len() == 1);
++            {
++                let state = committer.state.lock();
++                assert_eq!(
++                    (state.active, state.written_through, state.completed),
++                    (1, 1, 0)
++                );
++                assert!(state.journal.is_some());
++            }
++            assert!(recv.try_recv().is_err());
++            committer.state.lock().sync.sync_data().unwrap();
++            first.finish(Ok(None), Some(ticket)).unwrap();
++            recv.recv_timeout(Duration::from_secs(10)).unwrap().unwrap();
++            assert_eq!(committer.state.lock().completed, 2);
++        });
++        drop(committer);
++        assert_eq!(directory.replay(), [b"first".to_vec(), b"second".to_vec()]);
++    }
++
++    #[test]
++    fn bounded_admission_two_pending_share_the_second_sync() {
++        let directory = Directory::new();
++        let committer = Arc::new(directory.committer());
++        thread::scope(|scope| {
++            let _cleanup = EpochTestCleanup(&committer);
++            let (first, ticket) = epoch_test_admit(&committer, Some(b"first"));
++            let (send, recv) = mpsc::channel();
++            let queued = Arc::clone(&committer);
++            let second_send = send.clone();
++            scope.spawn(move || second_send.send(queued.append(b"second".to_vec())).unwrap());
++            epoch_test_wait(&committer, |state| state.pending.len() == 1);
++            let queued = Arc::clone(&committer);
++            scope.spawn(move || send.send(queued.append(b"third".to_vec())).unwrap());
++            epoch_test_wait(&committer, |state| {
++                state.written_through == 3 && state.sealed && state.active == 1
++            });
++            assert_eq!(committer.state.lock().completed, 0);
++            assert!(recv.try_recv().is_err());
++            committer.state.lock().sync.sync_data().unwrap();
++            first.finish(Ok(None), Some(ticket)).unwrap();
++            for _ in 0..2 {
++                recv.recv_timeout(Duration::from_secs(10)).unwrap().unwrap();
++            }
++            let state = committer.state.lock();
++            assert_eq!((state.completed, state.syncs), (3, 2));
++        });
++        drop(committer);
++        assert_eq!(
++            directory.replay(),
++            [b"first".to_vec(), b"second".to_vec(), b"third".to_vec()]
++        );
++    }
++
++    #[test]
++    fn bounded_admission_never_adds_a_third_active_batch() {
++        let directory = Directory::new();
++        let committer = Arc::new(directory.committer());
++        thread::scope(|scope| {
++            let _cleanup = EpochTestCleanup(&committer);
++            let (first, first_ticket) = epoch_test_admit(&committer, Some(b"first"));
++            let (second, second_ticket) = epoch_test_admit(&committer, Some(b"second"));
++            let (send, recv) = mpsc::channel();
++            for payload in [b"third".to_vec(), b"fourth".to_vec()] {
++                let queued = Arc::clone(&committer);
++                let send = send.clone();
++                scope.spawn(move || send.send(queued.append(payload)).unwrap());
++            }
++            epoch_test_wait(&committer, |state| state.pending.len() == 2);
++            {
++                let state = committer.state.lock();
++                assert_eq!(
++                    (state.active, state.written_through, state.completed),
++                    (2, 2, 0)
++                );
++                assert!(state.journal.is_some());
++            }
++            assert!(recv.try_recv().is_err());
++            committer.state.lock().sync.sync_data().unwrap();
++            scope.spawn(move || first.finish(Ok(None), Some(first_ticket)).unwrap());
++            epoch_test_wait(&committer, |state| state.sealed && state.active == 1);
++            second.finish(Ok(None), Some(second_ticket)).unwrap();
++            for _ in 0..2 {
++                recv.recv_timeout(Duration::from_secs(10)).unwrap().unwrap();
++            }
++            assert_eq!(committer.state.lock().completed, 4);
++        });
++        drop(committer);
++        let frames = directory.replay();
++        assert_eq!(frames.len(), 4);
++        assert_eq!(frames[..2], [b"first".to_vec(), b"second".to_vec()]);
++        assert_eq!(
++            frames[2..].iter().cloned().collect::<HashSet<_>>(),
++            [b"third".to_vec(), b"fourth".to_vec()]
++                .into_iter()
++                .collect()
++        );
++    }
++
++    #[test]
+     fn sealing_includes_an_admitted_batch_still_in_its_write_phase() {
+         let directory = Directory::new();
+         let committer = Arc::new(directory.committer());

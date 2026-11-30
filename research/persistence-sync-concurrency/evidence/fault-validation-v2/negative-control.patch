@@ -1,0 +1,5 @@
+--- candidate/src/commit.rs
++++ negative/src/commit.rs
+@@
+-if state.active == 0 && !self.owner.is_failed() {
++if !self.owner.is_failed() {

@@ -1,0 +1,36 @@
+{
+  "argv": [
+    "/home/agent/.cargo/bin/cargo",
+    "+1.100.0",
+    "test",
+    "--locked",
+    "--offline",
+    "--all-features",
+    "--test",
+    "concurrent_durability",
+    "--no-run",
+    "--message-format=json",
+    "--target-dir",
+    "/workspace/scratch/3dd28f6bb068/nazo-state/target",
+    "-j4"
+  ],
+  "cwd": "/workspace/scratch/3dd28f6bb068/nazo-state",
+  "started_utc_ns": 1796065297513555365,
+  "ended_utc_ns": 1796065298614208871,
+  "exit_code": 0,
+  "stdout_sha256": "90b67dd13d41b09b957c18ab1e4b96a597c197b343d0e02766bac58a96c1d341",
+  "stderr_sha256": "99488024789b770eecf90f301a8b79085da1f4a56048c4974a9aa8a912b7c997",
+  "source_sha256": {
+    "Cargo.toml": "ef5723207938fccd844b19c43125df16165ede39825e12e01dcc2b6d8f653f4d",
+    "Cargo.lock": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783",
+    "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+    "tests/concurrent_durability.rs": "9db6453584fec41f0b6d1496f12da195f5be368f42ceec9560cd137d933ccd97",
+    "src/commit.rs": "95a5708e8ba55712b7e6c4ec6f304e3dd10d72087a56fe60c50682cba30cceba",
+    "src/durable.rs": "0308a6a36a24788325be96e6150d488d7e58a242124eb9f8ddfbd0cbfbce62c8",
+    "src/journal.rs": "a1936090d79a5778e34d83e63d6071aaa06175b0ce14d7750bfe28e4dddec305",
+    "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "src/store.rs": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053"
+  },
+  "executable": "/workspace/scratch/3dd28f6bb068/nazo-state/target/debug/build/nazo-state/eebaa6a87ed1e1e1/out/concurrent_durability-eebaa6a87ed1e1e1",
+  "executable_sha256": "0fa8b712d9f7459817193fd25e9a4b635810cc98da69a328de5ee6d7ff04edf3"
+}

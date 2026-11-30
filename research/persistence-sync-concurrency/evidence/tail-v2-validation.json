@@ -1,0 +1,41 @@
+{
+  "created_utc": "2026-11-30T19:53:08.943545+00:00",
+  "main_sha256": "ffa2ecb2d73a72571abc0dc146056030e505886c06d31bb5cbe63581b04e858e",
+  "production_src_identical_to_v1_builds": true,
+  "old_fixed_work_elfs_preserved": true,
+  "positive_smokes": 20,
+  "expected_failure_smokes": 8,
+  "real_extra_operations_in_smokes": 144,
+  "strict_clippy": {
+    "baseline": 0,
+    "candidate": 0
+  },
+  "all_smoke_wals_removed": true,
+  "preregistered_processes": 24,
+  "executed_tail_processes": 0,
+  "old_fixed_review_rechecked_processes": 192,
+  "old_fixed_review_rechecked_pair_metrics": 1288,
+  "old_fixed_review_raw_recheck_sha256": "16e5e37d5c017a9348e32e1f8a400e5c82343cf281ae9a5dab35a5954de33009",
+  "source_sha256": {
+    "bench/main.rs": "ffa2ecb2d73a72571abc0dc146056030e505886c06d31bb5cbe63581b04e858e",
+    "bench/Cargo.toml": "0e578f638b292939667d8558dc72368a00ef241cd6ad481c946f5b090636da6b",
+    "bench/Cargo.lock": "3d047c619eb0bd6ca1b3cc60f81a43076b580198a6129e8a694860a0b5af456f",
+    "bench/run.py": "c059698dc407cf5eeee0f4775b136139c7fa0b6aace8d9948210e43ffd6ba856",
+    "bench/tail_plan.py": "3f7eef2175e1a1ac0daa5a099d928680349de2208f0e67121d416b430f08959a",
+    "bench/tail_smoke.py": "ba6c22febad3e9bfe8f47711f6aeee004e1990336580d1b731025b766ff91dfb",
+    "bench/build.py": "8c08b6266472b58d490c33888abc008433232c458103d992a33383b00329f693",
+    "review_results.py": "284443f109224fc1ed21515d653dd6679b5c40ee1b9fe10a772d0575159f58d0",
+    "evidence/harness-fixed-v1/manifest.json": "02cd8d36f3dcbd76d8c3e091674e56ee44e3b5d0a65310d934c058e6b13fe9d6",
+    "evidence/qualified-tail-steady-v2/tail-plan.json": "72e1797939339238679d8b25b25576a4340837d413d0219910688a22be4d87e0",
+    "evidence/tail-v2-functional-smoke/summary.json": "05717b98be3aa262537104ef8fde2daea766e10bcec9cf718fb968b125180117",
+    "evidence/tail-v2-build-baseline.json": "cc397c748d8ec0f02c224af675dfa96cf1f74ea2c5f3abdd31cd0f0659fd8539",
+    "evidence/tail-v2-clippy-baseline.json": "569b77607474f7a8c5c82724772581fb25b5b5efe707faf23b490cae98969a76",
+    "evidence/tail-v2-build-candidate.json": "97d1d238f20ecf8c93dafc39abaecc0f224b715654a0931bea28c13f701f40a7",
+    "evidence/tail-v2-clippy-candidate.json": "528383c0a61c0be948581443249773528d2be525ca3f151a379e8ddfdb03df66"
+  },
+  "limits": [
+    "Functional smokes are not performance rankings.",
+    "No qualified tail process has been executed.",
+    "Common stop permits final in-flight request drain; actual work can differ by source."
+  ]
+}

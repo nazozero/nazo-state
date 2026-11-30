@@ -1,0 +1,246 @@
+[
+  {
+    "id": "0000-r0-baseline-mixed_tx-t4-s64-latency",
+    "variant": "baseline",
+    "work": "mixed_tx",
+    "threads": 4,
+    "payload": 64,
+    "roles": {
+      "read": {
+        "request": {
+          "samples": 222583,
+          "p999_ns": 2471935,
+          "qualified": true
+        },
+        "api": {
+          "samples": 222583,
+          "p999_ns": 2471935,
+          "qualified": true
+        }
+      },
+      "write": {
+        "request": {
+          "samples": 111293,
+          "p999_ns": 16203775,
+          "qualified": true
+        },
+        "api": {
+          "samples": 111293,
+          "p999_ns": 16195583,
+          "qualified": true
+        }
+      },
+      "transaction": {
+        "request": {
+          "samples": 111292,
+          "p999_ns": 14999551,
+          "qualified": true
+        },
+        "api": {
+          "samples": 111292,
+          "p999_ns": 14999551,
+          "qualified": true
+        }
+      }
+    },
+    "all_active_roles_qualified": true,
+    "actual_operations": 445168,
+    "stop": {
+      "aborted": false,
+      "common_stop_drain_fraction": 8.660731806627153e-06,
+      "common_stop_drain_ns": 888420,
+      "common_stop_ns": 102579357665,
+      "first_threshold_ns": 77997166152,
+      "last_threshold_ns": 102579357524,
+      "minimum_operations_per_worker": 100000,
+      "mode": "keep-callers",
+      "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+      "thresholds_reached": 4
+    },
+    "repetitions": 1,
+    "confirmation_replicated": false
+  },
+  {
+    "id": "0001-r0-candidate-mixed_tx-t4-s64-latency",
+    "variant": "candidate",
+    "work": "mixed_tx",
+    "threads": 4,
+    "payload": 64,
+    "roles": {
+      "read": {
+        "request": {
+          "samples": 200099,
+          "p999_ns": 2361343,
+          "qualified": true
+        },
+        "api": {
+          "samples": 200099,
+          "p999_ns": 2361343,
+          "qualified": true
+        }
+      },
+      "write": {
+        "request": {
+          "samples": 100051,
+          "p999_ns": 19578879,
+          "qualified": true
+        },
+        "api": {
+          "samples": 100051,
+          "p999_ns": 19578879,
+          "qualified": true
+        }
+      },
+      "transaction": {
+        "request": {
+          "samples": 100049,
+          "p999_ns": 18153471,
+          "qualified": true
+        },
+        "api": {
+          "samples": 100049,
+          "p999_ns": 18153471,
+          "qualified": true
+        }
+      }
+    },
+    "all_active_roles_qualified": true,
+    "actual_operations": 400199,
+    "stop": {
+      "aborted": false,
+      "common_stop_drain_fraction": 1.4099250049127002e-05,
+      "common_stop_drain_ns": 1295830,
+      "common_stop_ns": 91906429438,
+      "first_threshold_ns": 91799629070,
+      "last_threshold_ns": 91906429278,
+      "minimum_operations_per_worker": 100000,
+      "mode": "keep-callers",
+      "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+      "thresholds_reached": 4
+    },
+    "repetitions": 1,
+    "confirmation_replicated": false
+  },
+  {
+    "id": "0002-r0-baseline-mixed_tx-t4-s4096-latency",
+    "variant": "baseline",
+    "work": "mixed_tx",
+    "threads": 4,
+    "payload": 4096,
+    "roles": {
+      "read": {
+        "request": {
+          "samples": 210861,
+          "p999_ns": 2873343,
+          "qualified": true
+        },
+        "api": {
+          "samples": 210861,
+          "p999_ns": 2873343,
+          "qualified": true
+        }
+      },
+      "write": {
+        "request": {
+          "samples": 105431,
+          "p999_ns": 15499263,
+          "qualified": true
+        },
+        "api": {
+          "samples": 105431,
+          "p999_ns": 15499263,
+          "qualified": true
+        }
+      },
+      "transaction": {
+        "request": {
+          "samples": 105430,
+          "p999_ns": 15310847,
+          "qualified": true
+        },
+        "api": {
+          "samples": 105430,
+          "p999_ns": 15310847,
+          "qualified": true
+        }
+      }
+    },
+    "all_active_roles_qualified": true,
+    "actual_operations": 421722,
+    "stop": {
+      "aborted": false,
+      "common_stop_drain_fraction": 1.0115426443005656e-05,
+      "common_stop_drain_ns": 1219007,
+      "common_stop_ns": 120508480398,
+      "first_threshold_ns": 105582468189,
+      "last_threshold_ns": 120508480348,
+      "minimum_operations_per_worker": 100000,
+      "mode": "keep-callers",
+      "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+      "thresholds_reached": 4
+    },
+    "repetitions": 1,
+    "confirmation_replicated": false
+  },
+  {
+    "id": "0003-r0-candidate-mixed_tx-t4-s4096-latency",
+    "variant": "candidate",
+    "work": "mixed_tx",
+    "threads": 4,
+    "payload": 4096,
+    "roles": {
+      "read": {
+        "request": {
+          "samples": 200276,
+          "p999_ns": 3133439,
+          "qualified": true
+        },
+        "api": {
+          "samples": 200276,
+          "p999_ns": 3133439,
+          "qualified": true
+        }
+      },
+      "write": {
+        "request": {
+          "samples": 100139,
+          "p999_ns": 17186815,
+          "qualified": true
+        },
+        "api": {
+          "samples": 100139,
+          "p999_ns": 17186815,
+          "qualified": true
+        }
+      },
+      "transaction": {
+        "request": {
+          "samples": 100139,
+          "p999_ns": 17547263,
+          "qualified": true
+        },
+        "api": {
+          "samples": 100139,
+          "p999_ns": 17547263,
+          "qualified": true
+        }
+      }
+    },
+    "all_active_roles_qualified": true,
+    "actual_operations": 400554,
+    "stop": {
+      "aborted": false,
+      "common_stop_drain_fraction": 4.5970764147523027e-07,
+      "common_stop_drain_ns": 53526,
+      "common_stop_ns": 116434817620,
+      "first_threshold_ns": 116100474558,
+      "last_threshold_ns": 116434817449,
+      "minimum_operations_per_worker": 100000,
+      "mode": "keep-callers",
+      "tail_kind": "last in-flight requests after common stop, not the interval after first threshold",
+      "thresholds_reached": 4
+    },
+    "repetitions": 1,
+    "confirmation_replicated": false
+  }
+]

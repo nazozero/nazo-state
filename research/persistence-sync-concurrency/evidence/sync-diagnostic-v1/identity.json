@@ -1,0 +1,10 @@
+{
+  "source_sha256": "1be18ec826e529fc66cae7c962f31626490e11463013b4732f1da0d7d23bb942",
+  "runner_sha256": "d98a13c2faebe4d3120c55dd4e097a34c8f236dee0b3c5111b49f788c91a048e",
+  "library_sha256": "cfbb557f53a4189f2547df7e0f5db40cb63097ffffed034ae00a15671ebb0d13",
+  "elfs": {
+    "baseline": "56f0ba024d30d0ec3330428ff31afa979d7bbdea682d8671ea1e6d3cfd59ab03",
+    "candidate": "066bcd690bbc23ec9e740fcbe9f3a8398e9eeb8278fdd56375cf967c2784663e"
+  },
+  "scope": "same ELF, separate instrumented pass, exact process CPU clock endpoints; syscall wall overlap is not an elapsed-time percentage"
+}

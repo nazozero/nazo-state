@@ -1,0 +1,49 @@
+{
+  "base": "af3f425c13d345e168eddb91dec60ee53baee237",
+  "purpose": "review/rebuild rejected experiments; not a production adoption recommendation",
+  "files": {
+    "s1.patch": "b08304c7044b52f2c64e17f7569f4f976f7cc6dde911b0985682ed7ca61f23d5",
+    "s2-from-s1.patch": "a7e1f6c697d78883f97063cd39d16fded18339232ec014be952f010ed1c481ba"
+  },
+  "apply_checks": [
+    {
+      "cwd": "/workspace/scratch/3dd28f6bb068/nazo-state-baseline",
+      "argv": [
+        "git",
+        "apply",
+        "--check",
+        "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/candidate-patches/s1.patch"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "cwd": "/workspace/scratch/3dd28f6bb068/nazo-state",
+      "argv": [
+        "git",
+        "apply",
+        "--check",
+        "--reverse",
+        "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/candidate-patches/s1.patch"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "cwd": "/workspace/scratch/3dd28f6bb068/nazo-state",
+      "argv": [
+        "git",
+        "apply",
+        "--check",
+        "/workspace/scratch/3dd28f6bb068/nazo-state/research/persistence-sync-concurrency/candidate-patches/s2-from-s1.patch"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "checked_utc_ns": 1796069302683819225,
+  "mutated_source_trees": false
+}

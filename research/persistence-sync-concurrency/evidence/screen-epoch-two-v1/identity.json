@@ -1,0 +1,31 @@
+{
+  "elf": {
+    "baseline": "56f0ba024d30d0ec3330428ff31afa979d7bbdea682d8671ea1e6d3cfd59ab03",
+    "candidate": "9066d520e43df140d83e9f3fb3023a3894b9388949046c3ffc9a944597e5babf",
+    "kevy": "56f0ba024d30d0ec3330428ff31afa979d7bbdea682d8671ea1e6d3cfd59ab03"
+  },
+  "sources": {
+    "baseline": {
+      "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+      "src/journal.rs": "45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9",
+      "src/durable.rs": "7cf74489d432d1c3deca29dc1b4f7b2cceb5c9db158c60ad18288f5e75cf16d2",
+      "src/store.rs": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+      "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+      "Cargo.toml": "ef5723207938fccd844b19c43125df16165ede39825e12e01dcc2b6d8f653f4d",
+      "Cargo.lock": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783"
+    },
+    "candidate": {
+      "src/commit.rs": "d7595f83c32a76ad670fe127d92d3b89601b21ccb34412a4c8257f18ae043495",
+      "src/journal.rs": "a1936090d79a5778e34d83e63d6071aaa06175b0ce14d7750bfe28e4dddec305",
+      "src/durable.rs": "0308a6a36a24788325be96e6150d488d7e58a242124eb9f8ddfbd0cbfbce62c8",
+      "src/store.rs": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+      "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+      "Cargo.toml": "ef5723207938fccd844b19c43125df16165ede39825e12e01dcc2b6d8f653f4d",
+      "Cargo.lock": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783"
+    }
+  },
+  "runner_sha256": "0f1954c1253d5adc63e547c80d321d87d314ece91c228bb01871bb0a8d215733",
+  "cpus": "0,1,2,3",
+  "rust": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "purpose": "three-repetition screening; not final acceptance; no qualified P99.9 with small samples"
+}

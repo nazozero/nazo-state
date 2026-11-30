@@ -1,0 +1,5 @@
+# Raw receipts are preserved together in evidence.tar.xz. Selected readable
+# summaries are explicitly tracked; unpacking cannot invalidate source identity.
+/evidence/
+/bench/target/
+/retained-binaries/

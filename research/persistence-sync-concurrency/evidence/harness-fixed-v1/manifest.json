@@ -1,0 +1,57 @@
+{
+  "created_utc": "2026-11-30T19:30:54.315033+00:00",
+  "purpose": "exact fixed-work v1 and registered-but-unexecuted tail v1 inputs before adding keep-callers v2",
+  "harness_matches_fixed_work_build_receipts": true,
+  "baseline_binary_sha256": "9592d1c261f8dc8e1d0914874658bc0af52210765069ac64b0ddb4739fccf8aa",
+  "candidate_binary_sha256": "aaeaf48788abe1694cd61148cf4bf3d730e39dac44b96ce70abadd88d80432ee",
+  "files": {
+    "bench/main.rs": {
+      "source": "nazo-state/research/persistence-sync-concurrency/bench/main.rs",
+      "sha256": "4ac817d29ffda743c9cfae4134f486ed74dd1b50f8faf821238c32bb9e6232de"
+    },
+    "bench/Cargo.toml": {
+      "source": "nazo-state/research/persistence-sync-concurrency/bench/Cargo.toml",
+      "sha256": "0e578f638b292939667d8558dc72368a00ef241cd6ad481c946f5b090636da6b"
+    },
+    "bench/Cargo.lock": {
+      "source": "nazo-state/research/persistence-sync-concurrency/bench/Cargo.lock",
+      "sha256": "3d047c619eb0bd6ca1b3cc60f81a43076b580198a6129e8a694860a0b5af456f"
+    },
+    "bench/build.py": {
+      "source": "nazo-state/research/persistence-sync-concurrency/bench/build.py",
+      "sha256": "8c08b6266472b58d490c33888abc008433232c458103d992a33383b00329f693"
+    },
+    "bench/smoke.py": {
+      "source": "nazo-state/research/persistence-sync-concurrency/bench/smoke.py",
+      "sha256": "a2c4b1ba753ffdfe47a645c6c5c33f6e656922f523a9a054bd8c017c0075efe3"
+    },
+    "bench/README.md": {
+      "source": "nazo-state/research/persistence-sync-concurrency/bench/README.md",
+      "sha256": "d7f263f1c696eb2a6e28b13f70d29aca4191be05898efd8da35d9fc35309ae09"
+    },
+    "run-measured-v1.py": {
+      "source": "nazo-state/research/persistence-sync-concurrency/evidence/fixed-work-screen-v1/run-source.py",
+      "sha256": "3196e4ea68e66f9bb9015e7a763f52c80a5ca2883b6ac69831d0cd92d8023e93"
+    },
+    "run-tail-registered-v1.py": {
+      "source": "nazo-state/research/persistence-sync-concurrency/bench/run.py",
+      "sha256": "6e275abf834d8ae358cbc5c6931b08ec263018e489a0975fb4160c29af50ae1d"
+    },
+    "tail_plan.py": {
+      "source": "nazo-state/research/persistence-sync-concurrency/bench/tail_plan.py",
+      "sha256": "0a605407e8265a6c4d73d7264437974e58e275e64910896299b8460c8462728d"
+    },
+    "tail-plan.json": {
+      "source": "nazo-state/research/persistence-sync-concurrency/evidence/qualified-tail-1rep/tail-plan.json",
+      "sha256": "faf11138d46df2269fea0946c8f90e2e850a401589681a6f1cd7e311bc1cebce"
+    },
+    "review_results.py": {
+      "source": "nazo-state/research/persistence-sync-concurrency/review_results.py",
+      "sha256": "6c50e3055beb7ea852ca518e1ad27f789d69eb7f3f9d0cb9da20e68a62ab0e84"
+    },
+    "REVIEW_RESULTS.md": {
+      "source": "nazo-state/research/persistence-sync-concurrency/REVIEW_RESULTS.md",
+      "sha256": "b1564731aeb85745b2434a7d7f333bf4145b9b60937b13c1f7e16136f38a547c"
+    }
+  }
+}
