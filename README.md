@@ -134,29 +134,46 @@ deadlines across restarts and require a trustworthy wall clock. Persistence has
 been exercised on Linux/ext4; other platforms must support file and directory
 sync plus atomic replacement to meet the same contract.
 
-## Research and measurements
+## Explicit maintenance
 
-[Benchmark results](docs/results.md) retain the key measured outcomes, including
-the ordinary-read and synchronous-write deficits. The full-engine benchmark
-and research programs can be rerun using the pinned dependencies. Generated
-raw samples, command manifests, plots and profiler artifacts are intentionally
-not committed.
+`set_expiration(&key, deadline)` changes a live entry's deadline without replacing
+its native value; `None` cancels expiration. Missing or expired entries return
+false and are never revived. Durable expiration changes sync a complete record
+before publication.
+
+`shrink_to_fit()` releases spare table capacity one shard at a time. It is explicit
+maintenance: records may move, that shard is blocked during the operation, and
+later growth may allocate again. It does not remove expired resident records.
+
+## Final candidate and acceptance
+
+The final candidate retains the F9 architecture, default randomized hashing and
+native storage. The research phase is closed unless a reproducible, attributable
+problem warrants a minimal correction. Full independent performance acceptance
+against official Kevy Embedded, Redis and Valkey is **pending**.
+
+[Performance evidence](docs/results.md) preserves both the CNB near-parity read
+result and the separate same-process read deficit, as well as write advantages
+and unfavorable tail observations. These are historical results bound to their
+own source, executable and measurement protocol, not scores for a rebuilt final
+candidate.
 
 - [Engine design](docs/design.md) and [semantic contract](docs/semantics.md)
-- [Reference source study](docs/reference-engines.md) and [concurrency research](docs/concurrency-research.md)
-- [Benchmark reproduction](benchmarks/README.md) and [candidate experiments](experiments/README.md)
-- [Implementation review](docs/review.md) and [persistence review](docs/persistence-review.md)
+- [Convergence decisions](docs/convergence/README.md) and [evidence lineage](docs/convergence/INHERITANCE.md)
+- [Correctness and security review](docs/convergence/AUDIT.md)
+- [Reproducible acceptance](acceptance/README.md) and [Codex/V handoff](docs/convergence/HANDOFF.md)
 
 ## Build and test
 
 ```sh
-cargo test --no-default-features --locked
-cargo test --all-features --locked
-cargo clippy --all-targets --all-features --locked -- -D warnings
+cargo +1.100.0 test --no-default-features --locked
+cargo +1.100.0 test --all-features --locked
+cargo +1.100.0 test --all-features --release --locked
+cargo +1.100.0 clippy --all-targets --all-features --locked -- -D warnings
 ```
 
-The core requires Rust 1.95 or newer; the retained Kevy benchmark requires Rust
-1.97 or newer. The lockfiles record the exact dependencies used in the experiments.
+The candidate is pinned to Rust **1.100.0**, Edition 2024. Retain the lockfiles
+and record the actual compiler and executable identities for each new run.
 
 Correctness checks include a sequential model, real concurrent history
 linearizability checks, competing single-use claims and consumption, multi-key

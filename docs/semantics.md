@@ -29,6 +29,18 @@ The engine does not implement a Redis-compatible service or distributed consensu
   obey Rust's normal collection contracts and must not panic or re-enter.
 * A read callback may return an owned result or inspect part of a value. It does
   not acquire an application-visible lease that outlives the call.
+* An occupied-key `insert_if_absent` destroys its unused candidate after the
+  shard lock is released. The call still waits for that destruction before
+  returning `false` or `Ok(false)`; it does not enqueue deferred reclamation.
+* Successful publication retires replaced values and removed records after all
+  affected locks are released, before returning. Pre-publication encoding errors
+  and callback unwinding may destroy staged values while guards remain alive;
+  the non-reentrant/non-panicking destructor requirement applies on these paths.
+* `resident_len` observes shards separately and counts expired residents until
+  reclamation. It is not a globally atomic live-entry count. Explicit
+  `shrink_to_fit` also observes and locks shards separately, can move resident
+  records and can make later growth allocate again. It changes no logical value
+  or deadline and does not reclaim expired entries by itself.
 
 ## Expiration
 
@@ -42,6 +54,12 @@ The engine does not implement a Redis-compatible service or distributed consensu
   not depend on a background thread or on cleanup running on time.
 * Cleanup and renewal must serialize. Cleanup may not delete a renewed value.
 * Transactions use one expiration instant after acquiring their complete key set.
+* A sweep observes shard positions independently. An insertion or deadline change
+  overlapping that shard's observation may be reclaimed by a later sweep. This
+  does not delay logical expiration, which ordinary operations check exactly.
+* `set_expiration` modifies only a live current entry. It does not clone or move
+  its value. Missing or expired entries return false, cancellation uses `None`,
+  and a newly elapsed deadline makes that entry immediately invisible.
 
 ## Persistence
 
@@ -62,6 +80,19 @@ The engine does not implement a Redis-compatible service or distributed consensu
   requires a trustworthy wall clock; running memory deadlines remain monotonic.
 * Checkpoint replacement must sync the new file and directory before later
   mutations can be acknowledged against the replacement.
+* Opening a database synchronizes directory-name dependencies even when an
+  earlier failed creation left apparently existing directories behind. Errors
+  in this cold path prevent opening; they are not ignored.
+* A mutation that returned an error may already be durable. Close and recover
+  before deciding whether to retry a business operation. Healthy checks cannot
+  promise that an unrelated concurrent failure will not begin immediately after
+  a method's final check. The sync-before-publication guarantee still applies to
+  every acknowledged mutation.
+* The host controls the directory and schema. Lock files and CRCs do not defend
+  against a malicious process that edits/replaces directory entries or data.
+  Stored data is not encrypted or authenticated. Recovery can allocate memory
+  proportional to a complete record and its deserialized objects; untrusted
+  journals and hostile user serializers are outside the supported boundary.
 
 ## Benchmark equivalence
 

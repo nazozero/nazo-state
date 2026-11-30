@@ -5,7 +5,7 @@ use std::collections::hash_map::RandomState;
 use std::convert::Infallible;
 use std::fmt;
 use std::hash::{BuildHasher, Hash};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::Instant;
 
 /// An immutable entry observed by an update or transaction.
@@ -91,19 +91,37 @@ impl<K, V> Record<K, V> {
 
 pub(crate) struct Table<K, V> {
     pub(crate) entries: HashTable<Record<K, V>>,
-    // A conservative lower bound. Renewal/deletion can make it early, never late.
-    next_expiry: Option<Instant>,
 }
-impl<K, V> Table<K, V> {
-    fn note_expiry(&mut self, deadline: Option<Instant>) {
-        if let Some(deadline) = deadline {
-            self.next_expiry = Some(self.next_expiry.map_or(deadline, |old| old.min(deadline)));
-        }
-    }
+
+// Infinity is distinct from the largest finite lower bound. Deadlines before
+// the origin and beyond the encoding range conservatively become due early.
+const NO_EXPIRY: u64 = u64::MAX;
+
+#[inline]
+fn expiry_tick(origin: Instant, instant: Instant) -> u64 {
+    instant
+        .checked_duration_since(origin)
+        .unwrap_or_default()
+        .as_nanos()
+        .min(u128::from(NO_EXPIRY - 1)) as u64
 }
 
 #[repr(align(128))]
-pub(crate) struct Shard<K, V>(pub(crate) RwLock<Table<K, V>>);
+pub(crate) struct Shard<K, V>(pub(crate) RwLock<Table<K, V>>, AtomicU64);
+
+impl<K, V> Shard<K, V> {
+    // Called only while this shard's write guard is held. There is no competing
+    // publisher, so lowering the bound needs no atomic read-modify-write.
+    #[inline]
+    fn note_expiry(&self, origin: Instant, deadline: Option<Instant>) {
+        if let Some(deadline) = deadline {
+            let tick = expiry_tick(origin, deadline);
+            if tick < self.1.load(Ordering::Relaxed) {
+                self.1.store(tick, Ordering::Release);
+            }
+        }
+    }
+}
 
 /// A store-bound, prehashed query for a key that will be read repeatedly.
 ///
@@ -147,6 +165,7 @@ pub struct Store<K, V, S = RandomState> {
     pub(crate) shards: Box<[Shard<K, V>]>,
     hash_builder: S,
     sweep_cursor: AtomicUsize,
+    expiry_origin: Instant,
 }
 
 impl<K: Eq + Hash, V> Store<K, V> {
@@ -180,14 +199,17 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         Self {
             shards: (0..shards)
                 .map(|_| {
-                    Shard(RwLock::new(Table {
-                        entries: HashTable::with_capacity(per_shard),
-                        next_expiry: None,
-                    }))
+                    Shard(
+                        RwLock::new(Table {
+                            entries: HashTable::with_capacity(per_shard),
+                        }),
+                        AtomicU64::new(NO_EXPIRY),
+                    )
                 })
                 .collect(),
             hash_builder,
             sweep_cursor: AtomicUsize::new(0),
+            expiry_origin: Instant::now(),
         }
     }
 
@@ -256,6 +278,46 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         .1
     }
 
+    /// Change the deadline of a currently live entry without replacing its value.
+    ///
+    /// `None` cancels expiration. A deadline at or before the current time makes
+    /// the entry immediately invisible. Returns false for absent or expired
+    /// entries; an expired resident is never revived. The existing value is
+    /// neither cloned nor moved, and no timer record is allocated.
+    pub fn set_expiration<Q>(&self, key: &Q, expires_at: Option<Instant>) -> bool
+    where
+        K: Borrow<Q>,
+        Q: Eq + Hash + ?Sized,
+    {
+        self.change_expiration(key, expires_at, |_, _, _| Ok::<_, Infallible>(()))
+            .unwrap()
+    }
+
+    pub(crate) fn change_expiration<Q, E>(
+        &self,
+        key: &Q,
+        expires_at: Option<Instant>,
+        before_publish: impl FnOnce(&K, &V, Option<Instant>) -> Result<(), E>,
+    ) -> Result<bool, E>
+    where
+        K: Borrow<Q>,
+        Q: Eq + Hash + ?Sized,
+    {
+        let hash = self.hash_builder.hash_one(key);
+        let shard = &self.shards[self.shard_for(hash)];
+        let mut table = shard.0.write();
+        let Some(entry) = table.entries.find_mut(hash, |e| e.key.borrow() == key) else {
+            return Ok(false);
+        };
+        if !entry.live() {
+            return Ok(false);
+        }
+        before_publish(&entry.key, &entry.value, expires_at)?;
+        shard.note_expiry(self.expiry_origin, expires_at);
+        entry.expires_at = expires_at;
+        Ok(true)
+    }
+
     /// Invoke the callback exactly once and atomically publish its change.
     /// A callback panic applies no staged change. Interior mutability and external
     /// aliases are outside this guarantee; logical writes must use the store API.
@@ -273,13 +335,15 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
     /// Atomically insert if the key is absent or expired.
     #[inline]
     pub fn insert_if_absent(&self, key: K, value: V, expires_at: Option<Instant>) -> bool {
+        // Return an unaccepted value through R so it is dropped after unlock.
         self.update(key, |entry| {
             if entry.is_some() {
-                (Change::Keep, false)
+                (Change::Keep, Some(value))
             } else {
-                (Change::Put { value, expires_at }, true)
+                (Change::Put { value, expires_at }, None)
             }
         })
+        .is_none()
     }
 
     /// Atomically take the live value. Exactly one competing remover can obtain it.
@@ -309,7 +373,8 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         before_publish: impl FnOnce(&K, &Change<V>) -> Result<(), E>,
     ) -> Result<(R, Option<V>), E> {
         let hash = self.hash_builder.hash_one(&key);
-        let mut table = self.shards[self.shard_for(hash)].0.write();
+        let shard = &self.shards[self.shard_for(hash)];
+        let mut table = shard.0.write();
         let index = table.entries.find_bucket_index(hash, |e| e.key == key);
         let current = index.map(|i| table.entries.get_bucket(i).unwrap());
         let live = current.is_some_and(Record::live);
@@ -325,7 +390,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         let previous = match change {
             Change::Keep => unreachable!(),
             Change::Put { value, expires_at } => {
-                table.note_expiry(expires_at);
+                shard.note_expiry(self.expiry_origin, expires_at);
                 if let Some(index) = index {
                     let entry = table.entries.get_bucket_mut(index).unwrap();
                     entry.expires_at = expires_at;
@@ -404,44 +469,73 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         let positions =
             shard_ids.map(|id| locked.binary_search_by_key(&id, |(id, _)| *id).unwrap());
         let now = Instant::now();
-        let entries = std::array::from_fn(|i| {
+        let indices: [_; N] = std::array::from_fn(|i| {
             locked[positions[i]]
                 .1
                 .entries
-                .find(hashes[i], |e| e.key == keys[i])
-                .and_then(|e| e.at(now))
+                .find_bucket_index(hashes[i], |e| e.key == keys[i])
         });
-        let (changes, result) = update(entries);
+        let entries = std::array::from_fn(|i| {
+            indices[i].and_then(|index| {
+                locked[positions[i]]
+                    .1
+                    .entries
+                    .get_bucket(index)
+                    .unwrap()
+                    .at(now)
+            })
+        });
+        let (mut changes, result) = update(entries);
         if changes.iter().all(|c| matches!(c, Change::Keep)) {
             return Ok(result);
         }
         before_publish(&keys, &changes).map_err(TxError::Commit)?;
-        // Drop replaced values/keys only after every change has published and all
-        // locks have been released, including when a value has an expensive Drop.
-        let mut retired_values = Vec::with_capacity(N);
-        let mut retired_records = Vec::with_capacity(N);
+        // Reuse the staged changes to hold replaced values until every change
+        // has published and all locks have been released. Only actual deletions
+        // need separate storage for their removed records.
+        let mut retired_records = Vec::new();
         let mut keys = keys.map(Some);
-        for (i, change) in changes.into_iter().enumerate() {
-            let table = &mut locked[positions[i]].1;
+        // Bucket indices remain valid while only values/deadlines change. Any
+        // insertion or removal invalidates this shard's saved indices, even if
+        // the current HashTable implementation happens not to relocate entries.
+        let mut stable = [true; N];
+        for (i, change) in changes.iter_mut().enumerate() {
+            if matches!(change, Change::Keep) {
+                continue;
+            }
+            let position = positions[i];
+            let table = &mut locked[position].1;
+            let index = if stable[position] {
+                indices[i]
+            } else {
+                table
+                    .entries
+                    .find_bucket_index(hashes[i], |e| &e.key == keys[i].as_ref().unwrap())
+            };
             match change {
-                Change::Keep => {}
+                Change::Keep => unreachable!(),
                 Change::Delete => {
-                    if let Ok(entry) = table
-                        .entries
-                        .find_entry(hashes[i], |e| &e.key == keys[i].as_ref().unwrap())
-                    {
+                    if let Some(index) = index {
+                        let entry = table.entries.get_bucket_entry(index).ok().unwrap();
+                        if retired_records.capacity() == 0 {
+                            retired_records.reserve_exact(N);
+                        }
                         retired_records.push(entry.remove().0);
+                        stable[position] = false;
                     }
                 }
                 Change::Put { value, expires_at } => {
-                    table.note_expiry(expires_at);
-                    if let Some(entry) = table
-                        .entries
-                        .find_mut(hashes[i], |e| &e.key == keys[i].as_ref().unwrap())
-                    {
-                        entry.expires_at = expires_at;
-                        retired_values.push(std::mem::replace(&mut entry.value, value));
+                    self.shards[shard_ids[i]].note_expiry(self.expiry_origin, *expires_at);
+                    if let Some(index) = index {
+                        let entry = table.entries.get_bucket_mut(index).unwrap();
+                        entry.expires_at = *expires_at;
+                        std::mem::swap(&mut entry.value, value);
                     } else {
+                        let Change::Put { value, expires_at } =
+                            std::mem::replace(change, Change::Keep)
+                        else {
+                            unreachable!()
+                        };
                         table.entries.insert_unique(
                             hashes[i],
                             Record {
@@ -452,35 +546,39 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
                             },
                             |e| e.hash,
                         );
+                        stable[position] = false;
                     }
                 }
             }
         }
         drop(locked);
-        drop(retired_values);
+        drop(changes);
         drop(retired_records);
         Ok(result)
     }
 
     /// Reclaim due entries from at most `shard_budget` shard positions.
     ///
-    /// Work is O(capacity of due shards), not a fixed time budget. No stale timer
-    /// records accumulate when keys are renewed. Reads expire entries independently.
+    /// Work is O(shard positions + capacity of due shards), not a fixed time
+    /// budget. Unready shards need only a scalar observation, not lock admission.
+    /// No stale timer records accumulate when keys are renewed. Reads expire
+    /// entries independently.
     pub fn sweep(&self, shard_budget: usize) -> SweepStats {
         let count = shard_budget.min(self.shards.len());
         let start = self.sweep_cursor.fetch_add(count, Ordering::Relaxed);
         let now = Instant::now();
+        let tick = expiry_tick(self.expiry_origin, now);
         let mut stats = SweepStats {
             shards: count,
             ..SweepStats::default()
         };
         for offset in 0..count {
             let shard = &self.shards[start.wrapping_add(offset) & (self.shards.len() - 1)];
-            if shard.0.read().next_expiry.is_none_or(|d| now < d) {
+            if shard.1.load(Ordering::Acquire) > tick {
                 continue;
             }
             let mut table = shard.0.write();
-            if table.next_expiry.is_none_or(|d| now < d) {
+            if shard.1.load(Ordering::Relaxed) > tick {
                 continue;
             }
             stats.examined += table.entries.len();
@@ -498,12 +596,30 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
                     false
                 })
                 .collect();
-            table.next_expiry = next;
+            shard.1.store(
+                next.map_or(NO_EXPIRY, |deadline| {
+                    expiry_tick(self.expiry_origin, deadline)
+                }),
+                Ordering::Release,
+            );
             stats.removed += before - table.entries.len();
             drop(table);
             drop(expired);
         }
         stats
+    }
+
+    /// Release spare table capacity after a sustained reduction in resident entries.
+    ///
+    /// This is explicit maintenance: each shard is locked separately while its
+    /// resident records may move. It can allocate and take time proportional to
+    /// table capacity. Later growth must pay for allocation again. It neither
+    /// removes expired entries nor changes deadlines, and is not an atomic
+    /// operation across all shards. Ordinary operations never shrink tables.
+    pub fn shrink_to_fit(&self) {
+        for shard in &self.shards {
+            shard.0.write().entries.shrink_to_fit(|entry| entry.hash);
+        }
     }
 
     pub fn shard_count(&self) -> usize {
@@ -520,4 +636,290 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
 pub(crate) enum TxError<E> {
     Duplicate,
     Commit(E),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Change, NO_EXPIRY, Store, TxError, expiry_tick};
+    use std::cell::Cell;
+    use std::sync::atomic::Ordering;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn failed_expiration_commit_preserves_value_deadline_and_gate() {
+        let store = Store::with_shards(0, 1);
+        store.insert(1, vec![7]);
+        let past = Instant::now() - Duration::from_secs(1);
+        let result = store.change_expiration(&1, Some(past), |key, value, deadline| {
+            assert_eq!(*key, 1);
+            assert_eq!(value, &[7]);
+            assert_eq!(deadline, Some(past));
+            Err(())
+        });
+        assert_eq!(result, Err(()));
+        assert_eq!(store.shards[0].1.load(Ordering::Relaxed), NO_EXPIRY);
+        assert_eq!(store.read(&1, |v| v.cloned()), Some(vec![7]));
+        assert_eq!(store.sweep(1).examined, 0);
+    }
+
+    #[test]
+    fn expiry_encoding_is_conservative_and_keeps_infinity_distinct() {
+        let origin = Instant::now();
+        assert_eq!(expiry_tick(origin, origin - Duration::from_nanos(1)), 0);
+        assert_eq!(expiry_tick(origin, origin), 0);
+        for nanos in [1, 999_999_999, NO_EXPIRY - 2, NO_EXPIRY - 1, NO_EXPIRY] {
+            let instant = origin + Duration::from_nanos(nanos);
+            assert_eq!(expiry_tick(origin, instant), nanos.min(NO_EXPIRY - 1));
+        }
+        let distant = origin + Duration::from_nanos(NO_EXPIRY) + Duration::from_secs(1);
+        assert_eq!(expiry_tick(origin, distant), NO_EXPIRY - 1);
+        let store = Store::with_shards(0, 1);
+        store.insert_until(1, 7, distant);
+        assert_ne!(store.shards[0].1.load(Ordering::Relaxed), NO_EXPIRY);
+        assert_eq!(store.sweep(1).removed, 0);
+        assert_eq!(store.read(&1, |v| v.copied()), Some(7));
+    }
+
+    #[test]
+    fn a_failed_commit_cannot_lower_the_expiry_gate() {
+        let store = Store::with_shards(0, 1);
+        store.insert(1, 7);
+        let past = Instant::now() - Duration::from_secs(1);
+        assert_eq!(
+            store.mutate(1, |_| (Change::until(8, past), ()), |_, _| Err(())),
+            Err(())
+        );
+        assert!(matches!(
+            store.transact(
+                [1, 2],
+                |_| ([Change::until(8, past), Change::until(9, past)], ()),
+                |_, _| Err(())
+            ),
+            Err(TxError::Commit(()))
+        ));
+        assert_eq!(store.shards[0].1.load(Ordering::Relaxed), NO_EXPIRY);
+        assert_eq!(store.sweep(1).examined, 0);
+        assert_eq!(store.read(&1, |v| v.copied()), Some(7));
+        assert_eq!(store.read(&2, |v| v.copied()), None);
+    }
+
+    #[test]
+    fn failed_before_publish_leaves_transaction_state_unchanged() {
+        let store = Store::with_shards(0, 1);
+        store.insert(1, 10);
+        store.insert(2, 20);
+        let callbacks = Cell::new(0);
+        let commits = Cell::new(0);
+        let result = store.transact(
+            [1, 2, 3],
+            |entries| {
+                callbacks.set(callbacks.get() + 1);
+                assert_eq!(
+                    entries.map(|entry| entry.map(|e| *e.value)),
+                    [Some(10), Some(20), None]
+                );
+                ([Change::set(11), Change::Delete, Change::set(30)], ())
+            },
+            |_, _| {
+                commits.set(commits.get() + 1);
+                Err(())
+            },
+        );
+        assert!(matches!(result, Err(TxError::Commit(()))));
+        assert_eq!((callbacks.get(), commits.get()), (1, 1));
+        assert_eq!(store.read(&1, |v| v.copied()), Some(10));
+        assert_eq!(store.read(&2, |v| v.copied()), Some(20));
+        assert_eq!(store.read(&3, |v| v.copied()), None);
+        assert_eq!(store.resident_len(), 2);
+    }
+}
+
+#[cfg(test)]
+mod capacity_tests {
+    use super::Store;
+    use std::cell::Cell;
+    use std::hash::{Hash, Hasher};
+    use std::rc::Rc;
+    use std::sync::atomic::Ordering;
+    use std::time::{Duration, Instant};
+
+    fn allocated_bytes<K, V, S>(store: &Store<K, V, S>) -> usize {
+        store
+            .shards
+            .iter()
+            .map(|shard| shard.0.read().entries.allocation_size())
+            .sum()
+    }
+
+    #[test]
+    fn explicit_shrink_releases_spare_and_empty_table_allocations() {
+        let store = Store::with_shards(4096, 16);
+        for key in 0_u64..256 {
+            store.insert(key, key * 3);
+        }
+        for key in 16..256 {
+            assert_eq!(store.remove(&key), Some(key * 3));
+        }
+        let retained = allocated_bytes(&store);
+        store.shrink_to_fit();
+        let compacted = allocated_bytes(&store);
+        assert!(compacted > 0 && compacted < retained);
+        assert_eq!(store.resident_len(), 16);
+        for key in 0..16 {
+            assert_eq!(store.read(&key, |value| value.copied()), Some(key * 3));
+        }
+        store.shrink_to_fit();
+        assert_eq!(allocated_bytes(&store), compacted);
+        for key in 0..16 {
+            assert_eq!(store.remove(&key), Some(key * 3));
+        }
+        assert_eq!(allocated_bytes(&store), compacted);
+        store.shrink_to_fit();
+        assert_eq!(allocated_bytes(&store), 0);
+        assert_eq!(store.resident_len(), 0);
+        store.insert(1000, 3000);
+        assert_eq!(store.read(&1000, |value| value.copied()), Some(3000));
+    }
+
+    #[derive(Default)]
+    struct Calls {
+        forbidden: Cell<bool>,
+        hashes: Cell<usize>,
+        equalities: Cell<usize>,
+    }
+
+    struct CollidingKey {
+        id: usize,
+        calls: Rc<Calls>,
+    }
+
+    impl Hash for CollidingKey {
+        fn hash<H: Hasher>(&self, state: &mut H) {
+            assert!(!self.calls.forbidden.get(), "maintenance called user Hash");
+            self.calls.hashes.set(self.calls.hashes.get() + 1);
+            0_u64.hash(state);
+        }
+    }
+
+    impl PartialEq for CollidingKey {
+        fn eq(&self, other: &Self) -> bool {
+            assert!(!self.calls.forbidden.get(), "maintenance called user Eq");
+            self.calls.equalities.set(self.calls.equalities.get() + 1);
+            self.id == other.id
+        }
+    }
+
+    impl Eq for CollidingKey {}
+
+    #[repr(align(256))]
+    struct Native {
+        id: usize,
+        bytes: [u8; 4096],
+        drops: Rc<Vec<Cell<usize>>>,
+    }
+
+    impl Native {
+        fn check(&self, id: usize) {
+            assert_eq!(self.id, id);
+            assert!(self.bytes.iter().all(|&byte| byte == id as u8));
+            assert_eq!(
+                self as *const Self as usize % std::mem::align_of::<Self>(),
+                0
+            );
+        }
+    }
+
+    impl Drop for Native {
+        fn drop(&mut self) {
+            self.drops[self.id].set(self.drops[self.id].get() + 1);
+        }
+    }
+
+    #[test]
+    fn cached_hash_shrink_preserves_collision_identity_and_prepared_queries() {
+        let calls = Rc::new(Calls::default());
+        let drops = Rc::new((0..64).map(|_| Cell::new(0)).collect::<Vec<_>>());
+        let key = |id| CollidingKey {
+            id,
+            calls: calls.clone(),
+        };
+        let store = Store::with_shards(1024, 4);
+        for id in 0..64 {
+            assert!(
+                store
+                    .insert(
+                        key(id),
+                        Native {
+                            id,
+                            bytes: [id as u8; 4096],
+                            drops: drops.clone(),
+                        },
+                    )
+                    .is_none()
+            );
+        }
+        for id in 16..64 {
+            let value = store.remove(&key(id)).unwrap();
+            value.check(id);
+            drop(value);
+        }
+        let query = key(7);
+        let prepared = store.prepare_read(&query);
+        let before_calls = (calls.hashes.get(), calls.equalities.get());
+        let before_bytes = allocated_bytes(&store);
+        calls.forbidden.set(true);
+        store.shrink_to_fit();
+        calls.forbidden.set(false);
+        assert_eq!((calls.hashes.get(), calls.equalities.get()), before_calls);
+        assert!(allocated_bytes(&store) < before_bytes);
+        for (id, count) in drops.iter().enumerate() {
+            assert_eq!(count.get(), usize::from(id >= 16));
+        }
+        prepared.read(|value| value.unwrap().check(7));
+        assert_eq!(calls.hashes.get(), before_calls.0);
+        for id in 0..64 {
+            store.read(&key(id), |value| {
+                if id < 16 {
+                    value.unwrap().check(id);
+                } else {
+                    assert!(value.is_none());
+                }
+            });
+        }
+        drop(store);
+        assert!(drops.iter().all(|count| count.get() == 1));
+    }
+
+    #[test]
+    fn shrink_preserves_deadlines_and_keeps_expired_residents() {
+        let store = Store::with_shards(4096, 1);
+        let past = Instant::now() - Duration::from_secs(1);
+        let future = Instant::now() + Duration::from_secs(3600);
+        store.insert_until(1_u64, 10, past);
+        store.insert_until(2, 20, future);
+        store.insert(3, 30);
+        let deadlines = || {
+            let table = store.shards[0].0.read();
+            let mut values: Vec<_> = table
+                .entries
+                .iter()
+                .map(|record| (record.key, record.expires_at))
+                .collect();
+            values.sort_by_key(|&(key, _)| key);
+            values
+        };
+        let before_deadlines = deadlines();
+        let before_gate = store.shards[0].1.load(Ordering::Relaxed);
+        let before_bytes = allocated_bytes(&store);
+        store.shrink_to_fit();
+        assert!(allocated_bytes(&store) < before_bytes);
+        assert_eq!(deadlines(), before_deadlines);
+        assert_eq!(store.shards[0].1.load(Ordering::Relaxed), before_gate);
+        assert_eq!(store.resident_len(), 3);
+        assert_eq!(store.read(&1, |value| value.copied()), None);
+        assert_eq!(store.read(&2, |value| value.copied()), Some(20));
+        assert_eq!(store.read(&3, |value| value.copied()), Some(30));
+        assert_eq!(store.sweep(1).removed, 1);
+        assert_eq!(store.resident_len(), 2);
+    }
 }

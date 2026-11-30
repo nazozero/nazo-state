@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "date": "2026-11-30",
+  "scope": "historical evidence inheritance only; new acceptance functional validation is recorded separately",
+  "no_benchmark_reexecution": true,
+  "retained": [
+    {
+      "retained_path": "docs/convergence/evidence/cnb62/callgrind.csv",
+      "source": "https://github.com/nazozero/nazo-state/issues/62#issuecomment-7270180699",
+      "bytes": 199,
+      "sha256": "c40294c6699015eb2a606a8271349291a4f242a94ecd935d05296e7ca5e5f18a",
+      "kind": "public aggregate, not full raw receipt"
+    },
+    {
+      "retained_path": "docs/convergence/evidence/cnb62/closed-pairs.csv",
+      "source": "https://github.com/nazozero/nazo-state/issues/62#issuecomment-7270180699",
+      "bytes": 8785,
+      "sha256": "b544969da6f45a5e29a0eab15e9a52328edaf0c7c3bf51ab6029833c0a813331",
+      "kind": "public aggregate, not full raw receipt"
+    },
+    {
+      "retained_path": "docs/convergence/evidence/cnb62/closed.csv",
+      "source": "https://github.com/nazozero/nazo-state/issues/62#issuecomment-7270180699",
+      "bytes": 51677,
+      "sha256": "4896c8dc284d4f33a0f98a9b22fda9e47b54f573537062cf4f054bdc5574ed37",
+      "kind": "public aggregate, not full raw receipt"
+    },
+    {
+      "retained_path": "docs/convergence/evidence/cnb62/fifo-examples.csv",
+      "source": "https://github.com/nazozero/nazo-state/issues/62#issuecomment-7270180699",
+      "bytes": 516,
+      "sha256": "51b900307cd360bcf3c92473d578c393f153607d472ee77e13ac058b2f338119",
+      "kind": "public aggregate, not full raw receipt"
+    },
+    {
+      "retained_path": "docs/convergence/evidence/cnb62/fifo.csv",
+      "source": "https://github.com/nazozero/nazo-state/issues/62#issuecomment-7270180699",
+      "bytes": 3648,
+      "sha256": "45edfe4e4a6efce929977cf2755af177eaf36a2d7725908f116b5b215cc80f64",
+      "kind": "public aggregate, not full raw receipt"
+    },
+    {
+      "retained_path": "docs/convergence/evidence/cnb62/native-read.csv",
+      "source": "https://github.com/nazozero/nazo-state/issues/62#issuecomment-7270180699",
+      "bytes": 4418,
+      "sha256": "26cdbe14b7951c7fee42b1b819b0c6f13d50d440b023495a14d3a72949100e42",
+      "kind": "public aggregate, not full raw receipt"
+    },
+    {
+      "retained_path": "docs/convergence/evidence/cnb62/open.csv",
+      "source": "https://github.com/nazozero/nazo-state/issues/62#issuecomment-7270180699",
+      "bytes": 12100,
+      "sha256": "6511bceeb6bede447390e5c8d8d9d8662e1cdeda7e7a318b3cbc1c3b04289e8f",
+      "kind": "public aggregate, not full raw receipt"
+    },
+    {
+      "retained_path": "docs/convergence/evidence/cnb62/placement.csv",
+      "source": "https://github.com/nazozero/nazo-state/issues/62#issuecomment-7270180699",
+      "bytes": 1611,
+      "sha256": "c0e1c9d3a18e6d0a688a7069c2dfca7a4909543eb4dfdc8eca3aae1447e4f9ff",
+      "kind": "public aggregate, not full raw receipt"
+    },
+    {
+      "retained_path": "docs/convergence/evidence/cnb62/profile-pcs.csv",
+      "source": "https://github.com/nazozero/nazo-state/issues/62#issuecomment-7270180699",
+      "bytes": 10804,
+      "sha256": "5ecac6d509cf74b995d65d24525f1fa2b95045e3964d72ab76bb2d1920832e31",
+      "kind": "public aggregate, not full raw receipt"
+    },
+    {
+      "retained_path": "docs/convergence/evidence/cnb62/same-process.csv",
+      "source": "https://github.com/nazozero/nazo-state/issues/62#issuecomment-7270180699",
+      "bytes": 3514,
+      "sha256": "35563c7e86d1649659f37d1bae273b04982cf3597400eda6066021b58b65f953",
+      "kind": "public aggregate, not full raw receipt"
+    },
+    {
+      "retained_path": "docs/convergence/evidence/f10-paired-tables.md",
+      "original_path": "/workspace/scratch/9dd1ff8df0c1/nazo-state/research/42-core-architecture-round10/results/TABLES.md",
+      "bytes": 16752,
+      "sha256": "f7608adf8b85a8ca042840b724306aa19f15d6bb86ed041cbed614c9cfb11c13",
+      "kind": "historical table, source identity in table and local archive"
+    },
+    {
+      "retained_path": "docs/convergence/evidence/f11-paired-tables.md",
+      "original_path": "/workspace/scratch/9dd1ff8df0c1/nazo-state/research/42-secure-read-round11/results/TABLES.md",
+      "bytes": 9231,
+      "sha256": "2e466e2daf594811e0794ed22fbcbf0be3c4889e90e27291e68dca874f07d71a",
+      "kind": "historical table, source identity in table and local archive"
+    },
+    {
+      "retained_path": "docs/convergence/evidence/CNB62_REASSESSMENT.zh_CN.md",
+      "original_path": "/workspace/scratch/9dd1ff8df0c1/nazo-state/research/42-secure-read-round11/CNB62_REASSESSMENT.zh_CN.md",
+      "bytes": 12667,
+      "sha256": "6f3fd728d5d781cf84fe2e92a15126cf56473b7081940fcbe4e5713ee42a98d0",
+      "kind": "frozen historical document; embedded relative paths belong to original workspace"
+    },
+    {
+      "retained_path": "docs/convergence/evidence/U12_MEASUREMENT_CONTRACT.md",
+      "original_path": "/workspace/scratch/d0ee69587cdf/nazo-state/research/tail-trigger-round12/MEASUREMENT_CONTRACT.md",
+      "bytes": 11460,
+      "sha256": "ae40558445f83d3cd7344521c9f6e6170ad0b46f4db0934a7411550679ee3223",
+      "kind": "frozen historical document; embedded relative paths belong to original workspace"
+    }
+  ],
+  "archives": [
+    {
+      "original_path": "/workspace/scratch/9dd1ff8df0c1/nazo-state/research/42-read-path-round9/evidence/auxiliary-inputs.tar.gz",
+      "bytes": 57913,
+      "sha256": "d6ea28c012f7dcc2dfe34ac7879b20953bf60cfe078151d6bd2346881a442cdb",
+      "availability": "existing local archive retained untouched; not a public Git object"
+    },
+    {
+      "original_path": "/workspace/scratch/9dd1ff8df0c1/nazo-state/research/42-read-path-round9/evidence/frozen-elfs.tar.gz",
+      "bytes": 17762669,
+      "sha256": "2a7b8f86dbd28c9f8d0109d3637fa2e6ff3f1048fc7ec871886ea73455f3b05e",
+      "availability": "existing local archive retained untouched; not a public Git object"
+    },
+    {
+      "original_path": "/workspace/scratch/9dd1ff8df0c1/nazo-state/research/42-core-architecture-round10/evidence/complete-evidence.tar.gz",
+      "bytes": 19742428,
+      "sha256": "9712257811b956a31b2c6db1f575def362a26606586203941a637b43c0defdba",
+      "availability": "existing local archive retained untouched; not a public Git object"
+    },
+    {
+      "original_path": "/workspace/scratch/9dd1ff8df0c1/nazo-state/research/42-secure-read-round11/evidence/cnb62-addendum.tar.gz",
+      "bytes": 293844,
+      "sha256": "8c2c4fe1c41dfd2d0b21581d0c78970b0934de8e480c27a0cdc2c3884dba177d",
+      "availability": "existing local archive retained untouched; not a public Git object"
+    },
+    {
+      "original_path": "/workspace/scratch/9dd1ff8df0c1/nazo-state/research/42-secure-read-round11/evidence/complete-evidence.tar.gz",
+      "bytes": 28774419,
+      "sha256": "fc150bfc505aa413960b715616910d9ba6b5c1602bc5ad47b63c99135b65e8b5",
+      "availability": "existing local archive retained untouched; not a public Git object"
+    },
+    {
+      "original_path": "/workspace/scratch/1073b4257a09/context/cnb/cnb-reproduce.tar.gz",
+      "bytes": 16671,
+      "sha256": "2436effc2ac227d57b1cc67a10a9575b43c5209995beb06cc1b9537ca1b1e770",
+      "availability": "public #62 encoded attachment; decoded and verified"
+    },
+    {
+      "original_path": "/workspace/scratch/1073b4257a09/context/cnb/cnb-results.tar.gz",
+      "bytes": 45673,
+      "sha256": "2f7d37e01133e1398e3024e633ba56df50e54fdb15a4b1acacaab2378b43eead",
+      "availability": "public #62 encoded attachment; decoded and verified"
+    }
+  ],
+  "missing_public_cnb_originals": [
+    "216 full raw receipts/HDRs",
+    "complete request traces",
+    "5 measured ELFs",
+    "original profile/maps data"
+  ]
+}

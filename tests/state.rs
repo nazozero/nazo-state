@@ -77,6 +77,82 @@ fn sweep_cannot_remove_renewed_values_and_has_no_timer_backlog() {
 }
 
 #[test]
+fn unready_sweep_does_not_wait_for_an_unrelated_callback() {
+    for finite in [false, true] {
+        let store = Store::with_shards(1, 1);
+        if finite {
+            store.insert_until(1, 7, Instant::now() + Duration::from_secs(3600));
+        } else {
+            store.insert(1, 7);
+        }
+        let (held_tx, held_rx) = mpsc::channel();
+        let (release_tx, release_rx) = mpsc::channel();
+        let (swept_tx, swept_rx) = mpsc::channel();
+        std::thread::scope(|scope| {
+            let store_ref = &store;
+            scope.spawn(move || {
+                store_ref.update(1, |_| {
+                    held_tx.send(()).unwrap();
+                    release_rx.recv().unwrap();
+                    (Change::Keep, ())
+                });
+            });
+            held_rx.recv().unwrap();
+            scope.spawn(|| swept_tx.send(store.sweep(1)).unwrap());
+            let swept = swept_rx.recv_timeout(Duration::from_secs(1));
+            release_tx.send(()).unwrap();
+            assert_eq!(swept.unwrap().examined, 0);
+        });
+        assert_eq!(store.read(&1, |v| v.copied()), Some(7));
+    }
+}
+
+#[test]
+fn concurrent_sweeps_and_deadline_changes_keep_exact_native_state() {
+    let store = Store::with_shards(0, 4);
+    let past = Instant::now() - Duration::from_secs(1);
+    let future = Instant::now() + Duration::from_secs(3600);
+    std::thread::scope(|scope| {
+        for worker in 0..4 {
+            let store_ref = &store;
+            scope.spawn(move || {
+                // Each worker owns its keys, while cleanup competes on every shard.
+                for round in 0..1000 {
+                    let a = worker * 2;
+                    let b = a + 1;
+                    store_ref.insert_until(a, round, past);
+                    store_ref
+                        .transaction([a, b], |entries| {
+                            assert!(entries[0].is_none());
+                            (
+                                [Change::until(round, future), Change::until(round, past)],
+                                (),
+                            )
+                        })
+                        .unwrap();
+                    assert_eq!(store_ref.read(&a, |v| v.copied()), Some(round));
+                    store_ref.sweep(4);
+                    assert_eq!(store_ref.read(&a, |v| v.copied()), Some(round));
+                    assert_eq!(store_ref.read(&b, |v| v.copied()), None);
+                }
+            });
+        }
+        for _ in 0..2 {
+            scope.spawn(|| {
+                for _ in 0..4000 {
+                    store.sweep(4);
+                }
+            });
+        }
+    });
+    store.sweep(4);
+    assert_eq!(store.resident_len(), 4);
+    for worker in 0..4 {
+        assert_eq!(store.read(&(worker * 2), |v| v.copied()), Some(999));
+    }
+}
+
+#[test]
 fn callback_panic_leaves_all_values_unchanged() {
     let store = Store::new();
     store.insert(1, 10);
@@ -290,6 +366,139 @@ fn deterministic_operations_match_a_sequential_model_across_growth() {
     for k in 0..1024 {
         assert_eq!(store.read(&k, |v| v.copied()), model.get(&k).copied());
     }
+}
+
+#[test]
+fn transactions_match_a_model_through_growth_deletion_and_expiry() {
+    fn check<S: std::hash::BuildHasher>(hasher: S, shards: usize) {
+        let store = Store::with_hasher_and_shards(0, shards, hasher);
+        let mut model = HashMap::<u64, (u64, bool)>::new();
+        let past = Instant::now() - Duration::from_secs(1);
+        let future = Instant::now() + Duration::from_secs(3600);
+        let mut random = 0x1234_5678_9abc_def0u64;
+        let mut callbacks = 0;
+        for step in 0..1024 {
+            random ^= random << 13;
+            random ^= random >> 7;
+            random ^= random << 17;
+            let key_space = if step < 256 { 32 } else { 512 };
+            let keys: [_; 4] =
+                std::array::from_fn(|i| random.wrapping_add(i as u64 * 13) % key_space);
+            let modes: [_; 4] = std::array::from_fn(|i| (random >> (i * 8)) % 5);
+            let expected = keys.map(|key| {
+                model
+                    .get(&key)
+                    .and_then(|&(value, expired)| (!expired).then_some(value))
+            });
+            let changes = std::array::from_fn(|i| match modes[i] {
+                0 => Change::Keep,
+                1 => Change::Delete,
+                2 => Change::until(random, past),
+                3 => Change::until(random, future),
+                _ => Change::set(random),
+            });
+            store
+                .transaction(keys, |entries| {
+                    callbacks += 1;
+                    assert_eq!(entries.map(|entry| entry.map(|e| *e.value)), expected);
+                    (changes, ())
+                })
+                .unwrap();
+            for (i, key) in keys.into_iter().enumerate() {
+                match modes[i] {
+                    0 => {}
+                    1 => {
+                        model.remove(&key);
+                    }
+                    mode => {
+                        model.insert(key, (random, mode == 2));
+                    }
+                }
+            }
+            assert_eq!(store.resident_len(), model.len());
+            for key in keys {
+                assert_eq!(
+                    store.read(&key, |v| v.copied()),
+                    model
+                        .get(&key)
+                        .and_then(|&(value, expired)| (!expired).then_some(value))
+                );
+            }
+        }
+        assert_eq!(callbacks, 1024);
+    }
+    for shards in [1, 4] {
+        check(
+            BuildHasherDefault::<std::collections::hash_map::DefaultHasher>::default(),
+            shards,
+        );
+        check(BuildHasherDefault::<CollisionHasher>::default(), shards);
+    }
+}
+
+#[test]
+fn transaction_replacement_and_deletion_drop_after_all_shards_unlock() {
+    use std::sync::Arc;
+    struct Value {
+        number: u64,
+        drops: Arc<AtomicUsize>,
+        blocked: Option<(Arc<Barrier>, Arc<Barrier>)>,
+    }
+    impl Drop for Value {
+        fn drop(&mut self) {
+            self.drops.fetch_add(1, Ordering::Relaxed);
+            if let Some((entered, release)) = &self.blocked {
+                entered.wait();
+                release.wait();
+            }
+        }
+    }
+    let store = Store::with_shards(0, 4);
+    let drops = Arc::new(AtomicUsize::new(0));
+    let entered = Arc::new(Barrier::new(2));
+    let release = Arc::new(Barrier::new(2));
+    let value = |number, blocked| Value {
+        number,
+        drops: drops.clone(),
+        blocked,
+    };
+    store.insert(1, value(10, Some((entered.clone(), release.clone()))));
+    store.insert(2, value(20, None));
+    let (done_tx, done_rx) = mpsc::channel();
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            store
+                .transaction([1, 2, 3], |_| {
+                    (
+                        [
+                            Change::set(value(11, None)),
+                            Change::Delete,
+                            Change::set(value(30, None)),
+                        ],
+                        (),
+                    )
+                })
+                .unwrap();
+        });
+        entered.wait();
+        scope.spawn(|| {
+            let observed = store
+                .transaction([1, 2, 3], |entries| {
+                    (
+                        [Change::Keep, Change::Keep, Change::Keep],
+                        entries.map(|entry| entry.map(|e| e.value.number)),
+                    )
+                })
+                .unwrap();
+            done_tx.send(observed).unwrap();
+        });
+        let observed = done_rx.recv_timeout(Duration::from_secs(1));
+        release.wait();
+        assert_eq!(observed.unwrap(), [Some(11), None, Some(30)]);
+    });
+    assert_eq!(drops.load(Ordering::Relaxed), 2);
+    drop(store);
+    assert_eq!(drops.load(Ordering::Relaxed), 4);
 }
 
 #[test]

@@ -1,0 +1,35 @@
+{
+  "scope": "read-only final frozen functional-evidence and identity review; no new engine runs",
+  "validation_sha256": "b8108b42a1f4182bf99e4b79e9b031b38ae34c67ed80e06e65993398fe72896f",
+  "archive_sha256": "4b8564549dbb341b5c62213c74900f1c843dfe9a870cc9f6c9427efc9cbf753e",
+  "archive_bytes": 378322,
+  "files": 206,
+  "indexed_files": 205,
+  "build_sources_match_current": true,
+  "source_inputs": 28,
+  "registry_packages": 48,
+  "registry_source_files": 2129,
+  "campaign_identity_disclosures": [
+    {
+      "name": "acceptance-smoke-01",
+      "original_identity_sha_matches": true,
+      "source_difference_disclosure_matches": true,
+      "binary_match_disclosure_matches": true
+    },
+    {
+      "name": "acceptance-observer-smoke-01",
+      "original_identity_sha_matches": true,
+      "source_difference_disclosure_matches": true,
+      "binary_match_disclosure_matches": true
+    },
+    {
+      "name": "acceptance-crash-smoke-01",
+      "original_identity_sha_matches": true,
+      "source_difference_disclosure_matches": true,
+      "binary_match_disclosure_matches": true
+    }
+  ],
+  "command_logs_checked": 9,
+  "errors": [],
+  "passed": true
+}
