@@ -219,8 +219,11 @@ where
 
     /// Replace accumulated history with the current live state.
     ///
-    /// This locks all shards while encoding and syncing. It is explicit because
-    /// its latency and memory cost should be scheduled by the embedding host.
+    /// This locks all shards while encoding and obtaining journal ownership,
+    /// then releases them before file I/O. Later writes wait for this snapshot
+    /// before appending and becoming visible. Concurrent checkpoints may encode
+    /// while an earlier snapshot is in I/O, but journal replacement is serial.
+    /// Its latency and memory cost should be scheduled by the embedding host.
     pub fn checkpoint(&self) -> io::Result<()> {
         self.healthy()?;
         // This is the same global order used by transactions. The journal is
@@ -245,7 +248,10 @@ where
             }
         }
         let bytes = postcard::to_stdvec(&operations).map_err(codec_error)?;
-        self.journal.checkpoint(&bytes)
+        // Encoding owns every byte, including the existing absolute deadlines;
+        // later expiration does not change the snapshot or extend any lifetime.
+        drop(operations);
+        self.journal.checkpoint(&bytes, || drop(tables))
     }
 
     /// Reclaim expired resident data; logical expiry was already in the journal.

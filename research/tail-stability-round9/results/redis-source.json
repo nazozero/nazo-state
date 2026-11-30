@@ -1,0 +1,31 @@
+{
+  "repository": "https://github.com/redis/redis.git",
+  "tag": "8.12.0",
+  "head": "215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2",
+  "working_tree_status": "",
+  "source_directory": "/workspace/scratch/73045e703372/redis-8.12.0",
+  "tag_api": "https://api.github.com/repos/redis/redis/git/ref/tags/8.12.0",
+  "tag_api_verified_commit": "215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2",
+  "retrieval_command": [
+    "git",
+    "clone",
+    "--depth",
+    "1",
+    "--branch",
+    "8.12.0",
+    "https://github.com/redis/redis.git",
+    "/workspace/scratch/73045e703372/redis-8.12.0"
+  ],
+  "build_executed": false,
+  "inherited_build_recipe_source": "https://github.com/nazozero/nazo-state/blob/fea801e0e62a8936300f9520768d37836c7986ab/.github/workflows/durable-performance.yml",
+  "inherited_build_recipe": [
+    "make",
+    "-C",
+    "/workspace/scratch/73045e703372/redis-8.12.0",
+    "-j2"
+  ],
+  "limits": [
+    "Source recovery only; no benchmark or compilation executed by this audit.",
+    "A new build must freeze its own compiler flags and ELF digest."
+  ]
+}

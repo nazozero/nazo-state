@@ -1,0 +1,179 @@
+{
+  "schema": "u9-build-v1",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "flags": {
+    "profile": "release",
+    "lto": "thin",
+    "codegen_units": 1,
+    "debug": 1,
+    "jobs": 2
+  },
+  "commands": [
+    {
+      "label": "fmt-root",
+      "argv": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "cwd": "/workspace/scratch/73045e703372/nazo-state",
+      "exit": 0,
+      "elapsed_seconds": 0.1323261260986328,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "fmt-bench",
+      "argv": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "fmt",
+        "--manifest-path",
+        "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/bench/Cargo.toml",
+        "--",
+        "--check"
+      ],
+      "cwd": "/workspace/scratch/73045e703372/nazo-state",
+      "exit": 0,
+      "elapsed_seconds": 0.11348152160644531,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "clippy-root",
+      "argv": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "clippy",
+        "--offline",
+        "--locked",
+        "--all-features",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/workspace/scratch/73045e703372/nazo-state",
+      "exit": 0,
+      "elapsed_seconds": 5.838437795639038,
+      "log_sha256": "93d6f99f8e83f548e26ed8eb245f2150cb3be3eb1f8f8a13143a5921e06200c4"
+    },
+    {
+      "label": "clippy-bench",
+      "argv": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "clippy",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/bench/Cargo.toml",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/workspace/scratch/73045e703372/nazo-state",
+      "exit": 0,
+      "elapsed_seconds": 2.9574790000915527,
+      "log_sha256": "1eef4564d86c47ff7efdc26ec618559d5e861e3fc96780244ff47d4a8bd9d642"
+    },
+    {
+      "label": "test-debug",
+      "argv": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "test",
+        "--offline",
+        "--locked",
+        "--all-features"
+      ],
+      "cwd": "/workspace/scratch/73045e703372/nazo-state",
+      "exit": 0,
+      "elapsed_seconds": 11.097832202911377,
+      "log_sha256": "9ebed0830e90d8f736c1790c25a393d7ee897be922c5a132429666f8170bc9aa"
+    },
+    {
+      "label": "test-release",
+      "argv": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "test",
+        "--release",
+        "--offline",
+        "--locked",
+        "--all-features"
+      ],
+      "cwd": "/workspace/scratch/73045e703372/nazo-state",
+      "exit": 0,
+      "elapsed_seconds": 52.55928611755371,
+      "log_sha256": "4c51aa872da8c06c15e90a7d2af44e5308687a49e8d63b38876150308e1ae092"
+    },
+    {
+      "label": "build-parent",
+      "argv": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "build",
+        "--release",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "/workspace/scratch/73045e703372/f8-baseline/research/tail-stability-round9/bench/Cargo.toml"
+      ],
+      "cwd": "/workspace/scratch/73045e703372/f8-baseline",
+      "exit": 0,
+      "elapsed_seconds": 26.33504343032837,
+      "log_sha256": "aa6d51667c9a79820d62e152c439e4474c94a2d1e2f624ece6425aaab62992a8"
+    },
+    {
+      "label": "build-candidate",
+      "argv": [
+        "/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "build",
+        "--release",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "/workspace/scratch/73045e703372/nazo-state/research/tail-stability-round9/bench/Cargo.toml"
+      ],
+      "cwd": "/workspace/scratch/73045e703372/nazo-state",
+      "exit": 0,
+      "elapsed_seconds": 11.431403160095215,
+      "log_sha256": "ddddca7d80828cf4c56b05209548697d33b4ebaf5fa034f9c3ba2fbf8cdc6b7f"
+    }
+  ],
+  "variants": {
+    "parent": {
+      "inputs": {
+        "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+        "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+        "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+        "src/durable.rs": "c8b6599b0ef9a7fcc3e88e37b1888ab412e4ec213b18ba54095d438b148a4c83",
+        "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+        "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+        "src/store.rs": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae",
+        "research/42-baseline-round7/baseline_store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+        "benchmarks/src/resp.rs": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8",
+        "research/tail-stability-round9/bench/Cargo.toml": "869618f656ef7608719d52f3c4b04fa07185a8f0214e6ea7512b3745bef4010f",
+        "research/tail-stability-round9/bench/Cargo.lock": "51e485c4ea6064074f3e6b0bf01e1a20ba3e649703b02d75b46ef07daace96c0",
+        "research/tail-stability-round9/bench/src/main.rs": "c5b183f2b67b90ef2e961f6edd9babb9493c3a9b9a2076d21723d312b7598753"
+      },
+      "binary": "/workspace/scratch/73045e703372/u9-work/bin/parent",
+      "sha256": "84da695368d0fc3d4ace097d1eb0bebb10c0f11850ac7c071326e996ff49aa1c",
+      "bytes": 14843624
+    },
+    "candidate": {
+      "inputs": {
+        "Cargo.toml": "4f18a810ace8147cff9cd5ddac54e32259ec7c943854840bfe1dfbfd58166b35",
+        "Cargo.lock": "75212611e1156262b124f99c60b5f088cf32aed03e522d9b15d91f25168ec980",
+        "src/commit.rs": "b6c68f5f4101e9af4230a63a630134d4f83b0f3295e2b771be5d4fd500dc0d11",
+        "src/durable.rs": "31641e69981fcdbabe4fccdd898d326b5b4c99118fe9d902e0b5a365af6fa21b",
+        "src/journal.rs": "24b4544f0ef929ca688fe9eb210716809c1e836a78d1a7de12f3f4968a311a45",
+        "src/lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+        "src/store.rs": "7ecb5f31a1a41a1d499376f44565f7d2b3cb8e3f1e8e39b1e11be01259f00aae",
+        "research/42-baseline-round7/baseline_store.rs": "802e96bfd78dec73ecac30f5ab4984721fe6d3fad225a05a4766ab3f65a3dfd4",
+        "benchmarks/src/resp.rs": "a8b102ace83adcd773b4c8cc5a497c38777779d44f48f369a806b9b18a83eec8",
+        "research/tail-stability-round9/bench/Cargo.toml": "869618f656ef7608719d52f3c4b04fa07185a8f0214e6ea7512b3745bef4010f",
+        "research/tail-stability-round9/bench/Cargo.lock": "51e485c4ea6064074f3e6b0bf01e1a20ba3e649703b02d75b46ef07daace96c0",
+        "research/tail-stability-round9/bench/src/main.rs": "c5b183f2b67b90ef2e961f6edd9babb9493c3a9b9a2076d21723d312b7598753"
+      },
+      "binary": "/workspace/scratch/73045e703372/u9-work/bin/candidate",
+      "sha256": "268493467668f7fc47e4cf33827cae1a79477a83e00f270732f8a736ec4f93d3",
+      "bytes": 14855248
+    }
+  }
+}
