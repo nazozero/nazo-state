@@ -1,0 +1,240 @@
+{
+  "schema": 1,
+  "plan_sha256": "ef40c6a1cba1771741eca16e6d1fe9a2aea4cff2c90d4bce6c617e8e6cfdaaa5",
+  "elf_sha256": "dd6584fc801e25758501fe09fc68af32aeab5a24343fb7f0acc94755e3fa0df0",
+  "fixed_jobs": 4,
+  "attempted_jobs": 4,
+  "benchmark_correct_jobs": 4,
+  "completed_calls": 9600000,
+  "observed_stack_samples": 0,
+  "cpu_attribution_available": false,
+  "conclusion": "software event counting succeeded in admission; these four cpu-clock record attempts produced no samples; zero exit is not sampling capability",
+  "rows": [
+    {
+      "name": "00-ordinary-write20-f8",
+      "case": "ordinary-write20",
+      "backend": "f8",
+      "record_exit": 0,
+      "report_exit": 0,
+      "script_exit": 0,
+      "benchmark_correct": true,
+      "completed_calls": 4000000,
+      "perf_data_bytes": 2788,
+      "perf_data_xz_bytes": 592,
+      "script_bytes": 0,
+      "report_says_no_samples": true,
+      "observed_stack_samples": 0,
+      "sample_attribution_available": false,
+      "record_elapsed_seconds": 0.21598988899995675,
+      "benchmark_phase_seconds": 0.099090898,
+      "raw_process_cpu_seconds": 0.689572938,
+      "artifact_roundtrip_verified": true
+    },
+    {
+      "name": "01-ordinary-write20-candidate",
+      "case": "ordinary-write20",
+      "backend": "candidate",
+      "record_exit": 0,
+      "report_exit": 0,
+      "script_exit": 0,
+      "benchmark_correct": true,
+      "completed_calls": 4000000,
+      "perf_data_bytes": 2852,
+      "perf_data_xz_bytes": 604,
+      "script_bytes": 0,
+      "report_says_no_samples": true,
+      "observed_stack_samples": 0,
+      "sample_attribution_available": false,
+      "record_elapsed_seconds": 0.1647703690000526,
+      "benchmark_phase_seconds": 0.096105403,
+      "raw_process_cpu_seconds": 0.654499957,
+      "artifact_roundtrip_verified": true
+    },
+    {
+      "name": "02-same-shard-pair-point-candidate",
+      "case": "same-shard-pair-point",
+      "backend": "candidate",
+      "record_exit": 0,
+      "report_exit": 0,
+      "script_exit": 0,
+      "benchmark_correct": true,
+      "completed_calls": 800000,
+      "perf_data_bytes": 2852,
+      "perf_data_xz_bytes": 604,
+      "script_bytes": 0,
+      "report_says_no_samples": true,
+      "observed_stack_samples": 0,
+      "sample_attribution_available": false,
+      "record_elapsed_seconds": 1.3679144289999385,
+      "benchmark_phase_seconds": 1.285509033,
+      "raw_process_cpu_seconds": 2.965123968,
+      "artifact_roundtrip_verified": true
+    },
+    {
+      "name": "03-same-shard-pair-point-f8",
+      "case": "same-shard-pair-point",
+      "backend": "f8",
+      "record_exit": 0,
+      "report_exit": 0,
+      "script_exit": 0,
+      "benchmark_correct": true,
+      "completed_calls": 800000,
+      "perf_data_bytes": 2852,
+      "perf_data_xz_bytes": 600,
+      "script_bytes": 0,
+      "report_says_no_samples": true,
+      "observed_stack_samples": 0,
+      "sample_attribution_available": false,
+      "record_elapsed_seconds": 12.351424685999973,
+      "benchmark_phase_seconds": 12.219447833,
+      "raw_process_cpu_seconds": 15.543782968,
+      "artifact_roundtrip_verified": true
+    }
+  ],
+  "files": {
+    "00-ordinary-write20-f8/RECEIPT.json": {
+      "bytes": 1892,
+      "sha256": "e3a4cfa4b75346c6b905c695cd4b1bcf4673c4a7c18631c49702246d319cd043"
+    },
+    "00-ordinary-write20-f8/benchmark.stdout.json": {
+      "bytes": 4681,
+      "sha256": "48cf7e2e61ae9aa1b3b427885539aa81f0a0cfb536dd379eb181417b4f382f1c"
+    },
+    "00-ordinary-write20-f8/perf-report.txt": {
+      "bytes": 85,
+      "sha256": "6daeed63048ac069d798ba9f80f7ca173d959dc45e0bfd09d3d6531efe9a4767"
+    },
+    "00-ordinary-write20-f8/perf-script.txt.gz": {
+      "bytes": 36,
+      "sha256": "e253d3b2d0d8be9cda8246fb04705b3553fb111fc36d0fc14b5cfd13e8c94f1b"
+    },
+    "00-ordinary-write20-f8/perf.data.xz": {
+      "bytes": 592,
+      "sha256": "5a2b75555bef788517a2b8e757520d0df7cb00286eb77f3939d7a80b53273aff"
+    },
+    "00-ordinary-write20-f8/record.stderr.log": {
+      "bytes": 373,
+      "sha256": "fc29238e6405fcbb2e3c8ff72a25c899178c90eac91b1198667ebf2ef369f751"
+    },
+    "00-ordinary-write20-f8/report.stderr.log": {
+      "bytes": 157,
+      "sha256": "2082ab377b8fd684efd4d6951e2a08471784fe9c5563856d48412b6e1915ed96"
+    },
+    "00-ordinary-write20-f8/script.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "01-ordinary-write20-candidate/RECEIPT.json": {
+      "bytes": 1919,
+      "sha256": "7717ee4a9196270bf098b482e7c75c63f5cba0e49d8a4c8c8ee76bbc5024ee0a"
+    },
+    "01-ordinary-write20-candidate/benchmark.stdout.json": {
+      "bytes": 4686,
+      "sha256": "6384d54298742796ca4537adbfd47d9b36e29a3f04a60bfd6d9e06d562e808c9"
+    },
+    "01-ordinary-write20-candidate/perf-report.txt": {
+      "bytes": 85,
+      "sha256": "6daeed63048ac069d798ba9f80f7ca173d959dc45e0bfd09d3d6531efe9a4767"
+    },
+    "01-ordinary-write20-candidate/perf-script.txt.gz": {
+      "bytes": 36,
+      "sha256": "e253d3b2d0d8be9cda8246fb04705b3553fb111fc36d0fc14b5cfd13e8c94f1b"
+    },
+    "01-ordinary-write20-candidate/perf.data.xz": {
+      "bytes": 604,
+      "sha256": "0fae0dae72bac1685af4bbb365228846abd656c47db246a5dcff32ae7992ee27"
+    },
+    "01-ordinary-write20-candidate/record.stderr.log": {
+      "bytes": 380,
+      "sha256": "2525c76e0123f1205af0e6093ace5d7b3b64fa23178ccad9e129ebeaded5cf60"
+    },
+    "01-ordinary-write20-candidate/report.stderr.log": {
+      "bytes": 164,
+      "sha256": "e503fcaf92315003b26d6eb5a8ba2fe6cec74b4ee8c2760724ddcbe3b09d9c22"
+    },
+    "01-ordinary-write20-candidate/script.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "02-same-shard-pair-point-candidate/RECEIPT.json": {
+      "bytes": 1935,
+      "sha256": "adcd2434d0ec089d09ed0156b8d49765ab54f74978b95af515f5027146a93264"
+    },
+    "02-same-shard-pair-point-candidate/benchmark.stdout.json": {
+      "bytes": 4765,
+      "sha256": "fab1cf2faa854b1668839cc108e39694f9bc970d9bdf9c1350f7ac455bf28cc0"
+    },
+    "02-same-shard-pair-point-candidate/perf-report.txt": {
+      "bytes": 85,
+      "sha256": "6daeed63048ac069d798ba9f80f7ca173d959dc45e0bfd09d3d6531efe9a4767"
+    },
+    "02-same-shard-pair-point-candidate/perf-script.txt.gz": {
+      "bytes": 36,
+      "sha256": "e253d3b2d0d8be9cda8246fb04705b3553fb111fc36d0fc14b5cfd13e8c94f1b"
+    },
+    "02-same-shard-pair-point-candidate/perf.data.xz": {
+      "bytes": 604,
+      "sha256": "426364fb27fe942071cde2c7925a682c4e4dd415a36380670a813c8adf042b08"
+    },
+    "02-same-shard-pair-point-candidate/record.stderr.log": {
+      "bytes": 385,
+      "sha256": "142fea189a177638b7ac61c47e13b8819eb9d9db0cf308e7cd45fc2ea1fac559"
+    },
+    "02-same-shard-pair-point-candidate/report.stderr.log": {
+      "bytes": 169,
+      "sha256": "d49bde5235f28a215263978876e234c08d668c79c2ee06ed3aaa1c0bed4c5fa6"
+    },
+    "02-same-shard-pair-point-candidate/script.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "03-same-shard-pair-point-f8/RECEIPT.json": {
+      "bytes": 1907,
+      "sha256": "d96626d6aecec0b44cfc7749d401d642f0b91f09345efb1691551278190a1171"
+    },
+    "03-same-shard-pair-point-f8/benchmark.stdout.json": {
+      "bytes": 4841,
+      "sha256": "56a9ec9b0fef1b4a76c5b5b90d45933929470cde14e2b82ff17d4e3f8ba15ff6"
+    },
+    "03-same-shard-pair-point-f8/perf-report.txt": {
+      "bytes": 85,
+      "sha256": "6daeed63048ac069d798ba9f80f7ca173d959dc45e0bfd09d3d6531efe9a4767"
+    },
+    "03-same-shard-pair-point-f8/perf-script.txt.gz": {
+      "bytes": 36,
+      "sha256": "e253d3b2d0d8be9cda8246fb04705b3553fb111fc36d0fc14b5cfd13e8c94f1b"
+    },
+    "03-same-shard-pair-point-f8/perf.data.xz": {
+      "bytes": 600,
+      "sha256": "7d6241625f945b62d06a089245d734c6af4813b5ba5ca5d02c082c1153004589"
+    },
+    "03-same-shard-pair-point-f8/record.stderr.log": {
+      "bytes": 378,
+      "sha256": "5fddb9d3abdc428e923fb155d6bf7d9de3394a2f8ca4119603f5b511088d058f"
+    },
+    "03-same-shard-pair-point-f8/report.stderr.log": {
+      "bytes": 162,
+      "sha256": "17d1071f231251e58e6a9992df72eca739fcc3d47be3ceeb402426c174aad8ac"
+    },
+    "03-same-shard-pair-point-f8/script.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "PLAN.json": {
+      "bytes": 8321,
+      "sha256": "ef40c6a1cba1771741eca16e6d1fe9a2aea4cff2c90d4bce6c617e8e6cfdaaa5"
+    },
+    "STATE.json": {
+      "bytes": 8855,
+      "sha256": "389154e043a49564d48cd6f29c55b71e656d48ec3268d9d18e76d166fe7f9dd6"
+    },
+    "analyze_profiles.py": {
+      "bytes": 3686,
+      "sha256": "4a623ed6ce7022f2e4f3b9b401bfcafc96c7a185eeaa75bc81fef8b7847e26df"
+    },
+    "run_profiles.py": {
+      "bytes": 9378,
+      "sha256": "7fe85ae7bcfff535a43b07f1fd71741b454e949eb66e8fdb0b8c94832b8797b3"
+    }
+  }
+}

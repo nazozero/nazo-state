@@ -1,0 +1,504 @@
+{
+  "schema": 1,
+  "created_utc": "2026-11-30T01:00:54.927211+00:00",
+  "source_commit": "ac4e5e838676e87426e218af969b6d25886b5979",
+  "frozen_manifest_sha256": "24fbe94de7d92a13229c0ac5a1947ac1af677a929ba9a18ce5a1a24eccd8cf2f",
+  "shared_lock": "/tmp/nazo-state-round5-timing.lock",
+  "normal_elf_hashes": {
+    "bench-coordination": "dd6584fc801e25758501fe09fc68af32aeab5a24343fb7f0acc94755e3fa0df0",
+    "durable": "cd4536ec1116c045b1fa182417665f89398135d1aee20cf47fb41cec8ecb1fb9"
+  },
+  "diagnostic_elf": "/workspace/scratch/8fc155a8ccb5/artifacts/diagnostic/bench-phases",
+  "diagnostic_elf_binding": "BUILD.json fixes SHA-256 before job 0; PLAN is not rewritten",
+  "build_argv": [
+    "/workspace/scratch/8fc155a8ccb5/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+    "build",
+    "--locked",
+    "--offline",
+    "--release",
+    "-j",
+    "2",
+    "--manifest-path",
+    "/workspace/scratch/8fc155a8ccb5/nazo-state/research/33-coordination-round9/bench/Cargo.toml",
+    "--features",
+    "phases",
+    "--bin",
+    "bench-coordination"
+  ],
+  "cargo_target_dir": "/workspace/scratch/8fc155a8ccb5/nazo-state/target",
+  "features": [
+    "phases"
+  ],
+  "jobs": [
+    {
+      "index": 0,
+      "name": "00-r1-hot-pair-f8",
+      "repeat": 1,
+      "case": "hot-pair",
+      "backend": "f8",
+      "argv": [
+        "/workspace/scratch/8fc155a8ccb5/artifacts/diagnostic/bench-phases",
+        "native",
+        "f8",
+        "pair",
+        "hot",
+        "8",
+        "50000",
+        "50",
+        "64",
+        "throughput",
+        "65536",
+        "256",
+        "vec"
+      ],
+      "expected_calls": 400000,
+      "expected_read_calls": 200000,
+      "expected_write_calls": 200000,
+      "expected_sampled_roles": {
+        "read": 195,
+        "write": 197
+      }
+    },
+    {
+      "index": 1,
+      "name": "01-r1-hot-pair-candidate",
+      "repeat": 1,
+      "case": "hot-pair",
+      "backend": "candidate",
+      "argv": [
+        "/workspace/scratch/8fc155a8ccb5/artifacts/diagnostic/bench-phases",
+        "native",
+        "candidate",
+        "pair",
+        "hot",
+        "8",
+        "50000",
+        "50",
+        "64",
+        "throughput",
+        "65536",
+        "256",
+        "vec"
+      ],
+      "expected_calls": 400000,
+      "expected_read_calls": 200000,
+      "expected_write_calls": 200000,
+      "expected_sampled_roles": {
+        "read": 195,
+        "write": 197
+      }
+    },
+    {
+      "index": 2,
+      "name": "02-r1-shared-shard-pair-point-candidate",
+      "repeat": 1,
+      "case": "shared-shard-pair-point",
+      "backend": "candidate",
+      "argv": [
+        "/workspace/scratch/8fc155a8ccb5/artifacts/diagnostic/bench-phases",
+        "native",
+        "candidate",
+        "pair-point",
+        "shard",
+        "8",
+        "50000",
+        "50",
+        "64",
+        "throughput",
+        "65536",
+        "256",
+        "vec"
+      ],
+      "expected_calls": 400000,
+      "expected_read_calls": 200000,
+      "expected_write_calls": 200000,
+      "expected_sampled_roles": {
+        "read": 195,
+        "write": 197
+      }
+    },
+    {
+      "index": 3,
+      "name": "03-r1-shared-shard-pair-point-f8",
+      "repeat": 1,
+      "case": "shared-shard-pair-point",
+      "backend": "f8",
+      "argv": [
+        "/workspace/scratch/8fc155a8ccb5/artifacts/diagnostic/bench-phases",
+        "native",
+        "f8",
+        "pair-point",
+        "shard",
+        "8",
+        "50000",
+        "50",
+        "64",
+        "throughput",
+        "65536",
+        "256",
+        "vec"
+      ],
+      "expected_calls": 400000,
+      "expected_read_calls": 200000,
+      "expected_write_calls": 200000,
+      "expected_sampled_roles": {
+        "read": 195,
+        "write": 197
+      }
+    },
+    {
+      "index": 4,
+      "name": "04-r1-overlap-point-f8",
+      "repeat": 1,
+      "case": "overlap-point",
+      "backend": "f8",
+      "argv": [
+        "/workspace/scratch/8fc155a8ccb5/artifacts/diagnostic/bench-phases",
+        "native",
+        "f8",
+        "overlap-point",
+        "overlap",
+        "8",
+        "50000",
+        "50",
+        "64",
+        "throughput",
+        "65536",
+        "256",
+        "vec"
+      ],
+      "expected_calls": 400000,
+      "expected_read_calls": 200000,
+      "expected_write_calls": 200000,
+      "expected_sampled_roles": {
+        "read": 195,
+        "write": 197
+      }
+    },
+    {
+      "index": 5,
+      "name": "05-r1-overlap-point-candidate",
+      "repeat": 1,
+      "case": "overlap-point",
+      "backend": "candidate",
+      "argv": [
+        "/workspace/scratch/8fc155a8ccb5/artifacts/diagnostic/bench-phases",
+        "native",
+        "candidate",
+        "overlap-point",
+        "overlap",
+        "8",
+        "50000",
+        "50",
+        "64",
+        "throughput",
+        "65536",
+        "256",
+        "vec"
+      ],
+      "expected_calls": 400000,
+      "expected_read_calls": 200000,
+      "expected_write_calls": 200000,
+      "expected_sampled_roles": {
+        "read": 195,
+        "write": 197
+      }
+    },
+    {
+      "index": 6,
+      "name": "06-r1-all256-point-candidate",
+      "repeat": 1,
+      "case": "all256-point",
+      "backend": "candidate",
+      "argv": [
+        "/workspace/scratch/8fc155a8ccb5/artifacts/diagnostic/bench-phases",
+        "native",
+        "candidate",
+        "all256-point",
+        "uniform",
+        "8",
+        "30000",
+        "50",
+        "8",
+        "throughput",
+        "4096",
+        "256",
+        "scalar"
+      ],
+      "expected_calls": 240000,
+      "expected_read_calls": 120000,
+      "expected_write_calls": 120000,
+      "expected_sampled_roles": {
+        "read": 118,
+        "write": 122
+      }
+    },
+    {
+      "index": 7,
+      "name": "07-r1-all256-point-f8",
+      "repeat": 1,
+      "case": "all256-point",
+      "backend": "f8",
+      "argv": [
+        "/workspace/scratch/8fc155a8ccb5/artifacts/diagnostic/bench-phases",
+        "native",
+        "f8",
+        "all256-point",
+        "uniform",
+        "8",
+        "30000",
+        "50",
+        "8",
+        "throughput",
+        "4096",
+        "256",
+        "scalar"
+      ],
+      "expected_calls": 240000,
+      "expected_read_calls": 120000,
+      "expected_write_calls": 120000,
+      "expected_sampled_roles": {
+        "read": 118,
+        "write": 122
+      }
+    },
+    {
+      "index": 8,
+      "name": "08-r2-hot-pair-candidate",
+      "repeat": 2,
+      "case": "hot-pair",
+      "backend": "candidate",
+      "argv": [
+        "/workspace/scratch/8fc155a8ccb5/artifacts/diagnostic/bench-phases",
+        "native",
+        "candidate",
+        "pair",
+        "hot",
+        "8",
+        "50000",
+        "50",
+        "64",
+        "throughput",
+        "65536",
+        "256",
+        "vec"
+      ],
+      "expected_calls": 400000,
+      "expected_read_calls": 200000,
+      "expected_write_calls": 200000,
+      "expected_sampled_roles": {
+        "read": 195,
+        "write": 197
+      }
+    },
+    {
+      "index": 9,
+      "name": "09-r2-hot-pair-f8",
+      "repeat": 2,
+      "case": "hot-pair",
+      "backend": "f8",
+      "argv": [
+        "/workspace/scratch/8fc155a8ccb5/artifacts/diagnostic/bench-phases",
+        "native",
+        "f8",
+        "pair",
+        "hot",
+        "8",
+        "50000",
+        "50",
+        "64",
+        "throughput",
+        "65536",
+        "256",
+        "vec"
+      ],
+      "expected_calls": 400000,
+      "expected_read_calls": 200000,
+      "expected_write_calls": 200000,
+      "expected_sampled_roles": {
+        "read": 195,
+        "write": 197
+      }
+    },
+    {
+      "index": 10,
+      "name": "10-r2-shared-shard-pair-point-f8",
+      "repeat": 2,
+      "case": "shared-shard-pair-point",
+      "backend": "f8",
+      "argv": [
+        "/workspace/scratch/8fc155a8ccb5/artifacts/diagnostic/bench-phases",
+        "native",
+        "f8",
+        "pair-point",
+        "shard",
+        "8",
+        "50000",
+        "50",
+        "64",
+        "throughput",
+        "65536",
+        "256",
+        "vec"
+      ],
+      "expected_calls": 400000,
+      "expected_read_calls": 200000,
+      "expected_write_calls": 200000,
+      "expected_sampled_roles": {
+        "read": 195,
+        "write": 197
+      }
+    },
+    {
+      "index": 11,
+      "name": "11-r2-shared-shard-pair-point-candidate",
+      "repeat": 2,
+      "case": "shared-shard-pair-point",
+      "backend": "candidate",
+      "argv": [
+        "/workspace/scratch/8fc155a8ccb5/artifacts/diagnostic/bench-phases",
+        "native",
+        "candidate",
+        "pair-point",
+        "shard",
+        "8",
+        "50000",
+        "50",
+        "64",
+        "throughput",
+        "65536",
+        "256",
+        "vec"
+      ],
+      "expected_calls": 400000,
+      "expected_read_calls": 200000,
+      "expected_write_calls": 200000,
+      "expected_sampled_roles": {
+        "read": 195,
+        "write": 197
+      }
+    },
+    {
+      "index": 12,
+      "name": "12-r2-overlap-point-candidate",
+      "repeat": 2,
+      "case": "overlap-point",
+      "backend": "candidate",
+      "argv": [
+        "/workspace/scratch/8fc155a8ccb5/artifacts/diagnostic/bench-phases",
+        "native",
+        "candidate",
+        "overlap-point",
+        "overlap",
+        "8",
+        "50000",
+        "50",
+        "64",
+        "throughput",
+        "65536",
+        "256",
+        "vec"
+      ],
+      "expected_calls": 400000,
+      "expected_read_calls": 200000,
+      "expected_write_calls": 200000,
+      "expected_sampled_roles": {
+        "read": 195,
+        "write": 197
+      }
+    },
+    {
+      "index": 13,
+      "name": "13-r2-overlap-point-f8",
+      "repeat": 2,
+      "case": "overlap-point",
+      "backend": "f8",
+      "argv": [
+        "/workspace/scratch/8fc155a8ccb5/artifacts/diagnostic/bench-phases",
+        "native",
+        "f8",
+        "overlap-point",
+        "overlap",
+        "8",
+        "50000",
+        "50",
+        "64",
+        "throughput",
+        "65536",
+        "256",
+        "vec"
+      ],
+      "expected_calls": 400000,
+      "expected_read_calls": 200000,
+      "expected_write_calls": 200000,
+      "expected_sampled_roles": {
+        "read": 195,
+        "write": 197
+      }
+    },
+    {
+      "index": 14,
+      "name": "14-r2-all256-point-f8",
+      "repeat": 2,
+      "case": "all256-point",
+      "backend": "f8",
+      "argv": [
+        "/workspace/scratch/8fc155a8ccb5/artifacts/diagnostic/bench-phases",
+        "native",
+        "f8",
+        "all256-point",
+        "uniform",
+        "8",
+        "30000",
+        "50",
+        "8",
+        "throughput",
+        "4096",
+        "256",
+        "scalar"
+      ],
+      "expected_calls": 240000,
+      "expected_read_calls": 120000,
+      "expected_write_calls": 120000,
+      "expected_sampled_roles": {
+        "read": 118,
+        "write": 122
+      }
+    },
+    {
+      "index": 15,
+      "name": "15-r2-all256-point-candidate",
+      "repeat": 2,
+      "case": "all256-point",
+      "backend": "candidate",
+      "argv": [
+        "/workspace/scratch/8fc155a8ccb5/artifacts/diagnostic/bench-phases",
+        "native",
+        "candidate",
+        "all256-point",
+        "uniform",
+        "8",
+        "30000",
+        "50",
+        "8",
+        "throughput",
+        "4096",
+        "256",
+        "scalar"
+      ],
+      "expected_calls": 240000,
+      "expected_read_calls": 120000,
+      "expected_write_calls": 120000,
+      "expected_sampled_roles": {
+        "read": 118,
+        "write": 122
+      }
+    }
+  ],
+  "job_count": 16,
+  "total_calls": 5760000,
+  "sampling": "every 1024th operation, including 0, per thread; deterministic and potentially aliased",
+  "timing_admissible": false,
+  "scope": "instrumented whole public calls; pre includes hash/admission/lookup; post includes publication/unlock/native Drop/return",
+  "policy": "one build and one attempt per fixed job; no source changes or retries; all stages use common lock"
+}

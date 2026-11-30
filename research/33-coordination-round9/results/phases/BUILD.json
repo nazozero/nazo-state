@@ -1,0 +1,44 @@
+{
+  "plan_sha256": "e7d1c605da8e8dec1b005e060900d155698ee5e0b60c9338241948edb3f4e927",
+  "argv": [
+    "/workspace/scratch/8fc155a8ccb5/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+    "build",
+    "--locked",
+    "--offline",
+    "--release",
+    "-j",
+    "2",
+    "--manifest-path",
+    "/workspace/scratch/8fc155a8ccb5/nazo-state/research/33-coordination-round9/bench/Cargo.toml",
+    "--features",
+    "phases",
+    "--bin",
+    "bench-coordination"
+  ],
+  "environment": {
+    "CARGO_HOME": "/workspace/scratch/f24e11454917/toolchain/cargo",
+    "RUSTUP_HOME": "/workspace/scratch/8fc155a8ccb5/toolchain/rustup",
+    "CARGO_TARGET_DIR": "/workspace/scratch/8fc155a8ccb5/nazo-state/target",
+    "PATH": "/workspace/scratch/8fc155a8ccb5/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin:/opt/codex/runtimes/codex-primary-runtime/dependencies/bin/override:/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin:/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin:/opt/codex/runtimes/codex-primary-runtime/dependencies/bin:/opt/codex/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/home/agent/.local/bin:/opt/codex/runtimes/codex-primary-runtime/dependencies/bin/fallback"
+  },
+  "queued_utc": "2026-11-30T01:00:54.928185+00:00",
+  "status": "complete",
+  "lock_acquired_utc": "2026-11-30T01:00:55.400093+00:00",
+  "frozen_before": {
+    "all_unchanged": true,
+    "source_inputs": 31,
+    "normal_binaries": 2,
+    "frozen_manifest_sha256": "24fbe94de7d92a13229c0ac5a1947ac1af677a929ba9a18ce5a1a24eccd8cf2f"
+  },
+  "returncode": 0,
+  "elapsed_seconds": 36.034842063999804,
+  "frozen_after": {
+    "all_unchanged": true,
+    "source_inputs": 31,
+    "normal_binaries": 2,
+    "frozen_manifest_sha256": "24fbe94de7d92a13229c0ac5a1947ac1af677a929ba9a18ce5a1a24eccd8cf2f"
+  },
+  "diagnostic_elf_sha256": "5cbf0be53d2bed8a000f994b44e9fd775a6013fb5b4540c3ad192b9f63d6ab29",
+  "diagnostic_elf_bytes": 27439224,
+  "finished_utc": "2026-11-30T01:01:31.584042+00:00"
+}

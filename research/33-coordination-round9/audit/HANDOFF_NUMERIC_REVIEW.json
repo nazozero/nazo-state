@@ -1,0 +1,320 @@
+{
+  "schema": "p9-handoff-printed-numeric-v1",
+  "all_passed": true,
+  "checked_claims": 42,
+  "rounded_numeric_values": 38,
+  "three_repeat_direction_claims": 4,
+  "scope": "Performance table and range/reverse/direction prose only; correctness, native owner counts and diagnostic counts are separate gates.",
+  "checks": [
+    {
+      "label": "ordinary-mixed50-1/throughput",
+      "printed": "0.9618",
+      "independent_exact": 0.9617944985335724,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/cpu_ns_op",
+      "printed": "1.040",
+      "independent_exact": 1.0396613615417667,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/read_p999_ns",
+      "printed": "1.194",
+      "independent_exact": 1.1941747572815533,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/write_p99_ns",
+      "printed": "1.050",
+      "independent_exact": 1.0499168053244592,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/write_p999_ns",
+      "printed": "1.414",
+      "independent_exact": 1.413841151881096,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed20-8/throughput",
+      "printed": "0.9155",
+      "independent_exact": 0.9154852693297815,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed20-8/cpu_ns_op",
+      "printed": "0.5950",
+      "independent_exact": 0.5949833056628759,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed20-8/read_p999_ns",
+      "printed": "0.6154",
+      "independent_exact": 0.6153846153846154,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed20-8/write_p99_ns",
+      "printed": "0.7891",
+      "independent_exact": 0.7891231964483907,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed20-8/write_p999_ns",
+      "printed": "0.7827",
+      "independent_exact": 0.782733224222586,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-hot/throughput",
+      "printed": "17.77",
+      "independent_exact": 17.77338031868584,
+      "half_last_printed_unit": "0.005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-hot/cpu_ns_op",
+      "printed": "0.1103",
+      "independent_exact": 0.11029595300867273,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-hot/read_p999_ns",
+      "printed": "0.02382",
+      "independent_exact": 0.02381794181050592,
+      "half_last_printed_unit": "0.000005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-hot/write_p99_ns",
+      "printed": "0.2359",
+      "independent_exact": 0.23588863599920543,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-hot/write_p999_ns",
+      "printed": "0.06078",
+      "independent_exact": 0.06077846403866638,
+      "half_last_printed_unit": "0.000005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-shard/throughput",
+      "printed": "7.607",
+      "independent_exact": 7.606824233931808,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-shard/cpu_ns_op",
+      "printed": "0.2220",
+      "independent_exact": 0.2220030244451445,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-shard/read_p999_ns",
+      "printed": "0.01649",
+      "independent_exact": 0.016487098405931568,
+      "half_last_printed_unit": "0.000005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-shard/write_p99_ns",
+      "printed": "0.1542",
+      "independent_exact": 0.15424931577862452,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-shard/write_p999_ns",
+      "printed": "0.04752",
+      "independent_exact": 0.047522433802146935,
+      "half_last_printed_unit": "0.000005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-disjoint/throughput",
+      "printed": "0.9823",
+      "independent_exact": 0.9823106933102382,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-disjoint/cpu_ns_op",
+      "printed": "1.024",
+      "independent_exact": 1.0242950016143815,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-disjoint/read_p999_ns",
+      "printed": "1.005",
+      "independent_exact": 1.005,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-disjoint/write_p99_ns",
+      "printed": "0.8621",
+      "independent_exact": 0.8620689655172413,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-disjoint/write_p999_ns",
+      "printed": "1.023",
+      "independent_exact": 1.0226757369614512,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/throughput",
+      "printed": "1.070",
+      "independent_exact": 1.0702702154025583,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/cpu_ns_op",
+      "printed": "1.139",
+      "independent_exact": 1.1386693071218423,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/read_p999_ns",
+      "printed": "0.5236",
+      "independent_exact": 0.5236138701810488,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/write_p99_ns",
+      "printed": "1.131",
+      "independent_exact": 1.131323003853787,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/write_p999_ns",
+      "printed": "0.7533",
+      "independent_exact": 0.7532840710185044,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed20-8/throughput/minimum",
+      "printed": "0.7534",
+      "independent_exact": 0.7533852886689025,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed20-8/throughput/maximum",
+      "printed": "2.015",
+      "independent_exact": 2.015329380147414,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-read-8/throughput/minimum",
+      "printed": "0.4741",
+      "independent_exact": 0.474137129827923,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-read-8/throughput/maximum",
+      "printed": "2.171",
+      "independent_exact": 2.1709022644339697,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-hot/candidate-reverse/throughput",
+      "printed": "0.2635",
+      "independent_exact": 0.26346257430361975,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-pair-vec64-hot/candidate-reverse/cpu_ns_op",
+      "printed": "2.136",
+      "independent_exact": 2.1355712857867633,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/candidate-reverse/throughput",
+      "printed": "0.5074",
+      "independent_exact": 0.5073993272116357,
+      "half_last_printed_unit": "0.00005",
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/candidate-reverse/cpu_ns_op",
+      "printed": "2.106",
+      "independent_exact": 2.106106583535919,
+      "half_last_printed_unit": "0.0005",
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/read_p999_ns/all-three-adverse",
+      "paired_ratios": [
+        1.04756242568371,
+        1.1941747572815533,
+        2.265212399540758
+      ],
+      "passed": true
+    },
+    {
+      "label": "ordinary-mixed50-1/write_p999_ns/all-three-adverse",
+      "paired_ratios": [
+        1.3742478941034897,
+        1.4453441295546559,
+        1.413841151881096
+      ],
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/cpu_ns_op/all-three-adverse",
+      "paired_ratios": [
+        1.141260481446227,
+        1.1386693071218423,
+        1.126347318871177
+      ],
+      "passed": true
+    },
+    {
+      "label": "point-all256-scalar/write_p99_ns/all-three-adverse",
+      "paired_ratios": [
+        1.2939178870046115,
+        1.0257456506010378,
+        1.131323003853787
+      ],
+      "passed": true
+    }
+  ],
+  "handoff_sha256": "f82d4afaa197c783fed6956eca93d237974e35c6fd7cf266fbcc40fb53d69227",
+  "independent_raw_audit_sha256": "c1b1491090fb8771a3c66738fee27a89312fbdc84d6e2219107b3a2c45c0b961",
+  "reviewer_sha256": "af7ffd47444964b591ce427f4dfff9bfd45c518272c9ff8aeb40a6ad2e7f953c",
+  "reviewed_utc": "2026-11-30T01:28:38.414449+00:00",
+  "cpu_set": [
+    0
+  ],
+  "shared_lock": "/tmp/nazo-state-round5-timing.lock"
+}

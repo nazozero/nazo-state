@@ -37,7 +37,7 @@ def check_distribution(d, count):
     assert d["p999_ns"] == (quantile(hist,999,1000) if count >= 100000 else None)
     return {k:v for k,v in d.items() if k not in ["histogram","exact_histogram_ns"]}
 
-rows, missing, failures, cpu_rejected = [], [], [], []
+rows, missing, failures, incomplete_attempts, cpu_rejected = [], [], [], [], []
 for job in plan["jobs"]:
     rp = rawdir/(job["id"]+".receipt.json")
     if not rp.exists():
@@ -46,7 +46,10 @@ for job in plan["jobs"]:
     receipt = json.loads(rp.read_text())
     assert receipt["job"] == job
     if receipt["status"] != "complete":
-        failures.append({"id":job["id"],"status":receipt["status"]})
+        if receipt["status"] == "attempted":
+            incomplete_attempts.append(job["id"])
+        else:
+            failures.append({"id":job["id"],"status":receipt["status"]})
         continue
     raw = gzip.decompress((rawdir/(job["id"]+".stdout.gz")).read_bytes())
     assert hashlib.sha256(raw).hexdigest() == receipt["stdout_sha256"]
@@ -155,6 +158,7 @@ for case in plan["normal_cases"] + [{**c,"backends":["f8","candidate"]} for c in
                         all_lt_one=all(x<1 for x in ratios),all_cpu_qualified=all(v["cpu_qualified"] for v in values)))
 
 summary=dict(expected_jobs=len(plan["jobs"]),complete=len(rows),missing=missing,failures=failures,
+    incomplete_attempts=incomplete_attempts,
     completed_operations=sum(r["operations"] for r in rows),cpu_qualified=sum(r["cpu_qualified"] for r in rows),
     cpu_rejected=cpu_rejected,rows=rows,comparisons=comparisons)
 (outdir/"summary.json").write_text(json.dumps(summary,indent=2)+"\n")
@@ -165,9 +169,11 @@ def cell(name,metric):
     c=next((c for c in comparisons if c['case']==name and c['metric']==metric and c['numerator']=='candidate' and c['denominator']=='f8'),None)
     if c is None:return "—"
     suffix=" †" if metric=='cpu_ns_op' and not c['all_cpu_qualified'] else ""
+    if c['count'] < 3:
+        suffix += f" (n={c['count']}/3)"
     return f"{c['median']:.4g} [{c['minimum']:.4g}, {c['maximum']:.4g}]"+suffix
 for case in plan['normal_cases']+plan['durable_cases']:
     name=case['name'];lines.append(f"| {name} | {cell(name,'throughput')} | {cell(name,'cpu_ns_op')} | {cell(name,'read_p99_ns')} / {cell(name,'read_p999_ns')} | {cell(name,'write_p99_ns')} / {cell(name,'write_p999_ns')} |")
-lines += ["", "† At least one corresponding raw CPU metric failed the predeclared qualification. Its numeric observation remains visible but cannot support a CPU improvement/adoption claim.", "", f"Missing IDs: {missing}", f"Failures: {failures}", ""]
+lines += ["", "† At least one corresponding raw CPU metric failed the predeclared qualification. Its numeric observation remains visible but cannot support a CPU improvement/adoption claim.", "", f"Missing IDs: {missing}", f"Attempts without completion receipts (running or unknown): {incomplete_attempts}", f"Failures: {failures}", ""]
 (outdir/"SUMMARY.md").write_text("\n".join(lines))
-print(json.dumps({k:summary[k] for k in ['expected_jobs','complete','missing','failures','completed_operations','cpu_qualified']}))
+print(json.dumps({k:summary[k] for k in ['expected_jobs','complete','missing','incomplete_attempts','failures','completed_operations','cpu_qualified']}))

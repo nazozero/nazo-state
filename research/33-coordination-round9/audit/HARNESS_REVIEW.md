@@ -168,3 +168,25 @@ corrections above. Root still owns actual admission, final immutable source/ELF
 binding, precise metric qualifications and campaign completion. Ordinary byte
 read/mixed controls, disjoint native controls and all adverse repeats remain
 binding; low-shard hotspot progress alone cannot justify default adoption.
+
+## Final frozen-source addendum
+
+The durable file subsequently froze at SHA-256
+`79e9c60f5f4d5c1992ba11592852ef42167fa79362d40d5603dd54f652b87b9a`,
+inside source commit `ac4e5e838676e87426e218af969b6d25886b5979`.
+The reviewer reread the actual final source: each worker's wall start precedes
+its thread CPU-before probe and its wall end follows its CPU-after probe.
+This supersedes the durable file identity in the original prefreeze table;
+it does not rewrite the historical review identity. The independent raw auditor
+checks the final current and Git bytes against `validation/FROZEN.json`.
+
+For both normal and durable coordinators, the exact probe order remains
+process CPU-before → wall begin → release/join → wall end → process CPU-after.
+Thus process CPU covers a slightly wider interval than throughput wall, including
+the outer probe/coordination work. Those two intervals are not identical, and
+their difference cannot be recovered from the saved endpoint values. Worker
+CPU/window monotonicity, worker CPU ≤ enclosing worker wall, summed worker CPU ≤
+process CPU, and process CPU ≤ nine times phase wall are the unchanged
+predeclared raw admission checks. The last inequality is a conservative numerical
+sanity rule here; passing it does not prove exact process/wall alignment,
+physical exclusivity or an off-CPU decomposition.
