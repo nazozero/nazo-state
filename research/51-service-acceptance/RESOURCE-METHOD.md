@@ -3,7 +3,7 @@
 固定候选为 49d1cd59afd024985e770cdaa101c49a762d3615。运行命令从归档解包后的工作区根目录执行，候选可执行文件路径和四个 guest CPU 按现场填写。脚本通过 `--study-dir` 使用该提交的 `research/75-service/round77/study.py` 与上一级的 `server_harness.py`。
 
 ```sh
-python3 -B u51-evidence/resource.py --candidate /path/to/nazo-service-research --study-dir /path/to/research/75-service/round77 --cores 1,2,3,4 --output resource.jsonl
+python3 -B u51-evidence/measure_resources.py --candidate /path/to/nazo-service-research --study-dir /path/to/research/75-service/round77 --cores 1,2,3,4 --output resource.jsonl
 ```
 
 ## 固定工况

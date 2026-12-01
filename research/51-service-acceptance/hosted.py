@@ -30,7 +30,7 @@ def main():
             cmd = [sys.executable, str(HERE/"panels.py"), suite, "--src", str(SRC), "--bin", str(BIN),
                    "--out", str(DEST/(suite+".jsonl")), "--cpus", ",".join(map(str,[server,producer,*workers]))]
             subprocess.run(cmd,check=True)
-        subprocess.run([sys.executable, str(HERE/"resource.py"), "--candidate", str(BIN/"final"),
+        subprocess.run([sys.executable, str(HERE/"measure_resources.py"), "--candidate", str(BIN/"final"),
                             "--study-dir", str(SRC/"round77"), "--output", str(DEST/"resource.jsonl"),
                             "--cores", ",".join(map(str,cpus[:4]))],check=True)
         return
