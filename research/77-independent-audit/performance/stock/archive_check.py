@@ -22,6 +22,7 @@ def verify(index, v_hashes, label):
     seen={}
     archives=[]
     plan_bytes=None
+    member_locators=set()
     for item in manifest['archives']:
         name=item['file']
         assert Path(name).name==name
@@ -33,7 +34,8 @@ def verify(index, v_hashes, label):
                 for member in tar:
                     parts=PurePosixPath(member.name).parts
                     assert member.isfile() and '..' not in parts and not PurePosixPath(member.name).is_absolute()
-                    assert member.name not in members
+                    assert member.name not in member_locators
+                    member_locators.add(member.name)
                     raw=tar.extractfile(member)
                     if member.name=='plan.json':
                         plan_bytes=raw.read()
@@ -44,6 +46,7 @@ def verify(index, v_hashes, label):
                         receipt=json.loads(data)
                         assert parts[1]==receipt['id'] and receipt['plan_sha256']==manifest['plan_sha256']
                         assert parts[1] not in seen
+                        assert name==f"{manifest['suite']}-r{receipt['row']['rep']}.tar.zst"
                         seen[parts[1]]=(dg,receipt)
                     else:
                         dg=hashlib.file_digest(raw,'sha256').hexdigest()
@@ -66,6 +69,7 @@ def verify(index, v_hashes, label):
     rows={r['id']:r for r in plan['rows']}
     assert all(receipt['row']==rows[i] for i,(_,receipt) in seen.items())
     assert set(expected).issubset(seen)
+    assert set(seen)<=set(rows)
     missed=sorted(set(rows)-set(seen))
     invalid=sorted(i for i,(_,r) in seen.items() if r['status']!='recorded')
     return dict(plan=label,plan_sha256=manifest['plan_sha256'],expected=len(rows),archive_sha256s=archives,

@@ -10,8 +10,6 @@ from pathlib import Path
 def verify(own, published):
     dims='suite work workers pass_name keys payload shards pipeline io_threads durability seconds warmup rate numerator denominator'.split()
     names={'cpu':'cpu_ns_per_op','rss':'rss_kib','pss':'pss_kib','cutoff_fraction':'deadline_fraction'}
-    def key(r,metric):
-        return tuple(r[k] for k in dims)+(metric,)
     def canonical(r):
         entry=[]
         for i,v in enumerate(r):
@@ -30,7 +28,7 @@ def verify(own, published):
             m=m.removeprefix('all_')+'_ns'
         k=cell(row,names.get(m,m))
         expected.setdefault(k,{})[int(row['rep'])]=float(row['ratio'])
-    values=0;complete=0;discrepancies=[];seen=set()
+    values=0;complete=0;review_flags=0;discrepancies=[];seen=set()
     for row in csv.DictReader(published.open()):
         k=cell(row,row['metric'])
         if k in seen:
@@ -47,12 +45,18 @@ def verify(own, published):
             m=statistics.median(pairs.values());complete+=1
             if not math.isclose(m,float(row['median']),rel_tol=1e-8,abs_tol=1e-9):
                 discrepancies.append([k,'median',m,row['median']])
+            metric=row['metric']
+            review=(m<.95 if metric=='throughput' else m>1.05 if metric in ('cpu_ns_per_op','rss_kib','pss_kib')
+                    else m>1.10 if metric.endswith('_ns') and metric!='drain_ns' else None)
+            if (row.get('review') or '')!=('' if review is None else str(review)):
+                discrepancies.append([k,'median review decision',review,row.get('review')])
+            if review is not None:review_flags+=1
         elif row.get('median'):
             discrepancies.append([k,'median of incomplete group',row['median']])
     for k in expected.keys()-seen:
         discrepancies.append([k,'V group missing in U export'])
     return dict(individual_ratios_compared=values,full_medians_compared=complete,
-                groups_seen=len(seen),discrepancies=discrepancies)
+                review_flags_compared=review_flags,groups_seen=len(seen),discrepancies=discrepancies)
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)

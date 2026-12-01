@@ -28,6 +28,54 @@ def push_tail(out, tag, h):
         elif value is not None:
             out[tag+q]=value
 
+def inspect_runtime_receipt(row, rec, raw, plan, area):
+    attempt=json.loads((area/'attempt.json').read_bytes())
+    if (attempt['id'],attempt['plan_sha256'])!=(row['id'],rec['plan_sha256']):
+        raise ValueError('attempt identity')
+    if rec['exit_code']!=0 or rec.get('timeout') or not rec['pid']:
+        raise ValueError('status disagrees with exit / timeout')
+    if any(z['status'] not in ('not_started','group_already_exited','no_live_members')
+           for z in rec['cleanup'].values()):
+        raise ValueError('unexpected cleanup outcome')
+    mask=','.join(map(str,plan['cpus']))
+    if len(set(plan['cpus']))!=5 or row['argv'][:3]!=['taskset','-c',mask]:
+        raise ValueError('process CPU budget')
+    if row['pass_name']=='observer':
+        if rec['argv']!=row['argv']:raise ValueError('observer argv')
+        return
+    engine=row['engine']
+    opened=row['pass_name']=='open'
+    if engine not in ('redis','valkey'):
+        if rec['argv']!=row['argv']:raise ValueError('native argv')
+        return
+    if opened:
+        info=rec['server_info']
+        cfg=rec['server_config']
+        active=rec['server_argv']
+        if active[:4]!=['taskset','-c',mask,plan['servers'][engine]['path']]:
+            raise ValueError('open server executable or CPU budget')
+    else:
+        cfg=raw[0]['result']['effective_configuration']
+        info=cfg['server_info']
+        if rec['argv']!=row['argv']:raise ValueError('closed server argv')
+    server_info=dict(x.split(':',1) for x in info.splitlines() if ':' in x)
+    fixed=plan['servers'][engine]
+    expected=fixed['expected_source']
+    if (server_info[engine+'_version']!=expected['version'] or
+        not expected['commit'].startswith(server_info['redis_git_sha1']) or
+        len(server_info['redis_git_sha1'])<7 or server_info['redis_git_dirty']!='0'):
+        raise ValueError('effective server build identity')
+    required={'maxmemory':'0','maxmemory-policy':'noeviction','io-threads':str(row['io_threads']),
+             'appendonly':'yes' if row['durability']=='durable' else 'no'}
+    if not opened:
+        required.update({'appendfsync':'always','no-appendfsync-on-rewrite':'no','auto-aof-rewrite-percentage':'0'})
+    if any(cfg.get(k)!=v for k,v in required.items()):
+        raise ValueError('effective server configuration')
+    if opened:
+        pid=server_info['process_id'];port=server_info['tcp_port']
+        argv=[arg.replace('{server_pid}',pid).replace('{port}',port) for arg in row['argv']]
+        if rec['argv']!=argv:raise ValueError('open client/server argv binding')
+
 def evaluate(row, data, cpu_count, stock):
     v=stock.check_output(row,data,cpu_count)
     if v.get('errors'):raise ValueError('; '.join(v['errors']))
@@ -39,6 +87,19 @@ def evaluate(row, data, cpu_count, stock):
         m=out['metrics']
         n=m['completed']
         assert n==m['reads']+m['writes'] and m['offered']==n
+        for group in (out['workers'], out['windows']):
+            for key in ('offered','completed','reads','writes','errors','completed_within_measurement_deadline','late_starts'):
+                if sum(x['metrics'][key] for x in group)!=m[key]:
+                    raise ValueError('open worker or window disagree with aggregate '+key)
+            for x in group:
+                item=x['metrics']
+                if item['offered']!=item['completed'] or not 0<=item['completed_within_measurement_deadline']<=item['completed']:
+                    raise ValueError('open subgroup denominator or deadline')
+            for role in ('read_latency','write_latency'):
+                for stage in ('arrival_to_start','start_to_finish','arrival_to_finish'):
+                    buckets=[(x['metrics'][role][stage] or {}).get('recorded_buckets',[]) for x in group]
+                    if stock.combine(buckets)!=(m[role][stage] or {}).get('recorded_buckets',[]):
+                        raise ValueError('open worker or window role histogram '+role+' '+stage)
         duration_ns=round(row['seconds']*1e9)
         result['throughput']=n*1e9/(duration_ns+out['all_work_drain_ns'])
         checked_metric(result['throughput'],out['completed_ops_per_second_including_background_drain'])
@@ -60,6 +121,9 @@ def evaluate(row, data, cpu_count, stock):
     else:
         m=out['result']['measurement'];n=m['operations']
         if n!=sum(w['operations'] for w in m['workers']):raise ValueError('sum of worker operations')
+        for key in ('read_operations','write_operations','churn_pairs','transactions'):
+            if m[key]!=sum(w[key] for w in m['workers']):
+                raise ValueError('closed worker role totals '+key)
         if m['errors'] or not out['result']['oracle']['passed']:raise ValueError('oracle or API errors')
         result['throughput']=n/m['elapsed_seconds']
         result['cpu']=(m['client_cpu_ns']+(m['server_cpu_ns'] or 0))/n
@@ -80,7 +144,7 @@ args=p.parse_args()
 spec=importlib.util.spec_from_file_location('frozen_verifier',args.frozen_root/'acceptance/verify.py')
 stock=importlib.util.module_from_spec(spec);spec.loader.exec_module(stock)
 dims=['suite','work','workers','pass_name','keys','payload','shards','pipeline','io_threads','durability','seconds','warmup','rate']
-coverage={};groups=defaultdict(dict);all_pairs=[];exceptions=[];fingerprints=[];popcounts=Counter();qualifications=[]
+coverage={};windows=[];groups=defaultdict(dict);all_pairs=[];exceptions=[];fingerprints=[];popcounts=Counter();qualifications=[]
 for path in sorted(args.plan_dir.glob('*.json.gz')):
     plan_bytes=gzip.decompress(path.read_bytes());plan=json.loads(plan_bytes)
     intended=sha(plan_bytes)
@@ -89,6 +153,9 @@ for path in sorted(args.plan_dir.glob('*.json.gz')):
     suite=rows[0]['suite']
     plan_name=path.name.removesuffix('.json.gz')
     counts=Counter(planned=len(rows))
+    selected=plan_name!='durable'
+    if plan['build']['git_head']!='ce9613752e4dcde5eaca050302e612e53300a7e2' or plan['build']['git_status']:
+        raise ValueError('wrong or dirty candidate '+plan_name)
     for row in rows:
         area=(args.runs_root/plan_name/'runs'/row['id']) if args.runs_root else Path(row['directory'])
         rec=area/'receipt.json'
@@ -99,14 +166,24 @@ for path in sorted(args.plan_dir.glob('*.json.gz')):
             rawrec=rec.read_bytes();r=json.loads(rawrec)
             counts['receipts']+=1
             assert r['plan_sha256']==intended and r['row']==row and r['id']==row['id']
-            if r['status']!='recorded':
-                counts['failed']+=1;exceptions.append([row['id'],r.get('failure',r['status'])]);continue
+            if not selected:
+                raise ValueError('receipt appeared under the superseded durable plan')
             for file,digest in r['artifacts'].items():
                 if sha((area/file).read_bytes())!=digest:raise ValueError('artifact digest '+file)
+            if r['status']!='recorded':
+                counts['failed']+=1;exceptions.append([row['id'],r.get('failure',r['status'])]);continue
             data=[json.loads(line) for line in (area/'stdout.jsonl').read_bytes().splitlines() if line.strip()]
+            inspect_runtime_receipt(row,r,data,plan,area)
             vals,pops,notes=evaluate(row,data,len(plan['cpus']),stock)
             for role,n in pops.items():
                 qualifications.append([plan_name,row['id'],role,n,n>=100000,' | '.join(notes)])
+            if row['pass_name']=='open':
+                for window in sorted(data[0]['windows'],key=lambda v:v['scheduled_window']):
+                    metrics=window['metrics']
+                    for role,value in [('all',metrics['arrival_to_finish']),('read',metrics['read_latency']['arrival_to_finish']),('write',metrics['write_latency']['arrival_to_finish'])]:
+                        value=value or {}
+                        samples=value.get('samples',0)
+                        windows.append([row['id'],window['scheduled_window'],role,samples,samples>=100000,value.get('p95_ns'),value.get('p99_ns'),value.get('p999_ns')])
             counts['verified']+=1
             fingerprints.append([plan_name,row['id'],sha(rawrec),r['artifacts'].get('stdout.jsonl')])
             for role,n in pops.items():
@@ -115,7 +192,7 @@ for path in sorted(args.plan_dir.glob('*.json.gz')):
             groups[((plan_name,)+tuple(row[k] for k in dims),row['rep'],row['seed'])][row['engine']]=vals
         except (KeyError,ValueError,FileNotFoundError,AssertionError) as e:
             counts['invalid']+=1;exceptions.append([row['id'],type(e).__name__+' '+str(e)])
-    coverage[plan_name]={'suite':suite,'plan_sha256':intended,'counts':dict(counts)}
+    coverage[plan_name]={'suite':suite,'in_formal_denominator':selected,'plan_sha256':intended,'counts':dict(counts)}
 summaries=defaultdict(list)
 for (cell,rep,seed),arms in groups.items():
     for numerator,ref in [('nazo','kevy'),('redis','valkey')]:
@@ -134,13 +211,18 @@ def write_csv(name,header,rows):
 write_csv('pairs.csv',['plan']+dims+['numerator','denominator','rep','seed','metric','ratio','crossed_review_line'],all_pairs)
 write_csv('role-qualification.csv',['plan','id','population','sample_count','meets_count_for_p999','frozen_verifier_notes'],qualifications)
 write_csv('input-hashes.csv',['plan','id','receipt_sha256','stdout_sha256'],fingerprints)
+write_csv('open-window-qualification.csv',['id','scheduled_window','population','samples','meets_count_for_p999','p95_ns','p99_ns','p999_ns'],windows)
 formal=[];partial=0
 for (cell,numerator,ref,metric),obs in sorted(summaries.items()):
     if len({r[0] for r in obs})<5:partial+=1;continue
     ordered=sorted(obs)
     formal.append([*cell,numerator,ref,metric,len(obs),statistics.median(r[1] for r in obs),min(r[1] for r in obs),max(r[1] for r in obs),sum(r[2] for r in obs)])
 write_csv('five-pair-metrics.csv',['plan']+dims+['numerator','denominator','metric','pairs','median','min','max','adverse_repeats_over_review_line'],formal)
-out={'coverage':coverage,'raw_receipts_hashed':len(fingerprints),'partial_metric_comparisons':partial,'five_pair_metrics':len(formal),
+active=[m for m in coverage.values() if m['in_formal_denominator']]
+counts_total={k:sum(rec['counts'].get(k,0) for rec in active) for k in ('planned','receipts','verified','failed','invalid','started_without_receipt','unstarted')}
+assert counts_total['planned']==1274
+out={'coverage':coverage,'formal_counts':counts_total,'superseded_durable_plan':'160 planned, excluded; original path. durable-volume is the registered active ext4 campaign.',
+'raw_receipts_hashed':len(fingerprints),'partial_metric_comparisons':partial,'five_pair_metrics':len(formal),
      'role_sample_count_qualification_rows':dict(popcounts),'exceptions':exceptions,
      'semantic_scope':'Only stock Nazo/Kevy are same deployment embedded calls. Redis/Valkey stock rows use TCP, and neither timing pass nor transport can be substituted for frozen network comparisons. Observer is separate.'}
 (root/'summary.json').write_text(json.dumps(out,indent=2)+'\n')

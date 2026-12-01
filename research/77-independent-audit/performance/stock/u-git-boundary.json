@@ -1,0 +1,93 @@
+{
+  "commit": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf",
+  "remote": "nazozero/nazo-state",
+  "prefix": "research/51-frozen/receipts",
+  "stock": [
+    {
+      "name": "observer-archive.json",
+      "bytes": 999,
+      "git_blob": "5b26f3f2602a5e412697c5d515834abf99f1d19c",
+      "sha256": "2a0c3976072d09505fd34b7772cd57732d7c8b0c435bd4aeacb5e8d4f9bd1094"
+    },
+    {
+      "name": "observer-audit.tar.zst",
+      "bytes": 12452,
+      "git_blob": "01a30c1eade9309c31c8f5c8ccbf36894f598b05",
+      "sha256": "cfdd3bbf63cab5583fc383db9f7a2b902ad71fc09e4a37b85ce7bdf5d90090fd"
+    },
+    {
+      "name": "observer-r0.tar.zst",
+      "bytes": 31020,
+      "git_blob": "7ea0d9f6319b4388dce720531534effd448d3164",
+      "sha256": "105e6dcdd40c00fc7f78cbc7e5ddef8d736ed510816e1c0c4845dadb09425d8d"
+    },
+    {
+      "name": "observer-r1.tar.zst",
+      "bytes": 35237,
+      "git_blob": "e2b42021c39a53816f3e14de7c4bc8883e00400c",
+      "sha256": "ffd2b260979015b2f80d737495e80651e63760f6972adf52d34c80bede360101"
+    },
+    {
+      "name": "observer-r2.tar.zst",
+      "bytes": 37668,
+      "git_blob": "5e137c96c71d83e3f34d1f6e6790a8ac4aee9833",
+      "sha256": "36c1aadc6efb753deda42288e8b2aaeea75b9f8a64421888e32fa855796a6882"
+    },
+    {
+      "name": "observer-r3.tar.zst",
+      "bytes": 36000,
+      "git_blob": "daf7da34c7d22af255569fcb598c648b03b449d5",
+      "sha256": "89a1b23fab6722b4548ef4c64b3a3133f3c7bc3c2d621bc3f34455f2f2b67a6d"
+    }
+  ],
+  "plans": [
+    {
+      "name": "core.json.gz",
+      "bytes": 228146,
+      "git_blob": "4fabea551ed4d3d40d16bb0dfc0e7ce8c603a555",
+      "sha256": "a952d24135db025225aa27a690cb5ac0eba2fef4f9585c02a7650fcf0e1a0854"
+    },
+    {
+      "name": "durable-volume.json.gz",
+      "bytes": 209822,
+      "git_blob": "ba0f239d2e81aa1bb3f59e10ab6ebbe6b9c17c71",
+      "sha256": "429bdb224d0935639bdaf1a236fbbc4406eab90610696b777c908b41a56b2700"
+    },
+    {
+      "name": "durable.json.gz",
+      "bytes": 209834,
+      "git_blob": "265fcd7b3a0e8516cbff3d97e374af788beea223",
+      "sha256": "1ce672050f2fbdcbeb3b4e784c3e901667bd772d3f90a3a016c7434d19890987"
+    },
+    {
+      "name": "observer.json.gz",
+      "bytes": 12363,
+      "git_blob": "801b8706192b2b09b3a5e451a114b3b984946622",
+      "sha256": "ba3fd3c3f14fca1fd3a1c87696c17917898f9a2b6c2ae896ac2129f7a335b197"
+    },
+    {
+      "name": "open.json.gz",
+      "bytes": 208828,
+      "git_blob": "0e898473529ce9baa6073748ef5e3a83a2ef2477",
+      "sha256": "ef77e9678a6b169b45e4fef305dc47dc07df80d3c51f4c37dc8a82388f062035"
+    },
+    {
+      "name": "pipeline.json.gz",
+      "bytes": 208372,
+      "git_blob": "938acf5ee251647e6047b2c5ddcf418f8d86144c",
+      "sha256": "1263462f6489f949f4f067b2985e0b60311dc89b266af24804442895a9762a4f"
+    },
+    {
+      "name": "size.json.gz",
+      "bytes": 208490,
+      "git_blob": "aa3fbb587d3a40bd9431b78cc9271609a59efc0b",
+      "sha256": "ce28ebe0914af94f00c9003b373875ed192df268ef3696dc78331c92e8bf0ba9"
+    },
+    {
+      "name": "tuning.json.gz",
+      "bytes": 15136,
+      "git_blob": "2c7d425f6e20a468b2cbfd14fc0f82364dbb9f59",
+      "sha256": "a89042b6edca70e958d4e248ef965ce4232a7ef31e96970d9bd7e0ad09bb7955"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "observed_through_utc": "2026-12-01T17:29:13.040249+00:00",
+  "processes": {
+    "recorded": 66,
+    "unstarted": 1207,
+    "started_without_receipt": 1
+  },
+  "inventory_sha256": "aecea3b0131c9fa3274971d881caba8cb19d957e7a5de0c3de57308ab8c46601",
+  "archive_bytes": 797554,
+  "archive_sha256": "4f5148b1b51e94fec0898fa33237da175ed531a17980c204537fbce163d1cb73",
+  "archive_git_blob": "5fb4398d7f7c1e104929837231ada0009732bea3",
+  "original_archive_member_count": 251,
+  "archive_suites": [
+    "core",
+    "durable-volume"
+  ],
+  "scope": "Only unfinished U archives are copied here. A recorded row contains its original receipt and all declared original hashed files. A receipt-less attempt contributes only its attempt.json."
+}

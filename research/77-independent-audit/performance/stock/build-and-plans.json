@@ -1,0 +1,96 @@
+{
+  "frozen": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+  "root_lock": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+  "acceptance_lock": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7",
+  "root_manifest": "8235451b8ba0bfc04b41f104421c16cefb4a236e0ec1db62c23ee90f6b078d99",
+  "build_inputs_match": 29,
+  "actual_elf": {
+    "acceptance-closed": "4746b50c86cf01d37e0e0ec7d299686d8c3eae49cab5689f6175171921a4a377",
+    "acceptance-open": "170d3a474cfa470fa4a4c6f69edeb984a759445a295086991c49339ad5dff1e7",
+    "acceptance-observer": "ae3c0fa6b93071c3db3a379f9f910011aca01798765bd3193691921e85af9c9a",
+    "acceptance-crash": "70c390cf625f0d7e9467bb2f1d72986d35c7d3ed95a114a7a6d66c86e423df14"
+  },
+  "servers": {
+    "redis": {
+      "version": "8.12.0",
+      "git_commit": "215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2",
+      "git_tree": "be27259ef075808cd67dc84f89ef1cc4f6f85019",
+      "elf_sha256": "8b37c833d42eae10d024dc9e11a55c07010fa47a56a05ae7b32bead94b777d98",
+      "build_command": [
+        "make",
+        "-j4",
+        "BUILD_TLS=no"
+      ],
+      "tracked_source_files_in_input_receipt": 1961
+    },
+    "valkey": {
+      "version": "9.2.1",
+      "git_commit": "d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef",
+      "git_tree": "8c2c66205ac30e6ae7beb012276d1a4c89b6a0fc",
+      "elf_sha256": "e437c4d4acbf7923b3d2b8eb724c127e7c87d8609fd67cfccec564a985f10dc7",
+      "build_command": [
+        "make",
+        "-j4",
+        "BUILD_TLS=no"
+      ],
+      "tracked_source_files_in_input_receipt": 2061
+    }
+  },
+  "durable_plans": {
+    "rows_compared": 160,
+    "all_non_path_row_fields_and_path_normalized_argv_identical": true,
+    "superseded_attempts": 0
+  },
+  "plans": {
+    "observer": {
+      "compressed_sha256": "ba3fd3c3f14fca1fd3a1c87696c17917898f9a2b6c2ae896ac2129f7a335b197",
+      "sha256": "48cc2d08fc50d237a9486a851d290346cab3636fff0dae115b17debc395ed570",
+      "git_blob": "801b8706192b2b09b3a5e451a114b3b984946622",
+      "count": 4
+    },
+    "open": {
+      "compressed_sha256": "ef77e9678a6b169b45e4fef305dc47dc07df80d3c51f4c37dc8a82388f062035",
+      "sha256": "85c95635dd5b146113cf69988b633f3ace19a55afb951a729962e8a92f8b62e6",
+      "git_blob": "0e898473529ce9baa6073748ef5e3a83a2ef2477",
+      "count": 150
+    },
+    "tuning": {
+      "compressed_sha256": "a89042b6edca70e958d4e248ef965ce4232a7ef31e96970d9bd7e0ad09bb7955",
+      "sha256": "5f2513129d3f6e7ec84c513652fdd5953e07a489455151685c2831a931ae2fac",
+      "git_blob": "2c7d425f6e20a468b2cbfd14fc0f82364dbb9f59",
+      "count": 80
+    },
+    "core": {
+      "compressed_sha256": "a952d24135db025225aa27a690cb5ac0eba2fef4f9585c02a7650fcf0e1a0854",
+      "sha256": "a00021418ad66d3ea9eaab9473ce0a4effa651eabdb3a983bf41041f894c982d",
+      "git_blob": "4fabea551ed4d3d40d16bb0dfc0e7ce8c603a555",
+      "count": 640
+    },
+    "size": {
+      "compressed_sha256": "ce28ebe0914af94f00c9003b373875ed192df268ef3696dc78331c92e8bf0ba9",
+      "sha256": "ab3ca24287dc5d84b71298ed30425f957cee6088982b8271776ec3f15978585a",
+      "git_blob": "aa3fbb587d3a40bd9431b78cc9271609a59efc0b",
+      "count": 120
+    },
+    "pipeline": {
+      "compressed_sha256": "1263462f6489f949f4f067b2985e0b60311dc89b266af24804442895a9762a4f",
+      "sha256": "fd2ff865163cc1ab4fc76e276f18471168c87ef333c5def2e9f8a7d22ee7cc03",
+      "git_blob": "938acf5ee251647e6047b2c5ddcf418f8d86144c",
+      "count": 120
+    },
+    "durable-volume": {
+      "compressed_sha256": "429bdb224d0935639bdaf1a236fbbc4406eab90610696b777c908b41a56b2700",
+      "sha256": "a5173b7f43aaaa5bf83cad80892714073617b74f8e5356ff4f7ee24bdf8a7aae",
+      "git_blob": "ba0f239d2e81aa1bb3f59e10ab6ebbe6b9c17c71",
+      "count": 160
+    },
+    "durable": {
+      "compressed_sha256": "1ce672050f2fbdcbeb3b4e784c3e901667bd772d3f90a3a016c7434d19890987",
+      "sha256": "31556af05e867a652a0a9587eb9d1d01fe6c27d455c1cf9ffa8137b73554295f",
+      "git_blob": "265fcd7b3a0e8516cbff3d97e374af788beea223",
+      "count": 160
+    }
+  }
+}

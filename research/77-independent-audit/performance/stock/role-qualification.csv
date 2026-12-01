@@ -1,0 +1,219 @@
+plan,id,population,sample_count,meets_count_for_p999,frozen_verifier_notes
+core,core-0000-r2-kevy-churn-sampled,all,964148,True,
+core,core-0000-r2-kevy-churn-sampled,read,0,False,
+core,core-0000-r2-kevy-churn-sampled,write,964148,True,
+core,core-0001-r3-redis-mixed20-throughput,all,0,False,
+core,core-0001-r3-redis-mixed20-throughput,read,0,False,
+core,core-0001-r3-redis-mixed20-throughput,write,0,False,
+core,core-0002-r3-valkey-mixed50-throughput,all,0,False,
+core,core-0002-r3-valkey-mixed50-throughput,read,0,False,
+core,core-0002-r3-valkey-mixed50-throughput,write,0,False,
+core,core-0003-r2-redis-tx2-throughput,all,0,False,
+core,core-0003-r2-redis-tx2-throughput,read,0,False,
+core,core-0003-r2-redis-tx2-throughput,write,0,False,
+core,core-0004-r1-nazo-miss-sampled,all,6126192,True,
+core,core-0004-r1-nazo-miss-sampled,read,6126192,True,
+core,core-0004-r1-nazo-miss-sampled,write,0,False,
+core,core-0005-r4-nazo-read-sampled,all,5409788,True,
+core,core-0005-r4-nazo-read-sampled,read,5409788,True,
+core,core-0005-r4-nazo-read-sampled,write,0,False,
+core,core-0006-r2-kevy-changing_write-throughput,all,0,False,
+core,core-0006-r2-kevy-changing_write-throughput,read,0,False,
+core,core-0006-r2-kevy-changing_write-throughput,write,0,False,
+core,core-0007-r3-kevy-read-sampled,all,1197288,True,
+core,core-0007-r3-kevy-read-sampled,read,1197288,True,
+core,core-0007-r3-kevy-read-sampled,write,0,False,
+core,core-0008-r4-kevy-mixed50-sampled,all,840064,True,
+core,core-0008-r4-kevy-mixed50-sampled,read,420121,True,
+core,core-0008-r4-kevy-mixed50-sampled,write,419943,True,
+core,core-0009-r3-redis-mixed20-sampled,all,12116,False,read P99.9 sample gate not met | write P99.9 sample gate not met
+core,core-0009-r3-redis-mixed20-sampled,read,9644,False,read P99.9 sample gate not met | write P99.9 sample gate not met
+core,core-0009-r3-redis-mixed20-sampled,write,2472,False,read P99.9 sample gate not met | write P99.9 sample gate not met
+core,core-0010-r1-kevy-tx2-throughput,all,0,False,
+core,core-0010-r1-kevy-tx2-throughput,read,0,False,
+core,core-0010-r1-kevy-tx2-throughput,write,0,False,
+core,core-0011-r0-redis-changing_write-sampled,all,31108,False,write P99.9 sample gate not met
+core,core-0011-r0-redis-changing_write-sampled,read,0,False,write P99.9 sample gate not met
+core,core-0011-r0-redis-changing_write-sampled,write,31108,False,write P99.9 sample gate not met
+core,core-0012-r4-redis-tx2-sampled,all,22244,False,write P99.9 sample gate not met
+core,core-0012-r4-redis-tx2-sampled,read,0,False,write P99.9 sample gate not met
+core,core-0012-r4-redis-tx2-sampled,write,22244,False,write P99.9 sample gate not met
+core,core-0013-r1-redis-read-sampled,all,12632,False,read P99.9 sample gate not met
+core,core-0013-r1-redis-read-sampled,read,12632,False,read P99.9 sample gate not met
+core,core-0013-r1-redis-read-sampled,write,0,False,read P99.9 sample gate not met
+core,core-0014-r3-kevy-tx2-throughput,all,0,False,
+core,core-0014-r3-kevy-tx2-throughput,read,0,False,
+core,core-0014-r3-kevy-tx2-throughput,write,0,False,
+core,core-0015-r2-nazo-ttl_read-sampled,all,1024668,True,
+core,core-0015-r2-nazo-ttl_read-sampled,read,1024668,True,
+core,core-0015-r2-nazo-ttl_read-sampled,write,0,False,
+core,core-0016-r1-redis-mixed20-throughput,all,0,False,
+core,core-0016-r1-redis-mixed20-throughput,read,0,False,
+core,core-0016-r1-redis-mixed20-throughput,write,0,False,
+core,core-0017-r4-redis-miss-sampled,all,31008,False,read P99.9 sample gate not met
+core,core-0017-r4-redis-miss-sampled,read,31008,False,read P99.9 sample gate not met
+core,core-0017-r4-redis-miss-sampled,write,0,False,read P99.9 sample gate not met
+core,core-0018-r4-valkey-changing_write-sampled,all,11880,False,write P99.9 sample gate not met
+core,core-0018-r4-valkey-changing_write-sampled,read,0,False,write P99.9 sample gate not met
+core,core-0018-r4-valkey-changing_write-sampled,write,11880,False,write P99.9 sample gate not met
+core,core-0019-r4-kevy-miss-sampled,all,11816748,True,
+core,core-0019-r4-kevy-miss-sampled,read,11816748,True,
+core,core-0019-r4-kevy-miss-sampled,write,0,False,
+core,core-0020-r4-valkey-miss-throughput,all,0,False,
+core,core-0020-r4-valkey-miss-throughput,read,0,False,
+core,core-0020-r4-valkey-miss-throughput,write,0,False,
+core,core-0021-r1-redis-mixed20-throughput,all,0,False,
+core,core-0021-r1-redis-mixed20-throughput,read,0,False,
+core,core-0021-r1-redis-mixed20-throughput,write,0,False,
+core,core-0022-r0-kevy-read-throughput,all,0,False,
+core,core-0022-r0-kevy-read-throughput,read,0,False,
+core,core-0022-r0-kevy-read-throughput,write,0,False,
+core,core-0023-r4-redis-ttl_read-throughput,all,0,False,
+core,core-0023-r4-redis-ttl_read-throughput,read,0,False,
+core,core-0023-r4-redis-ttl_read-throughput,write,0,False,
+core,core-0024-r4-nazo-mixed20-throughput,all,0,False,
+core,core-0024-r4-nazo-mixed20-throughput,read,0,False,
+core,core-0024-r4-nazo-mixed20-throughput,write,0,False,
+core,core-0025-r2-valkey-miss-sampled,all,10736,False,read P99.9 sample gate not met
+core,core-0025-r2-valkey-miss-sampled,read,10736,False,read P99.9 sample gate not met
+core,core-0025-r2-valkey-miss-sampled,write,0,False,read P99.9 sample gate not met
+core,core-0026-r0-nazo-churn-sampled,all,1989848,True,
+core,core-0026-r0-nazo-churn-sampled,read,0,False,
+core,core-0026-r0-nazo-churn-sampled,write,1989848,True,
+core,core-0027-r3-nazo-mixed20-sampled,all,5453320,True,
+core,core-0027-r3-nazo-mixed20-sampled,read,4361635,True,
+core,core-0027-r3-nazo-mixed20-sampled,write,1091685,True,
+durable-volume,durable-0000-r1-valkey-changing_write-throughput,all,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0000-r1-valkey-changing_write-throughput,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0000-r1-valkey-changing_write-throughput,write,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0001-r1-kevy-changing_write-latency,all,198272,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0001-r1-kevy-changing_write-latency,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0001-r1-kevy-changing_write-latency,write,198272,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0002-r2-kevy-changing_write-latency,all,319424,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0002-r2-kevy-changing_write-latency,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0002-r2-kevy-changing_write-latency,write,319424,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0003-r1-nazo-changing_write-latency,all,141120,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0003-r1-nazo-changing_write-latency,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0003-r1-nazo-changing_write-latency,write,141120,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0004-r0-valkey-changing_write-latency,all,144896,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0004-r0-valkey-changing_write-latency,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0004-r0-valkey-changing_write-latency,write,144896,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0005-r3-kevy-changing_write-throughput,all,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0005-r3-kevy-changing_write-throughput,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0005-r3-kevy-changing_write-throughput,write,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0006-r3-kevy-changing_write-latency,all,436224,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0006-r3-kevy-changing_write-latency,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0006-r3-kevy-changing_write-latency,write,436224,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0007-r4-kevy-changing_write-latency,all,161216,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0007-r4-kevy-changing_write-latency,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0007-r4-kevy-changing_write-latency,write,161216,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0008-r0-nazo-changing_write-throughput,all,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0008-r0-nazo-changing_write-throughput,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0008-r0-nazo-changing_write-throughput,write,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0009-r0-redis-changing_write-latency,all,115840,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0009-r0-redis-changing_write-latency,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0009-r0-redis-changing_write-latency,write,115840,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0010-r4-kevy-changing_write-throughput,all,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0010-r4-kevy-changing_write-throughput,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0010-r4-kevy-changing_write-throughput,write,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0011-r0-valkey-changing_write-latency,all,176256,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0011-r0-valkey-changing_write-latency,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0011-r0-valkey-changing_write-latency,write,176256,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0012-r0-nazo-changing_write-latency,all,210304,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0012-r0-nazo-changing_write-latency,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0012-r0-nazo-changing_write-latency,write,210304,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0013-r2-redis-changing_write-latency,all,198848,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0013-r2-redis-changing_write-latency,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0013-r2-redis-changing_write-latency,write,198848,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0014-r3-redis-changing_write-latency,all,156416,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0014-r3-redis-changing_write-latency,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0014-r3-redis-changing_write-latency,write,156416,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0015-r2-redis-changing_write-throughput,all,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0015-r2-redis-changing_write-throughput,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0015-r2-redis-changing_write-throughput,write,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0016-r2-kevy-changing_write-throughput,all,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0016-r2-kevy-changing_write-throughput,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0016-r2-kevy-changing_write-throughput,write,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0017-r2-valkey-changing_write-throughput,all,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0017-r2-valkey-changing_write-throughput,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0017-r2-valkey-changing_write-throughput,write,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0018-r3-redis-changing_write-latency,all,200320,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0018-r3-redis-changing_write-latency,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0018-r3-redis-changing_write-latency,write,200320,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0019-r0-redis-changing_write-latency,all,204672,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0019-r0-redis-changing_write-latency,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0019-r0-redis-changing_write-latency,write,204672,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0020-r4-redis-changing_write-latency,all,186560,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0020-r4-redis-changing_write-latency,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0020-r4-redis-changing_write-latency,write,186560,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0021-r1-nazo-changing_write-throughput,all,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0021-r1-nazo-changing_write-throughput,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0021-r1-nazo-changing_write-throughput,write,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0022-r2-nazo-changing_write-latency,all,194048,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0022-r2-nazo-changing_write-latency,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0022-r2-nazo-changing_write-latency,write,194048,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0023-r0-nazo-changing_write-throughput,all,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0023-r0-nazo-changing_write-throughput,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0023-r0-nazo-changing_write-throughput,write,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0024-r3-nazo-changing_write-latency,all,168320,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0024-r3-nazo-changing_write-latency,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0024-r3-nazo-changing_write-latency,write,168320,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0025-r3-redis-changing_write-throughput,all,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0025-r3-redis-changing_write-throughput,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0025-r3-redis-changing_write-throughput,write,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0026-r1-kevy-changing_write-throughput,all,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0026-r1-kevy-changing_write-throughput,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0026-r1-kevy-changing_write-throughput,write,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0027-r1-kevy-changing_write-throughput,all,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0027-r1-kevy-changing_write-throughput,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0027-r1-kevy-changing_write-throughput,write,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0028-r2-nazo-changing_write-throughput,all,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0028-r2-nazo-changing_write-throughput,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0028-r2-nazo-changing_write-throughput,write,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0029-r2-nazo-changing_write-latency,all,210688,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0029-r2-nazo-changing_write-latency,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0029-r2-nazo-changing_write-latency,write,210688,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0030-r0-kevy-changing_write-latency,all,409984,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0030-r0-kevy-changing_write-latency,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0030-r0-kevy-changing_write-latency,write,409984,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0031-r0-kevy-changing_write-throughput,all,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0031-r0-kevy-changing_write-throughput,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0031-r0-kevy-changing_write-throughput,write,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0032-r0-nazo-changing_write-throughput,all,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0032-r0-nazo-changing_write-throughput,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0032-r0-nazo-changing_write-throughput,write,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0033-r1-kevy-changing_write-latency,all,545536,True,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0033-r1-kevy-changing_write-latency,read,0,False,sync-success/clean reopen verified; independent ACK-crash gate required
+durable-volume,durable-0033-r1-kevy-changing_write-latency,write,545536,True,sync-success/clean reopen verified; independent ACK-crash gate required
+observer,observer-0000-r0-nazo+kevy-read-observer,nazo/none,0,False,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0000-r0-nazo+kevy-read-observer,kevy/none,0,False,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0000-r0-nazo+kevy-read-observer,nazo/clock,0,False,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0000-r0-nazo+kevy-read-observer,kevy/clock,0,False,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0000-r0-nazo+kevy-read-observer,nazo/full,16777216,True,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0000-r0-nazo+kevy-read-observer,kevy/full,16777216,True,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0000-r0-nazo+kevy-read-observer,nazo/sampled,1048576,True,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0000-r0-nazo+kevy-read-observer,kevy/sampled,1048576,True,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0001-r2-nazo+kevy-read-observer,nazo/sampled,1048576,True,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0001-r2-nazo+kevy-read-observer,kevy/sampled,1048576,True,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0001-r2-nazo+kevy-read-observer,nazo/full,16777216,True,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0001-r2-nazo+kevy-read-observer,kevy/full,16777216,True,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0001-r2-nazo+kevy-read-observer,nazo/clock,0,False,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0001-r2-nazo+kevy-read-observer,kevy/clock,0,False,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0001-r2-nazo+kevy-read-observer,nazo/none,0,False,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0001-r2-nazo+kevy-read-observer,kevy/none,0,False,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0002-r3-nazo+kevy-read-observer,kevy/full,16777216,True,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0002-r3-nazo+kevy-read-observer,nazo/full,16777216,True,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0002-r3-nazo+kevy-read-observer,kevy/none,0,False,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0002-r3-nazo+kevy-read-observer,nazo/none,0,False,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0002-r3-nazo+kevy-read-observer,kevy/sampled,1048576,True,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0002-r3-nazo+kevy-read-observer,nazo/sampled,1048576,True,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0002-r3-nazo+kevy-read-observer,kevy/clock,0,False,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0002-r3-nazo+kevy-read-observer,nazo/clock,0,False,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0003-r1-nazo+kevy-read-observer,kevy/clock,0,False,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0003-r1-nazo+kevy-read-observer,nazo/clock,0,False,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0003-r1-nazo+kevy-read-observer,kevy/sampled,1048576,True,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0003-r1-nazo+kevy-read-observer,nazo/sampled,1048576,True,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0003-r1-nazo+kevy-read-observer,kevy/none,0,False,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0003-r1-nazo+kevy-read-observer,nazo/none,0,False,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0003-r1-nazo+kevy-read-observer,kevy/full,16777216,True,observer diagnostic: no transferable clock constant or deployment rank
+observer,observer-0003-r1-nazo+kevy-read-observer,nazo/full,16777216,True,observer diagnostic: no transferable clock constant or deployment rank
