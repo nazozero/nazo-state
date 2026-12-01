@@ -1,0 +1,58 @@
+name: U51 independent service acceptance
+on:
+  push:
+    branches: [research/u51-service-49d1cd5-acceptance]
+    paths: ['.github/workflows/u51-service-once.yml']
+permissions:
+  contents: read
+jobs:
+  validate:
+    strategy:
+      fail-fast: false
+      matrix:
+        panel: [hour, directed]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 105
+    env:
+      R: research/51-service-acceptance
+      S: research/75-service
+      EXPECTED: 49d1cd59afd024985e770cdaa101c49a762d3615
+      PANEL: ${{ matrix.panel }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Verify the source and build the pinned candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --exit-code "$EXPECTED" HEAD -- src Cargo.toml Cargo.lock "$S"
+          mkdir -p bin results u51-disk-tmp
+          { date -u; uname -a; rustc -Vv; lscpu; df -T .; cat /sys/fs/cgroup/cpu.max /sys/fs/cgroup/memory.max || true; } > results/environment.txt
+          cargo +1.100.0 build --locked --release --manifest-path "$S/Cargo.toml" --features bench
+          cp "$S/target/release/nazo-service-research" bin/final
+          cp "$S/target/release/service-load" bin/load
+          if [[ "$PANEL" = directed ]]; then
+            cargo +1.100.0 build --locked --release --manifest-path "$S/Cargo.toml" --features study --bin nazo-service-research
+            cp "$S/target/release/nazo-service-research" bin/study
+            cc -O2 -shared -fPIC "$S/round77/sync_probe.c" -o bin/sync-probe.so
+          fi
+          sha256sum bin/* > results/binaries.sha256
+      - name: Execute independent panel
+        shell: bash
+        run: |
+          set -euo pipefail
+          export TMPDIR="$PWD/u51-disk-tmp"
+          python3 "$R/hosted.py" --panel "$PANEL" 2>&1 | tee results/progress.log
+      - name: Retain measurements even on a failed acceptance condition
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: u51-${{ matrix.panel }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: results/
+          if-no-files-found: error
+          retention-days: 90
