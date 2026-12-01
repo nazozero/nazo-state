@@ -1,0 +1,15 @@
+{
+  "member_sha256": {
+    "CELL-RESULTS.md": "b24663071652cc21f1ea7cc4ac6b034c163f364330e0d33df807bf900878a4e3",
+    "REPORT.md": "0e47b9c5b919f3aa569931e074261476969ca300bf5232672868f33cf74ab321",
+    "archive-check.json": "65df2ee2148a2799347c024204256eef67c9a38c40ce79e56f1cce4a0ffb9daf",
+    "build-check.json": "8db645d07826582dc1e3448c114bbee78b9339bf8d5a3ac6da3734e29633f1e8",
+    "pairs.csv": "2946b87a3684e609e8bf6e4e61b583e9d7d58184ef54b2c53389fa74149717f4",
+    "processes.csv": "977fbebeb300bde0d2d89dd7213b6b21ae35a502a31a5d23e05614a29c2e0009",
+    "summary.json": "45994192ebd724e5e8a6a7e6fc8f090cd0da2b5373be2e3962c9f2c4181921ad",
+    "verify.py": "037a042bcc9d34f9ee08b9d07c51c77596027e9321a856b9ceb763c3a421fa3d",
+    "verify_archive.py": "2c79c168af8d632942f6febdcc9a3d3578b7245a8fb381eb7beec7f04b68345f"
+  },
+  "archive_sha256": "7f75252fe9dff60923cf6a2a60d4c65d6a5f6c77516b2a188bba61800b3004f6",
+  "bytes": 68555
+}

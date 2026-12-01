@@ -1,0 +1,33 @@
+{
+  "U_manifest_sha256": "a170092efae1aa963567b67b4f8894e2ddcd497d084e639594fc22f9b7e4cdc9",
+  "manifest_members_without_self": 25,
+  "raw_members_matching_audited_files": 1620,
+  "archive_members_checked": 1647,
+  "assets": {
+    "F-HANDOFF.md": "9c7c2e9a069a4ba38b2cf662c7093d7d13566d37a0eb1aa1f5382e86c0bf42de",
+    "README.md": "201956e5b544e656fe1a4479a6c317dc6d7fcdd58bc689bbd5c85f34fb65b426",
+    "RESULTS.md": "16a74eec1a000fbd820d26185be6d7a47add5fc1c046789eb19e36d0ea7ec80d",
+    "audit.json": "9a3397d2887b5f5dfc3f888bac9588c92e81b6fd95d121ad661abf75f121ff59",
+    "elf.json": "2ef3f07e9ac504322d09f336fb1947329758b96b8288cbd411027459f7b75c68",
+    "environment.json.gz": "0e0c217b1ccf767aecca264b8af00c13c7eb60dea3fb8a4b6bb637b136d0972e",
+    "extra-elf.json": "a425491de42880a642e418b8997535c4a7e1d87cc4f4f2d21e2b29bf1f6ce0b1",
+    "extra-pairs.csv": "57753bc2766c1a80d040ab834ec793859555521c5f2095978f310b8b924937b9",
+    "extra-plan.json": "0d75753bbca5915d38b4b67a2b523a5343f681926b84bd0be713d097754a8acd",
+    "extra-processes.csv": "79e48e16243f4e2891d52ab29f67cfb9bcd5ef5e7b5f8fe768fdd04e79ebd6ab",
+    "extra-raw-r1.tar.xz": "22b656cea05ab99bfe1f3d0192bd6cdf66a393480c04d842956f27c6c1eef12d",
+    "extra-raw-r2.tar.xz": "ff6b50fcb4a69ddfb16201b50209bf4069c48240c3c8950e4a1e648e97c2647a",
+    "extra-raw-r3.tar.xz": "ec243c970bb47f5a008c9ca22c143983a87871657835a87c916efd2497499e49",
+    "extra-raw-r4.tar.xz": "84386f6181c0cfc779a3871afb116514f2d3e2192d5472c0af115141768f5e7c",
+    "extra-raw-r5.tar.xz": "efaaab0cae3c9457f8cabb9115efcf1796d3a8b4c1fcfdde03fecc9b17edaa09",
+    "identity.json": "bb425975dfc1b178af6656149244ba86124d040ca1960dd5665f7ec9e09ec9fb",
+    "native-pairs.csv": "a2c0726cdc2734c59f49711da66160c84ef65f2cc5eb78e2ac75169a795ac0db",
+    "native-processes.csv": "cdf1174a0e994bdccc2e368c41c61b0860da4272922ea9a513c5ccfff20edde4",
+    "plan.json": "0fa533e0b6a9ffd356e28c5c05866b5481b3b5139b8ce879b82b9d7e02f24b64",
+    "raw-r1.tar.xz": "f391216eb4ed55362ac84676efd71a74999d4489ccf692abb780d2aa58702271",
+    "raw-r2.tar.xz": "5afcbea60524132e60c654341330c24aeb3018f51a0acd8a2e40e33bdd5bc0b2",
+    "raw-r3.tar.xz": "099f088142ab784a0bc8133eac83beacc72e207386dfa56315d93503b2014b6d",
+    "raw-r4.tar.xz": "1345a26c4eec4ca7e9f0a2e3d269252f2387a40449e743dc3a804f6e63537a00",
+    "raw-r5.tar.xz": "6ceeb26d07cb7eef7e9bf2e692073cc52ddebdbc3481ba37a57f524fc5a8668d",
+    "reproduction-and-build-receipts.tar.xz": "311a65061b8ca523ff1d9e6201e2dbb1dce40628abd5f6eb4577169befe61c93"
+  }
+}

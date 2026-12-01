@@ -1,0 +1,47 @@
+{
+  "files": {
+    "plan.json": "0fa533e0b6a9ffd356e28c5c05866b5481b3b5139b8ce879b82b9d7e02f24b64",
+    "extra-plan.json": "0d75753bbca5915d38b4b67a2b523a5343f681926b84bd0be713d097754a8acd"
+  },
+  "elf_checks": {
+    "af3": "58d190e6c84d2fffdc1f72615a909f166daed9581616793d74c78e4872a8247e",
+    "candidate": "6e97f58db39d7721a569276d95b325277f56b15975e9e40299ca6ac07f17c6c4",
+    "extra-af3": "3af30a4b85b918883d944d65d0ded23cecc64f419c0a1d7fc6a9acea5c878a42",
+    "extra-candidate": "d763277e9e48abb345df328cc961389c582de320fb26af79317246c52e758cc1"
+  },
+  "panels": {
+    "ordinary": {
+      "planned": 360,
+      "started": 360,
+      "completed": 360,
+      "valid": 360,
+      "digest_order": "plan order, tag and SHA-256 of raw receipt / compressed stdout / started marker",
+      "evidence_digest": "258377ce635bba070d1e7dea8fff5dba6c8d1a3da9d3c8cc0376b52c6b683a19"
+    },
+    "extra": {
+      "planned": 180,
+      "started": 180,
+      "completed": 180,
+      "valid": 180,
+      "digest_order": "plan order, tag and SHA-256 of raw receipt / compressed stdout / started marker",
+      "evidence_digest": "056cb7f7fd9ab18efded1e7805445543ddbaf8afd9e59bc8e0692b93bcaca673"
+    }
+  },
+  "failed": [],
+  "incomplete_attempts": [],
+  "comparison_mismatches": [],
+  "U_pair_tables": {
+    "native-pairs.csv": {
+      "lines": 320,
+      "numbers": 1920,
+      "sha256": "a2c0726cdc2734c59f49711da66160c84ef65f2cc5eb78e2ac75169a795ac0db"
+    },
+    "extra-pairs.csv": {
+      "lines": 116,
+      "numbers": 696,
+      "sha256": "57753bc2766c1a80d040ab834ec793859555521c5f2095978f310b8b924937b9"
+    }
+  },
+  "five_pair_metric_rows": 660,
+  "five_pair_threshold_review_rows": 45
+}
