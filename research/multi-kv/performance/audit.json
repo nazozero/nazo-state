@@ -1,0 +1,69 @@
+{
+  "plan_sha256": "7985bcbea0312526b5e3e9004c66843896fadf9ba410a35323e23fefd8354c60",
+  "ordinary_processes": 96,
+  "mget_processes": 60,
+  "mget_commands_measured": 6000000,
+  "verified_positions_measured": 30000000,
+  "verified_positions_setup_warmup_measurement": 31231200,
+  "raw_stdout_and_stderr_verified": true,
+  "ordinary_median_guard_breaches": [],
+  "server_elfs": {
+    "baseline": "39f0d91ea236cba8d3ea6217f1cdcd59f1e3337afd6e01b7a48732a8bc5fe424",
+    "candidate": "4f69846916f532bf642663a69d9da70d0674310d8b0769cecd9bcd52d021e603",
+    "redis": "426b4dd298eac826b978def535fbb8255d3d35c02115a0a2ef1e1db626239fcb",
+    "valkey": "1c214416c18dfe7abe51fc6739ba746d34459a5ec2ba2398b24ecf053e452aeb"
+  },
+  "client_elfs": {
+    "ordinary": "f53f98e2bd4b3bce6469ebddd12805fb7ba135047990cefaa156759a08480a79",
+    "mget": "e93a9fbf04800911b76832532682538b65ce668e0c8609d49cead3a1d172be67"
+  },
+  "reference_build_json_sha256": "a618afc3a9542bb4feb5382d83fbfe0f318c900b28f94e68f4b381a203bcd5ae",
+  "references": {
+    "redis": {
+      "repository": "https://github.com/redis/redis",
+      "commit": "215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2",
+      "source_tree": "be27259ef075808cd67dc84f89ef1cc4f6f85019",
+      "argv": [
+        "make",
+        "-j4",
+        "BUILD_TLS=no"
+      ],
+      "cc_version": "cc (Debian 14.2.0-19) 14.2.0\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+      "binary": "/work/multi81/refs/redis-source/src/redis-server",
+      "binary_sha256": "426b4dd298eac826b978def535fbb8255d3d35c02115a0a2ef1e1db626239fcb",
+      "version": "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=a1472a848e81f794",
+      "tracked_files": 1961,
+      "tracked_file_map_sha256": "724bc96383b71b465797c2cbd9e6ba4568011d8ccf38e01daf0e1e3c49792563"
+    },
+    "valkey": {
+      "repository": "https://github.com/valkey-io/valkey",
+      "commit": "d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef",
+      "source_tree": "8c2c66205ac30e6ae7beb012276d1a4c89b6a0fc",
+      "argv": [
+        "make",
+        "-j4",
+        "BUILD_TLS=no"
+      ],
+      "cc_version": "cc (Debian 14.2.0-19) 14.2.0\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+      "binary": "/work/multi81/refs/valkey-source/src/valkey-server",
+      "binary_sha256": "1c214416c18dfe7abe51fc6739ba746d34459a5ec2ba2398b24ecf053e452aeb",
+      "version": "Valkey server v=9.2.1 sha=d1a55172:0 malloc=jemalloc-5.3.0 bits=64 build=78f4872d8498c385",
+      "tracked_files": 2061,
+      "tracked_file_map_sha256": "abbdb56834d1dc6968f742beb9b8503838c17f8e0ea4c905d174384bd388df6d"
+    }
+  },
+  "source": {
+    "baseline": {
+      "commit": "87f0b5067c5d2fd50e8346ae33754f692fdf8cb9",
+      "archive_sha256": "37e8d173500e329b7bbe94fb12857718181c1b2740a992e135a6a02a687c8179",
+      "cargo_lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+      "server_engine_source_sha256": "ed1f3560f8ce4a5864df989d5c25578f1f2b8d0e11ce25f24e23d9fe7143124a"
+    },
+    "candidate": {
+      "commit": "569d3af3accc79f5dab7edb7f7f10b6504cebc5c",
+      "archive_sha256": "a3ca9900120a1f7f72991c32059b6cddc657ca8a30be9a4bd01cbf39c22d1c62",
+      "cargo_lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+      "server_engine_source_sha256": "006bfe05e5f00d8d644b9a642ec9ee2e26a1ab42d78d2fb5778adf85b1eaab79"
+    }
+  }
+}

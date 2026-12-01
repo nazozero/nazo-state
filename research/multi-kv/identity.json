@@ -1,0 +1,50 @@
+{
+  "rustc": "1.100.0",
+  "edition": 2024,
+  "frozen": {
+    "commit": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+    "tree": "fe2861e3d4b7f3bc3c40deecf1aa9a2a5d17338b",
+    "src": "66c18876c1d8d71faaecd14650393de5ef6c89b0",
+    "crates": "9643657ba559d384a330b00ba5c044da4dda4e33",
+    "acceptance": "a0d3e2d0fe9b8e2bc91786578d2700d093fe85cc",
+    "root_lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "acceptance_lock_sha256": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7"
+  },
+  "control": {
+    "commit": "87f0b5067c5d2fd50e8346ae33754f692fdf8cb9",
+    "tree": "36fe3d9672884c808415ce2d15b9ae0c60d0e685",
+    "src": "1300625ca34b515688313e2a218ef29bccdd4b49",
+    "crates": "43652f452657a2b61044893a8826f2da5d7b9447",
+    "acceptance": "a0d3e2d0fe9b8e2bc91786578d2700d093fe85cc",
+    "root_lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "acceptance_lock_sha256": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7"
+  },
+  "F_integrated": {
+    "commit": "89df60b57653f0ac139e5770e752e524cf85a49d",
+    "tree": "b878a1a309fb492fa0ac369b4ddd365b45660c65",
+    "src": "1300625ca34b515688313e2a218ef29bccdd4b49",
+    "crates": "43652f452657a2b61044893a8826f2da5d7b9447",
+    "acceptance": "a0d3e2d0fe9b8e2bc91786578d2700d093fe85cc",
+    "root_lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "acceptance_lock_sha256": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7"
+  },
+  "measured": {
+    "commit": "569d3af3accc79f5dab7edb7f7f10b6504cebc5c",
+    "tree": "484fcc5554b2827aa3ac4f240818aaed10486fd7",
+    "src": "1300625ca34b515688313e2a218ef29bccdd4b49",
+    "crates": "85382288c938ce5cdbc978801b252c3ce2f49e7d",
+    "acceptance": "a0d3e2d0fe9b8e2bc91786578d2700d093fe85cc",
+    "root_lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "acceptance_lock_sha256": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7"
+  },
+  "source_manifest": {
+    "commit": "86e450b6b939ed7785517544e32585473be8fd9c",
+    "tree": "6fa9c6f03a8c0fff108cc837aabd9f76b91deab3",
+    "src": "1300625ca34b515688313e2a218ef29bccdd4b49",
+    "crates": "85382288c938ce5cdbc978801b252c3ce2f49e7d",
+    "acceptance": "a0d3e2d0fe9b8e2bc91786578d2700d093fe85cc",
+    "root_lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "acceptance_lock_sha256": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7",
+    "sha256": "d4894d6e511dcf9d695c988f92c8c3d3fe898fd5dbc082bd060f77f1599f3276"
+  }
+}

@@ -180,6 +180,13 @@ network dependency. Its default features are empty. The server selects
 for absolute deadlines throughout the process lifetime. The one-thread inline
 reactor waits for an executing Sync mutation before serving another connection.
 
+This candidate supports `MGET key [key ...]` for 1–63 positions in one
+atomic snapshot. The array retains request order, repeated keys and nil
+entries. Each value is limited to 512 KiB and the complete encoded array
+to 1 MiB + 4 KiB. Exceeding either output limit returns one error and the
+connection can process the following request. `MSET` and multi-key `DEL`
+are outside the current command set.
+
 [Command and resource limits, known limitations and compatibility roadmap](docs/convergence/INTEGRATION.md#scope-and-direct-replacement-roadmap)
 
 ## Candidate and acceptance

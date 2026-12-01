@@ -1,0 +1,3 @@
+ELF 1 alive all arities Memory + Sync; put <=31, del <=63
+ELF 31 alive all arities Memory + Sync; put <=31, del <=63
+ELF 63 alive all arities Memory + Sync; put <=31, del <=63

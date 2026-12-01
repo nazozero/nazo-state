@@ -1,0 +1,10 @@
+{
+  "value_bytes": 524289,
+  "reply": [
+    "-",
+    "ERR value exceeds service limit"
+  ],
+  "following_pipeline_preserved": true,
+  "wal_sha256": "3cfd0f3ff95874cef852bf59061f75b2915026c34ac1aa1a7099e46d900c114d",
+  "fixture_elf": "b574ae4250f685b0d056bfcacba11fe9a9d6b58233f7961569d2d487d8318e0e"
+}

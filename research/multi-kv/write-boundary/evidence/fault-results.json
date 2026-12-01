@@ -1,0 +1,369 @@
+{
+  "schema": "write-boundary-witness-v1",
+  "elf_sha256": "a09e82b39e3578287556ecc519071715547a3bc13c57c1319dc4287f2e4fc244",
+  "probe_sha256": "636c8fa6d3f9c9e8ec485e79c130d6eeda6d967bb93f8a3b87530ae3caa8bf97",
+  "cases": [
+    {
+      "op": "mset",
+      "fault": "loop-fault",
+      "outcome": "ERR 28",
+      "probe": {
+        "wal_writes_attempted": 3,
+        "wal_writes_rejected": 1,
+        "successful_real_fdatasync": 1
+      },
+      "after_write": {
+        "complete_frames": 3,
+        "payload_lengths": [
+          11,
+          11,
+          11
+        ],
+        "incomplete_tail_bytes": 0,
+        "file_bytes": 101
+      },
+      "after_reopen": {
+        "complete_frames": 3,
+        "payload_lengths": [
+          11,
+          11,
+          11
+        ],
+        "incomplete_tail_bytes": 0,
+        "file_bytes": 101
+      },
+      "recovered": [
+        "new-a",
+        "old-b"
+      ]
+    },
+    {
+      "op": "mset",
+      "fault": "cut",
+      "outcome": "SIGKILL before next key / no command ACK",
+      "probe": null,
+      "after_write": {
+        "complete_frames": 3,
+        "payload_lengths": [
+          11,
+          11,
+          11
+        ],
+        "incomplete_tail_bytes": 0,
+        "file_bytes": 101
+      },
+      "after_reopen": {
+        "complete_frames": 3,
+        "payload_lengths": [
+          11,
+          11,
+          11
+        ],
+        "incomplete_tail_bytes": 0,
+        "file_bytes": 101
+      },
+      "recovered": [
+        "new-a",
+        "old-b"
+      ]
+    },
+    {
+      "op": "mset",
+      "fault": "atomic-fault",
+      "outcome": "ERR 28",
+      "probe": {
+        "wal_writes_attempted": 2,
+        "wal_writes_rejected": 1,
+        "successful_real_fdatasync": 0
+      },
+      "after_write": {
+        "complete_frames": 2,
+        "payload_lengths": [
+          11,
+          11
+        ],
+        "incomplete_tail_bytes": 20,
+        "file_bytes": 90
+      },
+      "after_reopen": {
+        "complete_frames": 2,
+        "payload_lengths": [
+          11,
+          11
+        ],
+        "incomplete_tail_bytes": 0,
+        "file_bytes": 70
+      },
+      "recovered": [
+        "old-a",
+        "old-b"
+      ]
+    },
+    {
+      "op": "mset",
+      "fault": "loop-beyond",
+      "outcome": "OK",
+      "probe": {
+        "wal_writes_attempted": 4,
+        "wal_writes_rejected": 0,
+        "successful_real_fdatasync": 2
+      },
+      "after_write": {
+        "complete_frames": 4,
+        "payload_lengths": [
+          11,
+          11,
+          11,
+          11
+        ],
+        "incomplete_tail_bytes": 0,
+        "file_bytes": 132
+      },
+      "after_reopen": {
+        "complete_frames": 4,
+        "payload_lengths": [
+          11,
+          11,
+          11,
+          11
+        ],
+        "incomplete_tail_bytes": 0,
+        "file_bytes": 132
+      },
+      "recovered": [
+        "new-a",
+        "new-b"
+      ]
+    },
+    {
+      "op": "mset",
+      "fault": "atomic-beyond",
+      "outcome": "OK",
+      "probe": {
+        "wal_writes_attempted": 2,
+        "wal_writes_rejected": 0,
+        "successful_real_fdatasync": 1
+      },
+      "after_write": {
+        "complete_frames": 3,
+        "payload_lengths": [
+          11,
+          11,
+          21
+        ],
+        "incomplete_tail_bytes": 0,
+        "file_bytes": 111
+      },
+      "after_reopen": {
+        "complete_frames": 3,
+        "payload_lengths": [
+          11,
+          11,
+          21
+        ],
+        "incomplete_tail_bytes": 0,
+        "file_bytes": 111
+      },
+      "recovered": [
+        "new-a",
+        "new-b"
+      ]
+    },
+    {
+      "op": "del",
+      "fault": "loop-fault",
+      "outcome": "ERR 28",
+      "probe": {
+        "wal_writes_attempted": 3,
+        "wal_writes_rejected": 1,
+        "successful_real_fdatasync": 1
+      },
+      "after_write": {
+        "complete_frames": 3,
+        "payload_lengths": [
+          11,
+          11,
+          4
+        ],
+        "incomplete_tail_bytes": 0,
+        "file_bytes": 94
+      },
+      "after_reopen": {
+        "complete_frames": 3,
+        "payload_lengths": [
+          11,
+          11,
+          4
+        ],
+        "incomplete_tail_bytes": 0,
+        "file_bytes": 94
+      },
+      "recovered": [
+        "-",
+        "old-b"
+      ]
+    },
+    {
+      "op": "del",
+      "fault": "cut",
+      "outcome": "SIGKILL before next key / no command ACK",
+      "probe": null,
+      "after_write": {
+        "complete_frames": 3,
+        "payload_lengths": [
+          11,
+          11,
+          4
+        ],
+        "incomplete_tail_bytes": 0,
+        "file_bytes": 94
+      },
+      "after_reopen": {
+        "complete_frames": 3,
+        "payload_lengths": [
+          11,
+          11,
+          4
+        ],
+        "incomplete_tail_bytes": 0,
+        "file_bytes": 94
+      },
+      "recovered": [
+        "-",
+        "old-b"
+      ]
+    },
+    {
+      "op": "del",
+      "fault": "atomic-fault",
+      "outcome": "ERR 28",
+      "probe": {
+        "wal_writes_attempted": 2,
+        "wal_writes_rejected": 1,
+        "successful_real_fdatasync": 0
+      },
+      "after_write": {
+        "complete_frames": 2,
+        "payload_lengths": [
+          11,
+          11
+        ],
+        "incomplete_tail_bytes": 20,
+        "file_bytes": 90
+      },
+      "after_reopen": {
+        "complete_frames": 2,
+        "payload_lengths": [
+          11,
+          11
+        ],
+        "incomplete_tail_bytes": 0,
+        "file_bytes": 70
+      },
+      "recovered": [
+        "old-a",
+        "old-b"
+      ]
+    },
+    {
+      "op": "del",
+      "fault": "loop-beyond",
+      "outcome": "OK",
+      "probe": {
+        "wal_writes_attempted": 4,
+        "wal_writes_rejected": 0,
+        "successful_real_fdatasync": 2
+      },
+      "after_write": {
+        "complete_frames": 4,
+        "payload_lengths": [
+          11,
+          11,
+          4,
+          4
+        ],
+        "incomplete_tail_bytes": 0,
+        "file_bytes": 118
+      },
+      "after_reopen": {
+        "complete_frames": 4,
+        "payload_lengths": [
+          11,
+          11,
+          4,
+          4
+        ],
+        "incomplete_tail_bytes": 0,
+        "file_bytes": 118
+      },
+      "recovered": [
+        "-",
+        "-"
+      ]
+    },
+    {
+      "op": "del",
+      "fault": "atomic-beyond",
+      "outcome": "OK",
+      "probe": {
+        "wal_writes_attempted": 2,
+        "wal_writes_rejected": 0,
+        "successful_real_fdatasync": 1
+      },
+      "after_write": {
+        "complete_frames": 3,
+        "payload_lengths": [
+          11,
+          11,
+          7
+        ],
+        "incomplete_tail_bytes": 0,
+        "file_bytes": 97
+      },
+      "after_reopen": {
+        "complete_frames": 3,
+        "payload_lengths": [
+          11,
+          11,
+          7
+        ],
+        "incomplete_tail_bytes": 0,
+        "file_bytes": 97
+      },
+      "recovered": [
+        "-",
+        "-"
+      ]
+    }
+  ],
+  "duplicate_callback_suppressed_in_memory_and_sync": true,
+  "expired_delete_evidence": [
+    {
+      "mode": "expired-keep",
+      "reply_count": 0,
+      "resident": 1,
+      "wal": {
+        "complete_frames": 1,
+        "payload_lengths": [
+          21
+        ],
+        "incomplete_tail_bytes": 0,
+        "file_bytes": 49
+      }
+    },
+    {
+      "mode": "expired-delete",
+      "reply_count": 0,
+      "resident": 0,
+      "wal": {
+        "complete_frames": 2,
+        "payload_lengths": [
+          21,
+          4
+        ],
+        "incomplete_tail_bytes": 0,
+        "file_bytes": 73
+      }
+    }
+  ]
+}

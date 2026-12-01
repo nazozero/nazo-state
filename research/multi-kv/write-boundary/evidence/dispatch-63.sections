@@ -1,0 +1,43 @@
+../dispatch-63  :
+section                  size      addr
+.interp                    28       736
+.note.ABI-tag              32       764
+.note.gnu.build-id         36       796
+.dynsym                  1824       832
+.gnu.version              152      2656
+.gnu.version_r            288      2808
+.gnu.hash                  28      3096
+.dynstr                  1128      3124
+.rela.dyn               19584      4256
+.rela.plt                  48     23840
+.rodata                 44784     23888
+.gcc_except_table       37916     68672
+.debug_gdb_scripts         34    106588
+.eh_frame_hdr            6860    106624
+.eh_frame               41236    113488
+.text                 2253150    158832
+.init                      23   2411984
+.fini                       9   2412008
+.plt                       48   2412032
+.tdata                     48   2416176
+.tbss                     104   2416224
+.fini_array                 8   2416224
+.init_array                16   2416232
+.data.rel.ro             9920   2416248
+.dynamic                  448   2426168
+.got                     2400   2426616
+.got.plt                   40   2429016
+.relro_padding           3968   2429056
+.tm_clone_table             0   2433152
+.data                    2640   2433152
+.bss                      240   2435792
+.comment                  171         0
+.debug_abbrev            6448         0
+.debug_info           2659649         0
+.debug_aranges          13632         0
+.debug_ranges         1636208         0
+.debug_str           13016452         0
+.debug_line           1185379         0
+Total                20944979
+
+

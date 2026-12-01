@@ -1,0 +1,106 @@
+[
+  {
+    "engine": "redis",
+    "server_elf": "7107f9dce9c400311f4d008fcc2579477d5a4a5d777b7242430e5ef15a0cd0a0",
+    "cli_elf": "338a78801d2e1fc09124bf0536d28f23c26ba514e2454795668282c2aa17cab2",
+    "redis_py": "6.4.0",
+    "cli_order": [
+      "second",
+      "last",
+      "last",
+      null
+    ],
+    "cli_del": 2,
+    "mset_duplicate_last_value": true,
+    "mset_clears_ttl": true,
+    "mget_preserves_live_ttl": true,
+    "mget_non_string_nil": true,
+    "expired_key_not_counted": true,
+    "del_multi_duplicate_and_missing": 2,
+    "cli_errors": {
+      "mget_empty": {
+        "exit": 0,
+        "response": "ERR wrong number of arguments for 'mget' command"
+      },
+      "mset_odd": {
+        "exit": 0,
+        "response": "ERR wrong number of arguments for 'mset' command"
+      },
+      "del_empty": {
+        "exit": 0,
+        "response": "ERR wrong number of arguments for 'del' command"
+      }
+    },
+    "py_errors": {
+      "mget_empty": "wrong number of arguments for 'mget' command",
+      "mset_odd": "wrong number of arguments for 'mset' command",
+      "del_empty": "wrong number of arguments for 'del' command"
+    },
+    "binary_mget_hex": [
+      "",
+      "00610d0a62ff",
+      null,
+      "00610d0a62ff"
+    ],
+    "binary_pipe": {
+      "exit": 0,
+      "errors": 0,
+      "replies": 2,
+      "success": true,
+      "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 2\n",
+      "stderr": ""
+    }
+  },
+  {
+    "engine": "valkey",
+    "server_elf": "fe92636e302da8fee3d1d21c1f6bc9bf7182c88ad073970ff7a3977a71cce067",
+    "cli_elf": "68db846d490473223d9900b0df114d4b659727be47a35c5621c504ae866afeca",
+    "redis_py": "6.4.0",
+    "cli_order": [
+      "second",
+      "last",
+      "last",
+      null
+    ],
+    "cli_del": 2,
+    "mset_duplicate_last_value": true,
+    "mset_clears_ttl": true,
+    "mget_preserves_live_ttl": true,
+    "mget_non_string_nil": true,
+    "expired_key_not_counted": true,
+    "del_multi_duplicate_and_missing": 2,
+    "cli_errors": {
+      "mget_empty": {
+        "exit": 0,
+        "response": "ERR wrong number of arguments for 'mget' command"
+      },
+      "mset_odd": {
+        "exit": 0,
+        "response": "ERR wrong number of arguments for 'mset' command"
+      },
+      "del_empty": {
+        "exit": 0,
+        "response": "ERR wrong number of arguments for 'del' command"
+      }
+    },
+    "py_errors": {
+      "mget_empty": "wrong number of arguments for 'mget' command",
+      "mset_odd": "wrong number of arguments for 'mset' command",
+      "del_empty": "wrong number of arguments for 'del' command"
+    },
+    "binary_mget_hex": [
+      "",
+      "00610d0a62ff",
+      null,
+      "00610d0a62ff"
+    ],
+    "binary_pipe": {
+      "exit": 0,
+      "errors": 0,
+      "replies": 2,
+      "success": true,
+      "stdout": "All data transferred. Waiting for the last reply...\nLast reply received from server.\nerrors: 0, replies: 2\n",
+      "stderr": ""
+    }
+  }
+]

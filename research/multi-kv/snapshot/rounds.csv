@@ -1,0 +1,10 @@
+round,mode,transactions,generation_0_reads,generation_1_reads
+1,memory,50001,667150,670462
+1,sync,513,5652,5509
+1,reopen,1,0,1
+2,memory,50001,645629,623940
+2,sync,513,5675,5703
+2,reopen,1,0,1
+3,memory,50001,705562,696860
+3,sync,513,5608,5581
+3,reopen,1,0,1

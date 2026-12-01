@@ -1,0 +1,49 @@
+{
+  "ordinary/baseline": {
+    "bind": "127.0.0.1",
+    "config_source": "pinned source and exact launch argv",
+    "connections": 128,
+    "exe": "/work/multi81/build-baseline/release/nazo-state-server",
+    "io_threads": 1,
+    "mode": "Memory",
+    "shards": 64
+  },
+  "ordinary/candidate": {
+    "bind": "127.0.0.1",
+    "config_source": "pinned source and exact launch argv",
+    "connections": 128,
+    "exe": "/work/multi81/build-candidate/release/nazo-state-server",
+    "io_threads": 1,
+    "mode": "Memory",
+    "shards": 64
+  },
+  "mget/candidate": {
+    "bind": "127.0.0.1",
+    "config_source": "pinned source and exact launch argv",
+    "connections": 128,
+    "exe": "/work/multi81/build-candidate/release/nazo-state-server",
+    "io_threads": 1,
+    "mode": "Memory",
+    "shards": 64
+  },
+  "mget/redis": {
+    "appendfsync": "always",
+    "appendonly": "no",
+    "auto-aof-rewrite-percentage": "0",
+    "hz": "10",
+    "io-threads": "1",
+    "maxmemory": "0",
+    "maxmemory-policy": "noeviction",
+    "no-appendfsync-on-rewrite": "no"
+  },
+  "mget/valkey": {
+    "appendfsync": "always",
+    "appendonly": "no",
+    "auto-aof-rewrite-percentage": "0",
+    "hz": "10",
+    "io-threads": "1",
+    "maxmemory": "0",
+    "maxmemory-policy": "noeviction",
+    "no-appendfsync-on-rewrite": "no"
+  }
+}

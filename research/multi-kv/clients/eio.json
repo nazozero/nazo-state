@@ -1,0 +1,12 @@
+{
+  "one_sync": true,
+  "real_rc": 0,
+  "reported_rc": -1,
+  "wal_records": 1,
+  "recovered": [
+    "x",
+    null
+  ],
+  "suffix_mget_has_no_frame": true,
+  "wal_sha256": "73d7d3abdf234c9213481653f9023476628801955103483a69a037717c061eb5"
+}
