@@ -1,3 +1,6 @@
+mod batch;
+pub use batch::{MAX_WRITE_KEYS, TooManyWriteKeys};
+
 use hashbrown::HashTable;
 use parking_lot::{RwLock, RwLockWriteGuard};
 use std::borrow::Borrow;

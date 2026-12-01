@@ -3,7 +3,7 @@ use std::io::Write;
 pub const MAX_BULK: usize = 512 * 1024;
 pub const MAX_FRAME: usize = 1024 * 1024 + 4096;
 const ARGS: usize = 64;
-// The first argument is the verb. All accepted EXISTS frames fit one snapshot.
+// The first argument is the verb. All accepted key arrays fit one snapshot.
 const _: () = assert!(ARGS - 1 <= nazo_state::MAX_READ_KEYS);
 
 pub enum Frame {
@@ -163,6 +163,31 @@ impl<'a> Args<'a> {
 
 pub const NIL: &[u8] = b"$-1\r\n";
 pub const OK: &[u8] = b"+OK\r\n";
+
+/// Check lengths inside the same borrowed snapshot before emitting any prefix.
+pub fn bulk_array(out: &mut Vec<u8>, values: &[Option<&Vec<u8>>]) {
+    let digits = |n: usize| n.checked_ilog10().unwrap_or(0) as usize + 1;
+    let mut size = 3 + digits(values.len());
+    for value in values {
+        size += match value {
+            Some(v) if v.len() > MAX_BULK => {
+                error(out, "-ERR value exceeds service limit");
+                return;
+            }
+            Some(v) => v.len() + digits(v.len()) + 5,
+            None => NIL.len(),
+        };
+        if size > MAX_FRAME {
+            error(out, "-ERR array reply exceeds service limit");
+            return;
+        }
+    }
+    out.reserve(size);
+    write!(out, "*{}\r\n", values.len()).unwrap();
+    for value in values {
+        bulk(out, value.map(Vec::as_slice));
+    }
+}
 
 /// False means the reply was rejected; a mutating caller must keep its state.
 pub fn bulk(out: &mut Vec<u8>, value: Option<&[u8]>) -> bool {

@@ -38,6 +38,10 @@ jobs:
         run: python3 crates/nazo-state-server/tests/linux/admission.py target/release/nazo-state-server
       - name: Verify directory-sync failure and retry
         run: python3 tools/acceptance/check_directory_sync.py --output target/directory-sync.json
+      - name: Verify bounded durable batches under WAL faults
+        run: |
+          test_bin=$(cargo +1.100.0 test --locked --features persistence --test owned_many_durable --no-run --message-format=json | python3 -c 'import json,sys; print(next(obj["executable"] for line in sys.stdin if (obj := json.loads(line)).get("executable") and obj["target"]["name"] == "owned_many_durable"))')
+          python3 tools/acceptance/check_owned_many_faults.py --test-binary "$test_bin" --data-root "$RUNNER_TEMP" --output target/bounded-write-faults.json
       - name: Check acceptance tools
         run: |
           cargo +1.100.0 fmt --manifest-path acceptance/Cargo.toml -- --check
@@ -49,5 +53,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: directory-sync-${{ github.run_id }}-${{ github.run_attempt }}
-          path: target/directory-sync.json
+          path: |
+            target/directory-sync.json
+            target/bounded-write-faults.json
           if-no-files-found: warn
