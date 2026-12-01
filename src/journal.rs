@@ -154,6 +154,14 @@ impl Journal {
         Ok(())
     }
 
+    /// Read the already recovered journal without changing its append offset.
+    /// The caller must retain ownership and exclude new appends while iterating.
+    pub(crate) fn frames(&self) -> io::Result<FrameReader<BufReader<File>>> {
+        let file = File::open(self.path.join(WAL_NAME))?;
+        let length = file.metadata()?.len();
+        FrameReader::new(BufReader::new(file), length)
+    }
+
     fn check_healthy(&self) -> io::Result<()> {
         if self.poisoned {
             Err(io::Error::other(
@@ -177,49 +185,78 @@ fn write_frame(file: &mut File, payload: &[u8]) -> io::Result<()> {
 
 fn recover(file: &mut File, replay: &mut impl FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
     let length = file.metadata()?.len();
-    let mut reader = BufReader::new(&mut *file);
-    let mut magic = [0; MAGIC.len()];
-    if length < MAGIC.len() as u64 {
-        return Err(invalid("incomplete journal header"));
+    let mut frames = FrameReader::new(BufReader::new(&mut *file), length)?;
+    while let Some(payload) = frames.next()? {
+        replay(payload)?;
     }
-    reader.read_exact(&mut magic)?;
-    if &magic != MAGIC {
-        return Err(invalid("invalid journal magic or version"));
+    let valid_end = frames.valid_end;
+    drop(frames);
+    if valid_end != length {
+        file.set_len(valid_end)?;
+    }
+    Ok(())
+}
+
+/// One checked frame buffer. Both ordinary recovery and parallel-journal merge
+/// use the same corruption and incomplete-final-frame rules.
+pub(crate) struct FrameReader<R> {
+    reader: R,
+    length: u64,
+    valid_end: u64,
+    payload: Vec<u8>,
+    finished: bool,
+}
+
+impl<R: Read> FrameReader<R> {
+    fn new(mut reader: R, length: u64) -> io::Result<Self> {
+        let mut magic = [0; MAGIC.len()];
+        if length < MAGIC.len() as u64 {
+            return Err(invalid("incomplete journal header"));
+        }
+        reader.read_exact(&mut magic)?;
+        if &magic != MAGIC {
+            return Err(invalid("invalid journal magic or version"));
+        }
+        Ok(Self {
+            reader,
+            length,
+            valid_end: MAGIC.len() as u64,
+            payload: Vec::new(),
+            finished: false,
+        })
     }
 
-    let mut valid_end = MAGIC.len() as u64;
-    let mut payload = Vec::new();
-    while valid_end < length {
-        let remaining = length - valid_end;
+    pub(crate) fn next(&mut self) -> io::Result<Option<&[u8]>> {
+        if self.finished || self.valid_end == self.length {
+            return Ok(None);
+        }
+        let remaining = self.length - self.valid_end;
         if remaining < FRAME_HEADER_LEN as u64 {
-            break;
+            self.finished = true;
+            return Ok(None);
         }
         let mut header = [0; FRAME_HEADER_LEN];
-        reader.read_exact(&mut header)?;
+        self.reader.read_exact(&mut header)?;
         let frame_length = u64::from_le_bytes(header[..8].try_into().unwrap());
         let inverted_length = u64::from_le_bytes(header[8..16].try_into().unwrap());
         if frame_length != !inverted_length {
             return Err(invalid("journal frame length checksum mismatch"));
         }
         if frame_length > remaining - FRAME_HEADER_LEN as u64 {
-            break;
+            self.finished = true;
+            return Ok(None);
         }
         let payload_length = usize::try_from(frame_length)
             .map_err(|_| invalid("journal frame does not fit this address space"))?;
-        payload.resize(payload_length, 0);
-        reader.read_exact(&mut payload)?;
+        self.payload.resize(payload_length, 0);
+        self.reader.read_exact(&mut self.payload)?;
         let checksum = u32::from_le_bytes(header[16..].try_into().unwrap());
-        if crc32fast::hash(&payload) != checksum {
+        if crc32fast::hash(&self.payload) != checksum {
             return Err(invalid("journal frame checksum mismatch"));
         }
-        replay(&payload)?;
-        valid_end += FRAME_HEADER_LEN as u64 + frame_length;
+        self.valid_end += FRAME_HEADER_LEN as u64 + frame_length;
+        Ok(Some(&self.payload))
     }
-    drop(reader);
-    if valid_end != length {
-        file.set_len(valid_end)?;
-    }
-    Ok(())
 }
 
 fn invalid(message: &'static str) -> io::Error {

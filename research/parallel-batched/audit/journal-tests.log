@@ -1,0 +1,32 @@
+   Compiling nazo-state v0.1.0 (/workspace/scratch/5c0e8ea9238d/nazo-state)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.76s
+     Running unittests src/lib.rs (/workspace/scratch/5c0e8ea9238d/target-transaction-audit/debug/build/nazo-state/54e170e6e878ac3d/out/nazo_state-54e170e6e878ac3d)
+
+running 24 tests
+test journal::tests::crash_writer_subprocess ... ignored, subprocess entrypoint for acknowledged_frames_survive_process_kill
+test journal::tests::append_failure_poisons_the_handle ... ok
+test journal::tests::checkpoint_failure_poisons_the_handle ... ok
+test journal::tests::batch_keeps_frame_boundaries_and_uses_one_sync ... ok
+test journal::tests::append_replays_each_frame_including_empty_payload ... ok
+test journal::tests::creates_nested_directory ... ok
+test journal::tests::dropping_journal_releases_lock_with_duplicated_descriptor ... ok
+test journal::tests::failed_checkpoint_rename_does_not_allow_later_writes ... ok
+test journal::tests::checkpoint_replaces_history_and_preserves_directory_lock ... ok
+test journal::tests::rejected_replay_releases_lock_and_preserves_wal ... ok
+test journal::tests::abandoned_checkpoint_does_not_replace_committed_wal ... ok
+test journal::tests::rejects_incomplete_or_unknown_file_header ... ok
+test parallel_journal::tests::duplicate_global_sequence_is_rejected_even_below_snapshot ... ok
+test journal::tests::rejects_complete_corrupt_frames_without_truncating ... ok
+test parallel_journal::tests::lane_sequence_must_be_strictly_increasing ... ok
+test parallel_journal::tests::legacy_and_parallel_payloads_are_not_silently_interchanged ... ok
+test parallel_journal::tests::incomplete_tail_is_repaired_but_complete_crc_error_is_not_ignored ... ok
+test parallel_journal::tests::missing_lane_is_not_recreated ... ok
+test journal::tests::acknowledged_frames_survive_process_kill ... ok
+test parallel_journal::tests::merges_complete_transactions_and_preserves_snapshot_cutoff ... ok
+test parallel_journal::tests::unacknowledged_initialization_can_resume_without_erasing_data ... ok
+test parallel_journal::tests::swapped_or_foreign_lanes_are_rejected ... ok
+test parallel_journal::tests::durable_snapshot_survives_partial_lane_cleanup ... ok
+test journal::tests::truncates_only_incomplete_tail_and_can_append_again ... ok
+
+test result: ok. 23 passed; 0 failed; 1 ignored; 0 measured; 17 filtered out; finished in 0.15s
+

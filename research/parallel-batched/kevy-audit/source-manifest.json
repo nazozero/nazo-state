@@ -1,0 +1,270 @@
+{
+  "schema_version": 1,
+  "assembled_utc_date": "2026-12-01",
+  "scope": "source audit and archived correctness receipts; no new execution or performance result",
+  "kevy": {
+    "repository": "https://github.com/goliajp/kevy",
+    "registry_version": "7.0.0",
+    "registry_vcs_sha": "e756b61f68c90f889757914eed4ebe608e1ea0dd",
+    "registry_features": [
+      "core",
+      "persist"
+    ],
+    "default_features": false,
+    "registry_crates": [
+      {
+        "name": "kevy-embedded",
+        "version": "7.0.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4"
+      },
+      {
+        "name": "kevy-hash",
+        "version": "7.0.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "2b5b7e95bc81e12bbff9582e9803f1e22d9587c62576232f1b697f401955a64a"
+      },
+      {
+        "name": "kevy-persist",
+        "version": "7.0.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "91354c6a44bb324f965544e13781d2f908d599295e88497555053ee0d988ecf2"
+      }
+    ],
+    "registry_checkout_file_comparison": [
+      {
+        "path": "crates/kevy-embedded/src/ops_atomic_all.rs",
+        "registry_vcs_sha": "e756b61f68c90f889757914eed4ebe608e1ea0dd",
+        "sha256": "5fe24c22856ab560d08d066b13ad87e07a0dc95aa76c313d766cefc74ce867b2",
+        "matches_source_head_c9ab549": true
+      },
+      {
+        "path": "crates/kevy-embedded/src/ops_atomic.rs",
+        "registry_vcs_sha": "e756b61f68c90f889757914eed4ebe608e1ea0dd",
+        "sha256": "718dc7e9f3ebc15491c70736acb0a2e04dbf63a22092b2db912d2757f0729391",
+        "matches_source_head_c9ab549": true
+      },
+      {
+        "path": "crates/kevy-embedded/src/store_glue.rs",
+        "registry_vcs_sha": "e756b61f68c90f889757914eed4ebe608e1ea0dd",
+        "sha256": "50788115cb4896666bda76a09cebd14d54ea0274ac3c95633ea717843af958b4",
+        "matches_source_head_c9ab549": true
+      },
+      {
+        "path": "crates/kevy-embedded/src/ops.rs",
+        "registry_vcs_sha": "e756b61f68c90f889757914eed4ebe608e1ea0dd",
+        "sha256": "e8347c4611336c83e42985f82dea42c0d26d05ff02e7377d2a3d2cb33837c132",
+        "matches_source_head_c9ab549": true
+      },
+      {
+        "path": "crates/kevy-embedded/src/shard_restore.rs",
+        "registry_vcs_sha": "e756b61f68c90f889757914eed4ebe608e1ea0dd",
+        "sha256": "a5a98bf7f1030347179a58d36c57c6cf1eb95b9542c0f1999a6547b772b5ec95",
+        "matches_source_head_c9ab549": true
+      },
+      {
+        "path": "crates/kevy-embedded/src/shard.rs",
+        "registry_vcs_sha": "e756b61f68c90f889757914eed4ebe608e1ea0dd",
+        "sha256": "084616f677ced3439779e8a9f881fe13c7e682a066ed7c1a6f8d75e81378b47b",
+        "matches_source_head_c9ab549": true
+      },
+      {
+        "path": "crates/kevy-embedded/src/store.rs",
+        "registry_vcs_sha": "e756b61f68c90f889757914eed4ebe608e1ea0dd",
+        "sha256": "931e4854542d89ad55392a8c53ae7f94d29ac606db040319cf0abf5ebf251765",
+        "matches_source_head_c9ab549": true
+      },
+      {
+        "path": "crates/kevy-embedded/src/ops_pipeline.rs",
+        "registry_vcs_sha": "e756b61f68c90f889757914eed4ebe608e1ea0dd",
+        "sha256": "7a191c263ac5ea7480f3f5ef4e5f05cba49c57f9bd8b0a098e1449417a7c2c1f",
+        "matches_source_head_c9ab549": true
+      },
+      {
+        "path": "crates/kevy-persist/src/aof.rs",
+        "registry_vcs_sha": "e756b61f68c90f889757914eed4ebe608e1ea0dd",
+        "sha256": "0bf109f39e84a37b1c8277152ec045bbf4644154b6835093eda69270c611e850",
+        "matches_source_head_c9ab549": true
+      },
+      {
+        "path": "crates/kevy-persist/src/aof_txn.rs",
+        "registry_vcs_sha": "e756b61f68c90f889757914eed4ebe608e1ea0dd",
+        "sha256": "66359f601c441427ef9e42959511decd3d6c140c77593eb0d173319e2d961140",
+        "matches_source_head_c9ab549": true
+      },
+      {
+        "path": "crates/kevy-persist/src/aof_sync.rs",
+        "registry_vcs_sha": "e756b61f68c90f889757914eed4ebe608e1ea0dd",
+        "sha256": "4fb94adc0e93b3c41d35f7da8ddacac2e7a5b44b525c180dfa57f1c974222bdb",
+        "matches_source_head_c9ab549": true
+      },
+      {
+        "path": "crates/kevy-persist/src/replay_walk.rs",
+        "registry_vcs_sha": "e756b61f68c90f889757914eed4ebe608e1ea0dd",
+        "sha256": "f6bc58dbf8d8e050f04f703e14e99628249230ce42ab0275a73f2785c3705eea",
+        "matches_source_head_c9ab549": true
+      }
+    ],
+    "server_checkout_sha": "c9ab549dad6970f1ab4816b97e5ef306cb5aef16",
+    "server_review": "static only; not the embedded probe path",
+    "server_files": [
+      {
+        "path": "crates/kevy-rt/src/aof_writer.rs",
+        "sha256": "e65fa1884c738e937f639cbe6719ea4c1ac15ff40b96dfca99ada7e09277d233"
+      },
+      {
+        "path": "crates/kevy-rt/src/shard_flush.rs",
+        "sha256": "bc30ef17971234f73363c04f53b9c0873fe23ccdb8e9e081d4c992ae270a1e6b"
+      },
+      {
+        "path": "crates/kevy-rt/src/uring_aof.rs",
+        "sha256": "eb5032e7505dd530e152189dfe0d872e07a64df69d940feaa0a614aaa3d891c7"
+      },
+      {
+        "path": "crates/kevy-rt/src/inbox.rs",
+        "sha256": "912c70a2e84568c1e9b5d84b67b1585834e5a05de7e26128a277991e278aa833"
+      },
+      {
+        "path": "crates/kevy-rt/src/exec_txn.rs",
+        "sha256": "328123cf4263f18a124da03c0734837179d0210781f5b2da64121a16c65b73e3"
+      },
+      {
+        "path": "crates/kevy-rt/src/exec_dispatch.rs",
+        "sha256": "d0f6e4e023be297f59eeed9afa65c784c21335d0f15cb4a15ce7dc4bd750d9d9"
+      },
+      {
+        "path": "crates/kevy-rt/src/exec.rs",
+        "sha256": "18046cf52301086a0eb5fe0bb831e08babbdc15da87580c7216dd50fb6e7c4ea"
+      },
+      {
+        "path": "crates/kevy-rt/src/exec_listmove.rs",
+        "sha256": "7cd5132459f71b2b2c28759094a2d89fb657a8476827df5c720d42e5d69ebf9f"
+      },
+      {
+        "path": "docs/persistence.md",
+        "sha256": "32bf678a156baffe7989cbece67ae679e205d26166b875cbfac42ec2b4571d78"
+      }
+    ]
+  },
+  "original_counterexample": {
+    "evidence": "probe/results.json",
+    "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5\n",
+    "correctness_only": true,
+    "eligible_for_rust_1_100_0_performance_comparison": false,
+    "operation": "atomic_all_shards; 2 shards; Always; manual TTL maintenance",
+    "intervention": "successful real shard0 fdatasync followed by _exit(88) before transaction ACK",
+    "recovered": [
+      "1",
+      "0"
+    ],
+    "acknowledged_transaction_loss_demonstrated": false,
+    "original_inputs": [
+      {
+        "path": "README.md",
+        "sha256": "062aefb6c3ca3f9949c3f49b16136f02c6fa83c4801ea20c335a1bde33790d5d"
+      },
+      {
+        "path": "probe.rs",
+        "sha256": "ffd6d2ce18e774f1e9d5016f604b39585e89b9fec649a8247e47a4a25a69632e"
+      },
+      {
+        "path": "crash_after_sync.c",
+        "sha256": "ea045a9cab8bc93164db5c387e904b0c4e853559ab797b2545abfd0f6b91b550"
+      },
+      {
+        "path": "build.py",
+        "sha256": "15c3452897117cfbe1f6a5500ca9df8552d1db7c98c7c99c3a553ddbbf756a0b"
+      },
+      {
+        "path": "build-command.json",
+        "sha256": "bc35467af7cbda88e4ef88d007aafc3e394777d893824eef726cddad3bf93006"
+      },
+      {
+        "path": "Cargo.toml",
+        "sha256": "9dd00d9a4b30efbad42c3ba88e802662b386881b854bbbc8837210d5dc1ce1bd"
+      },
+      {
+        "path": "Cargo.lock",
+        "sha256": "eefe22c2e267b98035653e3ef25101dbc8ad403b063fb46842e2c2a8719f8d3d"
+      },
+      {
+        "path": "run.py",
+        "sha256": "098521b6579942329f39c98f024bb7f2a698d2dee7b7f91a517a77cf052a85a4"
+      },
+      {
+        "path": "results.json",
+        "sha256": "07971f2bdd35f693dfc07d0fc3cb883e91b7adb12aa67c442913fbccc8472cb5"
+      },
+      {
+        "path": "source-fingerprints.json",
+        "sha256": "d23272eec0a35e78e939cbd9d78dd08619ed7fd6867521a7ab802dd5c768855a"
+      }
+    ]
+  },
+  "nazo": [
+    {
+      "label": "serial",
+      "commit": "af3f425c13d345e168eddb91dec60ee53baee237",
+      "files": [
+        {
+          "path": "src/commit.rs",
+          "sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6"
+        },
+        {
+          "path": "src/durable.rs",
+          "sha256": "7cf74489d432d1c3deca29dc1b4f7b2cceb5c9db158c60ad18288f5e75cf16d2"
+        },
+        {
+          "path": "src/journal.rs",
+          "sha256": "45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9"
+        },
+        {
+          "path": "src/store.rs",
+          "sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053"
+        }
+      ]
+    },
+    {
+      "label": "S3",
+      "commit": "828c736c8e73a80f69ba1bb2c41c1189484290e5",
+      "files": [
+        {
+          "path": "src/parallel_commit.rs",
+          "sha256": "9bdae98f7c85b0bc784ed6890e0bfc3f0a38292725c324f7da3266b130e39147"
+        },
+        {
+          "path": "src/parallel_journal.rs",
+          "sha256": "81cf0feebf760ad95d6caf9531f641401b7d63588617043df646da21c2d6d442"
+        },
+        {
+          "path": "src/commit.rs",
+          "sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6"
+        },
+        {
+          "path": "src/durable.rs",
+          "sha256": "cafa8e0e4cc8123ce1f26534f69e89375f41f63a96369e73dbaf2875eba8ba23"
+        },
+        {
+          "path": "src/journal.rs",
+          "sha256": "32c6cf209949cb339242c34ac88bae6ba8a466b7aca1027a2ab55fa94e12e511"
+        },
+        {
+          "path": "src/store.rs",
+          "sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053"
+        }
+      ]
+    }
+  ],
+  "experimental_format": {
+    "old_lane_header_bytes": 40,
+    "current_lane_header_bytes": 48,
+    "mutually_readable": false,
+    "migration_implemented": false
+  },
+  "archive_excludes": [
+    "executables",
+    "shared libraries",
+    "target directories",
+    "database contents"
+  ]
+}

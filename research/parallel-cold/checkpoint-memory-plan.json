@@ -1,0 +1,344 @@
+{
+  "schema": "bounded-checkpoint-memory-plan-v1",
+  "purpose": "measure the confirmed full snapshot control-copy cost",
+  "source_results": "/workspace/scratch/5c0e8ea9238d/results/cold-final",
+  "output": "/workspace/scratch/5c0e8ea9238d/results/checkpoint-memory",
+  "specs": [
+    {
+      "id": "00-r2-base-p4096",
+      "block": 0,
+      "rep": 2,
+      "payload": 4096,
+      "variant": "base",
+      "engine": "serial",
+      "phase": "checkpoint",
+      "memory_observation": true
+    },
+    {
+      "id": "01-r2-s3-p4096",
+      "block": 0,
+      "rep": 2,
+      "payload": 4096,
+      "variant": "s3",
+      "engine": "parallel",
+      "phase": "checkpoint",
+      "memory_observation": true
+    },
+    {
+      "id": "02-r0-base-p64",
+      "block": 1,
+      "rep": 0,
+      "payload": 64,
+      "variant": "base",
+      "engine": "serial",
+      "phase": "checkpoint",
+      "memory_observation": true
+    },
+    {
+      "id": "03-r0-s3-p64",
+      "block": 1,
+      "rep": 0,
+      "payload": 64,
+      "variant": "s3",
+      "engine": "parallel",
+      "phase": "checkpoint",
+      "memory_observation": true
+    },
+    {
+      "id": "04-r2-base-p64",
+      "block": 2,
+      "rep": 2,
+      "payload": 64,
+      "variant": "base",
+      "engine": "serial",
+      "phase": "checkpoint",
+      "memory_observation": true
+    },
+    {
+      "id": "05-r2-s3-p64",
+      "block": 2,
+      "rep": 2,
+      "payload": 64,
+      "variant": "s3",
+      "engine": "parallel",
+      "phase": "checkpoint",
+      "memory_observation": true
+    },
+    {
+      "id": "06-r1-s3-p4096",
+      "block": 3,
+      "rep": 1,
+      "payload": 4096,
+      "variant": "s3",
+      "engine": "parallel",
+      "phase": "checkpoint",
+      "memory_observation": true
+    },
+    {
+      "id": "07-r1-base-p4096",
+      "block": 3,
+      "rep": 1,
+      "payload": 4096,
+      "variant": "base",
+      "engine": "serial",
+      "phase": "checkpoint",
+      "memory_observation": true
+    },
+    {
+      "id": "08-r0-base-p4096",
+      "block": 4,
+      "rep": 0,
+      "payload": 4096,
+      "variant": "base",
+      "engine": "serial",
+      "phase": "checkpoint",
+      "memory_observation": true
+    },
+    {
+      "id": "09-r0-s3-p4096",
+      "block": 4,
+      "rep": 0,
+      "payload": 4096,
+      "variant": "s3",
+      "engine": "parallel",
+      "phase": "checkpoint",
+      "memory_observation": true
+    },
+    {
+      "id": "10-r1-s3-p64",
+      "block": 5,
+      "rep": 1,
+      "payload": 64,
+      "variant": "s3",
+      "engine": "parallel",
+      "phase": "checkpoint",
+      "memory_observation": true
+    },
+    {
+      "id": "11-r1-base-p64",
+      "block": 5,
+      "rep": 1,
+      "payload": 64,
+      "variant": "base",
+      "engine": "serial",
+      "phase": "checkpoint",
+      "memory_observation": true
+    }
+  ],
+  "builds": {
+    "base": {
+      "engine": "serial",
+      "receipt": "/workspace/scratch/5c0e8ea9238d/results/cold-final/base-build.json",
+      "binary": "/workspace/scratch/5c0e8ea9238d/build/cold-base/release/parallel-cold-probe",
+      "binary_sha256": "4c87da9e5ea48b77320825d62daedca442dbbcc9cef5b3b159dffb658c734a6d"
+    },
+    "s3": {
+      "engine": "parallel",
+      "receipt": "/workspace/scratch/5c0e8ea9238d/results/cold-final/s3-build.json",
+      "binary": "/workspace/scratch/5c0e8ea9238d/build/cold-s3/release/parallel-cold-probe",
+      "binary_sha256": "27fc921090bd60aa006f0fa83aca459706a717e7373921e1605c44f4c986d0e5"
+    }
+  },
+  "prepared": {
+    "base:64": {
+      "receipt": "/workspace/scratch/5c0e8ea9238d/results/cold-final/p64-n4096-snapshot/base-prepared.json",
+      "configuration": {
+        "acknowledged": 4096,
+        "callers": 4,
+        "directory": "/workspace/scratch/5c0e8ea9238d/results/cold-final/p64-n4096-snapshot/base-prepared",
+        "engine": "serial",
+        "image": "snapshot",
+        "keys": 1024,
+        "payload": 64,
+        "seed": 49,
+        "shards": 256
+      },
+      "files": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "state.wal",
+            "bytes": 85022,
+            "allocated_bytes": 86016
+          }
+        ],
+        "file_count": 2,
+        "directory_count": 1,
+        "bytes": 85022,
+        "allocated_bytes": 86016
+      },
+      "oracle_fnv1a64": "ab1a4697ce34811a"
+    },
+    "base:4096": {
+      "receipt": "/workspace/scratch/5c0e8ea9238d/results/cold-final/p4096-n4096-snapshot/base-prepared.json",
+      "configuration": {
+        "acknowledged": 4096,
+        "callers": 4,
+        "directory": "/workspace/scratch/5c0e8ea9238d/results/cold-final/p4096-n4096-snapshot/base-prepared",
+        "engine": "serial",
+        "image": "snapshot",
+        "keys": 1024,
+        "payload": 4096,
+        "seed": 49,
+        "shards": 256
+      },
+      "files": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "state.wal",
+            "bytes": 4214814,
+            "allocated_bytes": 4218880
+          }
+        ],
+        "file_count": 2,
+        "directory_count": 1,
+        "bytes": 4214814,
+        "allocated_bytes": 4218880
+      },
+      "oracle_fnv1a64": "0eeed79375137496"
+    },
+    "s3:64": {
+      "receipt": "/workspace/scratch/5c0e8ea9238d/results/cold-final/p64-n4096-snapshot/s3-prepared.json",
+      "configuration": {
+        "acknowledged": 4096,
+        "callers": 4,
+        "directory": "/workspace/scratch/5c0e8ea9238d/results/cold-final/p64-n4096-snapshot/s3-prepared",
+        "engine": "parallel",
+        "image": "snapshot",
+        "keys": 1024,
+        "payload": 64,
+        "seed": 49,
+        "shards": 256
+      },
+      "files": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "lane-1/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-1/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "state.wal",
+            "bytes": 85062,
+            "allocated_bytes": 86016
+          }
+        ],
+        "file_count": 6,
+        "directory_count": 3,
+        "bytes": 85214,
+        "allocated_bytes": 94208
+      },
+      "oracle_fnv1a64": "ab1a4697ce34811a"
+    },
+    "s3:4096": {
+      "receipt": "/workspace/scratch/5c0e8ea9238d/results/cold-final/p4096-n4096-snapshot/s3-prepared.json",
+      "configuration": {
+        "acknowledged": 4096,
+        "callers": 4,
+        "directory": "/workspace/scratch/5c0e8ea9238d/results/cold-final/p4096-n4096-snapshot/s3-prepared",
+        "engine": "parallel",
+        "image": "snapshot",
+        "keys": 1024,
+        "payload": 4096,
+        "seed": 49,
+        "shards": 256
+      },
+      "files": {
+        "files": [
+          {
+            "path": ".lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-0/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "lane-1/.lock",
+            "bytes": 0,
+            "allocated_bytes": 0
+          },
+          {
+            "path": "lane-1/state.wal",
+            "bytes": 76,
+            "allocated_bytes": 4096
+          },
+          {
+            "path": "state.wal",
+            "bytes": 4214854,
+            "allocated_bytes": 4218880
+          }
+        ],
+        "file_count": 6,
+        "directory_count": 3,
+        "bytes": 4215006,
+        "allocated_bytes": 4227072
+      },
+      "oracle_fnv1a64": "0eeed79375137496"
+    }
+  },
+  "input_fingerprints": {
+    "/workspace/scratch/5c0e8ea9238d/results/cold-final/base-build.json": "895455db1a19fbd5e999742a66ff3d088317e4e0b085d24cfb62781cf0bffea8",
+    "/workspace/scratch/5c0e8ea9238d/results/cold-final/p64-n4096-snapshot/base-prepared.json": "96386f7c3da20151eb26883a4b2da254d7281f7d194ead03e1cff658c6321345",
+    "/workspace/scratch/5c0e8ea9238d/results/cold-final/p4096-n4096-snapshot/base-prepared.json": "6ce383d7cbbf34c276f1d89af11e535230573ad9cdfbad487d0b2f64c9aa7407",
+    "/workspace/scratch/5c0e8ea9238d/results/cold-final/s3-build.json": "565b8c602e23784d056bc167fca8b1b741edf025101f4c76e470d04e864262d2",
+    "/workspace/scratch/5c0e8ea9238d/results/cold-final/p64-n4096-snapshot/s3-prepared.json": "a4d5094b484e3dd9a0a0d8614e921080b6cec31ee4ba9ab953c3c1ca38fd06b3",
+    "/workspace/scratch/5c0e8ea9238d/results/cold-final/p4096-n4096-snapshot/s3-prepared.json": "72ff2393b72bd1a4d42330c9ea60a68e77cc3bf33d9020061e1a7962f61f8b0a",
+    "/workspace/scratch/5c0e8ea9238d/results/cold-final/plan.json": "485561381fba3c939af129e37db743c5cbf8205c2a0de87f0b6b0c60ca51baa1",
+    "/workspace/scratch/5c0e8ea9238d/results/cold-final/AUDIT_COLD.json": "44b475a934eb69f6e92dadf97df8be56bedb74640a66d3087ff253b5a286c2eb",
+    "/workspace/scratch/5c0e8ea9238d/results/ordinary-memory/independent-audit.json": "d0fc32332157447f44b5052c6712291243a46fa422fa15b6ad46bda0e93d2b0f",
+    "/workspace/scratch/5c0e8ea9238d/results/cold-final/environment.json": "122a970e2324bf4400998405c0c8b546c01317c81e7b43f436ee21222d18c157",
+    "/workspace/scratch/5c0e8ea9238d/nazo-state/research/parallel-cold/run.py": "a037c838a7d15541bcbe032cc8c3d517f204ed9f8a7f47b1951d3624758df837",
+    "/workspace/scratch/5c0e8ea9238d/nazo-state/research/parallel-cold/checkpoint_memory.py": "b6c78db2df486fa6dd0f3b06fdc0a8c82916f210dfab8a521ceac7863d6e796d",
+    "/workspace/scratch/5c0e8ea9238d/nazo-state/research/parallel-cold/CHECKPOINT_MEMORY_PLAN.md": "7529420fc753f02563db1501ff4db5f1e2e3d3f84caa1e820b59c94ca86d3016"
+  },
+  "order_seed": 490171,
+  "cache_policy": "warm",
+  "sample_ms": 1.0,
+  "timeout_seconds": 120,
+  "child_affinity": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "process_count": 12,
+  "no_rust_or_production_changes": true,
+  "no_new_payload_key_or_history_dimensions": true
+}

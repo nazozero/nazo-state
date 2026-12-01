@@ -26,4 +26,8 @@ mod durable;
 #[cfg(feature = "persistence")]
 mod journal;
 #[cfg(feature = "persistence")]
+mod parallel_commit;
+#[cfg(feature = "persistence")]
+mod parallel_journal;
+#[cfg(feature = "persistence")]
 pub use durable::{DurablePreparedRead, DurableStore};

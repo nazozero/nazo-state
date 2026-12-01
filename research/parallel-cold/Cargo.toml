@@ -1,0 +1,25 @@
+[package]
+name = "parallel-cold-probe"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[features]
+default = []
+parallel = []
+
+[dependencies]
+nazo-state = { path = "../../", features = ["persistence"] }
+serde_json = "1"
+
+[[bin]]
+name = "parallel-cold-probe"
+path = "main.rs"
+
+[profile.release]
+debug = 2
+lto = "thin"
+codegen-units = 1
+
+[workspace]

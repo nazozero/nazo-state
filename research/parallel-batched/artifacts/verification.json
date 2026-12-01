@@ -1,0 +1,33 @@
+{
+  "passed": true,
+  "archives": 2,
+  "verified_members": 1643,
+  "exact_performance_builds": 8,
+  "replay": [
+    {
+      "cohort": "screen-v2",
+      "processes": 96,
+      "operations": 504882,
+      "qualified_populations": 0,
+      "integer_quantile_ranks": 0,
+      "paired_cells": 28
+    },
+    {
+      "cohort": "adjacent-screen",
+      "processes": 105,
+      "operations": 533561,
+      "qualified_populations": 0,
+      "integer_quantile_ranks": 0,
+      "paired_cells": 51
+    },
+    {
+      "cohort": "qualified-tail",
+      "processes": 57,
+      "operations": 18474664,
+      "qualified_populations": 198,
+      "integer_quantile_ranks": 594,
+      "paired_cells": 27
+    }
+  ],
+  "scope": "all member hashes; hot arithmetic above; other independent audit receipts retained; no binary executed"
+}
