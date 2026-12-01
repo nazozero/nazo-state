@@ -1,0 +1,116 @@
+{
+  "utc": 1796131931.7308218,
+  "argv": [
+    "/home/runner/work/nazo-state/nazo-state/research/51-service-acceptance/panels.py",
+    "sync",
+    "--src",
+    "/home/runner/work/nazo-state/nazo-state/research/75-service",
+    "--bin",
+    "/home/runner/work/nazo-state/nazo-state/bin",
+    "--out",
+    "/home/runner/work/nazo-state/nazo-state/results/sync.jsonl",
+    "--cpus",
+    "0,1,2,3"
+  ],
+  "kernel": "7.0.0-1020-azure",
+  "affinity": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "clock_hz": 100,
+  "cpus": "0,1,2,3",
+  "tmpdir": "/home/runner/work/nazo-state/nazo-state/u51-disk-tmp",
+  "binaries": {
+    "/home/runner/work/nazo-state/nazo-state/bin/study": "13d893f2d398a4e81f9b92140eaeca06ceb9565a6bb1608f5aba32fb55c2f870",
+    "/home/runner/work/nazo-state/nazo-state/bin/sync-probe.so": "3d0227a327e87f83b5ec6d0027331472fb024a96c625111548c6a7b650f8e169",
+    "/home/runner/work/nazo-state/nazo-state/bin/load": "27f292595edabb0ae4e65d3d64edf7dcb99940fe9904c7fe03d432befc59e385"
+  },
+  "runs": [
+    [
+      0,
+      "uncapped",
+      "sync64",
+      0,
+      5
+    ],
+    [
+      0,
+      "sliced",
+      "sync64",
+      0,
+      5
+    ],
+    [
+      1,
+      "sliced",
+      "sync64",
+      0,
+      5
+    ],
+    [
+      1,
+      "uncapped",
+      "sync64",
+      0,
+      5
+    ],
+    [
+      2,
+      "uncapped",
+      "sync64",
+      0,
+      5
+    ],
+    [
+      2,
+      "sliced",
+      "sync64",
+      0,
+      5
+    ],
+    [
+      3,
+      "sliced",
+      "sync64",
+      0,
+      5
+    ],
+    [
+      3,
+      "uncapped",
+      "sync64",
+      0,
+      5
+    ],
+    [
+      0,
+      "uncapped",
+      "sync64",
+      5000,
+      5
+    ],
+    [
+      0,
+      "sliced",
+      "sync64",
+      5000,
+      5
+    ],
+    [
+      1,
+      "sliced",
+      "sync64",
+      5000,
+      5
+    ],
+    [
+      1,
+      "uncapped",
+      "sync64",
+      5000,
+      5
+    ]
+  ]
+}
