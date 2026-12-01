@@ -1,0 +1,14 @@
+{
+  "member_sha256": {
+    "REPORT.md": "622048c48a32f6e1ce7d7e4cd8ee4f88c063a405ad8f037caa265dd84008d8cf",
+    "W2-ORACLE.md": "c13b8bac8dbe8b655ba6e4550df1f3a1bcab33c11a7b5e3bed85affcab9e2575",
+    "inputs.json": "c02ff34f8a83d5e4e8457da72b45bb0156ef20a627e571e0d5517296d7092914",
+    "paired.csv": "ca77a8361ce16f40caa9749f692659b7cd69ffa56e54f609146adb99ac7ebfa2",
+    "summary.csv": "3e7a16ec4e3988959089c4e8d2b6186958e8de67e1697450aba10c6b4300374c",
+    "verification.json": "cde2c2350da2070a9b9744de8403b6abe9a296c23dad327c020c7cfcceed8893",
+    "verify.py": "868a6b1aa2152efea29563853a574e4481a3eaaca2d6b4e9968ebfd6c8e65cff",
+    "write_report.py": "0f92eaa2350d043e1a5aab66c6c799f5e9f134e94e34781a2430672aacfa5eae"
+  },
+  "archive_sha256": "3a15c37ea0a754fcab0293d7d2c542c65393fd0c3538e230dfbae73efb091420",
+  "bytes": 45591
+}

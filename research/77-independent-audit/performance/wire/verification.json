@@ -1,0 +1,71 @@
+{
+  "counts": {
+    "capacity_commands": 25165824,
+    "capacity_windows": 96,
+    "capacity_fresh_server_starts_from_driver_and_sequence": 24,
+    "rtt_server_starts": 24,
+    "rtt_verified_raw_files": 96,
+    "rtt_commands_from_lossless_samples": 9600000,
+    "rtt_server_lifecycles_completed": 24,
+    "rtt_paired_blocks_complete": 12
+  },
+  "rtt_incomplete_blocks": [],
+  "identity": {
+    "capacity_process_binary": "input paths hashed before panel; individual proc exe not sampled",
+    "rtt_process_binary": "/proc/PID/exe hashed at each started event"
+  },
+  "pinned_driver_inputs": [
+    {
+      "file": "PRE-REG.md",
+      "sha256": "fb2ec228f4a59a62b5e4dfd9810f756c61b54b2a254da4ac7c8b7dd839d15fe2",
+      "checked": true
+    },
+    {
+      "file": "run-capacity.sh",
+      "sha256": "4c4c18134a84b3f874a0d9da8f358a018c679c7ad3c92c4d9e92e5734b11d7e8",
+      "checked": true
+    },
+    {
+      "file": "base",
+      "sha256": "bde85466bac3e14e9865801c20334cf1f10995bb6bb246d8d546db33b6913812",
+      "checked": true
+    },
+    {
+      "file": "nazo-state-server",
+      "sha256": "0fbfb64d49ff960214e28e863bb10d13472a161302a5a0a44e726d2b0b53f675",
+      "checked": true
+    },
+    {
+      "file": "small_panel.py",
+      "sha256": "4d0fc1d73ca360ebdc771d5684f07ff34df2d068e94d5efd7de3e01a5e8ea1c4",
+      "checked": true
+    },
+    {
+      "file": "service.py",
+      "sha256": "bebd69d96c744fc4d3421cecdc59f7ac43ddc98610e649d121c126e7f6d28172",
+      "checked": true
+    },
+    {
+      "file": "server_harness.py",
+      "sha256": "1127fbb2f754ea5859781312b76ca7447bc00e75138a6acea970f66f08844767",
+      "checked": true
+    },
+    {
+      "file": "latency.py",
+      "sha256": "72569f5d8dd628979af81137fd5eb39b8d4e85c04b7645362e6c57727e1f73ce",
+      "checked": true
+    },
+    {
+      "file": "run-latency.sh",
+      "sha256": "414a975ca6d56458a1845deec79ddf123ae92853262af1645e4d4698612fee75",
+      "checked": true
+    }
+  ],
+  "all_planned_rtt_blocks_complete": true,
+  "matched_user_summary_metrics": {
+    "CAPACITY-AUDIT.json": 32,
+    "LATENCY-AUDIT.json": 104
+  },
+  "source_file_count": 117,
+  "algorithm": "paired candidate/reference per r,mode,case; median across pairs; units indicated in field names"
+}
