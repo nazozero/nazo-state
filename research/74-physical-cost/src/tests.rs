@@ -190,3 +190,86 @@ fn failed_io_closes_reads_and_preserves_synced_state() {
     assert_eq!(state(&s,1), Some(vec![2;96]));
 }
 
+#[test]
+fn keeps_cold_member_after_hot_member_exhausts_three_slots() {
+    let tmp = Temp::new();
+    let p = tmp.file("cold-member");
+    let cfg = config(4);
+    let s = ShadowStore::<Vec<u8>>::open(&p, cfg).unwrap();
+    write_pair(&s, 71, 128);
+    for x in 101u8..113 {
+        s.insert(0, vec![x; 128]).unwrap();
+    }
+    drop(s);
+    let s = ShadowStore::<Vec<u8>>::open(&p, cfg).unwrap();
+    assert_eq!(state(&s, 0), Some(vec![112; 128]));
+    assert_eq!(state(&s, 1), Some(vec![72; 128]));
+    s.remove(0).unwrap();
+    drop(s);
+    let recovered = ShadowStore::<Vec<u8>>::open(&p, cfg).unwrap();
+    assert_eq!(state(&recovered, 0), None);
+    assert_eq!(state(&recovered, 1), Some(vec![72; 128]));
+}
+
+struct StopOnDrop {
+    weak: std::sync::Weak<ShadowStore<Native>>,
+    checks: Arc<AtomicUsize>,
+}
+
+impl Drop for StopOnDrop {
+    fn drop(&mut self) {
+        let store = self.weak.upgrade().unwrap();
+        assert_eq!(store.read(&0, |value| value.unwrap().byte).unwrap(), 12);
+        self.checks.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+struct Native {
+    byte: u8,
+    reject: bool,
+    panic: bool,
+    _finish: Option<StopOnDrop>,
+}
+
+impl Serialize for Native {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        assert!(!self.panic, "deliberate serializer panic");
+        if self.reject {
+            return Err(serde::ser::Error::custom("deliberate invalid encoding"));
+        }
+        self.byte.serialize(serializer)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Native {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Ok(Self { byte: <u8 as serde::Deserialize>::deserialize(deserializer)?, reject: false, panic: false, _finish: None })
+    }
+}
+
+#[test]
+fn rejects_before_io_and_destroys_rejected_value_and_result_after_unlock() {
+    let tmp = Temp::new();
+    let p = tmp.file("codec");
+    let cfg = config(4);
+    let s = Arc::new(ShadowStore::<Native>::open(&p, cfg).unwrap());
+    s.insert(0, Native { byte: 12, reject: false, panic: false, _finish: None }).unwrap();
+    let checks = Arc::new(AtomicUsize::new(0));
+    let marker = || StopOnDrop { weak: Arc::downgrade(&s), checks: checks.clone() };
+    let failure = s.transaction([0, 1], |_| (
+        [Change::set(Native { byte: 98, reject: true, panic: false, _finish: Some(marker()) }), Change::Keep],
+        marker(),
+    ));
+    assert!(failure.is_err());
+    assert_eq!(checks.load(Ordering::Relaxed), 2);
+    let unwind = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let _ = s.insert(0, Native { byte: 77, reject: false, panic: true, _finish: None });
+    }));
+    assert!(unwind.is_err());
+    assert_eq!(s.read(&0, |value| value.unwrap().byte).unwrap(), 12);
+    drop(s);
+    let s = ShadowStore::<Native>::open(&p, cfg).unwrap();
+    assert_eq!(s.read(&0, |value| value.unwrap().byte).unwrap(), 12);
+    assert!(s.read(&1, |value| value.is_none()).unwrap());
+}
+

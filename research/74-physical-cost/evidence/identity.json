@@ -1,0 +1,201 @@
+{
+  "subjects": {
+    "1": {
+      "site": 1,
+      "core": "b7ead690d2b0ed4992d55c7a4968af5566a0ee24",
+      "bench": "619b6ea89a977f47027e4f3356ddda3b66e55c3516333f98594c74a37dd92c19",
+      "fault": "7175212a678d7c69b630ed981ec451b747c4c8a22e5748d8a49c10e3e2d1e2f9",
+      "fault_hook": "f3eb03857e1ec0f3533a843f7de2af547bcc0d128a6f95c263e6134013c515d5",
+      "lmdb": "894ea4b7b5be41d910bd599bd8ad93b500340837553b645de5fea01a3a5eb377",
+      "sqlite": "317d80bf5d592f98a71e14d2330591d6a339f631f37c5977835af748a1f26715",
+      "kevy_crate": "577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4",
+      "refs": {
+        "redis": {
+          "elf": "d0d2a285d5cf5b3b829cf2dad9068c74585e3c10faa5635a27fd0606680dd633",
+          "version": "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=eb4ee64aba58e4ab"
+        },
+        "valkey": {
+          "elf": "27bac30ceaa305d35eddd590682e170bdd292045a26ce23b9673b59a63ec8944",
+          "version": "Valkey server v=9.2.1 sha=d1a55172:0 malloc=jemalloc-5.3.0 bits=64 build=58ab76130e7e6d47"
+        }
+      },
+      "rust": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+      "build_inputs": {
+        "Cargo.toml": "17c8879cacb500fd837413b476de42bbda5ab72f53e4f367c9c850b59d86587f",
+        "Cargo.lock": "d1c428efe95091c7b51c360d5bff995bd81ae59e05e625eac71a62b37bf15155",
+        "src/lib.rs": "d40ec32de9c63bb0e357a4fd8a6f11a2ca7c62afde29f553aebc23664d3c13ab",
+        "src/tests.rs": "5b82358411d2347d38b8a3503fd5af6d8bf5ab01a334ceabb2c3093646ff1174",
+        "src/wire.rs": "db24546c9f408813a42787085eeb1257088c739a37e38ff5326556b69ed6fffc",
+        "src/bin/bench74.rs": "b64ea7e4c8836351400877ca7026fa261831bd07e941f4e0712af9d6c88eac5e",
+        "src/bin/fault74.rs": "aa4fef68894da935b1271a4f8be305e15db34158d42c7646fc111c2a3826caea"
+      },
+      "device": {
+        "site": 1,
+        "cpu": 362,
+        "kernel": "5.4.241-1-tlinux4-0025.17",
+        "io_uring_setup": "EPERM",
+        "perf_cycles": "EPERM",
+        "mounts": {
+          "overlay": [
+            "overlay",
+            "0:2853"
+          ],
+          "xfs": [
+            "xfs",
+            "9:0"
+          ]
+        },
+        "proc_atomic_write_limit_file": false,
+        "source_sha256": "2c62f4a01a3aa51599e4ae62601338b1c0cc95a7296d2b1463cfccb6b7b4245d"
+      },
+      "extents": {
+        "site": 1,
+        "cpu": 362,
+        "kernel": "5.4.241-1-tlinux4-0025.17",
+        "io_uring_setup": "EPERM",
+        "perf_cycles": "EPERM",
+        "mounts": {
+          "overlay": [
+            "overlay",
+            "0:2853"
+          ],
+          "xfs": [
+            "xfs",
+            "9:0"
+          ]
+        },
+        "proc_atomic_write_limit_file": false,
+        "source_sha256": "ed5a61d4587e05c336352761bf813182d9908f5b4ed4a634a055c25abefaaf64"
+      },
+      "rows": {
+        "device": 84,
+        "extents": 48,
+        "smoke": 5,
+        "paired": 30,
+        "tails": 5,
+        "mature": 6,
+        "crash": 16
+      },
+      "qualification": "#73 guest; no host isolation or physical power-loss claim"
+    },
+    "2": {
+      "site": 2,
+      "core": "b7ead690d2b0ed4992d55c7a4968af5566a0ee24",
+      "bench": "7c0be13aebc9a8f77ada8e312b792258ca849deb152f116ea569d5ce76d1f178",
+      "fault": "2cad073ab80ea2bc556c2822082f0af7ee53bea1bf32e3470e534cdb5a9452cb",
+      "fault_hook": "f3eb03857e1ec0f3533a843f7de2af547bcc0d128a6f95c263e6134013c515d5",
+      "lmdb": "894ea4b7b5be41d910bd599bd8ad93b500340837553b645de5fea01a3a5eb377",
+      "sqlite": "317d80bf5d592f98a71e14d2330591d6a339f631f37c5977835af748a1f26715",
+      "kevy_crate": "577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4",
+      "refs": {
+        "redis": {
+          "elf": "d0d2a285d5cf5b3b829cf2dad9068c74585e3c10faa5635a27fd0606680dd633",
+          "version": "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=eb4ee64aba58e4ab"
+        },
+        "valkey": {
+          "elf": "27bac30ceaa305d35eddd590682e170bdd292045a26ce23b9673b59a63ec8944",
+          "version": "Valkey server v=9.2.1 sha=d1a55172:0 malloc=jemalloc-5.3.0 bits=64 build=58ab76130e7e6d47"
+        }
+      },
+      "rust": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+      "build_inputs": {
+        "Cargo.toml": "17c8879cacb500fd837413b476de42bbda5ab72f53e4f367c9c850b59d86587f",
+        "Cargo.lock": "d1c428efe95091c7b51c360d5bff995bd81ae59e05e625eac71a62b37bf15155",
+        "src/lib.rs": "d40ec32de9c63bb0e357a4fd8a6f11a2ca7c62afde29f553aebc23664d3c13ab",
+        "src/tests.rs": "5b82358411d2347d38b8a3503fd5af6d8bf5ab01a334ceabb2c3093646ff1174",
+        "src/wire.rs": "db24546c9f408813a42787085eeb1257088c739a37e38ff5326556b69ed6fffc",
+        "src/bin/bench74.rs": "b64ea7e4c8836351400877ca7026fa261831bd07e941f4e0712af9d6c88eac5e",
+        "src/bin/fault74.rs": "aa4fef68894da935b1271a4f8be305e15db34158d42c7646fc111c2a3826caea"
+      },
+      "device": {
+        "site": 2,
+        "cpu": 254,
+        "kernel": "5.4.241-1-tlinux4-0025.17",
+        "io_uring_setup": "EPERM",
+        "perf_cycles": "EPERM",
+        "mounts": {
+          "overlay": [
+            "overlay",
+            "0:5560"
+          ]
+        },
+        "proc_atomic_write_limit_file": false,
+        "source_sha256": "2c62f4a01a3aa51599e4ae62601338b1c0cc95a7296d2b1463cfccb6b7b4245d"
+      },
+      "extents": {
+        "site": 2,
+        "cpu": 254,
+        "kernel": "5.4.241-1-tlinux4-0025.17",
+        "io_uring_setup": "EPERM",
+        "perf_cycles": "EPERM",
+        "mounts": {
+          "overlay": [
+            "overlay",
+            "0:5560"
+          ]
+        },
+        "proc_atomic_write_limit_file": false,
+        "source_sha256": "ed5a61d4587e05c336352761bf813182d9908f5b4ed4a634a055c25abefaaf64"
+      },
+      "rows": {
+        "device": 42,
+        "extents": 24,
+        "smoke": 5,
+        "paired": 33,
+        "tails": 2,
+        "mature": 6,
+        "crash": 16,
+        "probe": 6,
+        "cold": 6
+      },
+      "qualification": "#73 guest; no host isolation or physical power-loss claim"
+    }
+  },
+  "scope": "public ACK on same guest mount, modeled shadow recovery",
+  "historical": [
+    {
+      "number": 42,
+      "issue": "https://github.com/nazozero/nazo-state/issues/42",
+      "body_sha256": "885ff21474d3861ff71ae8d3e9a1341487d01c3948de4ea81ad2d56fdb9e5e5b",
+      "snapshot": "2026-12-01T07:28:29Z"
+    },
+    {
+      "number": 49,
+      "issue": "https://github.com/nazozero/nazo-state/issues/49",
+      "body_sha256": "aed0bb9da7f7160fe0d0dbdf4e2595ca1ef40ffaf1e2dbc8a286751616933745",
+      "snapshot": "2026-12-01T07:41:26Z"
+    },
+    {
+      "number": 64,
+      "issue": "https://github.com/nazozero/nazo-state/issues/64",
+      "body_sha256": "caf8753b079f112d4d2f78f54a1ed5a726fb069b6af62a8d8c37462de3dc1f3e",
+      "snapshot": "2026-11-30T18:34:16Z"
+    },
+    {
+      "number": 66,
+      "issue": "https://github.com/nazozero/nazo-state/issues/66",
+      "body_sha256": "3312d026c227d854334fbe3cc68ad969a4db7e95b36b5e6dde2762163d139329",
+      "snapshot": "2026-12-01T00:24:17Z"
+    },
+    {
+      "number": 67,
+      "issue": "https://github.com/nazozero/nazo-state/issues/67",
+      "body_sha256": "b39051b5b0186c48a677db3e9eea72ff4b3d90e5544f7fc9fc991b3901a01541",
+      "snapshot": "2026-12-01T04:17:56Z"
+    },
+    {
+      "number": 71,
+      "issue": "https://github.com/nazozero/nazo-state/issues/71",
+      "body_sha256": "6e0ee67cc575e93f3e1260a6a643025aa3ed5a2b42ab1a5dee2c45b5dedc6f52",
+      "snapshot": "2026-12-01T07:08:14Z"
+    },
+    {
+      "number": 73,
+      "issue": "https://github.com/nazozero/nazo-state/issues/73",
+      "body_sha256": "d3bc466d2f696e88ed263beaaef91d9d198ef51063474c7e9b54bd687674011c",
+      "snapshot": "2026-12-01T07:28:22Z"
+    }
+  ],
+  "S_handoff": "e32492b59e52561865aba2bfe9fa3897901f059d",
+  "code_commit": "73aaca4d7ade38322903eff7875e9d7f5f4495cb"
+}

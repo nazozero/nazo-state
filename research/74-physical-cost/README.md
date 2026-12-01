@@ -66,3 +66,22 @@ python3 -u crashes.py "$SITE"
 
 [#42](https://github.com/nazozero/nazo-state/issues/42) 固定原生读、生命周期与强持久合同，普通操作与持久路径分列。 [#49](https://github.com/nazozero/nazo-state/issues/49) 和 [#66](https://github.com/nazozero/nazo-state/issues/66) 给出了设备并行度、实际批量和完整引擎的反例，本研究不复跑。 [#64](https://github.com/nazozero/nazo-state/issues/64) 与 [#71](https://github.com/nazozero/nazo-state/issues/71) 固定官方四方 Sync 单键对照和正确性。 [#67](https://github.com/nazozero/nazo-state/issues/67) 的 Queued、Write、Sync 分为各自合同，提前确认不进入强同步排名。 [#73](https://github.com/nazozero/nazo-state/issues/73) 的暖机排空和连续 FIFO 保留两种口径。 [e32492b5](https://github.com/nazozero/nazo-state/commit/e32492b59e52561865aba2bfe9fa3897901f059d) 修正低速栅栏不早于名义边界，并提供实际就绪与 ACK 的严格开放驱动，本轮的闭环结果不冒充开放负载能力。
 
+## 已固定结果和剩余边界
+
+[全部表](evidence/RESULTS.md) · [逐轮](evidence/rounds.jsonl) · [源码与设备身份](evidence/identity.json) · [摘要](evidence/SHA256SUMS)
+
+数据由签出 73aaca4 的相同候选实现产生。第一版小规模预跑在补上嵌套目录边同步和已验证数据的解码错误封闭后停止，排名只使用通过最终版本冒烟后的轮次。测试补件不进入性能 ELF。按 S 的反例实测了热键多次覆盖耗尽三个位置之后原双键事务的冷键仍能重开，热键删除后冷键同样保留。S 的投影回收撤回案例和撕裂/损坏同像论证是采用边界。[S 冷键和损坏反例](https://github.com/nazozero/nazo-state/issues/74#issuecomment-7306042860) · [S 投影回收撤回](https://github.com/nazozero/nazo-state/issues/49#issuecomment-7306082180)
+
+附加诊断在第二台运行。
+
+```sh
+gcc -O2 -fPIC -shared -o ioprobe.so ioprobe.c -ldl
+python3 -u ioprobe.py
+python3 -u cold.py
+```
+
+从两台分别保留已验证的精简投影即可核对证据。重做测量时，原始直方图还可按本 Issue 中的 seal.py 校验。逐轮精简数据已经包含生成表所需字段，在仓库的 research/74-physical-cost 下运行 python3 analyze.py 会复算结果。需要 GNU/Linux 来运行候选。镜像的 Windows 工作区仅用于打包与 GitHub 发布。
+
+回收模型的前提是本持久文件的访问者遵守文件锁。BLAKE3 用于内容完整性检测；攻击者能任意替换整个文件时没有认证承诺。与生产相同，回调不重入，外部别名及内部可变性不属于事务隔离和持久回滚范围。序列化 Err 不发布数据，已拒绝的原生值及回调结果在 Store 释放 guard 后析构。直接 serializer panic 在 I/O 前展开，回调和析构的平常契约仍适用。
+
+实验中的 256 个逻辑键容量小于格式上限 4,008；有界值长度在创建时固定。重开工作与槽数和当前活值有关。没有把历史成本转入后台重放。代价是活值编码、根的全页写、固定保留空间和共享提交点，都已计入。冷重开测到 Linux 页缓存无驻留，guest 以下的缓存仍由设备和平台管理。

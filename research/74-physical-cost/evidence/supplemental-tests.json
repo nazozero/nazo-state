@@ -1,0 +1,16 @@
+{
+  "tests_sha256": "28e6ff448a57b40448cd693ac2691c2fc8ba5413b965867b378efb1349513b1c",
+  "tests_passed": 15,
+  "tests_failed": 0,
+  "site": 2,
+  "benchmark_tests_identity_counts": [
+    13,
+    13
+  ],
+  "additional": [
+    "cold_member_after_hot_member_reuse",
+    "serializer_err_and_panic_and_rejected_drop_after_unlock"
+  ],
+  "S_counterexample": "https://github.com/nazozero/nazo-state/issues/74#issuecomment-7306042860",
+  "S_gc_withdrawal": "https://github.com/nazozero/nazo-state/issues/49#issuecomment-7306082180"
+}
