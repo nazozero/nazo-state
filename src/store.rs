@@ -144,6 +144,18 @@ impl<K, V, Q: Eq + ?Sized> PreparedRead<'_, K, V, Q>
 where
     K: Borrow<Q>,
 {
+    /// Attempt one read without waiting for the shard lock. `None` means busy;
+    /// the callback is not invoked. TTL is checked after acquiring the lock.
+    #[cfg(feature = "nonblocking-read")]
+    #[inline]
+    pub fn try_read<R>(&self, read: impl FnOnce(Option<&V>) -> R) -> Option<R> {
+        let table = self.shard.try_read()?;
+        let entry = table
+            .entries
+            .find(self.hash, |e| e.key.borrow() == self.query);
+        Some(read(entry.filter(|e| e.live()).map(|e| &e.value)))
+    }
+
     /// Read the current value, without rehashing or retaining a lock between calls.
     /// The callback runs under the shard read lock and must not re-enter the
     /// originating store.
@@ -644,6 +656,32 @@ mod tests {
     use std::cell::Cell;
     use std::sync::atomic::Ordering;
     use std::time::{Duration, Instant};
+
+    #[cfg(feature = "nonblocking-read")]
+    #[test]
+    fn nonblocking_read_preserves_borrow_expiry_and_busy_callback_contract() {
+        struct NotClone(u64);
+        let store = Store::with_shards(0, 1);
+        store.insert(1u64, NotClone(7));
+        let query = store.prepare_read(&1u64);
+        let lock = store.shards[0].0.write();
+        assert_eq!(
+            query.try_read(|_| panic!("busy must not invoke callback")),
+            None::<()>
+        );
+        drop(lock);
+        assert_eq!(query.try_read(|v| v.map(|v| v.0)), Some(Some(7)));
+        assert_eq!(
+            store.prepare_read(&2u64).try_read(|v| v.is_none()),
+            Some(true)
+        );
+        store.set_expiration(&1, Some(Instant::now()));
+        assert_eq!(query.try_read(|v| v.is_none()), Some(true));
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            query.try_read(|_| panic!("test"))
+        }));
+        assert!(store.shards[0].0.try_write().is_some());
+    }
 
     #[test]
     fn failed_expiration_commit_preserves_value_deadline_and_gate() {

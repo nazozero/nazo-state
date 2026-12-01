@@ -17,6 +17,7 @@ crc32fast = { version = "1.5", optional = true }
 bench = ["dep:hdrhistogram", "dep:serde_json"]
 study = [] # test-only timing/maintenance ablations; absent from deployed build
 journal-study = ["dep:crc32fast"]
+io-isolation = ["nazo-state/nonblocking-read"]
 
 [[bin]]
 name = "journal80"

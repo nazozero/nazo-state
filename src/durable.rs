@@ -53,6 +53,24 @@ impl<K, V, Q: Eq + ?Sized> DurablePreparedRead<'_, K, V, Q>
 where
     K: Borrow<Q>,
 {
+    /// Nonblocking counterpart of `read`; busy does not invoke the callback.
+    /// Health is checked under the acquired read lock, exactly as in `read`.
+    #[cfg(feature = "nonblocking-read")]
+    #[inline]
+    pub fn try_read<R>(&self, read: impl FnOnce(Option<&V>) -> R) -> io::Result<Option<R>> {
+        self.prepared
+            .try_read(|value| {
+                if self.journal.is_failed() {
+                    Err(io::Error::other(
+                        "persistence I/O failed; close and reopen the store",
+                    ))
+                } else {
+                    Ok(read(value))
+                }
+            })
+            .transpose()
+    }
+
     #[inline]
     pub fn read<R>(&self, read: impl FnOnce(Option<&V>) -> R) -> io::Result<R> {
         self.prepared.read(|value| {

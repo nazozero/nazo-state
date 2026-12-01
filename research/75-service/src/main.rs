@@ -1,4 +1,6 @@
 mod engine;
+#[cfg(feature = "io-isolation")]
+mod isolated;
 mod reactor;
 mod resp;
 
@@ -173,6 +175,19 @@ impl Connection {
     }
 
     fn step<E: Engine>(&mut self, db: &E, events: i16, turn: Option<Duration>) -> io::Result<bool> {
+        self.step_with(events, turn.filter(|_| E::MAY_BLOCK), |args, out| {
+            Some(execute(db, args, out))
+        })
+    }
+
+    // A deferred command retains its parsed input and reply allocation in this
+    // connection. No owned command copy, speculative API call or admission.
+    fn step_with(
+        &mut self,
+        events: i16,
+        turn: Option<Duration>,
+        mut run: impl FnMut(resp::Args<'_>, &mut Vec<u8>) -> Option<io::Result<bool>>,
+    ) -> io::Result<bool> {
         if events & (libc::POLLERR | libc::POLLNVAL) != 0 {
             return Ok(false);
         }
@@ -188,11 +203,12 @@ impl Connection {
 
         self.buffered = false;
         let eof = self.closing;
-        let turn_start = if E::MAY_BLOCK && turn.is_some() {
+        let turn_start = if turn.is_some() {
             Some(Instant::now())
         } else {
             None
         };
+        let mut deferred = false;
         if !eof || self.decoder.start < self.rx.len() {
             for _ in 0..COMMAND_BUDGET {
                 if self.decoder.start == self.rx.len() {
@@ -217,7 +233,13 @@ impl Connection {
                 let reply = self.tx.len();
                 #[cfg(feature = "study")]
                 let command_start = Instant::now();
-                let quit = match execute(db, self.decoder.command(&self.rx), &mut self.tx) {
+                let Some(result) = run(self.decoder.command(&self.rx), &mut self.tx) else {
+                    debug_assert_eq!(self.tx.len(), reply);
+                    deferred = true;
+                    self.buffered = true;
+                    break;
+                };
+                let quit = match result {
                     Ok(quit) => quit,
                     Err(e) => {
                         self.tx.truncate(reply);
@@ -241,10 +263,10 @@ impl Connection {
                 }
             }
             // An incomplete frame waits for input instead of spinning.
-            self.buffered = self.buffered && self.partial.is_none() && !self.closing;
+            self.buffered = self.buffered && self.partial.is_none() && (!self.closing || deferred);
         }
         self.flush()?;
-        Ok(!self.closing || !self.tx.is_empty())
+        Ok(deferred || !self.closing || !self.tx.is_empty())
     }
 }
 
@@ -365,6 +387,19 @@ fn serve(listener: TcpListener, db: impl Engine, limit: usize) -> io::Result<()>
     reactor::serve(listener, db, limit)
 }
 
+fn serve_sync(listener: TcpListener, db: Sync, limit: usize) -> io::Result<()> {
+    #[cfg(feature = "io-isolation")]
+    {
+        #[cfg(feature = "study")]
+        if std::env::var("NAZO81_EXECUTION").as_deref() == Ok("inline") {
+            return serve(listener, db, limit);
+        }
+        isolated::serve(listener, db, limit)
+    }
+    #[cfg(not(feature = "io-isolation"))]
+    serve(listener, db, limit)
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args_os().skip(1);
     let address: SocketAddr = args
@@ -388,7 +423,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let socket = TcpListener::bind(address)?;
     match durable {
-        Some(path) => serve(
+        Some(path) => serve_sync(
             socket,
             Sync::open_with_shards_and_clock(path, 64, engine::clock())?,
             clients,

@@ -1,0 +1,123 @@
+--- a/research/75-service/src/isolated.rs
++++ b/research/75-service/src/isolated.rs
+@@ -97,14 +97,6 @@
+ }
+ 
+ pub(super) fn serve(listener: TcpListener, db: Sync, limit: usize) -> io::Result<()> {
+-    let oneshot = false;
+-    #[cfg(feature = "study")]
+-    let oneshot = oneshot || std::env::var("NAZO81_ONESHOT").as_deref() == Ok("1");
+-    let shot_flag = if oneshot {
+-        libc::EPOLLONESHOT as u32
+-    } else {
+-        0
+-    };
+     listener.set_nonblocking(true)?;
+     let fd = unsafe { libc::epoll_create1(libc::EPOLL_CLOEXEC) };
+     if fd < 0 {
+@@ -178,7 +170,6 @@
+     let mut masks = vec![0i16; limit];
+     let mut waiting = VecDeque::with_capacity(limit);
+     let mut parked = vec![false; limit];
+-    let mut registered = vec![false; limit];
+     let mut events = vec![libc::epoll_event { events: 0, u64: 0 }; limit + 2];
+     let mut next_sweep = Instant::now() + MAINTENANCE;
+     let mut sweep_due = false;
+@@ -300,7 +291,6 @@
+             if parked[index] {
+                 continue;
+             }
+-            let before = peer.interests();
+             let mut deferred = false;
+             let mut lock_busy = false;
+             let result = peer.step_with(mask, None, |args, out| {
+@@ -315,16 +305,6 @@
+             }
+             // Pending output always wins over further command admission.
+             if deferred && peer.tx.is_empty() {
+-                if !oneshot && registered[index] {
+-                    interest(
+-                        &epoll,
+-                        libc::EPOLL_CTL_DEL,
+-                        peer.socket.as_raw_fd(),
+-                        index,
+-                        0,
+-                    )?;
+-                    registered[index] = false;
+-                }
+                 if !lock_busy && !busy {
+                     let peer = peers[index].take().unwrap();
+                     work_tx
+@@ -335,34 +315,23 @@
+                     parked[index] = true;
+                     waiting.push_back(index);
+                 }
+-                // Parked/in-flight sockets cannot generate HUP/input spin.
++                // One-shot peer interest remains disabled: no HUP/input spin.
+                 continue;
+             }
+             if peer.ready_work() {
+                 enqueue(index, &mut ready, &mut queued);
+-            }
+-            if ((!registered[index] || oneshot) && !peer.ready_work())
+-                || (registered[index] && !oneshot && before != peer.interests())
+-            {
+-                if let Err(e) = interest(
+-                    &epoll,
+-                    if registered[index] {
+-                        libc::EPOLL_CTL_MOD
+-                    } else {
+-                        libc::EPOLL_CTL_ADD
+-                    },
+-                    peer.socket.as_raw_fd(),
+-                    index,
+-                    peer.interests() as u32 | shot_flag,
+-                ) {
+-                    if !reactor::resource_pressure(&e) {
+-                        return Err(e);
+-                    }
+-                    peers[index] = None;
+-                    free.push(index);
+-                } else {
+-                    registered[index] = true;
+-                }
++            } else if let Err(e) = interest(
++                &epoll,
++                libc::EPOLL_CTL_MOD,
++                peer.socket.as_raw_fd(),
++                index,
++                peer.interests() as u32 | libc::EPOLLONESHOT as u32,
++            ) {
++                if !reactor::resource_pressure(&e) {
++                    return Err(e);
++                }
++                peers[index] = None;
++                free.push(index);
+             }
+         }
+         // Consume stale ready/wait tokens before reusing a closed slot. The
+@@ -377,7 +346,6 @@
+                             queued[index] = false;
+                             parked[index] = false;
+                             masks[index] = 0;
+-                            registered[index] = false;
+                             match Connection::new(socket) {
+                                 Ok(peer) => {
+                                     if let Err(e) = interest(
+@@ -385,7 +353,7 @@
+                                         libc::EPOLL_CTL_ADD,
+                                         peer.socket.as_raw_fd(),
+                                         index,
+-                                        peer.interests() as u32 | shot_flag,
++                                        peer.interests() as u32 | libc::EPOLLONESHOT as u32,
+                                     ) {
+                                         free.push(index);
+                                         if !reactor::resource_pressure(&e) {
+@@ -402,7 +370,6 @@
+                                         break;
+                                     }
+                                     peers[index] = Some(peer);
+-                                    registered[index] = true;
+                                 }
+                                 Err(_) => free.push(index),
+                             }
