@@ -92,5 +92,8 @@
       "git_blob": "d1ba20d20c77c1cd0dfe221d16db9fe8bbd2210b"
     }
   ],
-  "U_commit_status_at_direct_review": "Immutable U publication to be linked when available. Local U packaging has 15 digested objects; all 168 measurement members matched the independently recalculated raw records."
+  "immutable_git_commit": "2bd836be4afc6964aa883554c7f8f07d1cdbd358",
+  "immutable_git_path": "research/77-independent-audit/performance/comparators/w3-raw/",
+  "immutable_git_provenance": "V archived U's 15 original packages. Every SHA-1 Git blob identity and basename in the complete remote Git tree matched these local SHA-256-verified U packages. All 168 measurement members matched the independently checked raw records.",
+  "U_branch_head_at_direct_review": "9741ef6e76ea11ce9f7c009bc44e500a621c0aaf"
 }

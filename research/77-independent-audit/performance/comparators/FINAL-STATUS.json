@@ -12,5 +12,9 @@
     "short_resource_processes": 2,
     "short_admission_processes": 6
   },
-  "status": "Independent numeric audit complete for every assigned service block. W3 remote archival confirmation distinguished from checked local U objects."
+  "W3_original_objects_pinned": 15,
+  "W3_raw_measurement_members_checked": 168,
+  "W3_immutable_commit": "2bd836be4afc6964aa883554c7f8f07d1cdbd358",
+  "W3_immutable_path": "research/77-independent-audit/performance/comparators/w3-raw/",
+  "status": "Independent numeric audit complete for every assigned service block. The remote V Git tree preserves all 15 byte-identified original U W3 archive objects."
 }

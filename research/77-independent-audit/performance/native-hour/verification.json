@@ -1,0 +1,278 @@
+{
+  "archive": {
+    "id": 15518085376,
+    "sha256": "1d0e2067b5fc2118d9d8075cc8be5fb6b3952d82eca0af529e541f72abc9c300",
+    "size": 24727,
+    "run": 46692463629,
+    "evidence_head": "9f45cfcdff2004b317a128bdcd929823a0515a39"
+  },
+  "frozen_source": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+  "frozen_lock": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+  "actual_driver_elf": "a4aa7ad639da473aeee98eb4a01f06fab3e4abf1590654c6eb777ce2ba561b78",
+  "compiler": [
+    "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "binary: rustc",
+    "commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a",
+    "commit-date: 2026-11-09",
+    "host: x86_64-unknown-linux-gnu",
+    "release: 1.100.0",
+    "LLVM version: 23.1.5",
+    "cargo 1.100.0 (3acc79c0c 2026-11-05)"
+  ],
+  "input_checks": {
+    "archive matches GitHub index": true,
+    "run and immutable workflow head": true,
+    "no corrupt or duplicate ZIP member": true,
+    "frozen and harness build inputs": true,
+    "source manifest": true,
+    "rustc and cargo 1.100.0": true,
+    "native-only feature selection": true,
+    "one pinned hour and ELF": true,
+    "phase ordering": true,
+    "event shape": true,
+    "monotonic minute markers": true,
+    "each minute and global role population; ordered quantiles": true,
+    "global quantiles within per-minute extrema": true,
+    "conservation": true,
+    "all 32,768 native values, expiry and release evidence": true,
+    "phase times and normal destructor idle": true,
+    "stable sampled worker process": true,
+    "CPU counters monotonic": true,
+    "common exposure clock": true,
+    "CPU accounting": true,
+    "memory gates, role totals, CPU and cutoff agree with U": true
+  },
+  "operational_gates": {
+    "hourly workload and cutoff": true,
+    "continuous maintenance": true,
+    "observation continuity": true,
+    "steady PSS windows": true
+  },
+  "qualified": true,
+  "U_reported_gate": true,
+  "hour": {
+    "offered": 57600000,
+    "completed": 57600000,
+    "before_or_at_cutoff": 57600000,
+    "after_cutoff": 0,
+    "seconds": 3600.000755616,
+    "drain_inclusive_ops_s": 15999.996641707372
+  },
+  "roles": {
+    "all_api": {
+      "count": 57600000,
+      "p95_ns": 719,
+      "p999_ns": 1693,
+      "p99_ns": 908,
+      "role": "all_api"
+    },
+    "get_api": {
+      "count": 46080000,
+      "p95_ns": 685,
+      "p999_ns": 1387,
+      "p99_ns": 843,
+      "role": "get_api"
+    },
+    "replace_api": {
+      "count": 11520000,
+      "p95_ns": 822,
+      "p999_ns": 2135,
+      "p99_ns": 1084,
+      "role": "replace_api"
+    },
+    "all_due": {
+      "count": 57600000,
+      "p95_ns": 70719,
+      "p999_ns": 83391,
+      "p99_ns": 73727,
+      "role": "all_due"
+    },
+    "get_due": {
+      "count": 46080000,
+      "p95_ns": 70719,
+      "p999_ns": 83327,
+      "p99_ns": 73727,
+      "role": "get_due"
+    },
+    "replace_due": {
+      "count": 11520000,
+      "p95_ns": 70783,
+      "p999_ns": 83391,
+      "p99_ns": 73791,
+      "role": "replace_due"
+    }
+  },
+  "per_minute_counts": {
+    "all_api": 960000,
+    "get_api": 768000,
+    "replace_api": 192000,
+    "all_due": 960000,
+    "get_due": 768000,
+    "replace_due": 192000
+  },
+  "per_role_minute_p999_range_ns": {
+    "all_api": [
+      1381,
+      3165
+    ],
+    "get_api": [
+      1161,
+      3099
+    ],
+    "replace_api": [
+      1708,
+      3427
+    ],
+    "all_due": [
+      75071,
+      229887
+    ],
+    "get_due": [
+      75135,
+      224383
+    ],
+    "replace_due": [
+      74879,
+      245375
+    ]
+  },
+  "maintenance": {
+    "ttl_rounds": 72000,
+    "ttl_deferred": 0,
+    "sweeps": 3600,
+    "sweep_examined": 32308650,
+    "sweep_removed": 72000
+  },
+  "cpu": {
+    "timed_process_s": 69.327807283,
+    "child_lifetime_s": 69.3431,
+    "observer_s_excluding_final_report": 1.211399762,
+    "observed_tick_delta_s": 69.15,
+    "timed_us_per_ordinary": 1.203607765329861,
+    "lifecycle_us_per_ordinary": 1.203873263888889,
+    "supervisor_us_per_ordinary": 0.02103124586805556,
+    "lifecycle_with_observer_us_per_ordinary": 1.2249045097569446,
+    "cpu_through_postdrop_minus_cpu_at_drained_s": 0.009104708
+  },
+  "memory": {
+    "warm_count": 60,
+    "warm_median_kib": 16288.0,
+    "late_count": 60,
+    "late_median_kib": 16808.0,
+    "change_kib": 520.0,
+    "allowance_kib": 1024,
+    "sample_n": 361,
+    "max_sample_gap_s": 10.001097936,
+    "first_after_ready_s": 9.961194698,
+    "last_after_ready_s": 3609.957327886,
+    "max_observed_pss_kib": 17536,
+    "process_lifetime_maxrss_kib": 22296
+  },
+  "phase_observations": [
+    {
+      "name": "before_store",
+      "rss_KiB": 2264,
+      "pss_KiB": 606,
+      "detail": {},
+      "unix_ns": 1796142793393579643,
+      "process_cpu_ns": 1503171
+    },
+    {
+      "name": "seeded",
+      "rss_KiB": 8180,
+      "pss_KiB": 6394,
+      "detail": {
+        "resident_keys": 32768
+      },
+      "unix_ns": 1796142793396665465,
+      "process_cpu_ns": 4588607
+    },
+    {
+      "name": "workers_ready",
+      "rss_KiB": 11764,
+      "pss_KiB": 9916,
+      "detail": {
+        "cpus": [
+          0,
+          1,
+          2
+        ],
+        "expected": 57600000
+      },
+      "unix_ns": 1796142793397666061,
+      "process_cpu_ns": 6262539
+    },
+    {
+      "name": "schedule_drained",
+      "rss_KiB": 16848,
+      "pss_KiB": 14879,
+      "detail": {
+        "cpu_boundary": "pre-worker spawn (including 200 ms lead) through min-window aggregation, join and exposure deadline",
+        "elapsed_ns": 3600000755616,
+        "measured_process_cpu_ns": 69327807283
+      },
+      "unix_ns": 1796146393597771694,
+      "process_cpu_ns": 69332676209
+    },
+    {
+      "name": "oracle_complete",
+      "rss_KiB": 16976,
+      "pss_KiB": 15007,
+      "detail": {
+        "full_values": 32768,
+        "ttl_absent": 64
+      },
+      "unix_ns": 1796146393632573839,
+      "process_cpu_ns": 69337402353
+    },
+    {
+      "name": "after_remove_and_shrink",
+      "rss_KiB": 16988,
+      "pss_KiB": 15019,
+      "detail": {
+        "released_strong_owners": 24576,
+        "resident": 8192
+      },
+      "unix_ns": 1796146393634474897,
+      "process_cpu_ns": 69339302071
+    },
+    {
+      "name": "after_normal_drop",
+      "rss_KiB": 13284,
+      "pss_KiB": 11315,
+      "detail": {
+        "all_weak_handles_released": true,
+        "released_strong_owners": 32768
+      },
+      "unix_ns": 1796146393636663426,
+      "process_cpu_ns": 69341490399
+    },
+    {
+      "name": "post_drop_idle",
+      "rss_KiB": 13284,
+      "pss_KiB": 11315,
+      "detail": {},
+      "unix_ns": 1796146404637015118,
+      "process_cpu_ns": 69341780917
+    }
+  ],
+  "artifacts": {
+    "observed_paths_sha256": {
+      "affinity.txt": "bdb25ce831f0a9ab034c049f29f07d9c01a1b5147a9f172042fecab39e4d2472",
+      "cpus.txt": "60b7d03acb556efc2f32bcde6e85461dbdc8bb809979ef42427e12041c30ee85",
+      "feature-tree.txt": "88c385252277b047bc53d6a8a5a3799ae6912549e573a707a6dd4073c565231d",
+      "frozen.Cargo.lock": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+      "harness.Cargo.lock": "3593da2ddecfb8cd8cdb3a414dbb2b348e58aa2144c7d0dc5a1cc364c2bdfbf9",
+      "inputs.sha256": "0347aa175ab3aca28a5dd3b270d8fd8f8fda2f0daf8ba605bcdca0760c9cead7",
+      "native-hour/lifecycle.json": "28f65cf770e10aa4dd5e8ac965a219765a2cf16b49491ebc0198bb075908493d",
+      "native-hour/native.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native-hour/native.jsonl": "71a1f793324049c51fe392f8415455bce59bb18d045c474daa35e07b5c66f575",
+      "native-hour/plan.json": "db663920848f1d859f85e0234c7fc9968ccb4a5bbec98885bc923a291119e4d4",
+      "native-hour/process.jsonl": "8bf4cb96240fb53d8ad630870d34511b0a5ee8ef24d5aa1eba53cfcb24f09415",
+      "native-hour/summary.json": "9cc61ebe0c5ae2421b70383b85d4d2578b83f3a5ec15dbbc9b668b09184263f7",
+      "source-verification.json": "ae52d8ef4d99b64bcdeb091d9bdb87f0e96a030d2e58a2ca93b3e96351954740",
+      "toolchain.txt": "1bb0bb55c9ce0742e66ba0ed1e0d9eeb980f6b019e02be13ba44b3624216006e"
+    },
+    "hdr_availability": "Only count and selected quantiles were emitted. Buckets and individual timestamps cannot be independently reconstructed."
+  }
+}

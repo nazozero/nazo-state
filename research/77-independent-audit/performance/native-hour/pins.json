@@ -1,0 +1,45 @@
+{
+  "ref": "9f45cfcdff2004b317a128bdcd929823a0515a39",
+  "files": {
+    ".github/workflows/u51-native-hour.yml": {
+      "blob": "db1868b8c0a7d967ccb05e9c1873fc9a4e80682a",
+      "size": 2242,
+      "sha256": "73869ac4a65e0d5eab1a4b52663ff6e948f722a7288c4f830341d33f3ea83f96"
+    },
+    "research/51-frozen/native-long/Cargo.toml": {
+      "blob": "e9a5e8b7dcea4ae96effe46bc88856c504a23448",
+      "size": 404,
+      "sha256": "03a8bd85a1db654b994a1237e6f9bf9b329a72c6a560353b42a29b421b558bb6"
+    },
+    "research/51-frozen/native-long/Cargo.lock": {
+      "blob": "d669ca413018b9a4c8210bd4b095f42f9875e977",
+      "size": 5782,
+      "sha256": "3593da2ddecfb8cd8cdb3a414dbb2b348e58aa2144c7d0dc5a1cc364c2bdfbf9"
+    },
+    "research/51-frozen/native-long/main.rs": {
+      "blob": "964fed74f440f769523240bde5e0fd34798d027d",
+      "size": 9131,
+      "sha256": "68ccd6f7b74a70b713d2ea9898f2ced89ae37d3d89ff4376a61bb41e7f1c7730"
+    },
+    "research/51-frozen/native-long/run.py": {
+      "blob": "4d181a58de5b34d6a0c5701cde0965af21055b5d",
+      "size": 7336,
+      "sha256": "bede42c956d43e88ac300499f2c02e6f94f2ac54971c37fe759dd224b97d8044"
+    },
+    "research/51-frozen/native-long/PREREG.md": {
+      "blob": "f72d4af023b2fbc0d3b07e65a029b04ff18a1f34",
+      "size": 4210,
+      "sha256": "455d2c67b35757a1062f77f395b3866676eff776512a491d4e4d7abccfd8fb85"
+    }
+  },
+  "run": {
+    "id": 46692463629,
+    "event": "push",
+    "head_sha": "9f45cfcdff2004b317a128bdcd929823a0515a39",
+    "run_attempt": 1,
+    "created_at": "2026-12-01T16:32:43Z",
+    "run_started_at": "2026-12-01T16:32:43Z",
+    "status": "in_progress",
+    "conclusion": null
+  }
+}

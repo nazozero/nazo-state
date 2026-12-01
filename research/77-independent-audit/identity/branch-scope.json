@@ -1,0 +1,22 @@
+{
+  "candidate": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+  "audit_source_comparison_commit": "7668aa5c8d2637b446f1bcf6558ad36e9222993e",
+  "pr": {
+    "number": 76,
+    "head": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "base": "af3f425c13d345e168eddb91dec60ee53baee237"
+  },
+  "main_at_check": "306d40af3cbf2fa591ddc7735064078ce2000903",
+  "base_total_files": 131,
+  "source_tree": "fe2861e3d4b7f3bc3c40deecf1aa9a2a5d17338b",
+  "changed_from_f_existing_files": [
+    ".github/workflows/ci.yml"
+  ],
+  "added_outside_research": [
+    ".github/workflows/v77-pinned-ack.yml"
+  ],
+  "checked_timestamp_utc": "2026-12-01 17:32:21 UTC"
+}

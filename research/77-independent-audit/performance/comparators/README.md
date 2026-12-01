@@ -68,6 +68,8 @@ In the large-reader windows the candidate served 363,807–368,516 verified larg
 
 ## Matched reads
 
+V retained U's 15 original W3 archive objects in commit `2bd836be4afc6964aa883554c7f8f07d1cdbd358`. Each remote Git blob matches the corresponding object listed in `w3-archive.json`. The twelve round archives contain 24 raw JSONL receipts and 144 RTT sample files, all matched against the records used for recalculation. [Immutable W3 originals](https://github.com/nazozero/nazo-state/tree/2bd836be4afc6964aa883554c7f8f07d1cdbd358/research/77-independent-audit/performance/comparators/w3-raw)
+
 All 24 W3 blocks passed the raw receipt checks. They contain 96 fresh servers and 144 RTT windows × 100,000 actual samples. V decoded and sorted every window, and checked 2,646 published ratios/medians against the independent computation. In six matched pairs, the candidate's read-capacity throughput ratios against official Redis/Valkey range from 1.337 to 1.629 over the three commands and two modes. These specific deployments use one loopback client and preencoded requests.
 
 Memory single-key EXISTS regressed against the actual fc14 baseline in both observer modes. At depth 32 the candidate's throughput, server CPU/op and total CPU/op ratios were 0.910, 1.105 and 1.075. At depth one the ratios were 0.894, 1.102 and 1.114; P95 was 1.129. On the same W3 depth-32 Memory EXISTS workload, its throughput beat Redis and Valkey in all six rounds. Against actual fc14 the W3 Sync GET capacity throughput and server CPU/op ratios were 0.998 and 0.991, and the separate depth-one RTT P99.9 was 1.053. Different ELF pairings, window lengths, offered loads and resource divisions remain attributable to the actual run.

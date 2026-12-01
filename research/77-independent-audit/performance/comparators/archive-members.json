@@ -1,7 +1,7 @@
 {
   "member_sha256": {
-    "FINAL-STATUS.json": "bb40aa356706045a33e9625d49985f58d8fca8f5d4a88e8f5952820304df594e",
-    "README.md": "efd36f3f9ef1deb7bb299eeaa51e8d7873a4f24aebe557ef0d3303bed4f902b7",
+    "FINAL-STATUS.json": "3c4c8b3b036f0b5cdaba61287cf11e9dea6f6552576fe0cb88d39235da15f621",
+    "README.md": "2071067067742f3c26ec26d6d75ec758392343fb8629a19c636063fd761c3610",
     "blocks.json": "7c7216acda1225b1448557e96108d17a57ac86cddef953d993b06e4cfa93b879",
     "full-cell-summary.csv": "90f16e86723bf2119b1d09106ffabacee8336cc2ebb599a3b8f771549ea6a1f1",
     "open-artifacts.json": "7d8e077bc3e94b66adea68836c006ac13624355e5a6c7cce8e932fd0029a6f9a",
@@ -24,9 +24,9 @@
     "u_summary_crosscheck.py": "b3e8cee51a043674b9777a18d625dd921ea0b66a5a010a6e617db844e93ea6eb",
     "w2-archive.json": "78d0bd677d1bf62aa677a91766bfe05a567b6c6aa006c89698d028577ce11917",
     "w2-distinct-reopen.json": "e97491861c19339f8e2b12cbf84e2d9c7f5a78179f346f4f70e3169f20cdd431",
-    "w3-archive.json": "87a80466aff1314afc4ba079769e3c4bf4d225dcd39363b19759c5d904ceb149",
+    "w3-archive.json": "109ad04f287df76fe97955d169a6d567d83adda8b98a0bbf43ae101ed3df633d",
     "wire_review.py": "367b1480c717db23bab187abab5f6e3fb531495a2b08adf92d8c18e6f3f22a14"
   },
-  "archive_sha256": "bcea5d5a2ef731df41973b6b9c9dc6f210a018d6734475b75317e9e3c93f5c26",
-  "bytes": 81295
+  "archive_sha256": "f819bf90b6b3f093db3078e8ad048233625b3ddb951a7cbba896658e46165bbf",
+  "bytes": 81718
 }
