@@ -1,0 +1,18 @@
+{
+  "mount": "ext4   /dev/sda1 /",
+  "clock": "CLOCK_MONOTONIC",
+  "candidate": "/home/runner/work/nazo-state/nazo-state/bin/final",
+  "sha256": {
+    "final": "031c569e1f23e4cc95ddfa7ac217e933602a753af7249a05b357382194f820c6",
+    "intervals.so": "301071a671b35e064b6f1b7b5bd1957a977b97b223eb75f42e0e5f5a4bf0ea4c",
+    "intervals.c": "46da34554ba602fa092aaa1ccc9b226d1bca2fdb9d6b70ef124e2188e0bf3d2d",
+    "diagnose.py": "a562e31dd001387b3b6827d21de37c84f8e5299ebeaeec53c06312a0c97f0924"
+  },
+  "cap_commands_per_run": 289,
+  "roles": [
+    0,
+    2,
+    3
+  ],
+  "preload_scope": "server ELF only"
+}

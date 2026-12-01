@@ -1,0 +1,25 @@
+{
+  "artifact": 15494156262,
+  "destination": "host-trace",
+  "files": {
+    "binaries.sha256": "371484b2bc63bf0c4b30cbf6017f3941776a1d9d52771b72d0d523b8433cca03",
+    "diagnostic/0-plain/client.json": "28b94b3620881bd885b6a11de148750e8d4d1ababbc19b80c6d50e2a89f907ef",
+    "diagnostic/0-plain/server.log": "741aeeeb04591d02e1d9de56677ad432df120ba59d882ba871b12672aaadb90a",
+    "diagnostic/1-trace/attribution.json": "7dd71210897b2f8cf95aabc6d5f0a05cc352969bb46341b39cc376daa1d22475",
+    "diagnostic/1-trace/client.json": "31841fd9f0e47ad0d7d3bcf5f7c0e979e627bc7edb7b39f69d3efc598fd659f9",
+    "diagnostic/1-trace/server-events.json": "ce6f95034ecc9d91eaf962bc893e0ff922a56304a37beebdef2dc647db59cf29",
+    "diagnostic/1-trace/server.log": "c0390654455b9ddec22daf20e5e27d1e42019c6665a4565e656cf450110b1a56",
+    "diagnostic/2-trace/attribution.json": "7fc605e30727026b007d4765c0896666e8a3b11fcbdc20b1bacc550db41f9d6b",
+    "diagnostic/2-trace/client.json": "f341efcd01e013d1322e4eb47cd010c44f88ee3eb701590d5b86b2287fee8f36",
+    "diagnostic/2-trace/server-events.json": "2044ee4dcee6c4565715f89d3f858719c7d3e40a54bf4cbde8c6eaeedfdb4f2e",
+    "diagnostic/2-trace/server.log": "e006952e2f7c9e9e7e911b0b620b2b93c97a970b918b6895396e44cdb102f260",
+    "diagnostic/3-plain/client.json": "8acc80d6d296fcb0ffdf43847c55d59cefefab91ea938bde983e0af5c2ad8bc2",
+    "diagnostic/3-plain/server.log": "e509f490bb5c09c0fdf7280500e0683c51e5799ba273e96207d71d2e438c1e26",
+    "diagnostic/identity.json": "ade1fed2f8fa09b4b2618a729d1bd31a742e6b451b0aa23be6e24e7fc16bbd90",
+    "diagnostic/summary.json": "34699e82dc6cd06518667722c39003aecf63b6c16532886a25d61499b4960ecf",
+    "environment.txt": "3579643beb5a65d54e17202af84394329b22d1983b2449a70b62f4487adf1056"
+  },
+  "measurement_commit": "387bdb052eaa128a39940f0bd90ecfbfaad898cc",
+  "run": 46659732360,
+  "sha256": "fff0bc725629341052bda4bc0b29155fc53986869b93d9578cbea3838c5fde03"
+}

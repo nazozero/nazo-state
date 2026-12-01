@@ -1,0 +1,12 @@
+{
+  "artifact": 15494655780,
+  "destination": "host-matched",
+  "files": {
+    "binaries.sha256": "40ac375c468e5adf732b55a79532bf3f4d393e75e84033e821d3ffd91bf1ad41",
+    "environment.txt": "3d9f1bf59b9b848446003fa7dc6b199005da97fb92828f9e5656a4134de7fcf6",
+    "matched.jsonl": "69cb9ba4550e4d638f34a406bc8a89ca1de299c6405361a500283aa6bb4d0ac1"
+  },
+  "measurement_commit": "5f9e1924a5cbd6547cfef5aba866aaf78d197ba8",
+  "run": 46659006961,
+  "sha256": "8414944dcda3e95527828cdccba4d6721171fb42a31544e166470452f762eeac"
+}

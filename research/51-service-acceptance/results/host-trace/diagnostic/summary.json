@@ -1,0 +1,82 @@
+[
+  {
+    "arm": "plain",
+    "rep": 0,
+    "probe_source_port": 32965,
+    "accepted_and_validated": 96,
+    "writer_acks": 96,
+    "writer_drain_ns": 91083303,
+    "scheduled_to_done": {
+      "median_ns": 152432.0,
+      "p95_ns": 704633,
+      "max_ns": 2077425
+    },
+    "send_entry_to_done": {
+      "median_ns": 71325.5,
+      "p95_ns": 622413,
+      "max_ns": 962582
+    }
+  },
+  {
+    "arm": "trace",
+    "rep": 1,
+    "probe_source_port": 45233,
+    "accepted_and_validated": 96,
+    "writer_acks": 96,
+    "writer_drain_ns": 90508749,
+    "scheduled_to_done": {
+      "median_ns": 119960.5,
+      "p95_ns": 712646,
+      "max_ns": 2454331
+    },
+    "send_entry_to_done": {
+      "median_ns": 54926.0,
+      "p95_ns": 643916,
+      "max_ns": 2382086
+    },
+    "covered": 96,
+    "sync_calls": 192,
+    "sync_calls_during_probe": 96,
+    "coverage_ok": true
+  },
+  {
+    "arm": "trace",
+    "rep": 2,
+    "probe_source_port": 48001,
+    "accepted_and_validated": 96,
+    "writer_acks": 96,
+    "writer_drain_ns": 90402687,
+    "scheduled_to_done": {
+      "median_ns": 119052.5,
+      "p95_ns": 626928,
+      "max_ns": 1724474
+    },
+    "send_entry_to_done": {
+      "median_ns": 54400.5,
+      "p95_ns": 559792,
+      "max_ns": 1661011
+    },
+    "covered": 96,
+    "sync_calls": 192,
+    "sync_calls_during_probe": 96,
+    "coverage_ok": true
+  },
+  {
+    "arm": "plain",
+    "rep": 3,
+    "probe_source_port": 40695,
+    "accepted_and_validated": 96,
+    "writer_acks": 96,
+    "writer_drain_ns": 90612116,
+    "scheduled_to_done": {
+      "median_ns": 124197.5,
+      "p95_ns": 740147,
+      "max_ns": 2536275
+    },
+    "send_entry_to_done": {
+      "median_ns": 57076.5,
+      "p95_ns": 671372,
+      "max_ns": 2468835
+    }
+  }
+]
