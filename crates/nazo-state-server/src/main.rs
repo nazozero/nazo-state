@@ -163,7 +163,14 @@ impl Connection {
                     break;
                 }
                 let end = match self.decoder.parse(&self.rx) {
-                    Ok(Some(end)) => end,
+                    Ok(Some(resp::Frame::Command(end))) => end,
+                    Ok(Some(resp::Frame::EmptyLine(end))) => {
+                        // The official CLI puts a blank line before its ECHO sentinel.
+                        self.decoder.consumed(end);
+                        self.partial = None;
+                        self.buffered = end < self.rx.len();
+                        continue;
+                    }
                     Ok(None) => {
                         if !self.closing && self.partial.is_none() {
                             self.partial = Some(Instant::now());
@@ -237,4 +244,39 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         None => reactor::serve(socket, Memory::with_shards(0, 64), clients)?,
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn empty_lines_yield_after_each_command_budget() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut peer = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        peer.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+        let (stream, _) = listener.accept().unwrap();
+        let mut connection = Connection::new(stream).unwrap();
+        let db = Memory::new();
+        connection.rx = b"\r\n".repeat(COMMAND_BUDGET * 2 + 1);
+        connection
+            .rx
+            .extend_from_slice(b"*3\r\n$3\r\nSET\r\n$1\r\nk\r\n$1\r\nv\r\n");
+        connection.buffered = true;
+        for turns in 1..=2 {
+            assert!(connection.step(&db, 0).unwrap());
+            assert_eq!(connection.decoder.start, turns * COMMAND_BUDGET * 2);
+            assert!(connection.ready_work());
+            assert_eq!(db.resident_len(), 0);
+        }
+        assert!(connection.step(&db, 0).unwrap());
+        let mut response = [0; 5];
+        peer.read_exact(&mut response).unwrap();
+        assert_eq!(&response, b"+OK\r\n");
+        assert_eq!(
+            db.read(b"k".as_slice(), |v| v.cloned()),
+            Some(b"v".to_vec())
+        );
+        assert!(!connection.ready_work());
+    }
 }
