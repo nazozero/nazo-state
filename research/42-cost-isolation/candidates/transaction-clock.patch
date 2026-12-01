@@ -1,0 +1,113 @@
+diff --git a/src/store.rs b/src/store.rs
+index dac2b1a..5e8f7cb 100644
+--- a/src/store.rs
++++ b/src/store.rs
+@@ -79,9 +79,9 @@ impl<K, V> Record<K, V> {
+             .is_none_or(|deadline| Instant::now() < deadline)
+     }
+     #[inline]
+-    fn at(&self, now: Instant) -> Option<EntryRef<'_, V>> {
++    fn at<'a>(&'a self, now: &mut Option<Instant>) -> Option<EntryRef<'a, V>> {
+         self.expires_at
+-            .is_none_or(|deadline| now < deadline)
++            .is_none_or(|deadline| *now.get_or_insert_with(Instant::now) < deadline)
+             .then_some(EntryRef {
+                 value: &self.value,
+                 expires_at: self.expires_at,
+@@ -468,13 +468,14 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
+         }
+         let positions =
+             shard_ids.map(|id| locked.binary_search_by_key(&id, |(id, _)| *id).unwrap());
+-        let now = Instant::now();
+         let indices: [_; N] = std::array::from_fn(|i| {
+             locked[positions[i]]
+                 .1
+                 .entries
+                 .find_bucket_index(hashes[i], |e| e.key == keys[i])
+         });
++        // All guards remain held. Only a timed resident needs a shared snapshot.
++        let mut now = None;
+         let entries = std::array::from_fn(|i| {
+             indices[i].and_then(|index| {
+                 locked[positions[i]]
+@@ -482,7 +483,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
+                     .entries
+                     .get_bucket(index)
+                     .unwrap()
+-                    .at(now)
++                    .at(&mut now)
+             })
+         });
+         let (mut changes, result) = update(entries);
+@@ -640,11 +641,70 @@ pub(crate) enum TxError<E> {
+ 
+ #[cfg(test)]
+ mod tests {
+-    use super::{Change, NO_EXPIRY, Store, TxError, expiry_tick};
++    use super::{Change, NO_EXPIRY, Record, Store, TxError, expiry_tick};
+     use std::cell::Cell;
+     use std::sync::atomic::Ordering;
+     use std::time::{Duration, Instant};
+ 
++    #[test]
++    fn untimed_transaction_record_does_not_sample_or_borrow_the_clock() {
++        let record = Record {
++            hash: 0,
++            key: 1,
++            value: 7,
++            expires_at: None,
++        };
++        let mut clock = None;
++        let entry = record.at(&mut clock).unwrap();
++        assert_eq!(clock, None);
++        // A returned native reference must borrow the record, not the clock.
++        let frozen = Instant::now();
++        clock = Some(frozen);
++        assert_eq!(*entry.value, 7);
++        assert_eq!(entry.expires_at, None);
++        assert_eq!(record.at(&mut clock).unwrap().value, &7);
++        assert_eq!(clock, Some(frozen));
++    }
++
++    #[test]
++    fn timed_transaction_records_share_one_snapshot_with_exclusive_deadlines() {
++        let before = Instant::now();
++        let record = |deadline| Record {
++            hash: 0,
++            key: 1,
++            value: 7,
++            expires_at: Some(deadline),
++        };
++        let mut clock = None;
++        assert!(
++            record(before + Duration::from_secs(60))
++                .at(&mut clock)
++                .is_some()
++        );
++        let sampled = clock.unwrap();
++        assert!(before <= sampled && sampled <= Instant::now());
++        assert!(record(sampled).at(&mut clock).is_none());
++        assert_eq!(clock, Some(sampled));
++
++        // All subsequent keys use the supplied snapshot even if wall execution
++        // has passed their deadlines. A fresh per-key now would fail this check.
++        let frozen = before - Duration::from_secs(1);
++        clock = Some(frozen);
++        for offset in [1, 2, 3] {
++            let deadline = frozen + Duration::from_millis(offset);
++            assert!(deadline < Instant::now());
++            assert!(record(deadline).at(&mut clock).is_some());
++            assert_eq!(clock, Some(frozen));
++        }
++        assert!(record(frozen).at(&mut clock).is_none());
++        assert!(
++            record(frozen - Duration::from_nanos(1))
++                .at(&mut clock)
++                .is_none()
++        );
++        assert_eq!(clock, Some(frozen));
++    }
++
+     #[test]
+     fn failed_expiration_commit_preserves_value_deadline_and_gate() {
+         let store = Store::with_shards(0, 1);

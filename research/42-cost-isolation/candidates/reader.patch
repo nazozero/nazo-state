@@ -1,0 +1,782 @@
+diff --git a/src/durable.rs b/src/durable.rs
+index 26204d2..8eed0dc 100644
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -1,6 +1,6 @@
+ use crate::commit::Committer;
+ use crate::journal::Journal;
+-use crate::store::TxError;
++use crate::store::{ReaderReservation, TxError};
+ use crate::{Change, EntryRef, PreparedRead, Store, SweepStats};
+ use serde::{Deserialize, Serialize, de::DeserializeOwned};
+ use std::borrow::Borrow;
+@@ -167,22 +167,22 @@ where
+         Q: Eq + Hash + ?Sized,
+     {
+         self.healthy()?;
+-        let result = self
+-            .inner
+-            .change_expiration(key, expires_at, |key, value, expires_at| {
+-                let wall = SystemTime::now();
+-                let monotonic = Instant::now();
+-                let operation = if expires_at.is_some_and(|deadline| deadline <= monotonic) {
+-                    Operation::Delete { key }
+-                } else {
+-                    Operation::Put {
+-                        key,
+-                        value,
+-                        expires_at: absolute_deadline(expires_at, wall, monotonic)?,
+-                    }
+-                };
+-                self.append(&[operation])
+-            })?;
++        let result =
++            self.inner
++                .change_expiration_reserved(key, expires_at, |key, value, expires_at| {
++                    let wall = SystemTime::now();
++                    let monotonic = Instant::now();
++                    let operation = if expires_at.is_some_and(|deadline| deadline <= monotonic) {
++                        Operation::Delete { key }
++                    } else {
++                        Operation::Put {
++                            key,
++                            value,
++                            expires_at: absolute_deadline(expires_at, wall, monotonic)?,
++                        }
++                    };
++                    self.append(&[operation])
++                })?;
+         self.healthy()?;
+         Ok(result)
+     }
+@@ -227,7 +227,7 @@ where
+         self.healthy()?;
+         let result = self
+             .inner
+-            .transact(keys, update, |keys, changes| {
++            .transact_with::<ReaderReservation, N, _, _>(keys, update, |keys, changes| {
+                 let wall = SystemTime::now();
+                 let monotonic = Instant::now();
+                 let mut operations = Vec::with_capacity(N);
+@@ -307,12 +307,14 @@ where
+         update: impl FnOnce(Option<EntryRef<'_, V>>) -> (Change<V>, R),
+     ) -> io::Result<(R, Option<V>)> {
+         self.healthy()?;
+-        let result = self.inner.mutate(key, update, |key, change| {
+-            let wall = SystemTime::now();
+-            let monotonic = Instant::now();
+-            let operation = encode_operation(key, change, wall, monotonic)?.unwrap();
+-            self.append(&[operation])
+-        })?;
++        let result =
++            self.inner
++                .mutate_with::<ReaderReservation, _, _>(key, update, |key, change| {
++                    let wall = SystemTime::now();
++                    let monotonic = Instant::now();
++                    let operation = encode_operation(key, change, wall, monotonic)?.unwrap();
++                    self.append(&[operation])
++                })?;
+         self.healthy()?;
+         Ok(result)
+     }
+diff --git a/src/reservation_tests.rs b/src/reservation_tests.rs
+new file mode 100644
+index 0000000..ee85664
+--- /dev/null
++++ b/src/reservation_tests.rs
+@@ -0,0 +1,359 @@
++//! Deterministic publication gates, not storage-device performance experiments.
++
++use super::*;
++use std::cell::Cell;
++use std::hash::{BuildHasherDefault, Hasher};
++use std::panic::{AssertUnwindSafe, catch_unwind};
++use std::sync::{atomic::AtomicUsize, mpsc};
++use std::thread;
++use std::time::Duration;
++
++const DEADLINE: Duration = Duration::from_secs(5);
++
++#[derive(Default)]
++struct Route(u64);
++
++impl Hasher for Route {
++    fn finish(&self) -> u64 {
++        self.0 << 32
++    }
++
++    fn write(&mut self, bytes: &[u8]) {
++        self.0 = u64::from_ne_bytes(bytes.try_into().unwrap());
++    }
++
++    fn write_u64(&mut self, value: u64) {
++        self.0 = value;
++    }
++}
++
++fn pair() -> Store<u64, u64, BuildHasherDefault<Route>> {
++    let store = Store::with_hasher_and_shards(0, 2, BuildHasherDefault::default());
++    store.insert(0, 10);
++    store.insert(1, 20);
++    store
++}
++
++#[test]
++fn old_readers_progress_during_callback_and_commit_but_writers_cannot() {
++    let store = Store::with_shards(0, 1);
++    store.insert(1, 7);
++    let callbacks = AtomicUsize::new(0);
++    let (callback_tx, callback_rx) = mpsc::channel();
++    let (allow_callback_tx, allow_callback_rx) = mpsc::channel();
++    let (commit_tx, commit_rx) = mpsc::channel();
++    let (allow_commit_tx, allow_commit_rx) = mpsc::channel();
++    let (done_tx, done_rx) = mpsc::channel();
++    thread::scope(|scope| {
++        let store = &store;
++        let callbacks = &callbacks;
++        scope.spawn(move || {
++            let result = store.mutate_with::<ReaderReservation, _, ()>(
++                1,
++                |entry| {
++                    callbacks.fetch_add(1, Ordering::Relaxed);
++                    assert_eq!(*entry.unwrap().value, 7);
++                    callback_tx.send(()).unwrap();
++                    allow_callback_rx.recv_timeout(DEADLINE).unwrap();
++                    (Change::set(8), ())
++                },
++                |_, _| {
++                    commit_tx.send(()).unwrap();
++                    allow_commit_rx.recv_timeout(DEADLINE).unwrap();
++                    Ok(())
++                },
++            );
++            done_tx.send(result).unwrap();
++        });
++        callback_rx.recv_timeout(DEADLINE).unwrap();
++        assert_eq!(store.read(&1, |value| value.copied()), Some(7));
++        assert!(store.shards[0].0.try_write().is_none());
++        assert!(store.shards[0].0.try_upgradable_read().is_none());
++        allow_callback_tx.send(()).unwrap();
++        commit_rx.recv_timeout(DEADLINE).unwrap();
++        assert_eq!(store.read(&1, |value| value.copied()), Some(7));
++        assert!(done_rx.try_recv().is_err());
++        allow_commit_tx.send(()).unwrap();
++        assert_eq!(done_rx.recv_timeout(DEADLINE).unwrap(), Ok(((), Some(7))));
++    });
++    assert_eq!(callbacks.load(Ordering::Relaxed), 1);
++    assert_eq!(store.read(&1, |value| value.copied()), Some(8));
++}
++
++#[test]
++fn all_cross_shard_reservations_upgrade_before_any_publication() {
++    let store = pair();
++    let (commit_tx, commit_rx) = mpsc::channel();
++    let (allow_tx, allow_rx) = mpsc::channel();
++    let (done_tx, done_rx) = mpsc::channel();
++    thread::scope(|scope| {
++        let store = &store;
++        scope.spawn(move || {
++            let result = store.transact_with::<ReaderReservation, 2, _, ()>(
++                [0, 1],
++                |entries| {
++                    assert_eq!(entries.map(|e| *e.unwrap().value), [10, 20]);
++                    ([Change::set(11), Change::set(21)], ())
++                },
++                |_, _| {
++                    commit_tx.send(()).unwrap();
++                    allow_rx.recv_timeout(DEADLINE).unwrap();
++                    Ok(())
++                },
++            );
++            assert!(result.is_ok());
++            done_tx.send(()).unwrap();
++        });
++        commit_rx.recv_timeout(DEADLINE).unwrap();
++        assert_eq!(store.read(&0, |value| value.copied()), Some(10));
++        assert_eq!(store.read(&1, |value| value.copied()), Some(20));
++        let reader = store.shards[1].0.read();
++        allow_tx.send(()).unwrap();
++        let until = Instant::now() + DEADLINE;
++        while store.shards[0].0.try_read().is_some() {
++            assert!(Instant::now() < until, "first reservation did not upgrade");
++            thread::yield_now();
++        }
++        // A witnessed write guard on shard 0 and our still-live reader on shard
++        // 1 show the actor is in the all-guards-upgrade stage. It cannot return.
++        assert_eq!(reader.entries.iter().next().unwrap().value, 20);
++        assert!(done_rx.try_recv().is_err());
++        drop(reader);
++        done_rx.recv_timeout(DEADLINE).unwrap();
++    });
++    assert_eq!(
++        store.transaction([0, 1], |entries| (
++            [Change::Keep, Change::Keep],
++            entries.map(|entry| *entry.unwrap().value),
++        )),
++        Ok([11, 21])
++    );
++}
++
++#[test]
++fn existing_ttl_forces_exclusive_access_before_callback() {
++    let store = Store::with_shards(0, 1);
++    store.insert_until(1, 7, Instant::now() + Duration::from_secs(3600));
++    let (entered_tx, entered_rx) = mpsc::channel();
++    let (release_tx, release_rx) = mpsc::channel();
++    thread::scope(|scope| {
++        let store = &store;
++        scope.spawn(move || {
++            store
++                .mutate_with::<ReaderReservation, _, ()>(
++                    1,
++                    |entry| {
++                        assert_eq!(*entry.unwrap().value, 7);
++                        entered_tx.send(()).unwrap();
++                        release_rx.recv_timeout(DEADLINE).unwrap();
++                        (Change::set(8), ())
++                    },
++                    |_, _| Ok(()),
++                )
++                .unwrap_or_else(|_| panic!("unexpected operation error"));
++        });
++        entered_rx.recv_timeout(DEADLINE).unwrap();
++        assert!(store.shards[0].0.try_read().is_none());
++        release_tx.send(()).unwrap();
++    });
++    assert_eq!(store.read(&1, |value| value.copied()), Some(8));
++}
++
++#[test]
++fn keep_ttl_dependency_upgrades_the_entire_declared_set_before_callback() {
++    let store = pair();
++    store.set_expiration(&1, Some(Instant::now() + Duration::from_secs(3600)));
++    let (entered_tx, entered_rx) = mpsc::channel();
++    let (release_tx, release_rx) = mpsc::channel();
++    thread::scope(|scope| {
++        let store = &store;
++        scope.spawn(move || {
++            store
++                .transact_with::<ReaderReservation, 2, _, ()>(
++                    [0, 1],
++                    |entries| {
++                        assert_eq!(entries.map(|e| *e.unwrap().value), [10, 20]);
++                        entered_tx.send(()).unwrap();
++                        release_rx.recv_timeout(DEADLINE).unwrap();
++                        ([Change::set(11), Change::Keep], ())
++                    },
++                    |_, _| Ok(()),
++                )
++                .unwrap_or_else(|_| panic!("unexpected operation error"));
++        });
++        entered_rx.recv_timeout(DEADLINE).unwrap();
++        for shard in &store.shards {
++            assert!(shard.0.try_read().is_none());
++        }
++        release_tx.send(()).unwrap();
++    });
++    assert_eq!(store.read(&0, |value| value.copied()), Some(11));
++    assert_eq!(store.read(&1, |value| value.copied()), Some(20));
++}
++
++#[test]
++fn unconditional_reader_reservation_has_no_valid_ttl_linearization() {
++    // A deterministic logical-time counterexample. The production policy below
++    // rejects this schedule by upgrading before it invokes the callback.
++    let origin = Instant::now();
++    let deadline = origin + Duration::from_secs(10);
++    let old = Record {
++        hash: 0,
++        key: 1,
++        value: 7_u64,
++        expires_at: Some(deadline),
++    };
++    let callback = |entry: Option<EntryRef<'_, u64>>| entry.map_or(100, |e| *e.value + 1);
++    let staged = callback(old.at(origin));
++    let observed_during_io = old.at(deadline).map(|entry| *entry.value);
++    assert_eq!(staged, 8);
++    assert_eq!(observed_during_io, None);
++    // writer-before-reader predicts the newly published non-TTL value.
++    assert_ne!(observed_during_io, Some(staged));
++    // reader-before-writer predicts the callback seeing expiration.
++    assert_ne!(staged, callback(old.at(deadline)));
++}
++
++#[test]
++fn commit_failure_and_user_panic_never_publish_staged_changes() {
++    let store = pair();
++    let failed = store.transact_with::<ReaderReservation, 2, _, ()>(
++        [0, 1],
++        |_| ([Change::set(100), Change::Delete], ()),
++        |_, _| Err(()),
++    );
++    assert!(matches!(failed, Err(TxError::Commit(()))));
++    let panic = catch_unwind(AssertUnwindSafe(|| {
++        let _ = store.transact_with::<ReaderReservation, 2, (), ()>(
++            [0, 1],
++            |_| panic!("user callback must not publish"),
++            |_, _| Ok(()),
++        );
++    }));
++    assert!(panic.is_err());
++    let commit_panic = catch_unwind(AssertUnwindSafe(|| {
++        let _ = store.mutate_with::<ReaderReservation, _, ()>(
++            0,
++            |_| (Change::set(100), ()),
++            |_, _| panic!("commit unwind must not publish"),
++        );
++    }));
++    assert!(commit_panic.is_err());
++    assert_eq!(store.read(&0, |value| value.copied()), Some(10));
++    assert_eq!(store.read(&1, |value| value.copied()), Some(20));
++    assert_eq!(store.shards[0].1.load(Ordering::Relaxed), NO_EXPIRY);
++}
++
++#[test]
++fn expiration_change_preserves_failure_and_ttl_fallback() {
++    let store = Store::with_shards(0, 1);
++    store.insert(1, 7);
++    let deadline = Instant::now() + Duration::from_secs(3600);
++    assert_eq!(
++        store.change_expiration_reserved(&1, Some(deadline), |_, _, _| Err(())),
++        Err(())
++    );
++    assert_eq!(store.shards[0].1.load(Ordering::Relaxed), NO_EXPIRY);
++    assert!(
++        store
++            .change_expiration_reserved(&1, Some(deadline), |_, _, _| {
++                assert!(store.shards[0].0.try_read().is_some());
++                Ok::<_, ()>(())
++            })
++            .unwrap()
++    );
++    assert!(
++        store
++            .change_expiration_reserved(&1, None, |_, _, _| {
++                assert!(store.shards[0].0.try_read().is_none());
++                Ok::<_, ()>(())
++            })
++            .unwrap()
++    );
++    assert_eq!(store.read(&1, |value| value.copied()), Some(7));
++}
++
++#[test]
++fn checkpoint_and_reservation_acquire_in_the_same_order() {
++    let store = pair();
++    let (ready_tx, ready_rx) = mpsc::channel();
++    let (release_tx, release_rx) = mpsc::channel();
++    let (done_tx, done_rx) = mpsc::channel();
++    thread::scope(|scope| {
++        let store = &store;
++        scope.spawn(move || {
++            store
++                .transact_with::<ReaderReservation, 2, _, ()>(
++                    [1, 0],
++                    |_| ([Change::set(21), Change::set(11)], ()),
++                    |_, _| {
++                        ready_tx.send(()).unwrap();
++                        release_rx.recv_timeout(DEADLINE).unwrap();
++                        Ok(())
++                    },
++                )
++                .unwrap_or_else(|_| panic!("unexpected operation error"));
++        });
++        ready_rx.recv_timeout(DEADLINE).unwrap();
++        scope.spawn(move || {
++            // This is the unchanged DurableStore::checkpoint lock order.
++            let guards: Vec<_> = store.shards.iter().map(|s| s.0.write()).collect();
++            let values: Vec<_> = guards
++                .iter()
++                .flat_map(|table| table.entries.iter().map(|entry| entry.value))
++                .collect();
++            done_tx.send(values).unwrap();
++        });
++        release_tx.send(()).unwrap();
++        assert_eq!(done_rx.recv_timeout(DEADLINE).unwrap(), [11, 21]);
++    });
++
++    let (checkpoint_ready_tx, checkpoint_ready_rx) = mpsc::channel();
++    let (checkpoint_release_tx, checkpoint_release_rx) = mpsc::channel();
++    let (writer_done_tx, writer_done_rx) = mpsc::channel();
++    thread::scope(|scope| {
++        let store = &store;
++        scope.spawn(move || {
++            let first = store.shards[0].0.write();
++            checkpoint_ready_tx.send(()).unwrap();
++            checkpoint_release_rx.recv_timeout(DEADLINE).unwrap();
++            let second = store.shards[1].0.write();
++            drop(second);
++            drop(first);
++        });
++        checkpoint_ready_rx.recv_timeout(DEADLINE).unwrap();
++        scope.spawn(move || {
++            store
++                .transact_with::<ReaderReservation, 2, _, ()>(
++                    [1, 0],
++                    |_| ([Change::set(22), Change::set(12)], ()),
++                    |_, _| Ok(()),
++                )
++                .unwrap_or_else(|_| panic!("unexpected operation error"));
++            writer_done_tx.send(()).unwrap();
++        });
++        checkpoint_release_tx.send(()).unwrap();
++        writer_done_rx.recv_timeout(DEADLINE).unwrap();
++    });
++}
++
++#[test]
++fn local_send_but_not_sync_values_do_not_gain_a_sync_requirement() {
++    fn assert_send<T: Send>() {}
++    assert_send::<Store<u64, Cell<u64>>>();
++    let store = Store::with_shards(0, 1);
++    store.insert(1, Cell::new(7));
++    store
++        .mutate_with::<ReaderReservation, _, ()>(
++            1,
++            |entry| (Change::set(Cell::new(entry.unwrap().value.get() + 1)), ()),
++            |_, _| Ok(()),
++        )
++        .unwrap();
++    assert_eq!(store.read(&1, |value| value.unwrap().get()), 8);
++    println!(
++        "guard bytes: exclusive={}, reserved={}",
++        std::mem::size_of::<RwLockWriteGuard<'_, Table<u64, u64>>>(),
++        std::mem::size_of::<ReservedGuard<'_, u64, u64>>()
++    );
++}
+diff --git a/src/store.rs b/src/store.rs
+index dac2b1a..bb6c09c 100644
+--- a/src/store.rs
++++ b/src/store.rs
+@@ -5,9 +5,14 @@ use std::collections::hash_map::RandomState;
+ use std::convert::Infallible;
+ use std::fmt;
+ use std::hash::{BuildHasher, Hash};
++use std::ops::{Deref, DerefMut};
+ use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+ use std::time::Instant;
+ 
++#[cfg(all(test, feature = "persistence"))]
++#[path = "reservation_tests.rs"]
++mod reservation_tests;
++
+ /// An immutable entry observed by an update or transaction.
+ pub struct EntryRef<'a, V> {
+     pub value: &'a V,
+@@ -93,6 +98,113 @@ pub(crate) struct Table<K, V> {
+     pub(crate) entries: HashTable<Record<K, V>>,
+ }
+ 
++// The ordinary store statically selects Exclusive. The experimental durable
++// path reserves the writer position while allowing readers of stable old data.
++// These policies add no state to Store, Shard, or Record.
++pub(crate) trait MutationGuard<K, V>: Deref<Target = Table<K, V>> {
++    fn make_exclusive(&mut self);
++    fn table_mut(&mut self) -> &mut Table<K, V>;
++}
++
++impl<K, V> MutationGuard<K, V> for RwLockWriteGuard<'_, Table<K, V>> {
++    #[inline]
++    fn make_exclusive(&mut self) {}
++
++    #[inline]
++    fn table_mut(&mut self) -> &mut Table<K, V> {
++        self.deref_mut()
++    }
++}
++
++pub(crate) trait MutationAccess<K, V> {
++    const ALLOW_OLD_READERS: bool;
++    type Guard<'a>: MutationGuard<K, V>
++    where
++        K: 'a,
++        V: 'a;
++
++    fn acquire(lock: &RwLock<Table<K, V>>) -> Self::Guard<'_>;
++}
++
++pub(crate) struct Exclusive;
++
++impl<K, V> MutationAccess<K, V> for Exclusive {
++    const ALLOW_OLD_READERS: bool = false;
++    type Guard<'a>
++        = RwLockWriteGuard<'a, Table<K, V>>
++    where
++        K: 'a,
++        V: 'a;
++
++    #[inline]
++    fn acquire(lock: &RwLock<Table<K, V>>) -> Self::Guard<'_> {
++        lock.write()
++    }
++}
++
++#[cfg(feature = "persistence")]
++pub(crate) struct ReaderReservation;
++
++#[cfg(feature = "persistence")]
++enum ReservedPhase<'a, K, V> {
++    Shared(parking_lot::RwLockUpgradableReadGuard<'a, Table<K, V>>),
++    Exclusive(RwLockWriteGuard<'a, Table<K, V>>),
++}
++
++#[cfg(feature = "persistence")]
++pub(crate) struct ReservedGuard<'a, K, V>(Option<ReservedPhase<'a, K, V>>);
++
++#[cfg(feature = "persistence")]
++impl<K, V> Deref for ReservedGuard<'_, K, V> {
++    type Target = Table<K, V>;
++
++    #[inline]
++    fn deref(&self) -> &Self::Target {
++        match self.0.as_ref().unwrap() {
++            ReservedPhase::Shared(guard) => guard,
++            ReservedPhase::Exclusive(guard) => guard,
++        }
++    }
++}
++
++#[cfg(feature = "persistence")]
++impl<K, V> MutationGuard<K, V> for ReservedGuard<'_, K, V> {
++    #[inline]
++    fn make_exclusive(&mut self) {
++        if matches!(self.0, Some(ReservedPhase::Shared(_))) {
++            let Some(ReservedPhase::Shared(guard)) = self.0.take() else {
++                unreachable!()
++            };
++            self.0 = Some(ReservedPhase::Exclusive(
++                parking_lot::RwLockUpgradableReadGuard::upgrade(guard),
++            ));
++        }
++    }
++
++    #[inline]
++    fn table_mut(&mut self) -> &mut Table<K, V> {
++        match self.0.as_mut().unwrap() {
++            ReservedPhase::Exclusive(guard) => guard,
++            ReservedPhase::Shared(_) => unreachable!("publication requires exclusive access"),
++        }
++    }
++}
++
++#[cfg(feature = "persistence")]
++impl<K, V> MutationAccess<K, V> for ReaderReservation {
++    const ALLOW_OLD_READERS: bool = true;
++    type Guard<'a>
++        = ReservedGuard<'a, K, V>
++    where
++        K: 'a,
++        V: 'a;
++
++    #[inline]
++    fn acquire(lock: &RwLock<Table<K, V>>) -> Self::Guard<'_> {
++        ReservedGuard(Some(ReservedPhase::Shared(lock.upgradable_read())))
++    }
++}
++
+ // Infinity is distinct from the largest finite lower bound. Deadlines before
+ // the origin and beyond the encoding range conservatively become due early.
+ const NO_EXPIRY: u64 = u64::MAX;
+@@ -318,6 +430,53 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
+         Ok(true)
+     }
+ 
++    #[cfg(feature = "persistence")]
++    pub(crate) fn change_expiration_reserved<Q, E>(
++        &self,
++        key: &Q,
++        expires_at: Option<Instant>,
++        before_publish: impl FnOnce(&K, &V, Option<Instant>) -> Result<(), E>,
++    ) -> Result<bool, E>
++    where
++        K: Borrow<Q>,
++        Q: Eq + Hash + ?Sized,
++    {
++        let hash = self.hash_builder.hash_one(key);
++        let shard = &self.shards[self.shard_for(hash)];
++        let mut table = ReaderReservation::acquire(&shard.0);
++        let Some(index) = table
++            .entries
++            .find_bucket_index(hash, |e| e.key.borrow() == key)
++        else {
++            return Ok(false);
++        };
++        // Expiration may change logical state without a writer. Preserve the
++        // original exclusive observation interval for every existing TTL.
++        if table
++            .entries
++            .get_bucket(index)
++            .unwrap()
++            .expires_at
++            .is_some()
++        {
++            table.make_exclusive();
++        }
++        let entry = table.entries.get_bucket(index).unwrap();
++        if !entry.live() {
++            return Ok(false);
++        }
++        before_publish(&entry.key, &entry.value, expires_at)?;
++        table.make_exclusive();
++        shard.note_expiry(self.expiry_origin, expires_at);
++        table
++            .table_mut()
++            .entries
++            .get_bucket_mut(index)
++            .unwrap()
++            .expires_at = expires_at;
++        Ok(true)
++    }
++
+     /// Invoke the callback exactly once and atomically publish its change.
+     /// A callback panic applies no staged change. Interior mutability and external
+     /// aliases are outside this guarantee; logical writes must use the store API.
+@@ -371,11 +530,26 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
+         key: K,
+         update: impl FnOnce(Option<EntryRef<'_, V>>) -> (Change<V>, R),
+         before_publish: impl FnOnce(&K, &Change<V>) -> Result<(), E>,
++    ) -> Result<(R, Option<V>), E> {
++        self.mutate_with::<Exclusive, _, _>(key, update, before_publish)
++    }
++
++    #[inline]
++    pub(crate) fn mutate_with<P: MutationAccess<K, V>, R, E>(
++        &self,
++        key: K,
++        update: impl FnOnce(Option<EntryRef<'_, V>>) -> (Change<V>, R),
++        before_publish: impl FnOnce(&K, &Change<V>) -> Result<(), E>,
+     ) -> Result<(R, Option<V>), E> {
+         let hash = self.hash_builder.hash_one(&key);
+         let shard = &self.shards[self.shard_for(hash)];
+-        let mut table = shard.0.write();
++        let mut table = P::acquire(&shard.0);
+         let index = table.entries.find_bucket_index(hash, |e| e.key == key);
++        if P::ALLOW_OLD_READERS
++            && index.is_some_and(|i| table.entries.get_bucket(i).unwrap().expires_at.is_some())
++        {
++            table.make_exclusive();
++        }
+         let current = index.map(|i| table.entries.get_bucket(i).unwrap());
+         let live = current.is_some_and(Record::live);
+         let (change, result) = update(current.filter(|_| live).map(|e| EntryRef {
+@@ -386,17 +560,18 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
+             return Ok((result, None));
+         }
+         before_publish(&key, &change)?;
++        table.make_exclusive();
+         let mut retired_key = None;
+         let previous = match change {
+             Change::Keep => unreachable!(),
+             Change::Put { value, expires_at } => {
+                 shard.note_expiry(self.expiry_origin, expires_at);
+                 if let Some(index) = index {
+-                    let entry = table.entries.get_bucket_mut(index).unwrap();
++                    let entry = table.table_mut().entries.get_bucket_mut(index).unwrap();
+                     entry.expires_at = expires_at;
+                     Some(std::mem::replace(&mut entry.value, value))
+                 } else {
+-                    table.entries.insert_unique(
++                    table.table_mut().entries.insert_unique(
+                         hash,
+                         Record {
+                             hash,
+@@ -411,7 +586,13 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
+                 }
+             }
+             Change::Delete => index.map(|i| {
+-                let (removed, _) = table.entries.get_bucket_entry(i).ok().unwrap().remove();
++                let (removed, _) = table
++                    .table_mut()
++                    .entries
++                    .get_bucket_entry(i)
++                    .ok()
++                    .unwrap()
++                    .remove();
+                 retired_key = Some(removed.key);
+                 removed.value
+             }),
+@@ -448,6 +629,15 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
+         keys: [K; N],
+         update: impl FnOnce([Option<EntryRef<'_, V>>; N]) -> ([Change<V>; N], R),
+         before_publish: impl FnOnce(&[K; N], &[Change<V>; N]) -> Result<(), E>,
++    ) -> Result<R, TxError<E>> {
++        self.transact_with::<Exclusive, N, _, _>(keys, update, before_publish)
++    }
++
++    pub(crate) fn transact_with<P: MutationAccess<K, V>, const N: usize, R, E>(
++        &self,
++        keys: [K; N],
++        update: impl FnOnce([Option<EntryRef<'_, V>>; N]) -> ([Change<V>; N], R),
++        before_publish: impl FnOnce(&[K; N], &[Change<V>; N]) -> Result<(), E>,
+     ) -> Result<R, TxError<E>> {
+         let hashes = keys.each_ref().map(|k| self.hash_builder.hash_one(k));
+         for i in 0..N {
+@@ -460,21 +650,43 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
+         let shard_ids = hashes.map(|h| self.shard_for(h));
+         let mut order = shard_ids;
+         order.sort_unstable();
+-        let mut locked: Vec<(usize, RwLockWriteGuard<'_, Table<K, V>>)> = Vec::with_capacity(N);
++        let mut locked: Vec<(usize, P::Guard<'_>)> = Vec::with_capacity(N);
+         for id in order {
+             if locked.last().is_none_or(|(last, _)| *last != id) {
+-                locked.push((id, self.shards[id].0.write()));
++                locked.push((id, P::acquire(&self.shards[id].0)));
+             }
+         }
+         let positions =
+             shard_ids.map(|id| locked.binary_search_by_key(&id, |(id, _)| *id).unwrap());
+-        let now = Instant::now();
++        // Keep the ordinary path's original TTL observation point. Reserved
++        // access must choose its time only after any TTL fallback has upgraded.
++        let exclusive_now = (!P::ALLOW_OLD_READERS).then(Instant::now);
+         let indices: [_; N] = std::array::from_fn(|i| {
+             locked[positions[i]]
+                 .1
+                 .entries
+                 .find_bucket_index(hashes[i], |e| e.key == keys[i])
+         });
++        if P::ALLOW_OLD_READERS
++            && indices.iter().enumerate().any(|(i, index)| {
++                index.is_some_and(|index| {
++                    locked[positions[i]]
++                        .1
++                        .entries
++                        .get_bucket(index)
++                        .unwrap()
++                        .expires_at
++                        .is_some()
++                })
++            })
++        {
++            // A Keep entry is still a read dependency. Lock the entire set
++            // before taking the common TTL time or invoking user code.
++            for (_, table) in &mut locked {
++                table.make_exclusive();
++            }
++        }
++        let now = exclusive_now.unwrap_or_else(Instant::now);
+         let entries = std::array::from_fn(|i| {
+             indices[i].and_then(|index| {
+                 locked[positions[i]]
+@@ -490,6 +702,12 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
+             return Ok(result);
+         }
+         before_publish(&keys, &changes).map_err(TxError::Commit)?;
++        if P::ALLOW_OLD_READERS {
++            // No change may become visible until every reservation is exclusive.
++            for (_, table) in &mut locked {
++                table.make_exclusive();
++            }
++        }
+         // Reuse the staged changes to hold replaced values until every change
+         // has published and all locks have been released. Only actual deletions
+         // need separate storage for their removed records.
+@@ -504,7 +722,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
+                 continue;
+             }
+             let position = positions[i];
+-            let table = &mut locked[position].1;
++            let table = locked[position].1.table_mut();
+             let index = if stable[position] {
+                 indices[i]
+             } else {

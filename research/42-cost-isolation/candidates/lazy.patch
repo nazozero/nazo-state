@@ -1,0 +1,259 @@
+diff --git a/src/durable.rs b/src/durable.rs
+index 26204d2..1cc9e4b 100644
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -170,17 +170,7 @@ where
+         let result = self
+             .inner
+             .change_expiration(key, expires_at, |key, value, expires_at| {
+-                let wall = SystemTime::now();
+-                let monotonic = Instant::now();
+-                let operation = if expires_at.is_some_and(|deadline| deadline <= monotonic) {
+-                    Operation::Delete { key }
+-                } else {
+-                    Operation::Put {
+-                        key,
+-                        value,
+-                        expires_at: absolute_deadline(expires_at, wall, monotonic)?,
+-                    }
+-                };
++                let operation = encode_put(key, value, expires_at, &mut read_clocks)?;
+                 self.append(&[operation])
+             })?;
+         self.healthy()?;
+@@ -228,14 +218,7 @@ where
+         let result = self
+             .inner
+             .transact(keys, update, |keys, changes| {
+-                let wall = SystemTime::now();
+-                let monotonic = Instant::now();
+-                let mut operations = Vec::with_capacity(N);
+-                for (key, change) in keys.iter().zip(changes) {
+-                    if let Some(operation) = encode_operation(key, change, wall, monotonic)? {
+-                        operations.push(operation);
+-                    }
+-                }
++                let operations = encode_transaction(keys, changes, read_clocks)?;
+                 self.append(&operations)
+             })
+             .map_err(|error| match error {
+@@ -308,9 +291,7 @@ where
+     ) -> io::Result<(R, Option<V>)> {
+         self.healthy()?;
+         let result = self.inner.mutate(key, update, |key, change| {
+-            let wall = SystemTime::now();
+-            let monotonic = Instant::now();
+-            let operation = encode_operation(key, change, wall, monotonic)?.unwrap();
++            let operation = encode_operation(key, change, &mut read_clocks)?.unwrap();
+             self.append(&[operation])
+         })?;
+         self.healthy()?;
+@@ -335,27 +316,60 @@ where
+     }
+ }
+ 
++fn read_clocks() -> (SystemTime, Instant) {
++    (SystemTime::now(), Instant::now())
++}
++
++fn encode_transaction<'a, K, V, const N: usize>(
++    keys: &'a [K; N],
++    changes: &'a [Change<V>; N],
++    mut sample: impl FnMut() -> (SystemTime, Instant),
++) -> io::Result<Vec<Operation<&'a K, &'a V>>> {
++    // One shared pair for timed changes; untimed transactions never sample it.
++    let mut clocks = None;
++    let mut clock = || *clocks.get_or_insert_with(&mut sample);
++    let mut operations = Vec::with_capacity(N);
++    for (key, change) in keys.iter().zip(changes) {
++        if let Some(operation) = encode_operation(key, change, &mut clock)? {
++            operations.push(operation);
++        }
++    }
++    Ok(operations)
++}
++
+ fn encode_operation<'a, K, V>(
+     key: &'a K,
+     change: &'a Change<V>,
+-    wall: SystemTime,
+-    monotonic: Instant,
++    clock: &mut impl FnMut() -> (SystemTime, Instant),
+ ) -> io::Result<Option<Operation<&'a K, &'a V>>> {
+     match change {
+         Change::Keep => Ok(None),
+         Change::Delete => Ok(Some(Operation::Delete { key })),
+-        Change::Put { value, expires_at } => {
+-            if expires_at.is_some_and(|deadline| deadline <= monotonic) {
+-                Ok(Some(Operation::Delete { key }))
+-            } else {
+-                Ok(Some(Operation::Put {
+-                    key,
+-                    value,
+-                    expires_at: absolute_deadline(*expires_at, wall, monotonic)?,
+-                }))
++        Change::Put { value, expires_at } => encode_put(key, value, *expires_at, clock).map(Some),
++    }
++}
++
++fn encode_put<'a, K, V>(
++    key: &'a K,
++    value: &'a V,
++    expires_at: Option<Instant>,
++    clock: &mut impl FnMut() -> (SystemTime, Instant),
++) -> io::Result<Operation<&'a K, &'a V>> {
++    let expires_at = match expires_at {
++        None => None,
++        Some(deadline) => {
++            let (wall, monotonic) = clock();
++            if deadline <= monotonic {
++                return Ok(Operation::Delete { key });
+             }
++            absolute_deadline(Some(deadline), wall, monotonic)?
+         }
+-    }
++    };
++    Ok(Operation::Put {
++        key,
++        value,
++        expires_at,
++    })
+ }
+ 
+ fn absolute_deadline(
+@@ -377,3 +391,135 @@ fn codec_error(error: postcard::Error) -> io::Error {
+ fn invalid(message: &'static str) -> io::Error {
+     io::Error::new(io::ErrorKind::InvalidData, message)
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use std::cell::Cell;
++    use std::time::Duration;
++
++    #[test]
++    fn untimed_encoding_never_reads_clocks_and_keeps_wire_bytes() {
++        let key = 7_u64;
++        let value = 9_u64;
++        let mut no_clock = || panic!("untimed encoding sampled a clock");
++        let put = Change::set(value);
++        let encoded = encode_operation(&key, &put, &mut no_clock)
++            .unwrap()
++            .unwrap();
++        assert_eq!(
++            postcard::to_stdvec(&[encoded][..]).unwrap(),
++            [1, 0, 7, 9, 0]
++        );
++        let deleted = encode_operation(&key, &Change::<u64>::Delete, &mut no_clock)
++            .unwrap()
++            .unwrap();
++        assert_eq!(postcard::to_stdvec(&[deleted][..]).unwrap(), [1, 1, 7]);
++        assert!(
++            encode_operation(&key, &Change::<u64>::Keep, &mut no_clock)
++                .unwrap()
++                .is_none()
++        );
++
++        // The same helper is used by set_expiration(key, None).
++        let cancelled = encode_put(&key, &value, None, &mut no_clock).unwrap();
++        assert_eq!(
++            postcard::to_stdvec(&[cancelled][..]).unwrap(),
++            [1, 0, 7, 9, 0]
++        );
++
++        let keys = [7_u64, 8, 10];
++        let changes = [Change::set(value), Change::Delete, Change::Keep];
++        let operations = encode_transaction(&keys, &changes, no_clock).unwrap();
++        assert_eq!(
++            postcard::to_stdvec(&operations).unwrap(),
++            [2, 0, 7, 9, 0, 1, 8]
++        );
++    }
++
++    #[test]
++    fn timed_transaction_uses_one_pair_and_preserves_expired_deletion() {
++        let wall = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000);
++        let monotonic = Instant::now();
++        let samples = Cell::new(0);
++        let keys = [1_u64, 2, 3, 4, 5];
++        let changes = [
++            Change::set(10_u64),
++            Change::until(20, monotonic + Duration::from_secs(2)),
++            Change::Keep,
++            Change::until(40, monotonic + Duration::from_secs(4)),
++            Change::until(50, monotonic),
++        ];
++        let operations = encode_transaction(&keys, &changes, || {
++            samples.set(samples.get() + 1);
++            // A second sample would make the later values expired.
++            let drift = Duration::from_secs((samples.get() - 1) * 10);
++            (wall + drift, monotonic + drift)
++        })
++        .unwrap();
++        assert_eq!(samples.get(), 1);
++        assert_eq!(operations.len(), 4);
++        assert!(matches!(
++            operations[0],
++            Operation::Put {
++                expires_at: None,
++                ..
++            }
++        ));
++        for (index, seconds) in [(1, 2), (2, 4)] {
++            assert!(matches!(
++                operations[index],
++                Operation::Put { expires_at: Some(deadline), .. }
++                    if deadline == wall + Duration::from_secs(seconds)
++            ));
++        }
++        assert!(matches!(operations[3], Operation::Delete { key: &5 }));
++        let bytes = postcard::to_stdvec(&operations).unwrap();
++        let recovered: Vec<Operation<u64, u64>> = postcard::from_bytes(&bytes).unwrap();
++        assert!(matches!(
++            recovered[2],
++            Operation::Put { key: 4, value: 40, expires_at: Some(deadline) }
++                if deadline == wall + Duration::from_secs(4)
++        ));
++    }
++
++    #[test]
++    fn wall_overflow_still_fails_encoding_but_expired_values_stay_deletions() {
++        // Find this platform's largest whole-second SystemTime without assuming
++        // a particular libc representation. One further second must overflow.
++        let mut low = 0_u64;
++        let mut high = u64::MAX;
++        while low < high {
++            let mid = low + (high - low) / 2 + 1;
++            if SystemTime::UNIX_EPOCH
++                .checked_add(Duration::from_secs(mid))
++                .is_some()
++            {
++                low = mid;
++            } else {
++                high = mid - 1;
++            }
++        }
++        let wall = SystemTime::UNIX_EPOCH
++            .checked_add(Duration::from_secs(low))
++            .unwrap();
++        assert!(wall.checked_add(Duration::from_secs(1)).is_none());
++        let monotonic = Instant::now();
++        let keys = [1_u64, 2];
++        let changes = [
++            Change::set(10_u64),
++            Change::until(20, monotonic + Duration::from_secs(1)),
++        ];
++        let error = encode_transaction(&keys, &changes, || (wall, monotonic))
++            .err()
++            .unwrap();
++        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
++        assert_eq!(error.to_string(), "expiration exceeds the wall clock range");
++
++        let expired = Change::until(20_u64, monotonic);
++        let encoded = encode_operation(&keys[1], &expired, &mut || (wall, monotonic))
++            .unwrap()
++            .unwrap();
++        assert_eq!(postcard::to_stdvec(&[encoded][..]).unwrap(), [1, 1, 2]);
++    }
++}

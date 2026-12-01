@@ -1,0 +1,28 @@
+[
+  {
+    "label": "lazy",
+    "local_commit": "feccef1ebca029e18aee2b2c4c70ad1b46bfc88f",
+    "local_tree": "e80f553c2691e91a6279850f1b323386f4803497",
+    "patch": "lazy.patch",
+    "patch_sha256": "dcc46aafc20ea45a3f6aecc7750bf115d02475897118796244be30ccf6e7adaf",
+    "base": "af3f425c13d345e168eddb91dec60ee53baee237",
+    "promoted": false
+  },
+  {
+    "label": "reader",
+    "local_commit": "333cf679e4797ab92d63154ae1ae3319a92d9460",
+    "local_tree": "9c31bb1e7e010b0cb44cdcee9fdd93fab4bf7bda",
+    "patch": "reader.patch",
+    "patch_sha256": "b1964a9737900ae6f5785cc2c3208560fb8ce9f84d1d3f811339b7bc74a4b26a",
+    "base": "af3f425c13d345e168eddb91dec60ee53baee237",
+    "promoted": false
+  },
+  {
+    "label": "transaction-clock",
+    "local_commit": "352140a095a9ea7e0bea85356b6a6bca3704480e",
+    "base": "af3f425c13d345e168eddb91dec60ee53baee237",
+    "patch": "transaction-clock.patch",
+    "patch_sha256": "9af42a676c9ae0198c060ae44d1dfe37e4ef83cd017690fbb3e6829ac82a2851",
+    "promoted": false
+  }
+]
