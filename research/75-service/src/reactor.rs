@@ -9,6 +9,11 @@ pub(super) fn accept_retry(e: &io::Error) -> bool {
         Some(
             libc::EINTR
                 | libc::ECONNABORTED
+                | libc::ECONNRESET
+                | libc::ETIMEDOUT
+                | libc::EPERM
+                | libc::ESOCKTNOSUPPORT
+                | libc::EPROTONOSUPPORT
                 | libc::ENETDOWN
                 | libc::EPROTO
                 | libc::ENOPROTOOPT
@@ -24,7 +29,9 @@ pub(super) fn accept_retry(e: &io::Error) -> bool {
 pub(super) fn resource_pressure(e: &io::Error) -> bool {
     matches!(
         e.raw_os_error(),
-        Some(libc::EMFILE | libc::ENFILE | libc::ENOBUFS | libc::ENOMEM | libc::ENOSPC)
+        Some(
+            libc::EMFILE | libc::ENFILE | libc::ENOBUFS | libc::ENOMEM | libc::ENOSPC | libc::ENOSR
+        )
     )
 }
 

@@ -1,0 +1,11 @@
+{"syscall": "accept", "errno": 110, "injections": 1, "existing_ping_during_pressure": 1, "intended_fatal": false, "correct": true}
+{"syscall": "accept", "errno": 104, "injections": 1, "existing_ping_during_pressure": 1, "intended_fatal": false, "correct": true}
+{"syscall": "accept", "errno": 1, "injections": 1, "existing_ping_during_pressure": 1, "intended_fatal": false, "correct": true}
+{"syscall": "accept", "errno": 63, "injections": 1, "existing_ping_during_pressure": 1, "intended_fatal": false, "correct": true}
+{"syscall": "accept", "errno": 94, "injections": 1, "existing_ping_during_pressure": 1, "intended_fatal": false, "correct": true}
+{"syscall": "accept", "errno": 93, "injections": 1, "existing_ping_during_pressure": 1, "intended_fatal": false, "correct": true}
+{"syscall": "add", "errno": 28, "injections": 4, "existing_ping_during_pressure": 31, "intended_fatal": false, "correct": true}
+{"syscall": "add", "errno": 12, "injections": 4, "existing_ping_during_pressure": 31, "intended_fatal": false, "correct": true}
+{"syscall": "mod", "errno": 12, "injections": 1, "existing_ping_during_pressure": 1, "intended_fatal": false, "correct": true}
+{"syscall": "accept", "errno": 9, "injections": 1, "existing_ping_during_pressure": 0, "intended_fatal": true, "correct": true}
+{"syscall": "add", "errno": 22, "injections": 1, "existing_ping_during_pressure": 0, "intended_fatal": true, "correct": true}
