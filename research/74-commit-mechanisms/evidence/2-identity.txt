@@ -1,0 +1,28 @@
+Linux 5.4.241-1-tlinux4-0025.17
+overlay   0:5560
+CapEff:	00000000a80c05fb
+Seccomp:	2
+Cpus_allowed_list:	253-260
+800000
+100000
+253 252-253
+254 254-255
+255 254-255
+256 256-257
+257 256-257
+258 258-259
+259 258-259
+260 260-261
+	ext4
+	xfs
+write back
+write through
+0
+20
+/dev/kvm absent
+/dev/loop-control absent
+/dev/mapper/control absent
+/dev/fuse absent
+265cc58674cb43206c5fdc5772fbcb54f49ad28ef7a4cc29f7bc8084ef3ace8e  target/release/nazo-commit-mechanisms
+af3f425c13d345e168eddb91dec60ee53baee237
+577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4  /workspace/nazo-interface-study-20261201/.cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/kevy-embedded-7.0.0.crate

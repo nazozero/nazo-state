@@ -1,0 +1,6 @@
+{"site": 2, "mode": "wal", "version": "3.54.1", "rep": 0, "results": [2, 1], "names": ["db", "db", "db-shm", "db-shm", "db-wal", "db-wal"], "point": "after first WAL synchronization"}
+{"site": 2, "mode": "wal", "version": "3.54.1", "rep": 1, "results": [2, 1], "names": ["db", "db", "db-shm", "db-shm", "db-wal", "db-wal"], "point": "after first WAL synchronization"}
+{"site": 2, "mode": "wal", "version": "3.54.1", "rep": 2, "results": [2, 1], "names": ["db", "db", "db-shm", "db-shm", "db-wal", "db-wal"], "point": "after first WAL synchronization"}
+{"site": 2, "mode": "delete", "version": "3.54.1", "rep": 0, "results": [1, 1], "names": ["db", "db", "db-journal", "db-journal", "db-mj6FEE329AE"], "point": "after first database file synchronization"}
+{"site": 2, "mode": "delete", "version": "3.54.1", "rep": 1, "results": [1, 1], "names": ["db", "db", "db-journal", "db-journal", "db-mj50188E966"], "point": "after first database file synchronization"}
+{"site": 2, "mode": "delete", "version": "3.54.1", "rep": 2, "results": [1, 1], "names": ["db", "db", "db-journal", "db-journal", "db-mjB7C559903"], "point": "after first database file synchronization"}

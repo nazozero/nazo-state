@@ -1,0 +1,14 @@
+{"site": 1, "mode": "vector", "action": "pre-eio", "result": "recovered 1", "wal_bytes": 92, "rc": 101}
+{"site": 1, "mode": "vector", "action": "short-header", "result": "recovered 1", "wal_bytes": 99, "rc": 101}
+{"site": 1, "mode": "vector", "action": "short-payload", "result": "recovered 1", "wal_bytes": 119, "rc": 101}
+{"site": 1, "mode": "vector", "action": "short-eio", "result": "recovered 1", "wal_bytes": 119, "rc": 101}
+{"site": 1, "mode": "vector", "action": "post-eio", "result": "recovered 2", "wal_bytes": 176, "rc": 101}
+{"site": 1, "mode": "vector", "action": "post-kill", "result": "recovered 2", "wal_bytes": 176, "rc": -9}
+{"site": 1, "mode": "vector", "action": "corrupt-complete", "result": "InvalidData: journal frame checksum mismatch", "wal_bytes": 176, "rc": 0}
+{"site": 1, "mode": "dsync", "action": "pre-eio", "result": "recovered 1", "wal_bytes": 92, "rc": 101}
+{"site": 1, "mode": "dsync", "action": "short-header", "result": "recovered 1", "wal_bytes": 99, "rc": 101}
+{"site": 1, "mode": "dsync", "action": "short-payload", "result": "recovered 1", "wal_bytes": 119, "rc": 101}
+{"site": 1, "mode": "dsync", "action": "short-eio", "result": "recovered 1", "wal_bytes": 119, "rc": 101}
+{"site": 1, "mode": "dsync", "action": "post-eio", "result": "recovered 2", "wal_bytes": 176, "rc": 101}
+{"site": 1, "mode": "dsync", "action": "post-kill", "result": "recovered 2", "wal_bytes": 176, "rc": -9}
+{"site": 1, "mode": "dsync", "action": "corrupt-complete", "result": "InvalidData: journal frame checksum mismatch", "wal_bytes": 176, "rc": 0}
