@@ -1,0 +1,6 @@
+{"panel": "ack_sigkill", "ordered_sync_replies": 256, "confirmed_counter_after_sigkill": 128, "rejected_transaction_absent": true, "ttl_recovered": true, "correct": true}
+{"panel": "reported_sync_error", "injected": "EIO after successful fdatasync", "reply": "b'-MISCONF storage operation failed\\r\\n'", "subsequent_read": "b'-MISCONF storage operation failed\\r\\n'", "confirmed_survives": true, "unacknowledged_recovered": "b'1'", "later_pipeline_write_absent": true, "correct": true}
+{"panel": "inflight_sigkill", "confirmed": true, "uncertain_complete_frame_survives": true, "suffix_absent": true, "correct": true}
+{"panel": "inflight_disconnect", "confirmed": true, "uncertain_complete_frame_survives": true, "suffix_absent": true, "correct": true}
+{"panel": "ttl_exists", "adjacent_and_equal": 288, "exists_distinct": 1200, "exists_duplicates": 40, "returns": [0], "correct": true}
+{"panel": "native_oversize", "rejected": 7, "unchanged_value_deadline_and_wal": true, "correct": true}

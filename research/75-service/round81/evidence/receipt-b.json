@@ -1,0 +1,140 @@
+{
+  "site": "B",
+  "baseline_commit": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
+  "research_parent": "d7277dd69e06aa0a63a5c1ddb7aa4e4d6e60fd6a",
+  "rust": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "gcc": "14.2.0",
+  "python": "3.12.16 (main, Nov 24 2026, 16:58:06) [Clang 23.1.3 ]",
+  "kernel": {
+    "system": "Linux",
+    "node": "39e26b153aba",
+    "release": "5.4.241-1-tlinux4-0025.17",
+    "version": "#1 SMP Sat Oct 31 13:04:51 CST 2026",
+    "machine": "x86_64",
+    "processor": ""
+  },
+  "cpu": "Architecture:                    x86_64\nCPU op-mode(s):                  32-bit, 64-bit\nAddress sizes:                   52 bits physical, 48 bits virtual\nByte Order:                      Little Endian\nCPU(s):                          384\nOn-line CPU(s) list:             0-7\nOff-line CPU(s) list:            8-383\nVendor ID:                       AuthenticAMD\nModel name:                      AMD EPYC 9K65 192-Core Processor\nCPU family:                      26\nModel:                           0\nThread(s) per core:              2\nCore(s) per socket:              192\nSocket(s):                       1\nStepping:                        0\nBogoMIPS:                        4500.41\nFlags:                           fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl nonstop_tsc cpuid extd_apicid amd_dcm tsc_known_freq pni pclmulqdq monitor ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext perfctr_core invpcid_single ssbd ibrs ibpb stibp vmmcall fsgsbase bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx512_bf16 clzero xsaveerptr wbnoinvd arat avx512vbmi umip avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid movdiri movdir64b fsrm\nHypervisor vendor:               KVM\nVirtualization type:             full\nL1d cache:                       9 MiB (192 instances)\nL1i cache:                       6 MiB (192 instances)\nL2 cache:                        192 MiB (192 instances)\nL3 cache:                        384 MiB (12 instances)\nNUMA node(s):                    1\nNUMA node0 CPU(s):               0-383\nVulnerability Itlb multihit:     Not affected\nVulnerability L1tf:              Not affected\nVulnerability Mds:               Not affected\nVulnerability Meltdown:          Not affected\nVulnerability Mmio stale data:   Not affected\nVulnerability Retbleed:          Not affected\nVulnerability Spec store bypass: Mitigation; Speculative Store Bypass disabled via prctl and seccomp\nVulnerability Spectre v1:        Mitigation; usercopy/swapgs barriers and __user pointer sanitization\nVulnerability Spectre v2:        Mitigation; Retpolines, IBPB conditional, IBRS_FW, STIBP always-on, RSB filling, PBRSB-eIBRS Not affected\nVulnerability Srbds:             Not affected\nVulnerability Tsx async abort:   Not affected",
+  "cgroup": {
+    "/sys/fs/cgroup/cpu,cpuacct/cpu.cfs_quota_us": "800000",
+    "/sys/fs/cgroup/cpu,cpuacct/cpu.cfs_period_us": "100000",
+    "/sys/fs/cgroup/memory/memory.limit_in_bytes": "17179869184"
+  },
+  "filesystem": "TARGET SOURCE  FSTYPE  OPTIONS\n/      overlay overlay rw,relatime,lowerdir=/data/docker/1000.1000/overlay2/l/IMQLYA4QS2JSQ5K4QTJ2BR2SA2:/data/docker/1000.1000/overlay2/l/2M4YPRDTXYXY7CZZ5VXFLBRW5D:/data/docker/1000.1000/overlay2/l/JHAD7YIVTH56FT2Y2JUHGGIHRA:/data/docker/1000.1000/overlay2/l/4XQ3OUAJLOBL3N5WGZJZ4TPIT7:/data/docker/1000.1000/overlay2/l/AYO7OHTMAEUUQHRYIV3DW5HDS2:/data/docker/1000.1000/overlay2/l/FPUJIZDGRDUUSVLCM2UAN4576C:/data/docker/1000.1000/overlay2/l/3QDNVQ3LLYYPWRB3NJBWR4I6SD:/data/docker/1000.1000/overlay2/l/RY3CHOZPVTH4LHEFIPUBI6O5BK:/data/docker/1000.1000/overlay2/l/CBXFZAXX3VIPOWMVXKS7NSGN6D:/data/docker/1000.1000/overlay2/l/YBSLLD5DJ662HSIYXUQI55XIPV:/data/docker/1000.1000/overlay2/l/I75YMBWW2CZDID2JGKICJTJSEV:/data/docker/1000.1000/overlay2/l/3XZH4QUXWQVWTY5TOJ4XPPIY5D:/data/docker/1000.1000/overlay2/l/Y7NFPDW5X5ETAFKPO3IISX3A6Z:/data/docker/1000.1000/overlay2/l/XQO7PFE7JPAF4QVL7ZB6AME4J2:/data/docker/1000.1000/overlay2/l/EQZHWDPZ2EK5EBQ7TH4JXCHOWL:/data/docker/1000.1000/overlay2/l/VR5CXLT4BLTVTXIS47I7TI3GUJ:/data/docker/1000.1000/overlay2/l/DDFDL47VKZIQACAGECHOREZJLN:/data/docker/1000.1000/overlay2/l/JNGAKQU7F3TOGXDYWVJOSSPAJH,upperdir=/data/docker/1000.1000/overlay2/1e026f46b70eef9e1559ff65fc91748b3f7a283d6bb49e3eda6002b8a7ea084c/diff,workdir=/data/docker/1000.1000/overlay2/1e026f46b70eef9e1559ff65fc91748b3f7a283d6bb49e3eda6002b8a7ea084c/work",
+  "server_core": 253,
+  "client_core": 254,
+  "writer_core": 256,
+  "actual_threads": {
+    "Memory": {
+      "110985": [
+        253
+      ]
+    },
+    "Sync": {
+      "110986": [
+        253
+      ],
+      "110987": [
+        253
+      ]
+    }
+  },
+  "build": "cargo +1.100.0 build --locked --offline --release --manifest-path research/75-service/Cargo.toml; candidate --features io-isolation; study --features study,io-isolation; thin LTO, codegen-units=1",
+  "build_environment": {
+    "RUSTFLAGS": null,
+    "CARGO_ENCODED_RUSTFLAGS": null,
+    "CARGO_BUILD_TARGET": null
+  },
+  "binaries": {
+    "baseline": {
+      "path": "/workspace/nazo-replacement-20261201/round81/baseline-release",
+      "sha256": "2d0c535b64cc6c29f15a987ec30bbb6329c1aa8f25e87d6f45214f8b5aa5495d"
+    },
+    "candidate": {
+      "path": "/workspace/nazo-replacement-20261201/round81/isolate-release",
+      "sha256": "94c3085136269de7743cfc6c600b5735f4c4312097b331d1c4d516342623259c"
+    },
+    "study": {
+      "path": "/workspace/nazo-replacement-20261201/round81/isolate-study",
+      "sha256": "fba587e784305178fb4411ba29d3192c25e7bdab04d2b168ba61ab4651abf9ca"
+    }
+  },
+  "compiler_inputs": {
+    "Cargo.toml": {
+      "raw_sha256": "dd1439e007be0ae87dac13ce28845d902c099d17e0dcef1bd3c6b5b2714e7e99",
+      "git_lf_sha256": "dd1439e007be0ae87dac13ce28845d902c099d17e0dcef1bd3c6b5b2714e7e99"
+    },
+    "Cargo.lock": {
+      "raw_sha256": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783",
+      "git_lf_sha256": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783"
+    },
+    "src/clock.rs": {
+      "raw_sha256": "f10f57dfe91e61be7b17944355963468ef8ec694985ffea90463f5d1e847a958",
+      "git_lf_sha256": "f10f57dfe91e61be7b17944355963468ef8ec694985ffea90463f5d1e847a958"
+    },
+    "src/commit.rs": {
+      "raw_sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+      "git_lf_sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6"
+    },
+    "src/durable.rs": {
+      "raw_sha256": "5d0cf251615e51fe7c0993525daec9adce4b611f5e3bdcf714899080bbaf8914",
+      "git_lf_sha256": "5d0cf251615e51fe7c0993525daec9adce4b611f5e3bdcf714899080bbaf8914"
+    },
+    "src/journal.rs": {
+      "raw_sha256": "45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9",
+      "git_lf_sha256": "45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9"
+    },
+    "src/lib.rs": {
+      "raw_sha256": "42f99188e0d2fa6896b0f33866a869db98aa888bc7cf5ebed2f92adc0cf7eb0c",
+      "git_lf_sha256": "42f99188e0d2fa6896b0f33866a869db98aa888bc7cf5ebed2f92adc0cf7eb0c"
+    },
+    "src/store.rs": {
+      "raw_sha256": "983690ddada9fccd586cde04430658d8e25c7f9b8c9dede19bdce8594f7a1688",
+      "git_lf_sha256": "983690ddada9fccd586cde04430658d8e25c7f9b8c9dede19bdce8594f7a1688"
+    },
+    "research/75-service/Cargo.toml": {
+      "raw_sha256": "05cb10110d768521c58d8533819cb1c4fe1be0bf0b0ae2021f3d5c3f7ff9ff6a",
+      "git_lf_sha256": "05cb10110d768521c58d8533819cb1c4fe1be0bf0b0ae2021f3d5c3f7ff9ff6a"
+    },
+    "research/75-service/Cargo.lock": {
+      "raw_sha256": "1af1944bea9a4d85b90289cf6dc5d57f4c1a6eb5588227b5a605dcfa50cc9e4e",
+      "git_lf_sha256": "1af1944bea9a4d85b90289cf6dc5d57f4c1a6eb5588227b5a605dcfa50cc9e4e"
+    },
+    "research/75-service/src/bin/journal80.rs": {
+      "raw_sha256": "d2517a9f1dcf2a66e0b9eb603f74e3d4c9aee0276879144fe719c7e02c402c5c",
+      "git_lf_sha256": "d2517a9f1dcf2a66e0b9eb603f74e3d4c9aee0276879144fe719c7e02c402c5c"
+    },
+    "research/75-service/src/bin/native79.rs": {
+      "raw_sha256": "f29ddea0c8df8e151e424c9b508e641f46daa6ecc86c311261a3f7b6c51aa922",
+      "git_lf_sha256": "f29ddea0c8df8e151e424c9b508e641f46daa6ecc86c311261a3f7b6c51aa922"
+    },
+    "research/75-service/src/bin/service-load.rs": {
+      "raw_sha256": "c1ff1ed5da5b6623288e99f468ce7464376bdafdd6edc9e8443b64914af3e53e",
+      "git_lf_sha256": "c1ff1ed5da5b6623288e99f468ce7464376bdafdd6edc9e8443b64914af3e53e"
+    },
+    "research/75-service/src/engine.rs": {
+      "raw_sha256": "33b1cea427f38120af601f144412609ea4b2354852ead123756d83d8f2f911db",
+      "git_lf_sha256": "33b1cea427f38120af601f144412609ea4b2354852ead123756d83d8f2f911db"
+    },
+    "research/75-service/src/engine_tests.rs": {
+      "raw_sha256": "bdedc6184d1d74fe9481a63e07b7ddb6561234e76c48b7a30b7e4aa218df535d",
+      "git_lf_sha256": "bdedc6184d1d74fe9481a63e07b7ddb6561234e76c48b7a30b7e4aa218df535d"
+    },
+    "research/75-service/src/isolated.rs": {
+      "raw_sha256": "af1d6ea5c09047f866e8eddf5a686930baf226567fde14e40790dfa5f585c8da",
+      "git_lf_sha256": "af1d6ea5c09047f866e8eddf5a686930baf226567fde14e40790dfa5f585c8da"
+    },
+    "research/75-service/src/main.rs": {
+      "raw_sha256": "4a5e3196e91376e4a365222d197f16c04fd4da133c00b28975add8c8b0cf4c8a",
+      "git_lf_sha256": "4a5e3196e91376e4a365222d197f16c04fd4da133c00b28975add8c8b0cf4c8a"
+    },
+    "research/75-service/src/reactor.rs": {
+      "raw_sha256": "bbba7eecbf69a318e8ec44c588d22e7f6120c2521fb5ef8352dd7656bb1950c4",
+      "git_lf_sha256": "bbba7eecbf69a318e8ec44c588d22e7f6120c2521fb5ef8352dd7656bb1950c4"
+    },
+    "research/75-service/src/resp.rs": {
+      "raw_sha256": "ba3b90acd5d45542d0b7a1c1eb6e457542610186a109a1ecb5316c617c1b95fd",
+      "git_lf_sha256": "ba3b90acd5d45542d0b7a1c1eb6e457542610186a109a1ecb5316c617c1b95fd"
+    }
+  },
+  "limits": "Single guest CPU per server; no physical-core exclusivity, PMU or power-loss claim. Per-site flock excludes our timed/diagnostic work; shared underlying host/storage interference is unobservable. Windows working-tree CRLF and Git LF hashes both recorded."
+}
