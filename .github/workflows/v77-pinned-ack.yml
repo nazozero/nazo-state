@@ -1,0 +1,71 @@
+name: V77 pinned ACK recovery and dependency check
+on:
+  push:
+    branches: ['audit/77-ce961375']
+    paths: ['.github/workflows/v77-pinned-ack.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ce9613752e4dcde5eaca050302e612e53300a7e2
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+      - name: Verify frozen tree and build actual driver
+        run: |
+          mkdir -p "$RUNNER_TEMP/v77"
+          git rev-parse HEAD HEAD^{tree} > "$RUNNER_TEMP/v77/identity.txt"
+          python3 tools/source_manifest.py check
+          findmnt -T "$RUNNER_TEMP" >> "$RUNNER_TEMP/v77/identity.txt"
+          python3 acceptance/accept.py build --target-dir "$RUNNER_TEMP/v77-build"
+          cp "$RUNNER_TEMP/v77-build/acceptance-build.json" "$RUNNER_TEMP/v77/"
+      - name: Verify fixed RustSec database against both manifests
+        run: |
+          git init -q "$RUNNER_TEMP/rustsec"
+          git -C "$RUNNER_TEMP/rustsec" fetch -q --depth=1 https://github.com/RustSec/advisory-db 05e4504a7e156a2c313ce29dd5b4c15cd76ce1dc
+          git -C "$RUNNER_TEMP/rustsec" checkout -q --detach FETCH_HEAD
+          cargo +1.100.0 build --manifest-path acceptance/Cargo.toml --locked -p semver --target-dir "$RUNNER_TEMP/v77-semver"
+          lib=$(find "$RUNNER_TEMP/v77-semver/debug/deps" -name 'libsemver-*.rlib' -print -quit)
+          rustc +1.100.0 --edition 2024 --extern "semver=$lib" docs/convergence/evidence/rustsec-matcher.rs -o "$RUNNER_TEMP/matcher"
+          python3 docs/convergence/evidence/rustsec-review-driver.py --database "$RUNNER_TEMP/rustsec" --before-lock Cargo.lock --after-lock acceptance/Cargo.lock --matcher "$RUNNER_TEMP/matcher" --matcher-source docs/convergence/evidence/rustsec-matcher.rs --output-dir "$RUNNER_TEMP/v77/rustsec"
+      - name: Build official Redis and Valkey
+        if: ${{ !cancelled() }}
+        run: python3 acceptance/build_references.py --output "$RUNNER_TEMP/v77-refs"
+      - name: Run the twelve ACK-crash cases
+        if: ${{ !cancelled() }}
+        run: |
+          python3 acceptance/crash.py --build "$RUNNER_TEMP/v77-build/acceptance-build.json" --binary "$RUNNER_TEMP/v77-build/release/acceptance-crash" --reference-build "$RUNNER_TEMP/v77-refs/reference-build.json" --redis "$RUNNER_TEMP/v77-refs/redis-source/src/redis-server" --valkey "$RUNNER_TEMP/v77-refs/valkey-source/src/valkey-server" --data-root "$RUNNER_TEMP/v77-data" --out "$RUNNER_TEMP/v77/crash"
+      - name: Preserve full receipts and print independent ACK ledger audit
+        if: always()
+        run: |
+          cp "$RUNNER_TEMP"/v77-refs/*-build.log "$RUNNER_TEMP/v77/" || true
+          cp "$RUNNER_TEMP/v77-refs/reference-build.json" "$RUNNER_TEMP/v77/" || true
+          python3 - <<'PY'
+          import gzip, hashlib, json, os, pathlib, signal
+          root = pathlib.Path(os.environ["RUNNER_TEMP"], "v77")
+          rows = []
+          for path in sorted((root/"crash").glob("*/receipt.json")):
+              record = json.loads(path.read_text())
+              raw = gzip.decompress((path.parent/"writer.stdout.gz").read_bytes())
+              assert hashlib.sha256(raw).hexdigest() == record["writer_stdout_sha256"]
+              lines = raw.split(b"\n")[1:-1]
+              assert all(line == f"ACK {(i-1)%32} {i}".encode() for i,line in enumerate(lines,1))
+              assert len(lines) == record["acknowledged_count"]
+              assert record["kill"]["owner_returncode"] == -signal.SIGKILL and record["verified"]
+              rows.append([path.parent.name,len(lines),record["kill"]["observed_ack_count_at_signal"]])
+          print("V77_LEDGER",json.dumps(rows))
+          assert len(rows) == 12
+          (root/"ledger.json").write_text(json.dumps(rows)+"\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v77-frozen-receipts
+          path: ${{ runner.temp }}/v77
+          retention-days: 30
