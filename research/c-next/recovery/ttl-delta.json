@@ -1,0 +1,16 @@
+{
+  "full": {
+    "plain": "mode=plain renewal_ack=true unchanged_wal=false open=true error=None cells=Some([Some((9, 3)), Some((11, 2)), None]) decodes=3",
+    "reject": "mode=reject renewal_ack=false unchanged_wal=true open=true error=None cells=Some([Some((9, 1)), Some((11, 2)), None]) decodes=2",
+    "late": "mode=late renewal_ack=true unchanged_wal=false open=true error=None cells=Some([Some((9, 3)), Some((11, 2)), None]) decodes=3",
+    "checkpoint": "mode=checkpoint renewal_ack=true unchanged_wal=false open=true error=None cells=Some([Some((9, 3)), Some((11, 2)), None]) decodes=3",
+    "delete": "mode=delete renewal_ack=true unchanged_wal=false open=true error=None cells=Some([None, Some((11, 2)), Some((9, 4))]) decodes=4"
+  },
+  "delta": {
+    "plain": "mode=plain renewal_ack=true unchanged_wal=false open=true error=None cells=Some([Some((9, 1)), Some((11, 2)), None]) decodes=2",
+    "reject": "mode=reject renewal_ack=true unchanged_wal=false open=true error=None cells=Some([Some((9, 1)), Some((11, 2)), None]) decodes=2",
+    "late": "mode=late renewal_ack=true unchanged_wal=false open=false error=Some(InvalidData) cells=None decodes=2",
+    "checkpoint": "mode=checkpoint renewal_ack=true unchanged_wal=false open=true error=None cells=Some([Some((9, 1)), Some((11, 2)), None]) decodes=2",
+    "delete": "mode=delete renewal_ack=true unchanged_wal=false open=true error=None cells=Some([None, Some((11, 2)), Some((9, 3))]) decodes=3"
+  }
+}

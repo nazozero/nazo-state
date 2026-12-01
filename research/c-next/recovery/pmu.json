@@ -1,0 +1,1 @@
+{"kernel": "6.6.114.1-microsoft-standard-WSL2", "arch": "x86_64", "perf_event_paranoid": 2, "cycles_open": false, "errno": "EPERM", "cpu_allowed": [0, 1, 2, 3]}

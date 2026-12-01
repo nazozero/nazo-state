@@ -1,0 +1,54 @@
+diff --git a/crates/nazo-state-server/src/main.rs b/crates/nazo-state-server/src/main.rs
+index c6d87cb..0b8aa27 100644
+--- a/crates/nazo-state-server/src/main.rs
++++ b/crates/nazo-state-server/src/main.rs
+@@ -27,6 +27,7 @@ struct Connection {
+     buffered: bool,
+     blocked: Option<Instant>,
+     partial: Option<Instant>,
++    rx_uninit: bool,
+ }
+ 
+ impl Connection {
+@@ -43,6 +44,7 @@ impl Connection {
+             buffered: false,
+             blocked: None,
+             partial: None,
++            rx_uninit: std::env::var_os("NAZO_SYNC_RX").is_some_and(|v| v == "uninit"),
+         })
+     }
+ 
+@@ -75,8 +77,31 @@ impl Connection {
+             self.protocol_error("frame size exceeds limit");
+             return Ok(());
+         }
+-        self.rx.resize(end, 0);
+-        let result = self.socket.read(&mut self.rx[len..]);
++        let result = if self.rx_uninit {
++            self.rx.reserve(end - len);
++            let received = unsafe {
++                // recv runs synchronously against spare capacity for exactly
++                // the range that the zeroing path gives to TcpStream::read.
++                libc::recv(
++                    self.socket.as_raw_fd(),
++                    self.rx.spare_capacity_mut().as_mut_ptr().cast(),
++                    end - len,
++                    0,
++                )
++            };
++            if received < 0 {
++                Err(io::Error::last_os_error())
++            } else {
++                let received = received as usize;
++                // Linux initialized exactly this many bytes in the reserved
++                // range and cannot return a count larger than that range.
++                unsafe { self.rx.set_len(len + received) };
++                Ok(received)
++            }
++        } else {
++            self.rx.resize(end, 0);
++            self.socket.read(&mut self.rx[len..])
++        };
+         let n = match result {
+             Ok(0) => {
+                 self.closing = true;

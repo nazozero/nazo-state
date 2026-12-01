@@ -1,0 +1,27 @@
+{
+  "debug": {
+    "passed": 107,
+    "failed": 0,
+    "ignored": 5,
+    "groups": 19
+  },
+  "release": {
+    "passed": 107,
+    "failed": 0,
+    "ignored": 5,
+    "groups": 19
+  },
+  "memory": {
+    "passed": 57,
+    "failed": 0,
+    "ignored": 0,
+    "groups": 17
+  },
+  "source": "e5bfb1c5bb7b57797bd87d3b25bed78ac605990d",
+  "negative_unwind": {
+    "parent": "b3a11b7ba39c5c20f266f8329ab2975340a2b438",
+    "unlocked_drops": 0,
+    "out_of": 4,
+    "identical_test_retained": 4
+  }
+}

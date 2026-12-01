@@ -1,0 +1,22 @@
+{
+  "zero": {
+    "passed": [
+      "MAX_BULK key/value fractured with preceding command",
+      "96 short binary get/set pairs after receive buffer reuse",
+      "overlength declaration rejected and closed",
+      "incomplete write plus FIN causes no ACK",
+      "reopen validates original binary value and exact rejected absence"
+    ],
+    "elf_sha256": "68e3f8610a94fd01001713ca9166c3687253e50f6b6c838653844a9ff42bb001"
+  },
+  "reuse": {
+    "passed": [
+      "MAX_BULK key/value fractured with preceding command",
+      "96 short binary get/set pairs after receive buffer reuse",
+      "overlength declaration rejected and closed",
+      "incomplete write plus FIN causes no ACK",
+      "reopen validates original binary value and exact rejected absence"
+    ],
+    "elf_sha256": "68e3f8610a94fd01001713ca9166c3687253e50f6b6c838653844a9ff42bb001"
+  }
+}

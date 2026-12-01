@@ -1,0 +1,16 @@
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+Linux dea6bf4bc69c 5.4.241-1-tlinux4-0025.17 #1 SMP Sat Oct 31 13:04:51 CST 2026 x86_64 GNU/Linux
+pid 19110's current affinity list: 182-189
+/workspace overlay
+9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02  source/Cargo.lock
+48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7  source/acceptance/Cargo.lock
+ M acceptance/closed/config.rs
+ M acceptance/closed/engines.rs
+ M acceptance/closed/main.rs

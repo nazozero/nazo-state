@@ -1,0 +1,54 @@
+{
+  "elf_sha256": "5dd6d02aa4c30ecd6e31c50f87dd674b7fc43125a61a31c88cb72a4ac777b0af",
+  "probe_ref": "d7277dd69e06aa0a63a5c1ddb7aa4e4d6e60fd6a",
+  "control": "actual inline service, same sendall, successful real fdatasync followed by injected EIO, SIGKILL/reopen",
+  "cases": [
+    {
+      "commands": [
+        [
+          "INCR",
+          "x"
+        ],
+        [
+          "INCR",
+          "x"
+        ]
+      ],
+      "response": "-MISCONF storage operation failed",
+      "eof": true,
+      "real_sync_count": 1,
+      "real_sync_rc": 0,
+      "reported_sync_rc": -1,
+      "journal_records": 1,
+      "journal_sha256": "a6dbea89323b8eb26e2b9c6b4eb4b1204c493c6e5024c8e0f0cc231d226d6c2f",
+      "recovered": [
+        "b'1'"
+      ]
+    },
+    {
+      "commands": [
+        [
+          "SET",
+          "first",
+          "yes"
+        ],
+        [
+          "SET",
+          "suffix",
+          "bad"
+        ]
+      ],
+      "response": "-MISCONF storage operation failed",
+      "eof": true,
+      "real_sync_count": 1,
+      "real_sync_rc": 0,
+      "reported_sync_rc": -1,
+      "journal_records": 1,
+      "journal_sha256": "fc406703c4e4e93256ecea97a593e20a71d75fa87dec7738c4834a2e63c60397",
+      "recovered": [
+        "b'yes'",
+        "None"
+      ]
+    }
+  ]
+}

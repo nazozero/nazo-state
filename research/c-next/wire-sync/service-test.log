@@ -1,0 +1,20 @@
+   Compiling nazo-state-server v0.1.0 (/workspace/nazo-next-sync/source/crates/nazo-state-server)
+    Finished `release` profile [optimized + debuginfo] target(s) in 4.04s
+     Running unittests src/main.rs (target/release/build/nazo-state-server/9a0cb76ffc26988a/out/nazo_state_server-9a0cb76ffc26988a)
+
+running 2 tests
+test engine::tests::distinct_exists_uses_one_atomic_visibility_instant ... ok
+test engine::tests::repeated_exists_cannot_cross_expiry_between_reads ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/tcp.rs (target/release/build/nazo-state-server/b7eb93657216588e/out/tcp-b7eb93657216588e)
+
+running 4 tests
+test ordered_replies_and_transaction_refusal_in_both_modes ... ok
+test native_deadline_beyond_resp_millisecond_range_is_preserved ... ok
+test rejected_oversized_return_preserves_native_bytes_and_expiration ... ok
+test exact_absolute_deadline_survives_reopen ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

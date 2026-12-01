@@ -1,0 +1,41 @@
+{
+  "fixture_wal": {
+    "frozen": {
+      "full_wal_sha256": "b968f1af710d8feaa1e743a7d0b6833327ea8d2340225ebe9fcb11f78bbaadce",
+      "bytes": 537180,
+      "elf_sha256": "4d7ccdc994dc9f651e8955d76fa62cd1082b8687295493f1fa2d06c66df128de"
+    },
+    "vec": {
+      "full_wal_sha256": "b968f1af710d8feaa1e743a7d0b6833327ea8d2340225ebe9fcb11f78bbaadce",
+      "bytes": 537180,
+      "elf_sha256": "5dd6d02aa4c30ecd6e31c50f87dd674b7fc43125a61a31c88cb72a4ac777b0af"
+    },
+    "bytes": {
+      "full_wal_sha256": "b968f1af710d8feaa1e743a7d0b6833327ea8d2340225ebe9fcb11f78bbaadce",
+      "bytes": 537180,
+      "elf_sha256": "5dd6d02aa4c30ecd6e31c50f87dd674b7fc43125a61a31c88cb72a4ac777b0af"
+    }
+  },
+  "fixture_commands": 11,
+  "complete_wal_bytes_equal": true,
+  "cross_open": [
+    {
+      "direction": [
+        "frozen",
+        "bytes",
+        "frozen"
+      ],
+      "verified": 8,
+      "final_wal_sha256": "37d50dd994e64267c25ebcb590cec217e360a01185d9aae67ea81d86eabddbad"
+    },
+    {
+      "direction": [
+        "bytes",
+        "frozen",
+        "bytes"
+      ],
+      "verified": 8,
+      "final_wal_sha256": "37d50dd994e64267c25ebcb590cec217e360a01185d9aae67ea81d86eabddbad"
+    }
+  ]
+}

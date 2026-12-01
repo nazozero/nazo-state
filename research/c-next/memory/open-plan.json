@@ -1,0 +1,144 @@
+{
+  "schema": "c-next-memory-open-p32-onset-v1",
+  "reps": 5,
+  "rate_batches_s": 20000,
+  "duration_ms": 5000,
+  "pipeline": 32,
+  "offered_batches": 100000,
+  "threshold_ns": 500000,
+  "keys": 8192,
+  "value_size": 4096,
+  "worker_fifo_capacity": 8192,
+  "workers": [
+    6,
+    7,
+    8,
+    9
+  ],
+  "producer": 5,
+  "server": 4,
+  "observer": 9,
+  "source": {
+    "loader_base": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
+    "candidate": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+    "loader": "05669413d016abde465834c6355c5b5722573a3906b05e6d32a3068319ae1aa1",
+    "patch": "43958d08981cd930ff3ad89fe136bca514d71edbf14df23184c769a75ffd007f",
+    "driver": "10b01358c5cc42a4e231f47bbb3940f8e40d19a56631acec14345696742d00ce",
+    "server_setup": "1127fbb2f754ea5859781312b76ca7447bc00e75138a6acea970f66f08844767"
+  },
+  "binaries": {
+    "candidate": "8ad2e7daf0dc2e2e660afa07dad931b2b132be7d201acf5a5d2de650d00be5b7",
+    "legacy": "3cfbcd0c8929567bf253e2e4154836ae9857f961bb4cd71abf696e4260c34cac",
+    "loader": "eb7142c9fc7e11512badca600ba2237f1f1d23c78e4bf6f00af969d0950cc444"
+  },
+  "site": {
+    "system": "Linux",
+    "node": "b9cfed72e123",
+    "release": "6.6.114.1-microsoft-standard-WSL2",
+    "version": "#1 SMP PREEMPT_DYNAMIC Mon Dec  1 20:46:23 UTC 2025",
+    "machine": "x86_64",
+    "processor": ""
+  },
+  "jobs": [
+    {
+      "rep": 1,
+      "trace": false,
+      "arm": "candidate"
+    },
+    {
+      "rep": 1,
+      "trace": false,
+      "arm": "legacy"
+    },
+    {
+      "rep": 1,
+      "trace": true,
+      "arm": "legacy"
+    },
+    {
+      "rep": 1,
+      "trace": true,
+      "arm": "candidate"
+    },
+    {
+      "rep": 2,
+      "trace": true,
+      "arm": "legacy"
+    },
+    {
+      "rep": 2,
+      "trace": true,
+      "arm": "candidate"
+    },
+    {
+      "rep": 2,
+      "trace": false,
+      "arm": "candidate"
+    },
+    {
+      "rep": 2,
+      "trace": false,
+      "arm": "legacy"
+    },
+    {
+      "rep": 3,
+      "trace": false,
+      "arm": "candidate"
+    },
+    {
+      "rep": 3,
+      "trace": false,
+      "arm": "legacy"
+    },
+    {
+      "rep": 3,
+      "trace": true,
+      "arm": "legacy"
+    },
+    {
+      "rep": 3,
+      "trace": true,
+      "arm": "candidate"
+    },
+    {
+      "rep": 4,
+      "trace": true,
+      "arm": "legacy"
+    },
+    {
+      "rep": 4,
+      "trace": true,
+      "arm": "candidate"
+    },
+    {
+      "rep": 4,
+      "trace": false,
+      "arm": "candidate"
+    },
+    {
+      "rep": 4,
+      "trace": false,
+      "arm": "legacy"
+    },
+    {
+      "rep": 5,
+      "trace": false,
+      "arm": "candidate"
+    },
+    {
+      "rep": 5,
+      "trace": false,
+      "arm": "legacy"
+    },
+    {
+      "rep": 5,
+      "trace": true,
+      "arm": "legacy"
+    },
+    {
+      "rep": 5,
+      "trace": true,
+      "arm": "candidate"
+    }
+  ]
+}

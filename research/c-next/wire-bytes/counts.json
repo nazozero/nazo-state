@@ -1,0 +1,98 @@
+{
+  "vec": {
+    "calls": {
+      "wal_write": {
+        "calls": 1536,
+        "bytes": 3177984,
+        "fail": 0,
+        "wall_ns": 0
+      },
+      "wal_writev": {
+        "calls": 0,
+        "bytes": 0,
+        "fail": 0,
+        "wall_ns": 0
+      },
+      "wal_sync": {
+        "calls": 768,
+        "bytes": 0,
+        "fail": 0,
+        "wall_ns": 941061338
+      },
+      "recv": {
+        "calls": 772,
+        "bytes": 3180288,
+        "fail": 0,
+        "wall_ns": 0
+      },
+      "send": {
+        "calls": 768,
+        "bytes": 3840,
+        "fail": 0,
+        "wall_ns": 0
+      },
+      "epoll": {
+        "calls": 389,
+        "bytes": 775,
+        "fail": 0,
+        "wall_ns": 0
+      },
+      "wal_pwrite": {
+        "calls": 0,
+        "bytes": 0,
+        "fail": 0,
+        "wall_ns": 0
+      }
+    },
+    "ops": 768,
+    "elf_sha256": "5dd6d02aa4c30ecd6e31c50f87dd674b7fc43125a61a31c88cb72a4ac777b0af"
+  },
+  "bytes": {
+    "calls": {
+      "wal_write": {
+        "calls": 1536,
+        "bytes": 3177984,
+        "fail": 0,
+        "wall_ns": 0
+      },
+      "wal_writev": {
+        "calls": 0,
+        "bytes": 0,
+        "fail": 0,
+        "wall_ns": 0
+      },
+      "wal_sync": {
+        "calls": 768,
+        "bytes": 0,
+        "fail": 0,
+        "wall_ns": 995221566
+      },
+      "recv": {
+        "calls": 772,
+        "bytes": 3180288,
+        "fail": 0,
+        "wall_ns": 0
+      },
+      "send": {
+        "calls": 768,
+        "bytes": 3840,
+        "fail": 0,
+        "wall_ns": 0
+      },
+      "epoll": {
+        "calls": 345,
+        "bytes": 775,
+        "fail": 0,
+        "wall_ns": 0
+      },
+      "wal_pwrite": {
+        "calls": 0,
+        "bytes": 0,
+        "fail": 0,
+        "wall_ns": 0
+      }
+    },
+    "ops": 768,
+    "elf_sha256": "5dd6d02aa4c30ecd6e31c50f87dd674b7fc43125a61a31c88cb72a4ac777b0af"
+  }
+}

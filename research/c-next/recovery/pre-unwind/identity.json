@@ -1,0 +1,35 @@
+{
+  "cpu": "Intel(R) Core(TM) i7-14700F",
+  "cpu_allowed": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "cpu_max": "max 100000",
+  "kernel": "6.6.114.1-microsoft-standard-WSL2",
+  "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "mount": "overlayfs",
+  "elf_sha256": {
+    "old": {
+      "resource": "1cced1b3ab78953d9a4be45667a4bb3fa9c6e8a741ed00e73ca20e30a5ac1b18",
+      "poison": "b0a9ae90c0d3f5dcabd368f8dc7595ecdd4db2d909855e5450aab43c99e878ff",
+      "history": "11080b2d7651953618b9e5c2ec179037c6f30ec64a9f7a12481677ab2de606d1",
+      "key_identity": "f18ccd6b6146c5c18dcb2b399b49b656894c215b3d1e235734848f467bed1f2c",
+      "resource_order": "cb6c16a133ba3c91d402ce976f825a27d2d79964f4e9b1367cdf13cfb9f957e3",
+      "predecessor": "e3a3ede135ab0253833eb0605f82768b14885141287344c06a10169f6bdfbc25",
+      "ordinary": "b03216e1a791f75d415307b98c92a2d3f90cbfc5c2ffeb86ea010ddfe246d2a8",
+      "cost": "941cd8cca1a0d92121f7b18f306fbb4d86372c01ace5e7da6308ac7c2976e54d"
+    },
+    "new": {
+      "resource": "c7a431d4a9a9f03bb3666cc22dea1757431bc19093c75b34a6b0cc8f9a86f377",
+      "poison": "088044fed91f440f8dd1f55c41a7b7334b6dced96436ad7611226dcf8fba20cd",
+      "history": "6f590eba576b44c893ef92c3f8e6fd432f5ca1d150c6c0162019327ecd2632db",
+      "key_identity": "537ba1e7599a8d9f42fbc9e2a63042db9673a0ee7bd551ea4e1254f0d39e1ad1",
+      "resource_order": "d42187b5b9c8b242c0370ee8ce660ebd00c05a9e68a2f0cf937c0fd24d63345f",
+      "predecessor": "719c281264de5092ca9293bc39d80cf0f54fdfe5f10d6a5e524e3805b3c7c175",
+      "ordinary": "59e3fbac61222ae7c594c9820bc54265fea45b637ab8639acf715b66594d1fda",
+      "cost": "0bbfaf6a8addcc8fbfac8d8a0b1da18aae1582203ca4e93b0f8bc14b4649964c"
+    }
+  }
+}

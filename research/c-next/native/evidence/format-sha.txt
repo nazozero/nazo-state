@@ -1,0 +1,2 @@
+aa6ea20df4bc6302b9bf38393414e259dd63544d3cbebdfdf374c08a78a8b995  /workspace/nazo-c-next-native/wal-fixture/bulk/state.wal
+aa6ea20df4bc6302b9bf38393414e259dd63544d3cbebdfdf374c08a78a8b995  /workspace/nazo-c-next-native/wal-fixture/vec/state.wal

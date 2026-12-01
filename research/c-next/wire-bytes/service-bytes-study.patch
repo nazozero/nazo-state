@@ -1,0 +1,284 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index bc381d4..9d6b305 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -82,6 +82,7 @@ version = "0.1.0"
+ dependencies = [
+  "libc",
+  "nazo-state",
++ "serde",
+ ]
+ 
+ [[package]]
+diff --git a/crates/nazo-state-server/Cargo.toml b/crates/nazo-state-server/Cargo.toml
+index 59f0cb8..48d334e 100644
+--- a/crates/nazo-state-server/Cargo.toml
++++ b/crates/nazo-state-server/Cargo.toml
+@@ -7,5 +7,6 @@ description = "Bounded loopback RESP2 service for Nazo-State on Linux"
+ publish = false
+ 
+ [dependencies]
++serde = { version = "1", features = ["derive"] }
+ libc = "=0.2.191"
+ nazo-state = { path = "../..", features = ["fixed-clock"] }
+diff --git a/crates/nazo-state-server/src/engine.rs b/crates/nazo-state-server/src/engine.rs
+index 30c35f6..a69b51d 100644
+--- a/crates/nazo-state-server/src/engine.rs
++++ b/crates/nazo-state-server/src/engine.rs
+@@ -1,11 +1,42 @@
+ use crate::resp::{Args, NIL, OK, bulk, error, int};
+ use nazo_state::{Change, DurableStore, EntryRef, FixedClock, Store};
++use serde::{Deserialize, Serialize, Serializer, de::DeserializeOwned};
+ use std::io;
+ use std::sync::OnceLock;
+ use std::time::{Duration, Instant, UNIX_EPOCH};
+ 
+ pub type Memory = Store<Vec<u8>, Vec<u8>>;
+-pub type Sync = DurableStore<Vec<u8>, Vec<u8>>;
++pub type Sync = DurableStore<Vec<u8>, SyncBytes>;
++pub type LegacySync = DurableStore<Vec<u8>, Vec<u8>>;
++
++#[repr(transparent)]
++#[derive(Clone, Deserialize)]
++#[serde(transparent)]
++pub struct SyncBytes(Vec<u8>);
++
++impl Serialize for SyncBytes {
++    fn serialize<S: Serializer>(&self, ser: S) -> Result<S::Ok, S::Error> {
++        ser.serialize_bytes(&self.0)
++    }
++}
++
++impl AsRef<[u8]> for SyncBytes {
++    fn as_ref(&self) -> &[u8] {
++        self.0.as_slice()
++    }
++}
++
++impl From<Vec<u8>> for SyncBytes {
++    fn from(bytes: Vec<u8>) -> Self {
++        Self(bytes)
++    }
++}
++
++impl From<SyncBytes> for Vec<u8> {
++    fn from(bytes: SyncBytes) -> Self {
++        bytes.0
++    }
++}
+ 
+ #[cfg(test)]
+ #[path = "engine_tests.rs"]
+@@ -17,12 +48,13 @@ pub fn clock() -> FixedClock {
+ }
+ 
+ pub trait Engine {
++    type Value: AsRef<[u8]> + From<Vec<u8>> + Clone;
+     const MAY_BLOCK: bool = false;
+-    fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Vec<u8>>) -> R) -> io::Result<R>;
++    fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Self::Value>) -> R) -> io::Result<R>;
+     fn update<R>(
+         &self,
+         key: Vec<u8>,
+-        f: impl FnOnce(Option<EntryRef<'_, Vec<u8>>>) -> (Change<Vec<u8>>, R),
++        f: impl FnOnce(Option<EntryRef<'_, Self::Value>>) -> (Change<Self::Value>, R),
+     ) -> io::Result<R>;
+     fn put(&self, key: Vec<u8>, val: Vec<u8>, deadline: Option<Instant>) -> io::Result<()>;
+     fn take(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>>;
+@@ -31,26 +63,27 @@ pub trait Engine {
+     fn read_many_dyn<R>(
+         &self,
+         keys: &[&[u8]],
+-        read: impl FnOnce(&[Option<&Vec<u8>>]) -> R,
++        read: impl FnOnce(&[Option<&Self::Value>]) -> R,
+     ) -> io::Result<R>;
+ }
+ 
+ impl Engine for Memory {
++    type Value = Vec<u8>;
+     fn read_many_dyn<R>(
+         &self,
+         keys: &[&[u8]],
+-        read: impl FnOnce(&[Option<&Vec<u8>>]) -> R,
++        read: impl FnOnce(&[Option<&Self::Value>]) -> R,
+     ) -> io::Result<R> {
+         self.read_many_dyn(keys, read)
+             .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))
+     }
+-    fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Vec<u8>>) -> R) -> io::Result<R> {
++    fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Self::Value>) -> R) -> io::Result<R> {
+         Ok(self.read(key, f))
+     }
+     fn update<R>(
+         &self,
+         key: Vec<u8>,
+-        f: impl FnOnce(Option<EntryRef<'_, Vec<u8>>>) -> (Change<Vec<u8>>, R),
++        f: impl FnOnce(Option<EntryRef<'_, Self::Value>>) -> (Change<Self::Value>, R),
+     ) -> io::Result<R> {
+         Ok(Store::update(self, key, f))
+     }
+@@ -73,26 +106,31 @@ impl Engine for Memory {
+     }
+ }
+ 
+-impl Engine for Sync {
++impl<V> Engine for DurableStore<Vec<u8>, V>
++where
++    V: AsRef<[u8]> + From<Vec<u8>> + Into<Vec<u8>> + Clone + Serialize + DeserializeOwned,
++{
++    type Value = V;
+     fn read_many_dyn<R>(
+         &self,
+         keys: &[&[u8]],
+-        read: impl FnOnce(&[Option<&Vec<u8>>]) -> R,
++        read: impl FnOnce(&[Option<&Self::Value>]) -> R,
+     ) -> io::Result<R> {
+         self.read_many_dyn(keys, read)
+     }
+     const MAY_BLOCK: bool = true;
+-    fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Vec<u8>>) -> R) -> io::Result<R> {
++    fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Self::Value>) -> R) -> io::Result<R> {
+         self.read(key, f)
+     }
+     fn update<R>(
+         &self,
+         key: Vec<u8>,
+-        f: impl FnOnce(Option<EntryRef<'_, Vec<u8>>>) -> (Change<Vec<u8>>, R),
++        f: impl FnOnce(Option<EntryRef<'_, Self::Value>>) -> (Change<Self::Value>, R),
+     ) -> io::Result<R> {
+         DurableStore::update(self, key, f)
+     }
+     fn put(&self, key: Vec<u8>, val: Vec<u8>, deadline: Option<Instant>) -> io::Result<()> {
++        let val = V::from(val);
+         drop(match deadline {
+             Some(at) => self.insert_until(key, val, at)?,
+             None => self.insert(key, val)?,
+@@ -100,7 +138,7 @@ impl Engine for Sync {
+         Ok(())
+     }
+     fn take(&self, key: &[u8]) -> io::Result<Option<Vec<u8>>> {
+-        self.remove(key.to_vec())
++        self.remove(key.to_vec()).map(|value| value.map(Into::into))
+     }
+     fn expire(&self, key: &[u8], deadline: Option<Instant>) -> io::Result<bool> {
+         self.set_expiration(key, deadline)
+@@ -225,7 +263,7 @@ fn store(
+     db.update(key.to_vec(), |old| {
+         let accepted = !(opt.nx && old.is_some() || opt.xx && old.is_none());
+         if opt.get {
+-            if !bulk(out, old.map(|old| old.value.as_slice())) {
++            if !bulk(out, old.map(|old| old.value.as_ref())) {
+                 return (Change::Keep, ());
+             }
+         } else {
+@@ -242,7 +280,7 @@ fn store(
+                 opt.until
+             };
+             Change::Put {
+-                value: value.to_vec(),
++                value: value.to_vec().into(),
+                 expires_at,
+             }
+         };
+@@ -327,7 +365,7 @@ fn getex(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Result<()>
+     let at = match args.len() {
+         2 => {
+             return db.get(args.at(1), |value| {
+-                bulk(out, value.map(Vec::as_slice));
++                bulk(out, value.map(AsRef::as_ref));
+             });
+         }
+         3 if is(args.at(2), b"PERSIST") => None,
+@@ -347,7 +385,7 @@ fn getex(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Result<()>
+     };
+     let key = args.at(1);
+     db.update(key.to_vec(), |entry| {
+-        if !bulk(out, entry.map(|entry| entry.value.as_slice())) {
++        if !bulk(out, entry.map(|entry| entry.value.as_ref())) {
+             return (Change::Keep, ());
+         }
+         let change = match entry {
+@@ -371,7 +409,7 @@ fn counter(
+     subtract: bool,
+ ) -> io::Result<()> {
+     db.update(key.to_vec(), |old| {
+-        let current = old.map_or(Ok(0), |entry| number(entry.value));
++        let current = old.map_or(Ok(0), |entry| number(entry.value.as_ref()));
+         let next = current.map(|value| {
+             if subtract {
+                 value.checked_sub(delta)
+@@ -383,7 +421,7 @@ fn counter(
+             Ok(Some(value)) => {
+                 int(out, value);
+                 Change::Put {
+-                    value: value.to_string().into_bytes(),
++                    value: value.to_string().into_bytes().into(),
+                     expires_at: old.and_then(|entry| entry.expires_at),
+                 }
+             }
+@@ -409,7 +447,7 @@ pub fn execute(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Resul
+     if is(verb, b"GET") {
+         if exact(2) {
+             return db.get(unary(), |value| {
+-                bulk(out, value.map(Vec::as_slice));
++                bulk(out, value.map(AsRef::as_ref));
+                 false
+             });
+         }
+@@ -444,7 +482,7 @@ pub fn execute(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Resul
+     } else if is(verb, b"STRLEN") {
+         if exact(2) {
+             db.get(unary(), |value| {
+-                int(out, value.map_or(0, |value| value.len() as i64))
++                int(out, value.map_or(0, |value| value.as_ref().len() as i64))
+             })?;
+             return Ok(false);
+         }
+@@ -454,7 +492,7 @@ pub fn execute(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Resul
+             // race another command or maintenance; expiry can only remove.
+             if is(verb, b"GETDEL")
+                 && db.get(unary(), |v| {
+-                    v.is_some_and(|v| v.len() > crate::resp::MAX_BULK)
++                    v.is_some_and(|v| v.as_ref().len() > crate::resp::MAX_BULK)
+                 })?
+             {
+                 error(out, "-ERR value exceeds service limit");
+diff --git a/crates/nazo-state-server/src/engine_tests.rs b/crates/nazo-state-server/src/engine_tests.rs
+index de659cb..62e48c7 100644
+--- a/crates/nazo-state-server/src/engine_tests.rs
++++ b/crates/nazo-state-server/src/engine_tests.rs
+@@ -8,6 +8,7 @@ struct PausedRead {
+     snapshots: Cell<usize>,
+ }
+ impl Engine for PausedRead {
++    type Value = Vec<u8>;
+     fn get<R>(&self, key: &[u8], f: impl FnOnce(Option<&Vec<u8>>) -> R) -> io::Result<R> {
+         self.reads.set(self.reads.get() + 1);
+         let result = self.inner.get(key, f)?;
+diff --git a/crates/nazo-state-server/src/main.rs b/crates/nazo-state-server/src/main.rs
+index c6d87cb..a13501d 100644
+--- a/crates/nazo-state-server/src/main.rs
++++ b/crates/nazo-state-server/src/main.rs
+@@ -2,7 +2,7 @@ mod engine;
+ mod reactor;
+ mod resp;
+ 
+-use engine::{Engine, Memory, Sync, execute};
++use engine::{Engine, LegacySync, Memory, Sync, execute};
+ use resp::{Decoder, MAX_FRAME, error};
+ use std::io::{self, Read, Write};
+ use std::net::{SocketAddr, TcpListener, TcpStream};
+@@ -229,6 +229,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
+     }
+     let socket = TcpListener::bind(address)?;
+     match durable {
++        Some(path) if std::env::var_os("NAZO_WIRE_BYTES").is_some_and(|v| v == "legacy") => {
++            reactor::serve(
++                socket,
++                LegacySync::open_with_shards_and_clock(path, 64, engine::clock())?,
++                clients,
++            )?
++        }
+         Some(path) => reactor::serve(
+             socket,
+             Sync::open_with_shards_and_clock(path, 64, engine::clock())?,

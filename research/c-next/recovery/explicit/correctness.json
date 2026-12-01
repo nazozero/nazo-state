@@ -1,0 +1,215 @@
+[
+  {
+    "case": "initial",
+    "writer": "old",
+    "reader": "old",
+    "outcome": "DECODE acquired\nOPEN ok live",
+    "wal_sha256": "b462ab01337bbb5d3ef4714b2c56055e55622a90fbecefb8c7b59eba887c6375",
+    "wal_bytes": 68
+  },
+  {
+    "case": "initial",
+    "writer": "old",
+    "reader": "new",
+    "outcome": "DECODE acquired\nOPEN ok live",
+    "wal_sha256": "b462ab01337bbb5d3ef4714b2c56055e55622a90fbecefb8c7b59eba887c6375",
+    "wal_bytes": 68
+  },
+  {
+    "case": "renew",
+    "writer": "old",
+    "reader": "old",
+    "outcome": "DECODE acquired\nDECODE error=WouldBlock operation would block\nOPEN InvalidData: Serde Deserialization Error",
+    "wal_sha256": "c7a29cb6432b7a3d5c1e44d3dab44329328b397b076883d58dc67308da3a5cf9",
+    "wal_bytes": 138
+  },
+  {
+    "case": "renew",
+    "writer": "old",
+    "reader": "new",
+    "outcome": "DECODE acquired\nDECODE error=WouldBlock operation would block\nOPEN InvalidData: Serde Deserialization Error",
+    "wal_sha256": "c7a29cb6432b7a3d5c1e44d3dab44329328b397b076883d58dc67308da3a5cf9",
+    "wal_bytes": 138
+  },
+  {
+    "case": "checkpoint-before",
+    "writer": "old",
+    "reader": "old",
+    "outcome": "DECODE acquired\nDECODE error=WouldBlock operation would block\nOPEN InvalidData: Serde Deserialization Error",
+    "wal_sha256": "bd55d8ccc625f3f8747c245df56f4ab911bcae9da4a50cdfb44c41a96d57ff57",
+    "wal_bytes": 138
+  },
+  {
+    "case": "checkpoint-before",
+    "writer": "old",
+    "reader": "new",
+    "outcome": "DECODE acquired\nDECODE error=WouldBlock operation would block\nOPEN InvalidData: Serde Deserialization Error",
+    "wal_sha256": "bd55d8ccc625f3f8747c245df56f4ab911bcae9da4a50cdfb44c41a96d57ff57",
+    "wal_bytes": 138
+  },
+  {
+    "case": "checkpoint-after",
+    "writer": "old",
+    "reader": "old",
+    "outcome": "DECODE acquired\nOPEN ok live",
+    "wal_sha256": "acc1f0ed52c543b1fe735ebc084a6e1f203e3ccb196b66c8de263730505558ea",
+    "wal_bytes": 78
+  },
+  {
+    "case": "checkpoint-after",
+    "writer": "old",
+    "reader": "new",
+    "outcome": "DECODE acquired\nOPEN ok live",
+    "wal_sha256": "acc1f0ed52c543b1fe735ebc084a6e1f203e3ccb196b66c8de263730505558ea",
+    "wal_bytes": 78
+  },
+  {
+    "arm": "old",
+    "case": "needs_living_predecessor",
+    "output": "ok=true error=None decodes=2 live_after_close=0"
+  },
+  {
+    "arm": "old",
+    "case": "read",
+    "output": "mode=read checkpoint_error=Is a directory (os error 21) caller_error=persistence I/O failed; close and reopen the store callbacks_after_poison=0\nreopened=(Some(7), None); WAL unchanged"
+  },
+  {
+    "arm": "old",
+    "case": "read_many",
+    "output": "mode=read_many checkpoint_error=Is a directory (os error 21) caller_error=persistence I/O failed; close and reopen the store callbacks_after_poison=0\nreopened=(Some(7), None); WAL unchanged"
+  },
+  {
+    "arm": "old",
+    "case": "update",
+    "output": "mode=update checkpoint_error=Is a directory (os error 21) caller_error=journal commit failed; close and reopen the store callbacks_after_poison=1\nreopened=(Some(7), None); WAL unchanged"
+  },
+  {
+    "arm": "old",
+    "case": "transaction",
+    "output": "mode=transaction checkpoint_error=Is a directory (os error 21) caller_error=journal commit failed; close and reopen the store callbacks_after_poison=1\nreopened=(Some(7), None); WAL unchanged"
+  },
+  {
+    "arm": "old",
+    "case": "history",
+    "output": "case\topen_and_first_reads\tnative_trace_through_close\tinput_bytes\tpost_open_bytes\nold_error\tserde\ttry7\t58\t58\nwinner_only_control\tok(0=9.1)\ttry9 new9.1 drop9.1\t33\t33\ngenuine_equal_frames\tok(0=7.2)\ttry7 new7.1 try7 new7.2 drop7.1 drop7.2\t58\t58\nidentical_winner_control\tok(0=7.1)\ttry7 new7.1 drop7.1\t33\t33\nprior_error_before_later_crc\tserde\ttry7\t58\t58\naccept_prior_then_later_crc\tcrc\ttry7 new7.1 drop7.1\t58\t58\ncurrent_crc_before_decode\tcrc\t\t58\t58\noverwritten_tx_member_error\tserde\ttry3 new3.1 try4 new4.1 try5 drop4.1 drop3.1\t87\t87\noverwritten_tx_member_panic\tpanic5\ttry3 new3.1 try4 new4.1 try5 drop4.1 drop3.1\t87\t87\ntorn_tx_no_partial_member\tok(0=3.1)\ttry3 new3.1 drop3.1\t61\t33\nexpired_put_error\tserde\ttry8\t43\t43\nexpired_put_construct_drop\tok()\ttry8 new8.1 drop8.1\t43\t43\n\nthread 'main' (25694) panicked at examples/history.rs:59:61:\nuser panic at 5\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+  },
+  {
+    "arm": "old",
+    "case": "key_identity",
+    "output": "\"all-puts\": live_keys=1 value=2 checkpoint_key=65\n\"winner-only\": live_keys=1 value=2 checkpoint_key=97\ntwo legal same-schema reopens, identical 60 bytes, live_keys=2,1"
+  },
+  {
+    "arm": "old",
+    "case": "resource_order",
+    "output": "4/4 coherent checkpoint cuts opened: A absent, B present, resource released\n2/2 mixed opens rejected: each Put appears once, partial vector released its resource, WAL preserved"
+  },
+  {
+    "case": "initial",
+    "writer": "new",
+    "reader": "old",
+    "outcome": "DECODE acquired\nOPEN ok live",
+    "wal_sha256": "d856c9c70070b3d1118902287b4a90ace47b8fc7b740da5ce16ff1d4f8130da7",
+    "wal_bytes": 68
+  },
+  {
+    "case": "initial",
+    "writer": "new",
+    "reader": "new",
+    "outcome": "DECODE acquired\nOPEN ok live",
+    "wal_sha256": "d856c9c70070b3d1118902287b4a90ace47b8fc7b740da5ce16ff1d4f8130da7",
+    "wal_bytes": 68
+  },
+  {
+    "case": "renew",
+    "writer": "new",
+    "reader": "old",
+    "outcome": "DECODE acquired\nOPEN InvalidData: Serde Deserialization Error",
+    "wal_sha256": "2a8d38a3e03e877bd95ae0f31519f88fc52eadb5c37780b26bfd75f1374bb9a7",
+    "wal_bytes": 137
+  },
+  {
+    "case": "renew",
+    "writer": "new",
+    "reader": "new",
+    "outcome": "DECODE acquired\nDECODE acquired\nOPEN ok live",
+    "wal_sha256": "2a8d38a3e03e877bd95ae0f31519f88fc52eadb5c37780b26bfd75f1374bb9a7",
+    "wal_bytes": 137
+  },
+  {
+    "case": "checkpoint-before",
+    "writer": "new",
+    "reader": "old",
+    "outcome": "DECODE acquired\nOPEN InvalidData: Serde Deserialization Error",
+    "wal_sha256": "8685154b82e4066c31f595c44ed7d4bb132ff066b30a0e19af50904d7cc9424f",
+    "wal_bytes": 137
+  },
+  {
+    "case": "checkpoint-before",
+    "writer": "new",
+    "reader": "new",
+    "outcome": "DECODE acquired\nDECODE acquired\nOPEN ok live",
+    "wal_sha256": "8685154b82e4066c31f595c44ed7d4bb132ff066b30a0e19af50904d7cc9424f",
+    "wal_bytes": 137
+  },
+  {
+    "case": "checkpoint-after",
+    "writer": "new",
+    "reader": "old",
+    "outcome": "DECODE acquired\nOPEN ok live",
+    "wal_sha256": "cf87a78203d206a6694096884a652ad4edf57aa49bbb20e0a06ced2be49bdf5c",
+    "wal_bytes": 77
+  },
+  {
+    "case": "checkpoint-after",
+    "writer": "new",
+    "reader": "new",
+    "outcome": "DECODE acquired\nOPEN ok live",
+    "wal_sha256": "cf87a78203d206a6694096884a652ad4edf57aa49bbb20e0a06ced2be49bdf5c",
+    "wal_bytes": 77
+  },
+  {
+    "arm": "new",
+    "case": "needs_living_predecessor",
+    "output": "ok=true error=None decodes=2 live_after_close=0"
+  },
+  {
+    "arm": "new",
+    "case": "exclusive_on_ordinary_API",
+    "output": "DECODE acquired\nDECODE error=WouldBlock operation would block\nOPEN InvalidData: Serde Deserialization Error"
+  },
+  {
+    "arm": "new",
+    "case": "read",
+    "output": "mode=read checkpoint_error=Is a directory (os error 21) caller_error=persistence I/O failed; close and reopen the store callbacks_after_poison=0\nreopened=(Some(7), None); WAL unchanged"
+  },
+  {
+    "arm": "new",
+    "case": "read_many",
+    "output": "mode=read_many checkpoint_error=Is a directory (os error 21) caller_error=persistence I/O failed; close and reopen the store callbacks_after_poison=0\nreopened=(Some(7), None); WAL unchanged"
+  },
+  {
+    "arm": "new",
+    "case": "update",
+    "output": "mode=update checkpoint_error=Is a directory (os error 21) caller_error=persistence I/O failed; close and reopen the store callbacks_after_poison=0\nreopened=(Some(7), None); WAL unchanged"
+  },
+  {
+    "arm": "new",
+    "case": "transaction",
+    "output": "mode=transaction checkpoint_error=Is a directory (os error 21) caller_error=persistence I/O failed; close and reopen the store callbacks_after_poison=0\nreopened=(Some(7), None); WAL unchanged"
+  },
+  {
+    "arm": "new",
+    "case": "history",
+    "output": "case\topen_and_first_reads\tnative_trace_through_close\tinput_bytes\tpost_open_bytes\nold_error\tserde\ttry7\t58\t58\nwinner_only_control\tok(0=9.1)\ttry9 new9.1 drop9.1\t33\t33\ngenuine_equal_frames\tok(0=7.2)\ttry7 new7.1 try7 new7.2 drop7.1 drop7.2\t58\t58\nidentical_winner_control\tok(0=7.1)\ttry7 new7.1 drop7.1\t33\t33\nprior_error_before_later_crc\tserde\ttry7\t58\t58\naccept_prior_then_later_crc\tcrc\ttry7 new7.1 drop7.1\t58\t58\ncurrent_crc_before_decode\tcrc\t\t58\t58\noverwritten_tx_member_error\tserde\ttry3 new3.1 try4 new4.1 try5 drop4.1 drop3.1\t87\t87\noverwritten_tx_member_panic\tpanic5\ttry3 new3.1 try4 new4.1 try5 drop4.1 drop3.1\t87\t87\ntorn_tx_no_partial_member\tok(0=3.1)\ttry3 new3.1 drop3.1\t61\t33\nexpired_put_error\tserde\ttry8\t43\t43\nexpired_put_construct_drop\tok()\ttry8 new8.1 drop8.1\t43\t43\n\nthread 'main' (25736) panicked at examples/history.rs:59:61:\nuser panic at 5\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+  },
+  {
+    "arm": "new",
+    "case": "key_identity",
+    "output": "\"all-puts\": live_keys=1 value=2 checkpoint_key=65\n\"winner-only\": live_keys=1 value=2 checkpoint_key=97\ntwo legal same-schema reopens, identical 60 bytes, live_keys=2,1"
+  },
+  {
+    "arm": "new",
+    "case": "resource_order",
+    "output": "4/4 coherent checkpoint cuts opened: A absent, B present, resource released\n2/2 mixed opens rejected: each Put appears once, partial vector released its resource, WAL preserved"
+  }
+]

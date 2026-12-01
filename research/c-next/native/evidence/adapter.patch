@@ -1,0 +1,326 @@
+diff --git a/acceptance/closed/config.rs b/acceptance/closed/config.rs
+index 3e6c72f..a40c318 100644
+--- a/acceptance/closed/config.rs
++++ b/acceptance/closed/config.rs
+@@ -113,7 +113,7 @@ impl Config {
+                 _ => return Err(format!("unknown option {a}")),
+             }
+         }
+-        if !["nazo", "kevy", "redis", "valkey", "generator"].contains(&c.engine.as_str())
++        if !["nazo", "nazo-bulk", "nazo-inline", "kevy", "redis", "valkey", "generator"].contains(&c.engine.as_str())
+             || !["memory", "durable"].contains(&c.mode.as_str())
+             || !["throughput", "latency", "sampled", "verify"].contains(&c.pass.as_str())
+         {
+@@ -134,6 +134,11 @@ impl Config {
+         {
+             return Err("invalid numeric options".into());
+         }
++        if (c.engine == "nazo-bulk" && c.mode != "durable")
++            || (c.engine == "nazo-inline" && (c.mode != "memory" || c.payload != 64))
++        {
++            return Err("study representation does not match this workload".into());
++        }
+         if c.mode == "durable"
+             && (c.engine == "generator" || !matches!(c.workload, Work::Write | Work::ChangingWrite))
+         {
+diff --git a/acceptance/closed/engines.rs b/acceptance/closed/engines.rs
+index 2e9a21d..450cd75 100644
+--- a/acceptance/closed/engines.rs
++++ b/acceptance/closed/engines.rs
+@@ -41,13 +41,78 @@ pub trait Backend: Sync {
+     }
+ }
+ 
+-pub struct Nazo {
+-    bytes: Option<nazo_state::Store<Key, Vec<u8>>>,
++pub trait Blob: AsRef<[u8]> + Send + Sync {
++    fn from_slice(value: &[u8]) -> Self;
++}
++impl Blob for Vec<u8> {
++    #[inline]
++    fn from_slice(value: &[u8]) -> Self {
++        value.to_vec()
++    }
++}
++impl Blob for [u8; 64] {
++    #[inline]
++    fn from_slice(value: &[u8]) -> Self {
++        value.try_into().unwrap()
++    }
++}
++pub trait DurableBlob: Blob + serde::Serialize + serde::de::DeserializeOwned {}
++impl<T: Blob + serde::Serialize + serde::de::DeserializeOwned> DurableBlob for T {}
++
++#[derive(serde::Deserialize)]
++#[serde(transparent)]
++pub struct BulkBytes(Vec<u8>);
++impl AsRef<[u8]> for BulkBytes {
++    fn as_ref(&self) -> &[u8] {
++        &self.0
++    }
++}
++impl Blob for BulkBytes {
++    fn from_slice(value: &[u8]) -> Self {
++        Self(value.to_vec())
++    }
++}
++impl serde::Serialize for BulkBytes {
++    fn serialize<S: serde::Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
++        serializer.serialize_bytes(&self.0)
++    }
++}
++
++pub fn verify_wal_bytes(root: &Path) -> Result<()> {
++    std::fs::create_dir(root).map_err(err)?;
++    let a=root.join("vec");
++    let b=root.join("bulk");
++    let left=DurableStore::<u32,Vec<u8>>::open(&a).map_err(err)?;
++    let right=DurableStore::<u32,BulkBytes>::open(&b).map_err(err)?;
++    let sizes=[0,1,8,64,127,128,4096,65535];
++    let make=|size| (0..size).map(|i| (i % 251) as u8).collect::<Vec<_>>();
++    for (k,size) in sizes.into_iter().enumerate() {
++        left.insert(k as u32,make(size)).map_err(err)?;
++        right.insert(k as u32,BulkBytes(make(size))).map_err(err)?;
++    }
++    drop(left);
++    drop(right);
++    let read=|dir:&Path| -> Result<Vec<u8>> { std::fs::read(dir.join("state.wal")).map_err(err) };
++    let x=read(&a)?;
++    let y=read(&b)?;
++    if x!=y { return Err("WAL bytes differ".into()); }
++    let bulk=DurableStore::<u32,BulkBytes>::open(&a).map_err(err)?;
++    let vec=DurableStore::<u32,Vec<u8>>::open(&b).map_err(err)?;
++    for (k,size) in sizes.into_iter().enumerate() {
++        let expected=make(size);
++        assert!(bulk.read(&(k as u32),|v| v.is_some_and(|v|v.as_ref()==expected)).map_err(err)?);
++        assert!(vec.read(&(k as u32),|v| v.is_some_and(|v|v==&expected)).map_err(err)?);
++    }
++    println!("{{\"wal_equal\":true,\"cross_reopen\":true,\"records\":{},\"wal_bytes\":{}}}",sizes.len(),x.len());
++    Ok(())
++}
++pub struct Nazo<V> {
++    bytes: Option<nazo_state::Store<Key, V>>,
+     numbers: Option<nazo_state::Store<Key, i64>>,
+     shards: usize,
+ }
+-pub struct NazoWorker<'a>(&'a Nazo);
+-impl Nazo {
++pub struct NazoWorker<'a, V>(&'a Nazo<V>);
++impl<V: Blob> Nazo<V> {
+     pub fn new(c: &Config, d: &Data) -> Self {
+         if c.workload == Work::Tx2 {
+             let s = nazo_state::Store::with_shards(c.keys, c.shards);
+@@ -64,9 +129,9 @@ impl Nazo {
+             let deadline = Instant::now() + Duration::from_millis(c.ttl_ms);
+             for (i, k) in d.keys.iter().enumerate() {
+                 if c.workload.ttl() {
+-                    s.insert_until(*k, d.value(i, 0).to_vec(), deadline);
++                    s.insert_until(*k, V::from_slice(d.value(i, 0)), deadline);
+                 } else {
+-                    s.insert(*k, d.value(i, 0).to_vec());
++                    s.insert(*k, V::from_slice(d.value(i, 0)));
+                 }
+             }
+             Self {
+@@ -77,7 +142,7 @@ impl Nazo {
+         }
+     }
+ }
+-impl Worker for NazoWorker<'_> {
++impl<V: Blob> Worker for NazoWorker<'_, V> {
+     #[inline]
+     fn apply(
+         &mut self,
+@@ -107,7 +172,7 @@ impl Worker for NazoWorker<'_> {
+         let s = self.0.bytes.as_ref().unwrap();
+         match c.workload {
+             Work::Read | Work::TtlRead => s.read(&d.keys[i], |v| {
+-                checked_value(v.map(Vec::as_slice), d, i, true, full)
++                checked_value(v.map(AsRef::as_ref), d, i, true, full)
+             }),
+             Work::Miss => s.read(&d.absent[i], |v| {
+                 if v.is_none() {
+@@ -117,18 +182,18 @@ impl Worker for NazoWorker<'_> {
+                 }
+             }),
+             Work::Mixed20 | Work::Mixed50 if !write => s.read(&d.keys[i], |v| {
+-                checked_value(v.map(Vec::as_slice), d, i, true, full)
++                checked_value(v.map(AsRef::as_ref), d, i, true, full)
+             }),
+             Work::Write | Work::ChangingWrite | Work::Mixed20 | Work::Mixed50 => {
+-                s.insert(d.keys[i], d.value(i, version).to_vec());
++                s.insert(d.keys[i], V::from_slice(d.value(i, version)));
+                 Ok(0)
+             }
+             Work::Churn => {
+                 let old = s.remove(&d.keys[i]);
+-                let sum = checked_value(old.as_deref(), d, i, false, full)?;
++                let sum = checked_value(old.as_ref().map(AsRef::as_ref), d, i, false, full)?;
+                 s.insert_until(
+                     d.keys[i],
+-                    d.value(i, version).to_vec(),
++                    V::from_slice(d.value(i, version)),
+                     Instant::now() + Duration::from_millis(c.ttl_ms),
+                 );
+                 Ok(sum)
+@@ -137,8 +202,8 @@ impl Worker for NazoWorker<'_> {
+         }
+     }
+ }
+-impl Backend for Nazo {
+-    type Worker<'a> = NazoWorker<'a>;
++impl<V: Blob> Backend for Nazo<V> {
++    type Worker<'a> = NazoWorker<'a, V> where Self:'a;
+     fn worker(&self, _: &Config) -> Result<Self::Worker<'_>> {
+         Ok(NazoWorker(self))
+     }
+@@ -162,24 +227,24 @@ impl Backend for Nazo {
+                     self.bytes
+                         .as_ref()
+                         .unwrap()
+-                        .read(k, |v| v.cloned())
++                        .read(k, |v| v.map(|x| x.as_ref().to_vec()))
+                         .ok_or_else(|| "missing final byte value".into())
+                 }
+             })
+             .collect()
+     }
+ }
+-pub struct Durable {
+-    store: DurableStore<Key, Vec<u8>>,
++pub struct Durable<V> {
++    store: DurableStore<Key, V>,
+     shards: usize,
+ }
+-pub struct DurableWorker<'a>(&'a Durable);
+-impl Durable {
++pub struct DurableWorker<'a, V>(&'a Durable<V>);
++impl<V: DurableBlob> Durable<V> {
+     pub fn open(c: &Config, d: &Data, path: &Path, initialize: bool) -> Result<Self> {
+         let store = DurableStore::open_with_shards(path, c.shards).map_err(err)?;
+         if initialize {
+             for (i, k) in d.keys.iter().enumerate() {
+-                store.insert(*k, d.value(i, 0).to_vec()).map_err(err)?;
++                store.insert(*k, V::from_slice(d.value(i, 0))).map_err(err)?;
+             }
+         }
+         Ok(Self {
+@@ -188,7 +253,7 @@ impl Durable {
+         })
+     }
+ }
+-impl Worker for DurableWorker<'_> {
++impl<V: DurableBlob> Worker for DurableWorker<'_, V> {
+     fn apply(
+         &mut self,
+         d: &Data,
+@@ -200,13 +265,13 @@ impl Worker for DurableWorker<'_> {
+     ) -> Result<u64> {
+         self.0
+             .store
+-            .insert(d.keys[i], d.value(i, version).to_vec())
++            .insert(d.keys[i], V::from_slice(d.value(i, version)))
+             .map_err(err)?;
+         Ok(0)
+     }
+ }
+-impl Backend for Durable {
+-    type Worker<'a> = DurableWorker<'a>;
++impl<V: DurableBlob> Backend for Durable<V> {
++    type Worker<'a> = DurableWorker<'a, V> where Self:'a;
+     fn worker(&self, _: &Config) -> Result<Self::Worker<'_>> {
+         Ok(DurableWorker(self))
+     }
+@@ -219,7 +284,7 @@ impl Backend for Durable {
+             .iter()
+             .map(|k| {
+                 self.store
+-                    .read(k, |v| v.cloned())
++                    .read(k, |v| v.map(|x| x.as_ref().to_vec()))
+                     .map_err(err)?
+                     .ok_or_else(|| "missing recovered value".into())
+             })
+diff --git a/acceptance/closed/main.rs b/acceptance/closed/main.rs
+index 8c3d745..163a005 100644
+--- a/acceptance/closed/main.rs
++++ b/acceptance/closed/main.rs
+@@ -285,6 +285,10 @@ fn phase<B: Backend>(
+         if let Some(v) = server_before {
+             server_peak.observe(v);
+         }
++        let marker = syscall_probe(timed);
++        if let Some(marker) = marker {
++            unsafe { marker(1) };
++        }
+         let cpu_window_start = Instant::now();
+         let cpu_before = cpu_ns(libc::CLOCK_PROCESS_CPUTIME_ID);
+         start.set(Instant::now()).unwrap();
+@@ -324,6 +328,9 @@ fn phase<B: Backend>(
+         // message delivery is inside this interval and is explicitly reported.
+         let cpu_after = cpu_ns(libc::CLOCK_PROCESS_CPUTIME_ID);
+         let cpu_window_ns = cpu_window_start.elapsed().as_nanos() as u64;
++        if let Some(marker) = marker {
++            unsafe { marker(0) };
++        }
+         let after = resources::usage(std::process::id(), ticks);
+         let server_after = b.pid().map(|p| resources::usage(p, ticks));
+         for h in handles {
+@@ -497,18 +504,16 @@ fn execute<B: Backend>(b: &B, d: &Data, c: &Config, ticks: f64) -> Result<(Value
+ 
+ fn run(c: &Config, d: &Data, path: &Path, ticks: f64) -> Result<Value> {
+     match c.engine.as_str() {
+-        "nazo" if c.mode == "memory" => {
+-            let b = engines::Nazo::new(c, d);
++        "nazo-inline" => {
++            let b = engines::Nazo::<[u8; 64]>::new(c, d);
+             Ok(execute(&b, d, c, ticks)?.0)
+         }
+-        "nazo" => {
+-            let b = engines::Durable::open(c, d, path, true)?;
+-            let (mut result, delta) = execute(&b, d, c, ticks)?;
+-            drop(b);
+-            let b = engines::Durable::open(c, d, path, false)?;
+-            result["clean_reopen_oracle"] = verify(&b, d, c, &delta)?;
+-            Ok(result)
++        "nazo" if c.mode == "memory" => {
++            let b = engines::Nazo::<Vec<u8>>::new(c, d);
++            Ok(execute(&b, d, c, ticks)?.0)
+         }
++        "nazo" => durable::<Vec<u8>>(c, d, path, ticks),
++        "nazo-bulk" => durable::<engines::BulkBytes>(c, d, path, ticks),
+         "kevy" => {
+             let b = engines::Kevy::open(c, d, path, true)?;
+             let (mut result, delta) = execute(&b, d, c, ticks)?;
+@@ -536,7 +541,32 @@ fn run(c: &Config, d: &Data, path: &Path, ticks: f64) -> Result<Value> {
+         _ => Err("unknown engine".into()),
+     }
+ }
++fn durable<V: engines::DurableBlob>(c: &Config, d: &Data, path: &Path, ticks: f64) -> Result<Value> {
++    let b = engines::Durable::<V>::open(c, d, path, true)?;
++    let (mut result, delta) = execute(&b, d, c, ticks)?;
++    drop(b);
++    let b = engines::Durable::<V>::open(c, d, path, false)?;
++    result["clean_reopen_oracle"] = verify(&b, d, c, &delta)?;
++    Ok(result)
++}
++
++fn syscall_probe(timed: bool) -> Option<unsafe extern "C" fn(libc::c_int)> {
++    if !timed {
++        return None;
++    }
++    let ptr = unsafe { libc::dlsym(libc::RTLD_DEFAULT, c"native_cnext_probe".as_ptr()) };
++    if ptr.is_null() {
++        None
++    } else {
++        Some(unsafe { std::mem::transmute::<*mut libc::c_void, unsafe extern "C" fn(libc::c_int)>(ptr) })
++    }
++}
++
+ fn main() -> Result<()> {
++    if std::env::args().nth(1).as_deref() == Some("--verify-wal-bytes") {
++        let path = std::env::args_os().nth(2).ok_or("missing verification directory")?;
++        return engines::verify_wal_bytes(Path::new(&path));
++    }
+     let c = Config::parse()?;
+     let ticks = resources::ticks_per_second()?;
+     let process_start = resources::usage(std::process::id(), ticks);

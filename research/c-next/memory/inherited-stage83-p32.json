@@ -1,0 +1,126 @@
+{
+  "original_rows_sha256": "269c81b6349d8a81a2b59e63b66026b1ce2d940e8e7bb6ab7e5631d480e2ed65",
+  "note": "CPU band is descriptive and post hoc. All 40 rows are retained and the accounting identity is not a causal classifier.",
+  "groups": {
+    "throughput:candidate": {
+      "n": 5,
+      "low_count": 3,
+      "upper_count": 2,
+      "qps_min_med_max": [
+        752731.5474674159,
+        788294.8525501497,
+        1163002.8866036064
+      ],
+      "cpu_ns_op_min_med_max": [
+        1306.892822265625,
+        1335.5953828618767,
+        1367.833408973029
+      ]
+    },
+    "throughput:legacy": {
+      "n": 5,
+      "low_count": 0,
+      "upper_count": 5,
+      "qps_min_med_max": [
+        1147152.3385994832,
+        1167319.3367742328,
+        1200070.476396512
+      ],
+      "cpu_ns_op_min_med_max": [
+        1289.7064479698129,
+        1322.590236973696,
+        1330.7485173257548
+      ]
+    },
+    "throughput:redis": {
+      "n": 5,
+      "low_count": 2,
+      "upper_count": 3,
+      "qps_min_med_max": [
+        695274.43488013,
+        1028661.5668453174,
+        1053958.4410613272
+      ],
+      "cpu_ns_op_min_med_max": [
+        1388.7205867589075,
+        1413.3887819320437,
+        1474.6148274739583
+      ]
+    },
+    "throughput:valkey": {
+      "n": 5,
+      "low_count": 2,
+      "upper_count": 3,
+      "qps_min_med_max": [
+        696341.7970637941,
+        994768.9250357024,
+        1000789.2236840578
+      ],
+      "cpu_ns_op_min_med_max": [
+        1434.8540512110017,
+        1445.6679778981265,
+        1484.565417719822
+      ]
+    },
+    "latency:candidate": {
+      "n": 5,
+      "low_count": 2,
+      "upper_count": 2,
+      "qps_min_med_max": [
+        740169.27450293,
+        920606.0922607485,
+        1172305.2563647828
+      ],
+      "cpu_ns_op_min_med_max": [
+        1301.343209661124,
+        1352.7448927452629,
+        1364.5496977903217
+      ]
+    },
+    "latency:legacy": {
+      "n": 5,
+      "low_count": 1,
+      "upper_count": 3,
+      "qps_min_med_max": [
+        733140.2475527402,
+        1082158.8442502692,
+        1152768.2438987126
+      ],
+      "cpu_ns_op_min_med_max": [
+        1318.3768177192753,
+        1345.9546511681724,
+        1427.2324688153083
+      ]
+    },
+    "latency:redis": {
+      "n": 5,
+      "low_count": 1,
+      "upper_count": 4,
+      "qps_min_med_max": [
+        717289.1458114488,
+        1019150.4909264835,
+        1046183.6226295286
+      ],
+      "cpu_ns_op_min_med_max": [
+        1388.0897485071434,
+        1412.170208917707,
+        1484.6209805575284
+      ]
+    },
+    "latency:valkey": {
+      "n": 5,
+      "low_count": 2,
+      "upper_count": 3,
+      "qps_min_med_max": [
+        668582.9172499574,
+        1017392.2526067867,
+        1042351.180098818
+      ],
+      "cpu_ns_op_min_med_max": [
+        1397.8809859190935,
+        1420.9820901053292,
+        1497.664330523947
+      ]
+    }
+  }
+}
