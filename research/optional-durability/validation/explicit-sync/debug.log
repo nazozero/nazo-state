@@ -1,0 +1,217 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling thiserror v2.0.21
+   Compiling libc v0.2.191
+   Compiling serde_core v1.0.229
+   Compiling serde v1.0.229
+   Compiling scopeguard v1.2.0
+   Compiling smallvec v1.16.6
+   Compiling crc32fast v1.5.6
+   Compiling lock_api v0.5.0
+   Compiling cfg-if v1.0.5
+   Compiling hashbrown v0.17.2
+   Compiling syn v3.0.10
+   Compiling parking_lot_core v0.10.0
+   Compiling parking_lot v0.13.0
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling nazo-state v0.1.0 (/workspace/scratch/aa65c106dd42/nazo-state-explicit)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.88s
+     Running unittests src/lib.rs (/workspace/scratch/aa65c106dd42/target-explicit-correctness/debug/build/nazo-state/54e170e6e878ac3d/out/nazo_state-54e170e6e878ac3d)
+
+running 49 tests
+test async_commit::tests::exhausted_tickets_do_not_enqueue_or_wrap ... ok
+test async_commit::tests::fixed_fence_does_not_wait_for_later_accepted_work ... ok
+test async_commit::tests::on_barrier_write_reuses_budget_and_idle_barrier_requests_sync ... ok
+test async_commit::tests::on_barrier_drop_synchronizes_an_idle_written_prefix ... ok
+test async_commit::tests::oversized_allocations_invalid_limits_and_future_tickets_are_rejected ... ok
+test async_commit::tests::actual_write_failure_releases_every_waiter_and_closes_admission ... ok
+test async_commit::tests::later_failure_never_revokes_an_already_durable_receipt ... ok
+test async_store::tests::callback_panic_and_duplicate_keys_do_not_admit_records ... ok
+test async_commit::tests::failure_after_write_preserves_written_but_never_claims_durable ... ok
+test async_commit::tests::fifo_prefixes_survive_drop_drain_without_explicit_waits ... ok
+test async_store::tests::an_accepted_memory_result_is_not_relabelled_as_unpublished_after_io_failure ... ok
+test async_commit::tests::worker_panic_fails_closed_and_wakes_waiters ... ok
+test async_store::tests::explicit_barrier_drives_sync_but_read_and_keep_receipts_do_not ... ok
+test async_store::tests::memory_publication_and_noop_fences_progress_while_wal_is_blocked ... ok
+test commit::tests::crash_group_writer ... ignored, subprocess entrypoint for concurrent_acknowledgements_survive_process_kill
+test async_commit::tests::on_barrier_fixed_prefix_does_not_chase_new_admissions_or_waiters ... ok
+test commit::tests::checkpoint_and_subsequent_commit_preserve_progress ... ok
+test async_store::tests::serialization_failure_and_oversized_payload_never_publish_partial_state ... ok
+test commit::tests::exhausted_tickets_never_wrap_or_touch_the_wal ... ok
+test commit::tests::failed_batch_wakes_every_follower_and_stops_future_writes ... ok
+test commit::tests::concurrent_acknowledgements_survive_process_kill ... ok
+test async_store::tests::ttl_native_ownership_and_existing_wal_format_are_preserved ... ok
+test async_commit::tests::queued_and_inflight_buffers_share_one_hard_admission_budget ... ok
+test commit::tests::leader_unwind_returns_ownership_and_wakes_followers ... ok
+test commit::tests::queued_callers_share_one_real_sync ... ok
+test journal::tests::append_failure_poisons_the_handle ... ok
+test journal::tests::crash_writer_subprocess ... ignored, subprocess entrypoint for acknowledged_frames_survive_process_kill
+test journal::tests::batch_keeps_frame_boundaries_and_uses_one_sync ... ok
+test journal::tests::append_replays_each_frame_including_empty_payload ... ok
+test journal::tests::checkpoint_failure_poisons_the_handle ... ok
+test async_store::tests::dependent_concurrent_transactions_recover_in_their_publication_order ... ok
+test journal::tests::abandoned_checkpoint_does_not_replace_committed_wal ... ok
+test journal::tests::failed_checkpoint_rename_does_not_allow_later_writes ... ok
+test journal::tests::creates_nested_directory ... ok
+test journal::tests::checkpoint_replaces_history_and_preserves_directory_lock ... ok
+test store::capacity_tests::cached_hash_shrink_preserves_collision_identity_and_prepared_queries ... ok
+test store::capacity_tests::shrink_preserves_deadlines_and_keeps_expired_residents ... ok
+test store::capacity_tests::explicit_shrink_releases_spare_and_empty_table_allocations ... ok
+test store::tests::a_failed_commit_cannot_lower_the_expiry_gate ... ok
+test store::tests::expiry_encoding_is_conservative_and_keeps_infinity_distinct ... ok
+test store::tests::failed_before_publish_leaves_transaction_state_unchanged ... ok
+test store::tests::failed_expiration_commit_preserves_value_deadline_and_gate ... ok
+test journal::tests::rejected_replay_releases_lock_and_preserves_wal ... ok
+test journal::tests::dropping_journal_releases_lock_with_duplicated_descriptor ... ok
+test journal::tests::rejects_incomplete_or_unknown_file_header ... ok
+test journal::tests::rejects_complete_corrupt_frames_without_truncating ... ok
+test commit::tests::concurrent_successes_replay_once_each ... ok
+test journal::tests::acknowledged_frames_survive_process_kill ... ok
+test journal::tests::truncates_only_incomplete_tail_and_can_append_again ... ok
+
+test result: ok. 47 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/crash.rs (/workspace/scratch/aa65c106dd42/target-explicit-correctness/debug/build/nazo-state/59971fd0d544db2f/out/crash-59971fd0d544db2f)
+
+running 3 tests
+test crash_writer ... ignored, subprocess entrypoint for the process-kill integration tests
+test acknowledged_consumption_and_receipts_survive_kill_atomically ... ok
+test kill_after_checkpoint_file_appears_preserves_acknowledged_state ... ok
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.67s
+
+     Running tests/directory_sync_retry.rs (/workspace/scratch/aa65c106dd42/target-explicit-correctness/debug/build/nazo-state/bf10406b9b1c2ddc/out/directory_sync_retry-bf10406b9b1c2ddc)
+
+running 1 test
+test retry_open_after_parent_sync_failure ... ignored, entrypoint for tools/acceptance/check_directory_sync.py
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/durable_rejected_drop.rs (/workspace/scratch/aa65c106dd42/target-explicit-correctness/debug/build/nazo-state/71dc2517ca846739/out/durable_rejected_drop-71dc2517ca846739)
+
+running 1 test
+test rejected_durable_candidate_drops_after_shard_release_and_never_enters_wal ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/linearizability.rs (/workspace/scratch/aa65c106dd42/target-explicit-correctness/debug/build/nazo-state/d471cd68d9cc1543/out/linearizability-d471cd68d9cc1543)
+
+running 2 tests
+test checker_rejects_stale_reads_and_fractured_transactions ... ok
+test concurrent_histories_have_a_legal_serialization ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/native_lifecycle.rs (/workspace/scratch/aa65c106dd42/target-explicit-correctness/debug/build/nazo-state/761d2ac7302b9478/out/native_lifecycle-761d2ac7302b9478)
+
+running 3 tests
+test accepted_and_expired_candidates_keep_native_ownership_without_cloning ... ok
+test owned_remove_follows_last_borrow_and_another_shard_progresses ... ok
+test rejected_candidate_drop_does_not_keep_its_shard_locked ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/persistence.rs (/workspace/scratch/aa65c106dd42/target-explicit-correctness/debug/build/nazo-state/083901f1db4fd2ff/out/persistence-083901f1db4fd2ff)
+
+running 4 tests
+test checkpoint_failure_poisoning_is_visible_to_every_api ... ok
+test typed_transactions_and_consumption_survive_reopening ... ok
+test checkpoint_preserves_live_state_and_supports_subsequent_writes ... ok
+test expired_overwrite_never_revives_previous_value ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/state.rs (/workspace/scratch/aa65c106dd42/target-explicit-correctness/debug/build/nazo-state/fef1cfd1bf7de559/out/state-fef1cfd1bf7de559)
+
+running 18 tests
+test native_values_need_neither_clone_nor_serialization ... ok
+test duplicate_transaction_keys_are_rejected_before_callback ... ok
+test prepared_queries_hash_once_without_bypassing_collision_checks ... ok
+test hash_collisions_preserve_key_identity ... ok
+test expiration_drops_values_after_releasing_the_shard ... ok
+test expired_entries_are_absent_to_every_operation ... ok
+test callback_panic_leaves_all_values_unchanged ... ok
+test concurrent_sweeps_and_deadline_changes_keep_exact_native_state ... ok
+test unready_sweep_does_not_wait_for_an_unrelated_callback ... ok
+test transaction_replacement_and_deletion_drop_after_all_shards_unlock ... ok
+test prepared_reads_follow_growth_replacement_expiry_and_reinsertion ... ok
+test concurrent_claim_and_consume_have_one_winner ... ok
+test sweep_cannot_remove_renewed_values_and_has_no_timer_backlog ... ok
+test opposite_order_transactions_are_isolated_from_read_transactions ... ok
+test updates_execute_once_and_do_not_lose_writes ... ok
+test deterministic_operations_match_a_sequential_model_across_growth ... ok
+test waiting_reads_check_expiry_after_acquiring_the_lock ... ok
+test transactions_match_a_model_through_growth_deletion_and_expiry ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/storage_capacity.rs (/workspace/scratch/aa65c106dd42/target-explicit-correctness/debug/build/nazo-state/144e328fd11d5832/out/storage_capacity-144e328fd11d5832)
+
+running 2 tests
+test shrink_rejects_a_failed_journal ... ok
+test shrink_leaves_wal_unchanged_and_allows_transactions_and_recovery ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/storage_reclaim.rs (/workspace/scratch/aa65c106dd42/target-explicit-correctness/debug/build/nazo-state/f791d29fd6c56b89/out/storage_reclaim-f791d29fd6c56b89)
+
+running 3 tests
+test sweep_defers_key_drop_even_when_values_need_no_drop ... ok
+test sweep_keeps_key_then_value_drop_order_and_waits_after_unlock ... ok
+test sweep_of_nonclone_inline_values_preserves_exact_deadlines_and_survivors ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/transaction_retirement.rs (/workspace/scratch/aa65c106dd42/target-explicit-correctness/debug/build/nazo-state/d4011f4a9f67c963/out/transaction_retirement-d4011f4a9f67c963)
+
+running 3 tests
+test colliding_mixed_transaction_preserves_owners_through_growth_and_deletion ... ok
+test replaced_and_deleted_values_drop_after_all_shards_unlock_before_return ... ok
+test persistence::failed_encoding_drops_only_staged_values_and_keeps_the_transaction_unpublished ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/ttl.rs (/workspace/scratch/aa65c106dd42/target-explicit-correctness/debug/build/nazo-state/0cd8fc0b5d6d14dd/out/ttl-0cd8fc0b5d6d14dd)
+
+running 5 tests
+test setting_an_elapsed_deadline_expires_live_state_but_cannot_revive_it ... ok
+test stale_expiration_summary_cannot_delete_a_replacement_incarnation ... ok
+test renewal_and_cancellation_preserve_non_clone_owner_and_native_address ... ok
+test concurrent_renewal_cancel_and_sweep_preserve_the_live_native_incarnation ... ok
+test expiration_setter_waits_for_a_borrow_and_checks_liveness_after_admission ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests/ttl_durable.rs (/workspace/scratch/aa65c106dd42/target-explicit-correctness/debug/build/nazo-state/5d2548d104692d88/out/ttl_durable-5d2548d104692d88)
+
+running 9 tests
+test deadline_ack_writer ... ignored, subprocess entrypoint for acknowledged_deadline_changes_survive_process_kill
+test absent_and_expired_deadline_changes_do_not_append_or_serialize ... ok
+test mixed_transaction_encoding_failure_does_not_publish_any_change ... ok
+test failed_journal_rejects_deadline_changes_even_for_absent_keys ... ok
+test acknowledged_deadline_changes_survive_process_kill ... ok
+test durable_deadline_changes_preserve_native_identity_and_serialize_full_puts ... ok
+test serialization_failure_leaves_value_deadline_and_wal_unchanged_without_poisoning ... ok
+test shortening_to_the_past_and_expired_replacement_never_replay_an_older_incarnation ... ok
+test renewal_cancellation_and_shortening_recover_after_the_original_deadline ... ok
+
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.07s
+
+   Doc-tests nazo_state
+
+running 1 test
+test src/lib.rs - (line 6) ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test src/store.rs - store::Store<K,V,S>::read (line 225) - compile fail ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+all doctests ran in 0.25s; merged doctests compilation took 0.22s

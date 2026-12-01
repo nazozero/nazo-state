@@ -1,0 +1,59 @@
+{
+  "base": "925a0e7b12674ee8a19c16886a885c6c44a4b1a5",
+  "source_preservation": {
+    "src/store.rs": {
+      "identical": true,
+      "sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053"
+    },
+    "src/commit.rs": {
+      "identical": true,
+      "sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6"
+    },
+    "src/journal.rs": {
+      "identical": true,
+      "sha256": "5632e84c1604b11daeb19038ad0c8a45d716baaedf8c190b1faf9352f99b6f23"
+    },
+    "src/durable.rs": {
+      "identical": true,
+      "sha256": "b201f5b660a54430ee4032ea0d4c97fa6b90ce7fc757de0d9dd7c9123a7649db"
+    }
+  },
+  "tests": {
+    "debug": {
+      "passed": 100,
+      "failed": 0,
+      "ignored": 5,
+      "suites": 15,
+      "ignored_names": [
+        "test commit::tests::crash_group_writer ... ignored, subprocess entrypoint for concurrent_acknowledgements_survive_process_kill",
+        "test journal::tests::crash_writer_subprocess ... ignored, subprocess entrypoint for acknowledged_frames_survive_process_kill",
+        "test crash_writer ... ignored, subprocess entrypoint for the process-kill integration tests",
+        "test retry_open_after_parent_sync_failure ... ignored, entrypoint for tools/acceptance/check_directory_sync.py",
+        "test deadline_ack_writer ... ignored, subprocess entrypoint for acknowledged_deadline_changes_survive_process_kill"
+      ],
+      "log_sha256": "c0ee63d3fda2a5d4533176469d6083eda1f37a494044d694516aa46d5dbd1872"
+    },
+    "release": {
+      "passed": 100,
+      "failed": 0,
+      "ignored": 5,
+      "suites": 15,
+      "ignored_names": [
+        "test commit::tests::crash_group_writer ... ignored, subprocess entrypoint for concurrent_acknowledgements_survive_process_kill",
+        "test journal::tests::crash_writer_subprocess ... ignored, subprocess entrypoint for acknowledged_frames_survive_process_kill",
+        "test crash_writer ... ignored, subprocess entrypoint for the process-kill integration tests",
+        "test retry_open_after_parent_sync_failure ... ignored, entrypoint for tools/acceptance/check_directory_sync.py",
+        "test deadline_ack_writer ... ignored, subprocess entrypoint for acknowledged_deadline_changes_survive_process_kill"
+      ],
+      "log_sha256": "88f7f304fa2e523544293b8f9336f1282144e1cc2a62522e69bf939603aee5cc"
+    },
+    "memory": {
+      "passed": 42,
+      "failed": 0,
+      "ignored": 0,
+      "suites": 15,
+      "ignored_names": [],
+      "log_sha256": "22f37eb97895019483313a554d138305f976e8f51113bad93ab1b75020f8b38d"
+    }
+  }
+}

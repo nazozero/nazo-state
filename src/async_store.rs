@@ -56,7 +56,7 @@ impl Receipt<'_> {
         self.owner.wait_written(self.ticket)
     }
 
-    /// Wait until `sync_data` succeeded for all frames through this ticket.
+    /// Request and wait for `sync_data` through this fixed ticket.
     /// The filesystem and storage device must honor their synchronization API.
     pub fn wait_durable(&self) -> io::Result<()> {
         self.owner.wait_durable(self.ticket)
@@ -70,7 +70,9 @@ impl Receipt<'_> {
 /// Store locks. Encoding and admission happen before publication. After opening,
 /// WAL append and sync run in one background thread; open/recovery still do I/O
 /// on their caller. The thread takes currently ready work,
-/// writes each complete transaction frame in FIFO order, and syncs that batch.
+/// writes each complete transaction frame in FIFO order, and synchronizes
+/// according to [`crate::AsyncSyncPolicy`]. The default syncs each batch;
+/// `OnBarrier` syncs only on explicit durable waits, barriers, finish or close.
 /// There is no artificial batching sleep or promised maximum time to durability.
 ///
 /// On admission/encoding error no staged memory change is published. A full
@@ -90,6 +92,9 @@ impl Receipt<'_> {
 /// encoder is separately limited to `max_pending_bytes - 20` bytes. Only owners
 /// of shard write locks encode. Borrowed native values never escape to the WAL
 /// thread: an owned byte buffer is moved to it without another payload copy.
+/// With `OnBarrier`, written buffers return their credits before sync: the
+/// accepted-minus-durable gap and its age may grow without bound. The queue
+/// limits do not promise a loss window or bound dirty kernel pages/WAL disk use.
 ///
 /// Callbacks, Hash, Eq, destructors and serialization have the same no-reentry,
 /// no-hidden-mutation obligations as DurableStore. Hash, Eq and destructors must
@@ -302,12 +307,13 @@ where
         self.accepted(result, ticket)
     }
 
-    /// Capture the current accepted prefix without waiting for disk.
+    /// Capture the current accepted prefix and request its synchronization.
+    /// Returns without waiting for disk; use the receipt to await completion.
     /// This is a persistence fence, not a cross-key memory snapshot.
     pub fn barrier(&self) -> io::Result<Receipt<'_>> {
         Ok(Receipt {
             owner: &self.journal,
-            ticket: self.journal.fence()?,
+            ticket: self.journal.barrier()?,
         })
     }
 
@@ -507,6 +513,7 @@ mod tests {
             AsyncOptions {
                 max_pending_bytes: 1024,
                 max_pending_records: 2,
+                ..AsyncOptions::default()
             },
             false,
         );
@@ -619,6 +626,7 @@ mod tests {
             AsyncOptions {
                 max_pending_bytes: 256,
                 max_pending_records: 2,
+                ..AsyncOptions::default()
             },
         )
         .unwrap();
@@ -663,36 +671,104 @@ mod tests {
 
     #[test]
     fn dependent_concurrent_transactions_recover_in_their_publication_order() {
-        let dir = Directory::new();
-        let store = AsyncStore::<u64, u64>::open(&dir.0, AsyncOptions::default()).unwrap();
-        thread::scope(|scope| {
-            for worker in 1..=4u64 {
-                let store = &store;
-                scope.spawn(move || {
-                    for _ in 0..200 {
-                        let accepted = store
-                            .transaction([0, worker], |e| {
-                                let next = e[0].map_or(1, |entry| *entry.value + 1);
-                                ([Change::set(next), Change::set(next)], next)
-                            })
-                            .unwrap();
-                        assert_eq!(accepted.receipt.ticket(), accepted.value);
-                    }
-                });
+        for sync_policy in [
+            crate::AsyncSyncPolicy::EachBatch,
+            crate::AsyncSyncPolicy::OnBarrier,
+        ] {
+            let dir = Directory::new();
+            let store = AsyncStore::<u64, u64>::open(
+                &dir.0,
+                AsyncOptions {
+                    sync_policy,
+                    ..AsyncOptions::default()
+                },
+            )
+            .unwrap();
+            thread::scope(|scope| {
+                for worker in 1..=4u64 {
+                    let store = &store;
+                    scope.spawn(move || {
+                        for _ in 0..200 {
+                            let accepted = store
+                                .transaction([0, worker], |e| {
+                                    let next = e[0].map_or(1, |entry| *entry.value + 1);
+                                    ([Change::set(next), Change::set(next)], next)
+                                })
+                                .unwrap();
+                            assert_eq!(accepted.receipt.ticket(), accepted.value);
+                        }
+                    });
+                }
+            });
+            store.finish().unwrap();
+            assert_eq!(store.status().durable, 800);
+            assert_eq!(store.status().pending_records, 0);
+            let latest = (1..=4)
+                .map(|key| store.read(&key, |v| v.copied()).unwrap().unwrap())
+                .collect::<Vec<_>>();
+            store.close().unwrap();
+            let recovered = DurableStore::<u64, u64>::open(&dir.0).unwrap();
+            assert_eq!(recovered.read(&0, |v| v.copied()).unwrap(), Some(800));
+            for (key, value) in (1..=4).zip(latest) {
+                assert_eq!(recovered.read(&key, |v| v.copied()).unwrap(), Some(value));
             }
-        });
-        store.finish().unwrap();
-        assert_eq!(store.status().durable, 800);
-        assert_eq!(store.status().pending_records, 0);
-        let latest = (1..=4)
-            .map(|key| store.read(&key, |v| v.copied()).unwrap().unwrap())
-            .collect::<Vec<_>>();
+        }
+    }
+
+    #[test]
+    fn explicit_barrier_drives_sync_but_read_and_keep_receipts_do_not() {
+        let dir = Directory::new();
+        let store = AsyncStore::<u64, u64>::open(
+            &dir.0,
+            AsyncOptions {
+                sync_policy: crate::AsyncSyncPolicy::OnBarrier,
+                ..AsyncOptions::default()
+            },
+        )
+        .unwrap();
+        let first = store.insert(1, 11).unwrap();
+        first.receipt.wait_written().unwrap();
+        let second = store
+            .transaction([1, 2], |_| ([Change::set(12), Change::set(22)], ()))
+            .unwrap();
+        second.receipt.wait_written().unwrap();
+        let read = store.read_with_receipt(&1, |value| value.copied()).unwrap();
+        let keep = store
+            .transaction([1, 2], |_| ([Change::Keep, Change::Keep], ()))
+            .unwrap();
+        assert_eq!(read.value, Some(12));
+        assert_eq!(read.receipt.ticket(), second.receipt.ticket());
+        assert_eq!(keep.receipt.ticket(), second.receipt.ticket());
+        assert_eq!(store.status().durable, 0);
+        let barrier = store.barrier().unwrap();
+        assert_eq!(barrier.ticket(), second.receipt.ticket());
+        // The public barrier requests sync even if its receipt is not waited on.
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while store.status().durable < barrier.ticket() {
+            assert!(
+                Instant::now() < deadline,
+                "explicit barrier did not request sync"
+            );
+            thread::sleep(Duration::from_millis(1));
+        }
+        read.receipt.wait_durable().unwrap();
+        keep.receipt.wait_durable().unwrap();
+        store.insert(3, 33).unwrap().receipt.wait_written().unwrap();
+        assert_eq!(store.status().durable, second.receipt.ticket());
         store.close().unwrap();
         let recovered = DurableStore::<u64, u64>::open(&dir.0).unwrap();
-        assert_eq!(recovered.read(&0, |v| v.copied()).unwrap(), Some(800));
-        for (key, value) in (1..=4).zip(latest) {
-            assert_eq!(recovered.read(&key, |v| v.copied()).unwrap(), Some(value));
-        }
+        assert_eq!(
+            recovered.read(&1, |value| value.copied()).unwrap(),
+            Some(12)
+        );
+        assert_eq!(
+            recovered.read(&2, |value| value.copied()).unwrap(),
+            Some(22)
+        );
+        assert_eq!(
+            recovered.read(&3, |value| value.copied()).unwrap(),
+            Some(33)
+        );
     }
 
     #[test]

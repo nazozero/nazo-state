@@ -12,6 +12,7 @@ fn main() -> std::io::Result<()> {
         AsyncOptions {
             max_pending_bytes: 4096,
             max_pending_records: 2,
+            ..AsyncOptions::default()
         },
     )?;
     let protected = store.insert(1, 11)?;
