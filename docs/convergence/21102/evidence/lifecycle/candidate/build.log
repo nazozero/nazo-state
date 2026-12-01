@@ -1,0 +1,24 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling syn v3.0.10
+   Compiling libc v0.2.191
+   Compiling serde_core v1.0.229
+   Compiling thiserror v2.0.21
+   Compiling thiserror-impl v2.0.21
+   Compiling serde v1.0.229
+   Compiling serde_derive v1.0.229
+   Compiling crc32fast v1.5.6
+   Compiling smallvec v1.16.6
+   Compiling scopeguard v1.2.0
+   Compiling lock_api v0.5.0
+   Compiling parking_lot_core v0.10.0
+   Compiling cobs v0.3.0
+   Compiling cfg-if v1.0.5
+   Compiling postcard v1.2.0
+   Compiling parking_lot v0.13.0
+   Compiling hashbrown v0.17.2
+   Compiling nazo-state v0.1.0 (/tmp/f21102-trace-proven-candidate/src)
+    Finished `release` profile [optimized + debuginfo] target(s) in 23.95s
+63f088a5d32a8f17cc048e41af5e21ece2c5ca4e68c153c287482be0c6af0e18  /tmp/f21102-trace-proven-candidate/sync_cost
+7dd611b342a15bf708a15c3891b18475ed4633489003bb70aa4a7358b0e2b519  /tmp/f21102-trace-proven-candidate/delete_trace

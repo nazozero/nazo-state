@@ -1,0 +1,101 @@
+{
+  "source": "cded33234dc02859ab15c728389f0b848d85e120",
+  "base": "c0e4b1f21f1eb214c9b0a956e886fdca0f468d61",
+  "draft": "https://github.com/nazozero/nazo-state/pull/85",
+  "run": {
+    "id": 46717399131,
+    "name": "Engine and inline service correctness",
+    "status": "completed",
+    "conclusion": "success",
+    "run_number": 545,
+    "jobs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46717399131/jobs",
+    "logs_url": "https://api.github.com/repos/nazozero/nazo-state/actions/runs/46717399131/logs",
+    "workflow_id": 433746654
+  },
+  "job": {
+    "id": 142893170835,
+    "conclusion": "success",
+    "steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run dtolnay/rust-toolchain@stable",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run Swatinem/rust-cache@v2",
+        "conclusion": "success"
+      },
+      {
+        "name": "Check frozen source identity",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run cargo +1.100.0 fmt --all -- --check",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run cargo +1.100.0 test -p nazo-state --no-default-features --locked",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run cargo +1.100.0 test -p nazo-state --features persistence --locked",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run cargo +1.100.0 test --workspace --all-features --locked",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run cargo +1.100.0 test --workspace --all-features --release --locked",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run cargo +1.100.0 build --release --workspace --locked",
+        "conclusion": "success"
+      },
+      {
+        "name": "Verify Linux admission under injected syscall failures",
+        "conclusion": "success"
+      },
+      {
+        "name": "Verify directory-sync failure and retry",
+        "conclusion": "success"
+      },
+      {
+        "name": "Verify bounded durable batches under WAL faults",
+        "conclusion": "success"
+      },
+      {
+        "name": "Check acceptance tools",
+        "conclusion": "success"
+      },
+      {
+        "name": "Retain correctness receipt",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run Swatinem/rust-cache@v2",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+
+running 2 tests
+test store::batch::tests::batches_publish_without_user_comparisons_or_locked_destructors ... ok
+test store::batch::tests::failed_or_unwinding_batch_restores_live_and_expired_records ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 0.00s
+
+   Compiling nazo-state v0.1.0 (/tmp/f21102-qa-fixed)
+    Finished `test` profile [unoptimized] target(s) in 1.93s
+     Running unittests src/lib.rs (/dev/shm/f21001-test-target/debug/build/nazo-state/461ed9d9a2fb4bf1/out/nazo_state-461ed9d9a2fb4bf1)

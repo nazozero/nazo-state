@@ -1,0 +1,33 @@
+{
+  "two_key": {
+    "replace2": {
+      "fewer_allocations": true,
+      "higher_throughput": true,
+      "less_cpu": true
+    },
+    "delete2": {
+      "fewer_allocations": true,
+      "higher_throughput": true,
+      "less_cpu": true
+    }
+  },
+  "delete64_dynamic_vs_static": {
+    "old_dynamic_over_static": {
+      "higher_throughput": true,
+      "less_cpu": true
+    },
+    "new_dynamic_over_static": {
+      "higher_throughput": false,
+      "less_cpu": true
+    }
+  },
+  "review_old_new": [
+    {
+      "cell": "replace64",
+      "metric": "p99_ns",
+      "ratio": 1.2241896072388316,
+      "adverse_pairs": 4
+    }
+  ],
+  "all_directional_requirements_met": false
+}

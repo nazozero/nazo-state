@@ -1,0 +1,514 @@
+[
+  {
+    "work": "replace",
+    "comparison": "new-dynamic/old-dynamic",
+    "metric": "ops_s",
+    "numerator_median": 2409.65219642458,
+    "denominator_median": 2324.0442996906154,
+    "ratios": [
+      1.2848294854130755,
+      0.8641343130040732,
+      1.1457676660866192,
+      0.9871704661832995,
+      0.9216916726734709,
+      1.0138952640983285
+    ],
+    "median": 1.000532865140814
+  },
+  {
+    "work": "replace",
+    "comparison": "new-dynamic/old-dynamic",
+    "metric": "cpu_ns_op",
+    "numerator_median": 37999.548828125,
+    "denominator_median": 36527.921142578125,
+    "ratios": [
+      0.733331371770773,
+      1.3884194231959643,
+      0.7657064725508043,
+      1.005670289810956,
+      1.1309429890380025,
+      0.9358424887197028
+    ],
+    "median": 0.9707563892653294
+  },
+  {
+    "work": "replace",
+    "comparison": "new-dynamic/old-dynamic",
+    "metric": "alloc_op",
+    "numerator_median": 4.0,
+    "denominator_median": 8.0,
+    "ratios": [
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5
+    ],
+    "median": 0.5
+  },
+  {
+    "work": "replace",
+    "comparison": "new-dynamic/old-dynamic",
+    "metric": "realloc_op",
+    "numerator_median": 1.0,
+    "denominator_median": 1.0,
+    "ratios": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "median": 1.0
+  },
+  {
+    "work": "replace",
+    "comparison": "new-dynamic/old-dynamic",
+    "metric": "rss_kib",
+    "numerator_median": 1594.0,
+    "denominator_median": 1596.0,
+    "ratios": [
+      0.9900744416873449,
+      0.9975,
+      1.0025252525252526,
+      0.9926289926289926,
+      1.0179028132992327,
+      0.9874371859296482
+    ],
+    "median": 0.9950644963144963
+  },
+  {
+    "work": "replace",
+    "comparison": "new-dynamic/old-dynamic",
+    "metric": "pss_kib",
+    "numerator_median": 979.5,
+    "denominator_median": 981.5,
+    "ratios": [
+      0.983983983983984,
+      0.9959473150962512,
+      1.0114107883817427,
+      0.9880952380952381,
+      1.0338983050847457,
+      0.9754098360655737
+    ],
+    "median": 0.9920212765957447
+  },
+  {
+    "work": "replace",
+    "comparison": "new-dynamic/old-dynamic",
+    "metric": "p95_ns",
+    "numerator_median": 596085.0,
+    "denominator_median": 626760.5,
+    "ratios": [
+      0.6105802134293173,
+      1.3540948809565925,
+      0.7089826514598627,
+      1.0666698793288392,
+      1.1527659946580917,
+      0.9238682785601984
+    ],
+    "median": 0.9952690789445188
+  },
+  {
+    "work": "replace",
+    "comparison": "new-dynamic/old-dynamic",
+    "metric": "p99_ns",
+    "numerator_median": 1079405.5,
+    "denominator_median": 1165371.5,
+    "ratios": [
+      0.3486568469473481,
+      1.5221037800162596,
+      0.6148516745030257,
+      0.977463618240136,
+      1.7633001486351165,
+      0.9340339675899836
+    ],
+    "median": 0.9557487929150598
+  },
+  {
+    "work": "replace",
+    "comparison": "new-dynamic/new-static",
+    "metric": "ops_s",
+    "numerator_median": 2409.65219642458,
+    "denominator_median": 2176.4800856462425,
+    "ratios": [
+      1.3292122723776314,
+      0.9073604337546536,
+      1.0879613862000301,
+      1.1450662388959472,
+      0.883858948635839,
+      1.162407441084691
+    ],
+    "median": 1.1165138125479888
+  },
+  {
+    "work": "replace",
+    "comparison": "new-dynamic/new-static",
+    "metric": "cpu_ns_op",
+    "numerator_median": 37999.548828125,
+    "denominator_median": 40687.9208984375,
+    "ratios": [
+      0.6036613517173035,
+      1.4521551440897265,
+      0.895037258750633,
+      0.73216551649735,
+      0.975545117045393,
+      0.9109496136059351
+    ],
+    "median": 0.9029934361782841
+  },
+  {
+    "work": "replace",
+    "comparison": "new-dynamic/new-static",
+    "metric": "alloc_op",
+    "numerator_median": 4.0,
+    "denominator_median": 4.0,
+    "ratios": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "median": 1.0
+  },
+  {
+    "work": "replace",
+    "comparison": "new-dynamic/new-static",
+    "metric": "realloc_op",
+    "numerator_median": 1.0,
+    "denominator_median": 1.0,
+    "ratios": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "median": 1.0
+  },
+  {
+    "work": "replace",
+    "comparison": "new-dynamic/new-static",
+    "metric": "rss_kib",
+    "numerator_median": 1594.0,
+    "denominator_median": 1588.0,
+    "ratios": [
+      0.9803439803439803,
+      1.0,
+      0.9974874371859297,
+      1.0279898218829517,
+      1.005050505050505,
+      1.0076923076923077
+    ],
+    "median": 1.0025252525252526
+  },
+  {
+    "work": "replace",
+    "comparison": "new-dynamic/new-static",
+    "metric": "pss_kib",
+    "numerator_median": 979.5,
+    "denominator_median": 970.0,
+    "ratios": [
+      0.9684729064039409,
+      1.0,
+      1.0030864197530864,
+      1.046218487394958,
+      1.0082644628099173,
+      1.0084745762711864
+    ],
+    "median": 1.0056754412815019
+  },
+  {
+    "work": "replace",
+    "comparison": "new-dynamic/new-static",
+    "metric": "p95_ns",
+    "numerator_median": 596085.0,
+    "denominator_median": 671421.0,
+    "ratios": [
+      0.5519107338002788,
+      1.2559559649885566,
+      0.913940625595681,
+      0.7628116599826923,
+      1.1265427286356822,
+      0.8225088112310274
+    ],
+    "median": 0.8682247184133542
+  },
+  {
+    "work": "replace",
+    "comparison": "new-dynamic/new-static",
+    "metric": "p99_ns",
+    "numerator_median": 1079405.5,
+    "denominator_median": 1316075.5,
+    "ratios": [
+      0.4155823102805963,
+      1.033478077015764,
+      0.7589708869329722,
+      0.6516398768370752,
+      1.5393293311579312,
+      0.5567177041458363
+    ],
+    "median": 0.7053053818850237
+  },
+  {
+    "work": "remove",
+    "comparison": "new-dynamic/old-dynamic",
+    "metric": "ops_s",
+    "numerator_median": 2200.8547175215485,
+    "denominator_median": 2226.9954067834833,
+    "ratios": [
+      0.9191511753547787,
+      0.9664111541140945,
+      1.075494007078944,
+      1.071022122875378,
+      0.9581026512539863,
+      0.8978486707066119
+    ],
+    "median": 0.9622569026840404
+  },
+  {
+    "work": "remove",
+    "comparison": "new-dynamic/old-dynamic",
+    "metric": "cpu_ns_op",
+    "numerator_median": 40941.941650390625,
+    "denominator_median": 37172.3046875,
+    "ratios": [
+      1.1731439662112721,
+      1.0198181372425952,
+      1.0220597582840394,
+      0.950687252657619,
+      1.112334749949787,
+      1.2770035093249439
+    ],
+    "median": 1.0671972541169132
+  },
+  {
+    "work": "remove",
+    "comparison": "new-dynamic/old-dynamic",
+    "metric": "alloc_op",
+    "numerator_median": 5.0,
+    "denominator_median": 7.0,
+    "ratios": [
+      0.7142857142857143,
+      0.7142857142857143,
+      0.7142857142857143,
+      0.7142857142857143,
+      0.7142857142857143,
+      0.7142857142857143
+    ],
+    "median": 0.7142857142857143
+  },
+  {
+    "work": "remove",
+    "comparison": "new-dynamic/old-dynamic",
+    "metric": "realloc_op",
+    "numerator_median": 0.0,
+    "denominator_median": 0.0,
+    "ratios": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "median": null
+  },
+  {
+    "work": "remove",
+    "comparison": "new-dynamic/old-dynamic",
+    "metric": "rss_kib",
+    "numerator_median": 1594.0,
+    "denominator_median": 1580.0,
+    "ratios": [
+      1.0101522842639594,
+      1.0383631713554988,
+      0.9637681159420289,
+      1.0,
+      1.0050761421319796,
+      1.0
+    ],
+    "median": 1.00253807106599
+  },
+  {
+    "work": "remove",
+    "comparison": "new-dynamic/old-dynamic",
+    "metric": "pss_kib",
+    "numerator_median": 975.0,
+    "denominator_median": 963.0,
+    "ratios": [
+      1.0177824267782427,
+      1.0590094836670179,
+      0.9459980713596914,
+      1.0,
+      1.0083594566353187,
+      1.0
+    ],
+    "median": 1.0041797283176592
+  },
+  {
+    "work": "remove",
+    "comparison": "new-dynamic/old-dynamic",
+    "metric": "p95_ns",
+    "numerator_median": 700093.5,
+    "denominator_median": 630766.0,
+    "ratios": [
+      1.25146501294742,
+      1.0131340706557646,
+      0.972919254278822,
+      0.8446641822496755,
+      1.2113785698401407,
+      1.1936579684423616
+    ],
+    "median": 1.103396019549063
+  },
+  {
+    "work": "remove",
+    "comparison": "new-dynamic/old-dynamic",
+    "metric": "p99_ns",
+    "numerator_median": 1575484.0,
+    "denominator_median": 1734782.5,
+    "ratios": [
+      0.9649267086225284,
+      0.9538136583924859,
+      0.5594896946985561,
+      0.7707829228790442,
+      0.9355824699665228,
+      1.6422197633096869
+    ],
+    "median": 0.9446980641795044
+  },
+  {
+    "work": "remove",
+    "comparison": "new-dynamic/new-static",
+    "metric": "ops_s",
+    "numerator_median": 2200.8547175215485,
+    "denominator_median": 2158.723080238403,
+    "ratios": [
+      0.9083495771038655,
+      1.0045740390893376,
+      1.2506246181035636,
+      0.9859888379919562,
+      1.0576152364561209,
+      0.9704233620755531
+    ],
+    "median": 0.995281438540647
+  },
+  {
+    "work": "remove",
+    "comparison": "new-dynamic/new-static",
+    "metric": "cpu_ns_op",
+    "numerator_median": 40941.941650390625,
+    "denominator_median": 38026.42431640625,
+    "ratios": [
+      1.220510104254698,
+      1.056170551118585,
+      0.8802240901114725,
+      1.0985869380873885,
+      0.992581579773326,
+      1.125710680585528
+    ],
+    "median": 1.0773787446029868
+  },
+  {
+    "work": "remove",
+    "comparison": "new-dynamic/new-static",
+    "metric": "alloc_op",
+    "numerator_median": 5.0,
+    "denominator_median": 5.0,
+    "ratios": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "median": 1.0
+  },
+  {
+    "work": "remove",
+    "comparison": "new-dynamic/new-static",
+    "metric": "realloc_op",
+    "numerator_median": 0.0,
+    "denominator_median": 0.0,
+    "ratios": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "median": null
+  },
+  {
+    "work": "remove",
+    "comparison": "new-dynamic/new-static",
+    "metric": "rss_kib",
+    "numerator_median": 1594.0,
+    "denominator_median": 1592.0,
+    "ratios": [
+      1.0101522842639594,
+      1.0175438596491229,
+      1.010126582278481,
+      1.0050377833753148,
+      0.9924812030075187,
+      0.9777777777777777
+    ],
+    "median": 1.0075821828268978
+  },
+  {
+    "work": "remove",
+    "comparison": "new-dynamic/new-static",
+    "metric": "pss_kib",
+    "numerator_median": 975.0,
+    "denominator_median": 975.0,
+    "ratios": [
+      1.0167189132706373,
+      1.0286591606960083,
+      1.0208116545265349,
+      1.0041109969167523,
+      0.9836901121304791,
+      0.9641791044776119
+    ],
+    "median": 1.0104149550936947
+  },
+  {
+    "work": "remove",
+    "comparison": "new-dynamic/new-static",
+    "metric": "p95_ns",
+    "numerator_median": 700093.5,
+    "denominator_median": 732906.0,
+    "ratios": [
+      1.2581009402118608,
+      0.927301844370756,
+      0.7294186504663991,
+      0.8863975860234545,
+      1.0412233587304245,
+      1.051802709868172
+    ],
+    "median": 0.9842626015505902
+  },
+  {
+    "work": "remove",
+    "comparison": "new-dynamic/new-static",
+    "metric": "p99_ns",
+    "numerator_median": 1575484.0,
+    "denominator_median": 1656492.5,
+    "ratios": [
+      1.2424666826076136,
+      0.8145320667931397,
+      0.7096805929247472,
+      1.4871740266107112,
+      1.0270901394412801,
+      1.0302880675915553
+    ],
+    "median": 1.0286891035164176
+  }
+]

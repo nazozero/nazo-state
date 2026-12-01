@@ -1,0 +1,17 @@
+phase,action,bytes,owner
+caller,alloc,16,untagged
+caller,alloc,16,untagged
+caller,alloc,48,untagged
+call,alloc,112,untagged
+call,free,48,untagged
+call,alloc,160,untagged
+call,alloc,16,untagged
+call,free,16,untagged
+call,free,16,resident-key-1
+call,free,64,resident-value-1
+call,free,16,resident-key-2
+call,free,64,resident-value-2
+call,free,160,untagged
+call,free,16,request-key-1
+call,free,16,request-key-2
+call,free,112,untagged

@@ -1,0 +1,56 @@
+{
+  "n": 2048,
+  "permutations": [
+    [
+      "old-dynamic",
+      "new-dynamic",
+      "new-static"
+    ],
+    [
+      "old-dynamic",
+      "new-static",
+      "new-dynamic"
+    ],
+    [
+      "new-dynamic",
+      "old-dynamic",
+      "new-static"
+    ],
+    [
+      "new-dynamic",
+      "new-static",
+      "old-dynamic"
+    ],
+    [
+      "new-static",
+      "old-dynamic",
+      "new-dynamic"
+    ],
+    [
+      "new-static",
+      "new-dynamic",
+      "old-dynamic"
+    ]
+  ],
+  "workloads": [
+    "replace",
+    "remove"
+  ],
+  "source": [
+    "c0e4b1f21f1eb214c9b0a956e886fdca0f468d61",
+    "cded33234dc02859ab15c728389f0b848d85e120"
+  ],
+  "elf_sha256": {
+    "old-dynamic": "76b244909d48321e8b0ffbe760f7083ec051dc87062e614ae74510eabbe7fadc",
+    "new-dynamic": "733904fa137eabcd36d82a6060196b57e094a7fe4b53d1bcfb0d431e33f24e06",
+    "new-static": "733904fa137eabcd36d82a6060196b57e094a7fe4b53d1bcfb0d431e33f24e06"
+  },
+  "cpu": 6,
+  "fs": "/dev/vdb ext4 rw,nosuid,nodev,relatime",
+  "lock": "/tmp/nazo-state-round5-timing.lock",
+  "driver": "2aa4c12840e6fdec26b742f087cee5f994391e5aa48cf71dbbf525bcc9cf5837",
+  "example": "be031f040438de95fee831375ccf076d5d42b9e8946759196b5ffa9433619aa5",
+  "cpu_quota_ancestors": "unknown",
+  "physical_exclusivity": "unknown",
+  "lock_scope": "complete triple"
+}
