@@ -119,6 +119,34 @@ impl Journal {
         Ok(())
     }
 
+    /// Write complete transaction frames without making a durability promise.
+    /// The asynchronous owner publishes its written watermark only on success.
+    pub(crate) fn write_batch<'a>(
+        &mut self,
+        payloads: impl IntoIterator<Item = &'a [u8]>,
+    ) -> io::Result<()> {
+        self.check_healthy()?;
+        self.poisoned = true;
+        for payload in payloads {
+            write_frame(&mut self.file, payload)?;
+        }
+        self.poisoned = false;
+        Ok(())
+    }
+
+    /// Establish durability for every previously written frame on this handle.
+    pub(crate) fn sync(&mut self) -> io::Result<()> {
+        self.check_healthy()?;
+        self.poisoned = true;
+        self.file.sync_data()?;
+        #[cfg(test)]
+        {
+            self.syncs += 1;
+        }
+        self.poisoned = false;
+        Ok(())
+    }
+
     #[cfg(test)]
     pub(crate) fn sync_count(&self) -> usize {
         self.syncs

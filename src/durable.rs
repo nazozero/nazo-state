@@ -10,7 +10,7 @@ use std::path::Path;
 use std::time::{Instant, SystemTime};
 
 #[derive(Serialize, Deserialize)]
-enum Operation<K, V> {
+pub(crate) enum Operation<K, V> {
     Put {
         key: K,
         value: V,
@@ -75,45 +75,7 @@ where
     }
 
     pub fn open_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
-        let inner = Store::with_shards(0, shards);
-        let wall = SystemTime::now();
-        let monotonic = Instant::now();
-        let journal = Journal::open(path.as_ref(), |bytes| {
-            let (operations, remaining): (Vec<Operation<K, V>>, _) =
-                postcard::take_from_bytes(bytes).map_err(codec_error)?;
-            if !remaining.is_empty() {
-                return Err(invalid("journal payload contains trailing bytes"));
-            }
-            for operation in operations {
-                match operation {
-                    Operation::Put {
-                        key,
-                        value,
-                        expires_at,
-                    } => {
-                        match expires_at {
-                            None => {
-                                inner.insert(key, value);
-                            }
-                            Some(deadline) => match deadline.duration_since(wall) {
-                                Ok(remaining) if !remaining.is_zero() => {
-                                    let deadline = monotonic.checked_add(remaining)
-                                        .ok_or_else(|| invalid("recovered deadline exceeds the monotonic clock range"))?;
-                                    inner.insert_until(key, value, deadline);
-                                }
-                                _ => {
-                                    inner.remove(&key);
-                                }
-                            },
-                        }
-                    }
-                    Operation::Delete { key } => {
-                        inner.remove(&key);
-                    }
-                }
-            }
-            Ok(())
-        })?;
+        let (inner, journal) = recover_store(path.as_ref(), shards)?;
         Ok(Self {
             inner,
             journal: Committer::new(journal),
@@ -335,7 +297,54 @@ where
     }
 }
 
-fn encode_operation<'a, K, V>(
+/// Replay the single WAL format into the one native core shared by both wrappers.
+pub(crate) fn recover_store<K, V>(path: &Path, shards: usize) -> io::Result<(Store<K, V>, Journal)>
+where
+    K: Eq + Hash + Serialize + DeserializeOwned,
+    V: Serialize + DeserializeOwned,
+{
+    let inner = Store::with_shards(0, shards);
+    let wall = SystemTime::now();
+    let monotonic = Instant::now();
+    let journal = Journal::open(path, |bytes| {
+        let (operations, remaining): (Vec<Operation<K, V>>, _) =
+            postcard::take_from_bytes(bytes).map_err(codec_error)?;
+        if !remaining.is_empty() {
+            return Err(invalid("journal payload contains trailing bytes"));
+        }
+        for operation in operations {
+            match operation {
+                Operation::Put {
+                    key,
+                    value,
+                    expires_at,
+                } => match expires_at {
+                    None => {
+                        inner.insert(key, value);
+                    }
+                    Some(deadline) => match deadline.duration_since(wall) {
+                        Ok(remaining) if !remaining.is_zero() => {
+                            let deadline = monotonic.checked_add(remaining).ok_or_else(|| {
+                                invalid("recovered deadline exceeds the monotonic clock range")
+                            })?;
+                            inner.insert_until(key, value, deadline);
+                        }
+                        _ => {
+                            inner.remove(&key);
+                        }
+                    },
+                },
+                Operation::Delete { key } => {
+                    inner.remove(&key);
+                }
+            }
+        }
+        Ok(())
+    })?;
+    Ok((inner, journal))
+}
+
+pub(crate) fn encode_operation<'a, K, V>(
     key: &'a K,
     change: &'a Change<V>,
     wall: SystemTime,
@@ -358,7 +367,7 @@ fn encode_operation<'a, K, V>(
     }
 }
 
-fn absolute_deadline(
+pub(crate) fn absolute_deadline(
     deadline: Option<Instant>,
     wall: SystemTime,
     monotonic: Instant,
@@ -371,7 +380,7 @@ fn absolute_deadline(
         .transpose()
 }
 
-fn codec_error(error: postcard::Error) -> io::Error {
+pub(crate) fn codec_error(error: postcard::Error) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, error)
 }
 fn invalid(message: &'static str) -> io::Error {
