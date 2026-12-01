@@ -64,7 +64,7 @@ def main():
     require(all(x in PERIOD for x in works) and len(set(works)) == len(works), 'invalid/duplicate workload')
     require(all(x in ENGINES for x in engines) and len(set(engines)) == len(engines), 'invalid/duplicate engine')
     require(all(x in ('throughput', 'latency') for x in passes) and len(set(passes)) == len(passes), 'invalid passes')
-    require(all(x in (1, 4, 8) for x in threads) and all(x in (64, 4096) for x in payloads), 'invalid caller/payload')
+    require(all(x in (1, 2, 4, 8) for x in threads) and all(x in (64, 4096) for x in payloads), 'invalid caller/payload')
     require(args.repetitions > 0 and args.operations > 0 and args.keys >= max(threads) * 2, 'invalid plan size')
     require(args.minimum_samples == 0 or (args.minimum_samples >= 100000 and passes == ['latency']), 'qualified tails require separate latency pass and >=100000 role samples')
     allowed = sorted(os.sched_getaffinity(0))
