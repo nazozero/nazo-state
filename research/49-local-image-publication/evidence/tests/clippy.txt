@@ -1,0 +1,2 @@
+    Checking nazo-state v0.1.0 (/tmp/nazo49-engine)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.39s

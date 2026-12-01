@@ -1,0 +1,75 @@
+{
+  "negative": {
+    "old": {
+      "bytes": 582,
+      "payload_lengths": [
+        514,
+        20
+      ],
+      "sha256": "f904269ea854ef1b00bbea0bc12145296110fec072dc5611cbc4572fe2ad5859"
+    },
+    "new": {
+      "bytes": 597,
+      "payload_lengths": [
+        529,
+        20
+      ],
+      "sha256": "1725560858cff2b25cd6cf88418928046a444ca2fa3d00b0bf7c09adc3317d1c"
+    },
+    "src_sha256": {
+      "commit.rs": "14a8fc20fe4d835ba5ef56ec9670ed7793c349f89d654ab4dab0ff1f9a695001",
+      "durable.rs": "4e8f8393fc35fe321acfb488026c295e8b5e384d6ddcee47b8360efd2e549c05",
+      "journal.rs": "511a56eb2a612c6ec504cbe7e140ab3fad802d20aa67344c7fa82e277e03448b",
+      "lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+      "store.rs": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053"
+    },
+    "driver_sha256": "9900fc44e4d599f4ed0bf44371e4b7c90ed754a2c3ca74415b57943c15fc0185"
+  },
+  "fixed": {
+    "old": {
+      "bytes": 582,
+      "payload_lengths": [
+        514,
+        20
+      ],
+      "sha256": "8c3419cce0912ad55d70c1d6332052b75b5e2c006e5bc24f57762372144ffeb0"
+    },
+    "new": {
+      "bytes": 557,
+      "payload_lengths": [
+        529
+      ],
+      "sha256": "4294e8c1072775da5197706c88b2ef4083963f7a337e00411eff2025e307c267"
+    },
+    "src_sha256": {
+      "commit.rs": "96ec2df379fcf8a2d483eec9b10631926b9e5682fde400c2fba2aafd5e6718ba",
+      "durable.rs": "b6fa64a633f8659556b2435214e2fc9064b5828fe8b21eaf85728ab9f3072aa5",
+      "journal.rs": "511a56eb2a612c6ec504cbe7e140ab3fad802d20aa67344c7fa82e277e03448b",
+      "lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+      "store.rs": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053"
+    },
+    "driver_sha256": "f9b81eeb1aa6198bf593d097526ce0a8268fad83ecabba342a4933dcb8531839"
+  },
+  "time_pairs_seconds": [
+    [
+      1000,
+      1009
+    ],
+    [
+      1001,
+      1011
+    ],
+    [
+      1005,
+      1015
+    ]
+  ],
+  "checkpoint_return": {
+    "negative": "Ok(())",
+    "fixed": "Ok(())"
+  },
+  "actual_stdout": [
+    "same UTC/monotonic trajectory; old WAL recovered 1729; acknowledged checkpoint result Err(Custom { kind: InvalidData, error: \"recovered deadline exceeds the monotonic clock range\" })",
+    "same UTC/monotonic trajectory; old WAL recovered 1729; acknowledged checkpoint result Ok(Some(1729))"
+  ]
+}

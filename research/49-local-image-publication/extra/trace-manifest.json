@@ -1,0 +1,200 @@
+[
+  {
+    "case": "no-checkpoint",
+    "round": 1,
+    "arm": "production",
+    "parts": [
+      "no-checkpoint-1-production.bin.gz"
+    ],
+    "raw_sha256": "4723972d17404ab5c7e100d04c96d21bb05dab370bc2e2a3ad2f504adbee0874",
+    "gzip_sha256": "25bd4ffda4ea742054bd23651ffb858b4731087784261c8b52f1a7e2f3e5e73a",
+    "gzip_bytes": 40086
+  },
+  {
+    "case": "no-checkpoint",
+    "round": 1,
+    "arm": "encoder",
+    "parts": [
+      "no-checkpoint-1-encoder.bin.gz"
+    ],
+    "raw_sha256": "be1da7615552cadeb95ea1bad6b9bb633db4779ceb834bf34d8ba51544c6163d",
+    "gzip_sha256": "a8d5e70b49407ce23f3c471bb63c39821c3c397103221f409768a91e9541fbd7",
+    "gzip_bytes": 40119
+  },
+  {
+    "case": "no-checkpoint",
+    "round": 1,
+    "arm": "local",
+    "parts": [
+      "no-checkpoint-1-local.bin.gz"
+    ],
+    "raw_sha256": "c2db2d91411d1e527d4b943e5e058eb4e8b5636194f6424862aa70fd1cac7f4b",
+    "gzip_sha256": "111fa3d6ca176c6f248c0fb3c7f2e7a637c8123bfa53461c437f9a342924bf25",
+    "gzip_bytes": 40105
+  },
+  {
+    "case": "ttl-mixed",
+    "round": 1,
+    "arm": "encoder",
+    "parts": [
+      "ttl-mixed-1-encoder.bin.gz"
+    ],
+    "raw_sha256": "2e0c4e4db0d62aaeb2bda511ee0253f41a723a84a5d04c11aa060d1f2456c741",
+    "gzip_sha256": "a974903deb148608cd7aa80eab93243be2290ce45851ae4f90ef1a421ed538cd",
+    "gzip_bytes": 40166
+  },
+  {
+    "case": "ttl-mixed",
+    "round": 1,
+    "arm": "local",
+    "parts": [
+      "ttl-mixed-1-local.bin.gz"
+    ],
+    "raw_sha256": "6dc5abf7e83fac10b9ef0a3356eacc9e32d1e8fa3241c5e2ede44e908ea1df30",
+    "gzip_sha256": "dbe685a3f4acb08b1b969f28312374806346c92f1c8fe15e8ce5a6927584982e",
+    "gzip_bytes": 40251
+  },
+  {
+    "case": "ttl-mixed",
+    "round": 1,
+    "arm": "production",
+    "parts": [
+      "ttl-mixed-1-production.bin.gz"
+    ],
+    "raw_sha256": "466a1548ef85c7fb66466b89ebbe417bbca323b4c37c31fc4c34bbd1c277e95c",
+    "gzip_sha256": "614b2f94939280f1fcf2edab4a63d00925f4e0e82002aa597af1837980c673e5",
+    "gzip_bytes": 40141
+  },
+  {
+    "case": "no-checkpoint",
+    "round": 2,
+    "arm": "encoder",
+    "parts": [
+      "no-checkpoint-2-encoder.bin.gz"
+    ],
+    "raw_sha256": "77125842daeb752749dab4a3df38699fd2ae1cc4c8503c7a827d0d4558a574f5",
+    "gzip_sha256": "ac541c627eb119235914dcd6d6b54f1a66996e7b4e95c7323a3f8ee2007a5c5a",
+    "gzip_bytes": 40066
+  },
+  {
+    "case": "no-checkpoint",
+    "round": 2,
+    "arm": "local",
+    "parts": [
+      "no-checkpoint-2-local.bin.gz"
+    ],
+    "raw_sha256": "6c1f9f64ba722850b9890557830fb663dba039fb62ec746a63f718f5fdb4f2e7",
+    "gzip_sha256": "a31968edc7ee4062f3aaa2295c4c027f0149aa9275e7de247f3344d5efdd6e49",
+    "gzip_bytes": 40178
+  },
+  {
+    "case": "no-checkpoint",
+    "round": 2,
+    "arm": "production",
+    "parts": [
+      "no-checkpoint-2-production.bin.gz"
+    ],
+    "raw_sha256": "e611c1b0adce33bb7ede25aae24ffd12255afa9094981e0ac5df5800a432cd03",
+    "gzip_sha256": "4a00e5d127c7a4c43f6bf0aaf7b9b50a9ad63c01694c3e9ec7a1f1928309852b",
+    "gzip_bytes": 40092
+  },
+  {
+    "case": "ttl-mixed",
+    "round": 2,
+    "arm": "local",
+    "parts": [
+      "ttl-mixed-2-local.bin.gz"
+    ],
+    "raw_sha256": "70be0f99593f712cf49f4ecdd27a251d2785eb9340267491422dc0d7ef80e375",
+    "gzip_sha256": "542111ee0047d48949e03634705f372a2601bccfbc2d622f77b51bc585d3fe78",
+    "gzip_bytes": 40300
+  },
+  {
+    "case": "ttl-mixed",
+    "round": 2,
+    "arm": "production",
+    "parts": [
+      "ttl-mixed-2-production.bin.gz"
+    ],
+    "raw_sha256": "74d97fa62091321ae731a1f2bb053417972e8c07212ee67c92f91b5f6cd8ad22",
+    "gzip_sha256": "98fcf140c948a6886e17b923c56e4427384604fba012950b6eaf063aeac8443f",
+    "gzip_bytes": 40211
+  },
+  {
+    "case": "ttl-mixed",
+    "round": 2,
+    "arm": "encoder",
+    "parts": [
+      "ttl-mixed-2-encoder.bin.gz"
+    ],
+    "raw_sha256": "c0a1b3c29e861a969c1a34d6640f19cfcea92d7fc1d31ff96c9579785d8f08ea",
+    "gzip_sha256": "a6121c59d545b2f5d6d3fa181c85035175f83b24154aecc344bab446306f6d59",
+    "gzip_bytes": 40266
+  },
+  {
+    "case": "no-checkpoint",
+    "round": 3,
+    "arm": "local",
+    "parts": [
+      "no-checkpoint-3-local.bin.gz"
+    ],
+    "raw_sha256": "d91f932ed10f33fd5fed2661a32e81d9462afa4c2e8fb38bab6ee0dbcda8693a",
+    "gzip_sha256": "e4d54de3e3b9dcb481a3e1fed944f683ea4a06c0bb9bee418e6175745da319ea",
+    "gzip_bytes": 40087
+  },
+  {
+    "case": "no-checkpoint",
+    "round": 3,
+    "arm": "production",
+    "parts": [
+      "no-checkpoint-3-production.bin.gz"
+    ],
+    "raw_sha256": "d498f81a26f6c0b120b4c265574e07152597cf52cd8830c8a1add64ea04d4642",
+    "gzip_sha256": "ab78dba88edcdfcafa1fcc05e5181078be1d514959b8ecb56ac9b5396050bbc1",
+    "gzip_bytes": 39994
+  },
+  {
+    "case": "no-checkpoint",
+    "round": 3,
+    "arm": "encoder",
+    "parts": [
+      "no-checkpoint-3-encoder.bin.gz"
+    ],
+    "raw_sha256": "34320962bad0b9d6a5a18a18a0bcc39b8b1bab97b1d02b1d71c9111ca7312714",
+    "gzip_sha256": "ee184103bbdca759d2111b98710346768895a36eaa916b4e1e2be00718a8fa16",
+    "gzip_bytes": 40049
+  },
+  {
+    "case": "ttl-mixed",
+    "round": 3,
+    "arm": "production",
+    "parts": [
+      "ttl-mixed-3-production.bin.gz"
+    ],
+    "raw_sha256": "d2d414dac091151e0543b42f5f44c812358e79fb2fb8fd5b67c557c4a2a1ea82",
+    "gzip_sha256": "86d3b6576d187ad59c90bfff6030f8252d3c92a70de9ae7c7bd2d7474cde84fb",
+    "gzip_bytes": 40371
+  },
+  {
+    "case": "ttl-mixed",
+    "round": 3,
+    "arm": "encoder",
+    "parts": [
+      "ttl-mixed-3-encoder.bin.gz"
+    ],
+    "raw_sha256": "498debed1eb4cb568fb455bd4b51a5eb033a48c4c40fdaf85f107ca8fb2925f2",
+    "gzip_sha256": "1ca2f9db3dd3f77eb5cc3a7c6887d1281eb0cafb5a382e5004eb7914d7b3bc44",
+    "gzip_bytes": 39975
+  },
+  {
+    "case": "ttl-mixed",
+    "round": 3,
+    "arm": "local",
+    "parts": [
+      "ttl-mixed-3-local.bin.gz"
+    ],
+    "raw_sha256": "6d0f719d580588ef8912280470a6c1653dbd87fa70c9bcf99cfe8d01832d5756",
+    "gzip_sha256": "b700b521093d79cdb78ef6558022013bd7c74a8ad1a2e8b2b97c7ac3a0cd9f07",
+    "gzip_bytes": 40226
+  }
+]

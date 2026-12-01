@@ -1,0 +1,518 @@
+diff --git a/src/commit.rs b/src/commit.rs
+index 2421097..2d1a5cc 100644
+--- a/src/commit.rs
++++ b/src/commit.rs
+@@ -4,9 +4,23 @@
+ use crate::journal::Journal;
+ use parking_lot::{Condvar, Mutex};
+ use std::io;
++use std::path::PathBuf;
+ use std::sync::atomic::{AtomicBool, Ordering};
++use std::time::{Instant, SystemTime};
++
++// Budget counts retained Vec capacities plus a descriptor for each frame.
++const SUFFIX_BUDGET: usize = 1024 * 1024;
++
++struct Capture {
++    overflowed: bool,
++    anchor: u64,
++    bytes: usize,
++    suffix: Vec<Vec<u8>>,
++}
+ 
+ struct State {
++    capture: Option<Capture>,
++    publishing: bool,
+     journal: Option<Journal>,
+     pending: Vec<Vec<u8>>,
+     next_ticket: u64,
+@@ -14,6 +28,7 @@ struct State {
+ }
+ 
+ pub(crate) struct Committer {
++    path: PathBuf,
+     state: Mutex<State>,
+     ready: Condvar,
+     failed: AtomicBool,
+@@ -22,7 +37,10 @@ pub(crate) struct Committer {
+ impl Committer {
+     pub(crate) fn new(journal: Journal) -> Self {
+         Self {
++            path: journal.path().to_owned(),
+             state: Mutex::new(State {
++                capture: None,
++                publishing: false,
+                 journal: Some(journal),
+                 pending: Vec::new(),
+                 next_ticket: 0,
+@@ -51,7 +69,9 @@ impl Committer {
+             if state.completed >= ticket {
+                 return Ok(());
+             }
+-            if let Some(journal) = state.journal.take() {
++            if !state.publishing
++                && let Some(journal) = state.journal.take()
++            {
+                 // Tickets are assigned in queue order without gaps. Taking the
+                 // entire queue commits exactly through its last issued ticket.
+                 let completed = state.next_ticket;
+@@ -68,12 +88,27 @@ impl Committer {
+                     .append_batch(batch.iter().map(Vec::as_slice));
+                 // Release leadership after this batch, even if others queued
+                 // during sync. The caller can now publish and release its shards.
+-                return leader.finish(result, Some(completed));
++                return leader.finish_batch(result, Some(completed), batch);
+             }
+             self.ready.wait(&mut state);
+         }
+     }
+ 
++    /// One checkpoint at a time; taking the same lock as ticket issuance makes
++    /// every later frame belong to the suffix. Earlier issuers still hold their
++    /// shards through native publication, so a local read guard sees their change.
++    pub(crate) fn begin_capture(&self) -> io::Result<(Checkpoint<'_>, SystemTime, Instant)> {
++        let mut state = self.state.lock();
++        self.healthy()?;
++        state.capture = Some(Capture {
++            overflowed: false,
++            anchor: state.next_ticket,
++            bytes: 0,
++            suffix: Vec::new(),
++        });
++        Ok((Checkpoint(self), SystemTime::now(), Instant::now()))
++    }
++
+     /// The caller holds every store shard, so no append may be active or queued.
+     pub(crate) fn checkpoint(&self, payload: &[u8]) -> io::Result<()> {
+         let mut state = self.state.lock();
+@@ -105,6 +140,65 @@ impl Committer {
+     }
+ }
+ 
++pub(crate) struct Checkpoint<'a>(&'a Committer);
++
++impl Checkpoint<'_> {
++    /// Called under the shard read guard. If no ticket has been issued since
++    /// the anchor, every resident deadline in this shard already existed then.
++    pub(crate) fn anchored_deadlines(&self) -> bool {
++        let state = self.0.state.lock();
++        state.next_ticket == state.capture.as_ref().unwrap().anchor
++    }
++
++    /// False requests a bounded fallback. No temporary file becomes authoritative
++    /// until publish has taken sole journal leadership.
++    pub(crate) fn publish(self, base: &[u8]) -> io::Result<bool> {
++        let owner = self.0;
++        if owner.state.lock().capture.as_ref().unwrap().overflowed {
++            return Ok(false);
++        }
++        let replacement = Journal::prepare(&owner.path, base).inspect_err(|_| {
++            owner.failed.store(true, Ordering::Release);
++            owner.ready.notify_all();
++        })?;
++        let mut state = owner.state.lock();
++        state.publishing = true;
++        loop {
++            owner.healthy()?;
++            if state.capture.as_ref().unwrap().overflowed {
++                return Ok(false);
++            }
++            if let Some(journal) = state.journal.take() {
++                let capture = state.capture.take().unwrap();
++                drop(state);
++                let mut leader = Leadership {
++                    owner,
++                    journal: Some(journal),
++                };
++                let result = leader
++                    .journal
++                    .as_mut()
++                    .unwrap()
++                    .publish(replacement, &capture.suffix);
++                leader.finish(result, None)?;
++                return Ok(true);
++            }
++            owner.ready.wait(&mut state);
++        }
++    }
++}
++
++impl Drop for Checkpoint<'_> {
++    fn drop(&mut self) {
++        let mut state = self.0.state.lock();
++        let capture = state.capture.take();
++        state.publishing = false;
++        drop(state);
++        self.0.ready.notify_all();
++        drop(capture);
++    }
++}
++
+ /// No user code runs while this guard owns the journal. The guard still makes
+ /// unwinding fail closed and wakes followers instead of losing the leadership
+ /// slot forever. Synchronous callers cannot cancel while waiting in append.
+@@ -114,12 +208,39 @@ struct Leadership<'a> {
+ }
+ 
+ impl Leadership<'_> {
+-    fn finish(mut self, result: io::Result<()>, completed: Option<u64>) -> io::Result<()> {
++    fn finish(self, result: io::Result<()>, completed: Option<u64>) -> io::Result<()> {
++        self.finish_batch(result, completed, Vec::new())
++    }
++
++    fn finish_batch(
++        mut self,
++        result: io::Result<()>,
++        completed: Option<u64>,
++        mut batch: Vec<Vec<u8>>,
++    ) -> io::Result<()> {
+         let mut state = self.owner.state.lock();
+         if result.is_err() {
+             self.owner.failed.store(true, Ordering::Release);
+             state.pending.clear();
+         } else if let Some(completed) = completed {
++            if let Some(capture) = state.capture.as_mut().filter(|c| !c.overflowed) {
++                let count = usize::try_from(completed.saturating_sub(capture.anchor))
++                    .unwrap_or(usize::MAX)
++                    .min(batch.len());
++                let start = batch.len() - count;
++                let bytes = batch[start..].iter().fold(capture.bytes, |sum, payload| {
++                    sum.saturating_add(payload.capacity())
++                        .saturating_add(size_of::<Vec<u8>>())
++                });
++                if bytes <= SUFFIX_BUDGET {
++                    capture.bytes = bytes;
++                    capture.suffix.extend(batch.drain(start..));
++                } else {
++                    // Returning to the original, bounded checkpoint is safer than
++                    // blocking an issuer that is already holding a store shard.
++                    capture.overflowed = true;
++                }
++            }
+             state.completed = completed;
+         }
+         state.journal = self.journal.take();
+@@ -200,6 +321,27 @@ mod tests {
+         }
+     }
+ 
++    #[test]
++    fn one_real_batch_crossing_the_capture_anchor_keeps_only_later_tickets() {
++        let directory = Directory::new();
++        let committer = Arc::new(directory.committer());
++        let journal = committer.state.lock().journal.take().unwrap();
++        let before = Arc::clone(&committer);
++        let early = thread::spawn(move || before.append(b"before".to_vec()).unwrap());
++        wait_until_queued(&committer, 1);
++        let (capture, _, _) = committer.begin_capture().unwrap();
++        let after = Arc::clone(&committer);
++        let late = thread::spawn(move || after.append(b"after".to_vec()).unwrap());
++        wait_until_queued(&committer, 2);
++        committer.state.lock().journal = Some(journal);
++        committer.ready.notify_all();
++        early.join().unwrap();
++        late.join().unwrap();
++        assert!(capture.publish(b"base").unwrap());
++        drop(committer);
++        assert_eq!(directory.replay(), [b"base".to_vec(), b"after".to_vec()]);
++    }
++
+     #[test]
+     fn queued_callers_share_one_real_sync() {
+         let directory = Directory::new();
+diff --git a/src/durable.rs b/src/durable.rs
+index 26204d2..8078b4c 100644
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -1,7 +1,8 @@
+-use crate::commit::Committer;
++use crate::commit::{Checkpoint, Committer};
+ use crate::journal::Journal;
+ use crate::store::TxError;
+ use crate::{Change, EntryRef, PreparedRead, Store, SweepStats};
++use postcard::ser_flavors::{AllocVec, Flavor};
+ use serde::{Deserialize, Serialize, de::DeserializeOwned};
+ use std::borrow::Borrow;
+ use std::hash::Hash;
+@@ -35,6 +36,7 @@ enum Operation<K, V> {
+ /// transaction isolation and rollback: only mutations through this API enter
+ /// the journal. Serialization must not mutate stored values.
+ pub struct DurableStore<K, V> {
++    maintenance: parking_lot::RwLock<()>,
+     inner: Store<K, V>,
+     journal: Committer,
+ }
+@@ -115,6 +117,7 @@ where
+             Ok(())
+         })?;
+         Ok(Self {
++            maintenance: parking_lot::RwLock::new(()),
+             inner,
+             journal: Committer::new(journal),
+         })
+@@ -250,12 +253,76 @@ where
+ 
+     /// Replace accumulated history with the current live state.
+     ///
+-    /// This locks all shards while encoding and syncing. It is explicit because
+-    /// its latency and memory cost should be scheduled by the embedding host.
++    /// Each shard is borrowed separately. Concurrent commits retain their already
++    /// encoded payloads until the new WAL is published. If their retained bytes
++    /// exceed a bounded budget, finish using the original all-shard checkpoint.
+     pub fn checkpoint(&self) -> io::Result<()> {
++        let _maintenance = self.maintenance.write();
++        let (capture, wall, monotonic) = self.journal.begin_capture()?;
++        if let Some((bytes, start)) = self.encode_image(&capture, wall, monotonic)? {
++            if capture.publish(&bytes[start..])? {
++                return Ok(());
++            }
++        } else {
++            drop(capture);
++        }
++        self.checkpoint_exclusive()
++    }
++
++    fn encode_image(
++        &self,
++        capture: &Checkpoint<'_>,
++        wall: SystemTime,
++        monotonic: Instant,
++    ) -> io::Result<Option<(Vec<u8>, usize)>> {
++        // Postcard encodes a sequence as its element count followed by the elements.
++        // Leave room for the count until the expiry filter has seen every record.
++        const COUNT_BYTES: usize = usize::BITS.div_ceil(7) as usize;
++        let mut serializer = postcard::Serializer {
++            output: AllocVec::new(),
++        };
++        serializer
++            .output
++            .try_extend(&[0; COUNT_BYTES])
++            .map_err(codec_error)?;
++        let mut count = 0usize;
++        for shard in &self.inner.shards {
++            let table = shard.0.read();
++            let mut checked_deadlines = false;
++            for record in &table.entries {
++                if record
++                    .expires_at
++                    .is_some_and(|deadline| deadline <= monotonic)
++                {
++                    continue;
++                }
++                if record.expires_at.is_some() && !checked_deadlines {
++                    if !capture.anchored_deadlines() {
++                        return Ok(None);
++                    }
++                    checked_deadlines = true;
++                }
++                Operation::Put {
++                    key: &record.key,
++                    value: &record.value,
++                    expires_at: absolute_deadline(record.expires_at, wall, monotonic)?,
++                }
++                .serialize(&mut serializer)
++                .map_err(codec_error)?;
++                count += 1;
++            }
++        }
++        let mut bytes = serializer.output.finalize().map_err(codec_error)?;
++        let width = postcard::to_slice(&count, &mut bytes[..COUNT_BYTES])
++            .map_err(codec_error)?
++            .len();
++        let start = COUNT_BYTES - width;
++        bytes.copy_within(..width, start);
++        Ok(Some((bytes, start)))
++    }
++
++    fn checkpoint_exclusive(&self) -> io::Result<()> {
+         self.healthy()?;
+-        // This is the same global order used by transactions. The journal is
+-        // always acquired AFTER shard locks, including ordinary writes.
+         let tables: Vec<_> = self.inner.shards.iter().map(|s| s.0.write()).collect();
+         let wall = SystemTime::now();
+         let monotonic = Instant::now();
+@@ -281,6 +348,10 @@ where
+ 
+     /// Reclaim expired resident data; logical expiry was already in the journal.
+     pub fn sweep(&self, shard_budget: usize) -> io::Result<SweepStats> {
++        self.healthy()?;
++        // A sweep could otherwise remove a value that was live at the anchor
++        // without producing the durable delete needed to explain its absence.
++        let _maintenance = self.maintenance.read();
+         self.healthy()?;
+         Ok(self.inner.sweep(shard_budget))
+     }
+@@ -377,3 +448,126 @@ fn codec_error(error: postcard::Error) -> io::Error {
+ fn invalid(message: &'static str) -> io::Error {
+     io::Error::new(io::ErrorKind::InvalidData, message)
+ }
++
++#[cfg(test)]
++mod checkpoint_tests {
++    use super::*;
++    use serde::Serializer;
++    use std::cell::RefCell;
++    use std::sync::{Arc, mpsc};
++    use std::thread;
++    use std::time::Duration;
++
++    struct Gate {
++        key: u64,
++        entered: mpsc::Sender<()>,
++        resume: mpsc::Receiver<()>,
++    }
++    thread_local! {
++        static GATE: RefCell<Option<Gate>> = const { RefCell::new(None) };
++    }
++
++    #[derive(Deserialize)]
++    struct Bytes(u64, Vec<u8>);
++    impl Serialize for Bytes {
++        fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
++            GATE.with_borrow_mut(|slot| {
++                if slot.as_ref().is_some_and(|gate| gate.key == self.0) {
++                    let gate = slot.take().unwrap();
++                    gate.entered.send(()).unwrap();
++                    gate.resume.recv_timeout(Duration::from_secs(15)).unwrap();
++                }
++            });
++            (&self.0, &self.1).serialize(serializer)
++        }
++    }
++
++    #[test]
++    fn cross_shard_delete_reinsert_and_bounded_fallback() {
++        for overflow in [false, true] {
++            let dir = std::env::temp_dir().join(format!(
++                "nazo-local-image-{}-{overflow}",
++                std::process::id()
++            ));
++            let store = Arc::new(DurableStore::<u64, Bytes>::open_with_shards(&dir, 8).unwrap());
++            store
++                .transaction(std::array::from_fn::<_, 128, _>(|i| i as u64), |_| {
++                    (
++                        std::array::from_fn(|i| Change::set(Bytes(i as u64, vec![0]))),
++                        (),
++                    )
++                })
++                .unwrap();
++            let keys: Vec<_> = store
++                .inner
++                .shards
++                .iter()
++                .filter_map(|shard| {
++                    shard
++                        .0
++                        .read()
++                        .entries
++                        .iter()
++                        .next()
++                        .map(|record| record.key)
++                })
++                .collect();
++            assert!(keys.len() >= 3);
++            let (early, middle, late) = (keys[0], keys[1], *keys.last().unwrap());
++            let (entered, capturing) = mpsc::channel();
++            let (resume, paused) = mpsc::channel();
++            let checkpointer = Arc::clone(&store);
++            let worker = thread::spawn(move || {
++                GATE.with_borrow_mut(|slot| {
++                    *slot = Some(Gate {
++                        key: middle,
++                        entered,
++                        resume: paused,
++                    })
++                });
++                checkpointer.checkpoint().unwrap();
++            });
++            capturing.recv_timeout(Duration::from_secs(15)).unwrap();
++            // Held at a middle shard: early has its old value in the image,
++            // late will have its new value, and both operations must be replayed whole.
++            let size = if overflow { 1 << 21 } else { 7 };
++            store
++                .transaction([early, late], |_| {
++                    (
++                        [Change::Delete, Change::set(Bytes(late, vec![9; size]))],
++                        (),
++                    )
++                })
++                .unwrap();
++            store
++                .transaction([early, late], |_| {
++                    ([Change::set(Bytes(early, vec![5])), Change::Delete], ())
++                })
++                .unwrap();
++            resume.send(()).unwrap();
++            worker.join().unwrap();
++            drop(store);
++
++            let mut frames = 0;
++            drop(
++                Journal::open(&dir, |_| {
++                    frames += 1;
++                    Ok(())
++                })
++                .unwrap(),
++            );
++            assert_eq!(frames, if overflow { 1 } else { 3 });
++            for shards in [1, 16, 4] {
++                let store = DurableStore::<u64, Bytes>::open_with_shards(&dir, shards).unwrap();
++                assert_eq!(
++                    store.read(&early, |v| v.map(|v| v.1.clone())).unwrap(),
++                    Some(vec![5])
++                );
++                assert!(store.read(&late, |v| v.is_none()).unwrap());
++                assert_eq!(store.resident_len().unwrap(), 127);
++                store.checkpoint().unwrap();
++            }
++            std::fs::remove_dir_all(&dir).unwrap();
++        }
++    }
++}
+diff --git a/src/journal.rs b/src/journal.rs
+index e90bc5e..460ec03 100644
+--- a/src/journal.rs
++++ b/src/journal.rs
+@@ -130,6 +130,10 @@ impl Journal {
+         self.file = File::open(self.path.join(WAL_NAME)).unwrap();
+     }
+ 
++    pub(crate) fn path(&self) -> &Path {
++        &self.path
++    }
++
+     /// Replace the journal by one caller-provided snapshot frame.
+     ///
+     /// The caller must exclude concurrent logical writes and construct a snapshot
+@@ -137,7 +141,13 @@ impl Journal {
+     pub(crate) fn checkpoint(&mut self, payload: &[u8]) -> io::Result<()> {
+         self.check_healthy()?;
+         self.poisoned = true;
+-        let temp_path = self.path.join(TEMP_NAME);
++        let replacement = Self::prepare(&self.path, payload)?;
++        self.publish(replacement, &[])
++    }
++
++    /// The existing WAL remains authoritative during preparation.
++    pub(crate) fn prepare(path: &Path, payload: &[u8]) -> io::Result<File> {
++        let temp_path = path.join(TEMP_NAME);
+         let mut replacement = OpenOptions::new()
+             .read(true)
+             .write(true)
+@@ -146,7 +156,16 @@ impl Journal {
+             .open(&temp_path)?;
+         replacement.write_all(MAGIC)?;
+         write_frame(&mut replacement, payload)?;
++        Ok(replacement)
++    }
++
++    pub(crate) fn publish(&mut self, mut replacement: File, suffix: &[Vec<u8>]) -> io::Result<()> {
++        self.poisoned = true;
++        for payload in suffix {
++            write_frame(&mut replacement, payload)?;
++        }
+         replacement.sync_all()?;
++        let temp_path = self.path.join(TEMP_NAME);
+         fs::rename(&temp_path, self.path.join(WAL_NAME))?;
+         self.directory.sync_all()?;
+         self.file = replacement;

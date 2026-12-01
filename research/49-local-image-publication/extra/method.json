@@ -1,0 +1,36 @@
+{
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "fs": "ext2/ext3",
+  "mount": "ext4",
+  "kernel": {
+    "system": "Linux",
+    "node": "e6f5f30ec7fd",
+    "release": "6.18.64",
+    "version": "#1 SMP Fri Nov 20 00:21:14 UTC 2026",
+    "machine": "x86_64",
+    "processor": ""
+  },
+  "ops": 4096,
+  "rate": 8000,
+  "reps": 3,
+  "cases": [
+    "no-checkpoint",
+    "ttl-mixed"
+  ],
+  "arms": [
+    "production",
+    "encoder",
+    "local"
+  ],
+  "time_lock": "/tmp/nazo-state-round5-timing.lock",
+  "recovery_keys_verified_each_process": 32776,
+  "cpu_quota": null,
+  "trace": "per process, schedule-index order, little-endian (sent_ns, begin_ns, end_ns); due_ns=index*125000"
+}

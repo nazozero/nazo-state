@@ -1,0 +1,42 @@
+{
+  "elf": {
+    "production": "cb66e1ee644382fcc4525536d29053d229738cbd7559f000554cfe853eef9c6a",
+    "encoder": "c088c2f4edd619635c7bd92e79b0196312ac7148818330f35cf347a95c865e2e",
+    "local": "2c1f129dcb8f4e7fbc9540fb2519f39581226b65cc257408c715485fba3a0799"
+  },
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "filesystem": "ext2/ext3",
+  "kernel": {
+    "system": "Linux",
+    "node": "e6f5f30ec7fd",
+    "release": "6.18.64",
+    "version": "#1 SMP Fri Nov 20 00:21:14 UTC 2026",
+    "machine": "x86_64",
+    "processor": ""
+  },
+  "rust": "1.100.0",
+  "reps": 6,
+  "ops": 4096,
+  "cpu_quota": null,
+  "cases": [
+    [
+      "read-only",
+      8000
+    ],
+    [
+      "mixed",
+      3408
+    ],
+    [
+      "mixed",
+      8000
+    ]
+  ]
+}

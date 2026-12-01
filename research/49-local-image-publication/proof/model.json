@@ -1,0 +1,66 @@
+{
+  "ticket_ttl": {
+    "schedules_through_cut": 1422,
+    "range_guard_local": 914,
+    "utc_comparisons": 25596,
+    "issued_unsynced_at_C": 333,
+    "synced_unpublished_at_C": 264,
+    "pending_at_H": 255,
+    "completed_unpublished_at_H": 350,
+    "excluded_by_shard_lock": 5718,
+    "range_guard_fallback": 508
+  },
+  "publication": {
+    "double_crash_states": 110,
+    "short_final_unacked": 24,
+    "complete_bad_crc_fatal_outcomes": 8
+  },
+  "witnesses": {
+    "range_guard": {
+      "finite_limit": 1023,
+      "put_after_C_native_deadline": 1010,
+      "C_mono_wall": [
+        100,
+        110
+      ],
+      "issue_mono_wall": [
+        105,
+        111
+      ],
+      "reopen_mono_wall": [
+        117,
+        112
+      ],
+      "dirty_base_recovered_mono": 1025,
+      "suffix_recovered_mono": 1021,
+      "dirty_base_action": "fallback before encoding live TTL when next_ticket differs",
+      "reverse_error": "a deleted pre-C extreme deadline can disappear before local sampling"
+    },
+    "clock_without_sweep_exclusion": {
+      "anchor_mono_wall": [
+        0,
+        100000
+      ],
+      "equal_native_deadlines": [
+        10000,
+        10000
+      ],
+      "capture_first_mono": 9999,
+      "sweep_both_mono": 10001,
+      "capture_second_mono": 10002,
+      "reopen_wall": 109999,
+      "one_cut_outcomes": [
+        "both live",
+        "both absent"
+      ],
+      "split_without_sweep_exclusion": [
+        "live",
+        "absent"
+      ]
+    },
+    "using_each_capture_time_even_without_sweep": "same split if second snapshot filters its elapsed deadline",
+    "expired_put_at_exact_reopen_utc": "must delete prior incarnation",
+    "early_adopt": "rename succeeds, then data sync+ACK on new before directory fence; old name may return without ACKed transaction",
+    "reopen_before_directory_fence": "first crash exposes new name at unsynced rename; ACK a new transaction; second crash can select old binding in the model"
+  }
+}

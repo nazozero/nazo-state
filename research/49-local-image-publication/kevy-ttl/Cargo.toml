@@ -1,0 +1,8 @@
+[package]
+name = "nazo49-kevy-ttl"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+kevy-store = { version = "=7.0.0", features = ["external-clock"] }
+kevy-persist = "=7.0.0"

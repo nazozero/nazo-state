@@ -1,0 +1,16 @@
+--- a/src/durable.rs
++++ b/src/durable.rs
+@@ -269,12 +269,7 @@
+         self.checkpoint_exclusive()
+     }
+ 
+-    fn encode_image(
+-        &self,
+-        capture: &Checkpoint<'_>,
+-        wall: SystemTime,
+-        monotonic: Instant,
+-    ) -> io::Result<Option<(Vec<u8>, usize)>> {
++    fn encode_image(&self, capture: &Checkpoint<'_>, wall: SystemTime, monotonic: Instant) -> io::Result<Option<(Vec<u8>, usize)>> {
+         // Postcard encodes a sequence as its element count followed by the elements.
+         // Leave room for the count until the expiry filter has seen every record.
+         const COUNT_BYTES: usize = usize::BITS.div_ceil(7) as usize;

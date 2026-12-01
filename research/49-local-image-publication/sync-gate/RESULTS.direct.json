@@ -1,0 +1,258 @@
+{
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "filesystem": "ext2/ext3",
+  "sources": {
+    "baseline": {
+      "commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+      "durable.rs": "7cf74489d432d1c3deca29dc1b4f7b2cceb5c9db158c60ad18288f5e75cf16d2",
+      "journal.rs": "45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9"
+    },
+    "candidate": {
+      "commit.rs": "96ec2df379fcf8a2d483eec9b10631926b9e5682fde400c2fba2aafd5e6718ba",
+      "durable.rs": "b6fa64a633f8659556b2435214e2fc9064b5828fe8b21eaf85728ab9f3072aa5",
+      "journal.rs": "511a56eb2a612c6ec504cbe7e140ab3fad802d20aa67344c7fa82e277e03448b"
+    }
+  },
+  "rows": [
+    {
+      "engine": "baseline",
+      "repeat": 1,
+      "op": "read",
+      "gate": 1,
+      "attempted": 8,
+      "window_ms": 400,
+      "before": 0,
+      "after": 8,
+      "reopened": [
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107
+      ]
+    },
+    {
+      "engine": "baseline",
+      "repeat": 1,
+      "op": "write",
+      "gate": 1,
+      "attempted": 8,
+      "window_ms": 400,
+      "before": 0,
+      "after": 8,
+      "reopened": [
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        206,
+        207
+      ]
+    },
+    {
+      "engine": "baseline",
+      "repeat": 2,
+      "op": "read",
+      "gate": 1,
+      "attempted": 8,
+      "window_ms": 400,
+      "before": 0,
+      "after": 8,
+      "reopened": [
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107
+      ]
+    },
+    {
+      "engine": "baseline",
+      "repeat": 2,
+      "op": "write",
+      "gate": 1,
+      "attempted": 8,
+      "window_ms": 400,
+      "before": 0,
+      "after": 8,
+      "reopened": [
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        206,
+        207
+      ]
+    },
+    {
+      "engine": "baseline",
+      "repeat": 3,
+      "op": "read",
+      "gate": 1,
+      "attempted": 8,
+      "window_ms": 400,
+      "before": 0,
+      "after": 8,
+      "reopened": [
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107
+      ]
+    },
+    {
+      "engine": "baseline",
+      "repeat": 3,
+      "op": "write",
+      "gate": 1,
+      "attempted": 8,
+      "window_ms": 400,
+      "before": 0,
+      "after": 8,
+      "reopened": [
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        206,
+        207
+      ]
+    },
+    {
+      "engine": "candidate",
+      "repeat": 1,
+      "op": "read",
+      "gate": 1,
+      "attempted": 8,
+      "window_ms": 400,
+      "before": 8,
+      "after": 0,
+      "reopened": [
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107
+      ]
+    },
+    {
+      "engine": "candidate",
+      "repeat": 1,
+      "op": "write",
+      "gate": 1,
+      "attempted": 8,
+      "window_ms": 400,
+      "before": 0,
+      "after": 8,
+      "reopened": [
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        206,
+        207
+      ]
+    },
+    {
+      "engine": "candidate",
+      "repeat": 2,
+      "op": "read",
+      "gate": 1,
+      "attempted": 8,
+      "window_ms": 400,
+      "before": 8,
+      "after": 0,
+      "reopened": [
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107
+      ]
+    },
+    {
+      "engine": "candidate",
+      "repeat": 2,
+      "op": "write",
+      "gate": 1,
+      "attempted": 8,
+      "window_ms": 400,
+      "before": 0,
+      "after": 8,
+      "reopened": [
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        206,
+        207
+      ]
+    },
+    {
+      "engine": "candidate",
+      "repeat": 3,
+      "op": "read",
+      "gate": 1,
+      "attempted": 8,
+      "window_ms": 400,
+      "before": 8,
+      "after": 0,
+      "reopened": [
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107
+      ]
+    },
+    {
+      "engine": "candidate",
+      "repeat": 3,
+      "op": "write",
+      "gate": 1,
+      "attempted": 8,
+      "window_ms": 400,
+      "before": 0,
+      "after": 8,
+      "reopened": [
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        206,
+        207
+      ]
+    }
+  ]
+}

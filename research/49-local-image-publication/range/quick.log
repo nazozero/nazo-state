@@ -1,0 +1,2 @@
+same UTC/monotonic trajectory; old WAL recovered 1729; acknowledged checkpoint result Err(Custom { kind: InvalidData, error: "recovered deadline exceeds the monotonic clock range" })
+same UTC/monotonic trajectory; old WAL recovered 1729; acknowledged checkpoint result Ok(Some(1729))

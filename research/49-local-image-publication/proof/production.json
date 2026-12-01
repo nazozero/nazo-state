@@ -1,0 +1,22 @@
+{
+  "arm": "production",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "inputs": {
+    "commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "durable.rs": "7cf74489d432d1c3deca29dc1b4f7b2cceb5c9db158c60ad18288f5e75cf16d2",
+    "journal.rs": "45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9",
+    "lib.rs": "32e913adcb7bd1cbf05126c3baf20283ae63fa1db4e5655aa625764249988637",
+    "store.rs": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053"
+  },
+  "probe_rs": "dc82fe96416e296c2660bb9ad1b93475512b64856b4a2a702d686e93bafbd6a8",
+  "probe_c": "58d3487d1cedfe1659b6cb8e59d40c745740f374b2dd2286198e160de9acc74d",
+  "elf": "5c1e103c99f0b1ec715f4510151d769fa70ceb7e4eb3e8a70d71c29f8b5b7fb6",
+  "lock": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783",
+  "observed": {
+    "keys": 128,
+    "swept": 128,
+    "visible_before_close": 0,
+    "reopen_1ns_before_utc": 128,
+    "reopen_at_utc": 0
+  }
+}

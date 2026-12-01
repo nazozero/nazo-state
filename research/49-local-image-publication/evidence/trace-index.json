@@ -1,0 +1,272 @@
+[
+  {
+    "path": "traces/read-only-8000-r1.xz",
+    "rates": [
+      8000,
+      8000,
+      8000
+    ],
+    "arms": [
+      "production",
+      "encoder",
+      "local"
+    ],
+    "n_per_arm": 4096,
+    "raw_sha256": "8f58a64ba042bda7d88bb0df877fefddae7e6c207c444933075701667fab9020"
+  },
+  {
+    "path": "traces/mixed-3408-r1.xz",
+    "rates": [
+      3408,
+      3408,
+      3408
+    ],
+    "arms": [
+      "encoder",
+      "local",
+      "production"
+    ],
+    "n_per_arm": 4096,
+    "raw_sha256": "c6bfdb1829ba1814fa68d2865a09f5f73a5f33905999f87806b45178692106a3"
+  },
+  {
+    "path": "traces/mixed-8000-r1.xz",
+    "rates": [
+      8000,
+      8000,
+      8000
+    ],
+    "arms": [
+      "local",
+      "production",
+      "encoder"
+    ],
+    "n_per_arm": 4096,
+    "raw_sha256": "d3be1f460e393282d51556abe7e5c8ec7f79b6e0f8c7e78b8e4550ee8caf5389"
+  },
+  {
+    "path": "traces/read-only-8000-r2.xz",
+    "rates": [
+      8000,
+      8000,
+      8000
+    ],
+    "arms": [
+      "production",
+      "local",
+      "encoder"
+    ],
+    "n_per_arm": 4096,
+    "raw_sha256": "ded432623534a7e75aa69d531c80899b3582000051766a5103dc018a27cd635d"
+  },
+  {
+    "path": "traces/mixed-3408-r2.xz",
+    "rates": [
+      3408,
+      3408,
+      3408
+    ],
+    "arms": [
+      "encoder",
+      "production",
+      "local"
+    ],
+    "n_per_arm": 4096,
+    "raw_sha256": "64519de5b7b50e2451e739c7f04b75c7078a038d09451d095dc2f68c2ffce439"
+  },
+  {
+    "path": "traces/mixed-8000-r2.xz",
+    "rates": [
+      8000,
+      8000,
+      8000
+    ],
+    "arms": [
+      "local",
+      "encoder",
+      "production"
+    ],
+    "n_per_arm": 4096,
+    "raw_sha256": "f4bb22b78f676988936211d983285ff99ae84212ecd8785ad3c8ba7428d003d7"
+  },
+  {
+    "path": "traces/read-only-8000-r3.xz",
+    "rates": [
+      8000,
+      8000,
+      8000
+    ],
+    "arms": [
+      "local",
+      "production",
+      "encoder"
+    ],
+    "n_per_arm": 4096,
+    "raw_sha256": "06e54531cf638b89d1661293a29e5fcf2c6bff6b18316a78f89aeb46341aa7f9"
+  },
+  {
+    "path": "traces/mixed-3408-r3.xz",
+    "rates": [
+      3408,
+      3408,
+      3408
+    ],
+    "arms": [
+      "production",
+      "encoder",
+      "local"
+    ],
+    "n_per_arm": 4096,
+    "raw_sha256": "3f06b75ff6684cfefd9f5a1049e42dd536841b6314c7f24d11bb607a4ab3dd41"
+  },
+  {
+    "path": "traces/mixed-8000-r3.xz",
+    "rates": [
+      8000,
+      8000,
+      8000
+    ],
+    "arms": [
+      "encoder",
+      "local",
+      "production"
+    ],
+    "n_per_arm": 4096,
+    "raw_sha256": "0cc92b88992a1057662c5ac3078eb0293bf32f92047aa37eda4d34197c89915b"
+  },
+  {
+    "path": "traces/read-only-8000-r4.xz",
+    "rates": [
+      8000,
+      8000,
+      8000
+    ],
+    "arms": [
+      "local",
+      "encoder",
+      "production"
+    ],
+    "n_per_arm": 4096,
+    "raw_sha256": "7e81bdea7a04020f3e9fcbcc79f5a2cd0c70ff92e180c47564e39f7b6d09b1f0"
+  },
+  {
+    "path": "traces/mixed-3408-r4.xz",
+    "rates": [
+      3408,
+      3408,
+      3408
+    ],
+    "arms": [
+      "production",
+      "local",
+      "encoder"
+    ],
+    "n_per_arm": 4096,
+    "raw_sha256": "cc5b071925e380ea68773e6b3551a3365d76e215130aa8fbc0db45e1fc707b5d"
+  },
+  {
+    "path": "traces/mixed-8000-r4.xz",
+    "rates": [
+      8000,
+      8000,
+      8000
+    ],
+    "arms": [
+      "encoder",
+      "production",
+      "local"
+    ],
+    "n_per_arm": 4096,
+    "raw_sha256": "457d25a176ca9e3d187508f26f37d6b569f56c67be63179ccc881d0939af57ea"
+  },
+  {
+    "path": "traces/read-only-8000-r5.xz",
+    "rates": [
+      8000,
+      8000,
+      8000
+    ],
+    "arms": [
+      "encoder",
+      "local",
+      "production"
+    ],
+    "n_per_arm": 4096,
+    "raw_sha256": "edde2fc5272b5ce054feb1c7153b5ad664d6bd4ec6d7993f2951a7bffe9e3d0a"
+  },
+  {
+    "path": "traces/mixed-3408-r5.xz",
+    "rates": [
+      3408,
+      3408,
+      3408
+    ],
+    "arms": [
+      "local",
+      "production",
+      "encoder"
+    ],
+    "n_per_arm": 4096,
+    "raw_sha256": "5ad3b4d3117b5c51a5c92ea5b1af918c3e82e560d9984a237c1f69ef280a3db8"
+  },
+  {
+    "path": "traces/mixed-8000-r5.xz",
+    "rates": [
+      8000,
+      8000,
+      8000
+    ],
+    "arms": [
+      "production",
+      "encoder",
+      "local"
+    ],
+    "n_per_arm": 4096,
+    "raw_sha256": "3ccbab88861c052612d39d54fe9ccf16bf4d44b96441c290fb871508323fb35b"
+  },
+  {
+    "path": "traces/read-only-8000-r6.xz",
+    "rates": [
+      8000,
+      8000,
+      8000
+    ],
+    "arms": [
+      "encoder",
+      "production",
+      "local"
+    ],
+    "n_per_arm": 4096,
+    "raw_sha256": "43b81db598a678663099890178da14141396ddfc085c5fed598aa0d20b98398b"
+  },
+  {
+    "path": "traces/mixed-3408-r6.xz",
+    "rates": [
+      3408,
+      3408,
+      3408
+    ],
+    "arms": [
+      "local",
+      "encoder",
+      "production"
+    ],
+    "n_per_arm": 4096,
+    "raw_sha256": "d0408206c63bb7f6f86d114996b9f14f88faca44c692d1922445aad17e5382d2"
+  },
+  {
+    "path": "traces/mixed-8000-r6.xz",
+    "rates": [
+      8000,
+      8000,
+      8000
+    ],
+    "arms": [
+      "production",
+      "local",
+      "encoder"
+    ],
+    "n_per_arm": 4096,
+    "raw_sha256": "20fd50b546e6fa37881d62b2e2481ce08f94fd8753687ce230ae39970b87c7ce"
+  }
+]

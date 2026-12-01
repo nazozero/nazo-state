@@ -1,0 +1,54 @@
+--- a/workload.rs
++++ b/workload.rs
+@@ -73,6 +73,7 @@
+ }
+ 
+ fn seed(db: &Db, case: &str, n: usize, size: usize) -> io::Result<()> {
++    let cold_ttl = std::env::var("S49_EXTRA").unwrap() == "ttl-mixed";
+     let future = Instant::now() + Duration::from_secs(3600);
+     for offset in (0..n).step_by(64) {
+         let keys: [u64; 64] = std::array::from_fn(|j| 100 + (offset + j) as u64);
+@@ -80,7 +81,7 @@
+             (
+                 std::array::from_fn(|j| {
+                     let value = vec![((offset + j) % 251) as u8; size];
+-                    if case == "ttl" && j % 4 == 0 {
++                    if (case == "ttl" || cold_ttl) && j % 4 == 0 {
+                         Change::until(value, future)
+                     } else {
+                         Change::set(value)
+@@ -132,6 +133,8 @@
+     output: &Path,
+     rows: &mut Vec<Row>,
+ ) -> io::Result<[u8; 4]> {
++    let sender_cpu_start = clock(3);
++    let checkpoints = if std::env::var("S49_EXTRA").unwrap() == "ttl-mixed" { 6 } else { 0 };
+     const OPS: usize = 4096;
+     let rate: u64 = std::env::var("S49_RATE").unwrap().parse().unwrap();
+     let gap = 1_000_000_000 / rate;
+@@ -173,7 +176,7 @@
+     let maintenance = thread::spawn(move || -> io::Result<_> {
+         let initial_cpu = clock(3);
+         let mut spans = Vec::new();
+-        for j in 0..6 {
++        for j in 0..checkpoints {
+             until(epoch + Duration::from_nanos((360 + j as u64 * 650) * gap));
+             let (_, row) = phase(&cp_dir, "checkpoint", j, || cp_db.checkpoint())?;
+             let start = row.start.duration_since(epoch).as_nanos() as u64;
+@@ -195,12 +198,16 @@
+     drop(lanes);
+     let mut all = Vec::with_capacity(OPS);
+     let mut worker_cpu = 0;
++    let mut worker_costs = Vec::new();
+     for w in workers {
+         let (events, cost) = w.join().expect("worker panic")?;
+         all.extend(events);
+         worker_cpu += cost;
++        worker_costs.push(cost);
+     }
+     let (spans, maintenance_cpu) = maintenance.join().expect("maintenance panic")?;
++    let sender_cpu = clock(3) - sender_cpu_start;
++    fs::write(output.with_extension("thread_cpu"), format!("{} {} {} {} {} {}", sender_cpu, worker_costs[0], worker_costs[1], worker_costs[2], worker_costs[3], maintenance_cpu))?;
+     fs::write(output.with_extension("roles"), format!("{worker_cpu} {maintenance_cpu}"))?;
+     // Indexed by the scheduled operation. Little-endian nanoseconds from epoch.
+     let mut raw = vec![[0u64; 3]; OPS];
