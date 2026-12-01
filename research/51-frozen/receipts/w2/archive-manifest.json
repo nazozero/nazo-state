@@ -1,0 +1,298 @@
+{
+  "panel": "w2",
+  "candidate_commit": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+  "packages": [
+    {
+      "file": "tools-identities-and-audit.tar.zst",
+      "sha256": "19bbbfd2247039792d707e59e4fbb9819d3382f8a865251eb4853e341cc996a8",
+      "bytes": 230339,
+      "inputs": {
+        "frozen/Cargo.lock": {
+          "bytes": 5897,
+          "sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02"
+        },
+        "frozen/F-build.json": {
+          "bytes": 4837,
+          "sha256": "84cc760ecdef900cb8d4bbbf6326b54fec85b972f0d62aa103ebe4167d820d20"
+        },
+        "frozen/HANDOFF.md": {
+          "bytes": 9247,
+          "sha256": "865ff40bd0e00b47887f9941d5d0825befaf622f2785bcc6f7b28284e76f1dcc"
+        },
+        "frozen/INTEGRATION.md": {
+          "bytes": 13659,
+          "sha256": "d1be1bb11e64c475e45aada41dc80960f916799fc32358ae14bb85a53d5c2a32"
+        },
+        "frozen/acceptance/Cargo.lock": {
+          "bytes": 11143,
+          "sha256": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7"
+        },
+        "frozen/criteria.json": {
+          "bytes": 2435,
+          "sha256": "b9ea5753e379a60e2a4f6dda4a394ef6c25b1f68d4139cf9a0de58ddd827dc32"
+        },
+        "frozen/source-manifest.json": {
+          "bytes": 20751,
+          "sha256": "8235451b8ba0bfc04b41f104421c16cefb4a236e0ec1db62c23ee90f6b078d99"
+        },
+        "reference-build/redis-build.log": {
+          "bytes": 102910,
+          "sha256": "d89b8c477e7674cbb6799e2dcdc8bf1f179c310b25047e86dd59d00398f16229"
+        },
+        "reference-build/reference-build.json": {
+          "bytes": 444089,
+          "sha256": "ec0ced6312a1f933af0fcb420421e60d47997834a34a0219a720ec153c2d9def"
+        },
+        "reference-build/valkey-build.log": {
+          "bytes": 85479,
+          "sha256": "a828cb730eb82385d720ac8ed3dca9527b72b64b9ca9961e24c9eedff3363fc8"
+        },
+        "reference-tools/server_harness.py": {
+          "bytes": 2750,
+          "sha256": "1127fbb2f754ea5859781312b76ca7447bc00e75138a6acea970f66f08844767"
+        },
+        "reference-tools/service.py": {
+          "bytes": 8650,
+          "sha256": "bebd69d96c744fc4d3421cecdc59f7ac43ddc98610e649d121c126e7f6d28172"
+        },
+        "wire/REPRODUCE.md": {
+          "bytes": 5130,
+          "sha256": "64aed7ed35d153a1b36e0fc180d3e51a08972fea815a7cfdf316e8e2ab1702d1"
+        },
+        "wire/W2-PRE-REG.md": {
+          "bytes": 1770,
+          "sha256": "fdc53587425292e45b5ad910ea091c7e02ee58e659cdf866f082acf537390d75"
+        },
+        "wire/W2-REOPEN-NOTE.md": {
+          "bytes": 754,
+          "sha256": "69c7843e47be8052c8e6a1da92de38009db4324726db1bbda03a41e15c7405e7"
+        },
+        "wire/W2-REVIEW.md": {
+          "bytes": 2800,
+          "sha256": "b27707c218a38d4cf36c7279cf5fdc1f2c5d936156ce4be60601804774749a22"
+        },
+        "wire/WRITES-BASELINE.json": {
+          "bytes": 41103,
+          "sha256": "19b011a5ac30a49d79c750ad7883f2cf7bf52070d00330215b325ac154fc2c36"
+        },
+        "wire/WRITES-BASELINE.md": {
+          "bytes": 537,
+          "sha256": "b86a9d1e7d2bf9d8396b19960a3dcde9f30c044f7b0ab976ec1f5a3ed6ad0d50"
+        },
+        "wire/WRITES-REDIS.json": {
+          "bytes": 41335,
+          "sha256": "3b8ce0c15b7a7732ebb51a011d13feb84766adceadf12937906a60bd56602de2"
+        },
+        "wire/WRITES-REDIS.md": {
+          "bytes": 537,
+          "sha256": "d507036239c3c9cd71d24aa833ddc9094f40839c98bdfbdc91d2443423fdeb59"
+        },
+        "wire/WRITES-VALKEY.json": {
+          "bytes": 41213,
+          "sha256": "67d5a8922e179e8bfb7d353765191d7f0f8728fb8cfbb5321901ed68adf98012"
+        },
+        "wire/WRITES-VALKEY.md": {
+          "bytes": 537,
+          "sha256": "b8e3a74891c48143374f9f0d87e95c3f2b9b4dfc9b21848fe0c0c78e5eb43736"
+        },
+        "wire/audit.py": {
+          "bytes": 5915,
+          "sha256": "7966aeec7c98e23eab34acfcadfedf91beb0d7599d4748ac914bc3a680e8cb19"
+        },
+        "wire/environment.json": {
+          "bytes": 31879,
+          "sha256": "0f722e4754d9e88ade3c3f14bf03aa25d130b641256726700c3c5513493cd9f9"
+        },
+        "wire/environment.py": {
+          "bytes": 2839,
+          "sha256": "48f51167d7b099557be951833df7e5a17c180f023ee7c7c45d82ac5c6954ae73"
+        },
+        "wire/fc14-remote-blobs.json": {
+          "bytes": 2265,
+          "sha256": "ac93958370baa403d6b7cbaa371a3dd94308d27227e27a2e8abe75fb1ab5d3c0"
+        },
+        "wire/inputs-W2.sha256": {
+          "bytes": 400,
+          "sha256": "f5e89c966982f2c7c2045d069063380f4ef59838248aec6745c94df4cf208eaf"
+        },
+        "wire/latency.py": {
+          "bytes": 6788,
+          "sha256": "72569f5d8dd628979af81137fd5eb39b8d4e85c04b7645362e6c57727e1f73ce"
+        },
+        "wire/reopen-distinct.jsonl": {
+          "bytes": 1932,
+          "sha256": "be1915142388a62896a23ebe1d1ac6809205b130e57cf02570cb8990c5e0b8a8"
+        },
+        "wire/reopen_values.py": {
+          "bytes": 2487,
+          "sha256": "9c175c01c0b79e3b85f7611090e6e7dbf29d3fdaab68ff90ab1a30b733448187"
+        },
+        "wire/run-write.sh": {
+          "bytes": 709,
+          "sha256": "e8dbf942a3c4eb4a062d523e937c6b12f1da03c257322374bda8473824ef5f7d"
+        },
+        "wire/static-vs-direct-inputs.json": {
+          "bytes": 6232,
+          "sha256": "55e6820412c36dad79cc5527a473092dfc971efb9826edce2fa0eb2b6fc7f05b"
+        },
+        "wire/write_panel.py": {
+          "bytes": 8438,
+          "sha256": "e88c18826cc4f756008eb0a793de04ce4bef09e39a0c240a2dbdb902ade318d7"
+        }
+      }
+    },
+    {
+      "file": "actual-nazo-executables.tar.zst",
+      "sha256": "11535e38fd5bbbcdbe1bb9537ddb3bde20c3310ecc45df2d4df3cec8f8af41c9",
+      "bytes": 1539546,
+      "inputs": {
+        "bin/ce961375/nazo-state-server": {
+          "bytes": 4179104,
+          "sha256": "0fbfb64d49ff960214e28e863bb10d13472a161302a5a0a44e726d2b0b53f675"
+        },
+        "bin/fc14d56a/nazo-service-research": {
+          "bytes": 1763912,
+          "sha256": "d7be8885f0ff03ee5726b43792f45dd200b08f628e1fa184f2fbfd52d5cc2d7c"
+        }
+      }
+    },
+    {
+      "file": "write-r1.tar.zst",
+      "sha256": "d78409d77da46c185a302c71a053cc989ae7cf0eefb16bb881ec1668bbb99245",
+      "bytes": 3396,
+      "inputs": {
+        "wire/writes/external-r1-memory.jsonl": {
+          "bytes": 7847,
+          "sha256": "80e554002e73873568ffb646acf4f0bf0c970f189e6c4038119143c523d2e58a"
+        },
+        "wire/writes/external-r1-sync.jsonl": {
+          "bytes": 8474,
+          "sha256": "2220cb7cfbca109299b16c3b9dcd35e32b96576bc75ab6e63b49bf05054958d4"
+        },
+        "wire/writes/internal-r1-memory.jsonl": {
+          "bytes": 4497,
+          "sha256": "32e3c33253cdd1dc1582bc4236233a87c5e2b7241c8971901decc49df5409d01"
+        },
+        "wire/writes/internal-r1-sync.jsonl": {
+          "bytes": 4997,
+          "sha256": "8a6ec3e86c7965be06522af40adf78e03d0300ecbbd932c0be8a68241019f0b3"
+        }
+      }
+    },
+    {
+      "file": "write-r2.tar.zst",
+      "sha256": "0a4677060943d40b02512660c1dc7d9cba7ee3d60405cc35bcb65d2b09e32f5a",
+      "bytes": 3352,
+      "inputs": {
+        "wire/writes/external-r2-memory.jsonl": {
+          "bytes": 7872,
+          "sha256": "ea3bc2d489337b821e9259966986013107190e33f205b8b24a44cf5d448889b3"
+        },
+        "wire/writes/external-r2-sync.jsonl": {
+          "bytes": 8486,
+          "sha256": "37865acd0f62c971834d50ef2a30101145a9e2bb0474c383b62dd6f67cf6c96d"
+        },
+        "wire/writes/internal-r2-memory.jsonl": {
+          "bytes": 4497,
+          "sha256": "f1cda900b04fee02782deb99b4ea6434d80511fa6012281a08609082599b8167"
+        },
+        "wire/writes/internal-r2-sync.jsonl": {
+          "bytes": 5016,
+          "sha256": "2a11f24d9bd8095477ad4215b05705f52a166f366cc47e0cde8e299e009400fb"
+        }
+      }
+    },
+    {
+      "file": "write-r3.tar.zst",
+      "sha256": "51e37daef9258c7b6c94c7e6fd809a389dc2c396a743df40a0e4161b47e4cb5c",
+      "bytes": 3380,
+      "inputs": {
+        "wire/writes/external-r3-memory.jsonl": {
+          "bytes": 7885,
+          "sha256": "c1880547d3fd51f6064d47c0729b934376132b623943b8cec8e9087921679dea"
+        },
+        "wire/writes/external-r3-sync.jsonl": {
+          "bytes": 8523,
+          "sha256": "3251ff513b6ae30e7fafa5a1c0aff4a3d5a04e083baa334339ed459d059428c4"
+        },
+        "wire/writes/internal-r3-memory.jsonl": {
+          "bytes": 4508,
+          "sha256": "c6883ce849896e3069d5d1ce18037f4106dc18f8d9584b23cc2e46c88f85b428"
+        },
+        "wire/writes/internal-r3-sync.jsonl": {
+          "bytes": 5008,
+          "sha256": "697165ed7520250de929bca101524a59306e266f432bb8e3c9569b4d07c046e3"
+        }
+      }
+    },
+    {
+      "file": "write-r4.tar.zst",
+      "sha256": "d6156fcde6f972f9e3d5b982899e2182461dd69dbed5357fd193148572a64868",
+      "bytes": 3373,
+      "inputs": {
+        "wire/writes/external-r4-memory.jsonl": {
+          "bytes": 7888,
+          "sha256": "c978ca7104b3d3ff079580f9d8ef3aa5d5505d09d731a613b7e3750bb0e41b4f"
+        },
+        "wire/writes/external-r4-sync.jsonl": {
+          "bytes": 8512,
+          "sha256": "896ae095d305c4944b0840f363e133e9a13aca6bfa5776a49ba2385f98831887"
+        },
+        "wire/writes/internal-r4-memory.jsonl": {
+          "bytes": 4486,
+          "sha256": "86cd65ce64b180a02698a291f2b420a30483a65dca3b95e360565351acd4aa55"
+        },
+        "wire/writes/internal-r4-sync.jsonl": {
+          "bytes": 5015,
+          "sha256": "650c6d3a38af5dae7f3ed7ba4e469616dfeac68eb3fc39906a3e593f6ff0f117"
+        }
+      }
+    },
+    {
+      "file": "write-r5.tar.zst",
+      "sha256": "75f697d96ddaef2fef37cadcc5fd12ecd49a992afe1b761c117e54ba34239cf8",
+      "bytes": 3456,
+      "inputs": {
+        "wire/writes/external-r5-memory.jsonl": {
+          "bytes": 7883,
+          "sha256": "28abe605e79278a686b7261bdb1f73d5d60de0ff9344271fccda0955848a5abd"
+        },
+        "wire/writes/external-r5-sync.jsonl": {
+          "bytes": 8537,
+          "sha256": "5008e89c2c559562b2afcdba92bdcf73a17e100f883a621d3b5da6b9ef2c2153"
+        },
+        "wire/writes/internal-r5-memory.jsonl": {
+          "bytes": 4500,
+          "sha256": "fa608a00325473347a4a3c4b8e435c1195bb81c5d24822860167cf58a42addfe"
+        },
+        "wire/writes/internal-r5-sync.jsonl": {
+          "bytes": 5021,
+          "sha256": "9a2ae68c7d198ee169f11e5e146234433c474cd8e8d9f3da82e0fda4d26619f9"
+        }
+      }
+    },
+    {
+      "file": "write-r6.tar.zst",
+      "sha256": "5aae033cc561e2d9dfbb88fb0d6215b9dd327f8c4f0e108749390dd00e740406",
+      "bytes": 3409,
+      "inputs": {
+        "wire/writes/external-r6-memory.jsonl": {
+          "bytes": 7898,
+          "sha256": "560e4c536546772540a22d849308bc8f39485806cf6777f88986732e083f1569"
+        },
+        "wire/writes/external-r6-sync.jsonl": {
+          "bytes": 8503,
+          "sha256": "5e29945b46d55788ea4820b469ec6dd64ec2c46a8879c24563434299bd01fe1b"
+        },
+        "wire/writes/internal-r6-memory.jsonl": {
+          "bytes": 4508,
+          "sha256": "866f4bb93ef48234d10d0b5c4e4b55e278e263f781e75eb401f313b0b1b8c4f0"
+        },
+        "wire/writes/internal-r6-sync.jsonl": {
+          "bytes": 4998,
+          "sha256": "62d53328245d755ca16b104a24e99312e901bf16c91df0fe00d619eead633b55"
+        }
+      }
+    }
+  ]
+}
