@@ -262,14 +262,22 @@ fn exists(db: &impl Engine, args: Args<'_>) -> io::Result<i64> {
         let count = (args.len() - 1) as i64;
         return db.get(first, |v| if v.is_some() { count } else { 0 });
     }
+    read_key_args(db, args, |values| {
+        values.iter().filter(|v| v.is_some()).count() as i64
+    })
+}
+
+fn read_key_args<R>(
+    db: &impl Engine,
+    args: Args<'_>,
+    read: impl FnOnce(&[Option<&Vec<u8>>]) -> R,
+) -> io::Result<R> {
     let mut keys = [b"".as_slice(); nazo_state::MAX_READ_KEYS];
     let keys = &mut keys[..args.len() - 1];
     for (slot, key) in keys.iter_mut().zip(args.tail(1)) {
         *slot = key;
     }
-    db.read_many_dyn(keys, |values| {
-        values.iter().filter(|v| v.is_some()).count() as i64
-    })
+    db.read_many_dyn(keys, read)
 }
 
 fn expire(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>, unit: &[u8]) -> io::Result<()> {
@@ -596,6 +604,11 @@ pub fn execute(db: &impl Engine, args: Args<'_>, out: &mut Vec<u8>) -> io::Resul
             } else {
                 error(out, "-ERR DB index is out of range");
             }
+            return Ok(false);
+        }
+    } else if is(verb, b"MGET") {
+        if n >= 2 {
+            read_key_args(db, args, |values| crate::resp::bulk_array(out, values))?;
             return Ok(false);
         }
     } else if is(verb, b"QUIT") {
