@@ -1,0 +1,47 @@
+name: S49 generic recovery witnesses
+on:
+  push:
+    branches:
+      - research/49-generic-recovery-run
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+      - name: Verify immutable production source and original images
+        run: |
+          test "$(git rev-parse HEAD:src)" = 754bfe0a6207a7a16c17e6db1949bd57eb90d27f
+          git diff --exit-code af3f425c13d345e168eddb91dec60ee53baee237 -- src Cargo.toml Cargo.lock
+          cd research/49-local-image-publication
+          sha256sum -c SHA256SUMS --quiet
+      - name: Compile and exercise public production APIs
+        run: sh research/49-generic-recovery-boundary/reproduce.sh "$RUNNER_TEMP/s49-verified"
+      - name: Record typed results and resource receipts
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, platform
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])/"s49-verified"
+          for name in ["rustc.txt","collision.txt","history.tsv","key_identity.txt","resource_order.txt","cost.json","elf.sha256"]:
+              if (p/name).is_file():
+                  print("S49JSON "+json.dumps([name,(p/name).read_text()],separators=(",",":")))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: generic-recovery-receipts
+          path: |
+            ${{ runner.temp }}/s49-verified/*.txt
+            ${{ runner.temp }}/s49-verified/*.tsv
+            ${{ runner.temp }}/s49-verified/*.json
+            ${{ runner.temp }}/s49-verified/*.sha256
+          if-no-files-found: warn
