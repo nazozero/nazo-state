@@ -1,0 +1,50 @@
+name: Check research 50 deadline support
+on:
+  push:
+    branches: [research/50-stale-deadline-support-20261201]
+    paths: [.github/workflows/research-50-deadline-support.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.100.0
+      - name: Test both public paths and finish all maintenance
+        shell: bash
+        run: |
+          set -euxo pipefail
+          src="$PWD/research/50-stale-deadline"
+          out="$RUNNER_TEMP/ttl-study"
+          mkdir -p "$out/results"
+          for arm in baseline candidate; do
+            mkdir -p "$out/$arm/examples"
+            cp -r src tests Cargo.toml Cargo.lock "$out/$arm/"
+            cp "$src/panel/main.rs" "$out/$arm/examples/ttl_panel.rs"
+            cp "$src/probes/open.rs" "$out/$arm/examples/ttl_open_probe.rs"
+            cp "$src/probes/distinct.rs" "$out/$arm/examples/ttl_distinct.rs"
+          done
+          (cd "$out/candidate" && patch -p1 < "$src/candidate.patch")
+          python3 "$src/probes/check_debt.py" "$out/candidate/src/store.rs" | tee "$out/results/oracle.txt"
+          cargo test --manifest-path "$out/candidate/Cargo.toml" --locked --all-features | tee "$out/results/tests.txt"
+          for arm in baseline candidate; do
+            cargo build --manifest-path "$out/$arm/Cargo.toml" --locked --release --examples
+            "$out/$arm/target/release/examples/ttl_distinct" "$arm" 1 1000 | tee "$out/results/distinct-$arm.csv"
+          done
+          b="$out/baseline/target/release/examples"
+          c="$out/candidate/target/release/examples"
+          python3 "$src/panel/run.py" "$b/ttl_panel" "$c/ttl_panel" "$out/results/panel.jsonl" --ops 524288 --reps 4
+          python3 "$src/probes/open_run.py" "$b/ttl_open_probe" "$c/ttl_open_probe" "$out/results" --reps 4
+          cp "$src/summarize.py" "$out/"
+          python3 "$out/summarize.py"
+          (cd "$out/results" && sha256sum * > "$out/SHA256SUMS")
+          cat "$out/results/open-summary.csv"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ttl50-runner-evidence
+          path: |
+            ${{ runner.temp }}/ttl-study/results
+            ${{ runner.temp }}/ttl-study/SHA256SUMS
