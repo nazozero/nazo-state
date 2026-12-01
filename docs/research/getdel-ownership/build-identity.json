@@ -83,5 +83,51 @@
       "static_instructions": 189
     },
     "observed_path": "On the stock live-hit path, compare Vec capacity against the outer Option niche before the TTL test, then test the separate discriminator register after the unlock. The early-return build omits both tests. Both builds still test entry TTL and execute an atomic unlock. Instruction counts do not measure time."
+  },
+  "switchback": {
+    "elf_sha256": "904264bb6319d700f2e5dcff11e90305b01fa4d234aa53a8ba82fef2c5579874",
+    "store_rs_with_both_methods_sha256": "99f1fb1cd6127f3f7ed56388e78fd74e2605e5549bb0febce6b2f89b418395e1",
+    "harness_sha256": "a3c6008e6617a7b3cd1b62ec99e3cfc40002d26a0ad72f1f89707be0f857faf5",
+    "rows_sha256": "6f9e5bf602420c3236e012a40dc7d635aee89547d8aa783e093ecde080d1e55a",
+    "plan": [
+      [
+        "0",
+        "B"
+      ],
+      [
+        "4",
+        "D"
+      ],
+      [
+        "4",
+        "B"
+      ],
+      [
+        "0",
+        "D"
+      ]
+    ],
+    "pairs_per_process": 6,
+    "threads_per_process": 4,
+    "sample_size_per_timed_period": 131072,
+    "symbols": {
+      "remove": {
+        "virtual_address": "0x20160",
+        "bytes": 702
+      },
+      "remove_direct": {
+        "virtual_address": "0x1feb0",
+        "bytes": 681
+      },
+      "untimed_loop_bytes_each": 245,
+      "sampled_loop_bytes_each": 495
+    },
+    "source_recreation": "prepare-switchback.py regenerated the dual-method source from the stock and candidate inputs. Recompilation at the original build path produced the identical measured ELF SHA-256."
+  },
+  "full_reclaim": {
+    "origin-stock": "b07c5523ce3c2f85c5c8ef7e183f3eacee3718b153afee508e953b23858dc914",
+    "reclaim-stock": "2adb6c7bd4f0a6862c46c3a13e3c0907ad1a512d807b2eeceaab804e3920823a",
+    "src/acceptance/reclaim/main.rs": "f0d4ec75ed652c842f8ffb4c2e38f10d9fdcbd28f7b740061bfaba6ec102562e",
+    "src/acceptance/origin/main.rs": "f759d1a274843e10ae6aa95c9c03baad7728f975cc6bc5b766e09659c86fac20"
   }
 }

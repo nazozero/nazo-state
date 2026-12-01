@@ -1,0 +1,87 @@
+{
+  "source": "https://github.com/nazozero/nazo-state/issues/73",
+  "counts": {
+    "closed": 528,
+    "segments": 156,
+    "allocator_futex": 56,
+    "open": 80,
+    "pacing": 16,
+    "linked_traces": 32
+  },
+  "record_total_excluding_linked_traces": 836,
+  "csv_or_jsonl_sha256_including_final_lf": {
+    "7304075663": "e25223acc53038220bd004ef540ec158dcb747ac88cde24fbe7fdff2ea8bb2df",
+    "7304076644": "ab57f2aeedac2a98195a66e6a2682d537943de928fd4e2ba3866abcf88cd2f36",
+    "7304077482": "5f6e883118575c265f87812310924aca6478397c60208032df6aefb1a3989550",
+    "7304080202": "613a8da5a5c17abee0f74a386079acb4b44f116155f750e13497612a9885c8a2",
+    "7304078399": "ed750871c8581a8f39f235979e6d049e60b3ca273a57817454238465a5f780dc",
+    "7304079233": "c33b465a333db6298e6c2d992e53d86864cea3e8c959ff25ad461b988d1c8e4e",
+    "7304081202": "7bac97947fce68b64e2b219f8d7624ac6df494d68286d1419d29830a0e812e71",
+    "7304082150": "8e44b79ed3b254763c89bbbbbbe5ff3c79097375ede208253ba02e008d52cb74",
+    "7304083091": "2ac22c3d9df6d3145d128368f3522069f4afa648cb5af4921a56771bde2f6f70"
+  },
+  "getdel_paired": {
+    "1": {
+      "value": {
+        "rate": 0.93842,
+        "cpu": 1.11788,
+        "cpu_N_over_K_rounds": 6,
+        "p999": 1.16692
+      },
+      "exists": {
+        "rate": 0.94051,
+        "cpu": 1.10914,
+        "cpu_N_over_K_rounds": 6,
+        "p999": 1.12995
+      },
+      "defer": {
+        "rate": 1.13631,
+        "cpu": 0.91785,
+        "cpu_N_over_K_rounds": 0,
+        "p999": 1.05513
+      },
+      "defer_exists": {
+        "rate": 1.09426,
+        "cpu": 0.96319,
+        "cpu_N_over_K_rounds": 0,
+        "p999": 0.96154
+      }
+    },
+    "2": {
+      "value": {
+        "rate": 0.84721,
+        "cpu": 1.24958,
+        "cpu_N_over_K_rounds": 6,
+        "p999": 1.09041
+      },
+      "exists": {
+        "rate": 0.89043,
+        "cpu": 1.13214,
+        "cpu_N_over_K_rounds": 6,
+        "p999": 1.09091
+      },
+      "defer": {
+        "rate": 1.05509,
+        "cpu": 0.94372,
+        "cpu_N_over_K_rounds": 0,
+        "p999": 0.87661
+      },
+      "defer_exists": {
+        "rate": 1.0217,
+        "cpu": 0.97855,
+        "cpu_N_over_K_rounds": 0,
+        "p999": 0.81166
+      }
+    }
+  },
+  "untraced_open_gate_by_fenced": {
+    "True": {
+      "pass_count": 32,
+      "total": 32
+    },
+    "False": {
+      "pass_count": 0,
+      "total": 32
+    }
+  }
+}

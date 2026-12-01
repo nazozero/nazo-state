@@ -27,6 +27,9 @@ elif phase == 'lifetime':
             for stride in (0, 4):
                 cells.append((4, op, prod, stride))
     rounds = 5
+elif phase == 'native':
+    cells = [(4,'native_atomic','central',q) for q in (0,8)]
+    rounds = 3
 elif phase == 'panel':
     for op in panel:
         if op not in ('getdel','delete'):
@@ -51,6 +54,7 @@ with output_file.open('a') as out, open('/tmp/nazo-state-round5-timing.lock','a'
         for threads,op,prod,stride in shuffled:
             arms = ['B','D','K']
             if phase == 'lifetime': arms=['B','K']
+            if phase == 'native': arms=['B','D']
             elif phase == 'primary' and threads==4 and op=='getdel': arms.append('KD')
             if len(arms)==3:
                 arms=list(itertools.permutations(arms))[rep % 6]

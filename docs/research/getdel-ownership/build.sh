@@ -60,3 +60,16 @@ echo "33407ab403350c61c2966557e805e30e1efc2e8893ce96de837c1d9894ad110e  $out/src
 "${build[@]}" --bin interfaces
 cp "$out/target/release/interfaces" "$out/direct"
 (cd "$out" && sha256sum stock direct lifetime-stock)
+git -C "$repo" show "$baseline:src/store.rs" > "$out/stock-store.rs"
+python3 "$evidence/prepare-switchback.py" "$out/stock-store.rs" "$out/src/src/store.rs" "$out/src/src/store.rs"
+mkdir "$acceptance/switchback"
+cp "$evidence/switchback.rs" "$acceptance/switchback/main.rs"
+cat >> "$acceptance/Cargo.toml" <<'TOML'
+
+[[bin]]
+name="getdel-switchback"
+path="switchback/main.rs"
+TOML
+"${build[@]}" --bin getdel-switchback
+cp "$out/target/release/getdel-switchback" "$out/switchback"
+sha256sum "$out/switchback"

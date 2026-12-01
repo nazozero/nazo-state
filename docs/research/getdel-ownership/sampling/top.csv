@@ -1,0 +1,57 @@
+arm,op,dso,relative_pc,symbol,samples,total_samples
+kevy,delete,stock,0x10023f,"<kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::find_by_borrow::<[u8]>",2530,8011
+kevy,delete,stock,0x1001ec,"<kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::find_by_borrow::<[u8]>",486,8011
+kevy,delete,stock,0x11317f,<kevy_store::Store>::reap,421,8011
+kevy,delete,stock,0xcb08a,<kevy_embedded::store::Store>::del,408,8011
+kevy,delete,[vdso],0x9a0,<unresolved>,341,8011
+kevy,delete,libc.so.6,0x172461,<unresolved>,220,8011
+kevy,delete,stock,0x113056,<kevy_store::Store>::take_entry_keepalive,213,8011
+kevy,delete,stock,0x100057,"<kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::find_by_borrow::<[u8]>",125,8011
+kevy,delete,libc.so.6,0xa0357,direct free helper (fixed glibc FDE 0xa02e0..0xa0530),124,8011
+kevy,delete,stock,0x192002,<std::sys::sync::rwlock::futex::RwLock>::write_contended,105,8011
+kevy,delete,stock,0x113002,<kevy_store::Store>::take_entry_keepalive,93,8011
+kevy,delete,stock,0x1001f8,"<kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::find_by_borrow::<[u8]>",79,8011
+kevy,delete,stock,0x1001fe,"<kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::find_by_borrow::<[u8]>",78,8011
+kevy,delete,stock,0x112fdd,<kevy_store::Store>::take_entry_keepalive,73,8011
+kevy,getdel,stock,0x100239,"<kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::find_by_borrow::<[u8]>",6743,16939
+kevy,getdel,stock,0x10023f,"<kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::find_by_borrow::<[u8]>",2602,16939
+kevy,getdel,stock,0x1001e6,"<kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::find_by_borrow::<[u8]>",1052,16939
+kevy,getdel,stock,0xcd774,<kevy_embedded::store::Store>::getdel,761,16939
+kevy,getdel,stock,0x1001ec,"<kevy_map::map::KevyMap<kevy_bytes::SmallBytes, kevy_store::entry::Entry>>::find_by_borrow::<[u8]>",716,16939
+kevy,getdel,stock,0x113002,<kevy_store::Store>::take_entry_keepalive,579,16939
+kevy,getdel,stock,0x1124ba,<kevy_store::Store>::live_entry,382,16939
+kevy,getdel,libc.so.6,0xa0357,direct free helper (fixed glibc FDE 0xa02e0..0xa0530),374,16939
+kevy,getdel,stock,0xcd76e,<kevy_embedded::store::Store>::getdel,244,16939
+kevy,getdel,libc.so.6,0x172461,<unresolved>,189,16939
+kevy,getdel,stock,0x192002,<std::sys::sync::rwlock::futex::RwLock>::write_contended,113,16939
+kevy,getdel,stock,0x1150c9,<kevy_store::Store>::getdel,101,16939
+kevy,getdel,stock,0x1124b5,<kevy_store::Store>::live_entry,85,16939
+kevy,getdel,stock,0x112fdd,<kevy_store::Store>::take_entry_keepalive,81,16939
+nazo,delete,stock,0x6c1d5,"<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>",3958,8947
+nazo,delete,stock,0x6c1a7,"<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>",1108,8947
+nazo,delete,stock,0x6c168,"<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>",770,8947
+nazo,delete,libc.so.6,0xa0357,direct free helper (fixed glibc FDE 0xa02e0..0xa0530),704,8947
+nazo,delete,libc.so.6,0xa043d,direct free helper (fixed glibc FDE 0xa02e0..0xa0530),488,8947
+nazo,delete,stock,0x6c27d,"<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>",344,8947
+nazo,delete,stock,0x6c2ee,"<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>",173,8947
+nazo,delete,libc.so.6,0xa0381,direct free helper (fixed glibc FDE 0xa02e0..0xa0530),52,8947
+nazo,delete,stock,0x72754,"std::sys::backtrace::__rust_begin_short_backtrace::<interfaces::main::{closure#4}::{closure#0}, ()>",43,8947
+nazo,delete,libc.so.6,0xa0342,direct free helper (fixed glibc FDE 0xa02e0..0xa0530),34,8947
+nazo,delete,stock,0x85ab5,<interfaces::adapter::Api>::apply,28,8947
+nazo,delete,stock,0x6c1b7,"<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>",27,8947
+nazo,delete,stock,0x82ef2,<parking_lot::raw_rwlock::RawRwLock>::lock_exclusive_slow,24,8947
+nazo,delete,libc.so.6,0xa0308,direct free helper (fixed glibc FDE 0xa02e0..0xa0530),21,8947
+nazo,getdel,stock,0x6c1d5,"<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>",3610,7024
+nazo,getdel,stock,0x6c1a7,"<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>",563,7024
+nazo,getdel,stock,0x6c27d,"<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>",429,7024
+nazo,getdel,stock,0x6c168,"<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>",379,7024
+nazo,getdel,libc.so.6,0xa0357,direct free helper (fixed glibc FDE 0xa02e0..0xa0530),297,7024
+nazo,getdel,libc.so.6,0xa043d,direct free helper (fixed glibc FDE 0xa02e0..0xa0530),187,7024
+nazo,getdel,libc.so.6,0xa0381,direct free helper (fixed glibc FDE 0xa02e0..0xa0530),97,7024
+nazo,getdel,stock,0x6c2ee,"<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::remove::<[u8; 16]>",52,7024
+nazo,getdel,libc.so.6,0xa0342,direct free helper (fixed glibc FDE 0xa02e0..0xa0530),37,7024
+nazo,getdel,stock,0x8a8ff,interfaces::adapter::matches_value,30,7024
+nazo,getdel,stock,0x72754,"std::sys::backtrace::__rust_begin_short_backtrace::<interfaces::main::{closure#4}::{closure#0}, ()>",30,7024
+nazo,getdel,stock,0x85ab5,<interfaces::adapter::Api>::apply,26,7024
+nazo,getdel,stock,0x8d662,<std::hash::random::DefaultHasher as core::hash::Hasher>::write,22,7024
+nazo,getdel,stock,0x859a9,<interfaces::adapter::Api>::apply,21,7024
