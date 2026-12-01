@@ -1,0 +1,120 @@
+{
+  "arm": "off",
+  "rep": 1,
+  "phases": [
+    {
+      "phase": "empty",
+      "Rss_kib": 2472,
+      "Pss_kib": 723,
+      "Pss_Anon_kib": 132,
+      "Private_Dirty_kib": 132,
+      "Anonymous_kib": 132,
+      "Swap_kib": 0,
+      "sched_cpu_ns": 1360687,
+      "smaps_reader_cpu_ns": 195702
+    },
+    {
+      "phase": "prefill",
+      "Rss_kib": 44224,
+      "Pss_kib": 42475,
+      "Pss_Anon_kib": 41884,
+      "Private_Dirty_kib": 41884,
+      "Anonymous_kib": 41884,
+      "Swap_kib": 0,
+      "sched_cpu_ns": 68178307,
+      "smaps_reader_cpu_ns": 852362
+    },
+    {
+      "phase": "after_warmup",
+      "Rss_kib": 44272,
+      "Pss_kib": 42523,
+      "Pss_Anon_kib": 41932,
+      "Private_Dirty_kib": 41932,
+      "Anonymous_kib": 41932,
+      "Swap_kib": 0,
+      "sched_cpu_ns": 91945539,
+      "smaps_reader_cpu_ns": 469677
+    },
+    {
+      "phase": "half",
+      "Rss_kib": 44272,
+      "Pss_kib": 42523,
+      "Pss_Anon_kib": 41932,
+      "Private_Dirty_kib": 41932,
+      "Anonymous_kib": 41932,
+      "Swap_kib": 0,
+      "sched_cpu_ns": 393692562,
+      "smaps_reader_cpu_ns": 869101
+    },
+    {
+      "phase": "empty_after_del",
+      "Rss_kib": 44272,
+      "Pss_kib": 42523,
+      "Pss_Anon_kib": 41932,
+      "Private_Dirty_kib": 41932,
+      "Anonymous_kib": 41932,
+      "Swap_kib": 0,
+      "sched_cpu_ns": 685770670,
+      "smaps_reader_cpu_ns": 1040315
+    },
+    {
+      "phase": "after_full_nil_oracle",
+      "Rss_kib": 44272,
+      "Pss_kib": 42523,
+      "Pss_Anon_kib": 41932,
+      "Private_Dirty_kib": 41932,
+      "Anonymous_kib": 41932,
+      "Swap_kib": 0,
+      "sched_cpu_ns": 724722526,
+      "smaps_reader_cpu_ns": 940485
+    },
+    {
+      "phase": "idle",
+      "Rss_kib": 44272,
+      "Pss_kib": 42523,
+      "Pss_Anon_kib": 41932,
+      "Private_Dirty_kib": 41932,
+      "Anonymous_kib": 41932,
+      "Swap_kib": 0,
+      "sched_cpu_ns": 724962288,
+      "smaps_reader_cpu_ns": 959142
+    },
+    {
+      "phase": "post_control",
+      "Rss_kib": 44272,
+      "Pss_kib": 42523,
+      "Pss_Anon_kib": 41932,
+      "Private_Dirty_kib": 41932,
+      "Anonymous_kib": 41932,
+      "Swap_kib": 0,
+      "sched_cpu_ns": 724962288,
+      "smaps_reader_cpu_ns": 449968
+    },
+    {
+      "phase": "refilled",
+      "Rss_kib": 45260,
+      "Pss_kib": 43511,
+      "Pss_Anon_kib": 42920,
+      "Private_Dirty_kib": 42920,
+      "Anonymous_kib": 42920,
+      "Swap_kib": 0,
+      "sched_cpu_ns": 790767064,
+      "smaps_reader_cpu_ns": 1117078
+    },
+    {
+      "phase": "peers_closed",
+      "Rss_kib": 45260,
+      "Pss_kib": 43511,
+      "Pss_Anon_kib": 42920,
+      "Private_Dirty_kib": 42920,
+      "Anonymous_kib": 42920,
+      "Swap_kib": 0,
+      "sched_cpu_ns": 790837257,
+      "smaps_reader_cpu_ns": 339619
+    }
+  ],
+  "confirmed_double_del": 104096,
+  "verified_nil": 208192,
+  "refill_set_replies": 208192,
+  "exited": true
+}

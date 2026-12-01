@@ -1,0 +1,37 @@
+{
+  "server_sha256": "9a756919d6d49221f8850dc9a1e15c121c57bdc58dbd2184229a0ef30976d686",
+  "probe_sha256": "2b729286030acad564211d971b059994140786c0fb97a31c7c1ba4d15f51a015",
+  "kernel": "5.4.241-1-tlinux4-0025.17",
+  "guest_cpus": [
+    253,
+    254,
+    255,
+    256,
+    257,
+    258,
+    259,
+    260
+  ],
+  "server_cpu": 253,
+  "plan": [
+    [
+      "off",
+      "passive",
+      "trim"
+    ],
+    [
+      "trim",
+      "off",
+      "passive"
+    ],
+    [
+      "passive",
+      "trim",
+      "off"
+    ]
+  ],
+  "objects": 208192,
+  "size": 64,
+  "group_warmup": 4096,
+  "group_measured": 100000
+}

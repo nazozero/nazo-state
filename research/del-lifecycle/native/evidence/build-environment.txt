@@ -1,0 +1,25 @@
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+Linux fb80fb9455e1 6.6.114.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Mon Dec  1 20:46:23 UTC 2025 x86_64 GNU/Linux
+pid 42's current affinity list: 0,1
+16af64e5a21df83fbae242834de29ea0abfbea5eaad0f6396d1cfd27b2404650  Cargo.toml
+9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02  Cargo.lock
+dbbb13de919b7115469c511c0234baf7f37e02255eda216980b2d9c4daf64abb  ../base.tar
+2c6aa158dab316182f109125436c27074cb3df7bc9381aba4b1a4c6d82475c0c  ../baseline-store.rs
+f10f57dfe91e61be7b17944355963468ef8ec694985ffea90463f5d1e847a958  src/clock.rs
+f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6  src/commit.rs
+265f705e8fa5569872794daeef578d3bdc555b3e9b6227d0a122e209d77ce0ba  src/durable.rs
+45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9  src/journal.rs
+8233456f7d4a6b7d8b6c06e0237d9a158f2f9a06059bca5626dd6b1075460a8d  src/lib.rs
+b2c73621e2fbbfda1c759879add54c28196b92b4024c8c0e0f7596cfc6835f61  src/store.rs
+67db52bc0dfc86898fd96866c17b8b8e4809745aa7d008bc8def193a42354039  src/store/batch.rs
+4c7505809b6f23d5ed823a5d4365e54c7eeedc6ac05027821d99374921980148  examples/del-lifecycle.rs
+glibc 2.41
+max 100000
+max

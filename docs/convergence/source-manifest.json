@@ -1,8 +1,8 @@
 {
   "files": {
     ".gitattributes": {
-      "bytes": 522,
-      "sha256": "538c8f064f3710161b4d230e18dcff44ee87438efaf259c4b80f91fe757fcaa3"
+      "bytes": 984,
+      "sha256": "247df2481e7eb6c16c616375e1d8a1c341978b2e60a2692dfdc4b2fb43a948b4"
     },
     ".github/workflows/ci.yml": {
       "bytes": 2733,
@@ -711,6 +711,190 @@
     "research/atomic-wire/visibility/visibility.py": {
       "bytes": 4213,
       "sha256": "6274814592ab88ced67b5e3d3efeb8fe987310e9124ad6e7f5b74a00539b9d27"
+    },
+    "research/del-lifecycle/README.md": {
+      "bytes": 3706,
+      "sha256": "f943ad41c0d134f2886582665e696e8a5dca5f75e205e25158ec3f26c9853593"
+    },
+    "research/del-lifecycle/glibc/README.md": {
+      "bytes": 3848,
+      "sha256": "a0b1fed58335d8738e23089112af535fd6cac9a68d712afe9e64be7e24372f7c"
+    },
+    "research/del-lifecycle/glibc/fixed-r2/1-off.json": {
+      "bytes": 2878,
+      "sha256": "ee6229ffe2969696cd8fa8592f9761108e7c03c8338e65d37073915d6e1534fe"
+    },
+    "research/del-lifecycle/glibc/fixed-r2/1-passive.json": {
+      "bytes": 4748,
+      "sha256": "429082b27e2ecd19259ff8fb3dfe5a2ed3ac9da60f6e966dd17546e4de65cab4"
+    },
+    "research/del-lifecycle/glibc/fixed-r2/1-trim.json": {
+      "bytes": 4738,
+      "sha256": "e6c10d52723d8c6c7e7d1faa3ca751260262f4a4c3b28105e85d87b9c4e78391"
+    },
+    "research/del-lifecycle/glibc/fixed-r2/2-off.json": {
+      "bytes": 2876,
+      "sha256": "8aa3dace3cfcbbf2bcf6dce49e4be57a0f084dae2e5ce26d3ef251b572075c5f"
+    },
+    "research/del-lifecycle/glibc/fixed-r2/2-passive.json": {
+      "bytes": 4750,
+      "sha256": "6fd41506b052c3cc3acbe1fbf668274f6728e69e4e34d383b93a834c3ea08b2d"
+    },
+    "research/del-lifecycle/glibc/fixed-r2/2-trim.json": {
+      "bytes": 4739,
+      "sha256": "fb356d3ca784cf6f8f2633e157014626fd5747c7ed822f052f206273341c75a1"
+    },
+    "research/del-lifecycle/glibc/fixed-r2/3-off.json": {
+      "bytes": 2876,
+      "sha256": "c7c54b5863f98d2abc9f0bd9150157bdbd68e073e24c4c9693dcfbda6458b133"
+    },
+    "research/del-lifecycle/glibc/fixed-r2/3-passive.json": {
+      "bytes": 4744,
+      "sha256": "6a97458d7aaf38f5c0a98e681d33f020f2d5368df1db94ef32b2fb477915a0c9"
+    },
+    "research/del-lifecycle/glibc/fixed-r2/3-trim.json": {
+      "bytes": 4747,
+      "sha256": "5cec0b7d487b1d4a97f0d3e81756b033b3891e2ffd3217137e35e51ee39a1ccc"
+    },
+    "research/del-lifecycle/glibc/fixed-r2/plan.json": {
+      "bytes": 603,
+      "sha256": "a12646460f73e21be77a453ac03c435e1e253188b64b28188f35ee669952624a"
+    },
+    "research/del-lifecycle/glibc/heap_probe.c": {
+      "bytes": 1967,
+      "sha256": "4912ade4ad0c42175848825cd52f23a3c4fcba202efbb35a3f4d6e3a5d92f885"
+    },
+    "research/del-lifecycle/glibc/run.py": {
+      "bytes": 5985,
+      "sha256": "425bbedd15ffb3a4e405d50262ca2ca028d786b256c77948314ad2e51c3b48ee"
+    },
+    "research/del-lifecycle/glibc/summarize.py": {
+      "bytes": 1816,
+      "sha256": "b1fe062e4249912054a4496329bf0098d8645a7a878851104b14261be6e32bd3"
+    },
+    "research/del-lifecycle/native/README.md": {
+      "bytes": 8440,
+      "sha256": "06179b0f090e7800f88314d96ecde1770cd0e6d8cba9f44285de4fe717ebcd21"
+    },
+    "research/del-lifecycle/native/build.sh": {
+      "bytes": 1008,
+      "sha256": "c5bd2a189a056f219b9a2c6f298a4366c0277f2af1564a9114bd7bf7bf7c214c"
+    },
+    "research/del-lifecycle/native/evidence/SHA256SUMS": {
+      "bytes": 654,
+      "sha256": "ece99f9e1e7e0761ebf1bdd771c2cad3f8e7dac440a73e5bfff69517e5f2771a"
+    },
+    "research/del-lifecycle/native/evidence/arena-phases.csv": {
+      "bytes": 10952,
+      "sha256": "2a31e76acde9e5ea7908821e9519652d2fcfd3f1ba54e7c5dd530f9e3dc9acff"
+    },
+    "research/del-lifecycle/native/evidence/build-environment.txt": {
+      "bytes": 1392,
+      "sha256": "d38ef1b8dec2e07ebf64fe26ea1a2db3644d6cd757163e8461a7229d1b1e07a8"
+    },
+    "research/del-lifecycle/native/evidence/elf.sha256": {
+      "bytes": 72,
+      "sha256": "dcf82d267081e2b9853bde59b3b093111f75735765a6a4fe8ec2d0ba7229bf70"
+    },
+    "research/del-lifecycle/native/evidence/observation.patch": {
+      "bytes": 611,
+      "sha256": "b25f969f7d873e8609bd8643b3e0d1def248fcb3c99903e310428a83c6f50652"
+    },
+    "research/del-lifecycle/native/evidence/plan.json.gz": {
+      "bytes": 1647,
+      "sha256": "d263e959c0e740641f3745fba856e51ab3d180b6a9838ddf0bf2643c55baea24"
+    },
+    "research/del-lifecycle/native/evidence/rounds.jsonl.gz": {
+      "bytes": 38543,
+      "sha256": "af49595a053ea81218a346bf1a5e2d0859266ac49711165c8bdd3ad977f817c2"
+    },
+    "research/del-lifecycle/native/evidence/shards.jsonl.gz": {
+      "bytes": 126422,
+      "sha256": "8e15527d64d975914a4a43742faa77de7d2c5684bf06e6499eb9e5d3d4b86c1b"
+    },
+    "research/del-lifecycle/native/evidence/summary.json": {
+      "bytes": 103504,
+      "sha256": "0d5341ce57195ba8a874a5f4e128cb5bed8487c37a34c61f4f0edbd61a97da7c"
+    },
+    "research/del-lifecycle/native/instrument.py": {
+      "bytes": 742,
+      "sha256": "633cfdd03a53a39fbb3a6967d8d4d3358fcf2dc4131147b2bffa19f7a151124d"
+    },
+    "research/del-lifecycle/native/probe.rs": {
+      "bytes": 11480,
+      "sha256": "4c7505809b6f23d5ed823a5d4365e54c7eeedc6ac05027821d99374921980148"
+    },
+    "research/del-lifecycle/native/run.py": {
+      "bytes": 10617,
+      "sha256": "00d1285f8cd89dd2cc1c86fb883c9b05e7fdd05ef9f2077280f3c89121528dd7"
+    },
+    "research/del-lifecycle/native/run.sh": {
+      "bytes": 530,
+      "sha256": "734624f018333d7002c1bc86e8246be2c7a4e09da6c52c86aa7b49c7a35b5e34"
+    },
+    "research/del-lifecycle/service/README.md": {
+      "bytes": 4586,
+      "sha256": "be53ee87fa447b19b73a1fcb351ac62955e6c6b1cf3db793bc5074444e31fb35"
+    },
+    "research/del-lifecycle/service/REPRODUCE.md": {
+      "bytes": 3722,
+      "sha256": "a87fd218ff7d19f06b1b22bda7acad5173c98961c0f90e377a5f4a63e4be97b3"
+    },
+    "research/del-lifecycle/service/SHA256SUMS": {
+      "bytes": 1173,
+      "sha256": "392f25b675c966494f25b07670b7132ff2d3ffc768fbcdf4e3f854e2af5a6d9f"
+    },
+    "research/del-lifecycle/service/audit.json": {
+      "bytes": 4654,
+      "sha256": "5a5b275be15509c9e6a119f57e466b891f641992e14ea0cf4dba356441634f68"
+    },
+    "research/del-lifecycle/service/lifecycle.rs": {
+      "bytes": 12380,
+      "sha256": "88797b554162e3e52bcede74598a82784763632e6f2e705fd4913d5841b4f4c2"
+    },
+    "research/del-lifecycle/service/observer-pairs.csv": {
+      "bytes": 3886,
+      "sha256": "bb47501509467a193f1c69d7a4365e7a9ed0bff0c63310c31889c1fdd44411ed"
+    },
+    "research/del-lifecycle/service/observer.csv": {
+      "bytes": 6403,
+      "sha256": "5a88a9eab31a18dbbbcfbdfcfe89c4aed3d7945a9444b0fd3bee7dfe1f823788"
+    },
+    "research/del-lifecycle/service/patch.py": {
+      "bytes": 3696,
+      "sha256": "fdb4686ef7041c0600198453d7a390904fff49e3f752eff5ab785143ed6a9f64"
+    },
+    "research/del-lifecycle/service/plan.json.gz": {
+      "bytes": 3010,
+      "sha256": "24d3f7502b621ce27fb6b8eda83c698ed19e9c90bb95e8a235d3ca7dc6747c71"
+    },
+    "research/del-lifecycle/service/rounds.jsonl": {
+      "bytes": 40126,
+      "sha256": "fb88742ee00ae3e7e08f71e2a32706b1303cad6959728521f8040f0eb6051eba"
+    },
+    "research/del-lifecycle/service/run.py": {
+      "bytes": 8404,
+      "sha256": "013ecd4a3f7607ff7c8ddce5d27b27a69a2081212ee30db9153fccd59324347f"
+    },
+    "research/del-lifecycle/service/shutdown.csv": {
+      "bytes": 1412,
+      "sha256": "12e24a7a2cb672bb05f9b0a13cc51d43631d68a7e1b66ad0bcb9280b4603dcb0"
+    },
+    "research/del-lifecycle/service/stage-pairs.csv": {
+      "bytes": 12458,
+      "sha256": "4eb530c9e20d083244aee988a1cbae7fcfcb4241f414f46a99ef11b174c138f4"
+    },
+    "research/del-lifecycle/service/stages.csv": {
+      "bytes": 25240,
+      "sha256": "09ff2c773b04e4e831c0291563de6524ccb3db433dfa644a3bd8fbc50f546b77"
+    },
+    "research/del-lifecycle/service/summarize.py": {
+      "bytes": 8110,
+      "sha256": "8cfb5fcd96f8be26b5a02f7d37573cda5c4c026ac90f9902cfc5ddad9ef52a7e"
+    },
+    "research/del-lifecycle/service/work.csv": {
+      "bytes": 9613,
+      "sha256": "220d239e82f3d31ba0cea02b7eb8d8096bc4e7f3b05efceefb3ad6c66d3558d2"
     },
     "rust-toolchain.toml": {
       "bytes": 87,

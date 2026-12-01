@@ -9,3 +9,11 @@ docs/convergence/evidence/U12_MEASUREMENT_CONTRACT.md -text
 
 # Preserve exact measured CSV artifacts.
 research/atomic-wire/performance/*.csv -text whitespace=cr-at-eol
+
+# Keep exact lifecycle receipts and the probe controller used on Linux.
+research/del-lifecycle/service/*.csv -text whitespace=cr-at-eol
+research/del-lifecycle/glibc/run.py -text whitespace=cr-at-eol
+research/del-lifecycle/native/*.sh whitespace=-blank-at-eof
+research/del-lifecycle/native/*.py whitespace=-blank-at-eof
+research/del-lifecycle/native/*.rs whitespace=-blank-at-eof
+research/del-lifecycle/native/evidence/observation.patch whitespace=-blank-at-eol

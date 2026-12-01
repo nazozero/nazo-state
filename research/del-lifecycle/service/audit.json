@@ -1,0 +1,85 @@
+{
+  "old_plan_sha256": "b73b1d1e317b5769f42fc743ac8a2c5722b1521f526f9ea8f197b3bd343f2244",
+  "client_elf": "e07f378968d2072fbc57ac71096ec0b0c0a06b3c6c5c101d70e9af8c8a7cbeaa",
+  "old_client_elf": "ab649a90211018d08e992f2bc2e3d8a711c2718d0f1b03730a06b7b816bfd866",
+  "frozen_server_elfs": {
+    "candidate": "229ea9c3e2b2d8bc69fe61552c6f838fc1d02f88d51f77d856f88f26f1f07a3d",
+    "redis": "426b4dd298eac826b978def535fbb8255d3d35c02115a0a2ef1e1db626239fcb",
+    "valkey": "1c214416c18dfe7abe51fc6739ba746d34459a5ec2ba2398b24ecf053e452aeb"
+  },
+  "old_source": {
+    "commit": "726dd6b3df635eb7407cbf7cc44fd8f9c6a06f63",
+    "archive_sha256": "dbbb13de919b7115469c511c0234baf7f37e02255eda216980b2d9c4daf64abb",
+    "cargo_lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "server_engine_source_sha256": "63676e52be840a3b7ffa046fe5c1726a496c09bf1906b32acc78a079c0bfd4cb"
+  },
+  "official_references": {
+    "redis": {
+      "repository": "https://github.com/redis/redis",
+      "commit": "215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2",
+      "source_tree": "be27259ef075808cd67dc84f89ef1cc4f6f85019",
+      "argv": [
+        "make",
+        "-j4",
+        "BUILD_TLS=no"
+      ],
+      "cc_version": "cc (Debian 14.2.0-19) 14.2.0\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+      "binary": "/work/multi81/refs/redis-source/src/redis-server",
+      "binary_sha256": "426b4dd298eac826b978def535fbb8255d3d35c02115a0a2ef1e1db626239fcb",
+      "version": "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=a1472a848e81f794",
+      "tracked_files": 1961,
+      "tracked_file_map_sha256": "724bc96383b71b465797c2cbd9e6ba4568011d8ccf38e01daf0e1e3c49792563"
+    },
+    "valkey": {
+      "repository": "https://github.com/valkey-io/valkey",
+      "commit": "d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef",
+      "source_tree": "8c2c66205ac30e6ae7beb012276d1a4c89b6a0fc",
+      "argv": [
+        "make",
+        "-j4",
+        "BUILD_TLS=no"
+      ],
+      "cc_version": "cc (Debian 14.2.0-19) 14.2.0\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+      "binary": "/work/multi81/refs/valkey-source/src/valkey-server",
+      "binary_sha256": "1c214416c18dfe7abe51fc6739ba746d34459a5ec2ba2398b24ecf053e452aeb",
+      "version": "Valkey server v=9.2.1 sha=d1a55172:0 malloc=jemalloc-5.3.0 bits=64 build=78f4872d8498c385",
+      "tracked_files": 2061,
+      "tracked_file_map_sha256": "abbdb56834d1dc6968f742beb9b8503838c17f8e0ea4c905d174384bd388df6d"
+    }
+  },
+  "inputs": {
+    "/work/del83/patch.py": "fdb4686ef7041c0600198453d7a390904fff49e3f752eff5ab785143ed6a9f64",
+    "/work/del83/lifecycle.rs": "88797b554162e3e52bcede74598a82784763632e6f2e705fd4913d5841b4f4c2",
+    "/work/del83/run.py": "013ecd4a3f7607ff7c8ddce5d27b27a69a2081212ee30db9153fccd59324347f",
+    "/work/del83/harness/acceptance/closed/config.rs": "d28ce639ebc84385d9134d550f5dfe079f1aeb4f2f35f9f7bb1601179ca3cf08",
+    "/work/del83/harness/acceptance/closed/main.rs": "11426100ef2d2bd25144aea653be9bdc82ff12cb0ffa1906b8e93026095dd4e7",
+    "/work/del83/harness/acceptance/closed/resp.rs": "03bbc735285c78dd2173f0fdb76d4d87f39731ecb88aa27445d87461a4274fc4",
+    "/work/del83/harness/acceptance/closed/engines.rs": "267c96c7433defe943017a55e6a31a03dd15c7c3506f4b1038d78b780f8ac90e",
+    "/work/del83/harness/acceptance/closed/resources.rs": "ae7275299d1846bbeb00bbc772f321bfa347a5eda836e0f4089b8ce8c33360ae"
+  },
+  "environment": {
+    "allowed_cpus": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "measured_cpu_allowlist": "4-8",
+    "cpu_max": "max 100000",
+    "memory_max": "8589934592",
+    "kernel": "Linux b9cfed72e123 6.6.114.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Mon Dec  1 20:46:23 UTC 2025 x86_64 GNU/Linux",
+    "compiler": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "clk_tck": "100",
+    "physical_cpu_exclusivity": "unknown"
+  },
+  "plan_sha256": "ff9f4acf63dc0d891382e02c4e39baaa85b156fb9a496e4518236f520dea6f6d",
+  "source_outputs_reverified": true,
+  "cgroup_throttles": 0,
+  "lifecycle_rounds": 9,
+  "observer_rounds": 18,
+  "stages": 81,
+  "nil_keys_verified": 1873728,
+  "refilled_payloads_verified": 1873728
+}
