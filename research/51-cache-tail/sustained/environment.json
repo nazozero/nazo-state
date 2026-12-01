@@ -1,0 +1,18 @@
+{
+  "affinity": [
+    6
+  ],
+  "kernel": "6.18.64",
+  "arch": "x86_64",
+  "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+  "cgroup": "0::/",
+  "observed_mount": "/dev/vdb ext4 /workspace",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "source": "af3f425c13d345e168eddb91dec60ee53baee237",
+  "edition": 2024,
+  "kevy": "kevy-embedded =7.0.0, default-features=false, features=core,persist; memory mode, manual tick",
+  "binary_sha256": "d1b31a2d7487a63e01e03d68fc8ce0f1f761ee3421ffd641f457b19a3382a218",
+  "benchmark_source_sha256": "5a138821894602c1744a4446310e56e4cb1669b86cbe3932d9a31f3a1b973ea2",
+  "execution": "single fixed guest CPU, sequential processes, nonexclusive guest and host",
+  "clock": "std::time::Instant / CLOCK_MONOTONIC and CLOCK_PROCESS_CPUTIME_ID; sleep-until nominal arrival"
+}

@@ -1,0 +1,338 @@
+[
+  {
+    "engine": "kevy",
+    "history_rounds": 0,
+    "compact": false,
+    "n": 4,
+    "spawn_to_verified_reply_ns": {
+      "median": 5132791.5,
+      "min": 3837606,
+      "max": 8319659
+    },
+    "outage_ns": {
+      "median": 847043262.5,
+      "min": 788840789,
+      "max": 895631041
+    },
+    "open_ns": {
+      "median": 2697442.0,
+      "min": 1262063,
+      "max": 4264809
+    },
+    "oracle_ns": {
+      "median": 118543.5,
+      "min": 83092,
+      "max": 175387
+    },
+    "first_get_ns": {
+      "median": 145.5,
+      "min": 91,
+      "max": 220
+    },
+    "compact_ns": {
+      "median": 0.0,
+      "min": 0,
+      "max": 0
+    },
+    "process_cpu_to_reply_sample_ns": {
+      "median": 4548322.0,
+      "min": 2421786,
+      "max": 5870296
+    },
+    "bytes": {
+      "median": 87613.0,
+      "min": 87613,
+      "max": 87613
+    },
+    "Pss_kib": {
+      "median": 1895.0,
+      "min": 1881,
+      "max": 1905
+    },
+    "Rss_kib": {
+      "median": 2528.0,
+      "min": 2512,
+      "max": 2536
+    }
+  },
+  {
+    "engine": "kevy",
+    "history_rounds": 32,
+    "compact": false,
+    "n": 4,
+    "spawn_to_verified_reply_ns": {
+      "median": 7889908.5,
+      "min": 6137244,
+      "max": 8427297
+    },
+    "outage_ns": {
+      "median": 889710649.0,
+      "min": 848623415,
+      "max": 935078907
+    },
+    "open_ns": {
+      "median": 3974027.0,
+      "min": 2270955,
+      "max": 6350357
+    },
+    "oracle_ns": {
+      "median": 118569.0,
+      "min": 109511,
+      "max": 131363
+    },
+    "first_get_ns": {
+      "median": 125.0,
+      "min": 100,
+      "max": 200
+    },
+    "compact_ns": {
+      "median": 0.0,
+      "min": 0,
+      "max": 0
+    },
+    "process_cpu_to_reply_sample_ns": {
+      "median": 4769704.0,
+      "min": 3826923,
+      "max": 6130859
+    },
+    "bytes": {
+      "median": 304701.0,
+      "min": 304701,
+      "max": 304701
+    },
+    "Pss_kib": {
+      "median": 1923.0,
+      "min": 1818,
+      "max": 1949
+    },
+    "Rss_kib": {
+      "median": 2556.0,
+      "min": 2452,
+      "max": 2580
+    }
+  },
+  {
+    "engine": "kevy",
+    "history_rounds": 32,
+    "compact": true,
+    "n": 4,
+    "spawn_to_verified_reply_ns": {
+      "median": 10160243.0,
+      "min": 4826208,
+      "max": 16009604
+    },
+    "outage_ns": {
+      "median": 919134478.0,
+      "min": 886297932,
+      "max": 924551598
+    },
+    "open_ns": {
+      "median": 2267661.0,
+      "min": 1337335,
+      "max": 5098689
+    },
+    "oracle_ns": {
+      "median": 84264.0,
+      "min": 83683,
+      "max": 122239
+    },
+    "first_get_ns": {
+      "median": 105.0,
+      "min": 100,
+      "max": 140
+    },
+    "compact_ns": {
+      "median": 10324795.0,
+      "min": 8508747,
+      "max": 11766693
+    },
+    "process_cpu_to_reply_sample_ns": {
+      "median": 5335482.5,
+      "min": 3721627,
+      "max": 9376734
+    },
+    "bytes": {
+      "median": 56588.0,
+      "min": 56588,
+      "max": 56588
+    },
+    "Pss_kib": {
+      "median": 1785.5,
+      "min": 1761,
+      "max": 1789
+    },
+    "Rss_kib": {
+      "median": 2418.0,
+      "min": 2392,
+      "max": 2420
+    }
+  },
+  {
+    "engine": "nazo",
+    "history_rounds": 0,
+    "compact": false,
+    "n": 4,
+    "spawn_to_verified_reply_ns": {
+      "median": 8442199.5,
+      "min": 3517597,
+      "max": 10664282
+    },
+    "outage_ns": {
+      "median": 964896770.0,
+      "min": 962234485,
+      "max": 976173679
+    },
+    "open_ns": {
+      "median": 2856055.0,
+      "min": 1878759,
+      "max": 6523912
+    },
+    "oracle_ns": {
+      "median": 84504.5,
+      "min": 71445,
+      "max": 115349
+    },
+    "first_get_ns": {
+      "median": 140.5,
+      "min": 90,
+      "max": 160
+    },
+    "compact_ns": {
+      "median": 0.0,
+      "min": 0,
+      "max": 0
+    },
+    "process_cpu_to_reply_sample_ns": {
+      "median": 2418652.0,
+      "min": 1646434,
+      "max": 4369349
+    },
+    "bytes": {
+      "median": 70792.0,
+      "min": 70792,
+      "max": 70792
+    },
+    "Pss_kib": {
+      "median": 898.5,
+      "min": 897,
+      "max": 901
+    },
+    "Rss_kib": {
+      "median": 1530.0,
+      "min": 1528,
+      "max": 1536
+    }
+  },
+  {
+    "engine": "nazo",
+    "history_rounds": 32,
+    "compact": false,
+    "n": 4,
+    "spawn_to_verified_reply_ns": {
+      "median": 7575904.5,
+      "min": 3698011,
+      "max": 15934384
+    },
+    "outage_ns": {
+      "median": 970310072.5,
+      "min": 909361158,
+      "max": 987293655
+    },
+    "open_ns": {
+      "median": 3649385.0,
+      "min": 2142907,
+      "max": 5071434
+    },
+    "oracle_ns": {
+      "median": 85420.5,
+      "min": 75311,
+      "max": 94078
+    },
+    "first_get_ns": {
+      "median": 110.0,
+      "min": 90,
+      "max": 130
+    },
+    "compact_ns": {
+      "median": 0.0,
+      "min": 0,
+      "max": 0
+    },
+    "process_cpu_to_reply_sample_ns": {
+      "median": 3869050.0,
+      "min": 1869686,
+      "max": 6832596
+    },
+    "bytes": {
+      "median": 267400.0,
+      "min": 267272,
+      "max": 267400
+    },
+    "Pss_kib": {
+      "median": 901.5,
+      "min": 893,
+      "max": 909
+    },
+    "Rss_kib": {
+      "median": 1534.0,
+      "min": 1524,
+      "max": 1544
+    }
+  },
+  {
+    "engine": "nazo",
+    "history_rounds": 32,
+    "compact": true,
+    "n": 4,
+    "spawn_to_verified_reply_ns": {
+      "median": 6471898.5,
+      "min": 3291289,
+      "max": 16769900
+    },
+    "outage_ns": {
+      "median": 970718514.5,
+      "min": 960184039,
+      "max": 982125350
+    },
+    "open_ns": {
+      "median": 2312428.5,
+      "min": 1579885,
+      "max": 3989519
+    },
+    "oracle_ns": {
+      "median": 87693.5,
+      "min": 74980,
+      "max": 178843
+    },
+    "first_get_ns": {
+      "median": 120.5,
+      "min": 120,
+      "max": 170
+    },
+    "compact_ns": {
+      "median": 1454035.5,
+      "min": 1174325,
+      "max": 1859020
+    },
+    "process_cpu_to_reply_sample_ns": {
+      "median": 2293841.5,
+      "min": 1535930,
+      "max": 6847338
+    },
+    "bytes": {
+      "median": 34910.0,
+      "min": 34910,
+      "max": 34910
+    },
+    "Pss_kib": {
+      "median": 940.0,
+      "min": 938,
+      "max": 1002
+    },
+    "Rss_kib": {
+      "median": 1572.0,
+      "min": 1572,
+      "max": 1636
+    }
+  }
+]

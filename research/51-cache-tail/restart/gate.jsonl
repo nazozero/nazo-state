@@ -1,0 +1,2 @@
+{"engine": "nazo", "seed_keys": 8, "service_keys": 16, "query": 3, "missing_key": 8, "returncode": 1, "response_bytes": 0, "stderr_terminal": "Error: \"oracle value mismatch, key 8\"", "affinity": [6]}
+{"engine": "kevy", "seed_keys": 8, "service_keys": 16, "query": 3, "missing_key": 8, "returncode": 1, "response_bytes": 0, "stderr_terminal": "Error: \"oracle value mismatch, key 8\"", "affinity": [6]}

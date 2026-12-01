@@ -1,0 +1,512 @@
+--- upstream/open/main.rs
++++ cache/open/main.rs
+@@ -2,6 +2,7 @@
+ #![recursion_limit = "256"]
+ #[allow(dead_code)]
+ mod resp;
++mod cache;
+ 
+ use hdrhistogram::Histogram;
+ use kevy_embedded::{AppendFsync, Config as KevyConfig};
+@@ -44,6 +45,7 @@
+     warmup_ms: u64,
+     value_bytes: usize,
+     hot_percent: u64,
++    ttl_percent:u64, spread_ms:u64, window_ms:u64, arm_lead_ms:u64,
+     spin_ns: u64,
+     late_ns: u64,
+     checkpoint_ms: u64,
+@@ -96,6 +98,8 @@
+             late_ns: n!("--late-ns", "1000000"),
+             checkpoint_ms: n!("--checkpoint-ms", "0"),
+             maintenance_ms: n!("--maintenance-ms", "0"),
++            ttl_percent:n!("--ttl-percent","100"), spread_ms:n!("--spread-ms","0"),
++            window_ms:n!("--window-ms","1000"), arm_lead_ms:n!("--arm-lead-ms","100"),
+             ttl_ms: n!("--ttl-ms", "60000"),
+             dir: get("--durable-dir", "tail-bench-data").into(),
+             address: get("--address", "127.0.0.1:6379"),
+@@ -114,7 +118,7 @@
+         if !map.is_empty() {
+             return Err(format!("unknown options: {:?}", map.keys()));
+         }
+-        if c.keys == 0
++        if c.ttl_percent>100 || c.window_ms==0 || c.keys == 0
+             || c.workers == 0
+             || c.rate == 0
+             || c.duration_ms == 0
+@@ -129,10 +133,16 @@
+         }
+         if !matches!(
+             c.work.as_str(),
+-            "read" | "mixed20" | "mixed50" | "write" | "ttlread" | "split" | "tx20"
++            "hotwrite" | "expiry" | "renew" | "read" | "mixed20" | "mixed50" | "write" | "ttlread" | "split" | "tx20"
+         ) {
+             return Err("work: read|mixed20|mixed50|write|ttlread|split|tx20".into());
+         }
++        if matches!(c.work.as_str(),"hotwrite"|"expiry"|"renew") && !matches!(c.engine.as_str(),"nazo"|"kevy"|"noop") {
++            return Err("cache workloads require nazo, kevy or noop".into());
++        }
++        if c.work=="renew" && c.ttl_ms < c.duration_ms + c.warmup_ms + 2_000 {
++            return Err("use a lease spanning the run for renewal-only workload".into());
++        }
+         if c.work == "tx20" && (c.engine != "nazo" || c.keys < 2) {
+             return Err("tx20 requires --engine nazo and at least two distinct keys".into());
+         }
+@@ -155,14 +165,14 @@
+             "workers":self.workers,"reader_workers":self.readers,"rate":self.rate,"duration_ms":self.duration_ms,"warmup_ms":self.warmup_ms,
+             "value_bytes":self.value_bytes,"hot_percent":self.hot_percent,"spin_ns":self.spin_ns,
+             "late_threshold_ns":self.late_ns,"checkpoint_ms":self.checkpoint_ms,"maintenance_ms":self.maintenance_ms,
+-            "ttl_ms":self.ttl_ms,"durable_dir":self.dir,"address":self.address,"server_pid":self.server_pid,
++            "ttl_ms":self.ttl_ms,"ttl_percent":self.ttl_percent,"spread_ms":self.spread_ms,"window_ms":self.window_ms,"arm_lead_ms":self.arm_lead_ms,"durable_dir":self.dir,"address":self.address,"server_pid":self.server_pid,
+             "worker_cpus":self.worker_cpus,"background_cpu":self.background_cpu,"seed":self.seed,
+             "trace_file":self.trace_file,"trace_cpu":self.trace_cpu,"trace_max_records":self.trace_max_records})
+     }
+     fn write(&self, random: u64) -> bool {
+         random % 100
+             < match self.work.as_str() {
+-                "write" => 100,
++                "hotwrite" | "renew" | "write" => 100,
+                 "mixed20" | "tx20" => 20,
+                 "mixed50" => 50,
+                 _ => 0,
+@@ -173,6 +183,7 @@
+ struct Data {
+     keys: Vec<Key>,
+     values: Vec<Vec<u8>>,
++    expiry:OnceLock<cache::Expirations>,
+ }
+ impl Data {
+     fn new(c: &Config) -> Self {
+@@ -186,9 +197,11 @@
+                 .map(|j| mix((i as u64).wrapping_add(c.seed).wrapping_add(j as u64)) as u8)
+                 .collect();
+             keys.push(key);
++            let mut value=value;
++            if c.work=="hotwrite" {value[..8].fill(0);}
+             values.push(value);
+         }
+-        Self { keys, values }
++        Self { keys, values, expiry:OnceLock::new() }
+     }
+ }
+ fn mix(mut v: u64) -> u64 {
+@@ -594,6 +607,8 @@
+     write: bool,
+     measured: bool,
+     previous_finish_ns: i64,
++    generator_start_ns: i64,
++    generator_end_ns: i64,
+     before_wait_ns: i64,
+     after_wait_ns: i64,
+     api_start_ns: i64,
+@@ -630,6 +645,12 @@
+     }
+ }
+ 
++struct WarmFence {
++    drained: Barrier,
++    released: Barrier,
++    measurement: OnceLock<Instant>,
++}
++
+ struct WorkerInput {
+     id: usize,
+     client: Option<resp::Client>,
+@@ -639,17 +660,20 @@
+     ready: Arc<Barrier>,
+     go: Arc<Barrier>,
+     epoch: Arc<OnceLock<Instant>>,
++    fence: Option<Arc<WarmFence>>,
+     windows: usize,
+     total_jobs: u64,
+     total_duration: Duration,
+ }
+ 
+ struct WorkerOutput {
++    ttl_hits:u64, ttl_misses:u64,
+     bins: Vec<Measurements>,
+     checksum: u64,
+     warm_errors: u64,
+     last_finish: Instant,
+     warm_backlog_ns: u64,
++    nominal_warm_backlog_ns:u64,
+     first_measured_start_ns: Option<u64>,
+     thread_usage: Value,
+     trace: Vec<TraceRecord>,
+@@ -668,6 +692,7 @@
+         ready,
+         go,
+         epoch,
++        fence,
+         windows,
+         total_jobs,
+         total_duration,
+@@ -688,13 +713,18 @@
+     for slot in &mut trace {
+         black_box(slot).job = u64::MAX;
+     }
++    let mut ttl_hits=0; let mut ttl_misses=0;
++    let mut changed_value=vec![0u8;c.value_bytes];
+     let mut trace_index = 0;
+     ready.wait();
+     go.wait();
+     pin_result?;
+     let origin = *epoch.get().unwrap();
+-    let measured_start = origin + Duration::from_millis(c.warmup_ms);
+-    let measured_end = origin + total_duration;
++    let warm = Duration::from_millis(c.warmup_ms);
++    let nominal_start=origin+warm;
++    let mut measured_start=nominal_start;
++    let mut measured_end=origin+total_duration;
++    let mut arrival_base=origin;
+     let mut measured_thread_before = None;
+     let mut checksum = 0u64;
+     let mut warm_errors = 0;
+@@ -703,23 +733,35 @@
+     let mut first_measured_start = None;
+     for j in (id as u64..total_jobs).step_by(c.workers) {
+         let scheduled_offset = (u128::from(j) * 1_000_000_000 / u128::from(c.rate)) as u64;
+-        let arrival = origin + Duration::from_nanos(scheduled_offset);
++        let offset=Duration::from_nanos(scheduled_offset);
++        let measured=offset>=warm;
++        if measured && measured_thread_before.is_none() {
++            if let Some(f)=&fence {
++                f.drained.wait();
++                f.released.wait();
++                measured_start=*f.measurement.get().unwrap();
++                measured_end=measured_start+Duration::from_millis(c.duration_ms);
++                arrival_base=measured_start-warm;
++            }
++        }
++        let arrival=arrival_base+offset;
++        let generator_start=TRACE.then(Instant::now);
+         let random = mix(j ^ c.seed);
+-        let k = if random % 100 < c.hot_percent {
+-            0
+-        } else {
+-            (mix(random) as usize) % c.keys
+-        };
++        let k=cache::key_index(random,&c);
++        if c.work=="hotwrite" {
++            changed_value.copy_from_slice(&d.values[k]);
++            changed_value[..8].copy_from_slice(&(j+1).to_le_bytes());
++        }
+         let write = if c.work == "split" {
+             id >= c.readers
+         } else {
+             c.write(mix(random ^ 0xbb67ae8584caa73b))
+         };
++        let generator_end=TRACE.then(Instant::now);
+         let cpu_before_wait = CPU.then(|| cpu_stamp(origin));
+         let before_wait = TRACE.then(Instant::now);
+         wait_until(arrival, c.spin_ns);
+         let after_wait = TRACE.then(Instant::now);
+-        let measured = arrival >= measured_start;
+         if measured && measured_thread_before.is_none() {
+             measured_thread_before = Some(usage(libc::RUSAGE_THREAD));
+         }
+@@ -728,7 +770,14 @@
+         if measured && first_measured_start.is_none() {
+             first_measured_start = Some(started);
+         }
+-        let result = if TX && write {
++        let mut expiry_hit=None;
++        let mut result = if c.work=="expiry" {
++            cache::read_expiry(&e,&d,k).map(|hit| expiry_hit=Some(hit))
++        } else if c.work=="renew" {
++            cache::renew(&e,&d.keys[k],Duration::from_millis(c.ttl_ms))
++        } else if c.work=="hotwrite" {
++            e.apply(&mut client,&d.keys[k],&changed_value,true)
++        } else if TX && write {
+             let second = (k + 1) % c.keys;
+             e.apply_pair(
+                 [&d.keys[k], &d.keys[second]],
+@@ -739,6 +788,10 @@
+         };
+         let finished = Instant::now();
+         let cpu_after_api = CPU.then(|| cpu_stamp(origin));
++        if let Some(hit)=expiry_hit {
++            result=d.expiry.get().unwrap().validate(k,hit,started,finished);
++            if measured {if hit {ttl_hits+=1} else {ttl_misses+=1}}
++        }
+         if TRACE {
+             trace[trace_index] = TraceRecord {
+                 job: j,
+@@ -746,6 +799,8 @@
+                 write,
+                 measured,
+                 previous_finish_ns: relative_ns(last_finish, origin),
++                generator_start_ns:relative_ns(generator_start.unwrap(), origin),
++                generator_end_ns:relative_ns(generator_end.unwrap(), origin),
+                 before_wait_ns: relative_ns(before_wait.unwrap(), origin),
+                 after_wait_ns: relative_ns(after_wait.unwrap(), origin),
+                 api_start_ns: relative_ns(started, origin),
+@@ -762,7 +817,7 @@
+             let q = started.saturating_duration_since(arrival).as_nanos() as u64;
+             let a = finished.saturating_duration_since(arrival).as_nanos() as u64;
+             let s = finished.duration_since(started).as_nanos() as u64;
+-            let bin = arrival.duration_since(measured_start).as_secs() as usize;
++            let bin=(arrival.duration_since(measured_start).as_millis() / u128::from(c.window_ms)) as usize;
+             bins[bin].record(
+                 (a, q, s),
+                 write,
+@@ -777,6 +832,7 @@
+     }
+     let after = usage(libc::RUSAGE_THREAD);
+     Ok(WorkerOutput {
++        ttl_hits,ttl_misses,
+         bins,
+         checksum,
+         warm_errors,
+@@ -784,6 +840,7 @@
+         warm_backlog_ns: last_warm_finish
+             .saturating_duration_since(measured_start)
+             .as_nanos() as u64,
++        nominal_warm_backlog_ns:last_warm_finish.saturating_duration_since(nominal_start).as_nanos()as u64,
+         first_measured_start_ns: first_measured_start
+             .map(|t| t.saturating_duration_since(measured_start).as_nanos() as u64),
+         thread_usage: usage_delta(measured_thread_before.unwrap_or(after), after),
+@@ -791,26 +848,29 @@
+     })
+ }
+ 
+-fn write_trace(file: std::fs::File, workers: &[Vec<TraceRecord>], c: &Config) -> Result<Value> {
++fn write_trace(file: std::fs::File, workers: &[Vec<TraceRecord>], c: &Config, shift:Duration) -> Result<Value> {
+     let mut out = BufWriter::new(file);
+-    writeln!(out, "worker,configured_cpu,job,key_index,write,measured,arrival_ns,has_previous,previous_finish_ns,before_wait_ns,after_wait_ns,api_start_ns,api_end_ns,cpu_before_wait_wall_start_ns,cpu_before_wait_ns,cpu_before_wait_wall_end_ns,cpu_before_api_wall_start_ns,cpu_before_api_ns,cpu_before_api_wall_end_ns,cpu_after_api_wall_start_ns,cpu_after_api_ns,cpu_after_api_wall_end_ns,second_key_index,logical_keys").map_err(err)?;
++    writeln!(out, "worker,configured_cpu,job,key_index,write,measured,arrival_ns,has_previous,previous_finish_ns,generator_start_ns,generator_end_ns,before_wait_ns,after_wait_ns,api_start_ns,api_end_ns,cpu_before_wait_wall_start_ns,cpu_before_wait_ns,cpu_before_wait_wall_end_ns,cpu_before_api_wall_start_ns,cpu_before_api_ns,cpu_before_api_wall_end_ns,cpu_after_api_wall_start_ns,cpu_after_api_ns,cpu_after_api_wall_end_ns,second_key_index,logical_keys").map_err(err)?;
+     let mut rows = 0u64;
+     for (worker, entries) in workers.iter().enumerate() {
+         for v in entries {
+-            let arrival = u128::from(v.job) * 1_000_000_000 / u128::from(c.rate);
++            let arrival = u128::from(v.job) * 1_000_000_000 / u128::from(c.rate)
++                + if v.measured {shift.as_nanos()} else {0};
+             let cpu = c
+                 .worker_cpus
+                 .get(worker)
+                 .map_or_else(String::new, usize::to_string);
+             write!(
+                 out,
+-                "{worker},{cpu},{},{},{},{},{arrival},{},{},{},{},{},{}",
++                "{worker},{cpu},{},{},{},{},{arrival},{},{},{},{},{},{},{},{}",
+                 v.job,
+                 v.key,
+                 u8::from(v.write),
+                 u8::from(v.measured),
+                 u8::from(v.job >= c.workers as u64),
+                 v.previous_finish_ns,
++                v.generator_start_ns,
++                v.generator_end_ns,
+                 v.before_wait_ns,
+                 v.after_wait_ns,
+                 v.api_start_ns,
+@@ -861,6 +921,7 @@
+ }
+ 
+ fn run(c: Config) -> Result<Value> {
++    if let Ok(cpu)=std::env::var("CAUSAL_AUX"){pin(Some(cpu.parse().map_err(err)?))?;}
+     let data = Arc::new(Data::new(&c));
+     let engine = Arc::new(Engine::new(&c, &data)?);
+     let mut clients = Vec::new();
+@@ -870,8 +931,13 @@
+             _ => None,
+         });
+     }
+-    let windows = c.duration_ms.div_ceil(1000) as usize;
++    let windows = c.duration_ms.div_ceil(c.window_ms) as usize;
+     let backgrounds = usize::from(c.checkpoint_ms > 0) + usize::from(c.maintenance_ms > 0);
++    let fence_on=std::env::var_os("CAUSAL_WARM_FENCE").is_some();
++    assert!(!fence_on || c.warmup_ms>0);
++    let fence=fence_on.then(||Arc::new(WarmFence{
++        drained:Barrier::new(c.workers+backgrounds+1),released:Barrier::new(c.workers+backgrounds+1),measurement:OnceLock::new(),
++    }));
+     let ready = Arc::new(Barrier::new(c.workers + backgrounds + 1));
+     let go = Arc::new(Barrier::new(c.workers + backgrounds + 1));
+     let epoch = Arc::new(OnceLock::new());
+@@ -884,6 +950,7 @@
+     let warmup_jobs = u64::try_from((u128::from(c.warmup_ms) * u128::from(c.rate)).div_ceil(1000))
+         .map_err(|_| "warmup count overflow")?;
+     let expected_measured = total_jobs - warmup_jobs;
++    assert!(!fence_on || expected_measured>=c.workers as u64);
+     let total_duration = Duration::from_millis(total_ms);
+     let trace_sink = if let Some(path) = &c.trace_file {
+         if total_jobs > c.trace_max_records || total_ms > i64::MAX as u64 / 1_000_000 {
+@@ -944,6 +1011,7 @@
+             ready,
+             go,
+             epoch,
++            fence:fence.clone(),
+             windows,
+             total_jobs,
+             total_duration,
+@@ -971,27 +1039,30 @@
+             go.clone(),
+             epoch.clone(),
+         );
++        let fence=fence.clone();
+         bg_handles.push(thread::spawn(move|| {
+             let pin_result=pin(c.background_cpu);
+             ready.wait(); go.wait();
+             pin_result?;
+             let origin=*epoch.get().unwrap();
+-            let measured=origin+Duration::from_millis(c.warmup_ms);
++            let measured=if let Some(f)=&fence {
++                f.drained.wait(); f.released.wait(); *f.measurement.get().unwrap()
++            }else{origin+Duration::from_millis(c.warmup_ms)};
+             let mut events=Vec::new();
+             let mut cohort_before=None;
+             let mut cohort_events=0u64;
+-            for i in 1..=total_ms.saturating_sub(1)/period_ms {
+-                let due=origin+Duration::from_millis(i*period_ms);
++            for i in 1..=c.duration_ms.saturating_sub(1)/period_ms {
++                let due=measured+Duration::from_millis(i*period_ms);
+                 wait_until(due,0);
+                 if due>=measured {
+                     if cohort_before.is_none() { cohort_before=Some(usage(libc::RUSAGE_THREAD)); }
+                     cohort_events+=1;
+                 }
+                 let start=Instant::now();
+-                let result=if kind=="checkpoint" { e.checkpoint() } else { e.maintain(&c) };
++                let result=if kind=="checkpoint" { e.checkpoint().map(|()|Value::Null) } else { cache::maintenance(&e,&c) };
+                 let end=Instant::now();
+                 let rel=|t:Instant| if t>=measured { t.duration_since(measured).as_nanos() as i64 } else { -(measured.duration_since(t).as_nanos() as i64) };
+-                events.push(json!({"kind":kind,"scheduled_ns":rel(due),"start_ns":rel(start),"end_ns":rel(end),"duration_ns":end.duration_since(start).as_nanos() as u64,"error":result.err()}));
++                events.push(json!({"kind":kind,"scheduled_ns":rel(due),"start_ns":rel(start),"end_ns":rel(end),"duration_ns":end.duration_since(start).as_nanos() as u64,"stats":result.as_ref().ok(),"error":result.as_ref().err()}));
+             }
+             let after=usage(libc::RUSAGE_THREAD);
+             let mut cohort_usage=usage_delta(cohort_before.unwrap_or(after),after);
+@@ -1001,23 +1072,41 @@
+         }));
+     }
+     ready.wait();
+-    let origin = Instant::now() + Duration::from_millis(20);
++    let origin = Instant::now() + Duration::from_millis(if c.work=="expiry" { c.arm_lead_ms } else { 20 });
++    if c.work=="expiry" {
++        let exp=cache::Expirations::arm(&c,&data,&engine,origin+Duration::from_millis(c.warmup_ms))?;
++        data.expiry.set(exp).ok().expect("one arming");
++        if Instant::now()>=origin {return Err("setup exceeded --arm-lead-ms; increase lead".into())}
++    }
+     epoch.set(origin).unwrap();
+     go.wait();
+-    let measured_start = origin + Duration::from_millis(c.warmup_ms);
+-    let measured_end = origin + total_duration;
+-    wait_until(measured_start, 0);
++    let nominal_start=origin+Duration::from_millis(c.warmup_ms);
++    let pre_memory=if let Some(f)=&fence {
++        f.drained.wait();
++        wait_until(nominal_start,0);
++        Some((memory(std::process::id()),c.server_pid.map(memory)))
++    }else{
++        wait_until(nominal_start,0);
++        None
++    };
+     let snapshot_time = Instant::now();
+     let before = usage(libc::RUSAGE_SELF);
+     let process_before_end = Instant::now();
+     let server_before_start = Instant::now();
+     let server_before = server_cpu(c.server_pid);
+     let server_before_end = Instant::now();
+-    let memory_before = memory(std::process::id());
+-    let server_memory_before = c.server_pid.map(memory);
++    let (memory_before,server_memory_before)=pre_memory.unwrap_or_else(||(memory(std::process::id()),c.server_pid.map(memory)));
++    let measured_start=if let Some(f)=&fence {
++        let start=Instant::now()+Duration::from_micros(250);
++        f.measurement.set(start).unwrap();
++        f.released.wait();
++        start
++    }else{nominal_start};
++    let measured_end=measured_start+Duration::from_millis(c.duration_ms);
+     let mut checksum = 0u64;
+     let mut warm_errors = 0u64;
+     let mut warmup_backlog_ns = 0u64;
++    let mut nominal_warmup_backlog_ns=0u64;
+     let mut worker_first_measured_start_ns = Vec::new();
+     let mut last_finish = measured_start;
+     let mut thread_usage = Vec::new();
+@@ -1044,15 +1133,19 @@
+     let server_memory_after = c.server_pid.map(memory);
+     let mut all = Measurements::new();
+     let mut per_window: Vec<_> = (0..windows).map(|_| Measurements::new()).collect();
++    let mut ttl_hits=0; let mut ttl_misses=0;
++    let resident_before_validation=cache::resident(&engine);
+     let mut worker_summaries = Vec::new();
+     let mut trace_records = Vec::new();
+     for (id, output) in outputs.into_iter().enumerate() {
+-        let WorkerOutput {
++        ttl_hits+=output.ttl_hits; ttl_misses+=output.ttl_misses;
++        let WorkerOutput {ttl_hits:_,ttl_misses:_,
+             bins,
+             checksum: sum,
+             warm_errors: warm,
+             last_finish: last,
+             warm_backlog_ns: warm_backlog,
++            nominal_warm_backlog_ns:nominal_warm,
+             first_measured_start_ns: first_measured,
+             thread_usage: thread_u,
+             trace,
+@@ -1060,6 +1153,7 @@
+         checksum = checksum.wrapping_add(sum);
+         warm_errors += warm;
+         warmup_backlog_ns = warmup_backlog_ns.max(warm_backlog);
++        nominal_warmup_backlog_ns=nominal_warmup_backlog_ns.max(nominal_warm);
+         worker_first_measured_start_ns.push(first_measured);
+         last_finish = last_finish.max(last);
+         thread_usage.push(thread_u.clone());
+@@ -1079,9 +1173,17 @@
+         _ => None,
+     };
+     let mut final_errors = 0u64;
+-    for (key, value) in data.keys.iter().zip(&data.values) {
++    if c.work=="hotwrite" {
++        final_errors=cache::final_hotwrite(&engine,&data,&c,total_jobs);
++    }else if c.work=="expiry" {
++        for k in 0..c.keys {let a=Instant::now();
++            let valid=cache::read_expiry(&engine,&data,k).and_then(|hit|data.expiry.get().unwrap().validate(k,hit,a,Instant::now()));
++            final_errors+=u64::from(valid.is_err());
++        }
++    }else{for (key, value) in data.keys.iter().zip(&data.values) {
+         final_errors += u64::from(engine.apply(&mut final_client, key, value, false).is_err());
+     }
++    }
+     let completed = all.reads + all.writes - all.errors;
+     let wall_ns = last_finish
+         .max(measured_end)
+@@ -1126,14 +1228,18 @@
+     let snapshot_late_ns = snapshot_time
+         .saturating_duration_since(measured_start)
+         .as_nanos() as u64;
+-    let cpu_accounting_qualified = warmup_backlog_ns == 0 && snapshot_late_ns <= 1_000_000;
++    let cpu_accounting_qualified=warmup_backlog_ns==0 &&
++        (!is_external || cpu_sample_brackets["server_samples_available"]==true) &&
++        if fence_on {
++            server_before_end<=measured_start && measured_start.duration_since(snapshot_time)<=Duration::from_millis(1)
++        }else{snapshot_late_ns<=1_000_000};
+     let semantic_checks_pass = all.reads + all.writes == expected_measured
+         && all.errors == 0
+         && warm_errors == 0
+         && final_errors == 0
+         && events.iter().all(|e| e["error"].is_null());
+     let trace_metadata = if let Some(file) = trace_sink {
+-        let mut metadata = write_trace(file, &trace_records, &c)?;
++        let mut metadata = write_trace(file, &trace_records, &c, measured_start-nominal_start)?;
+         if metadata["records"].as_u64() != Some(total_jobs) {
+             return Err("trace record count disagrees with complete offered schedule".into());
+         }
+@@ -1144,12 +1250,15 @@
+     };
+     Ok(
+         json!({"schema":"acceptance-scheduled-response-v1","config":c.value(),"semantic_checks_pass":semantic_checks_pass,"metrics":all.value(),
++        "expiry_armed":data.expiry.get().map(|x|x.armed),"deadline_max_uncertainty_ns":data.expiry.get().map(|x|x.max_uncertainty_ns),
++        "ttl_hits":ttl_hits,"ttl_misses":ttl_misses,"resident_before_validation":resident_before_validation,
+         "expected_offered":expected_measured,"expected_warmup_offered":warmup_jobs,
+         "api_calls":all.reads+all.writes,"logical_keys_accessed":all.reads+all.writes*if c.work=="tx20" {2} else {1},
+-        "write_call_contract":if c.work=="tx20" {"one successful atomic two-key transaction; one arrival and one completion"} else {"one single-key replacement"},
++        "write_call_contract":if c.work=="renew" {"one successful relative lease renewal"} else if c.work=="hotwrite" {"one replacement with a unique global request tag; final winner per key must be last from a caller"}else if c.work=="tx20" {"one successful atomic two-key transaction; one arrival and one completion"} else {"one single-key replacement"},
+         "throughput_unit":"API calls per second; tx20 counts a two-key transaction as one call; do not compare tx20 with competitors' single-key calls as equal semantics",
++        "fenced":fence_on,"nominal_warmup_backlog_ns":nominal_warmup_backlog_ns,"arrival_shift_ns":(measured_start-nominal_start).as_nanos() as u64,
+         "warmup_backlog_ns":warmup_backlog_ns,"worker_first_measured_start_ns":worker_first_measured_start_ns,
+-        "cpu_accounting_qualified":cpu_accounting_qualified,"cpu_validity_rule":"warmup backlog is zero and process CPU snapshot <= 1ms late; retain all raw observations even when false",
++        "cpu_accounting_qualified":cpu_accounting_qualified,"cpu_validity_rule":"unfenced: no warm overlap and process snapshot <=1ms late; fence: all warm tasks drained and both CPU snapshots end before the measurement origin, process snapshot at most 1ms before it",
+         "warmup_errors":warm_errors,"final_payload_errors":final_errors,"checksum":checksum,
+         "completed_ops_per_second_including_drain":completed as f64*1e9/wall_ns as f64,
+         "completed_ops_per_second_including_background_drain":completed as f64*1e9/all_work_ns as f64,

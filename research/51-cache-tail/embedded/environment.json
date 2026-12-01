@@ -1,0 +1,48 @@
+{
+  "baseline": "af3f425c13d345e168eddb91dec60ee53baee237",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+  "kernel": "6.18.64",
+  "guest_cpu_model": "AMD EPYC 9V74 80-Core Processor",
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "cpuset_worker": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "controller_maintenance": 0,
+  "physical_isolation": "unknown",
+  "guest_cgroup": "0::/",
+  "cpu_stat_mounted": false,
+  "source_kevy": {
+    "kevy-embedded": {
+      "version": "7.0.0",
+      "vcs_info": {
+        "git": {
+          "sha1": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+        },
+        "path_in_vcs": "crates/kevy-embedded"
+      }
+    },
+    "kevy-store": {
+      "version": "7.0.0",
+      "vcs_info": {
+        "git": {
+          "sha1": "e756b61f68c90f889757914eed4ebe608e1ea0dd"
+        },
+        "path_in_vcs": "crates/kevy-store"
+      }
+    }
+  }
+}

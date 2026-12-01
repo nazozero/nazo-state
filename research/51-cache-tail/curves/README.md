@@ -1,0 +1,24 @@
+# Open-load curves for integer state
+
+The service returns the current integer or increments it atomically and returns the new value. Nazo uses a native i64 and the public read/update API. The official Kevy Embedded 7.0.0 API uses INCR and get_with plus checked decimal parsing. The configured core/persist dependencies are pinned in Cargo.lock. Every key starts at one. The main matrix separately exercises a single caller and four callers, 256 to 65,536 keys, uniform and 95% four-key access, and 0%, 20%, 50% or 100% increments. The sync cells use the production DurableStore and Kevy AppendFsync::Always. All successful mutations and warmup writes are reconciled per key. All sync processes verify again after a reopen. This check covers successful runs. Kevy's failure handling and Nazo's failures have separate contracts.
+
+Each worker drains its warmup and waits at a barrier. At fixed rate the arrival for global request j is origin + floor(j·10⁹/rate) nanoseconds. Each worker handles one FIFO of that fixed schedule. Data preparation is bracketed, followed by waiting if early, the timed public operation, and recording. Client decoding and semantic work in the adapter are included. Every request drains with no drops. The first crossing of 50 µs scheduled response on each lane with its predecessor already finished by its due time has individual timestamps. This selection can miss episodes inheriting an earlier small delay or recovery within a given API call.
+
+Process CPU spans release of the warmed workers through their joins. It charges the pacer (including spin), histogram recording, validation in the caller, concurrent I/O and any library-owned thread. Memory is process RSS/PSS at the start and after joins with the DB and returned measurement buffers present. Post-run full oracle, clean close/reopen and setup are separate. These resource measures describe the complete benchmark process. No-op has no DB and receives the same schedule and preparation. Compare it as a capability check at that load. The cpu snapshot precedes release of warmed traffic in every case. Samples retain the start offset per worker and all unpaced/overloaded repetitions. Per-process histograms use three significant digits, round time intervals below 1 ns up to 1 ns, and publish P99.9 at 100,000 samples. For rate zero there is no external service schedule; use unpaced throughput and API measurements only.
+
+Five common rates per profile are 0.25, 0.65, 1.0, 1.6 and 2.5 times the slower engine's median *instrumented* unpaced throughput. All arrivals within each pair are identical. Calibration is included. The fractions are labels for constructing the test grid, not verified utilization. Short tests offer a fixed 131,072 memory requests or 640 synchronous requests. The length control repeats the original absolute offered rates and seeds at 2,097,152 memory requests or 4,096 synchronous requests for selected cells, with two repeats. Thresholds in requests/s vary across host reproductions when recalibrated. To replay the exact old rates, pass the rate, job count and seed in the published JSONL directly to the executable. Multiple processes share guest resources, CPU1–4 for four callers and CPU5 for one. The data filesystem for sync was guest ext4 backed by /dev/vdb, storage implementation below the guest and physical core reservation unknown. Other study work used neighboring guest CPUs.
+
+From the repository root:
+
+```sh
+dir=research/51-cache-tail
+cargo +1.100.0 build --locked --release --manifest-path "$dir/curves/Cargo.toml"
+bin=$(realpath "$dir/curves/target/release/arrival-curve")
+mkdir -p /tmp/u13-run /path/on-test-filesystem/u13-store
+python3 "$dir/curves/run.py" --binary "$bin" --out /tmp/u13-run/one.jsonl --storage /path/on-test-filesystem/u13-store --section single
+python3 "$dir/curves/run.py" --binary "$bin" --out /tmp/u13-run/four.jsonl --storage /path/on-test-filesystem/u13-store --section parallel
+python3 "$dir/curves/length_control.py" --binary "$bin" --out /tmp/u13-run/long.jsonl --storage /path/on-test-filesystem/u13-store /tmp/u13-run/one.jsonl /tmp/u13-run/four.jsonl
+python3 "$dir/curves/analyze.py" --plot
+```
+
+Choose an existing persistent filesystem instead of /tmp or tmpfs for the store path. The final command independently recomputes the checked-in table and figure from the original data under evidence/. A rerun's files can be placed in a separate study/evidence directory as curves-one.jsonl, curves-four.jsonl and curves-long.jsonl and that directory's parent passed to --study. The --plot flag uses matplotlib. Other analysis needs only the Python standard library. Curve tables use per-run quantiles followed by medians across repeats. Rate is jobs / max(schedule duration, time until last completion), and cutoff_pct uses exactly the original deadline. A high rate at a short burst is not a steady capacity or a product guarantee.

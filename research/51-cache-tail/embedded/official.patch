@@ -1,0 +1,42 @@
+--- causal_open/main.rs
++++ official_open/main.rs
+@@ -236,8 +236,11 @@
+             "kevy" | "kevy-durable" => {
+                 let mut k = KevyConfig::default()
+                     .with_shards(c.shards)
+-                    .with_max_memory(0)
+-                    .with_ttl_reaper_manual();
++                    .with_max_memory(0);
++                if std::env::var_os("U51_AUTO").is_none() { k=k.with_ttl_reaper_manual(); }
++                if std::env::var_os("U51_AUTO").is_some() && c.maintenance_ms!=0 {
++                    return Err("automatic deployment uses its own maintenance".into());
++                }
+                 if durable {
+                     k = k
+                         .with_persist(&c.dir)
+@@ -256,7 +259,7 @@
+             _ => None,
+         };
+         let deadline =
+-            (c.work == "ttlread").then(|| Instant::now() + Duration::from_millis(c.ttl_ms));
++            (c.work == "ttlread" || c.work == "renew").then(|| Instant::now() + Duration::from_millis(c.ttl_ms));
+         let ttl = c.ttl_ms.to_string();
+         for (key, value) in d.keys.iter().zip(&d.values) {
+             match &engine {
+@@ -1197,7 +1200,7 @@
+     let server_cpu_delta = server_before
+         .zip(server_after)
+         .map(|(a, b)| b.saturating_sub(a));
+-    let per_window:Vec<_>=per_window.iter().enumerate().map(|(i,m)|json!({"scheduled_window":i,"duration_ms":1000.min(c.duration_ms-i as u64*1000),"metrics":m.value()})).collect();
++    let per_window:Vec<_>=per_window.iter().enumerate().map(|(i,m)|json!({"scheduled_window":i,"duration_ms":c.window_ms.min(c.duration_ms-i as u64*c.window_ms),"metrics":m.value()})).collect();
+     let cohort_worker_cpu_ns: u64 = thread_usage
+         .iter()
+         .map(|u| u["cpu_ns"].as_u64().unwrap())
+@@ -1250,6 +1253,7 @@
+     };
+     Ok(
+         json!({"schema":"acceptance-scheduled-response-v1","config":c.value(),"semantic_checks_pass":semantic_checks_pass,"metrics":all.value(),
++        "official_auto_reaper":std::env::var_os("U51_AUTO").is_some(),"renew_initial_state":"all keys have TTL",
+         "expiry_armed":data.expiry.get().map(|x|x.armed),"deadline_max_uncertainty_ns":data.expiry.get().map(|x|x.max_uncertainty_ns),
+         "ttl_hits":ttl_hits,"ttl_misses":ttl_misses,"resident_before_validation":resident_before_validation,
+         "expected_offered":expected_measured,"expected_warmup_offered":warmup_jobs,

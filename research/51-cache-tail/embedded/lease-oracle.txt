@@ -1,0 +1,2 @@
+nazo renewal crosses original deadline, expires at extension, never revives an already expired value; permanent sibling remains valid: pass
+kevy renewal crosses original deadline, expires at extension, never revives an already expired value; permanent sibling remains valid: pass

@@ -1,0 +1,24 @@
+{
+  "curve_elf_sha256": "03ab29946247b8db86d177192b77b63abc7f31a60fb2c81e9de96d5f396f07da",
+  "sweep_elf_sha256": "23b912485f23c2ed79143642a9a41641064ee5b1a3a682e5a9e514609c2a705d",
+  "baseline": "af3f425c13d345e168eddb91dec60ee53baee237",
+  "guest_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "kernel": "6.18.64",
+  "filesystem": "ext4 /dev/vdb as mounted at /workspace",
+  "release": true,
+  "measured_debug_symbols": false,
+  "physical_isolation": "unverified",
+  "cgroup_cpu_stat_visible": false,
+  "toolchain": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "edition": 2024
+}

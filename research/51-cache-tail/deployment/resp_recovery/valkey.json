@@ -1,0 +1,164 @@
+{
+  "binary_sha256": "8cc017f08079d4561883d5e6bf5302f85e22ec420c9456dd659776a881db4937",
+  "version": "Valkey server v=9.2.1 sha=00000000:1 malloc=jemalloc-5.3.0 bits=64 build=1c365ce4e70ce510",
+  "client_cpu": 7,
+  "server_cpu": 8,
+  "images": [
+    {
+      "acknowledged_setup_commands": 2049,
+      "kill_after_final_ack": true,
+      "ttl_expired_during_offline_interval": 256,
+      "oracle": "full key/payload/null/dbsize including two-key MSET, then new client GET correct payload",
+      "preparation": "one killed image reused only after SHA-256-verified copy; warm page cache, no sector/power faults",
+      "source_files": {
+        "appendonlydir/appendonly.aof.1.base.rdb": [
+          89,
+          "1f10fff67325e6a2411d1e73947806ee2c6e01785a035aa62d6ead1d1c77125a"
+        ],
+        "appendonlydir/appendonly.aof.1.incr.aof": [
+          169557,
+          "c3facc26d42eb327d6281a0490e02f1f8207f9d628b99871b9c92a4a331a13c2"
+        ],
+        "appendonlydir/appendonly.aof.manifest": [
+          88,
+          "ca465c5845ad4d4c0a2b4cda8853efeb9423cb4242a4eaaa5ecbaa00a4e75492"
+        ]
+      },
+      "history_generations": 1,
+      "runs": [
+        {
+          "repeat": 0,
+          "launch_to_first_connect_us": 5148.064,
+          "launch_to_first_pong_us": 7066.893,
+          "launch_to_verified_state_us": 10210.913,
+          "launch_to_first_correct_app_reply_us": 10316.979,
+          "full_verified_keys": 1538,
+          "verified_dbsize": 1026,
+          "image_bytes": 169734,
+          "server": {
+            "Rss_KiB": 7004,
+            "Pss_KiB": 6027
+          },
+          "client": {
+            "Rss_KiB": 13412,
+            "Pss_KiB": 12404
+          }
+        },
+        {
+          "repeat": 1,
+          "launch_to_first_connect_us": 3863.607,
+          "launch_to_first_pong_us": 6954.319,
+          "launch_to_verified_state_us": 10784.146,
+          "launch_to_first_correct_app_reply_us": 10866.397,
+          "full_verified_keys": 1538,
+          "verified_dbsize": 1026,
+          "image_bytes": 169734,
+          "server": {
+            "Rss_KiB": 7160,
+            "Pss_KiB": 6183
+          },
+          "client": {
+            "Rss_KiB": 13508,
+            "Pss_KiB": 12500
+          }
+        },
+        {
+          "repeat": 2,
+          "launch_to_first_connect_us": 4993.843,
+          "launch_to_first_pong_us": 6486.472,
+          "launch_to_verified_state_us": 9526.038,
+          "launch_to_first_correct_app_reply_us": 9607.768,
+          "full_verified_keys": 1538,
+          "verified_dbsize": 1026,
+          "image_bytes": 169734,
+          "server": {
+            "Rss_KiB": 6996,
+            "Pss_KiB": 6019
+          },
+          "client": {
+            "Rss_KiB": 13508,
+            "Pss_KiB": 12500
+          }
+        }
+      ]
+    },
+    {
+      "acknowledged_setup_commands": 17409,
+      "kill_after_final_ack": true,
+      "ttl_expired_during_offline_interval": 256,
+      "oracle": "full key/payload/null/dbsize including two-key MSET, then new client GET correct payload",
+      "preparation": "one killed image reused only after SHA-256-verified copy; warm page cache, no sector/power faults",
+      "source_files": {
+        "appendonlydir/appendonly.aof.1.base.rdb": [
+          89,
+          "cc1ea14ad9022b25a90b2458e5e63e35366afcde0cfd46d9ccad476c192f0c53"
+        ],
+        "appendonlydir/appendonly.aof.1.incr.aof": [
+          1673547,
+          "f7945c9f7eda217590f8f8eed0d5633161e0cc4cab83a0d04bfd20e7821fdc07"
+        ],
+        "appendonlydir/appendonly.aof.manifest": [
+          88,
+          "ca465c5845ad4d4c0a2b4cda8853efeb9423cb4242a4eaaa5ecbaa00a4e75492"
+        ]
+      },
+      "history_generations": 16,
+      "runs": [
+        {
+          "repeat": 0,
+          "launch_to_first_connect_us": 12459.006,
+          "launch_to_first_pong_us": 36529.254,
+          "launch_to_verified_state_us": 144509.27,
+          "launch_to_first_correct_app_reply_us": 154159.951,
+          "full_verified_keys": 1538,
+          "verified_dbsize": 1026,
+          "image_bytes": 1673724,
+          "server": {
+            "Rss_KiB": 7184,
+            "Pss_KiB": 6207
+          },
+          "client": {
+            "Rss_KiB": 13716,
+            "Pss_KiB": 12708
+          }
+        },
+        {
+          "repeat": 1,
+          "launch_to_first_connect_us": 13660.192,
+          "launch_to_first_pong_us": 69301.423,
+          "launch_to_verified_state_us": 77569.042,
+          "launch_to_first_correct_app_reply_us": 77754.384,
+          "full_verified_keys": 1538,
+          "verified_dbsize": 1026,
+          "image_bytes": 1673724,
+          "server": {
+            "Rss_KiB": 7004,
+            "Pss_KiB": 6026
+          },
+          "client": {
+            "Rss_KiB": 13716,
+            "Pss_KiB": 12706
+          }
+        },
+        {
+          "repeat": 2,
+          "launch_to_first_connect_us": 9175.012,
+          "launch_to_first_pong_us": 19180.644,
+          "launch_to_verified_state_us": 23695.217,
+          "launch_to_first_correct_app_reply_us": 23802.875,
+          "full_verified_keys": 1538,
+          "verified_dbsize": 1026,
+          "image_bytes": 1673724,
+          "server": {
+            "Rss_KiB": 6984,
+            "Pss_KiB": 6007
+          },
+          "client": {
+            "Rss_KiB": 13716,
+            "Pss_KiB": 12708
+          }
+        }
+      ]
+    }
+  ]
+}

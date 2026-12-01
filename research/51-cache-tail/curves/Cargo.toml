@@ -1,0 +1,18 @@
+[package]
+name = "arrival-curve"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[dependencies]
+nazo-state = { path = "../../..", features = ["persistence"] }
+kevy-embedded = { version = "=7.0.0", default-features = false, features = ["core", "persist"] }
+hdrhistogram = { version = "=7.6.0", default-features = false }
+serde_json = "1"
+libc = "0.2"
+
+[workspace]
+[[bin]]
+name = "arrival-curve"
+path = "main.rs"
