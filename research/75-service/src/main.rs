@@ -1,4 +1,7 @@
 mod engine;
+#[cfg(feature = "cost-study")]
+#[path = "../round82/handoff82.rs"]
+mod handoff82;
 #[cfg(feature = "io-isolation")]
 mod isolated;
 mod reactor;
@@ -231,7 +234,7 @@ impl Connection {
                 };
                 self.partial = None;
                 let reply = self.tx.len();
-                #[cfg(feature = "study")]
+                #[cfg(all(feature = "study", not(feature = "cost-study")))]
                 let command_start = Instant::now();
                 let Some(result) = run(self.decoder.command(&self.rx), &mut self.tx) else {
                     debug_assert_eq!(self.tx.len(), reply);
@@ -248,7 +251,7 @@ impl Connection {
                         true
                     }
                 };
-                #[cfg(feature = "study")]
+                #[cfg(all(feature = "study", not(feature = "cost-study")))]
                 observe("command", command_start);
                 self.decoder.consumed(end);
                 if quit {
@@ -401,6 +404,10 @@ fn serve_sync(listener: TcpListener, db: Sync, limit: usize) -> io::Result<()> {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    #[cfg(feature = "cost-study")]
+    if std::env::args().nth(1).as_deref() == Some("--handoff82") {
+        return handoff82::run();
+    }
     let mut args = std::env::args_os().skip(1);
     let address: SocketAddr = args
         .next()

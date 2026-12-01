@@ -1,0 +1,31 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling thiserror v2.0.21
+   Compiling libc v0.2.191
+   Compiling serde_core v1.0.229
+   Compiling serde v1.0.229
+   Compiling crc32fast v1.5.6
+   Compiling scopeguard v1.2.0
+   Compiling smallvec v1.16.6
+   Compiling lock_api v0.5.0
+   Compiling cfg-if v1.0.5
+   Compiling hashbrown v0.17.2
+   Compiling syn v3.0.10
+   Compiling parking_lot_core v0.10.0
+   Compiling parking_lot v0.13.0
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling nazo-state v0.1.0 (/workspace/nazo-replacement-20261201/round82/source)
+   Compiling nazo-service-research v0.1.0 (/workspace/nazo-replacement-20261201/round82/source/research/75-service)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.18s
+     Running unittests src/main.rs (research/75-service/target/debug/build/nazo-service-research/5d04c018d9aa1211/out/nazo_service_research-5d04c018d9aa1211)
+
+running 2 tests
+test engine::tests::distinct_exists_uses_one_atomic_visibility_instant ... ok
+test engine::tests::repeated_exists_cannot_cross_expiry_between_reads ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+

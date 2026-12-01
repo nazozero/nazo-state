@@ -1,0 +1,43 @@
+{
+  "site": "A",
+  "base": "7c6d99a15e87e1d2996be9b211728c44298c284e",
+  "rust": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "kernel": {
+    "system": "Linux",
+    "node": "013e67707ff8",
+    "release": "5.4.241-1-tlinux4-0025.17",
+    "version": "#1 SMP Sat Oct 31 13:04:51 CST 2026",
+    "machine": "x86_64",
+    "processor": ""
+  },
+  "core": 361,
+  "affinity": "pid 187260's current affinity list: 361-368",
+  "quota": "800000",
+  "period": "100000",
+  "filesystem": "overlay",
+  "elf_sha256": "34326810ba41ebe1984becc3218395de75c9d8c0f377dc3a2fc2dcf8e31a83fb",
+  "compiler_inputs": {
+    "Cargo.toml": "dd1439e007be0ae87dac13ce28845d902c099d17e0dcef1bd3c6b5b2714e7e99",
+    "Cargo.lock": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783",
+    "src/clock.rs": "f10f57dfe91e61be7b17944355963468ef8ec694985ffea90463f5d1e847a958",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "5d0cf251615e51fe7c0993525daec9adce4b611f5e3bdcf714899080bbaf8914",
+    "src/journal.rs": "45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9",
+    "src/lib.rs": "42f99188e0d2fa6896b0f33866a869db98aa888bc7cf5ebed2f92adc0cf7eb0c",
+    "src/store.rs": "983690ddada9fccd586cde04430658d8e25c7f9b8c9dede19bdce8594f7a1688",
+    "research/75-service/Cargo.toml": "4049cd70140ab8f3b25649cbf2ef6b3879749e608133ed726c819e26e271f10b",
+    "research/75-service/Cargo.lock": "1af1944bea9a4d85b90289cf6dc5d57f4c1a6eb5588227b5a605dcfa50cc9e4e",
+    "research/75-service/src/bin/journal80.rs": "294bccf750332ec1fda23378ea337678a4636418a28b2194d812c1bdb782e061",
+    "research/75-service/src/bin/native79.rs": "f29ddea0c8df8e151e424c9b508e641f46daa6ecc86c311261a3f7b6c51aa922",
+    "research/75-service/src/bin/service-load.rs": "c1ff1ed5da5b6623288e99f468ce7464376bdafdd6edc9e8443b64914af3e53e",
+    "research/75-service/src/engine.rs": "33b1cea427f38120af601f144412609ea4b2354852ead123756d83d8f2f911db",
+    "research/75-service/src/engine_tests.rs": "bdedc6184d1d74fe9481a63e07b7ddb6561234e76c48b7a30b7e4aa218df535d",
+    "research/75-service/src/isolated.rs": "0264a1bad1c07c8501652e6cc5c71e7d184a5de1cbe8e97fdd6ce440de7f4256",
+    "research/75-service/src/main.rs": "85d143ff82f3f207e6109a84dae21fac9ff1033e4ccaea0cfa376303cf1170a2",
+    "research/75-service/src/reactor.rs": "bbba7eecbf69a318e8ec44c588d22e7f6120c2521fb5ef8352dd7656bb1950c4",
+    "research/75-service/src/resp.rs": "ba3b90acd5d45542d0b7a1c1eb6e457542610186a109a1ecb5316c617c1b95fd",
+    "research/75-service/round82/handoff82.rs": "335e379a0f17c0c38d730cf2c7b07ed7184a94560d657874996d44e0053c39f7"
+  },
+  "build": "Rust1.100.0 Edition2024 release thin-LTO codegen-units1 --features cost-study,io-isolation; same ELF for inline/lane/quiet; no command_start/observe command instrumentation",
+  "limits": "Inherited guest single-CPU affinity; no PMU/exclusive physical core claim, no power-loss experiment. No environment qualification rerun."
+}

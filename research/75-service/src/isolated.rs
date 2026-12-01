@@ -135,6 +135,14 @@ pub(super) fn serve(listener: TcpListener, db: Sync, limit: usize) -> io::Result
     let (done_tx, done_rx) = mpsc::sync_channel::<Done>(1);
     let worker_db = Arc::clone(&db);
     let worker_wake = Arc::clone(&wake);
+    // Study-only hypothesis: notify only if the reactor might block.
+    // SeqCst + recheck after arming closes send-before-arm / arm-before-send.
+    #[cfg(feature = "study")]
+    let quiet = std::env::var("NAZO82_QUIET").as_deref() == Ok("1");
+    #[cfg(feature = "study")]
+    let sleeping = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    #[cfg(feature = "study")]
+    let worker_sleeping = Arc::clone(&sleeping);
     std::thread::Builder::new()
         .name("durable-serial".into())
         .spawn(move || {
@@ -152,6 +160,10 @@ pub(super) fn serve(listener: TcpListener, db: Sync, limit: usize) -> io::Result
                 .unwrap_or_else(|_| std::process::abort());
                 if done_tx.send(done).is_err() {
                     return;
+                }
+                #[cfg(feature = "study")]
+                if quiet && !worker_sleeping.load(std::sync::atomic::Ordering::SeqCst) {
+                    continue;
                 }
                 let value = 1u64;
                 loop {
@@ -227,14 +239,35 @@ pub(super) fn serve(listener: TcpListener, db: Sync, limit: usize) -> io::Result
         } else {
             0
         };
-        let count = unsafe {
-            libc::epoll_wait(
-                epoll.as_raw_fd(),
-                events.as_mut_ptr(),
-                events.len() as i32,
-                timeout,
-            )
+        #[cfg(feature = "study")]
+        let mut completion = Err(mpsc::TryRecvError::Empty);
+        #[cfg(feature = "study")]
+        let timeout = if quiet && timeout != 0 {
+            sleeping.store(true, std::sync::atomic::Ordering::SeqCst);
+            completion = done_rx.try_recv();
+            if completion.is_ok() { 0 } else { timeout }
+        } else {
+            timeout
         };
+        #[cfg(feature = "study")]
+        let completed = completion.is_ok();
+        #[cfg(not(feature = "study"))]
+        let completed = false;
+        // Once try_recv owns a Done, never discard it on an interrupted poll.
+        let count = if completed {
+            0
+        } else {
+            unsafe {
+                libc::epoll_wait(
+                    epoll.as_raw_fd(),
+                    events.as_mut_ptr(),
+                    events.len() as i32,
+                    timeout,
+                )
+            }
+        };
+        #[cfg(feature = "study")]
+        sleeping.store(false, std::sync::atomic::Ordering::SeqCst);
         if count < 0 {
             let e = io::Error::last_os_error();
             if e.kind() == io::ErrorKind::Interrupted {
@@ -257,7 +290,15 @@ pub(super) fn serve(listener: TcpListener, db: Sync, limit: usize) -> io::Result
                 enqueue(index, &mut ready, &mut queued);
             }
         }
-        match done_rx.try_recv() {
+        #[cfg(feature = "study")]
+        let completion = if matches!(completion, Err(mpsc::TryRecvError::Empty)) {
+            done_rx.try_recv()
+        } else {
+            completion
+        };
+        #[cfg(not(feature = "study"))]
+        let completion = done_rx.try_recv();
+        match completion {
             Ok(done) => {
                 busy = false;
                 // Older waiting connections precede the completed pipeline.

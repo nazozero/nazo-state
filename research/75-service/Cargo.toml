@@ -15,6 +15,7 @@ crc32fast = { version = "1.5", optional = true }
 
 [features]
 bench = ["dep:hdrhistogram", "dep:serde_json"]
+cost-study = ["study"] # deterministic cost controls; no per-command tracing
 study = [] # test-only timing/maintenance ablations; absent from deployed build
 journal-study = ["dep:crc32fast"]
 io-isolation = ["nazo-state/nonblocking-read"]

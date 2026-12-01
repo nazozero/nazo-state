@@ -1,0 +1,4 @@
+{"mode": "lane", "faults": false, "lane_commands": 65536, "cold_reads": 16384, "eintr": 0, "correct": true}
+{"mode": "lane", "faults": true, "lane_commands": 65536, "cold_reads": 16384, "eintr": 1008, "correct": true}
+{"mode": "quiet", "faults": false, "lane_commands": 65536, "cold_reads": 16384, "eintr": 0, "correct": true}
+{"mode": "quiet", "faults": true, "lane_commands": 65536, "cold_reads": 16384, "eintr": 1008, "correct": true}
