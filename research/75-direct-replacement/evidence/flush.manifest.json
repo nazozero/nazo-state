@@ -1,0 +1,11 @@
+{
+  "client_sha256": "1659ab8bda033173c4e5922b8d619f30ec18b2a857f4e1239f81e6b449b79b24",
+  "bridge_sha256": "4ac9060e3a724e32b4e69ac7bf1a89360fdfade9be8747680cbc6d7d3053c96b",
+  "cores": [
+    362,
+    364,
+    366,
+    368
+  ],
+  "aux": 361
+}
