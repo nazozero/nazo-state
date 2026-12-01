@@ -1,0 +1,2 @@
+record_bytes,table_bytes,shard_bytes,shard_alignment
+40,48,128,128

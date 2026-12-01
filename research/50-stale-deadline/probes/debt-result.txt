@@ -1,0 +1,6 @@
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+store.rs sha256 987658ecd56547be4d53cd9471b1ae0acbe38a14798121d506d97b005fc28f0c
+extracted methods sha256 5f446c74788801090cabe073a5f4c217e0ec243ea90de9ea1fa36353f28e42eb
+depth_limit=Some(8) forced_saturation=None states=3423 transitions=143330 max_depth=8 unknown_states=243
+depth_limit=None forced_saturation=Some(4) states=2138 transitions=108484 max_depth=8 unknown_states=647
+PASS: independent exact resident deadline/census and full-sweep oracle

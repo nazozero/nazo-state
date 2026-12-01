@@ -1,0 +1,18 @@
+# Independent gate invariant review
+
+Let T be the multiset of finite encoded ticks on *all resident records*, including logically expired records until physical removal. Write g for the atomic gate, c for the count, and h for the fallback bound. Infinity is strictly larger than every finite tick.
+
+1. g is at most every element of T. Infinite g implies c=0 and h=infinity.
+2. At finite g with c different from usize::MAX, c is positive and at least the multiplicity of g in T; h is greater than g and at most every resident tick strictly greater than g. Overwrites/deletes may leave surplus count or a stale lower h.
+3. At finite g with c=usize::MAX, withdrawals do not advance g. h may be infinity **even with greater resident deadlines**. A new smaller tick demotes the old g to h; this reestablishes the known-count invariant before promotion becomes possible again.
+
+Adding a smaller deadline makes it the sole new witness at that tick and bounds all previous witnesses by the old g. Adding an equal one increases c with saturation. Adding a larger one lowers h if necessary. Withdrawing a genuine live record at g reduces a known c. If that produces zero, there are no remaining records at g and the earlier h is a lower bound for every survivor. Finite promotion deliberately sets c to unknown. An update to a different instant at the same encoded tick is a withdrawal followed by an addition, performed under one write lock; only its final gate is stored. Put/transaction-Put add the new deadline and never subtract the old one. Delete/remove never subtract. These operations can increase overestimation and leave early work due. A full sweep decides membership by the exact Instant, then rebuilds the bounds from actual survivors.
+
+The encoding maps pre-origin instants to 0 and distant finite instants to u64::MAX-1. Monotonicity ensures a skipped gate exceeds every expired record's possible encoding. Equal encodings can trigger early scans; exact-Instant comparison still distinguishes the occupants. The sweep cutoff is captured once. A mutation overlapping the outer atomic check may require the following sweep. All admitted sweep modifications and debt updates use the same shard write lock; sweep tests the gate again after admission. The before-publish hook runs before changing a resident's deadline or summary and ordinary reads continue to use the resident deadline. The proof is per-shard; it assumes the existing table, lock, journal and destructor contracts.
+
+Two reachable false positives:
+
+- Put A@1 twice and renew A to 9. With surplus count one, the sweep at 1 scans and removes nothing.
+- Put A@1, B@2 and C@3. Cancel A and then B. The summary has an unknown count at 2 and no reliable successor. The sweep at 2 scans C, retaining it until 3.
+
+Reproduce with `RUSTC=/path/to/rustc-1.100.0 python3 check_debt.py /path/to/candidate/src/store.rs`. The runner extracts the actual compiled gate encoding, add, withdraw, and revise methods. Three interchangeable keys have independent exact resident deadlines, including pre-origin and above-range collisions. The BFS compares every modeled sweep with a full resident oracle, verifies the inequalities after every transition, tests both directions of survivor enumeration, and exercises the actual usize saturation boundary separately. It explores all paths up to eight transitions using the real count; a separate finite fixed-point run forces unknown at four occurrences. The latter is a reduced-state model. The runner represents Put, removal and TTL-only publications from the audited call sites; it does not execute the full public API, concurrent threads, journal I/O or logical clocks.

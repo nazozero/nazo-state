@@ -1,0 +1,6 @@
+engine,round,mode,keys,old_ttl,single_member_shards,multi_member_shards,predicted_examined,examined,removed,next_examined,layout_checksum
+candidate,0,distinct-ascending,131072,1310,7,245,125606,125606,0,0,15800760798797811395
+candidate,0,distinct-descending,131072,1310,7,245,125606,125606,0,0,15800760798797811395
+candidate,0,tied-renew,131072,1310,7,245,0,0,0,0,15800760798797811395
+candidate,0,tied-keep-one,131072,1310,7,245,464,464,1,0,15800760798797811395
+candidate,0,distinct-keep-one,131072,1310,7,245,125606,125606,1,0,15800760798797811395
