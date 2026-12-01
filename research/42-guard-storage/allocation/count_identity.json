@@ -1,0 +1,14 @@
+{
+  "base": {
+    "elf_sha256": "bf87dc2d5b1ab43412fe1c7b78184e2cae079cb990ee653bf04461df1b442e97",
+    "store_sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+    "harness_sha256": "6f63c6b9d959510c0d345dc14843f98fb918d26c078f0de12694ea3a183e3c53",
+    "lock_sha256": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783"
+  },
+  "candidate": {
+    "elf_sha256": "ad4bffefc7d347e3b6f7960c9f716dac566fcf5d027d1eebd76742f5a65b92fe",
+    "store_sha256": "6dd9fafafe77306bd0902a756362e899a773d34da9d32ae5800cd3dbe82716e7",
+    "harness_sha256": "6f63c6b9d959510c0d345dc14843f98fb918d26c078f0de12694ea3a183e3c53",
+    "lock_sha256": "0a4ac1568116de52f9cbd27cbcd32f51accb05befb498cbfefa1ece77d1f86bf"
+  }
+}

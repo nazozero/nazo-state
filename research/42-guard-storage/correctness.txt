@@ -1,0 +1,40 @@
+candidate: af3f425 + inline guard patch + boundary regression
+command: CARGO_INCREMENTAL=0 CARGO_PROFILE_TEST_DEBUG=0 cargo test --locked --offline --all-features
+compiler: rustc 1.100.0, edition 2024
+log_sha256: 5bf3e3674f91db5f964cdd100e787d8c30f5a15f65a3f28fca70ece2071f936e
+Running unittests src/lib.rs
+test commit::tests::crash_group_writer ... ignored, subprocess entrypoint for concurrent_acknowledgements_survive_process_kill
+test journal::tests::crash_writer_subprocess ... ignored, subprocess entrypoint for acknowledged_frames_survive_process_kill
+test result: ok. 28 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.02s
+Running tests/crash.rs
+test crash_writer ... ignored, subprocess entrypoint for the process-kill integration tests
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.61s
+Running tests/directory_sync_retry.rs
+test retry_open_after_parent_sync_failure ... ignored, entrypoint for tools/acceptance/check_directory_sync.py
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/durable_rejected_drop.rs
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/linearizability.rs
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+Running tests/native_lifecycle.rs
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/persistence.rs
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+Running tests/state.rs
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+Running tests/storage_capacity.rs
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+Running tests/storage_reclaim.rs
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+Running tests/transaction_retirement.rs
+test guard_storage_preserves_declared_key_order_and_releases_on_unwind ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Running tests/ttl.rs
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+Running tests/ttl_durable.rs
+test deadline_ack_writer ... ignored, subprocess entrypoint for acknowledged_deadline_changes_survive_process_kill
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.02s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test src/store.rs - store::Store<K,V,S>::read (line 226) - compile fail ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+total: 82 passed, 0 failed, 5 ignored suite entries (subprocess/helper entrypoints), including 2 doctests

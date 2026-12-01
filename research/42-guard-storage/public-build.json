@@ -1,0 +1,30 @@
+{
+  "profile": "unmodified acceptance release debug=2, thin LTO, codegen-units=1",
+  "toolchain": "rustc 1.100.0 (0ef1bc386 2026-11-09), LLVM 23.1.5; cargo 1.100.0 (3acc79c0c 2026-11-05)",
+  "source_directory": "/workspace/scratch/06b6b1dda5ff/bench-work/snapshot",
+  "target_directory": "/workspace/scratch/06b6b1dda5ff/bench-work/target",
+  "variants": {
+    "base": {
+      "source_sha256": "03687103de452d5f8d27c2d3c1fb0f3966710aa5f18346fa13dd18a3f9373114",
+      "source_sha256_method": "SHA-256 of sorted path list lines, each <hex><two spaces><relative path><LF>, for all git-tracked src/, acceptance/, Cargo.toml, Cargo.lock, rust-toolchain.toml",
+      "files": 33,
+      "store_rs_sha256": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+      "root_manifest": "ef5723207938fccd844b19c43125df16165ede39825e12e01dcc2b6d8f653f4d",
+      "root_lock": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783",
+      "acceptance_lock": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7",
+      "elf_sha256": "0eb4c1a37cffba5a1a6f3e3bce9ba9942dc3c1761026ff65b9ad1fa0a2eadf6b"
+    },
+    "candidate": {
+      "source_sha256": "29a27b95121d56c2fb88c838bf71114f12e9e3cab1c3694ee84a5bfb3c716b21",
+      "source_sha256_method": "SHA-256 of sorted path list lines, each <hex><two spaces><relative path><LF>, for all git-tracked src/, acceptance/, Cargo.toml, Cargo.lock, rust-toolchain.toml",
+      "files": 33,
+      "store_rs_sha256": "6dd9fafafe77306bd0902a756362e899a773d34da9d32ae5800cd3dbe82716e7",
+      "root_manifest": "60a610cf3ab7dae08d9392700ef5d298a4ebf7f0ad6815298d54b4121b3d2bad",
+      "root_lock": "0a4ac1568116de52f9cbd27cbcd32f51accb05befb498cbfefa1ece77d1f86bf",
+      "acceptance_lock": "1cdf872d75ffaee022d432bef367727cca34e4bfd3997f5d5f0bda6771b7767f",
+      "elf_sha256": "70f69d4dd8006066a60dca51845ba0469ae3e836438720d865148cf12011f37c"
+    }
+  },
+  "kevy_official_crate_sha256_verified": "577732ec11ada98a0ddb3c6d2d27e1cb7b9fb40e5a9648a16a4587ced58fc5a4",
+  "reference_declared_versions": "baseline acceptance/versions.json; fresh redis/valkey executable digests and actual --version outputs are in public/plan.json"
+}

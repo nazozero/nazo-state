@@ -1,0 +1,185 @@
+{
+  "base": {
+    "elf_sha256": "0eb4c1a37cffba5a1a6f3e3bce9ba9942dc3c1761026ff65b9ad1fa0a2eadf6b",
+    "start": "0x9be00",
+    "worker_bytes": 12022,
+    "worker_sha256": "51f23a8fdcd5e6d666607812b21606041810aa1afddb5831600902f04a0e657d",
+    "text_sha256": "fc318576320d87a34f27f6cd72c2024736bb2811768ff27d5dbc5af88a856671",
+    "prologue_sub_rsp": 1672,
+    "calls": {
+      "malloc": [
+        {
+          "call": "9c0b0",
+          "locations": []
+        },
+        {
+          "call": "9c8cc",
+          "locations": [
+            "engines.rs:26"
+          ]
+        },
+        {
+          "call": "9cb7b",
+          "locations": [
+            "store.rs:463",
+            "store.rs:439",
+            "engines.rs:97"
+          ]
+        },
+        {
+          "call": "9d846",
+          "locations": [
+            "engines.rs:123"
+          ]
+        },
+        {
+          "call": "9de99",
+          "locations": [
+            "engines.rs:116",
+            "store.rs:156",
+            "store.rs:238",
+            "engines.rs:112"
+          ]
+        }
+      ],
+      "smallvec_reserve": [],
+      "smallvec_drop": []
+    }
+  },
+  "candidate": {
+    "elf_sha256": "70f69d4dd8006066a60dca51845ba0469ae3e836438720d865148cf12011f37c",
+    "start": "0x9bf30",
+    "worker_bytes": 13060,
+    "worker_sha256": "c7484ec8ee56dcafed84912d91869ba2d1180fea4ddcd1854d275edb0beecf92",
+    "text_sha256": "3fd23cd9f855f4794fb49a506cd3280402b7693bff70f3e3586673521920f3d4",
+    "prologue_sub_rsp": 1688,
+    "calls": {
+      "malloc": [
+        {
+          "call": "9c1e7",
+          "locations": []
+        },
+        {
+          "call": "9ca72",
+          "locations": [
+            "engines.rs:26"
+          ]
+        },
+        {
+          "call": "9d002",
+          "locations": [
+            "engines.rs:123"
+          ]
+        },
+        {
+          "call": "9e32d",
+          "locations": [
+            "engines.rs:116",
+            "store.rs:157",
+            "store.rs:239",
+            "engines.rs:112"
+          ]
+        }
+      ],
+      "smallvec_reserve": [
+        {
+          "call": "9e7e1",
+          "locations": [
+            "store.rs:468",
+            "store.rs:440",
+            "engines.rs:97"
+          ]
+        },
+        {
+          "call": "9e7f5",
+          "locations": [
+            "store.rs:468",
+            "store.rs:440",
+            "engines.rs:97"
+          ]
+        },
+        {
+          "call": "9e813",
+          "locations": [
+            "store.rs:468",
+            "store.rs:440",
+            "engines.rs:97"
+          ]
+        },
+        {
+          "call": "9e827",
+          "locations": [
+            "store.rs:468",
+            "store.rs:440",
+            "engines.rs:97"
+          ]
+        }
+      ],
+      "smallvec_drop": [
+        {
+          "call": "9dca2",
+          "locations": [
+            "store.rs:556",
+            "store.rs:440",
+            "engines.rs:97"
+          ]
+        },
+        {
+          "call": "9f102",
+          "locations": [
+            "store.rs:560",
+            "store.rs:440",
+            "engines.rs:97"
+          ]
+        }
+      ]
+    }
+  },
+  "acceptance-closed": {
+    "elf_sha256": "e51d39388704843ce70b7208358a52fd5f5003072d0095cec52aca1c9a9dba98",
+    "start": "0x9be00",
+    "worker_bytes": 12022,
+    "worker_sha256": "90202155136dfd4ef371cf281965898c730632a1ec237afec66724b1384b9578",
+    "text_sha256": "df69715ecac608642c727be51488e1b911b5dde05492ab58f779880768fa95ea",
+    "prologue_sub_rsp": 1672,
+    "calls": {
+      "malloc": [
+        {
+          "call": "9c0b0",
+          "locations": []
+        },
+        {
+          "call": "9c8cc",
+          "locations": [
+            "engines.rs:26"
+          ]
+        },
+        {
+          "call": "9cb7b",
+          "locations": [
+            "store.rs:463",
+            "store.rs:439",
+            "engines.rs:97"
+          ]
+        },
+        {
+          "call": "9d846",
+          "locations": [
+            "engines.rs:123"
+          ]
+        },
+        {
+          "call": "9de99",
+          "locations": [
+            "engines.rs:116",
+            "store.rs:156",
+            "store.rs:238",
+            "engines.rs:112"
+          ]
+        }
+      ],
+      "smallvec_reserve": [],
+      "smallvec_drop": []
+    }
+  }
+}

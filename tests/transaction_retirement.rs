@@ -104,6 +104,40 @@ impl Hasher for RouteHasher {
 }
 
 #[test]
+fn guard_storage_preserves_declared_key_order_and_releases_on_unwind() {
+    fn exercise<const N: usize>(shards: usize, keys: [u64; N]) {
+        let state =
+            Store::with_hasher_and_shards(8, shards, BuildHasherDefault::<RouteHasher>::default());
+        for &key in &keys {
+            state.insert(key, key + 10);
+        }
+        let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _ = state.transaction(keys, |_| -> ([Change<u64>; N], ()) {
+                panic!("abort before publication")
+            });
+        }));
+        assert!(outcome.is_err());
+        let old = state
+            .transaction(keys, |entries| {
+                let old = entries.map(|entry| *entry.unwrap().value);
+                (old.map(|value| Change::set(value + 1)), old)
+            })
+            .unwrap();
+        assert_eq!(old, keys.map(|key| key + 10));
+        for key in keys {
+            assert_eq!(state.read(&key, |value| value.copied()), Some(key + 11));
+        }
+    }
+
+    for shards in [1, 4] {
+        exercise(shards, []);
+        exercise(shards, [2]);
+        exercise(shards, [3, 1]);
+        exercise(shards, [3, 1, 2]);
+    }
+}
+
+#[test]
 fn replaced_and_deleted_values_drop_after_all_shards_unlock_before_return() {
     let drops = counters(3);
     let state = Store::<u64, Native, BuildHasherDefault<RouteHasher>>::with_hasher_and_shards(

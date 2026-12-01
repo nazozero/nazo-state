@@ -1,0 +1,387 @@
+{
+  "baseline_sha256": "0eb4c1a37cffba5a1a6f3e3bce9ba9942dc3c1761026ff65b9ad1fa0a2eadf6b",
+  "return_pc": "0x9cb81",
+  "runs": [
+    {
+      "round": 0,
+      "workers": 1,
+      "mode": "system",
+      "target_calls": 10167552,
+      "alloc": 10167552,
+      "freed": 10167552,
+      "oracle": {
+        "changed_keys": 64060,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "measured_transactions": 9181632,
+      "ops_s": 6121052.852914519,
+      "cpu_ns_op": 163.35846176366033,
+      "voluntary_switches": 35,
+      "involuntary_switches": 47
+    },
+    {
+      "round": 0,
+      "workers": 1,
+      "mode": "slot",
+      "target_calls": 12124288,
+      "alloc": 12124288,
+      "freed": 12124288,
+      "oracle": {
+        "changed_keys": 64190,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "measured_transactions": 10294592,
+      "ops_s": 6863002.476224097,
+      "cpu_ns_op": 144.34171368811897,
+      "voluntary_switches": 35,
+      "involuntary_switches": 71
+    },
+    {
+      "round": 0,
+      "workers": 4,
+      "mode": "slot",
+      "target_calls": 30217536,
+      "alloc": 30217536,
+      "freed": 30217536,
+      "oracle": {
+        "changed_keys": 64668,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "measured_transactions": 25528192,
+      "ops_s": 17018515.268028673,
+      "cpu_ns_op": 216.6565155103816,
+      "voluntary_switches": 8864,
+      "involuntary_switches": 61
+    },
+    {
+      "round": 0,
+      "workers": 4,
+      "mode": "system",
+      "target_calls": 27465728,
+      "alloc": 27465728,
+      "freed": 27465728,
+      "oracle": {
+        "changed_keys": 64657,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "measured_transactions": 22778688,
+      "ops_s": 15185668.257051261,
+      "cpu_ns_op": 242.1959420138684,
+      "voluntary_switches": 7936,
+      "involuntary_switches": 70
+    },
+    {
+      "round": 1,
+      "workers": 4,
+      "mode": "system",
+      "target_calls": 22217088,
+      "alloc": 22217088,
+      "freed": 22217088,
+      "oracle": {
+        "changed_keys": 64560,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "measured_transactions": 17946624,
+      "ops_s": 11964351.16916913,
+      "cpu_ns_op": 302.78147338463214,
+      "voluntary_switches": 8065,
+      "involuntary_switches": 183
+    },
+    {
+      "round": 1,
+      "workers": 4,
+      "mode": "slot",
+      "target_calls": 21701888,
+      "alloc": 21701888,
+      "freed": 21701888,
+      "oracle": {
+        "changed_keys": 64507,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "measured_transactions": 18276160,
+      "ops_s": 12183989.31860421,
+      "cpu_ns_op": 301.64320229194755,
+      "voluntary_switches": 8345,
+      "involuntary_switches": 422
+    },
+    {
+      "round": 1,
+      "workers": 1,
+      "mode": "slot",
+      "target_calls": 10537856,
+      "alloc": 10537856,
+      "freed": 10537856,
+      "oracle": {
+        "changed_keys": 64039,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "measured_transactions": 8808704,
+      "ops_s": 5866649.499696644,
+      "cpu_ns_op": 168.41724219590077,
+      "voluntary_switches": 35,
+      "involuntary_switches": 93
+    },
+    {
+      "round": 1,
+      "workers": 1,
+      "mode": "system",
+      "target_calls": 9845632,
+      "alloc": 9845632,
+      "freed": 9845632,
+      "oracle": {
+        "changed_keys": 64060,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "measured_transactions": 8259456,
+      "ops_s": 5506252.233887332,
+      "cpu_ns_op": 179.41554710140716,
+      "voluntary_switches": 36,
+      "involuntary_switches": 94
+    },
+    {
+      "round": 2,
+      "workers": 1,
+      "mode": "system",
+      "target_calls": 9521472,
+      "alloc": 9521472,
+      "freed": 9521472,
+      "oracle": {
+        "changed_keys": 63954,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "measured_transactions": 8350592,
+      "ops_s": 5567026.06436754,
+      "cpu_ns_op": 179.54340327009152,
+      "voluntary_switches": 35,
+      "involuntary_switches": 125
+    },
+    {
+      "round": 2,
+      "workers": 1,
+      "mode": "slot",
+      "target_calls": 9711232,
+      "alloc": 9711232,
+      "freed": 9711232,
+      "oracle": {
+        "changed_keys": 63973,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "measured_transactions": 8281664,
+      "ops_s": 5521079.070458588,
+      "cpu_ns_op": 181.07964522588696,
+      "voluntary_switches": 35,
+      "involuntary_switches": 111
+    },
+    {
+      "round": 2,
+      "workers": 4,
+      "mode": "slot",
+      "target_calls": 29442304,
+      "alloc": 29442304,
+      "freed": 29442304,
+      "oracle": {
+        "changed_keys": 64683,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "measured_transactions": 25166144,
+      "ops_s": 16775503.08060027,
+      "cpu_ns_op": 221.12247037130518,
+      "voluntary_switches": 7355,
+      "involuntary_switches": 80
+    },
+    {
+      "round": 2,
+      "workers": 4,
+      "mode": "system",
+      "target_calls": 28790848,
+      "alloc": 28790848,
+      "freed": 28790848,
+      "oracle": {
+        "changed_keys": 64660,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "measured_transactions": 24669568,
+      "ops_s": 16446287.916049946,
+      "cpu_ns_op": 219.10088814688606,
+      "voluntary_switches": 10137,
+      "involuntary_switches": 92
+    },
+    {
+      "round": 3,
+      "workers": 4,
+      "mode": "system",
+      "target_calls": 31086912,
+      "alloc": 31086912,
+      "freed": 31086912,
+      "oracle": {
+        "changed_keys": 64736,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "measured_transactions": 26123264,
+      "ops_s": 17415341.902236287,
+      "cpu_ns_op": 217.303543806777,
+      "voluntary_switches": 7493,
+      "involuntary_switches": 100
+    },
+    {
+      "round": 3,
+      "workers": 4,
+      "mode": "slot",
+      "target_calls": 26907968,
+      "alloc": 26907968,
+      "freed": 26907968,
+      "oracle": {
+        "changed_keys": 64647,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "measured_transactions": 24659392,
+      "ops_s": 16438965.043346196,
+      "cpu_ns_op": 220.3364373703942,
+      "voluntary_switches": 9816,
+      "involuntary_switches": 1894
+    },
+    {
+      "round": 3,
+      "workers": 1,
+      "mode": "slot",
+      "target_calls": 12052480,
+      "alloc": 12052480,
+      "freed": 12052480,
+      "oracle": {
+        "changed_keys": 64145,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "measured_transactions": 10287872,
+      "ops_s": 6858534.818750192,
+      "cpu_ns_op": 144.40257596517532,
+      "voluntary_switches": 31,
+      "involuntary_switches": 65
+    },
+    {
+      "round": 3,
+      "workers": 1,
+      "mode": "system",
+      "target_calls": 10861120,
+      "alloc": 10861120,
+      "freed": 10861120,
+      "oracle": {
+        "changed_keys": 64029,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "measured_transactions": 9189056,
+      "ops_s": 6126014.524139255,
+      "cpu_ns_op": 163.21682825744014,
+      "voluntary_switches": 35,
+      "involuntary_switches": 44
+    },
+    {
+      "round": 4,
+      "workers": 1,
+      "mode": "system",
+      "target_calls": 9924288,
+      "alloc": 9924288,
+      "freed": 9924288,
+      "oracle": {
+        "changed_keys": 64067,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "measured_transactions": 8719040,
+      "ops_s": 5812654.342048007,
+      "cpu_ns_op": 172.02871887271994,
+      "voluntary_switches": 33,
+      "involuntary_switches": 73
+    },
+    {
+      "round": 4,
+      "workers": 1,
+      "mode": "slot",
+      "target_calls": 11255744,
+      "alloc": 11255744,
+      "freed": 11255744,
+      "oracle": {
+        "changed_keys": 64135,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "measured_transactions": 9440192,
+      "ops_s": 6288635.036526084,
+      "cpu_ns_op": 157.67975386517563,
+      "voluntary_switches": 35,
+      "involuntary_switches": 76
+    },
+    {
+      "round": 4,
+      "workers": 4,
+      "mode": "slot",
+      "target_calls": 25566720,
+      "alloc": 25566720,
+      "freed": 25566720,
+      "oracle": {
+        "changed_keys": 64596,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "measured_transactions": 21647040,
+      "ops_s": 14427622.659007996,
+      "cpu_ns_op": 257.8503337176815,
+      "voluntary_switches": 8082,
+      "involuntary_switches": 1293
+    },
+    {
+      "round": 4,
+      "workers": 4,
+      "mode": "system",
+      "target_calls": 26370752,
+      "alloc": 26370752,
+      "freed": 26370752,
+      "oracle": {
+        "changed_keys": 64652,
+        "kind": "exact_per_key_net_delta",
+        "passed": true,
+        "verified_keys": 65536
+      },
+      "measured_transactions": 24183104,
+      "ops_s": 16121955.813268468,
+      "cpu_ns_op": 233.42969095282393,
+      "voluntary_switches": 7167,
+      "involuntary_switches": 52
+    }
+  ],
+  "interposer_sha256": "326c3398daaa7ead8766127db7d86c66bee3df225c2f40a3f131a2ff39736f3d"
+}

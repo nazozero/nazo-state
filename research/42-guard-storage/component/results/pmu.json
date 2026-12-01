@@ -1,0 +1,63 @@
+{
+  "timestamp_utc": "2026-12-01T06:09:57.370137+00:00",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "model": "AMD EPYC 9V74 80-Core Processor",
+  "pid_argument": 0,
+  "cpu": -1,
+  "group_fd": -1,
+  "flags": 8,
+  "attr_size": 128,
+  "exclude_kernel": true,
+  "exclude_hv": true,
+  "allowed_cpus": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "perf_event_paranoid": "2",
+  "cgroup": "0::/",
+  "visible_sysfs": false,
+  "events": {
+    "cycles": {
+      "type": 0,
+      "config": 0,
+      "opened": false,
+      "errno": 2,
+      "errno_name": "ENOENT"
+    },
+    "instructions": {
+      "type": 0,
+      "config": 1,
+      "opened": false,
+      "errno": 2,
+      "errno_name": "ENOENT"
+    },
+    "cache-misses": {
+      "type": 0,
+      "config": 3,
+      "opened": false,
+      "errno": 2,
+      "errno_name": "ENOENT"
+    },
+    "context-switches": {
+      "type": 1,
+      "config": 3,
+      "opened": true,
+      "errno": 0,
+      "errno_name": null
+    },
+    "cpu-migrations": {
+      "type": 1,
+      "config": 4,
+      "opened": true,
+      "errno": 0,
+      "errno_name": null
+    }
+  }
+}

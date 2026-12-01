@@ -1,0 +1,274 @@
+{
+  "utc_start": "2026-12-01T06:09:42.343001+00:00",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "affinity_available": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "affinity_used": "0,1,2,3",
+  "hardware_exclusive": false,
+  "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+  "cgroup": "0::/",
+  "cpu_max": null,
+  "binaries": {
+    "base": {
+      "path": "/workspace/scratch/06b6b1dda5ff/bench-work/elf/base",
+      "sha256": "0eb4c1a37cffba5a1a6f3e3bce9ba9942dc3c1761026ff65b9ad1fa0a2eadf6b"
+    },
+    "candidate": {
+      "path": "/workspace/scratch/06b6b1dda5ff/bench-work/elf/candidate",
+      "sha256": "70f69d4dd8006066a60dca51845ba0469ae3e836438720d865148cf12011f37c"
+    },
+    "redis": {
+      "path": "/workspace/scratch/aa65c106dd42/redis-8.12.0/src/redis-server",
+      "sha256": "c327d27f2655255a3678921a92b0c66bde8ebc53dd009230654bd94aff00ffac"
+    },
+    "valkey": {
+      "path": "/workspace/scratch/f24e11454917/toolchain/valkey-9.2.1/src/valkey-server",
+      "sha256": "8cc017f08079d4561883d5e6bf5302f85e22ec420c9456dd659776a881db4937"
+    }
+  },
+  "server_versions": {
+    "redis": "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=300e8ffbbd451b33",
+    "valkey": "Valkey server v=9.2.1 sha=00000000:1 malloc=jemalloc-5.3.0 bits=64 build=1c365ce4e70ce510"
+  },
+  "driver_for_references": "base",
+  "kevy": "7.0.0; exact registry checksum in acceptance/Cargo.lock",
+  "tail_rule": "at least 100,000 samples in that process and population",
+  "aggregate": "client and managed server CPU and simultaneous sampled RSS/PSS peaks",
+  "plan": [
+    [
+      [
+        0,
+        "read",
+        "throughput",
+        "base"
+      ],
+      [
+        0,
+        "read",
+        "throughput",
+        "candidate"
+      ]
+    ],
+    [
+      [
+        0,
+        "changing_write",
+        "throughput",
+        "base"
+      ],
+      [
+        0,
+        "changing_write",
+        "throughput",
+        "candidate"
+      ]
+    ],
+    [
+      [
+        0,
+        "mixed50",
+        "throughput",
+        "base"
+      ],
+      [
+        0,
+        "mixed50",
+        "throughput",
+        "candidate"
+      ]
+    ],
+    [
+      [
+        0,
+        "tx2",
+        "throughput",
+        "base"
+      ],
+      [
+        0,
+        "tx2",
+        "throughput",
+        "candidate"
+      ],
+      [
+        0,
+        "tx2",
+        "throughput",
+        "kevy"
+      ],
+      [
+        0,
+        "tx2",
+        "throughput",
+        "redis"
+      ],
+      [
+        0,
+        "tx2",
+        "throughput",
+        "valkey"
+      ]
+    ],
+    [
+      [
+        0,
+        "tx2",
+        "latency",
+        "base"
+      ],
+      [
+        0,
+        "tx2",
+        "latency",
+        "candidate"
+      ],
+      [
+        0,
+        "tx2",
+        "latency",
+        "kevy"
+      ],
+      [
+        0,
+        "tx2",
+        "latency",
+        "redis"
+      ],
+      [
+        0,
+        "tx2",
+        "latency",
+        "valkey"
+      ]
+    ],
+    [
+      [
+        1,
+        "changing_write",
+        "throughput",
+        "candidate"
+      ],
+      [
+        1,
+        "changing_write",
+        "throughput",
+        "base"
+      ]
+    ],
+    [
+      [
+        1,
+        "mixed50",
+        "throughput",
+        "candidate"
+      ],
+      [
+        1,
+        "mixed50",
+        "throughput",
+        "base"
+      ]
+    ],
+    [
+      [
+        1,
+        "read",
+        "throughput",
+        "candidate"
+      ],
+      [
+        1,
+        "read",
+        "throughput",
+        "base"
+      ]
+    ],
+    [
+      [
+        1,
+        "tx2",
+        "throughput",
+        "base"
+      ],
+      [
+        1,
+        "tx2",
+        "throughput",
+        "valkey"
+      ],
+      [
+        1,
+        "tx2",
+        "throughput",
+        "redis"
+      ],
+      [
+        1,
+        "tx2",
+        "throughput",
+        "kevy"
+      ],
+      [
+        1,
+        "tx2",
+        "throughput",
+        "candidate"
+      ]
+    ],
+    [
+      [
+        1,
+        "tx2",
+        "latency",
+        "base"
+      ],
+      [
+        1,
+        "tx2",
+        "latency",
+        "valkey"
+      ],
+      [
+        1,
+        "tx2",
+        "latency",
+        "redis"
+      ],
+      [
+        1,
+        "tx2",
+        "latency",
+        "kevy"
+      ],
+      [
+        1,
+        "tx2",
+        "latency",
+        "candidate"
+      ]
+    ],
+    [
+      [
+        2,
+        "mixed50",
+        "throughput",
+        "base"
+      ],
+      [
+        2,
+        "mixed50",
+        "throughput",
+        "candidate"
+      ]
+    ]
+  ]
+}

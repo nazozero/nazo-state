@@ -1,0 +1,63 @@
+{
+  "source": "Component build timestamps reported independently, before examining performance results; UTC 2026-12-01.",
+  "initial_preflight": [
+    "06:04:06.84",
+    "06:04:19.92"
+  ],
+  "public_panel_start": "06:04:50.196",
+  "pinned_component_build": [
+    "06:05:32.16",
+    "06:05:45.12"
+  ],
+  "replacement_blocks": [
+    "0/read/throughput",
+    "0/changing_write/throughput",
+    "0/mixed50/throughput",
+    "0/tx2/throughput",
+    "0/tx2/latency",
+    "1/changing_write/throughput",
+    "1/mixed50/throughput",
+    "1/read/throughput",
+    "1/tx2/throughput",
+    "1/tx2/latency",
+    "2/mixed50/throughput"
+  ],
+  "rule": "Repeat every complete block that started before the conservative cutoff; 34 rows, including peers across cutoff. Keep all 80 originals. Summarize 46 later originals + 34 replacements; scheduling and hardware exclusivity still uncontrolled.",
+  "collection": "build/stat files and operator-reported conservative final timestamp; chosen before examining metric values",
+  "outside_flock_diagnostics": {
+    "malloc_probe": "source 06:04:58.277; output 06:04:59.355",
+    "count_build_log": [
+      "06:05:55.759",
+      "06:06:05.467"
+    ],
+    "extract_text_mtime": "06:06:31.383",
+    "latest_reported_static_activity": "around 06:06:39, UTC"
+  },
+  "conservative_cutoff": "2026-12-01T06:06:40Z",
+  "rows_overlapping_component_build": [
+    [
+      0,
+      "tx2",
+      "latency",
+      "kevy"
+    ],
+    [
+      0,
+      "tx2",
+      "latency",
+      "redis"
+    ],
+    [
+      0,
+      "tx2",
+      "latency",
+      "valkey"
+    ],
+    [
+      1,
+      "changing_write",
+      "throughput",
+      "candidate"
+    ]
+  ]
+}
