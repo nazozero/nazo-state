@@ -1,0 +1,4 @@
+checkpoint=false exact inverse after reopen; adjacent +/-1ms ordered; forward adjustment changes live to absent on reopen
+checkpoint=true exact inverse after reopen; adjacent +/-1ms ordered; forward adjustment changes live to absent on reopen
+backward adjustment: expired, swept from RAM; surviving Put becomes live on reopen, original UTC deadline retained
+default mapping -> opt-in mapping -> checkpoint -> default mapping: value and future TTL readable

@@ -1,0 +1,42 @@
+{
+  "memory": {
+    "arguments_per_exists": 63,
+    "cross_unit_equal_gt_lt": [
+      0,
+      0
+    ],
+    "distinct_key_counts": [
+      1,
+      63
+    ],
+    "exists_multiplicities_checked": 63,
+    "getdel_roundtrip_bytes": 524288
+  },
+  "native": {
+    "nx_get_and_getdel_preserved_value_and_exact_deadline": true,
+    "plain_set_replacement_survived_reopen": true,
+    "rejected_old_bytes": 524289,
+    "wal_sha256_before_and_after_refusal": "a74d2966f57ad539b0b5f5465134cefe343e8cfb4b033296656b08862ed14736"
+  },
+  "release_service_sha256": "58d2359aafeed9c71ca8c1d82e0fc33f65eb1da047caf4fc1aefd77f6207b4d9",
+  "sync": {
+    "arguments_per_exists": 63,
+    "cross_unit_equal_gt_lt": [
+      0,
+      0
+    ],
+    "distinct_key_counts": [
+      1,
+      63
+    ],
+    "exists_multiplicities_checked": 63,
+    "getdel_roundtrip_bytes": 524288,
+    "reopen_equal_and_adjacent": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "wal_sha256_before_and_after_read_only_commands": "e6db81c77d74798cc07c0a7c4c1fde27fd031d320b4a7d603cb3d0337128a097"
+  }
+}
