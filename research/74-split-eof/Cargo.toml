@@ -1,0 +1,22 @@
+[package]
+name = "nazo-split-eof"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[workspace]
+
+[dependencies]
+crc32fast = "=1.5.6"
+hashbrown = { version = "=0.17.2", default-features = false, features = ["inline-more"] }
+parking_lot = "=0.13.0"
+serde = { version = "1", features = ["derive"] }
+postcard = { version = "1.1", default-features = false, features = ["use-std"] }
+libc = "0.2"
+serde_json = "1"
+
+[profile.release]
+debug = 2
+lto = "thin"
+codegen-units = 1

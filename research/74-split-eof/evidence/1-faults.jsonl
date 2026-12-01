@@ -1,0 +1,24 @@
+{"arm": "filled", "case": "data-short", "before": 69652, "after": 69652, "seen": "Some(1) Some(1)", "site": 1}
+{"arm": "filled", "case": "ledger-short", "before": 69661, "after": 69652, "seen": "Some(1) Some(1)", "site": 1}
+{"arm": "filled", "case": "before-sync-eio", "before": 69672, "after": 69672, "seen": "Some(2) Some(2)", "site": 1}
+{"arm": "filled", "case": "after-sync-eio", "before": 69672, "after": 69672, "seen": "Some(2) Some(2)", "site": 1}
+{"arm": "filled", "case": "after-sync-kill", "before": 69672, "after": 69672, "seen": "Some(2) Some(2)", "site": 1}
+{"arm": "filled", "case": "before-reuse-exchange", "generation": 2, "after": 4, "seen": "Some(0) Some(1)", "site": 1}
+{"arm": "filled", "case": "after-reuse-exchange", "generation": 3, "after": 5, "seen": "Some(0) Some(1)", "site": 1}
+{"arm": "filled", "case": "reuse-dir-eio", "generation": 3, "after": 5, "seen": "Some(0) Some(1)", "site": 1}
+{"arm": "filled", "case": "after-reuse-dir-sync", "generation": 3, "after": 5, "seen": "Some(0) Some(1)", "site": 1}
+{"arm": "filled", "case": "corrupt-payload", "seen": "InvalidData: journal frame checksum mismatch", "site": 1}
+{"arm": "filled", "case": "corrupt-ledger", "seen": "InvalidData: journal frame checksum mismatch", "site": 1}
+{"arm": "filled", "case": "corrupt-header", "seen": "InvalidData: invalid split header, generation or geometry", "site": 1}
+{"arm": "sparse", "case": "data-short", "before": 69652, "after": 69652, "seen": "Some(1) Some(1)", "site": 1}
+{"arm": "sparse", "case": "ledger-short", "before": 69661, "after": 69652, "seen": "Some(1) Some(1)", "site": 1}
+{"arm": "sparse", "case": "before-sync-eio", "before": 69672, "after": 69672, "seen": "Some(2) Some(2)", "site": 1}
+{"arm": "sparse", "case": "after-sync-eio", "before": 69672, "after": 69672, "seen": "Some(2) Some(2)", "site": 1}
+{"arm": "sparse", "case": "after-sync-kill", "before": 69672, "after": 69672, "seen": "Some(2) Some(2)", "site": 1}
+{"arm": "sparse", "case": "before-reuse-exchange", "generation": 2, "after": 4, "seen": "Some(0) Some(1)", "site": 1}
+{"arm": "sparse", "case": "after-reuse-exchange", "generation": 3, "after": 5, "seen": "Some(0) Some(1)", "site": 1}
+{"arm": "sparse", "case": "reuse-dir-eio", "generation": 3, "after": 5, "seen": "Some(0) Some(1)", "site": 1}
+{"arm": "sparse", "case": "after-reuse-dir-sync", "generation": 3, "after": 5, "seen": "Some(0) Some(1)", "site": 1}
+{"arm": "sparse", "case": "corrupt-payload", "seen": "InvalidData: journal frame checksum mismatch", "site": 1}
+{"arm": "sparse", "case": "corrupt-ledger", "seen": "InvalidData: journal frame checksum mismatch", "site": 1}
+{"arm": "sparse", "case": "corrupt-header", "seen": "InvalidData: invalid split header, generation or geometry", "site": 1}

@@ -1,0 +1,1 @@
+{"site": 1, "kernel": "5.4.241-1-tlinux4-0025.17", "arch": "x86_64", "mount": ["xfs", "9:0"], "logical_tail_truncate": {"old_size": 4194325, "new_size": 4194304, "prefix_block_mapping_preserved": true, "old_blocks": 8200, "new_blocks": 8192}, "rename_exchange": {"ok": true}, "ficlone": {"ok": true}, "rwf_atomic": {"return": -1, "errno": 95}}
