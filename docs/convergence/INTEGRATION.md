@@ -1,6 +1,50 @@
 # Integration decisions and independent acceptance
 
-The production candidate combines the native engine at `af3f425` with the repaired Linux inline service at `fc14d56a`. The tables distinguish code selected for this build from prior evidence. Each experiment remains available on its original research branch. Numbers below retain their original source, executable, workload and environment.
+## 20801 follow-up candidate
+
+This branch starts at `ce9613752e4dcde5eaca050302e612e53300a7e2`.
+The original [Draft #76](https://github.com/nazozero/nazo-state/pull/76) and
+its U/V release decision apply to that fixed SHA. This follow-up selects six
+Rust files across the following two changes. Both Cargo lockfiles match the
+parent byte for byte.
+
+| Selected source | Behavior and evidence |
+| --- | --- |
+| [Service 0d1eb179](https://github.com/nazozero/nazo-state/commit/0d1eb1797eabfb53162427b5aeb8112b48b63e57) and [test 8622c556](https://github.com/nazozero/nazo-state/commit/8622c556e8aab5a47d66270866b0119ac9ea99e4) | Recognize the blank CRLF sent by Redis 8.12.0 and Valkey 9.2.1 CLI before the final ECHO in `--pipe` mode. Each separator consumes one of the 64 parse slots and produces no reply. RESP bulk contents, malformed frames, connection order and Sync failure suffix suppression keep their existing semantics. |
+| [Core 4ed294ef](https://github.com/nazozero/nazo-state/commit/4ed294efbf535da721e2e5f7d038c04b1f92aa15) | Confirm durable health under the touched guards before admitting a user update or transaction. Recheck before serialization and after checkpoint acquires all shard locks. A later disjoint failure may overlap an admitted callback. A pre-publication error or serializer unwind releases the shard guards before destroying staged changes and the returned callback result. The public API, WAL encoding, commit protocol and recovery path are inherited from #76. |
+
+**Generic Sync reopen for lawful exclusive objects remains blocked.** With a
+real exclusive resource, an ordinary TTL renewal produces a second Put.
+The replay decoder tries to construct another owner before replacing the first
+and returns `InvalidData`. A subsequent Delete in the journal still encounters
+that earlier duplicate. The one-Put and post-checkpoint fixtures reopened
+successfully. The checkpoint observation applies only to its tested image.
+This follow-up covers admission and destruction on the write path. The
+experimental WAL records and explicit ownership API stay on their research branch.
+
+On the combined release, the two official CLIs passed all four Memory/Sync
+imports with three business replies, zero errors and final counter 12. The
+parent had reached the same counter but reported failure in all four cases.
+The Sync imports survived reopen. Separate stream, backpressure and
+post-fdatasync EIO checks exercised the real server. In the native probe a
+real checkpoint failure (EISDIR) was raised before releasing a paused caller.
+Both write callbacks were suppressed. The WAL and recovered values matched
+the pre-failure state. In a separate real fdatasync-success-then-EIO probe,
+the unacknowledged third-key write survived reopen, while the resumed caller
+added no journal bytes and ran no callback. See this branch's Draft PR for the binary identity
+and CI runs.
+
+The earlier C panels compare the individual candidates with `ce961375`. The
+isolated parser used 1.67% more CPU per ordinary frame across six pairs. The
+network panel includes an adverse individual GET throughput ratio of 0.937
+and a GET P99.9 ratio of 1.113 in another pair. The repeated-option and
+missing-key GETEX error-precedence differences remain in the compatibility
+matrix. The earlier timings have not been attributed to this combined ELF.
+[Checkpoint, complete pair data, source identities and reproduction commands](https://github.com/nazozero/nazo-state/issues/79#issuecomment-7319711593).
+
+## Original ce961375 integration
+
+The original production candidate combines the native engine at `af3f425` with the repaired Linux inline service at `fc14d56a`. The tables distinguish code selected for this build from prior evidence. Each experiment remains available on its original research branch. Numbers below retain their original source, executable, workload and environment.
 
 The [integration receipt and reproduction commands](integration-evidence/README.md) identify the actual binaries checked in this round.
 

@@ -60,7 +60,9 @@ fn run(wire: &[u8], distinct: bool) {
         snapshots: Cell::new(0),
     };
     let mut decoder = crate::resp::Decoder::default();
-    assert_eq!(decoder.parse(wire), Ok(Some(wire.len())));
+    assert!(
+        matches!(decoder.parse(wire), Ok(Some(crate::resp::Frame::Command(n))) if n == wire.len())
+    );
     let mut reply = Vec::new();
     execute(&db, decoder.command(wire), &mut reply).unwrap();
     assert_eq!(reply, b":2\r\n");

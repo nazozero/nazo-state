@@ -23,7 +23,12 @@ The separate Linux service exposes a [bounded RESP2 command set](convergence/INT
   callback. The durable variant checks journal health before the callback and
   again after unlock. An error after the callback cannot undo its side effects.
 * Update callbacks see an immutable reference and produce a replacement, deletion,
-  or no-op. They run once. A callback panic applies none of its staged changes.
+  or no-op. An admitted callback runs once. Durable updates and transactions
+  check journal health after acquiring all touched shard guards and immediately
+  before invoking the callback. A failure already observed by this check
+  suppresses the callback. An admitted callback may overlap a later failure
+  on a disjoint shard. Its external effects cannot be rolled back. A callback
+  panic applies none of its staged changes.
   Changes through interior mutability, external aliases, or callback side effects
   are outside this guarantee. For isolation and durability, all logical changes
   to stored state must go through the store's mutation methods.
@@ -39,10 +44,10 @@ The separate Linux service exposes a [bounded RESP2 command set](convergence/INT
   shard lock is released. The call still waits for that destruction before
   returning `false` or `Ok(false)`; it does not enqueue deferred reclamation.
 * Successful publication retires replaced values and removed records after all
-  affected locks are released, before returning. If a transaction's publication
-  hook returns an error, the transaction releases all its shard guards before
-  destroying its staged changes and callback result. Single-key mutation errors
-  and unwinding through user code can still destroy values under a guard.
+  affected locks are released, before returning. Once an update or transaction
+  callback returns its staged changes and result, an error or unwind in the
+  pre-publication hook releases all touched shard guards before destroying those
+  objects. Locals and captures destroyed inside user code follow its own scopes.
   Destructors must obey the same non-reentrancy and panic requirements.
 * `resident_len` observes shards separately and counts expired residents until
   reclamation. It is not a globally atomic live-entry count. Explicit
@@ -82,6 +87,11 @@ The separate Linux service exposes a [bounded RESP2 command set](convergence/INT
   Only an incomplete final record may be discarded as an interrupted append.
 * An I/O failure makes the writer unusable until it is reopened. An error does
   not mean that the transaction is guaranteed absent from the durable file.
+* Generic Sync reopen remains unqualified for lawful exclusive objects. Replay
+  deserializes each Put before replacing its predecessor. A later Put recording
+  a TTL renewal can attempt to acquire an OS resource still held by the first
+  object and cause open to return `InvalidData`. A later Delete cannot avoid
+  this earlier construction. This applies even when the bytes and CRC are valid.
 * One live writer owns a directory. Recovery, checkpointing, and normal writes
   must share that ownership.
 * Recovered TTLs use recorded absolute UTC deadlines. Correct downtime accounting

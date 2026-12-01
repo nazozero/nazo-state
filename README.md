@@ -142,6 +142,11 @@ flush timer or enqueue-only acknowledgment is used.
 Recovery rejects corrupt complete records and discards only an incomplete final
 append. Checkpoints atomically replace history with a synced live snapshot.
 
+**Generic Sync reopen for exclusive native objects remains blocked.** During
+replay a later Put can deserialize a second owner while the earlier value still
+holds the same OS resource. Even a normal TTL renewal can produce that history.
+See the [recovery boundary and independent candidate checks](docs/convergence/INTEGRATION.md#20801-follow-up-candidate).
+
 A journal append or checkpoint I/O error makes the handle unusable until reopened;
 the failed operation may already be durable. Encoding errors before append do
 not poison the journal. One writer owns a directory. Persisted TTLs use absolute UTC
@@ -184,8 +189,10 @@ reactor waits for an executing Sync mutation before serving another connection.
 
 ## Candidate and acceptance
 
-The integration candidate builds on the frozen native baseline `af3f425` and
-repaired inline service `fc14d56a`. The [integration decisions and U/V contract](docs/convergence/INTEGRATION.md) apply to this tree. The earlier convergence records describe their own pinned inputs. The research phase is closed unless a reproducible, attributable
+This follow-up to `ce961375` integrates the official CLI pipe separator and
+durable write callback admission fixes. [Draft #76](https://github.com/nazozero/nazo-state/pull/76)
+and its U/V acceptance remain pinned to `ce961375`. See the
+[follow-up scope and checks](docs/convergence/INTEGRATION.md#20801-follow-up-candidate). The research phase is closed unless a reproducible, attributable
 problem warrants a minimal correction. Full independent performance acceptance
 against official Kevy Embedded, Redis and Valkey is **pending**.
 
