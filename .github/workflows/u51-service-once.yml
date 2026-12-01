@@ -6,6 +6,22 @@ on:
 permissions:
   contents: read
 jobs:
+  stop_superseded_measurement:
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - name: Stop this branch's superseded measurement
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          run=46656758225
+          base=375ed19db01109d83c2d3d0c07e5642106aca92b
+          repo=nazozero/nazo-state
+          test "$(gh api repos/$repo/actions/runs/$run --jq .head_sha)" = "$base"
+          status=$(gh api repos/$repo/actions/runs/$run --jq .status)
+          if [ "$status" != completed ]; then gh api --method POST repos/$repo/actions/runs/$run/cancel; fi
   validate:
     strategy:
       fail-fast: false
@@ -22,7 +38,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 3
+          fetch-depth: 1
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: '1.100.0'
@@ -30,6 +46,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$EXPECTED"
           git diff --exit-code "$EXPECTED" HEAD -- src Cargo.toml Cargo.lock "$S"
           mkdir -p bin results u51-disk-tmp
           { date -u; uname -a; rustc -Vv; lscpu; df -T .; cat /sys/fs/cgroup/cpu.max /sys/fs/cgroup/memory.max || true; } > results/environment.txt
@@ -48,6 +65,10 @@ jobs:
           set -euo pipefail
           export TMPDIR="$PWD/u51-disk-tmp"
           python3 "$R/hosted.py" --panel "$PANEL" 2>&1 | tee results/progress.log
+      - name: Export compact measured data for review
+        if: always()
+        run: |
+          python3 "$R/export.py"
       - name: Retain measurements even on a failed acceptance condition
         if: always()
         uses: actions/upload-artifact@v4
