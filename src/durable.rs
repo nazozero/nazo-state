@@ -1,5 +1,6 @@
 use crate::commit::Committer;
 use crate::journal::Journal;
+use crate::parallel_commit::ParallelCommitter;
 use crate::store::TxError;
 use crate::{Change, EntryRef, PreparedRead, Store, SweepStats};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -21,6 +22,35 @@ enum Operation<K, V> {
     },
 }
 
+enum Persistence {
+    Serial(Committer),
+    Parallel(ParallelCommitter),
+}
+
+impl Persistence {
+    #[inline]
+    fn is_failed(&self) -> bool {
+        match self {
+            Self::Serial(journal) => journal.is_failed(),
+            Self::Parallel(journal) => journal.is_failed(),
+        }
+    }
+
+    fn append(&self, bytes: Vec<u8>) -> io::Result<()> {
+        match self {
+            Self::Serial(journal) => journal.append(bytes),
+            Self::Parallel(journal) => journal.append(bytes),
+        }
+    }
+
+    fn checkpoint(&self, bytes: &[u8]) -> io::Result<()> {
+        match self {
+            Self::Serial(journal) => journal.checkpoint(bytes),
+            Self::Parallel(journal) => journal.checkpoint(bytes),
+        }
+    }
+}
+
 /// A typed store whose successful mutations are synced before becoming visible.
 ///
 /// Native values use Serde/Postcard only on the persistence path. Memory-only
@@ -36,7 +66,7 @@ enum Operation<K, V> {
 /// the journal. Serialization must not mutate stored values.
 pub struct DurableStore<K, V> {
     inner: Store<K, V>,
-    journal: Committer,
+    journal: Persistence,
 }
 
 /// A prehashed durable-store read which still checks journal health on every call.
@@ -45,7 +75,7 @@ pub struct DurableStore<K, V> {
 /// Read callbacks execute under a shard read lock and must not re-enter the store.
 pub struct DurablePreparedRead<'a, K, V, Q: ?Sized> {
     prepared: PreparedRead<'a, K, V, Q>,
-    journal: &'a Committer,
+    journal: &'a Persistence,
 }
 impl<K, V, Q: Eq + ?Sized> DurablePreparedRead<'_, K, V, Q>
 where
@@ -75,10 +105,26 @@ where
     }
 
     pub fn open_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
+        Self::open_impl(path.as_ref(), shards, false)
+    }
+
+    /// Open the experimental two-journal format with caller-driven group commit.
+    ///
+    /// Each complete transaction resides in one journal and becomes visible only
+    /// after that journal syncs. Independent batches can sync and acknowledge
+    /// separately. The ordinary memory store and transaction locking are unchanged.
+    ///
+    /// This format requires this same constructor on reopen. It does not migrate
+    /// an existing single-journal database. Use an empty directory for comparison.
+    pub fn open_parallel_with_shards(path: impl AsRef<Path>, shards: usize) -> io::Result<Self> {
+        Self::open_impl(path.as_ref(), shards, true)
+    }
+
+    fn open_impl(path: &Path, shards: usize, parallel: bool) -> io::Result<Self> {
         let inner = Store::with_shards(0, shards);
         let wall = SystemTime::now();
         let monotonic = Instant::now();
-        let journal = Journal::open(path.as_ref(), |bytes| {
+        let replay = |bytes: &[u8]| {
             let (operations, remaining): (Vec<Operation<K, V>>, _) =
                 postcard::take_from_bytes(bytes).map_err(codec_error)?;
             if !remaining.is_empty() {
@@ -113,11 +159,13 @@ where
                 }
             }
             Ok(())
-        })?;
-        Ok(Self {
-            inner,
-            journal: Committer::new(journal),
-        })
+        };
+        let journal = if parallel {
+            Persistence::Parallel(ParallelCommitter::open(path, replay)?)
+        } else {
+            Persistence::Serial(Committer::new(Journal::open(path, replay)?))
+        };
+        Ok(Self { inner, journal })
     }
 
     /// Borrow a value without decoding or copying it.

@@ -1,0 +1,34 @@
+Command: cargo +1.100.0 test --all-features --test parallel_checkpoint_edges lost_control
+Source src/parallel_journal.rs SHA256: 671c081390091ab722fd6ec5d96e32b86e68c5be463c52604216362f7a1f31d1
+Executed under /tmp/nazo-state-round5-timing.lock; exit 101 expected for this negative control.
+The tests were subsequently rustfmt-formatted, so final source line numbers differ.
+
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.14s
+     Running tests/parallel_checkpoint_edges.rs (/workspace/scratch/5c0e8ea9238d/target-transaction-audit/debug/build/nazo-state/c3835f6335b27075/out/parallel_checkpoint_edges-c3835f6335b27075)
+
+running 2 tests
+test lost_control_payload_must_not_reinitialize_a_checkpointed_database ... FAILED
+test lost_control_file_must_not_reinitialize_a_checkpointed_database ... FAILED
+
+failures:
+
+---- lost_control_payload_must_not_reinitialize_a_checkpointed_database stdout ----
+
+thread 'lost_control_payload_must_not_reinitialize_a_checkpointed_database' (279) panicked at tests/parallel_checkpoint_edges.rs:81:5:
+assertion failed: Store::open_parallel_with_shards(&directory.0, 16).is_err()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- lost_control_file_must_not_reinitialize_a_checkpointed_database stdout ----
+
+thread 'lost_control_file_must_not_reinitialize_a_checkpointed_database' (278) panicked at tests/parallel_checkpoint_edges.rs:66:5:
+assertion failed: Store::open_parallel_with_shards(&directory.0, 16).is_err()
+
+
+failures:
+    lost_control_file_must_not_reinitialize_a_checkpointed_database
+    lost_control_payload_must_not_reinitialize_a_checkpointed_database
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `--test parallel_checkpoint_edges`
+

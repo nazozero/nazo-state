@@ -1,0 +1,17 @@
+{
+  "source_commit": "83c20d4ec35ec9aa86bb55a57e8fddd558936b3b",
+  "base_harness": "research/persistence-sync-concurrency/bench",
+  "source_sha256": {
+    "main.rs": "ffa2ecb2d73a72571abc0dc146056030e505886c06d31bb5cbe63581b04e858e",
+    "Cargo.toml": "0e578f638b292939667d8558dc72368a00ef241cd6ad481c946f5b090636da6b",
+    "Cargo.lock": "3d047c619eb0bd6ca1b3cc60f81a43076b580198a6129e8a694860a0b5af456f"
+  },
+  "changes": [
+    "single ELF with nazo/nazo_parallel/official kevy",
+    "Nazo mode selected only outside timing at open/reopen",
+    "mixed20 work added",
+    "common stop enabled for independent non-per-request-clock throughput pass",
+    "raw process CPU endpoints retained",
+    "existing v2 resource samples, role histograms and full-value/reopen oracle retained"
+  ]
+}
