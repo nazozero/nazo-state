@@ -1,0 +1,63 @@
+{
+  "clean": {
+    "after": {
+      "allocated_bytes": 12288,
+      "file_bytes": 163,
+      "objects": 3
+    },
+    "before": {
+      "allocated_bytes": 1060864,
+      "file_bytes": 1048759,
+      "objects": 3
+    },
+    "replacement_bytes": 56
+  },
+  "conflict_at_superseded_revision_rejected": true,
+  "cuts": {
+    "created": {
+      "allocated_bytes": 1060864,
+      "file_bytes": 1048759,
+      "objects": 3
+    },
+    "dir-synced": {
+      "allocated_bytes": 1064960,
+      "file_bytes": 1048815,
+      "objects": 4
+    },
+    "file-synced": {
+      "allocated_bytes": 1060864,
+      "file_bytes": 1048759,
+      "objects": 3
+    },
+    "linked": {
+      "allocated_bytes": 1064960,
+      "file_bytes": 1048815,
+      "objects": 4
+    },
+    "old-unlinked": {
+      "allocated_bytes": 12288,
+      "file_bytes": 163,
+      "objects": 3
+    },
+    "reassigned": {
+      "allocated_bytes": 1064960,
+      "file_bytes": 1048815,
+      "objects": 4
+    },
+    "retired": {
+      "allocated_bytes": 12288,
+      "file_bytes": 163,
+      "objects": 3
+    },
+    "temp-unlinked": {
+      "allocated_bytes": 1064960,
+      "file_bytes": 1048815,
+      "objects": 4
+    },
+    "written": {
+      "allocated_bytes": 1060864,
+      "file_bytes": 1048759,
+      "objects": 3
+    }
+  }
+}

@@ -1,0 +1,800 @@
+[
+  {
+    "workers": 1,
+    "bytes": 64,
+    "probe": "none",
+    "measures": {
+      "throughput": {
+        "nazo": 1964.9038054382186,
+        "lmdb": 3089.5666153801876,
+        "ratio_median": 1.4036229729334453,
+        "ratio_min": 1.2658414592205063,
+        "ratio_max": 1.6057975151821064,
+        "lmdb_higher": 5,
+        "pairs": 5
+      },
+      "cpu_us_op": {
+        "nazo": 40.0877578125,
+        "lmdb": 45.918197265625,
+        "ratio_median": 1.226147985745773,
+        "ratio_min": 0.9946046872597978,
+        "ratio_max": 1.7014581583023027,
+        "lmdb_higher": 4,
+        "pairs": 5
+      },
+      "rss_kib": {
+        "nazo": 1508,
+        "lmdb": 1552,
+        "ratio_median": 1.0266666666666666,
+        "ratio_min": 1.010443864229765,
+        "ratio_max": 1.04,
+        "lmdb_higher": 5,
+        "pairs": 5
+      },
+      "pss_kib": {
+        "nazo": 818,
+        "lmdb": 862,
+        "ratio_median": 1.0493827160493827,
+        "ratio_min": 1.0191387559808613,
+        "ratio_max": 1.0691358024691358,
+        "lmdb_higher": 5,
+        "pairs": 5
+      },
+      "reopen_ns": {
+        "nazo": 5938176,
+        "lmdb": 1153504,
+        "ratio_median": 0.2951440193844912,
+        "ratio_min": 0.08250067133386972,
+        "ratio_max": 1.0537079898852724,
+        "lmdb_higher": 2,
+        "pairs": 5
+      },
+      "verify_ns": {
+        "nazo": 19739,
+        "lmdb": 65917,
+        "ratio_median": 3.817366634581286,
+        "ratio_min": 0.5490304238978232,
+        "ratio_max": 7.386982974589703,
+        "lmdb_higher": 3,
+        "pairs": 5
+      },
+      "maintenance_ns": {
+        "nazo": 1600160,
+        "lmdb": 150,
+        "ratio_median": 5.624437556244375e-05,
+        "ratio_min": 4.8580139163881156e-05,
+        "ratio_max": 0.0001436157073456562,
+        "lmdb_higher": 0,
+        "pairs": 5
+      },
+      "compacted_reopen_ns": {
+        "nazo": 1006118,
+        "lmdb": 4505847,
+        "ratio_median": 4.4784478560168886,
+        "ratio_min": 0.12713508935333423,
+        "ratio_max": 21.134698733666866,
+        "lmdb_higher": 4,
+        "pairs": 5
+      },
+      "full_life_ops_s": {
+        "nazo": 1950.858092314302,
+        "lmdb": 3071.103045966637,
+        "ratio_median": 1.4105237209279669,
+        "ratio_min": 1.2474149671589598,
+        "ratio_max": 1.607325660449295,
+        "lmdb_higher": 5,
+        "pairs": 5
+      },
+      "total_cpu_ns": {
+        "nazo": 167294603,
+        "lmdb": 211897313,
+        "ratio_median": 1.2187942046943654,
+        "ratio_min": 0.991518843713203,
+        "ratio_max": 1.7737972420242254,
+        "lmdb_higher": 4,
+        "pairs": 5
+      },
+      "total_write_bytes": {
+        "nazo": 17367040,
+        "lmdb": 101756928,
+        "ratio_median": 5.8591981132075475,
+        "ratio_min": 5.8591981132075475,
+        "ratio_max": 5.8591981132075475,
+        "lmdb_higher": 5,
+        "pairs": 5
+      },
+      "work_allocated": {
+        "nazo": 581632,
+        "lmdb": 86016,
+        "ratio_median": 0.14788732394366197,
+        "ratio_min": 0.14788732394366197,
+        "ratio_max": 0.14788732394366197,
+        "lmdb_higher": 0,
+        "pairs": 5
+      },
+      "final_allocated": {
+        "nazo": 16384,
+        "lmdb": 86016,
+        "ratio_median": 5.25,
+        "ratio_min": 5.25,
+        "ratio_max": 5.25,
+        "lmdb_higher": 5,
+        "pairs": 5
+      }
+    }
+  },
+  {
+    "workers": 1,
+    "bytes": 4096,
+    "probe": "none",
+    "measures": {
+      "throughput": {
+        "nazo": 2138.480947674139,
+        "lmdb": 2932.4461452345713,
+        "ratio_median": 1.2307827229266752,
+        "ratio_min": 1.148827235471441,
+        "ratio_max": 1.4005728684336438,
+        "lmdb_higher": 5,
+        "pairs": 5
+      },
+      "cpu_us_op": {
+        "nazo": 68.479119140625,
+        "lmdb": 53.91953515625,
+        "ratio_median": 0.761098558813078,
+        "ratio_min": 0.6566035039257785,
+        "ratio_max": 1.2309614281875019,
+        "lmdb_higher": 2,
+        "pairs": 5
+      },
+      "rss_kib": {
+        "nazo": 2416,
+        "lmdb": 3420,
+        "ratio_median": 1.4176372712146423,
+        "ratio_min": 1.40625,
+        "ratio_max": 1.425,
+        "lmdb_higher": 5,
+        "pairs": 5
+      },
+      "pss_kib": {
+        "nazo": 1724,
+        "lmdb": 2726,
+        "ratio_median": 1.5846867749419953,
+        "ratio_min": 1.5648679678530424,
+        "ratio_max": 1.5945157526254377,
+        "lmdb_higher": 5,
+        "pairs": 5
+      },
+      "reopen_ns": {
+        "nazo": 36141550,
+        "lmdb": 1535756,
+        "ratio_median": 0.042690458630179694,
+        "ratio_min": 0.012701676486862669,
+        "ratio_max": 0.07603945442111495,
+        "lmdb_higher": 0,
+        "pairs": 5
+      },
+      "verify_ns": {
+        "nazo": 288934,
+        "lmdb": 420948,
+        "ratio_median": 1.6161232319855174,
+        "ratio_min": 1.3263314342333417,
+        "ratio_max": 5.561131607910457,
+        "lmdb_higher": 5,
+        "pairs": 5
+      },
+      "maintenance_ns": {
+        "nazo": 7719578,
+        "lmdb": 180,
+        "ratio_median": 2.331733677669945e-05,
+        "ratio_min": 4.696106495673289e-06,
+        "ratio_max": 4.124522462078216e-05,
+        "lmdb_higher": 0,
+        "pairs": 5
+      },
+      "compacted_reopen_ns": {
+        "nazo": 2001550,
+        "lmdb": 10639846,
+        "ratio_median": 4.076066184845695,
+        "ratio_min": 0.7390737178686518,
+        "ratio_max": 6.3758523884989815,
+        "lmdb_higher": 4,
+        "pairs": 5
+      },
+      "full_life_ops_s": {
+        "nazo": 2084.0109517075252,
+        "lmdb": 2899.701377411037,
+        "ratio_median": 1.26298340463657,
+        "ratio_min": 1.1674935138703646,
+        "ratio_max": 1.426001163813111,
+        "lmdb_higher": 5,
+        "pairs": 5
+      },
+      "total_cpu_ns": {
+        "nazo": 323914295,
+        "lmdb": 227596806,
+        "ratio_median": 0.7026451425986,
+        "ratio_min": 0.5976135731204362,
+        "ratio_max": 1.0946161062439377,
+        "lmdb_higher": 1,
+        "pairs": 5
+      },
+      "total_write_bytes": {
+        "nazo": 47185920,
+        "lmdb": 274251776,
+        "ratio_median": 5.8121527777777775,
+        "ratio_min": 5.8121527777777775,
+        "ratio_max": 5.8121527777777775,
+        "lmdb_higher": 5,
+        "pairs": 5
+      },
+      "work_allocated": {
+        "nazo": 29495296,
+        "lmdb": 1978368,
+        "ratio_median": 0.06707401749756978,
+        "ratio_min": 0.06707401749756978,
+        "ratio_max": 0.06708333333333333,
+        "lmdb_higher": 0,
+        "pairs": 5
+      },
+      "final_allocated": {
+        "nazo": 921600,
+        "lmdb": 1978368,
+        "ratio_median": 2.1466666666666665,
+        "ratio_min": 2.1466666666666665,
+        "ratio_max": 2.1466666666666665,
+        "lmdb_higher": 5,
+        "pairs": 5
+      }
+    }
+  },
+  {
+    "workers": 4,
+    "bytes": 64,
+    "probe": "none",
+    "measures": {
+      "throughput": {
+        "nazo": 5139.7512674594,
+        "lmdb": 3073.8543049148307,
+        "ratio_median": 0.5906833251589146,
+        "ratio_min": 0.5579443023792627,
+        "ratio_max": 0.7252437116005495,
+        "lmdb_higher": 0,
+        "pairs": 5
+      },
+      "cpu_us_op": {
+        "nazo": 31.168302734375,
+        "lmdb": 56.66933911132813,
+        "ratio_median": 1.7408676765033841,
+        "ratio_min": 1.5395746994969737,
+        "ratio_max": 1.8587296115496235,
+        "lmdb_higher": 5,
+        "pairs": 5
+      },
+      "rss_kib": {
+        "nazo": 1788,
+        "lmdb": 1668,
+        "ratio_median": 0.9487750556792873,
+        "ratio_min": 0.9303370786516854,
+        "ratio_max": 0.9530201342281879,
+        "lmdb_higher": 0,
+        "pairs": 5
+      },
+      "pss_kib": {
+        "nazo": 1094,
+        "lmdb": 981,
+        "ratio_median": 0.9198542805100182,
+        "ratio_min": 0.8895027624309392,
+        "ratio_max": 0.926873857404022,
+        "lmdb_higher": 0,
+        "pairs": 5
+      },
+      "reopen_ns": {
+        "nazo": 2254291,
+        "lmdb": 2551597,
+        "ratio_median": 1.047608397043142,
+        "ratio_min": 0.32746615232904713,
+        "ratio_max": 1.3754388807083422,
+        "lmdb_higher": 4,
+        "pairs": 5
+      },
+      "verify_ns": {
+        "nazo": 56443,
+        "lmdb": 304528,
+        "ratio_median": 4.962163923741242,
+        "ratio_min": 3.5470120298354093,
+        "ratio_max": 9.964746853488656,
+        "lmdb_higher": 5,
+        "pairs": 5
+      },
+      "maintenance_ns": {
+        "nazo": 1372055,
+        "lmdb": 141,
+        "ratio_median": 0.00010276555968966259,
+        "ratio_min": 5.737507397286323e-05,
+        "ratio_max": 0.00012593308545504346,
+        "lmdb_higher": 0,
+        "pairs": 5
+      },
+      "compacted_reopen_ns": {
+        "nazo": 900162,
+        "lmdb": 16024074,
+        "ratio_median": 13.980212234566038,
+        "ratio_min": 6.054270863443305,
+        "ratio_max": 27.121952181107957,
+        "lmdb_higher": 5,
+        "pairs": 5
+      },
+      "full_life_ops_s": {
+        "nazo": 5095.987997574738,
+        "lmdb": 3034.943686605076,
+        "ratio_median": 0.5879497961037992,
+        "ratio_min": 0.5533583005365657,
+        "ratio_max": 0.7127158228494352,
+        "lmdb_higher": 0,
+        "pairs": 5
+      },
+      "total_cpu_ns": {
+        "nazo": 131119969,
+        "lmdb": 249904072,
+        "ratio_median": 1.8467469789673447,
+        "ratio_min": 1.6861771969654553,
+        "ratio_max": 1.9393179679615768,
+        "lmdb_higher": 5,
+        "pairs": 5
+      },
+      "total_write_bytes": {
+        "nazo": 7987200,
+        "lmdb": 99700736,
+        "ratio_median": 12.604485219164118,
+        "ratio_min": 12.266903914590747,
+        "ratio_max": 12.782564102564102,
+        "lmdb_higher": 5,
+        "pairs": 5
+      },
+      "work_allocated": {
+        "nazo": 589824,
+        "lmdb": 172032,
+        "ratio_median": 0.2916666666666667,
+        "ratio_min": 0.2847222222222222,
+        "ratio_max": 0.3125,
+        "lmdb_higher": 0,
+        "pairs": 5
+      },
+      "final_allocated": {
+        "nazo": 65536,
+        "lmdb": 172032,
+        "ratio_median": 2.625,
+        "ratio_min": 2.5625,
+        "ratio_max": 2.8125,
+        "lmdb_higher": 5,
+        "pairs": 5
+      }
+    }
+  },
+  {
+    "workers": 4,
+    "bytes": 64,
+    "probe": "timed",
+    "measures": {
+      "throughput": {
+        "nazo": 5397.920689173739,
+        "lmdb": 3226.5342095266324,
+        "ratio_median": 0.5974185498519414,
+        "ratio_min": 0.5869578949263881,
+        "ratio_max": 0.6078792047774948,
+        "lmdb_higher": 0,
+        "pairs": 2
+      },
+      "cpu_us_op": {
+        "nazo": 33.664448242187504,
+        "lmdb": 53.590030303955075,
+        "ratio_median": 1.5944244207690799,
+        "ratio_min": 1.5550696012632674,
+        "ratio_max": 1.6337792402748923,
+        "lmdb_higher": 2,
+        "pairs": 2
+      },
+      "rss_kib": {
+        "nazo": 2052.0,
+        "lmdb": 2006.0,
+        "ratio_median": 0.9775732611867705,
+        "ratio_min": 0.97265625,
+        "ratio_max": 0.9824902723735408,
+        "lmdb_higher": 0,
+        "pairs": 2
+      },
+      "pss_kib": {
+        "nazo": 1355.0,
+        "lmdb": 1315.5,
+        "ratio_median": 0.9708251633986928,
+        "ratio_min": 0.9644444444444444,
+        "ratio_max": 0.9772058823529411,
+        "lmdb_higher": 0,
+        "pairs": 2
+      },
+      "reopen_ns": {
+        "nazo": 7909894.5,
+        "lmdb": 3106458.0,
+        "ratio_median": 0.4225747119067872,
+        "ratio_min": 0.30222407089277886,
+        "ratio_max": 0.5429253529207955,
+        "lmdb_higher": 0,
+        "pairs": 2
+      },
+      "verify_ns": {
+        "nazo": 67289.0,
+        "lmdb": 273091.5,
+        "ratio_median": 3.9966109863067727,
+        "ratio_min": 3.594530509010433,
+        "ratio_max": 4.398691463603112,
+        "lmdb_higher": 2,
+        "pairs": 2
+      },
+      "maintenance_ns": {
+        "nazo": 3135488.0,
+        "lmdb": 155.0,
+        "ratio_median": 5.986955289867871e-05,
+        "ratio_min": 3.715200590236103e-05,
+        "ratio_max": 8.25870998949964e-05,
+        "lmdb_higher": 0,
+        "pairs": 2
+      },
+      "compacted_reopen_ns": {
+        "nazo": 1358513.0,
+        "lmdb": 18757638.5,
+        "ratio_median": 14.607545692395162,
+        "ratio_min": 10.559673637467156,
+        "ratio_max": 18.655417747323167,
+        "lmdb_higher": 2,
+        "pairs": 2
+      },
+      "full_life_ops_s": {
+        "nazo": 5370.8273939358,
+        "lmdb": 3209.876239669392,
+        "ratio_median": 0.5973546781482741,
+        "ratio_min": 0.5880418758876895,
+        "ratio_max": 0.6066674804088589,
+        "lmdb_higher": 0,
+        "pairs": 2
+      },
+      "total_cpu_ns": {
+        "nazo": 561597808.5,
+        "lmdb": 901868432.5,
+        "ratio_median": 1.6093931520531415,
+        "ratio_min": 1.5581914142931421,
+        "ratio_max": 1.6605948898131409,
+        "lmdb_higher": 2,
+        "pairs": 2
+      },
+      "total_write_bytes": {
+        "nazo": 30455808.0,
+        "lmdb": 400887808.0,
+        "ratio_median": 13.162709360867588,
+        "ratio_min": 13.038668822419833,
+        "ratio_max": 13.286749899315344,
+        "lmdb_higher": 2,
+        "pairs": 2
+      },
+      "work_allocated": {
+        "nazo": 2338816.0,
+        "lmdb": 165888.0,
+        "ratio_median": 0.07092819614711032,
+        "ratio_min": 0.06830122591943957,
+        "ratio_max": 0.07355516637478109,
+        "lmdb_higher": 0,
+        "pairs": 2
+      },
+      "final_allocated": {
+        "nazo": 65536.0,
+        "lmdb": 165888.0,
+        "ratio_median": 2.53125,
+        "ratio_min": 2.4375,
+        "ratio_max": 2.625,
+        "lmdb_higher": 2,
+        "pairs": 2
+      },
+      "p95_ns": {
+        "nazo": 1309037.0,
+        "lmdb": 1551864.5,
+        "ratio_median": 1.1722536059325177,
+        "ratio_min": 0.9859338056605248,
+        "ratio_max": 1.3585734062045105,
+        "lmdb_higher": 1,
+        "pairs": 2
+      },
+      "p99_ns": {
+        "nazo": 2530599.0,
+        "lmdb": 2989340.5,
+        "ratio_median": 1.151012089386468,
+        "ratio_min": 0.9369694275190529,
+        "ratio_max": 1.365054751253883,
+        "lmdb_higher": 1,
+        "pairs": 2
+      },
+      "p999_ns": {
+        "nazo": 5494860.0,
+        "lmdb": 185653721.5,
+        "ratio_median": 34.36202401237923,
+        "ratio_min": 28.20464935053695,
+        "ratio_max": 40.51939867422151,
+        "lmdb_higher": 2,
+        "pairs": 2
+      }
+    }
+  },
+  {
+    "workers": 4,
+    "bytes": 4096,
+    "probe": "none",
+    "measures": {
+      "throughput": {
+        "nazo": 4033.7708715488643,
+        "lmdb": 2417.4083681490847,
+        "ratio_median": 0.6010543941791867,
+        "ratio_min": 0.5058445064190334,
+        "ratio_max": 0.6444050781132797,
+        "lmdb_higher": 0,
+        "pairs": 5
+      },
+      "cpu_us_op": {
+        "nazo": 69.647322265625,
+        "lmdb": 78.46645043945313,
+        "ratio_median": 1.0470158117226163,
+        "ratio_min": 0.7029117091011923,
+        "ratio_max": 1.3738420039637724,
+        "lmdb_higher": 3,
+        "pairs": 5
+      },
+      "rss_kib": {
+        "nazo": 5400,
+        "lmdb": 8964,
+        "ratio_median": 1.6612305411415864,
+        "ratio_min": 1.6484490398818317,
+        "ratio_max": 1.664936990363232,
+        "lmdb_higher": 5,
+        "pairs": 5
+      },
+      "pss_kib": {
+        "nazo": 4702,
+        "lmdb": 8274,
+        "ratio_median": 1.7611749680715199,
+        "ratio_min": 1.7460788469690547,
+        "ratio_max": 1.7630795406210122,
+        "lmdb_higher": 5,
+        "pairs": 5
+      },
+      "reopen_ns": {
+        "nazo": 46889374,
+        "lmdb": 721209,
+        "ratio_median": 0.014806648975239364,
+        "ratio_min": 0.002691333954596315,
+        "ratio_max": 0.047240313818298706,
+        "lmdb_higher": 0,
+        "pairs": 5
+      },
+      "verify_ns": {
+        "nazo": 1057113,
+        "lmdb": 1870156,
+        "ratio_median": 1.769116452072768,
+        "ratio_min": 1.354530858285682,
+        "ratio_max": 2.0515856991531622,
+        "lmdb_higher": 5,
+        "pairs": 5
+      },
+      "maintenance_ns": {
+        "nazo": 20620384,
+        "lmdb": 180,
+        "ratio_median": 8.817784579344215e-06,
+        "ratio_min": 5.583940067198996e-06,
+        "ratio_max": 1.5082163358354529e-05,
+        "lmdb_higher": 0,
+        "pairs": 5
+      },
+      "compacted_reopen_ns": {
+        "nazo": 5441902,
+        "lmdb": 2490148,
+        "ratio_median": 0.4575878066161427,
+        "ratio_min": 0.1514263451326617,
+        "ratio_max": 2.2726443249497112,
+        "lmdb_higher": 1,
+        "pairs": 5
+      },
+      "full_life_ops_s": {
+        "nazo": 3690.7486360217135,
+        "lmdb": 2398.932663786854,
+        "ratio_median": 0.6598779382883229,
+        "ratio_min": 0.538670735564774,
+        "ratio_max": 0.7820743489174089,
+        "lmdb_higher": 0,
+        "pairs": 5
+      },
+      "total_cpu_ns": {
+        "nazo": 419802003,
+        "lmdb": 331938864,
+        "ratio_median": 0.7907033830898611,
+        "ratio_min": 0.5171280493982321,
+        "ratio_max": 1.1556663338988715,
+        "lmdb_higher": 2,
+        "pairs": 5
+      },
+      "total_write_bytes": {
+        "nazo": 40538112,
+        "lmdb": 270352384,
+        "ratio_median": 6.58328346299621,
+        "ratio_min": 6.124203499544857,
+        "ratio_max": 6.858010937816488,
+        "lmdb_higher": 5,
+        "pairs": 5
+      },
+      "work_allocated": {
+        "nazo": 29499392,
+        "lmdb": 7528448,
+        "ratio_median": 0.25520688697584004,
+        "ratio_min": 0.25479033601777284,
+        "ratio_max": 0.2554845876145515,
+        "lmdb_higher": 0,
+        "pairs": 5
+      },
+      "final_allocated": {
+        "nazo": 3678208,
+        "lmdb": 7528448,
+        "ratio_median": 2.046770601336303,
+        "ratio_min": 2.0434298440979957,
+        "ratio_max": 2.048997772828508,
+        "lmdb_higher": 5,
+        "pairs": 5
+      }
+    }
+  },
+  {
+    "workers": 4,
+    "bytes": 4096,
+    "probe": "timed",
+    "measures": {
+      "throughput": {
+        "nazo": 4022.2344372949347,
+        "lmdb": 2612.116374557161,
+        "ratio_median": 0.6494105138953427,
+        "ratio_min": 0.6476052609671409,
+        "ratio_max": 0.6512157668235444,
+        "lmdb_higher": 0,
+        "pairs": 2
+      },
+      "cpu_us_op": {
+        "nazo": 78.69864474487304,
+        "lmdb": 80.77047064208983,
+        "ratio_median": 1.0308785203694488,
+        "ratio_min": 0.9665000529959579,
+        "ratio_max": 1.09525698774294,
+        "lmdb_higher": 1,
+        "pairs": 2
+      },
+      "rss_kib": {
+        "nazo": 5726.0,
+        "lmdb": 9316.0,
+        "ratio_median": 1.6273887262372075,
+        "ratio_min": 1.6004126547455295,
+        "ratio_max": 1.6543647977288858,
+        "lmdb_higher": 2,
+        "pairs": 2
+      },
+      "pss_kib": {
+        "nazo": 5030.5,
+        "lmdb": 8626.0,
+        "ratio_median": 1.715264331630146,
+        "ratio_min": 1.6847762360758256,
+        "ratio_max": 1.745752427184466,
+        "lmdb_higher": 2,
+        "pairs": 2
+      },
+      "reopen_ns": {
+        "nazo": 173578978.5,
+        "lmdb": 1121247.0,
+        "ratio_median": 0.006326357116698634,
+        "ratio_min": 0.0050217634666765544,
+        "ratio_max": 0.007630950766720713,
+        "lmdb_higher": 0,
+        "pairs": 2
+      },
+      "verify_ns": {
+        "nazo": 980074.5,
+        "lmdb": 1886616.0,
+        "ratio_median": 1.9326419348227883,
+        "ratio_min": 1.6970817778111555,
+        "ratio_max": 2.168202091834421,
+        "lmdb_higher": 2,
+        "pairs": 2
+      },
+      "maintenance_ns": {
+        "nazo": 31418392.5,
+        "lmdb": 205.5,
+        "ratio_median": 6.717392662811496e-06,
+        "ratio_min": 5.1705288994000755e-06,
+        "ratio_max": 8.264256426222916e-06,
+        "lmdb_higher": 0,
+        "pairs": 2
+      },
+      "compacted_reopen_ns": {
+        "nazo": 5629418.0,
+        "lmdb": 3551516.5,
+        "ratio_median": 0.6115090539440817,
+        "ratio_min": 0.2150462787437522,
+        "ratio_max": 1.0079718291444113,
+        "lmdb_higher": 1,
+        "pairs": 2
+      },
+      "full_life_ops_s": {
+        "nazo": 3820.6983827708473,
+        "lmdb": 2607.7911523980933,
+        "ratio_median": 0.6825385592307618,
+        "ratio_min": 0.6784533749371547,
+        "ratio_max": 0.6866237435243688,
+        "lmdb_higher": 0,
+        "pairs": 2
+      },
+      "total_cpu_ns": {
+        "nazo": 1498341326.0,
+        "lmdb": 1332072618.5,
+        "ratio_median": 0.891100113133787,
+        "ratio_min": 0.8507362926819335,
+        "ratio_max": 0.9314639335856406,
+        "lmdb_higher": 0,
+        "pairs": 2
+      },
+      "total_write_bytes": {
+        "nazo": 150577152.0,
+        "lmdb": 1102495744.0,
+        "ratio_median": 7.322070909411843,
+        "ratio_min": 6.9066220844886645,
+        "ratio_max": 7.737519734335021,
+        "lmdb_higher": 2,
+        "pairs": 2
+      },
+      "work_allocated": {
+        "nazo": 117972992.0,
+        "lmdb": 7538688.0,
+        "ratio_median": 0.06390181237414069,
+        "ratio_min": 0.06388445246857857,
+        "ratio_max": 0.0639191722797028,
+        "lmdb_higher": 0,
+        "pairs": 2
+      },
+      "final_allocated": {
+        "nazo": 3678208.0,
+        "lmdb": 7538688.0,
+        "ratio_median": 2.049554565701559,
+        "ratio_min": 2.048997772828508,
+        "ratio_max": 2.0501113585746102,
+        "lmdb_higher": 2,
+        "pairs": 2
+      },
+      "p95_ns": {
+        "nazo": 1787204.5,
+        "lmdb": 1840167.5,
+        "ratio_median": 1.027771288155253,
+        "ratio_min": 0.8906512437610576,
+        "ratio_max": 1.1648913325494483,
+        "lmdb_higher": 1,
+        "pairs": 2
+      },
+      "p99_ns": {
+        "nazo": 2987891.0,
+        "lmdb": 7690805.0,
+        "ratio_median": 2.5823262838299077,
+        "ratio_min": 2.009032332981013,
+        "ratio_max": 3.1556202346788025,
+        "lmdb_higher": 2,
+        "pairs": 2
+      },
+      "p999_ns": {
+        "nazo": 10445122.5,
+        "lmdb": 222253459.0,
+        "ratio_median": 22.316800974285375,
+        "ratio_min": 17.036144595663398,
+        "ratio_max": 27.59745735290735,
+        "lmdb_higher": 2,
+        "pairs": 2
+      }
+    }
+  }
+]

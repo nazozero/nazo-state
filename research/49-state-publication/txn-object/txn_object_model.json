@@ -1,0 +1,37 @@
+{
+  "concurrency": {
+    "admissible_final_name_masks": 6,
+    "dependent_ACK_can_precede_unrelated_install": true,
+    "has_hole_before_independent_ACK": true
+  },
+  "corruption": {
+    "frame_bytes": 28,
+    "one_bit_flips_rejected": 28
+  },
+  "gc_negative_controls": {
+    "any_component_dominated_would_lose_y": true,
+    "dropping_latest_tombstone_would_resurrect_x": true,
+    "reinsert_revision": 3
+  },
+  "histories": {
+    "logical_histories": 2801,
+    "reachable_file_sets_over_histories": 7020,
+    "sweep_restart_cuts": 10111
+  },
+  "installation_stage_cuts": {
+    "directory_sync_failed": 3,
+    "directory_sync_ok_before_publish": 1,
+    "published_ack_delivered": 1,
+    "rename_outcome_unknown": 3,
+    "rename_pre_directory_sync": 3,
+    "temp_io_failed": 3,
+    "temp_sync_ok_no_rename": 2,
+    "temp_write_or_sync_pending": 3
+  },
+  "pinned_fanout": {
+    "live_payload_bytes": 4160,
+    "objects_still_pinned": 64,
+    "obsolete_payload_bytes": 258048,
+    "retained_payload_bytes": 262208
+  }
+}

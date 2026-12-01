@@ -1,0 +1,110 @@
+[
+  {
+    "engine": "nazo",
+    "trial": 0,
+    "ack": 137,
+    "permitted_inflight": 1,
+    "signal": -9,
+    "delay_us": 0,
+    "verified": "138"
+  },
+  {
+    "engine": "nazo",
+    "trial": 1,
+    "ack": 148,
+    "permitted_inflight": 1,
+    "signal": -9,
+    "delay_us": 50,
+    "verified": "149"
+  },
+  {
+    "engine": "nazo",
+    "trial": 2,
+    "ack": 159,
+    "permitted_inflight": 1,
+    "signal": -9,
+    "delay_us": 500,
+    "verified": "160"
+  },
+  {
+    "engine": "nazo",
+    "trial": 3,
+    "ack": 170,
+    "permitted_inflight": 1,
+    "signal": -9,
+    "delay_us": 2000,
+    "verified": "171"
+  },
+  {
+    "engine": "nazo",
+    "trial": 4,
+    "ack": 181,
+    "permitted_inflight": 0,
+    "signal": -9,
+    "delay_us": 0,
+    "verified": "181"
+  },
+  {
+    "engine": "nazo",
+    "trial": 5,
+    "ack": 192,
+    "permitted_inflight": 1,
+    "signal": -9,
+    "delay_us": 200,
+    "verified": "193"
+  },
+  {
+    "engine": "lmdb",
+    "trial": 0,
+    "ack": 137,
+    "permitted_inflight": 1,
+    "signal": -9,
+    "delay_us": 0,
+    "verified": "138"
+  },
+  {
+    "engine": "lmdb",
+    "trial": 1,
+    "ack": 148,
+    "permitted_inflight": 1,
+    "signal": -9,
+    "delay_us": 50,
+    "verified": "149"
+  },
+  {
+    "engine": "lmdb",
+    "trial": 2,
+    "ack": 159,
+    "permitted_inflight": 1,
+    "signal": -9,
+    "delay_us": 500,
+    "verified": "160"
+  },
+  {
+    "engine": "lmdb",
+    "trial": 3,
+    "ack": 170,
+    "permitted_inflight": 1,
+    "signal": -9,
+    "delay_us": 2000,
+    "verified": "171"
+  },
+  {
+    "engine": "lmdb",
+    "trial": 4,
+    "ack": 181,
+    "permitted_inflight": 0,
+    "signal": -9,
+    "delay_us": 0,
+    "verified": "181"
+  },
+  {
+    "engine": "lmdb",
+    "trial": 5,
+    "ack": 192,
+    "permitted_inflight": 1,
+    "signal": -9,
+    "delay_us": 200,
+    "verified": "193"
+  }
+]

@@ -1,0 +1,11 @@
+grow {'n': 8, 'loop_ms': 427.449, 'setup_ms': 0.565, 'cpu_ms': 46.603, 'p99_us': 862.658, 'setup_bytes': 0.0}
+reserve {'n': 8, 'loop_ms': 389.78, 'setup_ms': 0.537, 'cpu_ms': 34.183, 'p99_us': 655.408, 'setup_bytes': 0.0}
+initialized {'n': 8, 'loop_ms': 131.027, 'setup_ms': 5.117, 'cpu_ms': 16.714, 'p99_us': 310.175, 'setup_bytes': 4194304.0}
+hot {'n': 8, 'loop_ms': 126.262, 'setup_ms': 3.478, 'cpu_ms': 16.543, 'p99_us': 293.24, 'setup_bytes': 4194304.0}
+initialized/grow paired throughput ratio 3.233 wins 8 / 8
+hot/initialized paired throughput ratio 1.026 wins 5 / 8
+reserve/grow paired throughput ratio 1.128 wins 7 / 8
+8192 dense {'n': 6, 'wall_ms': 68.713, 'cpu_ms': 68.39, 'calls': 16384.0, 'bytes': 2490368.0, 'extents': 0.0}
+8192 extent {'n': 6, 'wall_ms': 0.594, 'cpu_ms': 0.594, 'calls': 32.0, 'bytes': 4864.0, 'extents': 16.0}
+128 dense {'n': 6, 'wall_ms': 0.909, 'cpu_ms': 0.907, 'calls': 256.0, 'bytes': 38912.0, 'extents': 0.0}
+128 extent {'n': 6, 'wall_ms': 0.843, 'cpu_ms': 0.84, 'calls': 256.0, 'bytes': 38912.0, 'extents': 1.0}

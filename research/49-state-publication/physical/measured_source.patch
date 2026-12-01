@@ -1,0 +1,21 @@
+--- record_control.py
++++ record_control.measured.py
+@@ -92,6 +92,7 @@
+             os.fdatasync(self.fd)
+             sync_dir(directory)
+             self.stats.update(setup_data_sync=1, setup_dir_sync=1)
++            # Counter.update counts mapping members by their numeric values.
+     def read_at(self, off):
+         data = pread_at(self.fd, self.length, off)
+         self.stats["read_bytes"] += len(data)
+@@ -166,9 +167,7 @@
+         if self.kind == "direct":
+             return
+         tmp = self.directory / "next"
+-        # Only "state" is authoritative. Reuse any unreachable temp file left
+-        # by an interrupted compaction. This control admits a single writer.
+-        newfd = os.open(tmp, os.O_RDWR | os.O_CREAT | os.O_TRUNC, 0o600)
++        newfd = os.open(tmp, os.O_RDWR | os.O_CREAT | os.O_EXCL, 0o600)
+         offsets = [EMPTY] * self.groups
+         end = 0
+         try:

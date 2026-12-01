@@ -1,0 +1,24 @@
+profile (64, 128, 128, 512)
+direct {'ops_s': 6105.396, 'cpu_us': 29.453, 'p95_us': 499.924, 'p99_us': 683.118, 'p999_us': 1295.928, 'full_us': 1401.704, 'first_us': 37.235, 'full_bytes': 38912.0, 'first_bytes': 304.0, 'allocated_k': 1024.0, 'logical_k': 1024.0, 'gcbytes': 0.0, 'rss_k': 12160.0}
+aligned {'ops_s': 2319.545, 'cpu_us': 68.382, 'p95_us': 837.195, 'p99_us': 1972.953, 'p999_us': 5699.35, 'full_us': 416.667, 'first_us': 289.175, 'full_bytes': 16112.0, 'first_bytes': 16112.0, 'allocated_k': 424.0, 'logical_k': 420.148, 'gcbytes': 63004.0, 'rss_k': 12160.0}
+packed {'ops_s': 2830.778, 'cpu_us': 42.128, 'p95_us': 641.192, 'p99_us': 1262.219, 'p999_us': 2973.292, 'full_us': 298.018, 'first_us': 301.548, 'full_bytes': 16112.0, 'first_bytes': 16112.0, 'allocated_k': 16.0, 'logical_k': 15.734, 'gcbytes': 63004.0, 'rss_k': 12160.0}
+direct throughput / aligned paired median 2.473 direct wins 6 / 6
+direct throughput / packed paired median 2.021 direct wins 6 / 6
+profile (4096, 128, 128, 512)
+direct {'ops_s': 4422.622, 'cpu_us': 49.112, 'p95_us': 624.812, 'p99_us': 1025.671, 'p999_us': 2732.458, 'full_us': 8252.71, 'first_us': 78.455, 'full_bytes': 2103296.0, 'first_bytes': 16432.0, 'allocated_k': 3072.0, 'logical_k': 3072.0, 'gcbytes': 0.0, 'rss_k': 19392.0}
+aligned {'ops_s': 2465.415, 'cpu_us': 69.409, 'p95_us': 728.039, 'p99_us': 1370.758, 'p999_us': 5682.07, 'full_us': 1075.43, 'first_us': 1339.338, 'full_bytes': 870896.0, 'first_bytes': 870896.0, 'allocated_k': 1272.0, 'logical_k': 1268.023, 'gcbytes': 3405532.0, 'rss_k': 20416.0}
+packed {'ops_s': 2643.763, 'cpu_us': 59.012, 'p95_us': 719.061, 'p99_us': 1538.24, 'p999_us': 4798.848, 'full_us': 1048.715, 'first_us': 1207.899, 'full_bytes': 870896.0, 'first_bytes': 870896.0, 'allocated_k': 852.0, 'logical_k': 850.484, 'gcbytes': 3405532.0, 'rss_k': 20416.0}
+direct throughput / aligned paired median 1.906 direct wins 6 / 6
+direct throughput / packed paired median 1.864 direct wins 6 / 6
+profile (64, 8192, 16, 512)
+direct {'ops_s': 7473.137, 'cpu_us': 24.734, 'p95_us': 268.986, 'p99_us': 601.233, 'p999_us': 2213.106, 'full_us': 55308.821, 'first_us': 175.853, 'full_bytes': 2490368.0, 'first_bytes': 304.0, 'allocated_k': 132.0, 'logical_k': 65536.0, 'gcbytes': 0.0, 'rss_k': 12672.0}
+aligned {'ops_s': 3064.078, 'cpu_us': 42.915, 'p95_us': 609.175, 'p99_us': 1008.606, 'p999_us': 2796.452, 'full_us': 163.775, 'first_us': 125.264, 'full_bytes': 2052.0, 'first_bytes': 2052.0, 'allocated_k': 54.0, 'logical_k': 50.148, 'gcbytes': 7904.0, 'rss_k': 12672.0}
+packed {'ops_s': 3007.212, 'cpu_us': 41.637, 'p95_us': 652.493, 'p99_us': 1238.584, 'p999_us': 3559.332, 'full_us': 159.254, 'first_us': 186.449, 'full_bytes': 2052.0, 'first_bytes': 2052.0, 'allocated_k': 4.0, 'logical_k': 2.004, 'gcbytes': 7904.0, 'rss_k': 12672.0}
+direct throughput / aligned paired median 2.583 direct wins 6 / 6
+direct throughput / packed paired median 2.626 direct wins 6 / 6
+profile (64, 128, 128, 8192)
+direct {'ops_s': 6868.641, 'cpu_us': 24.948, 'p95_us': 464.007, 'p99_us': 598.043, 'p999_us': 878.2, 'full_us': 1317.515, 'first_us': 38.111, 'full_bytes': 38912.0, 'first_bytes': 304.0, 'allocated_k': 1024.0, 'logical_k': 1024.0, 'gcbytes': 0.0, 'rss_k': 12160.0}
+aligned {'ops_s': 2858.846, 'cpu_us': 46.509, 'p95_us': 634.933, 'p99_us': 857.369, 'p999_us': 2559.454, 'full_us': 4787.976, 'first_us': 3731.155, 'full_bytes': 234156.0, 'first_bytes': 234156.0, 'allocated_k': 6162.0, 'logical_k': 6158.148, 'gcbytes': 0.0, 'rss_k': 12160.0}
+packed {'ops_s': 2734.765, 'cpu_us': 48.434, 'p95_us': 674.645, 'p99_us': 1419.255, 'p999_us': 4437.157, 'full_us': 6023.707, 'first_us': 3357.16, 'full_bytes': 234156.0, 'first_bytes': 234156.0, 'allocated_k': 232.0, 'logical_k': 228.668, 'gcbytes': 0.0, 'rss_k': 12160.0}
+direct throughput / aligned paired median 2.413 direct wins 6 / 6
+direct throughput / packed paired median 2.631 direct wins 6 / 6

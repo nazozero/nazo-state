@@ -1,0 +1,20 @@
+{
+  "utc_start": "2026-12-01T08:44:45.398264+00:00",
+  "kernel": "6.18.64",
+  "machine": "x86_64",
+  "architecture": "",
+  "mount": "/workspace /dev/vdb ext4",
+  "affinity": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "seed": 490173,
+  "elf_sha256": "dceffc3674fd16913398080a7e24c9a8712fb1f2bd5849c08e40588a051abb4d",
+  "runner_sha256": "ade4b458b3ad34736542ffe36f7d8316fda504e2486c08f02a3731952b77a8fe",
+  "ops": 4096,
+  "tail": 16384,
+  "reps": 5,
+  "scope": "closed loop, same guest affinity mask for both arms, different workers may migrate inside mask; cached reopen; no physical power qualification"
+}

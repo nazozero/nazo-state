@@ -1,0 +1,18 @@
+{
+  "hot-cold": {
+    "copied_component_bytes": 1323,
+    "inspected_files": 2080,
+    "live_component_bytes": 5460,
+    "projected_objects": 63,
+    "retained_component_bytes": 5460,
+    "superseded_component_bytes": 259308
+  },
+  "wide": {
+    "copied_component_bytes": 1323,
+    "inspected_files": 2079,
+    "live_component_bytes": 1344,
+    "projected_objects": 6,
+    "retained_component_bytes": 1344,
+    "superseded_component_bytes": 1323
+  }
+}

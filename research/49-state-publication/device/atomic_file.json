@@ -1,0 +1,14 @@
+{
+  "kernel":"6.18.64","machine":"x86_64","fs_magic":"0xef53","dev_major":254,"dev_minor":16,
+  "statx_requested":"0x127ff","statx_returned":"0x137ff","stx_attributes":"0x0","stx_attributes_mask":"0x703874",
+  "atomic_units_reported":true,"atomic_attr_known":true,"atomic_attr_set":false,
+  "unit_min":0,"unit_max":0,"segments_max":0,
+  "dio_align_reported":true,"dio_mem_align":512,"dio_offset_align":512,
+  "open_direct_errno":0,"buffer_alignment":4096,"nbytes":4096,"offset":0,"segments":1,"within_advertised_atomic_contract":false,
+  "buffered_pwrite_and_fdatasync":"ok",
+  "direct_observations":[
+    {"mode":"RWF_DSYNC","flags":2,"write_return":4096,"write_errno":0,"read_return":4096,"read_errno":0,"matches_requested_bytes":true},
+    {"mode":"RWF_SYNC","flags":4,"write_return":4096,"write_errno":0,"read_return":4096,"read_errno":0,"matches_requested_bytes":true},
+    {"mode":"RWF_ATOMIC|RWF_DSYNC","flags":66,"write_return":-1,"write_errno":95,"read_return":4096,"read_errno":0,"matches_requested_bytes":false}
+  ]
+}

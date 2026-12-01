@@ -1,0 +1,45 @@
+{
+  "cell_header_bytes": 16,
+  "dynamic": {
+    "depth_four_action_schedules": 20736,
+    "final_sweep_checks": 22621,
+    "fully_swept_midrun_checks": 11310,
+    "prefix_schedule_visits": 22621
+  },
+  "hot_cold": {
+    "copied_component_bytes": 1071,
+    "copied_payload_bytes": 63,
+    "cumulative_superseded_component_bytes": 259056,
+    "foreground_component_bytes": 264256,
+    "fully_dead_unlinks": 0,
+    "pre_sweep_component_bytes": 264256,
+    "projections": 63,
+    "retained_component_bytes": 5200,
+    "retired_component_bytes": 259056,
+    "winning_component_bytes": 5200
+  },
+  "limits": {
+    "no_live_values_64_retained_tombstones_bytes": 1024,
+    "projection_bytes_after_small_delete": 4112,
+    "small_delete_new_component_bytes": 16
+  },
+  "wide": {
+    "copied_component_bytes": 1071,
+    "copied_payload_bytes": 63,
+    "cumulative_superseded_component_bytes": 1071,
+    "foreground_component_bytes": 2159,
+    "fully_dead_unlinks": 0,
+    "projection_at_overwrite": [
+      32,
+      48,
+      56,
+      60,
+      62,
+      63
+    ],
+    "projections": 6,
+    "retained_component_bytes": 1088,
+    "retired_component_bytes": 1071,
+    "winning_component_bytes": 1088
+  }
+}

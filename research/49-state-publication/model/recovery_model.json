@@ -1,0 +1,101 @@
+{
+  "checksum_ambiguity": {
+    "bad_candidate_crc_detected": true,
+    "distinct_images": 1,
+    "histories": 2,
+    "pending_tear_can_recover_old": true,
+    "returning_old_after_acked_damage_satisfies_contract": false
+  },
+  "mapped_reuse": {
+    "no_gates": {
+      "old_recovery_root_points_at_reused_page": 2,
+      "outstanding_borrow_points_at_reused_page": 2,
+      "unique_images": 8
+    },
+    "root_and_reader": {
+      "old_recovery_root_points_at_reused_page": 0,
+      "outstanding_borrow_points_at_reused_page": 0,
+      "unique_images": 5
+    },
+    "root_only": {
+      "old_recovery_root_points_at_reused_page": 0,
+      "outstanding_borrow_points_at_reused_page": 1,
+      "unique_images": 6
+    }
+  },
+  "publication": {
+    "independent_latest": {
+      "cuts": 4,
+      "example_xy": [
+        0,
+        1
+      ],
+      "partial_state": 2
+    },
+    "ordered_shadow": {
+      "stage_cuts": {
+        "acknowledged": 1,
+        "data_sync_pending": 4,
+        "root_sync_pending": 2
+      },
+      "violations": 0
+    },
+    "root_without_data_order": {
+      "cuts": 8,
+      "example_x_y_root": [
+        0,
+        0,
+        1
+      ],
+      "invalid": 3
+    }
+  },
+  "read_dependency": {
+    "enforced_dependency": {
+      "illegal": 0,
+      "unique_images": 6,
+      "unique_images_after_T2_ACK": 2
+    },
+    "premature_publish_after_T2_ACK": {
+      "event_prefix": [
+        "publish_A",
+        "read_A_in_B",
+        "durable_B",
+        "ack_B"
+      ],
+      "example_T1_T2_C": [
+        0,
+        1,
+        0
+      ],
+      "illegal": 2,
+      "unique_images": 4
+    }
+  },
+  "supersession": {
+    "counterexample": "TX1 x=y=1 ACK; TX2 x=2 ACK; TX3 x=3 ACK. TX1 no longer verifiable for y. Expected y=1, recovered 0.",
+    "protected_certificate_oracle_violations": 0,
+    "two_slots_per_key": [
+      {
+        "histories": 1,
+        "lost_ACKed_state_with_live_members_only": 0,
+        "successors": 0
+      },
+      {
+        "histories": 4,
+        "lost_ACKed_state_with_live_members_only": 0,
+        "successors": 1
+      },
+      {
+        "histories": 16,
+        "lost_ACKed_state_with_live_members_only": 8,
+        "successors": 2
+      },
+      {
+        "histories": 64,
+        "lost_ACKed_state_with_live_members_only": 16,
+        "successors": 3
+      }
+    ]
+  }
+}

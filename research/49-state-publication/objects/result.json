@@ -1,0 +1,31 @@
+{
+  "damaged_committed_object_rejected": true,
+  "gc_kill": {
+    "gc-dir-synced": 2,
+    "gc-unlinked": 2
+  },
+  "independent_ACK_and_Keep_before_unrelated_EIO": true,
+  "injected_error": {
+    "created": "old",
+    "dir-synced": "new",
+    "file-synced": "old",
+    "linked": "new",
+    "published": "new",
+    "temp-unlinked": "new",
+    "written": "old"
+  },
+  "mixed_lifetime_object": {
+    "logical_live_value_bytes_before": 5,
+    "retained_object_bytes_after_cold_key_delete": 65,
+    "retained_object_bytes_before": 1048665
+  },
+  "process_kill": {
+    "created": "old",
+    "dir-synced": "new",
+    "file-synced": "old",
+    "linked": "new",
+    "published": "new",
+    "temp-unlinked": "new",
+    "written": "old"
+  }
+}

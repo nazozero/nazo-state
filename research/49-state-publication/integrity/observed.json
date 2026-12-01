@@ -1,0 +1,26 @@
+{
+  "binary_sha256": "dceffc3674fd16913398080a7e24c9a8712fb1f2bd5849c08e40588a051abb4d",
+  "fault": "one post-close payload bit changed in a disposable file",
+  "results": [
+    {
+      "engine": "nazo",
+      "filename": "state.wal",
+      "unique_value_offset": 32,
+      "payload_offset": 37,
+      "xor_mask": 1,
+      "clean_oracle": 1,
+      "rc": 101,
+      "observed": "open_rejected_invalid_data_checksum"
+    },
+    {
+      "engine": "lmdb",
+      "filename": "data.mdb",
+      "unique_value_offset": 12224,
+      "payload_offset": 37,
+      "xor_mask": 1,
+      "clean_oracle": 1,
+      "rc": 101,
+      "observed": "open_succeeded_application_oracle_failed"
+    }
+  ]
+}

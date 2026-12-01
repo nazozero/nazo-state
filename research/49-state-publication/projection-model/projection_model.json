@@ -1,0 +1,24 @@
+{
+  "counterexamples": {
+    "canonical_destination_retry_count": 32,
+    "divergent_same_revision_copies_rejected": 3,
+    "extra_names_after_retries": 1,
+    "missing_tombstone_resurrects_x": 9,
+    "mutual_equal_copy_unlinks_can_destroy_only_winner": true,
+    "reverse_order_loses_live_value": true
+  },
+  "histories": {
+    "logical_histories": 400,
+    "projection_with_successor_cuts": 54390,
+    "reachable_file_sets_counted_per_history": 5261,
+    "reclamation_cuts": 13204
+  },
+  "payload_accounting": {
+    "hot_cold_payload_bytes_copied": 63,
+    "hot_cold_retained_after": 4160,
+    "hot_cold_retained_before": 262208,
+    "wide_eager_reprojection_payload_bytes": 2016,
+    "wide_original_payload_bytes": 64,
+    "wide_successor_payload_bytes": 63
+  }
+}
