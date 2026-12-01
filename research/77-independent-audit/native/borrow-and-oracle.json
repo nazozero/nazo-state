@@ -1,0 +1,37 @@
+{
+  "memory_rlib_sha256": "2737fbcdc6d29b7f07d58c83882cda18b5dfddb7ea8f84b2aab23e55de8b731d",
+  "controls": [
+    {
+      "name": "runtime_oracle",
+      "compile_exit": 0,
+      "stdout": "snapshot_vectors=23669 + 1 post-unwind/sweep/shrink; borrowed payload addresses matched; 65-input and duplicate-write callbacks skipped; owned buffers retrieved",
+      "stderr": "thread 'main' (41) panicked at /tmp/tmpjtbdecds/runtime_oracle.rs:60:69:\ncontrolled unwind\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+      "elf_sha256": "c9f730b1b13a1f720a451c55581b712b03f5691f68e0073bb6f20e59c4152939"
+    },
+    {
+      "name": "ordinary",
+      "compile_exit": 1,
+      "rustc_diagnostic": "warning: unused import: `Change`\n --> /tmp/tmpjtbdecds/ordinary.rs:1:18\n  |\n1 | use nazo_state::{Change,Store}; fn main() { let store=Store::<u8, String>::new(); store.insert(1, \"v\".into()); let escaped = store.re...\n  |                  ^^^^^^\n  |\n  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default\n\nerror: lifetime may not live long enough\n --> /tmp/tmpjtbdecds/ordinary.rs:1:145\n  |\n1 | ...et escaped = store.read(&1, |v| v.unwrap()); println!(\"{escaped}\"); }\n  |                                 -- ^^^^^^^^^^ returning this value requires that `'1` must outlive `'2`\n  |                                 ||\n  |                                 |return type of closure is &'2 String\n  |                                 has type `Option<&'1 String>`\n\nerror: aborting due to 1 previous error; 1 warning emitted\n\n"
+    },
+    {
+      "name": "prepared",
+      "compile_exit": 1,
+      "rustc_diagnostic": "warning: unused import: `Change`\n --> /tmp/tmpjtbdecds/prepared.rs:1:18\n  |\n1 | use nazo_state::{Change,Store}; fn main() { let store=Store::<u8, String>::new(); store.insert(1, \"v\".into()); let escaped = store.pr...\n  |                  ^^^^^^\n  |\n  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default\n\nerror: lifetime may not live long enough\n --> /tmp/tmpjtbdecds/prepared.rs:1:158\n  |\n1 | ...store.prepare_read(&1).read(|v| v.unwrap()); println!(\"{escaped}\"); }\n  |                                 -- ^^^^^^^^^^ returning this value requires that `'1` must outlive `'2`\n  |                                 ||\n  |                                 |return type of closure is &'2 String\n  |                                 has type `Option<&'1 String>`\n\nerror: aborting due to 1 previous error; 1 warning emitted\n\n"
+    },
+    {
+      "name": "dynamic",
+      "compile_exit": 1,
+      "rustc_diagnostic": "warning: unused import: `Change`\n --> /tmp/tmpjtbdecds/dynamic.rs:1:18\n  |\n1 | use nazo_state::{Change,Store}; fn main() { let store=Store::<u8, String>::new(); store.insert(1, \"v\".into()); let escaped = store.re...\n  |                  ^^^^^^\n  |\n  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default\n\nerror: lifetime may not live long enough\n --> /tmp/tmpjtbdecds/dynamic.rs:1:158\n  |\n1 | ...tore.read_many_dyn(&[&1], |vs| vs[0].unwrap()).unwrap(); println!(\"{escaped}\"); }\n  |                               --- ^^^^^^^^^^^^^^ returning this value requires that `'1` must outlive `'2`\n  |                               | |\n  |                               | return type of closure is &'2 String\n  |                               has type `&[Option<&'1 String>]`\n\nerror: aborting due to 1 previous error; 1 warning emitted\n\n"
+    },
+    {
+      "name": "transaction",
+      "compile_exit": 1,
+      "rustc_diagnostic": "error: lifetime may not live long enough\n --> /tmp/tmpjtbdecds/transaction.rs:1:154\n  |\n1 | ...nsaction([1], |vs| ([Change::Keep], vs[0].unwrap().value)).unwrap(); println!(\"{escaped}\"); }\n  |                   --- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ returning this value requires that `'1` must outlive `'2`\n  |                   | |\n  |                   | return type of closure is ([Change<String>; 1], &'2 String)\n  |                   has type `[Option<EntryRef<'1, String>>; 1]`\n\nerror: aborting due to 1 previous error\n\n"
+    },
+    {
+      "name": "update",
+      "compile_exit": 1,
+      "rustc_diagnostic": "error: lifetime may not live long enough\n --> /tmp/tmpjtbdecds/update.rs:1:146\n  |\n1 | ... store.update(1, |v| (Change::Keep, v.unwrap().value)); println!(\"{escaped}\"); }\n  |                      -- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ returning this value requires that `'1` must outlive `'2`\n  |                      ||\n  |                      |return type of closure is (Change<String>, &'2 String)\n  |                      has type `Option<EntryRef<'1, String>>`\n\nerror: aborting due to 1 previous error\n\n"
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "candidate": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+  "tree": "fe2861e3d4b7f3bc3c40deecf1aa9a2a5d17338b",
+  "parent": "af3f425c13d345e168eddb91dec60ee53baee237",
+  "git_status": "clean",
+  "manifest_sha256": "8235451b8ba0bfc04b41f104421c16cefb4a236e0ec1db62c23ee90f6b078d99",
+  "files_verified": 130,
+  "lock_sha256": {
+    "Cargo.lock": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "acceptance/Cargo.lock": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7"
+  },
+  "f_inputs_verified": 15,
+  "cpu_arch": "x86_64",
+  "actual_elf": {
+    "f": {
+      "path": "/tmp/f42-integration-target/release/nazo-state-server",
+      "bytes": 4179104,
+      "sha256": "0fbfb64d49ff960214e28e863bb10d13472a161302a5a0a44e726d2b0b53f675",
+      "segments": [
+        {
+          "offset": 0,
+          "va": 0,
+          "flags": 4,
+          "size": 124284,
+          "sha256": "b3ca755e26680d1c6a6fb136dc5b25be3a109f6e558e0dfaefa7ebc3464bdf6b"
+        },
+        {
+          "offset": 124288,
+          "va": 128384,
+          "flags": 5,
+          "size": 424416,
+          "sha256": "c6a92288d84e738abf522ddd8fce141dd39b5cb1a04b000ceaf377bd3e6c1b5a"
+        },
+        {
+          "offset": 548704,
+          "va": 556896,
+          "flags": 6,
+          "size": 14168,
+          "sha256": "fcbd10ee6c13da47be0a36f47c274577ba2cf776b5e45bf8d7b6d8ef4288b5ae"
+        },
+        {
+          "offset": 562872,
+          "va": 575160,
+          "flags": 6,
+          "size": 2680,
+          "sha256": "13714b3e4952599e9cbd243ae26a1247224e925a78f8285aa0f4ad9acda709b0"
+        }
+      ]
+    },
+    "v": {
+      "path": "/tmp/v42-target/release/nazo-state-server",
+      "bytes": 4179072,
+      "sha256": "2d3f644281d7459d0b7030b0cb8fb54a7c8324e1a7176865ebb27b65e3acb49f",
+      "segments": [
+        {
+          "offset": 0,
+          "va": 0,
+          "flags": 4,
+          "size": 124284,
+          "sha256": "14e2d7bda366f0b1368373f0d54fc1405c7d3bb215c001817d2300d9e59f74e3"
+        },
+        {
+          "offset": 124288,
+          "va": 128384,
+          "flags": 5,
+          "size": 424416,
+          "sha256": "c6a92288d84e738abf522ddd8fce141dd39b5cb1a04b000ceaf377bd3e6c1b5a"
+        },
+        {
+          "offset": 548704,
+          "va": 556896,
+          "flags": 6,
+          "size": 14168,
+          "sha256": "fcbd10ee6c13da47be0a36f47c274577ba2cf776b5e45bf8d7b6d8ef4288b5ae"
+        },
+        {
+          "offset": 562872,
+          "va": 575160,
+          "flags": 6,
+          "size": 2680,
+          "sha256": "13714b3e4952599e9cbd243ae26a1247224e925a78f8285aa0f4ad9acda709b0"
+        }
+      ]
+    },
+    "service": {
+      "path": "/tmp/v42-svc-build/release/nazo-state-server",
+      "bytes": 4179080,
+      "sha256": "4087f304778ed6dad099d6120bb31bbf9b789e1f1b5b4d89023dff196fa8ae7c",
+      "segments": [
+        {
+          "offset": 0,
+          "va": 0,
+          "flags": 4,
+          "size": 124284,
+          "sha256": "53d225bbaab29b1bb17a1a60e52d454a18dcd6801705eefc5b69a4e77fd175f6"
+        },
+        {
+          "offset": 124288,
+          "va": 128384,
+          "flags": 5,
+          "size": 424416,
+          "sha256": "c6a92288d84e738abf522ddd8fce141dd39b5cb1a04b000ceaf377bd3e6c1b5a"
+        },
+        {
+          "offset": 548704,
+          "va": 556896,
+          "flags": 6,
+          "size": 14168,
+          "sha256": "fcbd10ee6c13da47be0a36f47c274577ba2cf776b5e45bf8d7b6d8ef4288b5ae"
+        },
+        {
+          "offset": 562872,
+          "va": 575160,
+          "flags": 6,
+          "size": 2680,
+          "sha256": "13714b3e4952599e9cbd243ae26a1247224e925a78f8285aa0f4ad9acda709b0"
+        }
+      ]
+    }
+  }
+}

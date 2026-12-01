@@ -1,0 +1,10 @@
+python3 tools/source_manifest.py check 
+cargo +1.100.0 fmt --all -- --check 
+cargo +1.100.0 build --release --workspace --locked 
+cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings 
+cargo +1.100.0 test -p nazo-state --features persistence --locked 
+cargo +1.100.0 test --workspace --all-features --locked 
+cargo +1.100.0 test --workspace --all-features --release --locked 
+flock /tmp/nazo-state-round5-timing.lock python3 tools/acceptance/check_directory_sync.py --output /workspace/scratch/d436b06ca721/audit/gates/directory-sync.json 
+python3 -m unittest discover -s acceptance -p test_\*.py 
+cargo +1.100.0 fmt --manifest-path acceptance/Cargo.toml -- --check 

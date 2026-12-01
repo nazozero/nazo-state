@@ -1,0 +1,26 @@
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling serde_core v1.0.229
+   Compiling thiserror v2.0.21
+   Compiling serde v1.0.229
+   Compiling crc32fast v1.5.6
+   Compiling cfg-if v1.0.5
+   Compiling syn v3.0.10
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling nazo-state v0.1.0 (/dev/shm/nazo-v-final-native)
+   Compiling nazo-v-native-probes v0.0.0 (/dev/shm/nazo-v-native-probes)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.61s
+   Compiling nazo-v-native-probes v0.0.0 (/dev/shm/nazo-v-native-probes)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.88s

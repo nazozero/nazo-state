@@ -1,0 +1,17 @@
+ce9613752e4dcde5eaca050302e612e53300a7e2
+fe2861e3d4b7f3bc3c40deecf1aa9a2a5d17338b
+9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02  Cargo.lock
+8235451b8ba0bfc04b41f104421c16cefb4a236e0ec1db62c23ee90f6b078d99  docs/convergence/source-manifest.json
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+{
+  "passed": true,
+  "files": 130,
+  "failures": []
+}

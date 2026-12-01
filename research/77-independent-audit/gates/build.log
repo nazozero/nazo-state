@@ -1,0 +1,23 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling libc v0.2.191
+   Compiling serde_core v1.0.229
+   Compiling thiserror v2.0.21
+   Compiling serde v1.0.229
+   Compiling crc32fast v1.5.6
+   Compiling smallvec v1.16.6
+   Compiling scopeguard v1.2.0
+   Compiling lock_api v0.5.0
+   Compiling cfg-if v1.0.5
+   Compiling hashbrown v0.17.2
+   Compiling syn v3.0.10
+   Compiling parking_lot_core v0.10.0
+   Compiling parking_lot v0.13.0
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling nazo-state v0.1.0 (/tmp/v42-freeze)
+   Compiling nazo-state-server v0.1.0 (/tmp/v42-freeze/crates/nazo-state-server)
+    Finished `release` profile [optimized + debuginfo] target(s) in 10.35s

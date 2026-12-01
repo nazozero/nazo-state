@@ -1,0 +1,12 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.06s
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02  /workspace/scratch/395ff70a44ac/nazo-state/Cargo.lock
+59024bcdb47b1d4e67851161b6606ad5abbd4e6f8fd8d6cf445a7bb1ea769daa  /tmp/v42-durable-verifier/target/release/libnazo_state.rlib
+5a045de66e7cf5c479102ba312dada68647eea312397887a679f077360e3a2ea  /tmp/v42-durable-verifier/probe
+497a77f5e8635ce4924ebc8c433bac8921102f9d5fb8df57c9ab22c4aa6bf468  /tmp/v42-durable-verifier/gates.so

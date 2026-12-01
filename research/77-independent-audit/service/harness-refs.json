@@ -1,0 +1,37 @@
+[
+  {
+    "path": "research/75-service/server_harness.py",
+    "ref": "d7277dd69e06aa0a63a5c1ddb7aa4e4d6e60fd6a",
+    "bytes": 2750,
+    "git_blob_sha1": "3f084f712ab748bd39bd114f35113fcb37391f49",
+    "sha256": "1127fbb2f754ea5859781312b76ca7447bc00e75138a6acea970f66f08844767"
+  },
+  {
+    "path": "research/75-service/round79/regress79.py",
+    "ref": "d7277dd69e06aa0a63a5c1ddb7aa4e4d6e60fd6a",
+    "bytes": 6355,
+    "git_blob_sha1": "9d9f16ba3cb60103c4e67dbf2f0e75be22b06695",
+    "sha256": "9993c63b300cbb1993272e580d04b5ad81b7f33b824e72b2b54b90b66eea75e6"
+  },
+  {
+    "path": "research/75-service/round80/boundary80.py",
+    "ref": "d7277dd69e06aa0a63a5c1ddb7aa4e4d6e60fd6a",
+    "bytes": 6168,
+    "git_blob_sha1": "7d55995b890e0823a2ab9aecba85fca25d58e9f0",
+    "sha256": "13ac5a03e5904f1de542d7c214c3f1ab2361fc4b1c3bd9a7e1e633a4cbfa74b3"
+  },
+  {
+    "path": "research/75-service/round80/barrier80.c",
+    "ref": "d7277dd69e06aa0a63a5c1ddb7aa4e4d6e60fd6a",
+    "bytes": 1148,
+    "git_blob_sha1": "8eda50b6f61c10f1d24a4a6e4ae92d27614326f7",
+    "sha256": "d81237eb082253bb1456571e7ba74dc41a82c2b7fa28e51df8b7060d43136f82"
+  },
+  {
+    "path": "research/42-bounded-atomic-read/controls/wire.py",
+    "ref": "34b21e22ab81428acd158a8cb513801427c473c4",
+    "bytes": 2561,
+    "git_blob_sha1": "d987367bdd4083b0bd91e0242e3acc4f6cb1491d",
+    "sha256": "abbd2ad3b12e05677c22e0415960883a7e8bcb826d5adca99eafac54b25be0b0"
+  }
+]

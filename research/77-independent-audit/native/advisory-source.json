@@ -1,0 +1,113 @@
+{
+  "commit": "05e4504a7e156a2c313ce29dd5b4c15cd76ce1dc",
+  "crates_tree": "8d50144a6d8582eb77c64b09b1e7a7d2dcff22f9",
+  "directory_count": 1041,
+  "truncated": false,
+  "package_directories": [
+    {
+      "name": "hashbrown",
+      "tree": "97ba391eb39099a35ebf0b662a6eadf3ae765eab"
+    },
+    {
+      "name": "lock_api",
+      "tree": "3027daaf10d34103a31d52bed2344324b5778502"
+    },
+    {
+      "name": "smallvec",
+      "tree": "a2993c7ed108b8151b3ad440f2dea1fe415fb4d2"
+    }
+  ],
+  "implementation": "semver::VersionReq 1.0.28, rustc 1.100.0",
+  "locked_registry_packages": 25,
+  "distinct_package_names": 24,
+  "same_registry_versions_and_checksums_as_prior": true,
+  "advisories": [
+    {
+      "package": "hashbrown",
+      "version": "0.17.2",
+      "id": "RUSTSEC-2024-0402",
+      "git_blob": "93322d4677b9c2f47a7f81f7e73902312eaf3fdc",
+      "sha256": "0c707950edbfe338e50afdaa6a642bebca5ff5986de423ecba84a89fb8fafc5d",
+      "patched_or_unaffected_ranges": {
+        ">= 0.15.1": true,
+        "< 0.15.0": false
+      },
+      "active": false
+    },
+    {
+      "package": "lock_api",
+      "version": "0.5.0",
+      "id": "RUSTSEC-2020-0070",
+      "git_blob": "8d6a474bfe35b7ee76a0d2d4713572da9fb0b299",
+      "sha256": "b8179cecf33ebd0bcc169e9cd7c9c3c93e60a13223da1f1d7a68eb437d1db366",
+      "patched_or_unaffected_ranges": {
+        ">= 0.4.2": true
+      },
+      "active": false
+    },
+    {
+      "package": "smallvec",
+      "version": "1.16.6",
+      "id": "RUSTSEC-2018-0003",
+      "git_blob": "1eca2b3653dc552d342130d1a5b1c4a3c86ddd69",
+      "sha256": "58bc46ac555b886033a0d4ee0248dbbadc802a7bec85139cbaea9d0f2923a24e",
+      "patched_or_unaffected_ranges": {
+        ">= 0.6.3": true,
+        "^0.3.4": false,
+        "^0.4.5": false,
+        "^0.5.1": false,
+        "< 0.3.2": false
+      },
+      "active": false
+    },
+    {
+      "package": "smallvec",
+      "version": "1.16.6",
+      "id": "RUSTSEC-2018-0018",
+      "git_blob": "ce95f4a97db04eadbd0876136c1d486d262b7ae2",
+      "sha256": "2e0b6b96ca8a1e56d7ae219141a8c589eaf69c137d05e75ce6f9fca55d512e9e",
+      "patched_or_unaffected_ranges": {
+        ">= 0.6.13": true
+      },
+      "active": false
+    },
+    {
+      "package": "smallvec",
+      "version": "1.16.6",
+      "id": "RUSTSEC-2019-0009",
+      "git_blob": "99adbc419985f097e56b661c333b48e819b0d2ce",
+      "sha256": "678bd66f3703ac7279a9b9fe4219fbe3903395d8411d899647ee8136d19241c5",
+      "patched_or_unaffected_ranges": {
+        ">= 0.6.10": true,
+        "< 0.6.5": false
+      },
+      "active": false
+    },
+    {
+      "package": "smallvec",
+      "version": "1.16.6",
+      "id": "RUSTSEC-2019-0012",
+      "git_blob": "fdbbf8afb06ae1209fef40e391a23fba1dd97452",
+      "sha256": "5b23697816f2106c81a60a439af0bca44d285b79e194ef6a4bfb4dfec2eb3a14",
+      "patched_or_unaffected_ranges": {
+        ">= 0.6.10": true,
+        "< 0.6.3": false
+      },
+      "active": false
+    },
+    {
+      "package": "smallvec",
+      "version": "1.16.6",
+      "id": "RUSTSEC-2021-0003",
+      "git_blob": "8525aa2ba20aa1fb037bfa30a24fc462082caca6",
+      "sha256": "6690201a9eb5ff0df1c1500c4e3eddca4f728b51e72bb386d28880240662d2ad",
+      "patched_or_unaffected_ranges": {
+        ">= 0.6.14, < 1.0.0": false,
+        ">= 1.6.1": true,
+        "< 0.6.3": false
+      },
+      "active": false
+    }
+  ],
+  "active_matches": 0
+}

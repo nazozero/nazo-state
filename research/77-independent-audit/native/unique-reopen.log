@@ -1,0 +1,7 @@
+mode=one_put WAL_bytes=33 deserializations=1 rejected_duplicate_owners=0 live_after_close=false
+reopen_error_kind=InvalidData message=Serde Deserialization Error
+mode=two_puts WAL_bytes=68 deserializations=2 rejected_duplicate_owners=1 live_after_close=false
+mode=checkpoint WAL_bytes=43 deserializations=1 rejected_duplicate_owners=0 live_after_close=false
+reopen_error_kind=InvalidData message=Serde Deserialization Error
+mode=delete_after_renewal WAL_bytes=91 deserializations=2 rejected_duplicate_owners=1 live_after_close=false
+860e5ffafb2947c2a8bc8749123cc59a25ee9045e55f8939b1c48c31193efd15  /dev/shm/nazo-v-native-target/debug/unique_reopen

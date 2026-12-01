@@ -1,0 +1,25 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.229
+   Compiling thiserror v2.0.21
+   Compiling libc v0.2.191
+   Compiling serde v1.0.229
+   Compiling syn v3.0.10
+   Compiling smallvec v1.16.6
+   Compiling crc32fast v1.5.6
+   Compiling scopeguard v1.2.0
+   Compiling lock_api v0.5.0
+   Compiling parking_lot_core v0.10.0
+   Compiling cfg-if v1.0.5
+   Compiling parking_lot v0.13.0
+   Compiling hashbrown v0.17.2
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling nazo-state v0.1.0 (/tmp/v42-svc-source)
+   Compiling nazo-state-server v0.1.0 (/tmp/v42-svc-source/crates/nazo-state-server)
+    Finished `release` profile [optimized + debuginfo] target(s) in 11.10s
+4087f304778ed6dad099d6120bb31bbf9b789e1f1b5b4d89023dff196fa8ae7c  /tmp/v42-svc-build/release/nazo-state-server
+    Build ID: 6ab91f30766a91f5d58ef5fa7836ff6387f0b097

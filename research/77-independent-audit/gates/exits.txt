@@ -1,0 +1,10 @@
+manifest 0
+fmt 0
+build 0
+clippy 0
+persistence 0
+workspace-debug 0
+workspace-release 0
+directory-sync 0
+pytests 0
+fmt-acceptance 0

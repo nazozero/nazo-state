@@ -1,0 +1,15 @@
+{
+  "number": 76,
+  "html_url": "https://github.com/nazozero/nazo-state/pull/76",
+  "state": "open",
+  "draft": true,
+  "merged": false,
+  "head": {
+    "ref": "integration/42-engine-inline-service",
+    "sha": "ce9613752e4dcde5eaca050302e612e53300a7e2"
+  },
+  "base": {
+    "ref": "convergence/42-final-engine",
+    "sha": "af3f425c13d345e168eddb91dec60ee53baee237"
+  }
+}

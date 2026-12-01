@@ -1,0 +1,35 @@
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+5073422953727c9427a76b7fce03aa9404da46315e5a1e4965389512a41e8db0  /workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc
+84d55d77232a921da96bcf2e1f78532ef5c5221803aae4448d9e220d48ebd808  /workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo
+ Cargo.lock                                         |   8 +
+ Cargo.toml                                         |   5 +-
+ crates/nazo-state-server/Cargo.toml                |  11 +
+ crates/nazo-state-server/src/engine.rs             | 612 +++++++++++++++++++++
+ crates/nazo-state-server/src/engine_tests.rs       |  77 +++
+ crates/nazo-state-server/src/main.rs               | 240 ++++++++
+ crates/nazo-state-server/src/reactor.rs            | 239 ++++++++
+ crates/nazo-state-server/src/resp.rs               | 179 ++++++
+ crates/nazo-state-server/tests/linux/admission.py  | 112 ++++
+ .../tests/linux/admission_probe.c                  |  60 ++
+ crates/nazo-state-server/tests/tcp.rs              | 268 +++++++++
+ src/clock.rs                                       |  66 +++
+ src/durable.rs                                     |  80 ++-
+ src/lib.rs                                         |   9 +-
+ src/store.rs                                       | 167 +++++-
+ 15 files changed, 2121 insertions(+), 12 deletions(-)
+nazo-state v0.1.0 (/tmp/v42-freeze)
+├── hashbrown v0.17.2
+└── parking_lot v0.13.0
+    ├── lock_api v0.5.0
+    │   └── scopeguard v1.2.0
+    └── parking_lot_core v0.10.0
+        ├── libc v0.2.191
+        └── smallvec v1.16.6
+Build environment for this checkout: CARGO_NET_OFFLINE=true CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=/tmp/v42-target.

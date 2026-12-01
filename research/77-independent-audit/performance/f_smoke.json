@@ -1,0 +1,183 @@
+{
+  "wire_checked_replies": 2097152,
+  "wire_pairs": {
+    "memory/get1": [
+      {
+        "rep": 1,
+        "throughput": 0.7508225516939141,
+        "server_cpu_per_op": 1.2053287151886,
+        "client_cpu_per_op": 1.0812262204288892,
+        "combined_cpu_per_op": 1.141009321420255
+      },
+      {
+        "rep": 2,
+        "throughput": 1.0963528875211008,
+        "server_cpu_per_op": 0.9954946522760294,
+        "client_cpu_per_op": 0.8637611734773465,
+        "combined_cpu_per_op": 0.9281957485926455
+      }
+    ],
+    "memory/exists1": [
+      {
+        "rep": 1,
+        "throughput": 0.5397687677503165,
+        "server_cpu_per_op": 1.7233881088975012,
+        "client_cpu_per_op": 2.490610426303101,
+        "combined_cpu_per_op": 2.0905772341593067
+      },
+      {
+        "rep": 2,
+        "throughput": 1.182333953615614,
+        "server_cpu_per_op": 0.8214043693978006,
+        "client_cpu_per_op": 0.9505848324266795,
+        "combined_cpu_per_op": 0.8776885605847012
+      }
+    ],
+    "memory/two": [
+      {
+        "rep": 1,
+        "throughput": 1.319748185503672,
+        "server_cpu_per_op": 0.6577475419696989,
+        "client_cpu_per_op": 0.7564873346114711,
+        "combined_cpu_per_op": 0.6972968639788544
+      },
+      {
+        "rep": 2,
+        "throughput": 1.0734619101507032,
+        "server_cpu_per_op": 0.9164365585742017,
+        "client_cpu_per_op": 0.9836485159835894,
+        "combined_cpu_per_op": 0.9444568889813437
+      }
+    ],
+    "memory/eight": [
+      {
+        "rep": 1,
+        "throughput": 1.234570338874562,
+        "server_cpu_per_op": 0.7416609255065254,
+        "client_cpu_per_op": 0.9050443684089305,
+        "combined_cpu_per_op": 0.784631403387945
+      },
+      {
+        "rep": 2,
+        "throughput": 0.8295356436993777,
+        "server_cpu_per_op": 1.259249611452558,
+        "client_cpu_per_op": 1.20734062939684,
+        "combined_cpu_per_op": 1.2441794459876554
+      }
+    ],
+    "sync/get1": [
+      {
+        "rep": 1,
+        "throughput": 0.89238549688183,
+        "server_cpu_per_op": 1.1352326013236569,
+        "client_cpu_per_op": 1.1432318862489803,
+        "combined_cpu_per_op": 1.1389279843628024
+      },
+      {
+        "rep": 2,
+        "throughput": 0.8418351611553211,
+        "server_cpu_per_op": 1.1600111537855147,
+        "client_cpu_per_op": 1.2738649019968533,
+        "combined_cpu_per_op": 1.2131394249663816
+      }
+    ],
+    "sync/exists1": [
+      {
+        "rep": 1,
+        "throughput": 0.8633903252903499,
+        "server_cpu_per_op": 1.17668692931898,
+        "client_cpu_per_op": 1.1848415547321292,
+        "combined_cpu_per_op": 1.18044289948214
+      },
+      {
+        "rep": 2,
+        "throughput": 0.9421648696254652,
+        "server_cpu_per_op": 1.094385057025229,
+        "client_cpu_per_op": 1.0672521319088295,
+        "combined_cpu_per_op": 1.081572537438452
+      }
+    ],
+    "sync/two": [
+      {
+        "rep": 1,
+        "throughput": 1.113806695975777,
+        "server_cpu_per_op": 0.8625169754430025,
+        "client_cpu_per_op": 0.9840309226711764,
+        "combined_cpu_per_op": 0.9109740017807112
+      },
+      {
+        "rep": 2,
+        "throughput": 0.9206322376711221,
+        "server_cpu_per_op": 1.1397911747292657,
+        "client_cpu_per_op": 1.1766749529637983,
+        "combined_cpu_per_op": 1.155020458025856
+      }
+    ],
+    "sync/eight": [
+      {
+        "rep": 1,
+        "throughput": 1.0119848999981034,
+        "server_cpu_per_op": 0.9050516733106622,
+        "client_cpu_per_op": 1.1465263765514069,
+        "combined_cpu_per_op": 0.9698818637848239
+      },
+      {
+        "rep": 2,
+        "throughput": 0.9949194008946797,
+        "server_cpu_per_op": 1.0069741198103768,
+        "client_cpu_per_op": 0.9696986190206361,
+        "combined_cpu_per_op": 0.9958616971301029
+      }
+    ]
+  },
+  "wire_elf": {
+    "baseline": "bde85466bac3e14e9865801c20334cf1f10995bb6bb246d8d546db33b6913812",
+    "dynamic": "0fbfb64d49ff960214e28e863bb10d13472a161302a5a0a44e726d2b0b53f675"
+  },
+  "native_measurement_processes": 8,
+  "native_pairs": {
+    "read": [
+      {
+        "rep": "1",
+        "throughput": 1.2615891421978485,
+        "process_cpu_op": 0.7936269372036964,
+        "rss": 1.0090702947845804,
+        "pss": 1.0100803276106474
+      },
+      {
+        "rep": "2",
+        "throughput": 1.4995455191549196,
+        "process_cpu_op": 0.7446239615411019,
+        "rss": 0.9910112359550561,
+        "pss": 0.9900202713238734
+      }
+    ],
+    "tx2": [
+      {
+        "rep": "1",
+        "throughput": 1.040055396342564,
+        "process_cpu_op": 0.9613175495354344,
+        "rss": 0.9993577392421323,
+        "pss": 0.9992754935700054
+      },
+      {
+        "rep": "2",
+        "throughput": 1.1714757647245406,
+        "process_cpu_op": 0.8559250612593817,
+        "rss": 1.0103896103896104,
+        "pss": 1.0117366587199708
+      }
+    ]
+  },
+  "source_file_sha256": {
+    "wire-smoke.jsonl": "ab024f929938515c6d59aa8b0321779bb39b8a2b9aef8e156b6be085e554b956",
+    "native-smoke.csv": "9d3f9f1b852ddf7accf9029ffdb0af0ff45a3321a19bc954374b2b16ce551c51",
+    "native-raw.jsonl": "935a9e34ef9c6a5649cbede237481b1defe80988382237578d0effbc05c8bb24"
+  },
+  "qualifications": [
+    "two repetitions per formal cell vs five required",
+    "no request latency samples",
+    "wire timed commands read-only in both store modes",
+    "native CSV uses actual single worker elapsed time; raw aggregate elapsed_seconds and ops/s encode the nominal 2 s driver parameter"
+  ]
+}

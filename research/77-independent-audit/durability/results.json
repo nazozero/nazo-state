@@ -1,0 +1,939 @@
+{
+  "freeze": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+  "probe": "5a045de66e7cf5c479102ba312dada68647eea312397887a679f077360e3a2ea",
+  "interposer": "497a77f5e8635ce4924ebc8c433bac8921102f9d5fb8df57c9ab22c4aa6bf468",
+  "filesystem": "/workspace /dev/vdb ext4",
+  "cases": [
+    {
+      "resource": "initial",
+      "processes": [
+        {
+          "mode": "resource-seed",
+          "arguments": [
+            "initial"
+          ],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "ACK initial"
+          ],
+          "stderr": []
+        },
+        {
+          "mode": "lease-check",
+          "arguments": [],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "OS lease available"
+          ],
+          "stderr": []
+        },
+        {
+          "mode": "resource-open",
+          "arguments": [],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "DECODE acquired",
+            "OPEN ok live"
+          ],
+          "stderr": []
+        },
+        {
+          "mode": "lease-check",
+          "arguments": [],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "OS lease available"
+          ],
+          "stderr": []
+        }
+      ],
+      "before_open": {
+        "wal_sha256": "f9b27ebab88ad94227c80f523166729f5b31ab4d751e0abfc70d674055b38888",
+        "frames": [
+          {
+            "bytes": 70,
+            "crc32": 2207198581
+          }
+        ]
+      }
+    },
+    {
+      "resource": "renew",
+      "processes": [
+        {
+          "mode": "resource-seed",
+          "arguments": [
+            "renew"
+          ],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "ACK initial",
+            "ACK renewal"
+          ],
+          "stderr": []
+        },
+        {
+          "mode": "lease-check",
+          "arguments": [],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "OS lease available"
+          ],
+          "stderr": []
+        },
+        {
+          "mode": "resource-open",
+          "arguments": [],
+          "expected": 3,
+          "code": 3,
+          "stdout": [
+            "DECODE acquired",
+            "DECODE error=WouldBlock operation would block"
+          ],
+          "stderr": [
+            "OPEN InvalidData: Serde Deserialization Error"
+          ]
+        },
+        {
+          "mode": "lease-check",
+          "arguments": [],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "OS lease available"
+          ],
+          "stderr": []
+        }
+      ],
+      "before_open": {
+        "wal_sha256": "d8f91ba3b4a09298b771c404ca906c170a9d094761da2e9931079957f2058321",
+        "frames": [
+          {
+            "bytes": 70,
+            "crc32": 382417257
+          },
+          {
+            "bytes": 79,
+            "crc32": 3428375585
+          }
+        ]
+      }
+    },
+    {
+      "resource": "checkpoint-before",
+      "processes": [
+        {
+          "mode": "resource-seed",
+          "arguments": [
+            "checkpoint-before"
+          ],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "ACK initial",
+            "ACK renewal"
+          ],
+          "stderr": []
+        },
+        {
+          "mode": "lease-check",
+          "arguments": [],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "OS lease available"
+          ],
+          "stderr": []
+        },
+        {
+          "mode": "resource-open",
+          "arguments": [],
+          "expected": 3,
+          "code": 3,
+          "stdout": [
+            "DECODE acquired",
+            "DECODE error=WouldBlock operation would block"
+          ],
+          "stderr": [
+            "OPEN InvalidData: Serde Deserialization Error"
+          ]
+        },
+        {
+          "mode": "lease-check",
+          "arguments": [],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "OS lease available"
+          ],
+          "stderr": []
+        }
+      ],
+      "before_open": {
+        "wal_sha256": "fa14e8942afaabbe68a2a99053f3efc63729d59f0a81a2a7aeb33b47e6e1c309",
+        "frames": [
+          {
+            "bytes": 70,
+            "crc32": 3433343349
+          },
+          {
+            "bytes": 80,
+            "crc32": 3007013984
+          }
+        ]
+      }
+    },
+    {
+      "resource": "checkpoint-after",
+      "processes": [
+        {
+          "mode": "resource-seed",
+          "arguments": [
+            "checkpoint-after"
+          ],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "ACK initial",
+            "ACK renewal"
+          ],
+          "stderr": []
+        },
+        {
+          "mode": "lease-check",
+          "arguments": [],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "OS lease available"
+          ],
+          "stderr": []
+        },
+        {
+          "mode": "resource-open",
+          "arguments": [],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "DECODE acquired",
+            "OPEN ok live"
+          ],
+          "stderr": []
+        },
+        {
+          "mode": "lease-check",
+          "arguments": [],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "OS lease available"
+          ],
+          "stderr": []
+        }
+      ],
+      "before_open": {
+        "wal_sha256": "eecb32e6a7b38f23f94b9579bdea69adca6467955994650530eda085a966dda7",
+        "frames": [
+          {
+            "bytes": 80,
+            "crc32": 2694919077
+          }
+        ]
+      }
+    },
+    {
+      "stage": "before-temp-sync",
+      "action": "kill",
+      "processes": [
+        {
+          "mode": "seed",
+          "arguments": [],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "ACK pair 105/205"
+          ],
+          "stderr": []
+        },
+        {
+          "mode": "operate",
+          "arguments": [
+            "checkpoint"
+          ],
+          "expected": -9,
+          "code": -9,
+          "stdout": [],
+          "stderr": [
+            "GATE before-temp-sync action=kill"
+          ]
+        },
+        {
+          "mode": "verify",
+          "arguments": [
+            "5"
+          ],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "RECOVER pair 105/205; suffix absent",
+            "ACK fresh write after reopen"
+          ],
+          "stderr": []
+        }
+      ],
+      "before": {
+        "wal_sha256": "52530770d9f6d95cd2ccb6147ceed05d374c4768df545d03efbfe988b4b03b55",
+        "frames": [
+          {
+            "bytes": 10,
+            "crc32": 3089837241
+          },
+          {
+            "bytes": 10,
+            "crc32": 530468154
+          }
+        ]
+      },
+      "after": {
+        "wal_sha256": "52530770d9f6d95cd2ccb6147ceed05d374c4768df545d03efbfe988b4b03b55",
+        "frames": [
+          {
+            "bytes": 10,
+            "crc32": 3089837241
+          },
+          {
+            "bytes": 10,
+            "crc32": 530468154
+          }
+        ]
+      }
+    },
+    {
+      "stage": "before-temp-sync",
+      "action": "eio",
+      "processes": [
+        {
+          "mode": "seed",
+          "arguments": [],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "ACK pair 105/205"
+          ],
+          "stderr": []
+        },
+        {
+          "mode": "operate",
+          "arguments": [
+            "checkpoint"
+          ],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "EIO Some(5); poison refused read, dynamic read, transaction, insert, checkpoint"
+          ],
+          "stderr": [
+            "GATE before-temp-sync action=eio"
+          ]
+        },
+        {
+          "mode": "verify",
+          "arguments": [
+            "5"
+          ],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "RECOVER pair 105/205; suffix absent",
+            "ACK fresh write after reopen"
+          ],
+          "stderr": []
+        }
+      ],
+      "before": {
+        "wal_sha256": "52530770d9f6d95cd2ccb6147ceed05d374c4768df545d03efbfe988b4b03b55",
+        "frames": [
+          {
+            "bytes": 10,
+            "crc32": 3089837241
+          },
+          {
+            "bytes": 10,
+            "crc32": 530468154
+          }
+        ]
+      },
+      "after": {
+        "wal_sha256": "52530770d9f6d95cd2ccb6147ceed05d374c4768df545d03efbfe988b4b03b55",
+        "frames": [
+          {
+            "bytes": 10,
+            "crc32": 3089837241
+          },
+          {
+            "bytes": 10,
+            "crc32": 530468154
+          }
+        ]
+      }
+    },
+    {
+      "stage": "before-rename",
+      "action": "kill",
+      "processes": [
+        {
+          "mode": "seed",
+          "arguments": [],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "ACK pair 105/205"
+          ],
+          "stderr": []
+        },
+        {
+          "mode": "operate",
+          "arguments": [
+            "checkpoint"
+          ],
+          "expected": -9,
+          "code": -9,
+          "stdout": [],
+          "stderr": [
+            "GATE before-rename action=kill"
+          ]
+        },
+        {
+          "mode": "verify",
+          "arguments": [
+            "5"
+          ],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "RECOVER pair 105/205; suffix absent",
+            "ACK fresh write after reopen"
+          ],
+          "stderr": []
+        }
+      ],
+      "before": {
+        "wal_sha256": "52530770d9f6d95cd2ccb6147ceed05d374c4768df545d03efbfe988b4b03b55",
+        "frames": [
+          {
+            "bytes": 10,
+            "crc32": 3089837241
+          },
+          {
+            "bytes": 10,
+            "crc32": 530468154
+          }
+        ]
+      },
+      "after": {
+        "wal_sha256": "52530770d9f6d95cd2ccb6147ceed05d374c4768df545d03efbfe988b4b03b55",
+        "frames": [
+          {
+            "bytes": 10,
+            "crc32": 3089837241
+          },
+          {
+            "bytes": 10,
+            "crc32": 530468154
+          }
+        ]
+      }
+    },
+    {
+      "stage": "before-rename",
+      "action": "eio",
+      "processes": [
+        {
+          "mode": "seed",
+          "arguments": [],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "ACK pair 105/205"
+          ],
+          "stderr": []
+        },
+        {
+          "mode": "operate",
+          "arguments": [
+            "checkpoint"
+          ],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "EIO Some(5); poison refused read, dynamic read, transaction, insert, checkpoint"
+          ],
+          "stderr": [
+            "GATE before-rename action=eio"
+          ]
+        },
+        {
+          "mode": "verify",
+          "arguments": [
+            "5"
+          ],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "RECOVER pair 105/205; suffix absent",
+            "ACK fresh write after reopen"
+          ],
+          "stderr": []
+        }
+      ],
+      "before": {
+        "wal_sha256": "52530770d9f6d95cd2ccb6147ceed05d374c4768df545d03efbfe988b4b03b55",
+        "frames": [
+          {
+            "bytes": 10,
+            "crc32": 3089837241
+          },
+          {
+            "bytes": 10,
+            "crc32": 530468154
+          }
+        ]
+      },
+      "after": {
+        "wal_sha256": "52530770d9f6d95cd2ccb6147ceed05d374c4768df545d03efbfe988b4b03b55",
+        "frames": [
+          {
+            "bytes": 10,
+            "crc32": 3089837241
+          },
+          {
+            "bytes": 10,
+            "crc32": 530468154
+          }
+        ]
+      }
+    },
+    {
+      "stage": "before-directory-sync",
+      "action": "kill",
+      "processes": [
+        {
+          "mode": "seed",
+          "arguments": [],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "ACK pair 105/205"
+          ],
+          "stderr": []
+        },
+        {
+          "mode": "operate",
+          "arguments": [
+            "checkpoint"
+          ],
+          "expected": -9,
+          "code": -9,
+          "stdout": [],
+          "stderr": [
+            "GATE before-directory-sync action=kill"
+          ]
+        },
+        {
+          "mode": "verify",
+          "arguments": [
+            "5"
+          ],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "RECOVER pair 105/205; suffix absent",
+            "ACK fresh write after reopen"
+          ],
+          "stderr": []
+        }
+      ],
+      "before": {
+        "wal_sha256": "52530770d9f6d95cd2ccb6147ceed05d374c4768df545d03efbfe988b4b03b55",
+        "frames": [
+          {
+            "bytes": 10,
+            "crc32": 3089837241
+          },
+          {
+            "bytes": 10,
+            "crc32": 530468154
+          }
+        ]
+      },
+      "after": {
+        "wal_sha256": "4ca369e91842a1ac11fb98bde1c3431e20d383a64c645bf1725e88fd7e1c9187",
+        "frames": [
+          {
+            "bytes": 10,
+            "crc32": 530468154
+          }
+        ]
+      }
+    },
+    {
+      "stage": "before-directory-sync",
+      "action": "eio",
+      "processes": [
+        {
+          "mode": "seed",
+          "arguments": [],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "ACK pair 105/205"
+          ],
+          "stderr": []
+        },
+        {
+          "mode": "operate",
+          "arguments": [
+            "checkpoint"
+          ],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "EIO Some(5); poison refused read, dynamic read, transaction, insert, checkpoint"
+          ],
+          "stderr": [
+            "GATE before-directory-sync action=eio"
+          ]
+        },
+        {
+          "mode": "verify",
+          "arguments": [
+            "5"
+          ],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "RECOVER pair 105/205; suffix absent",
+            "ACK fresh write after reopen"
+          ],
+          "stderr": []
+        }
+      ],
+      "before": {
+        "wal_sha256": "52530770d9f6d95cd2ccb6147ceed05d374c4768df545d03efbfe988b4b03b55",
+        "frames": [
+          {
+            "bytes": 10,
+            "crc32": 3089837241
+          },
+          {
+            "bytes": 10,
+            "crc32": 530468154
+          }
+        ]
+      },
+      "after": {
+        "wal_sha256": "4ca369e91842a1ac11fb98bde1c3431e20d383a64c645bf1725e88fd7e1c9187",
+        "frames": [
+          {
+            "bytes": 10,
+            "crc32": 530468154
+          }
+        ]
+      }
+    },
+    {
+      "stage": "before-data-sync",
+      "action": "kill",
+      "processes": [
+        {
+          "mode": "seed",
+          "arguments": [],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "ACK pair 105/205"
+          ],
+          "stderr": []
+        },
+        {
+          "mode": "operate",
+          "arguments": [
+            "append"
+          ],
+          "expected": -9,
+          "code": -9,
+          "stdout": [],
+          "stderr": [
+            "GATE before-data-sync action=kill"
+          ]
+        },
+        {
+          "mode": "verify",
+          "arguments": [
+            "6"
+          ],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "RECOVER pair 106/206; suffix absent",
+            "ACK fresh write after reopen"
+          ],
+          "stderr": []
+        }
+      ],
+      "before": {
+        "wal_sha256": "52530770d9f6d95cd2ccb6147ceed05d374c4768df545d03efbfe988b4b03b55",
+        "frames": [
+          {
+            "bytes": 10,
+            "crc32": 3089837241
+          },
+          {
+            "bytes": 10,
+            "crc32": 530468154
+          }
+        ]
+      },
+      "after": {
+        "wal_sha256": "69dc4c07f6cc3c665955e0695a30bf2275f863be98a33d5ef27b68ff7340bde7",
+        "frames": [
+          {
+            "bytes": 10,
+            "crc32": 3089837241
+          },
+          {
+            "bytes": 10,
+            "crc32": 530468154
+          },
+          {
+            "bytes": 10,
+            "crc32": 741403134
+          }
+        ]
+      }
+    },
+    {
+      "stage": "before-data-sync",
+      "action": "eio",
+      "processes": [
+        {
+          "mode": "seed",
+          "arguments": [],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "ACK pair 105/205"
+          ],
+          "stderr": []
+        },
+        {
+          "mode": "operate",
+          "arguments": [
+            "append"
+          ],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "EIO Some(5); poison refused read, dynamic read, transaction, insert, checkpoint"
+          ],
+          "stderr": [
+            "GATE before-data-sync action=eio"
+          ]
+        },
+        {
+          "mode": "verify",
+          "arguments": [
+            "6"
+          ],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "RECOVER pair 106/206; suffix absent",
+            "ACK fresh write after reopen"
+          ],
+          "stderr": []
+        }
+      ],
+      "before": {
+        "wal_sha256": "52530770d9f6d95cd2ccb6147ceed05d374c4768df545d03efbfe988b4b03b55",
+        "frames": [
+          {
+            "bytes": 10,
+            "crc32": 3089837241
+          },
+          {
+            "bytes": 10,
+            "crc32": 530468154
+          }
+        ]
+      },
+      "after": {
+        "wal_sha256": "69dc4c07f6cc3c665955e0695a30bf2275f863be98a33d5ef27b68ff7340bde7",
+        "frames": [
+          {
+            "bytes": 10,
+            "crc32": 3089837241
+          },
+          {
+            "bytes": 10,
+            "crc32": 530468154
+          },
+          {
+            "bytes": 10,
+            "crc32": 741403134
+          }
+        ]
+      }
+    },
+    {
+      "stage": "after-data-sync",
+      "action": "kill",
+      "processes": [
+        {
+          "mode": "seed",
+          "arguments": [],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "ACK pair 105/205"
+          ],
+          "stderr": []
+        },
+        {
+          "mode": "operate",
+          "arguments": [
+            "append"
+          ],
+          "expected": -9,
+          "code": -9,
+          "stdout": [],
+          "stderr": [
+            "GATE after-data-sync action=kill"
+          ]
+        },
+        {
+          "mode": "verify",
+          "arguments": [
+            "6"
+          ],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "RECOVER pair 106/206; suffix absent",
+            "ACK fresh write after reopen"
+          ],
+          "stderr": []
+        }
+      ],
+      "before": {
+        "wal_sha256": "52530770d9f6d95cd2ccb6147ceed05d374c4768df545d03efbfe988b4b03b55",
+        "frames": [
+          {
+            "bytes": 10,
+            "crc32": 3089837241
+          },
+          {
+            "bytes": 10,
+            "crc32": 530468154
+          }
+        ]
+      },
+      "after": {
+        "wal_sha256": "69dc4c07f6cc3c665955e0695a30bf2275f863be98a33d5ef27b68ff7340bde7",
+        "frames": [
+          {
+            "bytes": 10,
+            "crc32": 3089837241
+          },
+          {
+            "bytes": 10,
+            "crc32": 530468154
+          },
+          {
+            "bytes": 10,
+            "crc32": 741403134
+          }
+        ]
+      }
+    },
+    {
+      "stage": "after-data-sync",
+      "action": "eio",
+      "processes": [
+        {
+          "mode": "seed",
+          "arguments": [],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "ACK pair 105/205"
+          ],
+          "stderr": []
+        },
+        {
+          "mode": "operate",
+          "arguments": [
+            "append"
+          ],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "EIO Some(5); poison refused read, dynamic read, transaction, insert, checkpoint"
+          ],
+          "stderr": [
+            "GATE after-data-sync action=eio"
+          ]
+        },
+        {
+          "mode": "verify",
+          "arguments": [
+            "6"
+          ],
+          "expected": 0,
+          "code": 0,
+          "stdout": [
+            "RECOVER pair 106/206; suffix absent",
+            "ACK fresh write after reopen"
+          ],
+          "stderr": []
+        }
+      ],
+      "before": {
+        "wal_sha256": "52530770d9f6d95cd2ccb6147ceed05d374c4768df545d03efbfe988b4b03b55",
+        "frames": [
+          {
+            "bytes": 10,
+            "crc32": 3089837241
+          },
+          {
+            "bytes": 10,
+            "crc32": 530468154
+          }
+        ]
+      },
+      "after": {
+        "wal_sha256": "69dc4c07f6cc3c665955e0695a30bf2275f863be98a33d5ef27b68ff7340bde7",
+        "frames": [
+          {
+            "bytes": 10,
+            "crc32": 3089837241
+          },
+          {
+            "bytes": 10,
+            "crc32": 530468154
+          },
+          {
+            "bytes": 10,
+            "crc32": 741403134
+          }
+        ]
+      }
+    }
+  ]
+}

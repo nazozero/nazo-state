@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "/tmp/v42-freeze/acceptance/accept.py", line 489, in <module>
+    main()
+  File "/tmp/v42-freeze/acceptance/accept.py", line 485, in main
+    args.call(args)
+  File "/tmp/v42-freeze/acceptance/accept.py", line 165, in build
+    registry_before = dependencies(actual_cargo, args.offline)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/v42-freeze/acceptance/accept.py", line 114, in dependencies
+    metadata=json.loads(command_output(argv))
+                        ^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/v42-freeze/acceptance/accept.py", line 107, in command_output
+    p = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, check=True)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/workspace/scratch/f24e11454917/toolchain/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo', 'metadata', '--locked', '--format-version', '1', '--manifest-path', '/tmp/v42-freeze/acceptance/Cargo.toml', '--offline']' returned non-zero exit status 101.

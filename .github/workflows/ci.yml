@@ -15,6 +15,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # Qualify the immutable production tree when the audit branch receives evidence.
+          ref: ${{ github.ref == 'refs/heads/audit/77-ce961375' && 'ce9613752e4dcde5eaca050302e612e53300a7e2' || github.sha }}
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
         with:
