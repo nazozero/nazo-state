@@ -46,6 +46,8 @@ python3 -u control.py "$SITE"
 python3 -u campaign.py "$SITE" paired
 python3 -u campaign.py "$SITE" tails
 python3 -u extra.py "$SITE" "$ROOT"
+python3 -u frontier.py "$SITE" "$ROOT"
+python3 -u recovery.py "$SITE" "$ROOT"
 cc -O2 -fPIC -shared -o fault.so fault.c -ldl
 python3 -u fault_run.py "$SITE" "$ROOT"
 cc -O2 -fPIC -shared -o ioprobe.so ioprobe.c -ldl
@@ -53,4 +55,4 @@ python3 -u ioprobe.py "$SITE" "$ROOT"
 python3 -u trace.py "$SITE" "$ROOT"
 ```
 
-应用和设备对照独立执行。XFS 只用于 site 1，site 2 是已有 overlay。使用新的输出和数据库目录。独立环境需要调整 pin 和数据根路径，保留实测 mount、设备、内核及错误报告。原始直方图留在执行端，逐轮最小投影以及原始 JSON 哈希在 evidence 下。复算用 python3 analyze.py。
+应用和设备对照独立执行。XFS 只用于 site 1，site 2 是已有 overlay。使用新的输出和数据库目录。独立环境需要调整 pin 和数据根路径，保留实测 mount、设备、内核及错误报告。临时 XFS 跑分与 Linux 挂载共享设备资源。原始直方图留在执行端，逐轮最小投影以及原始 JSON 哈希在 evidence 下。复算用 python3 analyze.py。

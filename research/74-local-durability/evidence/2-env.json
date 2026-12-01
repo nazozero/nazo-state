@@ -1,0 +1,1 @@
+{"affinity_count": 8, "cpu_period_us": "100000", "cpu_quota_us": "800000", "fstype": "overlay   0:5560", "hardware_cycles": "EPERM", "site": 2, "tracing_events": false, "uname": "5.4.241-1-tlinux4-0025.17"}

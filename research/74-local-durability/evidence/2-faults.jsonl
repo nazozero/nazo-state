@@ -1,0 +1,12 @@
+{"site": 2, "case": "data fdatasync injection before syscall", "mode": 1, "rc": 0, "observed": ["recovered 1", "recovered 1", "recovered 1"], "acked": 1}
+{"site": 2, "case": "data fdatasync successful then EIO", "mode": 2, "rc": 0, "observed": ["recovered 1", "recovered 1", "recovered 1"], "acked": 1}
+{"site": 2, "case": "witness pwrite prefix then EIO", "mode": 3, "rc": 0, "observed": ["open_error InvalidData complete witness checksum mismatch"], "acked": 1}
+{"site": 2, "case": "witness fdatasync successful then EIO", "mode": 4, "rc": 0, "observed": ["recovered 2", "recovered 2", "recovered 2"], "acked": 1}
+{"site": 2, "case": "killed after data fdatasync", "mode": 5, "rc": -9, "observed": ["recovered 1", "recovered 1", "recovered 1"], "acked": 1}
+{"site": 2, "case": "killed after full witness write before fdatasync", "mode": 6, "rc": -9, "observed": ["recovered 2", "recovered 2", "recovered 2"], "acked": 1}
+{"site": 2, "case": "killed after witness fdatasync", "mode": 7, "rc": -9, "observed": ["recovered 2", "recovered 2", "recovered 2"], "acked": 1}
+{"site": 2, "case": "killed after short witness prefix forced durable", "mode": 8, "rc": -9, "observed": ["open_error InvalidData complete witness checksum mismatch"], "acked": 1}
+{"site": 2, "case": "killed before checkpoint rename", "mode": 20, "rc": -9, "observed": ["recovered 1", "recovered 1", "recovered 1"], "acked": 1}
+{"site": 2, "case": "killed after checkpoint rename before directory fsync", "mode": 21, "rc": -9, "observed": ["recovered 1", "recovered 1", "recovered 1"], "acked": 1}
+{"site": 2, "case": "checkpoint directory fsync EIO", "mode": 22, "rc": 0, "observed": ["recovered 1", "recovered 1", "recovered 1"], "acked": 1}
+{"site": 2, "case": "killed after checkpoint directory fsync", "mode": 23, "rc": -9, "observed": ["recovered 1", "recovered 1", "recovered 1"], "acked": 1}

@@ -1,0 +1,8 @@
+{"write_calls": 1024, "write_bytes": 2110464, "pwrite_calls": 0, "pwrite_bytes": 0, "fdatasync": 248, "fsync": 0, "sum_sync_ns": 461974517, "engine": "af3", "site": 1, "n": 512, "wall_ns": 465499846}
+{"write_calls": 0, "write_bytes": 0, "pwrite_calls": 1278, "pwrite_bytes": 2116544, "fdatasync": 508, "fsync": 0, "sum_sync_ns": 353643250, "engine": "local1", "site": 1, "n": 512, "wall_ns": 357324354}
+{"write_calls": 0, "write_bytes": 0, "pwrite_calls": 1493, "pwrite_bytes": 2123424, "fdatasync": 938, "fsync": 0, "sum_sync_ns": 680363374, "engine": "local4", "site": 1, "n": 512, "wall_ns": 289152385}
+{"write_calls": 0, "write_bytes": 0, "pwrite_calls": 1488, "pwrite_bytes": 2123264, "fdatasync": 928, "fsync": 0, "sum_sync_ns": 1683970374, "engine": "grow4", "site": 1, "n": 512, "wall_ns": 637654068}
+{"write_calls": 0, "write_bytes": 0, "pwrite_calls": 1489, "pwrite_bytes": 2123296, "fdatasync": 930, "fsync": 0, "sum_sync_ns": 558503915, "engine": "local4", "site": 1, "n": 512, "wall_ns": 222644442}
+{"write_calls": 0, "write_bytes": 0, "pwrite_calls": 1480, "pwrite_bytes": 2123008, "fdatasync": 912, "fsync": 0, "sum_sync_ns": 1825578102, "engine": "grow4", "site": 1, "n": 512, "wall_ns": 703648020}
+{"write_calls": 0, "write_bytes": 0, "pwrite_calls": 1278, "pwrite_bytes": 2116544, "fdatasync": 508, "fsync": 0, "sum_sync_ns": 348071455, "engine": "local1", "site": 1, "n": 512, "wall_ns": 353288982}
+{"write_calls": 1024, "write_bytes": 2110464, "pwrite_calls": 0, "pwrite_bytes": 0, "fdatasync": 250, "fsync": 0, "sum_sync_ns": 493772967, "engine": "af3", "site": 1, "n": 512, "wall_ns": 497748797}

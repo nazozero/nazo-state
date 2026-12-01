@@ -79,8 +79,7 @@ for site in (1,2):
                 maint=(len(j['maintenance_pauses_ns']),j['maintenance_ns'],max(j['maintenance_pauses_ns']),j['maintenance_cpu_ns'],
                     r['after']['checkpoint_bytes']-r['before']['checkpoint_bytes'],c['recovery_witness_bytes'],c['recovery_payload_bytes'],c['recovery_snapshot_bytes'])
         print()
-        line('维护次数','维护合计 ms','最大停顿 ms','维护 CPU ms','快照字节','见证扫描字节','有效记录字节','快照字节')
-        print('| --- | --- | --- | --- | --- | --- | --- | --- |')
+        table(['维护次数','维护合计 ms','最大停顿 ms','维护 CPU ms','总写快照字节','重开扫描见证字节','重开有效记录字节','重开快照字节'])
         n,total,max_n,c,x,a,b,s=maint
         line(n,f'{ms(total):.2f}',f'{ms(max_n):.2f}',f'{ms(c):.2f}',x,a,b,s)
     print('\n设备控制，三轮中位数\n')
@@ -104,6 +103,20 @@ for site in (1,2):
             line(arm,f'{(m("write_bytes")+m("pwrite_bytes"))/n:.2f}',
                  f'{(m("write_calls")+m("pwrite_calls"))/n:.3f}',f'{m("fdatasync")/n:.3f}',
                  f'{median(r["sum_sync_ns"]/r["wall_ns"] for r in rs):.2f}')
+    print('\n高水位定位与尾见证消失，三轮中位数\n')
+    table(['模式','op/s','B/op','同步/op','定位读取 B','单尾见证丢失可检出','整组证据回退不可区分'])
+    for mode,rs in sorted(group(data(site,'frontier-v2',9),lambda r:r['mode']).items()):
+        a=rs[0];assert len(rs)==3 and all(r['all_evidence_rolled_back_is_indistinguishable'] for r in rs)
+        line(mode,f'{median(map(rate,rs)):.0f}',a['bytes_per_record'],a['syncs_per_record'],a['locator_read_bytes'],
+             a['detects_missing_only_witness'],a['all_evidence_rolled_back_is_indistinguishable'])
+    print('\n匹配维护及重放工作量，三轮中位数\n')
+    table(['引擎','保留操作','FADV_DONTNEED 后重开 ms','热重开 ms','热重开 CPU ms','见证读 MiB','有效记录读 MiB'])
+    for (mode,n),rs in sorted(group(data(site,'recovery',18),lambda r:(r['engine'],r['recent'])).items()):
+        a=rs[0]['rows'][0]['recovery']
+        assert len(rs)==3 and all(x['verified']==256 for r in rs for x in r['rows'])
+        line(mode,n,*(f'{ms(median(r["rows"][i]["open_ns"] for r in rs)):.2f}' for i in (0,1)),
+             f'{ms(median(r["rows"][1]["cpu_ns"] for r in rs)):.2f}',
+             f'{mib(a[1]):.3f}' if a else '·',f'{mib(a[2]):.3f}' if a else '·')
     faults=data(site,'faults',12)
     assert len({r['mode'] for r in faults})==12
     print(f'\n故障矩阵 {len(faults)} 项，故障前已确认状态、冷键、删除和恢复后立即回收均经对应判据验证。')

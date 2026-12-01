@@ -1,0 +1,12 @@
+Linux 5.4.241-1-tlinux4-0025.17
+Architecture:                    x86_64
+Model name:                      AMD EPYC 9K65 192-Core Processor
+Thread(s) per core:              2
+Hypervisor vendor:               KVM
+Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=eb4ee64aba58e4ab
+d0d2a285d5cf5b3b829cf2dad9068c74585e3c10faa5635a27fd0606680dd633
+Valkey server v=9.2.1 sha=d1a55172:0 malloc=jemalloc-5.3.0 bits=64 build=58ab76130e7e6d47
+27bac30ceaa305d35eddd590682e170bdd292045a26ce23b9673b59a63ec8944
+dee1273f4a62013676c1cc56108f5848b4a24537ca9d79ee6bfa01f2b03b32c3
+overlay   0:5560
+fs_block=4096
