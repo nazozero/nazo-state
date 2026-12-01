@@ -1,0 +1,15 @@
+[package]
+name = "sweep-witness"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[dependencies]
+nazo-state = { path = "../../.." }
+libc = "0.2"
+
+[workspace]
+[[bin]]
+name = "sweep-witness"
+path = "main.rs"
