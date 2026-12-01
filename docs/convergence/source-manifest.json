@@ -592,6 +592,34 @@
       "bytes": 5673,
       "sha256": "a3c6008e6617a7b3cd1b62ec99e3cfc40002d26a0ad72f1f89707be0f857faf5"
     },
+    "docs/research/getdel-ownership/value-lifecycle/CHECKPOINT.zh-CN.md": {
+      "bytes": 11970,
+      "sha256": "97ae549d3c3baf60c99a61df10ca27c063828bab0d10ba004c726fd5a20b6f01"
+    },
+    "docs/research/getdel-ownership/value-lifecycle/lifecycle_cost.csv": {
+      "bytes": 1154,
+      "sha256": "d1a4e4c3685c886a204a275201c8031fca6740ef9984b92de5fe7452f65c25a4"
+    },
+    "docs/research/getdel-ownership/value-lifecycle/lifecycle_cost.py": {
+      "bytes": 3135,
+      "sha256": "aeb3310885eb881f35fee5cb5561f2f53cae53971474bf65dcdd56186cd6e473"
+    },
+    "docs/research/getdel-ownership/value-lifecycle/provenance/README.zh-CN.md": {
+      "bytes": 3890,
+      "sha256": "2f7f4faf7dd5ce33db76d747ea62a69e51b4134b8ddbc4e20a01232a8b0c1541"
+    },
+    "docs/research/getdel-ownership/value-lifecycle/provenance/SHA256SUMS": {
+      "bytes": 234,
+      "sha256": "71f24254642acc035bd935a318b767781814b981cb7a6f9617f7e1c65b9edd58"
+    },
+    "docs/research/getdel-ownership/value-lifecycle/provenance/main.rs": {
+      "bytes": 7835,
+      "sha256": "88bed7a6845cd121e2db0e49474d29baeb552012e2eef3d2826976ff662fbad9"
+    },
+    "docs/research/getdel-ownership/value-lifecycle/provenance/receipt.csv": {
+      "bytes": 598,
+      "sha256": "d30a02bdb28b5973e2637b205fd160c533cac8dc95b19d392f0a59fafa2e3d2f"
+    },
     "docs/results.md": {
       "bytes": 3823,
       "sha256": "746f93c6a4d766bd13f2e72445188a3b708911a004a1631f2e898095f33b091e"

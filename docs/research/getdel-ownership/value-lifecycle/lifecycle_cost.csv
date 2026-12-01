@@ -1,0 +1,13 @@
+driver,contrast_A_over_B,boundary,A_ns_per_op,B_ns_per_op,median_paired_ratio,min_ratio,max_ratio,A_lower,pairs
+reclaim,nazo/kevy:central,delete_through_drop,502.448,479.214,1.223,0.832,3.633,1,5
+reclaim,nazo/kevy:central,create_through_drop,793.345,927.178,0.969,0.464,1.581,3,5
+reclaim,nazo/kevy:central,including_oracle_and_teardown,849.806,965.511,0.959,0.476,1.570,3,5
+reclaim,nazo/kevy:same,delete_through_drop,298.981,417.136,0.762,0.658,0.978,5,5
+reclaim,nazo/kevy:same,create_through_drop,782.657,1047.065,0.727,0.679,0.829,5,5
+reclaim,nazo/kevy:same,including_oracle_and_teardown,832.106,1088.638,0.744,0.696,0.841,5,5
+reclaim,nazo/kevy:rotate,delete_through_drop,377.657,359.490,1.069,0.625,1.273,1,5
+reclaim,nazo/kevy:rotate,create_through_drop,815.385,972.364,0.898,0.633,1.552,4,5
+reclaim,nazo/kevy:rotate,including_oracle_and_teardown,861.723,1024.239,0.904,0.595,1.527,4,5
+origin,central/rotate:nazo,delete_through_drop,335.849,294.950,1.106,1.024,1.260,0,5
+origin,central/rotate:nazo,create_through_drop,590.225,552.956,1.067,0.963,1.231,2,5
+origin,central/rotate:nazo,including_oracle_and_teardown,641.103,602.451,1.045,0.940,1.210,2,5
