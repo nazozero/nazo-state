@@ -1,7 +1,7 @@
 use crate::commit::Committer;
 use crate::journal::Journal;
 use crate::store::TxError;
-use crate::{Change, EntryRef, PreparedRead, Store, SweepStats};
+use crate::{Change, EntryRef, PreparedRead, Store, SweepStats, TooManyWriteKeys};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::borrow::Borrow;
 use std::hash::Hash;
@@ -285,6 +285,41 @@ where
             .map(|(_, old)| old)
     }
 
+    /// Atomically replace owned values, as in [`Store::replace_many_owned`].
+    /// A nonempty batch syncs one ordinary transaction frame before publication.
+    /// Empty input checks journal health and appends no frame.
+    pub fn replace_many_owned(&self, entries: Vec<(K, V)>) -> io::Result<()> {
+        self.healthy()?;
+        self.inner.replace_batch(entries, |items| {
+            let operations: Vec<_> = items
+                .iter()
+                .map(|item| Operation::Put {
+                    key: &item.input.0,
+                    value: &item.input.1,
+                    expires_at: None,
+                })
+                .collect();
+            self.append(&operations)
+        })?;
+        self.healthy()
+    }
+
+    /// Atomically remove owned keys, as in [`Store::remove_many_owned`].
+    /// One synced frame contains one tombstone per distinct submitted key,
+    /// including missing and expired keys. Empty input only checks health.
+    pub fn remove_many_owned(&self, keys: Vec<K>) -> io::Result<usize> {
+        self.healthy()?;
+        let live = self.inner.remove_batch(keys, |items| {
+            let operations: Vec<_> = items
+                .iter()
+                .map(|item| Operation::Delete { key: &item.input })
+                .collect();
+            self.append(&operations)
+        })?;
+        self.healthy()?;
+        Ok(live)
+    }
+
     /// Commit all declared changes in a single checksummed, synced record.
     pub fn transaction<const N: usize, R>(
         &self,
@@ -408,6 +443,12 @@ where
         } else {
             Ok(())
         }
+    }
+}
+
+impl From<TooManyWriteKeys> for io::Error {
+    fn from(error: TooManyWriteKeys) -> Self {
+        Self::new(io::ErrorKind::InvalidInput, error)
     }
 }
 

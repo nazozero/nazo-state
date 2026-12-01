@@ -18,7 +18,8 @@
 
 mod store;
 pub use store::{
-    Change, DuplicateKey, EntryRef, MAX_READ_KEYS, PreparedRead, Store, SweepStats, TooManyKeys,
+    Change, DuplicateKey, EntryRef, MAX_READ_KEYS, MAX_WRITE_KEYS, PreparedRead, Store, SweepStats,
+    TooManyKeys, TooManyWriteKeys,
 };
 
 #[cfg(feature = "persistence")]
