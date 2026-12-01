@@ -1,0 +1,612 @@
+{
+  "n": 4096,
+  "period_ns": 200000,
+  "tmpfs": "tmpfs",
+  "orders": [
+    [
+      "keep",
+      "fold",
+      "rewrite"
+    ],
+    [
+      "fold",
+      "rewrite",
+      "keep"
+    ],
+    [
+      "rewrite",
+      "keep",
+      "fold"
+    ]
+  ],
+  "cpu_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "binary_sha256": "e56d401fa45cb1217e159f403e4ae81097abf71015bd39c5f1f99b53ec5dc621",
+  "runs": [
+    {
+      "round": 1,
+      "arm": "keep",
+      "raw_file": "r1-keep.csv.gz",
+      "raw_csv_sha256": "3a32792cb853bcf564b9a10abcc3cbdc81561b96704f901943ddcfef9637929b",
+      "due_to_send_begin": {
+        "n": 4096,
+        "p50_ns": 61252,
+        "p95_ns": 69119,
+        "p99_ns": 90212,
+        "p999_ns": 762001,
+        "max_ns": 1550514,
+        "sum_ns": 262467236
+      },
+      "send_begin_to_api": {
+        "n": 4096,
+        "p50_ns": 7726,
+        "p95_ns": 19184,
+        "p99_ns": 35137,
+        "p999_ns": 481943,
+        "max_ns": 1009093,
+        "sum_ns": 41154929
+      },
+      "api_to_ack": {
+        "n": 4096,
+        "p50_ns": 1232,
+        "p95_ns": 2614,
+        "p99_ns": 6831,
+        "p999_ns": 99085,
+        "max_ns": 495458,
+        "sum_ns": 7799535
+      },
+      "due_to_ack": {
+        "n": 4096,
+        "p50_ns": 70664,
+        "p95_ns": 89771,
+        "p99_ns": 168770,
+        "p999_ns": 983037,
+        "max_ns": 1580173,
+        "sum_ns": 311421700
+      },
+      "maintenance": {
+        "n": 0,
+        "p50_ns": null,
+        "p95_ns": null,
+        "p99_ns": null,
+        "p999_ns": null,
+        "max_ns": null,
+        "sum_ns": 0
+      },
+      "due_inside_maintenance": 0,
+      "arrived_within_maintenance_to_ack": {
+        "n": 0,
+        "p50_ns": null,
+        "p95_ns": null,
+        "p99_ns": null,
+        "p999_ns": null,
+        "max_ns": null,
+        "sum_ns": 0
+      },
+      "drain_ns": 819062414,
+      "completion_rate": 5000.839899363274,
+      "missed_due_by_one_period": 15
+    },
+    {
+      "round": 1,
+      "arm": "fold",
+      "raw_file": "r1-fold.csv.gz",
+      "raw_csv_sha256": "72184f4259f6ce187adef39d50b553f90dceae15d29bb7a546c68c2d664d540d",
+      "due_to_send_begin": {
+        "n": 4096,
+        "p50_ns": 60629,
+        "p95_ns": 68581,
+        "p99_ns": 256984,
+        "p999_ns": 2554610,
+        "max_ns": 2940219,
+        "sum_ns": 307258946
+      },
+      "send_begin_to_api": {
+        "n": 4096,
+        "p50_ns": 8698,
+        "p95_ns": 703263,
+        "p99_ns": 960730,
+        "p999_ns": 1627740,
+        "max_ns": 1735635,
+        "sum_ns": 530414169
+      },
+      "api_to_ack": {
+        "n": 4096,
+        "p50_ns": 1001,
+        "p95_ns": 2213,
+        "p99_ns": 3395,
+        "p999_ns": 20410,
+        "max_ns": 27380,
+        "sum_ns": 5188825
+      },
+      "due_to_ack": {
+        "n": 4096,
+        "p50_ns": 73227,
+        "p95_ns": 772897,
+        "p99_ns": 1407250,
+        "p999_ns": 2974965,
+        "max_ns": 3324589,
+        "sum_ns": 842861940
+      },
+      "maintenance": {
+        "n": 256,
+        "p50_ns": 903797,
+        "p95_ns": 1065825,
+        "p99_ns": 1735409,
+        "p999_ns": null,
+        "max_ns": 1924196,
+        "sum_ns": 239474074
+      },
+      "due_inside_maintenance": 1147,
+      "arrived_within_maintenance_to_ack": {
+        "n": 1068,
+        "p50_ns": 532543,
+        "p95_ns": 851350,
+        "p99_ns": 1208392,
+        "p999_ns": 1791465,
+        "max_ns": 1798902,
+        "sum_ns": 537612579
+      },
+      "drain_ns": 819942875,
+      "completion_rate": 4995.469958806581,
+      "missed_due_by_one_period": 46
+    },
+    {
+      "round": 1,
+      "arm": "rewrite",
+      "raw_file": "r1-rewrite.csv.gz",
+      "raw_csv_sha256": "f056c91e153565a9570fee0a21ffdf8cd4208daeeb15bd22c3d8b5e8c6ea65e1",
+      "due_to_send_begin": {
+        "n": 4096,
+        "p50_ns": 63064,
+        "p95_ns": 68094,
+        "p99_ns": 80376,
+        "p999_ns": 455524,
+        "max_ns": 961460,
+        "sum_ns": 261961374
+      },
+      "send_begin_to_api": {
+        "n": 4096,
+        "p50_ns": 10166,
+        "p95_ns": 1154527,
+        "p99_ns": 1301382,
+        "p999_ns": 2762007,
+        "max_ns": 3361969,
+        "sum_ns": 1185290621
+      },
+      "api_to_ack": {
+        "n": 4096,
+        "p50_ns": 1282,
+        "p95_ns": 2464,
+        "p99_ns": 3064,
+        "p999_ns": 4056,
+        "max_ns": 26870,
+        "sum_ns": 6070489
+      },
+      "due_to_ack": {
+        "n": 4096,
+        "p50_ns": 76849,
+        "p95_ns": 1222405,
+        "p99_ns": 1367239,
+        "p999_ns": 2821118,
+        "max_ns": 3617864,
+        "sum_ns": 1453322484
+      },
+      "maintenance": {
+        "n": 256,
+        "p50_ns": 1432734,
+        "p95_ns": 1503889,
+        "p99_ns": 1743711,
+        "p999_ns": null,
+        "max_ns": 3344257,
+        "sum_ns": 363732369
+      },
+      "due_inside_maintenance": 1739,
+      "arrived_within_maintenance_to_ack": {
+        "n": 1718,
+        "p50_ns": 734236,
+        "p95_ns": 1334420,
+        "p99_ns": 1456455,
+        "p999_ns": 3020427,
+        "max_ns": 3219706,
+        "sum_ns": 1270199924
+      },
+      "drain_ns": 820435342,
+      "completion_rate": 4992.471423787105,
+      "missed_due_by_one_period": 7
+    },
+    {
+      "round": 2,
+      "arm": "fold",
+      "raw_file": "r2-fold.csv.gz",
+      "raw_csv_sha256": "6e0f6dee333725b46d06cc962d8fc2c8eca3eff600fbbdda103d47773f91795a",
+      "due_to_send_begin": {
+        "n": 4096,
+        "p50_ns": 60813,
+        "p95_ns": 70348,
+        "p99_ns": 401472,
+        "p999_ns": 1202217,
+        "max_ns": 1601887,
+        "sum_ns": 289627274
+      },
+      "send_begin_to_api": {
+        "n": 4096,
+        "p50_ns": 8943,
+        "p95_ns": 743513,
+        "p99_ns": 1231359,
+        "p999_ns": 2238008,
+        "max_ns": 2742289,
+        "sum_ns": 588231062
+      },
+      "api_to_ack": {
+        "n": 4096,
+        "p50_ns": 1031,
+        "p95_ns": 2263,
+        "p99_ns": 4106,
+        "p999_ns": 36854,
+        "max_ns": 159704,
+        "sum_ns": 5578253
+      },
+      "due_to_ack": {
+        "n": 4096,
+        "p50_ns": 73871,
+        "p95_ns": 816384,
+        "p99_ns": 1357725,
+        "p999_ns": 2423679,
+        "max_ns": 2811871,
+        "sum_ns": 883436589
+      },
+      "maintenance": {
+        "n": 256,
+        "p50_ns": 938728,
+        "p95_ns": 1256315,
+        "p99_ns": 2001961,
+        "p999_ns": null,
+        "max_ns": 2551138,
+        "sum_ns": 252125562
+      },
+      "due_inside_maintenance": 1217,
+      "arrived_within_maintenance_to_ack": {
+        "n": 1068,
+        "p50_ns": 545677,
+        "p95_ns": 977988,
+        "p99_ns": 1667069,
+        "p999_ns": 2333616,
+        "max_ns": 2517453,
+        "sum_ns": 580142747
+      },
+      "drain_ns": 820051597,
+      "completion_rate": 4994.8076620842185,
+      "missed_due_by_one_period": 60
+    },
+    {
+      "round": 2,
+      "arm": "rewrite",
+      "raw_file": "r2-rewrite.csv.gz",
+      "raw_csv_sha256": "d91081269f33ca46f1686f2a319fb95e4aac79442ad93d0ed259f9240b837ef7",
+      "due_to_send_begin": {
+        "n": 4096,
+        "p50_ns": 63048,
+        "p95_ns": 69287,
+        "p99_ns": 120230,
+        "p999_ns": 1348765,
+        "max_ns": 1931690,
+        "sum_ns": 280242142
+      },
+      "send_begin_to_api": {
+        "n": 4096,
+        "p50_ns": 14566,
+        "p95_ns": 1221684,
+        "p99_ns": 1350649,
+        "p999_ns": 1826958,
+        "max_ns": 2224262,
+        "sum_ns": 1216738434
+      },
+      "api_to_ack": {
+        "n": 4096,
+        "p50_ns": 1271,
+        "p95_ns": 2514,
+        "p99_ns": 3374,
+        "p999_ns": 47980,
+        "max_ns": 257318,
+        "sum_ns": 6722842
+      },
+      "due_to_ack": {
+        "n": 4096,
+        "p50_ns": 79300,
+        "p95_ns": 1288651,
+        "p99_ns": 1434394,
+        "p999_ns": 1949756,
+        "max_ns": 2470287,
+        "sum_ns": 1503703418
+      },
+      "maintenance": {
+        "n": 256,
+        "p50_ns": 1421949,
+        "p95_ns": 1623855,
+        "p99_ns": 1987269,
+        "p999_ns": null,
+        "max_ns": 2597986,
+        "sum_ns": 368551813
+      },
+      "due_inside_maintenance": 1797,
+      "arrived_within_maintenance_to_ack": {
+        "n": 1748,
+        "p50_ns": 730733,
+        "p95_ns": 1335241,
+        "p99_ns": 1543313,
+        "p999_ns": 2271259,
+        "max_ns": 2470287,
+        "sum_ns": 1296622903
+      },
+      "drain_ns": 820454073,
+      "completion_rate": 4992.35744546057,
+      "missed_due_by_one_period": 29
+    },
+    {
+      "round": 2,
+      "arm": "keep",
+      "raw_file": "r2-keep.csv.gz",
+      "raw_csv_sha256": "92a6f6f15dcdd44726677dfa69ac0fe57270cfc8e35fa1ca4fe131a17f6895c4",
+      "due_to_send_begin": {
+        "n": 4096,
+        "p50_ns": 60485,
+        "p95_ns": 73777,
+        "p99_ns": 695359,
+        "p999_ns": 2754781,
+        "max_ns": 3145678,
+        "sum_ns": 329366261
+      },
+      "send_begin_to_api": {
+        "n": 4096,
+        "p50_ns": 7362,
+        "p95_ns": 26745,
+        "p99_ns": 366043,
+        "p999_ns": 2949539,
+        "max_ns": 3728643,
+        "sum_ns": 113332642
+      },
+      "api_to_ack": {
+        "n": 4096,
+        "p50_ns": 1131,
+        "p95_ns": 2944,
+        "p99_ns": 47300,
+        "p999_ns": 135258,
+        "max_ns": 375702,
+        "sum_ns": 10327226
+      },
+      "due_to_ack": {
+        "n": 4096,
+        "p50_ns": 69247,
+        "p95_ns": 139960,
+        "p99_ns": 1618128,
+        "p999_ns": 3166683,
+        "max_ns": 3801713,
+        "sum_ns": 453026129
+      },
+      "maintenance": {
+        "n": 0,
+        "p50_ns": null,
+        "p95_ns": null,
+        "p99_ns": null,
+        "p999_ns": null,
+        "max_ns": null,
+        "sum_ns": 0
+      },
+      "due_inside_maintenance": 0,
+      "arrived_within_maintenance_to_ack": {
+        "n": 0,
+        "p50_ns": null,
+        "p95_ns": null,
+        "p99_ns": null,
+        "p999_ns": null,
+        "max_ns": null,
+        "sum_ns": 0
+      },
+      "drain_ns": 819065770,
+      "completion_rate": 5000.819409166616,
+      "missed_due_by_one_period": 67
+    },
+    {
+      "round": 3,
+      "arm": "rewrite",
+      "raw_file": "r3-rewrite.csv.gz",
+      "raw_csv_sha256": "8d6fbd830a1727fdf20f022a2067a914aa64923f9c4f41c638274ec994b990ca",
+      "due_to_send_begin": {
+        "n": 4096,
+        "p50_ns": 60018,
+        "p95_ns": 67949,
+        "p99_ns": 97251,
+        "p999_ns": 382164,
+        "max_ns": 1505227,
+        "sum_ns": 255463920
+      },
+      "send_begin_to_api": {
+        "n": 4096,
+        "p50_ns": 14397,
+        "p95_ns": 1178807,
+        "p99_ns": 1603871,
+        "p999_ns": 4472795,
+        "max_ns": 5248315,
+        "sum_ns": 1269891452
+      },
+      "api_to_ack": {
+        "n": 4096,
+        "p50_ns": 1032,
+        "p95_ns": 2354,
+        "p99_ns": 3365,
+        "p999_ns": 21251,
+        "max_ns": 177311,
+        "sum_ns": 5339517
+      },
+      "due_to_ack": {
+        "n": 4096,
+        "p50_ns": 77763,
+        "p95_ns": 1240324,
+        "p99_ns": 1663194,
+        "p999_ns": 4531201,
+        "max_ns": 5307256,
+        "sum_ns": 1530694889
+      },
+      "maintenance": {
+        "n": 256,
+        "p50_ns": 1366136,
+        "p95_ns": 1651125,
+        "p99_ns": 2070912,
+        "p999_ns": null,
+        "max_ns": 5430587,
+        "sum_ns": 366810254
+      },
+      "due_inside_maintenance": 1793,
+      "arrived_within_maintenance_to_ack": {
+        "n": 1700,
+        "p50_ns": 768705,
+        "p95_ns": 1373687,
+        "p99_ns": 3137330,
+        "p999_ns": 5108378,
+        "max_ns": 5307256,
+        "sum_ns": 1351019022
+      },
+      "drain_ns": 821405445,
+      "completion_rate": 4986.575174212535,
+      "missed_due_by_one_period": 7
+    },
+    {
+      "round": 3,
+      "arm": "keep",
+      "raw_file": "r3-keep.csv.gz",
+      "raw_csv_sha256": "e0bf9f9cbfef4787feee31368d1971a14989bfa646cd22742197fe12e82dee26",
+      "due_to_send_begin": {
+        "n": 4096,
+        "p50_ns": 63005,
+        "p95_ns": 68230,
+        "p99_ns": 92626,
+        "p999_ns": 317578,
+        "max_ns": 406682,
+        "sum_ns": 257288387
+      },
+      "send_begin_to_api": {
+        "n": 4096,
+        "p50_ns": 9033,
+        "p95_ns": 23139,
+        "p99_ns": 62336,
+        "p999_ns": 1697202,
+        "max_ns": 2404166,
+        "sum_ns": 72092435
+      },
+      "api_to_ack": {
+        "n": 4096,
+        "p50_ns": 1753,
+        "p95_ns": 2764,
+        "p99_ns": 7481,
+        "p999_ns": 97373,
+        "max_ns": 438524,
+        "sum_ns": 8779833
+      },
+      "due_to_ack": {
+        "n": 4096,
+        "p50_ns": 74123,
+        "p95_ns": 91900,
+        "p99_ns": 223093,
+        "p999_ns": 1741522,
+        "max_ns": 2474226,
+        "sum_ns": 338160655
+      },
+      "maintenance": {
+        "n": 0,
+        "p50_ns": null,
+        "p95_ns": null,
+        "p99_ns": null,
+        "p999_ns": null,
+        "max_ns": null,
+        "sum_ns": 0
+      },
+      "due_inside_maintenance": 0,
+      "arrived_within_maintenance_to_ack": {
+        "n": 0,
+        "p50_ns": null,
+        "p95_ns": null,
+        "p99_ns": null,
+        "p999_ns": null,
+        "max_ns": null,
+        "sum_ns": 0
+      },
+      "drain_ns": 819088252,
+      "completion_rate": 5000.682148716742,
+      "missed_due_by_one_period": 9
+    },
+    {
+      "round": 3,
+      "arm": "fold",
+      "raw_file": "r3-fold.csv.gz",
+      "raw_csv_sha256": "cbf3c05075b79dfcb9c2aacb75ff96e47a638835b5c6ebc07b676870829a7f37",
+      "due_to_send_begin": {
+        "n": 4096,
+        "p50_ns": 61821,
+        "p95_ns": 67506,
+        "p99_ns": 81795,
+        "p999_ns": 1953241,
+        "max_ns": 2342826,
+        "sum_ns": 280299697
+      },
+      "send_begin_to_api": {
+        "n": 4096,
+        "p50_ns": 8984,
+        "p95_ns": 700765,
+        "p99_ns": 820416,
+        "p999_ns": 964166,
+        "max_ns": 1129183,
+        "sum_ns": 499841706
+      },
+      "api_to_ack": {
+        "n": 4096,
+        "p50_ns": 1142,
+        "p95_ns": 2133,
+        "p99_ns": 2834,
+        "p999_ns": 11637,
+        "max_ns": 110422,
+        "sum_ns": 5607555
+      },
+      "due_to_ack": {
+        "n": 4096,
+        "p50_ns": 73954,
+        "p95_ns": 766815,
+        "p99_ns": 893950,
+        "p999_ns": 2370181,
+        "max_ns": 3058095,
+        "sum_ns": 785748958
+      },
+      "maintenance": {
+        "n": 256,
+        "p50_ns": 933311,
+        "p95_ns": 1035982,
+        "p99_ns": 1147706,
+        "p999_ns": null,
+        "max_ns": 1320780,
+        "sum_ns": 239307520
+      },
+      "due_inside_maintenance": 1169,
+      "arrived_within_maintenance_to_ack": {
+        "n": 1059,
+        "p50_ns": 494867,
+        "p95_ns": 852912,
+        "p99_ns": 916120,
+        "p999_ns": 1023331,
+        "max_ns": 1190921,
+        "sum_ns": 526133479
+      },
+      "drain_ns": 819994736,
+      "completion_rate": 4995.154017671645,
+      "missed_due_by_one_period": 25
+    }
+  ]
+}

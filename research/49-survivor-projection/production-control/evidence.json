@@ -1,0 +1,304 @@
+{
+  "commit": "af3f425c13d345e168eddb91dec60ee53baee237",
+  "binary_sha256": "3de9eda832e7ffda7f76fcf6cef3319c5a5cd02926c8c9fd883aa7716bda8efe",
+  "machine": "x86_64",
+  "kernel": "6.18.64",
+  "tmpfs": "/dev/shm",
+  "method": "Each fresh process opens /dev/shm/<tempdir>/store. API WAL and checkpoint I/O measured once/arm using separate Linux syscall-forwarding libc wrappers. Counts include fsync of pathname ancestors on each open. Byte fields count actual positive read/write returns to state.wal or checkpoint.tmp. Peak disk sums regular files, including both WAL and stage at stage fsync. Six alternating paired uninstrumented whole processes per arm reported separately. Durations include startup, verification and shutdown; no device or cross-engine speed comparison.",
+  "counts": {
+    "keep": {
+      "phases": {
+        "init": {
+          "read_B": 0,
+          "write_B": 8,
+          "file_sync": 1,
+          "dir_sync": 5
+        },
+        "seed": {
+          "read_B": 0,
+          "write_B": 258461,
+          "file_sync": 3,
+          "dir_sync": 0
+        },
+        "hot16": {
+          "read_B": 0,
+          "write_B": 14592,
+          "file_sync": 256,
+          "dir_sync": 0
+        },
+        "reopen_mid": {
+          "read_B": 265765,
+          "write_B": 0,
+          "file_sync": 1,
+          "dir_sync": 5
+        },
+        "reopen_final": {
+          "read_B": 273061,
+          "write_B": 0,
+          "file_sync": 1,
+          "dir_sync": 5
+        },
+        "verify": {
+          "read_B": 0,
+          "write_B": 0,
+          "file_sync": 0,
+          "dir_sync": 0
+        }
+      },
+      "total": {
+        "read_B": 538826,
+        "write_B": 273061,
+        "file_sync": 262,
+        "dir_sync": 15
+      },
+      "after_mid": [
+        265765,
+        266240
+      ],
+      "after_final": [
+        273061,
+        274432
+      ],
+      "peak_logical_B": 273061,
+      "peak_allocated_B": 274432
+    },
+    "checkpoint": {
+      "phases": {
+        "init": {
+          "read_B": 0,
+          "write_B": 8,
+          "file_sync": 1,
+          "dir_sync": 5
+        },
+        "seed": {
+          "read_B": 0,
+          "write_B": 258461,
+          "file_sync": 3,
+          "dir_sync": 0
+        },
+        "hot16": {
+          "read_B": 0,
+          "write_B": 14592,
+          "file_sync": 256,
+          "dir_sync": 0
+        },
+        "checkpoint": {
+          "read_B": 0,
+          "write_B": 4135408,
+          "file_sync": 16,
+          "dir_sync": 16
+        },
+        "reopen_mid": {
+          "read_B": 258463,
+          "write_B": 0,
+          "file_sync": 1,
+          "dir_sync": 5
+        },
+        "reopen_final": {
+          "read_B": 258463,
+          "write_B": 0,
+          "file_sync": 1,
+          "dir_sync": 5
+        },
+        "verify": {
+          "read_B": 0,
+          "write_B": 0,
+          "file_sync": 0,
+          "dir_sync": 0
+        }
+      },
+      "total": {
+        "read_B": 516926,
+        "write_B": 4408469,
+        "file_sync": 278,
+        "dir_sync": 31
+      },
+      "after_mid": [
+        258463,
+        262144
+      ],
+      "after_final": [
+        258463,
+        262144
+      ],
+      "peak_logical_B": 517844,
+      "peak_allocated_B": 524288
+    }
+  },
+  "uninstrumented": [
+    {
+      "pair": 1,
+      "arm": "keep",
+      "cpu_us": 4496,
+      "elapsed_ns": 5013233,
+      "api_ns_by_phase": {
+        "init": 63914,
+        "seed": 586361,
+        "hot16": 229908,
+        "reopen_mid": 853703,
+        "reopen_final": 370524,
+        "verify": 109421
+      }
+    },
+    {
+      "pair": 1,
+      "arm": "checkpoint",
+      "cpu_us": 12546,
+      "elapsed_ns": 13028906,
+      "api_ns_by_phase": {
+        "init": 131774,
+        "seed": 2907891,
+        "hot16": 297815,
+        "checkpoint": 4875843,
+        "reopen_mid": 300512,
+        "reopen_final": 287953,
+        "verify": 109111
+      }
+    },
+    {
+      "pair": 2,
+      "arm": "checkpoint",
+      "cpu_us": 9528,
+      "elapsed_ns": 9862456,
+      "api_ns_by_phase": {
+        "init": 50945,
+        "seed": 941824,
+        "hot16": 194725,
+        "checkpoint": 5826788,
+        "reopen_mid": 344345,
+        "reopen_final": 378716,
+        "verify": 109902
+      }
+    },
+    {
+      "pair": 2,
+      "arm": "keep",
+      "cpu_us": 3031,
+      "elapsed_ns": 3439692,
+      "api_ns_by_phase": {
+        "init": 157301,
+        "seed": 733117,
+        "hot16": 159915,
+        "reopen_mid": 339618,
+        "reopen_final": 281624,
+        "verify": 124092
+      }
+    },
+    {
+      "pair": 3,
+      "arm": "keep",
+      "cpu_us": 4172,
+      "elapsed_ns": 4656073,
+      "api_ns_by_phase": {
+        "init": 53068,
+        "seed": 697304,
+        "hot16": 167916,
+        "reopen_mid": 665919,
+        "reopen_final": 655042,
+        "verify": 437153
+      }
+    },
+    {
+      "pair": 3,
+      "arm": "checkpoint",
+      "cpu_us": 17372,
+      "elapsed_ns": 17793695,
+      "api_ns_by_phase": {
+        "init": 52277,
+        "seed": 503990,
+        "hot16": 921442,
+        "checkpoint": 11086657,
+        "reopen_mid": 1809067,
+        "reopen_final": 465333,
+        "verify": 110072
+      }
+    },
+    {
+      "pair": 4,
+      "arm": "checkpoint",
+      "cpu_us": 7300,
+      "elapsed_ns": 7710244,
+      "api_ns_by_phase": {
+        "init": 80679,
+        "seed": 430302,
+        "hot16": 264900,
+        "checkpoint": 4157409,
+        "reopen_mid": 260312,
+        "reopen_final": 374691,
+        "verify": 109241
+      }
+    },
+    {
+      "pair": 4,
+      "arm": "keep",
+      "cpu_us": 2777,
+      "elapsed_ns": 3148114,
+      "api_ns_by_phase": {
+        "init": 89161,
+        "seed": 432505,
+        "hot16": 164315,
+        "reopen_mid": 325067,
+        "reopen_final": 360289,
+        "verify": 108900
+      }
+    },
+    {
+      "pair": 5,
+      "arm": "keep",
+      "cpu_us": 5920,
+      "elapsed_ns": 6390982,
+      "api_ns_by_phase": {
+        "init": 222056,
+        "seed": 2846551,
+        "hot16": 216248,
+        "reopen_mid": 598559,
+        "reopen_final": 324227,
+        "verify": 108850
+      }
+    },
+    {
+      "pair": 5,
+      "arm": "checkpoint",
+      "cpu_us": 14643,
+      "elapsed_ns": 15043511,
+      "api_ns_by_phase": {
+        "init": 133235,
+        "seed": 2618436,
+        "hot16": 263329,
+        "checkpoint": 8798935,
+        "reopen_mid": 258539,
+        "reopen_final": 290156,
+        "verify": 109741
+      }
+    },
+    {
+      "pair": 6,
+      "arm": "checkpoint",
+      "cpu_us": 7834,
+      "elapsed_ns": 8189168,
+      "api_ns_by_phase": {
+        "init": 49012,
+        "seed": 560784,
+        "hot16": 185772,
+        "checkpoint": 4560641,
+        "reopen_mid": 398325,
+        "reopen_final": 292370,
+        "verify": 183730
+      }
+    },
+    {
+      "pair": 6,
+      "arm": "keep",
+      "cpu_us": 5196,
+      "elapsed_ns": 5575589,
+      "api_ns_by_phase": {
+        "init": 116420,
+        "seed": 2295862,
+        "hot16": 218851,
+        "reopen_mid": 654031,
+        "reopen_final": 462019,
+        "verify": 109141
+      }
+    }
+  ]
+}

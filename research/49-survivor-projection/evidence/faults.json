@@ -1,0 +1,226 @@
+{
+  "case_columns": [
+    "syscall",
+    "ordinal",
+    "fault",
+    "stale_stages_before_reopen"
+  ],
+  "cases_by_layout": {
+    "three_replacements": [
+      [
+        "fdatasync",
+        1,
+        "kill-after",
+        1
+      ],
+      [
+        "fdatasync",
+        1,
+        "eio-before",
+        1
+      ],
+      [
+        "fdatasync",
+        2,
+        "kill-after",
+        2
+      ],
+      [
+        "fdatasync",
+        2,
+        "eio-before",
+        2
+      ],
+      [
+        "fdatasync",
+        3,
+        "kill-after",
+        3
+      ],
+      [
+        "fdatasync",
+        3,
+        "eio-before",
+        3
+      ],
+      [
+        "rename",
+        1,
+        "kill-after",
+        2
+      ],
+      [
+        "rename",
+        1,
+        "eio-before",
+        3
+      ],
+      [
+        "rename",
+        2,
+        "kill-after",
+        1
+      ],
+      [
+        "rename",
+        2,
+        "eio-before",
+        2
+      ],
+      [
+        "rename",
+        3,
+        "kill-after",
+        0
+      ],
+      [
+        "rename",
+        3,
+        "eio-before",
+        1
+      ],
+      [
+        "fsync",
+        1,
+        "kill-after",
+        0
+      ],
+      [
+        "fsync",
+        1,
+        "eio-before",
+        0
+      ]
+    ],
+    "trim_and_replacement": [
+      [
+        "fdatasync",
+        1,
+        "kill-after",
+        1
+      ],
+      [
+        "fdatasync",
+        1,
+        "eio-before",
+        1
+      ],
+      [
+        "ftruncate",
+        1,
+        "kill-after",
+        1
+      ],
+      [
+        "ftruncate",
+        1,
+        "eio-before",
+        1
+      ],
+      [
+        "fdatasync",
+        2,
+        "kill-after",
+        1
+      ],
+      [
+        "fdatasync",
+        2,
+        "eio-before",
+        1
+      ],
+      [
+        "rename",
+        1,
+        "kill-after",
+        0
+      ],
+      [
+        "rename",
+        1,
+        "eio-before",
+        1
+      ],
+      [
+        "fsync",
+        1,
+        "kill-after",
+        0
+      ],
+      [
+        "fsync",
+        1,
+        "eio-before",
+        0
+      ]
+    ],
+    "two_trims": [
+      [
+        "ftruncate",
+        1,
+        "kill-after",
+        0
+      ],
+      [
+        "ftruncate",
+        1,
+        "eio-before",
+        0
+      ],
+      [
+        "fdatasync",
+        1,
+        "kill-after",
+        0
+      ],
+      [
+        "fdatasync",
+        1,
+        "eio-before",
+        0
+      ],
+      [
+        "ftruncate",
+        2,
+        "kill-after",
+        0
+      ],
+      [
+        "ftruncate",
+        2,
+        "eio-before",
+        0
+      ],
+      [
+        "fdatasync",
+        2,
+        "kill-after",
+        0
+      ],
+      [
+        "fdatasync",
+        2,
+        "eio-before",
+        0
+      ]
+    ]
+  },
+  "controls": {
+    "alias_rejected_before_any_truncation": true,
+    "complete_bad_crc_other_short_tail_and_stage_preserved": true,
+    "missing_lane_rejected_before_truncation": true,
+    "short_tail_repaired": true
+  },
+  "faults_per_mode": {
+    "eio-before": 16,
+    "kill-after": 16
+  },
+  "fixture": {
+    "crossover_tombstones": 1,
+    "live_keys": 6,
+    "member_records": 10
+  },
+  "post_failure_checks": "per case: verify twice; then fold and verify twice; independent frame parser checks live bytes, all tombstones gone, no pending stages",
+  "probe_sha256": "3a0b323ddbb0a8c7613969d9a0e7ce6b2f73efe76ac7663812038f983ffefecf",
+  "scope": "Linux tmpfs; real successful syscalls followed by SIGKILL or pre-call EIO; same-kernel reopens, no device power loss"
+}

@@ -1,0 +1,12 @@
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running unittests engine.rs (target/release/build/fold-probe/0d0b514d646474f4/out/fold_probe-0d0b514d646474f4)
+
+running 4 tests
+test native::envelope_cost_and_malformed_ttl ... ok
+test native::native_dynamic_keys_expiry_and_owned_take_across_fold ... ok
+test native::oversized_expiry_decision_leaves_both_values_and_handle_intact ... ok
+test native::sealed_expiry_charges_one_bounded_decision_then_survives_rollback ... expiry_checkpoint rows=4 ttl_header_bytes=40 expired_key_bytes=16 decision_bytes=44 file_sync=1 dir_sync=0 empty_rows=4 empty_header_bytes=14 empty_disk_bytes=0 fold1=read:217,write:88,fdatasync:2,dir_fsync:1 fold2=read:132,write:0,fdatasync:1,dir_fsync:1
+ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.52s
+

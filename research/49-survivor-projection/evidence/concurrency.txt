@@ -1,0 +1,24 @@
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+1cc34276c48761754b43e35e0ee0a2378e29c93ab762131dab4db97aa198acc1  target/release/concurrency
+0a5e01f1dca4ecb6161df4e46de2ed907af14b5ba0a9499f097a0087c138156f  engine.rs
+207387d432cef3f5486e425d30c6302220604bda6c886bd2e8ef2ccfbfa37a08  format.rs
+ccaa01aaa4f86ada7a7d3d411caddc83da7e45f88b5eb90153cb39fa84ed7629  sync_gate.c
+natural	1	128	128	8192
+natural	4	512	437	32768
+natural	16	2048	1758	131072
+natural	1	128	128	8192
+natural	4	512	417	32768
+natural	16	2048	1695	131072
+natural	1	128	128	8192
+natural	4	512	456	32768
+natural	16	2048	1670	131072
+natural	1	128	128	8192
+natural	4	512	428	32768
+natural	16	2048	1664	131072
+controlled	lane0_commits=11	lane0_syncs=4	frames_before_release1=7	lane1_ack_id_before_release1=100	first_ack_id_before_release2=0	follower_acks_before_release2=0	all_lane_syncs=12	recovered=19

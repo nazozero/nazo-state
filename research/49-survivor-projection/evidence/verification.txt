@@ -1,0 +1,52 @@
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+    Finished `release` profile [optimized] target(s) in 0.00s
+     Running unittests engine.rs (target/release/build/fold-probe/0d0b514d646474f4/out/fold_probe-0d0b514d646474f4)
+
+running 8 tests
+test native::envelope_cost_and_malformed_ttl ... ok
+test native::native_dynamic_keys_expiry_and_owned_take_across_fold ... ok
+test native::oversized_expiry_decision_leaves_both_values_and_handle_intact ... ok
+test native::sealed_expiry_charges_one_bounded_decision_then_survives_rollback ... expiry_checkpoint rows=4 ttl_header_bytes=40 expired_key_bytes=16 decision_bytes=44 file_sync=1 dir_sync=0 empty_rows=4 empty_header_bytes=14 empty_disk_bytes=0 fold1=read:217,write:88,fdatasync:2,dir_fsync:1 fold2=read:132,write:0,fdatasync:1,dir_fsync:1
+ok
+test tests::damaged_frozen_source_closes_handle ... ok
+test tests::dynamic_multikey_short_prefixes_and_complete_bit_flips ... actual Rust recovery: 61 short tails, 488 full-length one-bit corruptions
+ok
+test tests::no_op_no_sync_and_large_dynamic_keys ... ok
+test tests::rollover_and_retire ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running unittests concurrency.rs (target/release/build/fold-probe/bf82e35a9ac4e164/out/concurrency-bf82e35a9ac4e164)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests open_load.rs (target/release/build/fold-probe/325f1113666506f6/out/open_load-325f1113666506f6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests probe.rs (target/release/build/fold-probe/59d1d1fc46cbe423/out/probe-59d1d1fc46cbe423)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests fold_probe
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `release` profile [optimized] target(s) in 0.06s
+3a0b323ddbb0a8c7613969d9a0e7ce6b2f73efe76ac7663812038f983ffefecf  target/release/probe
+1cc34276c48761754b43e35e0ee0a2378e29c93ab762131dab4db97aa198acc1  target/release/concurrency
+e56d401fa45cb1217e159f403e4ae81097abf71015bd39c5f1f99b53ec5dc621  target/release/open_load

@@ -1,0 +1,36 @@
+{
+  "controls": {
+    "deferred_next_sealed_pass_retires_crossover_tombstone": true,
+    "duplicate_max_refused": true,
+    "legal_old_witness_rollback_is_byte_identical_under_encoding": true,
+    "no_interpass_barrier_resurrects": true,
+    "short_prefixes_checked": 33,
+    "single_bit_corruptions_refused_before_trimming": 264,
+    "unsealed_adoption_reuses_counterexample": true,
+    "unsealed_tombstone_rollback_hides_later_ack_after_rank_reset": true
+  },
+  "model": "per-lane immutable replacement; two ordered directory barriers",
+  "operation_kinds": 9,
+  "panels": [
+    {
+      "depth": 3,
+      "first_pass_images": 16965,
+      "lanes": 2,
+      "legal_distinct_histories_as_images": 5583,
+      "post_seal_foreground_transitions": 134550,
+      "reopen_seal_clean_crash_images": 22189,
+      "second_pass_images": 6731,
+      "separate_sealed_images": 7475
+    },
+    {
+      "depth": 3,
+      "first_pass_images": 65176,
+      "lanes": 3,
+      "legal_distinct_histories_as_images": 17800,
+      "post_seal_foreground_transitions": 687474,
+      "reopen_seal_clean_crash_images": 91066,
+      "second_pass_images": 22630,
+      "separate_sealed_images": 25462
+    }
+  ]
+}

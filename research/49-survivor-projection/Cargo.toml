@@ -1,0 +1,23 @@
+[package]
+name = "fold-probe"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[lib]
+path = "engine.rs"
+
+[[bin]]
+name = "probe"
+path = "probe.rs"
+
+[workspace]
+
+[[bin]]
+name = "concurrency"
+path = "concurrency.rs"
+
+[[bin]]
+name = "open_load"
+path = "open_load.rs"
