@@ -1,0 +1,68 @@
+{
+  "scope": "Independent frozen-source and recorded correctness-gate audit; no builds/tests/performance executed by this reviewer. Source semantics are in AUDIT.md. A2 remains separate from A1.",
+  "commit": "7d7c39bd55708e81141c93fc29c9494973ffaa5e",
+  "base": "925a0e7b12674ee8a19c16886a885c6c44a4b1a5",
+  "checks": 57,
+  "errors": [],
+  "test_counts": {
+    "debug": {
+      "passed": 100,
+      "failed": 0,
+      "ignored": 5,
+      "suites": 15,
+      "ignored_names": [
+        "test commit::tests::crash_group_writer ... ignored, subprocess entrypoint for concurrent_acknowledgements_survive_process_kill",
+        "test journal::tests::crash_writer_subprocess ... ignored, subprocess entrypoint for acknowledged_frames_survive_process_kill",
+        "test crash_writer ... ignored, subprocess entrypoint for the process-kill integration tests",
+        "test retry_open_after_parent_sync_failure ... ignored, entrypoint for tools/acceptance/check_directory_sync.py",
+        "test deadline_ack_writer ... ignored, subprocess entrypoint for acknowledged_deadline_changes_survive_process_kill"
+      ],
+      "log_sha256": "c0ee63d3fda2a5d4533176469d6083eda1f37a494044d694516aa46d5dbd1872"
+    },
+    "release": {
+      "passed": 100,
+      "failed": 0,
+      "ignored": 5,
+      "suites": 15,
+      "ignored_names": [
+        "test commit::tests::crash_group_writer ... ignored, subprocess entrypoint for concurrent_acknowledgements_survive_process_kill",
+        "test journal::tests::crash_writer_subprocess ... ignored, subprocess entrypoint for acknowledged_frames_survive_process_kill",
+        "test crash_writer ... ignored, subprocess entrypoint for the process-kill integration tests",
+        "test retry_open_after_parent_sync_failure ... ignored, entrypoint for tools/acceptance/check_directory_sync.py",
+        "test deadline_ack_writer ... ignored, subprocess entrypoint for acknowledged_deadline_changes_survive_process_kill"
+      ],
+      "log_sha256": "88f7f304fa2e523544293b8f9336f1282144e1cc2a62522e69bf939603aee5cc"
+    },
+    "memory": {
+      "passed": 42,
+      "failed": 0,
+      "ignored": 0,
+      "suites": 15,
+      "ignored_names": [],
+      "log_sha256": "22f37eb97895019483313a554d138305f976e8f51113bad93ab1b75020f8b38d"
+    }
+  },
+  "input_sha256": {
+    "src/async_commit.rs": "1793566218d9c5678125c51f2f3e357ed80b6bbf27dba67f503b270b8daf7f04",
+    "src/async_store.rs": "a3493c93524f44d10f5830ae9c285891d02a65d196daed43da00e8fd91ba1460",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "b201f5b660a54430ee4032ea0d4c97fa6b90ce7fc757de0d9dd7c9123a7649db",
+    "src/journal.rs": "5632e84c1604b11daeb19038ad0c8a45d716baaedf8c190b1faf9352f99b6f23",
+    "src/lib.rs": "6ac145f28971d4d02cc05fefb1e6f38eaf6a75bbf7e146367c6bcb8c9156c050",
+    "src/store.rs": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+    "research/optional-durability/validation/explicit-sync/debug.log": "c0ee63d3fda2a5d4533176469d6083eda1f37a494044d694516aa46d5dbd1872",
+    "research/optional-durability/validation/explicit-sync/release.log": "88f7f304fa2e523544293b8f9336f1282144e1cc2a62522e69bf939603aee5cc",
+    "research/optional-durability/validation/explicit-sync/memory.log": "22f37eb97895019483313a554d138305f976e8f51113bad93ab1b75020f8b38d",
+    "research/optional-durability/validation/explicit-sync/clippy.log": "1bf236c565362d27b1e607ddfd7ae273738c270a575d404e7e10b7cdece4e049",
+    "research/optional-durability/validation/explicit-sync/fmt.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "research/optional-durability/validation/explicit-sync/gates.json": "e1e3cc70256f7053889bb8d9cd5152cc5d060b1d269f61b1bc48861722161ef9",
+    "research/optional-durability/validation/explicit-sync/summary.json": "370b644faee0e2d3a4325676f882f189da75328f39008f588119cdef463440c6",
+    "research/optional-durability/EXPLICIT_SYNC_PLAN.md": "a04156ce66f399b47ac0f1197e8ee67098fd99380cf5cae7c62e8b561ab2db2e",
+    "research/optional-durability/EXPLICIT_SYNC_RESULT.md": "6a5bd36bfd67cff53d5c442be5cad1f1835a928cd574d0a7e2f61c9cf7f8ea22"
+  },
+  "limitations": [
+    "Successful recorded commands are inspected receipts, not independent test re-execution.",
+    "Five ignored fixture/script-entrypoint names are retained and are not claimed as newly executed acceptance checks.",
+    "No A2 performance or crash evidence is certified by this file."
+  ]
+}

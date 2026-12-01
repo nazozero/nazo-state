@@ -1,0 +1,61 @@
+{
+  "issue": 67,
+  "source_core_public": "5729c1784b0f0784243f1eed4b6b7be11565305c",
+  "source_core_tested": "7d7c39bd55708e81141c93fc29c9494973ffaa5e",
+  "source_tree": "abab3b0015d479b4c4e67f8185bfdfc4dab54611",
+  "original_workspace": "/workspace/scratch/aa65c106dd42/nazo-state",
+  "archives": [
+    {
+      "archive": "a1-evidence.tar.zst",
+      "bytes": 5804044,
+      "sha256": "2311a12d8221f970ce60f1889b8b3205314f3c8dbeefa8cd9654b0e38c253651",
+      "files": 2262,
+      "uncompressed_file_bytes": 52527036,
+      "all_file_sizes_modes_and_sha256_verified": true,
+      "local_path": "/workspace/scratch/aa65c106dd42/nazo-state/research/optional-durability/artifacts/a1-evidence.tar.zst",
+      "repository_path": "research/optional-durability/artifacts/a1-evidence.tar.zst",
+      "remote_binary_delivery": "pending; stopped after normal Git push credential failure",
+      "manifest_path": "research/optional-durability/artifacts/a1-evidence.tar.zst.manifest.json",
+      "manifest_bytes": 554468,
+      "manifest_sha256": "6dca9e80ff5eb2af596aaca2e863689d5c408fc1d2ded6f2420a2eb5f80013f4",
+      "verification_receipt": "research/optional-durability/artifacts/a1-evidence.tar.zst.verification.json",
+      "verification_receipt_sha256": "ce410e1fcfbe3496fbb973ee30d6afb9f56516b989c9e16b6729fc76cac57b03",
+      "verification_scope": "Original completed member audit; recovery checked only compressed-file size/SHA-256, not repeated member validation."
+    },
+    {
+      "archive": "a2-evidence.tar.zst",
+      "bytes": 939996,
+      "sha256": "b0f21ac8f54f5826407fb8c779ac904a97a756353e862df5b8aa0104872c3121",
+      "files": 389,
+      "uncompressed_file_bytes": 14336701,
+      "all_file_sizes_modes_and_sha256_verified": true,
+      "local_path": "/workspace/scratch/aa65c106dd42/nazo-state/research/optional-durability/artifacts/a2-evidence.tar.zst",
+      "repository_path": "research/optional-durability/artifacts/a2-evidence.tar.zst",
+      "remote_binary_delivery": "pending; stopped after normal Git push credential failure",
+      "manifest_path": "research/optional-durability/artifacts/a2-evidence.tar.zst.manifest.json",
+      "manifest_bytes": 94490,
+      "manifest_sha256": "90c3ed2fe0b7ca798f0230a727f907731ad7737a1c21dea997f9b68d00d1439f",
+      "verification_receipt": "research/optional-durability/artifacts/a2-evidence.tar.zst.verification.json",
+      "verification_receipt_sha256": "dafc764412117f05d2bdf6b94e97fcac428b230308cace71c60fbf93a9b96131",
+      "verification_scope": "Original completed member audit; recovery checked only compressed-file size/SHA-256, not repeated member validation."
+    },
+    {
+      "archive": "rust-executables.tar.zst",
+      "bytes": 24167000,
+      "sha256": "0cfbcaf09c8fa78149749f1750545f17b112e7939f4a46ad3544764bbdac738d",
+      "files": 20,
+      "uncompressed_file_bytes": 194092710,
+      "all_file_sizes_modes_and_sha256_verified": true,
+      "local_path": "/workspace/scratch/aa65c106dd42/nazo-state/research/optional-durability/artifacts/rust-executables.tar.zst",
+      "repository_path": "research/optional-durability/artifacts/rust-executables.tar.zst",
+      "remote_binary_delivery": "pending; stopped after normal Git push credential failure",
+      "manifest_path": "research/optional-durability/artifacts/rust-executables.tar.zst.manifest.json",
+      "manifest_bytes": 4870,
+      "manifest_sha256": "7a9cecef93de69395f78a816f12bc4543176d63c1d59e401d764c852336cbbf1",
+      "verification_receipt": "research/optional-durability/artifacts/rust-executables.tar.zst.verification.json",
+      "verification_receipt_sha256": "ca64eeb536309dfd25eb2ce866c92627bc50717d46aec5561331f8ea0290e791",
+      "verification_scope": "Original completed member audit; recovery checked only compressed-file size/SHA-256, not repeated member validation."
+    }
+  ],
+  "delivery_policy": "No binary, Base64, complete archive or raw experiment log entered model context. No experiments rerun. Binary transfer is delegated to Codex; three whole archives supersede transfer-only Rust split files."
+}

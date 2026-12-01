@@ -66,9 +66,9 @@ touch R. Under one mutex, validation and R publication cannot lose a wakeup
 against the worker's condition-variable sleep.
 
 When `D < R <= W`, the worker selects synchronization of the current fixed W
-before later queued work, including an otherwise idle writer. After a write,
-the same guard that publishes W and releases OnBarrier credits decides whether
-sync is needed. Any `R > D` causes sync of that completed finite batch **even if
+before later queued work, including an otherwise idle writer. After publishing
+W and releasing OnBarrier credits, the worker checks the requested target under
+the state mutex before deciding to sync. Any `R > D` causes sync of that completed finite batch **even if
 newer requests have moved R beyond its end**. A later A or R cannot change the
 in-flight sync target. If a request arrives just after that guard, the next loop
 services it; it cannot be lost by the earlier decision.

@@ -142,7 +142,7 @@ accepted-to-durable latency of every request.
 ## Reproduction
 
 `run.py build` produces frozen candidate and baseline harness binaries.
-`run.py campaign` executes the finite paired screen, `run.py crash` checks the
+`run.py run` executes the finite paired screen, `run.py crash` checks the
 external ACK ledger, and the independent `analysis.py` reconstructs per-run
 counts, quantiles and comparisons from recorded outputs. Exact commands and
 artifact hashes are recorded with the results. `faults/run.py` runs actual

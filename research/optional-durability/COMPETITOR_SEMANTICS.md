@@ -1,6 +1,6 @@
 # Optional durability: official competitor semantic evidence
 
-审查日期：2026-12-01（Asia/Shanghai）。本文件是源码审查与实验设计材料；本轮没有运行性能负载，没有修改竞品源码，也没有重新运行历史 crash probe。下面明确区分本轮源码核验、继承的已执行证据与待测推论。
+审查日期：2026-12-01（Asia/Shanghai）。本文件初稿完成于源码审查与实验设计阶段；当时该审查没有运行性能负载、修改竞品源码或重新运行历史 crash probe。随后，协调执行阶段已构建并运行本文固定版本的官方 Redis、Valkey，以及官方 Kevy Embedded。阶段事实以 [PLAN.md](PLAN.md)、[MEASUREMENT_AUDIT.md](MEASUREMENT_AUDIT.md) 和各案例原始回执为准；原 `screen-v4` 保留 419 个有效结果与第 231 项无效结果，独立 `recovery-v4` 另存补测，不回填原样本。本文的源码语义结论、继承证据与实测阶段身份仍分别保留。
 
 ## 1. 固定来源
 
@@ -99,7 +99,7 @@ Sync:   ... --save "" --appendonly yes --appendfsync always   --no-appendfsync-o
 
 崩溃验证分三层：①只杀进程，②注入 short write/EIO/ENOSPC/worker panic，③真正可控的宿主/设备断电恢复。只有①不能证明断电丢失窗口。恢复必须验证事务全有或全无、前缀/依赖完整、重复非幂等操作，以及 durable receipt 之前已确认记录的覆盖。用 barrier 后 SIGKILL 能验证进程恢复协议，但不能校准设备缓存的真实断电保证。
 
-本轮环境 `command -v redis-server valkey-server` 未找到服务二进制；已有可读源码和 Kevy 缓存。没有据此虚构三方实测数字。性能结论须在后续 runner 中固定 Rust 1.100.0、编译 flags、设备/挂载、cgroup、CPU affinity、原始 per-op 数据、版本与命令。
+初稿源码审查时，环境中的 `command -v redis-server valkey-server` 尚未找到服务二进制，已有材料为可读源码和 Kevy 缓存；这只是当时的环境状态。后续协调执行已从固定官方来源构建 Redis 8.12.0 与 Valkey 9.2.1，并以实际 RESP TCP 路径完成 96 项部署对照；Kevy Embedded 7.0.0 也进入正式面板。版本、实际 ELF、启动 argv、有效配置与 CPU/内存原始观测保存在 [results/screen-v4](results/screen-v4) 的逐案例回执中，独立数值核验见 [validation/measurement-audit.json](validation/measurement-audit.json)。Rust 1.100.0、编译与设备/挂载证据见 [validation/toolchain-environment.json](validation/toolchain-environment.json) 和构建 source/ELF receipts。没有运行的控制及更强故障模型仍不能由这些已执行结果替代；尤其没有由 SIGKILL 推导设备掉电保证。
 
 ## 6. 对最小实现的直接启发
 

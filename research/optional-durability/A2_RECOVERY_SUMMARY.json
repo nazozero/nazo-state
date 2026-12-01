@@ -1,0 +1,53 @@
+{
+  "scope": "Restored prior recorded audits; no new benchmark, crash test, build or test execution.",
+  "performance": {
+    "scope": "Independent arithmetic, histogram, policy-prefix, identity and published-analysis audit; no engine execution.",
+    "core_commit": "7d7c39bd55708e81141c93fc29c9494973ffaa5e",
+    "benchmark_sha256": "da1d13259c4018e56e35d142a9bf2cf1c1a79473ea34bf32c6f9398d56d3230c",
+    "planned": 60,
+    "valid_observations": 60,
+    "checks": 60991,
+    "histograms": 240,
+    "nonempty_histograms": 66,
+    "cpu_qualified": 60,
+    "minimum_same_lease_free_bytes": 7216553984,
+    "errors": [],
+    "limitations": [
+      "These finite observations remain separate from A1.",
+      "Same confirmation is paired within each cell; later retention differs by policy.",
+      "A flat D is not a physical-writeback observation or a maximum power-loss window.",
+      "RSS/PSS maxima are sampled observations, not true peaks."
+    ],
+    "original_audit_path": "validation/a2-measurement-audit.json",
+    "original_audit_sha256": "f3e1ec38143913cbd47b45f2630ce2acfc6fdf11ac9c7eeaea3f5bd2a05e3104",
+    "original_audit_bytes": 149120
+  },
+  "crash": {
+    "scope": "Independent original pre-recovery snapshot inventories, complete WAL framing/Postcard payload/dependency replay, external ACK ledger and recovery-copy audit. No engine execution or power loss introduced.",
+    "core_commit": "7d7c39bd55708e81141c93fc29c9494973ffaa5e",
+    "crash_elf_sha256": "245eef962de2d61ab58d5c4a93996bf8fc8e1b883808fd4603aaf1ccd4b483fe",
+    "checks": 317217,
+    "minimum_same_lease_free_bytes": 7211573248,
+    "errors": [],
+    "limitations": [
+      "SIGKILL retains the operating-system page cache; observed zero loss is not a power-loss guarantee.",
+      "All four D prefixes are zero; these cases do not establish a new nonzero durable-acknowledgement claim.",
+      "All observed original tails are empty; preserved bytes allow inspection but do not newly exercise a torn nonempty tail.",
+      "ACK timestamps relative to the signal-send clock are signed observations, not time of process death or a hard loss window.",
+      "Controller source and retained manifests establish pre-recovery snapshot provenance; no second process recovery was executed by this reviewer."
+    ],
+    "totals": {
+      "cases": 4,
+      "accepted": 9188,
+      "complete_transactions": 9192,
+      "complete_puts": 18384,
+      "lost_accepted": 0,
+      "unacknowledged_recovered": 4,
+      "original_trailing_bytes": 0,
+      "partial_event_line_bytes": 0
+    },
+    "original_audit_path": "validation/a2-crash-audit.json",
+    "original_audit_sha256": "57b013f48fb89e62e5cbc19394519e8c935b0a75bb4d09973e1cf1447708c2c6",
+    "original_audit_bytes": 16845
+  }
+}
