@@ -1,0 +1,112 @@
+{
+  "native_base": "af3f425c13d345e168eddb91dec60ee53baee237",
+  "service_base": "fc14d56a134fd7b1e6bc7bfaaa3b002c96fea746",
+  "release_elf_sha256": "0fbfb64d49ff960214e28e863bb10d13472a161302a5a0a44e726d2b0b53f675",
+  "release_elf_bytes": 4179104,
+  "elf_gnu_size": "text\t   data\t    bss\t    dec\t    hex\tfilename\n 547922\t  16848\t   2744\t 567514\t  8a8da\t/tmp/f42-integration-target/release/nazo-state-server",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+  "kernel": "6.18.64",
+  "arch": "x86_64",
+  "build": "cargo +1.100.0 build --release --workspace --locked -j4",
+  "test_threads": 4,
+  "production_and_unit_test_inputs_sha256": {
+    "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+    "Cargo.toml": "16af64e5a21df83fbae242834de29ea0abfbea5eaad0f6396d1cfd27b2404650",
+    "Cargo.lock": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "src/clock.rs": "f10f57dfe91e61be7b17944355963468ef8ec694985ffea90463f5d1e847a958",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "49c8ef13545df81298c53d27360fcccec56f2acaff3bf947eb423f432fda95e6",
+    "src/journal.rs": "45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9",
+    "src/lib.rs": "4b5ff6e192ed0d32b5fb4f91e7af671f750a84345042bfc71ca1f87574fcf5f8",
+    "src/store.rs": "4842b2ad071132ff92dd116d78d83efd90da1fe8d0dbab44764c1155aae76d5a",
+    "crates/nazo-state-server/Cargo.toml": "93908bbd9705745846bd14af9d5ee0bccb4d095f9df270d74464f036f1e899df",
+    "crates/nazo-state-server/src/engine.rs": "ed1f3560f8ce4a5864df989d5c25578f1f2b8d0e11ce25f24e23d9fe7143124a",
+    "crates/nazo-state-server/src/engine_tests.rs": "907fb0b5932203875184c15017acc888e5e38b2f971c9a8125ab4c8dc730f0ec",
+    "crates/nazo-state-server/src/main.rs": "74aa5594afb90c8fef2b582c046326da18fff2d5bf07153af6017aef929e3ec8",
+    "crates/nazo-state-server/src/reactor.rs": "6e47559cb6e449f7583877b6933b7bc4e07096d350fa6f6ed5a93a595fa7b870",
+    "crates/nazo-state-server/src/resp.rs": "570787b5edf8fbb336d253e7ee6241a73f130a2fec8c16962da3da9660b3968e"
+  },
+  "native_memory_tree": [
+    "0nazo-state v0.1.0 (/workspace/scratch/395ff70a44ac/nazo-state)",
+    "1hashbrown v0.17.2",
+    "1parking_lot v0.13.0",
+    "2lock_api v0.5.0",
+    "3scopeguard v1.2.0",
+    "2parking_lot_core v0.10.0",
+    "3libc v0.2.191",
+    "3smallvec v1.16.6"
+  ],
+  "checks": {
+    "native-memory": {
+      "command": "cargo +1.100.0 test -p nazo-state --no-default-features --locked",
+      "counts": {
+        "passed": 55,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    "native-sync": {
+      "command": "cargo +1.100.0 test -p nazo-state --features persistence --locked",
+      "counts": {
+        "passed": 95,
+        "failed": 0,
+        "ignored": 5
+      }
+    },
+    "workspace-debug": {
+      "command": "cargo +1.100.0 test --workspace --all-features --locked",
+      "counts": {
+        "passed": 102,
+        "failed": 0,
+        "ignored": 5
+      }
+    },
+    "workspace-release": {
+      "command": "cargo +1.100.0 test --workspace --all-features --release --locked",
+      "counts": {
+        "passed": 102,
+        "failed": 0,
+        "ignored": 5
+      }
+    },
+    "acceptance-tools": {
+      "command": "cargo +1.100.0 test --manifest-path acceptance/Cargo.toml --locked",
+      "counts": {
+        "passed": 19,
+        "failed": 0,
+        "ignored": 3
+      }
+    }
+  },
+  "other_passed": [
+    "cargo fmt --all -- --check",
+    "cargo clippy --workspace --all-features --all-targets --locked -- -D warnings",
+    "cargo doc --workspace --all-features --locked --no-deps with RUSTDOCFLAGS=-Dwarnings",
+    "standalone acceptance fmt and clippy (all targets, -D warnings)",
+    "11 Python acceptance tests",
+    "26 Linux service admission controls, including both expected fatal exits"
+  ],
+  "directory_sync_events": [
+    "injected-eio",
+    "successful-resync",
+    "ack",
+    "successful-resync"
+  ],
+  "wire_smoke_rows": 32,
+  "wire_smoke_measured_replies": 2097152,
+  "wire_correctness_modes": {
+    "memory": 315,
+    "sync": 315
+  },
+  "filesystem_for_wire_and_suffix": "guest ext4",
+  "future_deadline_negative_control_elf_sha256": [
+    "bde85466bac3e14e9865801c20334cf1f10995bb6bb246d8d546db33b6913812",
+    "8c52ac2da18d270fdd32c38bf62813901f49eb63f71cfd41972d15245eea1b9c"
+  ],
+  "limits": [
+    "Guest CPUs, physical exclusivity unverified",
+    "Sync after a successful system call + injected EIO, no physical power-loss test",
+    "Two short paired smoke repeats; no tail or deployment acceptance"
+  ]
+}

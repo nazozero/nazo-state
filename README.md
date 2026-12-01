@@ -67,6 +67,21 @@ must remain stable. `DurableStore::prepare_read` also checks journal health.
 Preparation and handle storage have a cost, so prepared reuse is measured
 separately from ordinary lookup and is not substituted for it in comparisons.
 
+For a runtime-sized list of keys, `read_many_dyn` makes one atomic observation.
+The callback receives 0–64 borrowed positions in request order, including misses
+and duplicates. Use `transaction([..], ...)` for statically declared read/write
+transactions. Single-key reads and prepared handles retain their direct path.
+
+```rust
+use nazo_state::Store;
+let db = Store::<String, u64>::new();
+db.insert("a".into(), 7);
+let count = db.read_many_dyn(&["a", "missing", "a"], |entries| {
+    entries.iter().flatten().count()
+}).unwrap();
+assert_eq!(count, 2);
+```
+
 ## Multi-key transactions
 
 ```rust
@@ -145,10 +160,32 @@ before publication.
 maintenance: records may move, that shard is blocked during the operation, and
 later growth may allocate again. It does not remove expired resident records.
 
-## Final candidate and acceptance
+## Linux loopback service
 
-The final candidate retains the F9 architecture, default randomized hashing and
-native storage. The research phase is closed unless a reproducible, attributable
+Build the separate `nazo-state-server` workspace member for a bounded RESP2
+String/TTL service. Pass a loopback address and connection limit. A third
+argument selects synchronous storage in a trusted state directory. Port zero
+lets the kernel choose a port. The process prints the bound address when ready.
+
+```sh
+cargo +1.100.0 build -p nazo-state-server --release --locked
+target/release/nazo-state-server 127.0.0.1:6380 128
+# For Sync, start the service with a durable directory:
+target/release/nazo-state-server 127.0.0.1:6380 128 ./state
+```
+
+The embedded crate is the default workspace member. It has no service or
+network dependency. Its default features are empty. The server selects
+`fixed-clock`, which enables `persistence` and provides a stable conversion
+for absolute deadlines throughout the process lifetime. The one-thread inline
+reactor waits for an executing Sync mutation before serving another connection.
+
+[Command and resource limits, known limitations and compatibility roadmap](docs/convergence/INTEGRATION.md#scope-and-direct-replacement-roadmap)
+
+## Candidate and acceptance
+
+The integration candidate builds on the frozen native baseline `af3f425` and
+repaired inline service `fc14d56a`. The [integration decisions and U/V contract](docs/convergence/INTEGRATION.md) apply to this tree. The earlier convergence records describe their own pinned inputs. The research phase is closed unless a reproducible, attributable
 problem warrants a minimal correction. Full independent performance acceptance
 against official Kevy Embedded, Redis and Valkey is **pending**.
 
@@ -167,9 +204,10 @@ candidate.
 
 ```sh
 cargo +1.100.0 test --no-default-features --locked
-cargo +1.100.0 test --all-features --locked
-cargo +1.100.0 test --all-features --release --locked
-cargo +1.100.0 clippy --all-targets --all-features --locked -- -D warnings
+cargo +1.100.0 test -p nazo-state --features persistence --locked
+cargo +1.100.0 test --workspace --all-features --locked
+cargo +1.100.0 test --workspace --all-features --release --locked
+cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings
 ```
 
 The candidate is pinned to Rust **1.100.0**, Edition 2024. Retain the lockfiles

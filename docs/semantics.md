@@ -8,7 +8,7 @@ Performance results are valid only for the contract they actually exercise.
 A store holds native Rust keys and values. The application chooses its value type;
 no command parser, byte serialization, executor, service framework, or network is
 required for memory operations. Persisting a native type requires an encoding.
-The engine does not implement a Redis-compatible service or distributed consensus.
+The separate Linux service exposes a [bounded RESP2 command set](convergence/INTEGRATION.md#scope-and-direct-replacement-roadmap).
 
 ## Visibility and ownership
 
@@ -16,6 +16,12 @@ The engine does not implement a Redis-compatible service or distributed consensu
   are indivisible with respect to all other operations on that key.
 * Borrowed reads execute a closure while the value remains protected. References
   cannot escape the closure. Reading a large value does not copy its payload.
+* `read_many_dyn` accepts up to 64 borrowed queries. It locks the participating
+  shards in ascending order, checks expiration at one protected instant when
+  needed, and preserves input positions, including duplicates and misses.
+  Empty input invokes the callback once. Excess length fails before the
+  callback. The durable variant checks journal health before the callback and
+  again after unlock. An error after the callback cannot undo its side effects.
 * Update callbacks see an immutable reference and produce a replacement, deletion,
   or no-op. They run once. A callback panic applies none of its staged changes.
   Changes through interior mutability, external aliases, or callback side effects
@@ -33,9 +39,11 @@ The engine does not implement a Redis-compatible service or distributed consensu
   shard lock is released. The call still waits for that destruction before
   returning `false` or `Ok(false)`; it does not enqueue deferred reclamation.
 * Successful publication retires replaced values and removed records after all
-  affected locks are released, before returning. Pre-publication encoding errors
-  and callback unwinding may destroy staged values while guards remain alive;
-  the non-reentrant/non-panicking destructor requirement applies on these paths.
+  affected locks are released, before returning. If a transaction's publication
+  hook returns an error, the transaction releases all its shard guards before
+  destroying its staged changes and callback result. Single-key mutation errors
+  and unwinding through user code can still destroy values under a guard.
+  Destructors must obey the same non-reentrancy and panic requirements.
 * `resident_len` observes shards separately and counts expired residents until
   reclamation. It is not a globally atomic live-entry count. Explicit
   `shrink_to_fit` also observes and locks shards separately, can move resident
@@ -107,3 +115,10 @@ Saturation tests measure closed-loop service latency; an independently paced
 test is required for fixed-arrival latency. Label sampled percentiles and record
 their sample counts. Repetitions, source versions, seeds, payloads, key space,
 thread counts, maintenance, and CPU affinity belong with the raw results.
+
+The service explicitly opens its durable store with a `FixedClock` shared with
+protocol deadline conversion. A restart samples a new wall/monotonic mapping.
+If wall time moves backward, an old WAL Put may again be live on reopen even
+after physical sweep in the previous process. A later persisted Delete or a
+checkpoint omitting that entry removes this recovery basis. Native durable opens
+without an explicit mapping retain their original clock policy.
