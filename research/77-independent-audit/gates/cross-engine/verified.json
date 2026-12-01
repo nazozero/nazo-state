@@ -1,0 +1,151 @@
+{
+  "frozen": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+  "run": 46689634924,
+  "artifact": 15508759999,
+  "artifact_sha256": "342956d5aa7cf206685e8cce76bbaa8b49e1b7c1efff5e026aef829331e1d28f",
+  "helper": "dc8b1ba642d4f7a08ffaa07f83ed6a48458afb11ff80216c84d907a7f8246186",
+  "official_servers": {
+    "redis": {
+      "commit": "215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2",
+      "source_tree": "be27259ef075808cd67dc84f89ef1cc4f6f85019",
+      "binary_sha256": "a7ca9318f7c27fb5039680fbd99fef65a85a0910ea785a6abbcc3f3391c5f6c0"
+    },
+    "valkey": {
+      "commit": "d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef",
+      "source_tree": "8c2c66205ac30e6ae7beb012276d1a4c89b6a0fc",
+      "binary_sha256": "9af873cedcc4817c792afb0ab331be5c63c83e5bb5340b05e254541fbddbcd78"
+    }
+  },
+  "registry_archives": 48,
+  "filesystem": "/      /dev/nvme0n1p1 ext4   rw,relatime,discard,journal_async_commit,nobarrier,errors=remount-ro,commit=30,data=writeback",
+  "complete_ack_records": 17484,
+  "per_key_recovery_records": 384,
+  "cases": [
+    {
+      "engine": "nazo",
+      "cut": 17,
+      "ack_count": 17,
+      "keys": 32,
+      "unacknowledged_keys": [
+        17
+      ]
+    },
+    {
+      "engine": "nazo",
+      "cut": 257,
+      "ack_count": 257,
+      "keys": 32,
+      "unacknowledged_keys": [
+        1
+      ]
+    },
+    {
+      "engine": "nazo",
+      "cut": 4097,
+      "ack_count": 4097,
+      "keys": 32,
+      "unacknowledged_keys": [
+        1
+      ]
+    },
+    {
+      "engine": "kevy",
+      "cut": 17,
+      "ack_count": 17,
+      "keys": 32,
+      "unacknowledged_keys": [
+        17
+      ]
+    },
+    {
+      "engine": "kevy",
+      "cut": 257,
+      "ack_count": 257,
+      "keys": 32,
+      "unacknowledged_keys": [
+        1
+      ]
+    },
+    {
+      "engine": "kevy",
+      "cut": 4097,
+      "ack_count": 4097,
+      "keys": 32,
+      "unacknowledged_keys": [
+        1
+      ]
+    },
+    {
+      "engine": "redis",
+      "cut": 17,
+      "ack_count": 17,
+      "keys": 32,
+      "unacknowledged_keys": [
+        17
+      ]
+    },
+    {
+      "engine": "redis",
+      "cut": 257,
+      "ack_count": 257,
+      "keys": 32,
+      "unacknowledged_keys": [
+        1
+      ]
+    },
+    {
+      "engine": "redis",
+      "cut": 4097,
+      "ack_count": 4097,
+      "keys": 32,
+      "unacknowledged_keys": [
+        1
+      ]
+    },
+    {
+      "engine": "valkey",
+      "cut": 17,
+      "ack_count": 17,
+      "keys": 32,
+      "unacknowledged_keys": [
+        17
+      ]
+    },
+    {
+      "engine": "valkey",
+      "cut": 257,
+      "ack_count": 257,
+      "keys": 32,
+      "unacknowledged_keys": [
+        1
+      ]
+    },
+    {
+      "engine": "valkey",
+      "cut": 4097,
+      "ack_count": 4097,
+      "keys": 32,
+      "unacknowledged_keys": [
+        1
+      ]
+    }
+  ],
+  "fixed_rustsec": {
+    "before": {
+      "locked_registry_packages": 25,
+      "package_advisory_pairs": 7,
+      "active_package_version_matches": 0,
+      "active_ids": [],
+      "withdrawn_pairs": 0,
+      "patched_or_unaffected_pairs": 7
+    },
+    "after": {
+      "locked_registry_packages": 48,
+      "package_advisory_pairs": 7,
+      "active_package_version_matches": 0,
+      "active_ids": [],
+      "withdrawn_pairs": 0,
+      "patched_or_unaffected_pairs": 7
+    }
+  }
+}

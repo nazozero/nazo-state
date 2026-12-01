@@ -1,0 +1,91 @@
+{
+  "/workspace/scratch/63f115f81731/u51-evidence/results/host-hour/hour": {
+    "source": "49d1cd59afd024985e770cdaa101c49a762d3615",
+    "mode": null,
+    "rate": 40000,
+    "seconds": 3600,
+    "live_elf_verified": false,
+    "service_elf": "031c569e1f23e4cc95ddfa7ac217e933602a753af7249a05b357382194f820c6",
+    "offered": 144000000,
+    "completed": 144000000,
+    "cutoff": 143999998,
+    "completed_during_drain": 2,
+    "rejected": 0,
+    "errors": 0,
+    "live_oracle_keys": 8192,
+    "window_ns": 3600000097163,
+    "drain_ns": 97163,
+    "throughput_completed_per_s": 39999.99892041114,
+    "stages": {
+      "producer_lateness": {
+        "count": 144000000,
+        "p95": 74,
+        "p99": 85,
+        "p999": 652
+      },
+      "user_fifo": {
+        "count": 144000000,
+        "p95": 11471,
+        "p99": 27087,
+        "p999": 995839
+      },
+      "encode": {
+        "count": 144000000,
+        "p95": 1438,
+        "p99": 1920,
+        "p999": 12295
+      },
+      "tcp_request_wall": {
+        "count": 144000000,
+        "p95": 27071,
+        "p99": 37983,
+        "p999": 416767
+      },
+      "due_to_reply": {
+        "count": 144000000,
+        "p95": 31135,
+        "p99": 48383,
+        "p999": 1825791
+      }
+    },
+    "stage_evidence": "reported HDR summaries with count; no lossless bins or per-request timestamps in driver.json",
+    "phase_server_us_per_completed_op": 11.359097222222223,
+    "phase_driver_us_per_completed_op": 35.73881336655556,
+    "full_lifecycle_us_per_completed_op": {
+      "orchestrator": 0.011906898090277777,
+      "service": 11.360902777777772,
+      "load_process": 35.740208333333335
+    },
+    "full_lifecycle_total_us_per_completed_op": 47.11301800920138,
+    "sample_minutes": 60,
+    "interval_baseline_to_drained_seconds": 3601.030842386,
+    "pss": {
+      "server": {
+        "warm_KiB": 10207.0,
+        "late_KiB": 10207.0,
+        "pass_gate": true
+      },
+      "load": {
+        "warm_KiB": 72769.0,
+        "late_KiB": 72963.0,
+        "pass_gate": true
+      }
+    },
+    "fd_before_after": [
+      5,
+      5
+    ],
+    "recovery_gate": true,
+    "delivery_gate": true,
+    "sentinel_errors": [],
+    "sentinel_skipped": 0,
+    "sentinel_ok": 3601,
+    "hour_qualified": true,
+    "sha256": {
+      "contract.json": "99889bc2d3aabfb2f8e01f9af16245dd13b780be10da74817e8b1226a7a9b55e",
+      "driver.json": "6e2e0aa578e6a97ba06b03eeadc9472015dc2560f4e42abf7e323489a893d5dd",
+      "samples.jsonl": "8e5e6b21a9ba3c571dcf72530fd257436f3bb27069a8a8ef4fa4d81b1ae296c5",
+      "summary.json": "c8e1ea1bf708a093819c3907f1255f4ebed733c0359a5cefaa44bdc0f33c91fe"
+    }
+  }
+}

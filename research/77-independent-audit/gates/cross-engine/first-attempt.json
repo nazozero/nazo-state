@@ -1,0 +1,26 @@
+{
+  "run": 46688903100,
+  "checkout": [
+    "ce9613752e4dcde5eaca050302e612e53300a7e2",
+    "fe2861e3d4b7f3bc3c40deecf1aa9a2a5d17338b"
+  ],
+  "failure": "CARGO_INCREMENTAL set by the runner; accept.py rejected it before build",
+  "planned_ack_cases": 12,
+  "executed_ack_cases": 0,
+  "artifact_id": 15508639360,
+  "archive_sha256": "4f77764b8d4b39c387b9f231f8e9c6653ba48f1174669900d1c7f6246200c1dd",
+  "references": {
+    "redis": {
+      "commit": "215f2e33da9dfb2e0783cdd3a7acd29f8f6e9dd2",
+      "elf": "1d180043862d22cf6e416bd5b8103a7ed8318af7c85b5e8a047ed366f6cd2405",
+      "tree": "be27259ef075808cd67dc84f89ef1cc4f6f85019",
+      "tracked_files": 1961
+    },
+    "valkey": {
+      "commit": "d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef",
+      "elf": "eb62205c38d23862032ebf903351ff44281137ddf742bebd75a3aab935cf7c1d",
+      "tree": "8c2c66205ac30e6ae7beb012276d1a4c89b6a0fc",
+      "tracked_files": 2061
+    }
+  }
+}
