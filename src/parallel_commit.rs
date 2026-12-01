@@ -105,6 +105,10 @@ impl ParallelCommitter {
             // must not claim a later batch and acknowledge its own unfinished
             // transaction merely because that later batch completed.
             if ticket > state.assigned
+                // A second sync consumes another device operation. While a
+                // lane is busy, admit it only for two already-ready records;
+                // when both lanes are idle, singleton work starts immediately.
+                && (state.lanes.iter().all(Option::is_some) || state.pending.len() >= 2)
                 && let Some(lane) = state.lanes.iter().position(Option::is_some)
             {
                 let journal = state.lanes[lane].take().unwrap();

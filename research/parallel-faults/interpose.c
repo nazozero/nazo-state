@@ -31,6 +31,22 @@ static int armed(void) {
     char p[PATH_MAX];
     return path(p, "armed") && access(p, F_OK) == 0;
 }
+static int released(void) {
+    char p[PATH_MAX];
+    return path(p, "release-first") && access(p, F_OK) == 0;
+}
+static int s4_mode(void) {
+    return strncmp(mode(), "s4-", 3) == 0;
+}
+static int delayed_mode(void) {
+    return !strcmp(mode(), "reverse") || !strcmp(mode(), "error-race")
+        || s4_mode();
+}
+static int delayed_error(void) {
+    return !strcmp(mode(), "error-race")
+        || !strcmp(mode(), "s4-singleton-error")
+        || !strcmp(mode(), "s4-batch-error");
+}
 static int matches(int fd, const char *suffix) {
     if (!armed()) return 0;
     char link[64], actual[PATH_MAX], expected[PATH_MAX];
@@ -94,10 +110,15 @@ int fdatasync(int fd) {
     int result = (int)syscall(SYS_fdatasync, fd);
     int saved = errno;
     if (result != 0) { errno = saved; return result; }
-    if ((!strcmp(mode(), "reverse") || !strcmp(mode(), "error-race")) && n == 0) {
+    if (s4_mode() && n == 1) {
+        marker("second-sync-complete");
+        marker(released() ? "second-sync-after-release" : "second-sync-before-release");
+    }
+    if (s4_mode() && n >= 2) marker("extra-sync-complete");
+    if (delayed_mode() && n == 0) {
         marker("first-sync-held");
         wait_release();
-        if (!strcmp(mode(), "error-race")) {
+        if (delayed_error()) {
             marker("delayed-eio-hit"); errno = EIO; return -1;
         }
         marker("first-sync-released");

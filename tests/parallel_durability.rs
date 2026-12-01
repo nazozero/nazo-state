@@ -402,8 +402,11 @@ fn process_kill_preserves_every_ack_and_each_full_transaction_value() {
 
 type FaultStore = DurableStore<u64, Vec<u8>>;
 
-fn independent_key(store: &Arc<FaultStore>, held_key: u64) -> u64 {
+fn independent_key<const N: usize>(store: &Arc<FaultStore>, held_keys: [u64; N]) -> u64 {
     for candidate in 2..258 {
+        if held_keys.contains(&candidate) {
+            continue;
+        }
         let independent = thread::scope(|scope| {
             let (entered_tx, entered_rx) = mpsc::sync_channel(1);
             let (release_tx, release_rx) = mpsc::sync_channel(1);
@@ -411,10 +414,10 @@ fn independent_key(store: &Arc<FaultStore>, held_key: u64) -> u64 {
             let held_store = Arc::clone(store);
             let holder = scope.spawn(move || {
                 held_store
-                    .update(held_key, |_| {
+                    .transaction(held_keys, |_| {
                         entered_tx.send(()).unwrap();
                         release_rx.recv().unwrap();
-                        (Change::Keep, ())
+                        (std::array::from_fn(|_| Change::Keep), ())
                     })
                     .unwrap();
             });
@@ -463,10 +466,192 @@ fn wait_for_file(path: &Path) {
     }
 }
 
+fn linux_thread_id() -> String {
+    fs::read_link("/proc/thread-self")
+        .expect("admission fault tests require Linux procfs")
+        .file_name()
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_owned()
+}
+
+/// B has already entered its callback under a verified independent shard lock.
+/// A is in the interposer's held sync, and C does not yet exist. There is no
+/// competing store/state-lock owner or blocking user callback for B here.
+/// Observe its actual kernel wait instead of treating a fixed sleep as proof
+/// that the singleton has reached the coordinator. Unavailable procfs/wchan is
+/// an explicit failed qualification, never silently replaced by a time delay.
+fn wait_for_singleton_futex(root: &Path, tid: &str, result: &mpsc::Receiver<io::Result<()>>) {
+    let until = Instant::now() + Duration::from_secs(10);
+    let path = format!("/proc/self/task/{tid}/wchan");
+    loop {
+        assert!(
+            matches!(result.try_recv(), Err(mpsc::TryRecvError::Empty)),
+            "singleton B completed while unrelated A was still held"
+        );
+        let wchan = fs::read_to_string(&path)
+            .expect("cannot qualify B's kernel wait; no timing-only fallback");
+        if wchan.contains("futex") {
+            fs::write(
+                root.join("b-pending-futex.txt"),
+                format!("tid={tid}\nwchan={wchan}"),
+            )
+            .unwrap();
+            assert!(!root.join("release-first").exists());
+            assert!(!root.join("second-sync-complete").exists());
+            announce("S4_SINGLETON_PENDING_FUTEX");
+            return;
+        }
+        assert!(
+            Instant::now() < until,
+            "B never reached a verifiable futex wait"
+        );
+        thread::yield_now();
+    }
+}
+
+fn s4_admission_actor(
+    root: &Path,
+    directory: &Path,
+    mode: &str,
+    store: Arc<FaultStore>,
+    keys: (u64, u64, Option<u64>),
+) {
+    let (key_a, key_b, key_c) = keys;
+    let batch = mode == "s4-batch-reverse" || mode == "s4-batch-error";
+    let delayed_error = mode == "s4-singleton-error" || mode == "s4-batch-error";
+    assert!(matches!(
+        mode,
+        "s4-singleton-release" | "s4-singleton-error" | "s4-batch-reverse" | "s4-batch-error"
+    ));
+    let a_store = Arc::clone(&store);
+    let (a_tx, a_rx) = mpsc::channel();
+    let a = thread::spawn(move || {
+        announce("START A");
+        a_tx.send(a_store.insert(key_a, value(10, 1))).unwrap();
+    });
+    wait_for_file(&root.join("first-sync-held"));
+
+    let b_store = Arc::clone(&store);
+    let (b_callback_tx, b_callback_rx) = mpsc::sync_channel(1);
+    let (b_tx, b_rx) = mpsc::channel();
+    let b = thread::spawn(move || {
+        announce("START B");
+        let next = value(11, 1);
+        let tid = linux_thread_id();
+        let result = b_store.update(key_b, |_| {
+            // A bounded channel with one initially empty slot cannot park this
+            // sole send. After it, B returns immediately into persistence.
+            b_callback_tx.send(tid).unwrap();
+            (Change::set(next), ())
+        });
+        b_tx.send(result).unwrap();
+    });
+    let tid = b_callback_rx
+        .recv_timeout(Duration::from_secs(10))
+        .expect("B did not enter its independent shard callback");
+    wait_for_singleton_futex(root, &tid, &b_rx);
+
+    let mut c = None;
+    if batch {
+        let key_c = key_c.expect("batch mode requires three verified independent shards");
+        let c_store = Arc::clone(&store);
+        let (c_tx, c_rx) = mpsc::channel();
+        c = Some(thread::spawn(move || {
+            announce("START C");
+            c_tx.send(c_store.insert(key_c, value(12, 1))).unwrap();
+        }));
+        b_rx.recv_timeout(Duration::from_secs(10))
+            .expect("B/C batch waited for unrelated held A")
+            .unwrap();
+        c_rx.recv_timeout(Duration::from_secs(10))
+            .expect("C did not complete with B")
+            .unwrap();
+        assert!(matches!(a_rx.try_recv(), Err(mpsc::TryRecvError::Empty)));
+        assert!(!root.join("release-first").exists());
+        assert!(root.join("second-sync-before-release").exists());
+        assert!(!root.join("extra-sync-complete").exists());
+        announce("ACK B");
+        announce("ACK C");
+        // The controller releases A only after both successful results, and
+        // after observing exactly one other completed sync for this pair.
+        announce("S4_BATCH_ACK_WHILE_A_HELD");
+    } else {
+        assert!(matches!(b_rx.try_recv(), Err(mpsc::TryRecvError::Empty)));
+        // This event deliberately acknowledges lost independent admission for
+        // two callers. It asks the controller to finish/error A without adding C.
+        announce("S4_SINGLETON_PENDING_WHILE_A_HELD");
+    }
+
+    let a_result = a_rx
+        .recv_timeout(Duration::from_secs(20))
+        .expect("controller did not release lane A");
+    if delayed_error {
+        assert_eq!(a_result.unwrap_err().raw_os_error(), Some(5));
+        announce("RESULT A ERR");
+    } else {
+        a_result.unwrap();
+        announce("RESULT A OK");
+        announce("ACK A");
+    }
+    if !batch {
+        let b_result = b_rx
+            .recv_timeout(Duration::from_secs(10))
+            .expect("singleton remained stranded after the last active lane returned");
+        if delayed_error {
+            assert!(b_result.is_err());
+            assert!(!root.join("second-sync-complete").exists());
+            announce("RESULT B ERR WITHOUT_ADMISSION");
+        } else {
+            b_result.unwrap();
+            assert!(root.join("second-sync-after-release").exists());
+            assert!(!root.join("second-sync-before-release").exists());
+            announce("ACK B AFTER_A_RELEASE");
+        }
+    }
+    if delayed_error {
+        assert_fail_closed(&store, key_b);
+    }
+    a.join().unwrap();
+    b.join().unwrap();
+    if let Some(c) = c {
+        c.join().unwrap();
+    }
+    fs::remove_file(root.join("armed")).unwrap();
+    drop(store);
+    let reopened = FaultStore::open_parallel_with_shards(directory, 256).unwrap();
+    // A's real sync succeeded before the synthetic delayed return/error. B is
+    // absent only in the explicit singleton-error schedule, where it never had
+    // permission to write. Already ACKed B/C remain durable if A later errors.
+    assert_eq!(
+        reopened.read(&key_a, |v| v.cloned()).unwrap(),
+        Some(value(10, 1))
+    );
+    let b_version = usize::from(batch || !delayed_error);
+    assert_eq!(
+        reopened.read(&key_b, |v| v.cloned()).unwrap(),
+        Some(value(11, b_version))
+    );
+    if let Some(key_c) = key_c {
+        assert_eq!(
+            reopened.read(&key_c, |v| v.cloned()).unwrap(),
+            Some(value(12, 1))
+        );
+    }
+    announce(if batch {
+        "RECOVERED A=NEW B=NEW C=NEW"
+    } else if delayed_error {
+        "RECOVERED A=NEW B=OLD"
+    } else {
+        "RECOVERED A=NEW B=NEW"
+    });
+}
+
 /// The research/parallel-faults runner starts this test under LD_PRELOAD.
 /// The hook delays a real successful fsync return; it does not fake durability.
 #[test]
-#[ignore = "entrypoint for research/parallel-faults/verify.py"]
+#[ignore = "entrypoint for research/parallel-faults/run.py"]
 fn parallel_fault_actor() {
     let root = PathBuf::from(std::env::var_os("NAZO_PARALLEL_FAULT_ROOT").unwrap());
     let mode = std::env::var("NAZO_PARALLEL_FAULT_MODE").unwrap();
@@ -477,11 +662,21 @@ fn parallel_fault_actor() {
     let directory = root.join("store");
     let store = Arc::new(FaultStore::open_parallel_with_shards(&directory, 256).unwrap());
     let key_a = 1;
-    let key_b = independent_key(&store, key_a);
+    let key_b = independent_key(&store, [key_a]);
+    let key_c = (mode == "s4-batch-reverse" || mode == "s4-batch-error")
+        .then(|| independent_key(&store, [key_a, key_b]));
     store.insert(key_a, value(10, 0)).unwrap();
     store.insert(key_b, value(11, 0)).unwrap();
-    announce(&format!("READY A={key_a} B={key_b}"));
+    if let Some(key_c) = key_c {
+        store.insert(key_c, value(12, 0)).unwrap();
+    }
+    announce(&format!("READY A={key_a} B={key_b} C={key_c:?}"));
     fs::write(root.join("armed"), b"armed").unwrap();
+
+    if mode.starts_with("s4-") {
+        s4_admission_actor(&root, &directory, &mode, store, (key_a, key_b, key_c));
+        return;
+    }
 
     if mode == "reverse" || mode == "error-race" {
         let a_store = Arc::clone(&store);

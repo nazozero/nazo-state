@@ -86,7 +86,7 @@ impl Config {
             }
         }
         if !["nazo", "nazo_parallel", "kevy"].contains(&c.engine.as_str())
-            || ![1, 4, 8].contains(&c.threads)
+            || ![1, 2, 4, 8].contains(&c.threads)
             || ![64, 4096].contains(&c.payload)
             || !["changing_write", "mixed20", "mixed50", "mixed_tx"].contains(&c.work.as_str())
             || !["throughput", "latency"].contains(&c.pass.as_str())
