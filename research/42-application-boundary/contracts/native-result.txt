@@ -1,0 +1,10 @@
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: x86_64-unknown-linux-gnu
+release: 1.100.0
+LLVM version: 23.1.5
+key=existing result=DuplicateKey callback=false existing=7 absent=None
+key=absent result=DuplicateKey callback=false existing=7 absent=None
+executable_sha256=b88c959ed991a0f9b9b80af4531c847d24b2eb2d14438a090c92de3608225d4e

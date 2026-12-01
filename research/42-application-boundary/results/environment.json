@@ -1,0 +1,46 @@
+{
+  "elf_sha256": "520f56ba035434bfd9965147ebacc702f53439c1e3889ff412c6b149f627f17e",
+  "rustc": [
+    "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "binary: rustc",
+    "commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a",
+    "commit-date: 2026-11-09",
+    "host: x86_64-unknown-linux-gnu",
+    "release: 1.100.0",
+    "LLVM version: 23.1.5"
+  ],
+  "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+  "kernel": "6.18.64",
+  "machine": "x86_64",
+  "libc": [
+    "glibc",
+    "2.41"
+  ],
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "process_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "hypervisor_flag": true,
+  "pmu": {
+    "cycles": "ENOENT",
+    "instructions": "ENOENT",
+    "cache_misses": "ENOENT",
+    "task_clock": "available"
+  },
+  "cgroup_cpu_stat_visible": false,
+  "physical_core_exclusivity": "unverified",
+  "sched_switch_accessible": false,
+  "glibc_tunables": null,
+  "ld_preload": null,
+  "source": "af3f425c13d345e168eddb91dec60ee53baee237",
+  "edition": 2024,
+  "profile": "release ThinLTO, one CGU, debug=2"
+}

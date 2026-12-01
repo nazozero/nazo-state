@@ -1,0 +1,34 @@
+{
+  "redis": {
+    "server": "Redis server v=8.12.0 sha=215f2e33:0 malloc=jemalloc-5.3.0 bits=64 build=300e8ffbbd451b33",
+    "client": "redis-cli 8.12.0 (git:215f2e33)",
+    "server_sha256": "c327d27f2655255a3678921a92b0c66bde8ebc53dd009230654bd94aff00ffac",
+    "client_sha256": "513ce8cba9002e0a7528295adae76a0dfd481fc299b13bed56c4320dfd345cbb",
+    "server_config": {
+      "port": 0,
+      "unixsocketperm": "700",
+      "save": "",
+      "appendonly": "no"
+    },
+    "status": "blocked_before_ready",
+    "process_returncode": 1,
+    "error": "10:M 01 Dec 2026 19:51:06.894 # Failed opening Unix socket: creating socket: Operation not permitted",
+    "commands_executed": 0
+  },
+  "valkey": {
+    "server": "Valkey server v=9.2.1 sha=00000000:1 malloc=jemalloc-5.3.0 bits=64 build=1c365ce4e70ce510",
+    "client": "valkey-cli 9.2.1",
+    "server_sha256": "8cc017f08079d4561883d5e6bf5302f85e22ec420c9456dd659776a881db4937",
+    "client_sha256": "7a82bf789fe027b5985434ca8d842292626a6c7f2866469478ae71065b399e46",
+    "server_config": {
+      "port": 0,
+      "unixsocketperm": "700",
+      "save": "",
+      "appendonly": "no"
+    },
+    "status": "blocked_before_ready",
+    "process_returncode": 1,
+    "error": "13:M 01 Dec 2026 19:51:06.958 # Failed opening Unix socket: creating socket: Operation not permitted",
+    "commands_executed": 0
+  }
+}

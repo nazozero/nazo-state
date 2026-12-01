@@ -26,8 +26,9 @@ assert set(workers+[args.aux]) <= os.sched_getaffinity(0)
 elf = args.elf.resolve()
 elf_sha = hashlib.sha256(elf.read_bytes()).hexdigest()
 families = set(args.families.split(","))
-assert families <= {"dispatch", "history", "tail", "arena"}
+assert families <= {"dispatch", "history", "tail", "arena", "previous"}
 conditions = {"dispatch":["generic-none","single-none"], "tail":["generic-none","single-none"],
+              "previous":["single-target","single-other","single-independent_target","single-independent_other","single-none"],
               "history":["single-target","single-other","single-none"], "arena":["generic-none"]}
 def check_hist(h, count):
     assert h["samples"] == count == sum(n for _,n in h["bins"])
@@ -44,14 +45,20 @@ def check_hist(h, count):
                 break
 def run(fam,work,n,keys,e,arena,rep):
     cond = conditions[fam].copy()
-    if fam == "history":
+    if fam == "previous":
+        # Ten Williams sequences for five treatments, balanced for position and previous arm.
+        positions = [(r+rep)%5 for r in (0,1,4,2,3)]
+        if (rep//5)%2:
+            positions.reverse()
+        cond = [cond[i] for i in positions]
+    elif fam == "history":
         cond = list(itertools.permutations(cond))[rep % 6]
     elif rep % 2:
         cond.reverse()
     sample = int(fam=="tail")
     cmd = [str(elf),e,work,"4",str(keys),"64",str(n//4),str(sample),"uniform",
            str(args.seed_base+rep),args.workers,"256","-","0",",".join(cond),
-           str(int(fam=="history")),str(rep%2)]
+           str(int(fam in ("history","previous"))),str(rep%2)]
     env = dict(os.environ,APP_AUX=str(args.aux))
     env.pop("MALLOC_ARENA_MAX",None)
     if arena=="one":
@@ -91,6 +98,8 @@ with args.output.open("x") as out:
     for rep in range(args.rounds):
         cells = []
         for work in ("read","mix20"):
+            if "previous" in families:
+                cells.append(("previous",work,131072,65536))
             if "dispatch" in families:
                 for n in (131072,6400000):
                     cells.append(("dispatch",work,n,65536))

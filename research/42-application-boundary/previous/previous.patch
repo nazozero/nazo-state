@@ -1,0 +1,32 @@
+--- a/acceptance/app42/main.rs
++++ b/acceptance/app42/main.rs
+@@ -154,12 +154,18 @@
+     let warm_start = Instant::now();
+     let cpu0 = cpu(libc::CLOCK_THREAD_CPUTIME_ID);
+     if c.history != "none" {
+-        let table = if c.history == "target" {
++        let table = if matches!(c.history, "target" | "independent_target") {
+             &mut a
+         } else {
+             shadow.as_mut().unwrap()
+         };
+-        let mut prefix = Rng(rng.0);
++        // Independent history consumes no future key. Target and control get the same stream.
++        let previous_seed = if c.history.starts_with("independent_") {
++            rng.0 ^ 0xd943_826a_520b_3ac7
++        } else {
++            rng.0
++        };
++        let mut prefix = Rng(previous_seed);
+         for _ in 0..32768 {
+             let idx = prefix.next() as usize % c.keys;
+             if c.work == "mix20" {
+@@ -331,7 +337,7 @@
+     assert!(matches!(c.engine, "kevy" | "nazo") && matches!(c.work, "read" | "mix20"));
+     assert_eq!(c.dist, "uniform");
+     assert!(
+-        matches!(c.path, "single" | "generic") && matches!(c.history, "target" | "other" | "none")
++        matches!(c.path, "single" | "generic") && matches!(c.history, "target" | "other" | "none" | "independent_target" | "independent_other")
+     );
+     assert!(c.history == "none" || c.dual);
+     let make = || Shared::open(c.engine, c.work, c.shards, c.addr);
