@@ -1,0 +1,142 @@
+name: U51 frozen candidate acceptance
+on:
+  push:
+    branches: [acceptance/u51-ce961375-fixed]
+    paths: ['.github/workflows/u51-acceptance.yml']
+permissions:
+  contents: read
+env:
+  FROZEN: ce9613752e4dcde5eaca050302e612e53300a7e2
+  DRIVER: 49d1cd59afd024985e770cdaa101c49a762d3615
+jobs:
+  soak:
+    name: One hour ${{ matrix.mode }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 145
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [memory, sync]
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: evidence, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.FROZEN }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DRIVER }}
+          path: driver
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.100.0'}
+      - name: Verify and build the frozen programs
+        shell: bash
+        run: |
+          mkdir -p receipts
+          cd candidate
+          test "$(git rev-parse HEAD)" = "$FROZEN"
+          python3 tools/source_manifest.py check
+          git status --porcelain > ../receipts/source-status
+          rustc +1.100.0 -vV > ../receipts/compiler.txt
+          cargo +1.100.0 -V >> ../receipts/compiler.txt
+          sha256sum Cargo.lock acceptance/Cargo.lock docs/convergence/source-manifest.json > ../receipts/inputs.sha256
+          cp Cargo.lock ../receipts/Cargo.lock
+          cargo +1.100.0 build --release --workspace --locked
+          cd ../driver
+          test "$(git rev-parse HEAD)" = "$DRIVER"
+          sha256sum research/75-service/Cargo.lock research/75-service/src/bin/service-load.rs >> ../receipts/inputs.sha256
+          cargo +1.100.0 build --release --locked --manifest-path research/75-service/Cargo.toml --features bench --bin service-load --target-dir "$RUNNER_TEMP/driver-target"
+          cd ..
+          lscpu -e > receipts/cpus.txt
+          cat /proc/self/status /proc/self/cgroup > receipts/affinity.txt
+          findmnt -T "$RUNNER_TEMP" > receipts/filesystem.txt
+      - name: Continuous fixed workset, drain and reclamation
+        run: |
+          args=()
+          if [[ '${{ matrix.mode }}' == sync ]]; then args+=(--data-root "$RUNNER_TEMP/u51-sync-data"); fi
+          python3 evidence/research/51-frozen/long/run.py --candidate "$PWD/candidate/target/release/nazo-state-server" --load "$RUNNER_TEMP/driver-target/release/service-load" --source "$FROZEN" --out "$PWD/receipts/run" --mode ${{ matrix.mode }} "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: u51-soak-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: receipts/
+          if-no-files-found: error
+  resources:
+    runs-on: ubuntu-24.04
+    outputs:
+      formal: ${{ steps.cpu.outputs.formal }}
+    steps:
+      - id: cpu
+        run: |
+          python3 - <<'PY'
+          import os
+          cpus=sorted(os.sched_getaffinity(0))
+          print('Allowed logical CPUs:',cpus,flush=True)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f: print('formal='+str(len(cpus)>=5).lower(),file=f)
+          PY
+  contract:
+    needs: resources
+    if: needs.resources.outputs.formal == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [core, size, tuning, pipeline, durable, open, observer]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.FROZEN }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.100.0'}
+      - name: Run the original complete panel
+        run: |
+          mkdir results
+          test "$(git rev-parse HEAD)" = "$FROZEN"
+          python3 tools/source_manifest.py check
+          python3 acceptance/accept.py build --target-dir "$RUNNER_TEMP/acceptance-build"
+          python3 acceptance/build_references.py --output "$RUNNER_TEMP/ref"
+          cp "$RUNNER_TEMP/ref/reference-build.json" "$RUNNER_TEMP/acceptance-build/acceptance-build.json" results/
+          cpus=$(python3 -c 'import os; print(",".join(map(str,sorted(os.sched_getaffinity(0))[:5])))')
+          python3 acceptance/accept.py plan --suite ${{ matrix.suite }} --cpus "$cpus" --build results/acceptance-build.json --reference-build results/reference-build.json --redis "$RUNNER_TEMP/ref/redis-source/src/redis-server" --valkey "$RUNNER_TEMP/ref/valkey-source/src/valkey-server" --output results/campaign
+          python3 acceptance/accept.py run --plan results/campaign/plan.json
+      - name: Audit attempted and missing IDs
+        if: always()
+        run: test ! -f results/campaign/plan.json || python3 acceptance/verify.py --plan results/campaign/plan.json --output results/audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: u51-${{ matrix.suite }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            results/
+            !results/campaign/runs/**/data/
+  ack-crash:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.FROZEN }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with: {toolchain: '1.100.0'}
+      - name: Verify all four engines on the real guest volume
+        run: |
+          test "$(git rev-parse HEAD)" = "$FROZEN"
+          python3 tools/source_manifest.py check
+          mkdir results
+          python3 acceptance/accept.py build --target-dir "$RUNNER_TEMP/build"
+          cp "$RUNNER_TEMP/build/acceptance-build.json" results/
+          python3 acceptance/build_references.py --output "$RUNNER_TEMP/ref"
+          cp "$RUNNER_TEMP/ref/reference-build.json" results/
+          findmnt -T "$RUNNER_TEMP" > results/filesystem.txt
+          python3 acceptance/crash.py --build results/acceptance-build.json --binary "$RUNNER_TEMP/build/release/acceptance-crash" --reference-build results/reference-build.json --redis "$RUNNER_TEMP/ref/redis-source/src/redis-server" --valkey "$RUNNER_TEMP/ref/valkey-source/src/valkey-server" --data-root "$RUNNER_TEMP/crash-data" --out results/crash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: u51-ack-crash-${{ github.run_id }}-${{ github.run_attempt }}
+          path: results/
