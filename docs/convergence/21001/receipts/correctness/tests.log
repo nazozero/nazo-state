@@ -1,0 +1,23 @@
+   Compiling nazo-state v0.1.0 (/tmp/f21001-qa-final)
+    Finished `test` profile [unoptimized] target(s) in 2.22s
+     Running tests/owned_many.rs (/dev/shm/f21001-test-target/debug/build/nazo-state/b278c9e431b35a4c/out/owned_many-b278c9e431b35a4c)
+
+running 5 tests
+test collision_growth_mixed_overwrite_keeps_the_owned_allocation ... ok
+test limits_apply_to_positions_and_collision_equality_preserves_last_value ... ok
+test replace_clears_deadline_delete_retires_expired_and_counts_only_live ... ok
+test replacement_and_deletion_release_all_locks_before_retired_or_unused_values_drop ... ok
+test same_and_cross_shard_snapshots_observe_one_epoch_or_all_deleted ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/owned_many_durable.rs (/dev/shm/f21001-test-target/debug/build/nazo-state/844896fd058ee0ac/out/owned_many_durable-844896fd058ee0ac)
+
+running 4 tests
+test old_format_one_frame_per_operation_and_expired_resident_receives_a_tombstone ... ok
+test owned_many_fault_worker ... ignored
+test rejected_values_and_keys_drop_after_unlock_on_serialization_error_or_panic ... ok
+test serialization_error_or_unwind_of_put_or_delete_preserves_full_wal_and_healthy_handle ... ok
+
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.23s
+

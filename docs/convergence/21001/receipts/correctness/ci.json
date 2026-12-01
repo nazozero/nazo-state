@@ -1,0 +1,157 @@
+{
+  "source": "c0e4b1f21f1eb214c9b0a956e886fdca0f468d61",
+  "run": "https://github.com/nazozero/nazo-state/actions/runs/46712096763",
+  "jobs": [
+    {
+      "id": 142874053787,
+      "name": "correctness",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 46712096763,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run dtolnay/rust-toolchain@stable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Run Swatinem/rust-cache@v2",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Check frozen source identity",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Run cargo +1.100.0 fmt --all -- --check",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Run cargo +1.100.0 clippy --workspace --all-targets --all-features --locked -- -D warnings",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Run cargo +1.100.0 test -p nazo-state --no-default-features --locked",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Run cargo +1.100.0 test -p nazo-state --features persistence --locked",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Run cargo +1.100.0 test --workspace --all-features --locked",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Run cargo +1.100.0 test --workspace --all-features --release --locked",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        },
+        {
+          "name": "Run cargo +1.100.0 build --release --workspace --locked",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Verify Linux admission under injected syscall failures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        },
+        {
+          "name": "Verify directory-sync failure and retry",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14
+        },
+        {
+          "name": "Verify bounded durable batches under WAL faults",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15
+        },
+        {
+          "name": "Check acceptance tools",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16
+        },
+        {
+          "name": "Retain correctness receipt",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17
+        },
+        {
+          "name": "Post Run Swatinem/rust-cache@v2",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 33
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 34
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 35
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 15522952117,
+      "name": "directory-sync-46712096763-1",
+      "size_in_bytes": 2449,
+      "url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/15522952117",
+      "archive_download_url": "https://api.github.com/repos/nazozero/nazo-state/actions/artifacts/15522952117/zip",
+      "expired": false,
+      "created_at": "2026-12-01T18:15:14Z",
+      "expires_at": "2027-03-01T18:12:49Z",
+      "updated_at": "2026-12-01T18:15:14Z",
+      "digest": "sha256:9da23b219d241a67be37be1cf22255b976dcacb32caab6c08ce7e09956e77405",
+      "workflow_run": {
+        "id": 46712096763,
+        "repository_id": 1475592348,
+        "head_repository_id": 1475592348,
+        "head_branch": "integration/21001-bounded-atomic-write",
+        "head_sha": "c0e4b1f21f1eb214c9b0a956e886fdca0f468d61"
+      }
+    }
+  ]
+}

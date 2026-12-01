@@ -164,6 +164,190 @@
       "bytes": 3746,
       "sha256": "d5bfe95499e81fc45be193c7b341b4dfb2ea0762e143b8118358daf973658271"
     },
+    "docs/convergence/21001/receipts/.gitattributes": {
+      "bytes": 148,
+      "sha256": "e25c2f403d64d9d5a4fa21e7b310a849be48085f0f50408f3e1016f202902a3f"
+    },
+    "docs/convergence/21001/receipts/README.md": {
+      "bytes": 7558,
+      "sha256": "aa4317347b967d50d80687b161d3791572e58e75b24923a4fb596f4269f8f9e5"
+    },
+    "docs/convergence/21001/receipts/core-audit/AUDIT.md": {
+      "bytes": 5015,
+      "sha256": "57460741ccccc33dfd1f7dc96e413f8fed86739525c910e7c7d39eee64eecc31"
+    },
+    "docs/convergence/21001/receipts/core-audit/eq_unwind.json": {
+      "bytes": 185,
+      "sha256": "ae67879d8b6c74794270c8e24322f290ecc50bcc4c50b31f4fd42929470aa4cf"
+    },
+    "docs/convergence/21001/receipts/core-audit/eq_unwind.rs": {
+      "bytes": 4618,
+      "sha256": "9a575498b370de07e51ae6eec7c7b5deb56974ca86226db293ee9dcce1467836"
+    },
+    "docs/convergence/21001/receipts/core-audit/eq_unwind.stderr": {
+      "bytes": 526,
+      "sha256": "a2e993ece7e35421ff544ead2ef427d7eb2d1ecf4c106e6c17ae0d368f23e29a"
+    },
+    "docs/convergence/21001/receipts/core-audit/identity.json": {
+      "bytes": 2950,
+      "sha256": "a629139f969e5d6998d4f72bb5e4ec6afd0ae603004938bb184f6cc3147cb6b0"
+    },
+    "docs/convergence/21001/receipts/core-audit/identity.py": {
+      "bytes": 3222,
+      "sha256": "8d875ff64be14af3d62fdd6488a264fd461e684e8efeddb40d68718417bbd22c"
+    },
+    "docs/convergence/21001/receipts/core-audit/run.sh": {
+      "bytes": 799,
+      "sha256": "5f8834d2b2d9abd951a8400fb4c9ea97aab4036a1cf5e2a7bb26e727c83c156d"
+    },
+    "docs/convergence/21001/receipts/correctness/README.md": {
+      "bytes": 3160,
+      "sha256": "9e94822f0493398020d81900263cc800adc2248aee9876d3b7249f5d8e7befce"
+    },
+    "docs/convergence/21001/receipts/correctness/ci.json": {
+      "bytes": 4713,
+      "sha256": "236b0b7116dd408f86524085991dfb3d6a1b9df42bbfbe367479ebd04d9a457a"
+    },
+    "docs/convergence/21001/receipts/correctness/faults.json": {
+      "bytes": 11384,
+      "sha256": "afdcd9d2a5b5b71542f7b40f97b889b8a84f569e097036caf0a1175476e2d78a"
+    },
+    "docs/convergence/21001/receipts/correctness/faults.log": {
+      "bytes": 3192,
+      "sha256": "641ec4cae11efa7b2260f4b4ce923c3529ff5173cae7c6cfc93a7270a060f38c"
+    },
+    "docs/convergence/21001/receipts/correctness/identity.json": {
+      "bytes": 2095,
+      "sha256": "00eaa23da87cd23821917efeb5860ddb953fd6ed6ad67d6c76a646c93ebbbcf0"
+    },
+    "docs/convergence/21001/receipts/correctness/tests.log": {
+      "bytes": 1343,
+      "sha256": "d070bd08dc0a5f0f8e8d8638885b597508a9e0533bc68efe6ddcf46ee4629d3e"
+    },
+    "docs/convergence/21001/receipts/memory/MEMORY_METHOD.md": {
+      "bytes": 6318,
+      "sha256": "1f9db41bad52097a3d2be457e45813f742ba86be2cd45d71055f02e77c65f552"
+    },
+    "docs/convergence/21001/receipts/memory/MEMORY_RESULTS.md": {
+      "bytes": 4126,
+      "sha256": "d4efdd36521eb2a693fe9e3a82ca1fbb1b64b8561f6eafaf80bebee094c59baa"
+    },
+    "docs/convergence/21001/receipts/memory/SHA256SUMS": {
+      "bytes": 957,
+      "sha256": "74428b29449c453a174cca400e446bd282a25594502b45192dc1316a56411108"
+    },
+    "docs/convergence/21001/receipts/memory/consumer.rs": {
+      "bytes": 957,
+      "sha256": "fd5e10bb9df3d8221c8933544defa24e08640899a61ef6a48d25198aa560421c"
+    },
+    "docs/convergence/21001/receipts/memory/memory-raw.tar.xz": {
+      "bytes": 82772,
+      "sha256": "96e2bb81588090588a143eeb39301a9117cdb863ac5171cf6de8b73928689dbe"
+    },
+    "docs/convergence/21001/receipts/memory/native.rs": {
+      "bytes": 7570,
+      "sha256": "790fec0f0ac61b64dd710ea4b3b3527358119a16e588c0850ca88be25047b3ab"
+    },
+    "docs/convergence/21001/receipts/memory/panel.py": {
+      "bytes": 10426,
+      "sha256": "8116b659e02fde23948eeb4f47774158244eb8f2d3bfb6d9f77c6bb41ea08562"
+    },
+    "docs/convergence/21001/receipts/memory/processes.csv": {
+      "bytes": 40848,
+      "sha256": "a210154ca15567011fa50ce4764152bb68e19600c50166205686ed4b787b9dd2"
+    },
+    "docs/convergence/21001/receipts/memory/ratios.csv": {
+      "bytes": 21183,
+      "sha256": "33dc9791a8079f0361e7d15b77a50ed383d38cb4b2c52764df2a252d564392c1"
+    },
+    "docs/convergence/21001/receipts/memory/reduce.py": {
+      "bytes": 6922,
+      "sha256": "74f756c31a70ee92d866313a22abef7130ed3884fdcb3a994318202d38c27dc4"
+    },
+    "docs/convergence/21001/receipts/memory/sizes.csv": {
+      "bytes": 1669,
+      "sha256": "b4032c83d5f80141740d23494204a2604c58a126c1085e14addf4db4ad30f7d9"
+    },
+    "docs/convergence/21001/receipts/memory/text-receipts.json": {
+      "bytes": 3503,
+      "sha256": "6cc0d573d3cf460d287118dd680307287e41efbe45aeaf72f8dc0e05a6874191"
+    },
+    "docs/convergence/21001/receipts/memory/text_receipts.py": {
+      "bytes": 1138,
+      "sha256": "dee63fdd208f619f608d87e4678b60798d094756cb3fedda6a3605b30759cb8b"
+    },
+    "docs/convergence/21001/receipts/sync-concurrency/README.md": {
+      "bytes": 2427,
+      "sha256": "f4b5bc92c9ae76333684285079af486b4248d9e0e712ec2cb8ad43701cfeee27"
+    },
+    "docs/convergence/21001/receipts/sync-concurrency/result/consumer.lock": {
+      "bytes": 5902,
+      "sha256": "aa7bf35ee0ee8a2070490a47dcf6555b4bc4afbb927c42cd5e98bcaa81baa6bc"
+    },
+    "docs/convergence/21001/receipts/sync-concurrency/result/raw.txt": {
+      "bytes": 576,
+      "sha256": "500d701ee446fd7e443a4a609ff34dd17ae1582987bfdcb304b7644b2b19f27f"
+    },
+    "docs/convergence/21001/receipts/sync-concurrency/result/receipt.json": {
+      "bytes": 2087,
+      "sha256": "35d2bca1d08ae83788d2870d2a9109397a3a8e4be0757de718a5a3024355dfa2"
+    },
+    "docs/convergence/21001/receipts/sync-concurrency/run.py": {
+      "bytes": 4919,
+      "sha256": "6e5bf3a288fe47112e0e1b7c740932f804e510ab5e5801de8699d1bf26b692fc"
+    },
+    "docs/convergence/21001/receipts/sync-concurrency/sync_atomicity.rs": {
+      "bytes": 6434,
+      "sha256": "adccd79b8858cfb08802b68288c024040c0f125369182ae91e42296a48392577"
+    },
+    "docs/convergence/21001/receipts/sync/README.md": {
+      "bytes": 3072,
+      "sha256": "90a26895b8b2bb19094b844da1545064b5327f4e54df5ea56920bf93bc358cbd"
+    },
+    "docs/convergence/21001/receipts/sync/build-retry.log": {
+      "bytes": 135,
+      "sha256": "c4fed7e76b7e1bc8e1fd417967a1027bb6634315900ad6c797264ac0c0fce5d9"
+    },
+    "docs/convergence/21001/receipts/sync/count_sync.c": {
+      "bytes": 720,
+      "sha256": "0297301c3ce48b5637d5b47cc4da939f96ab2365416de045e69d09bf60f60b49"
+    },
+    "docs/convergence/21001/receipts/sync/plan.json": {
+      "bytes": 739,
+      "sha256": "85758445203004e42dd82811ce4466881871b416b81561344434d591478c5ece"
+    },
+    "docs/convergence/21001/receipts/sync/raw.tar.xz": {
+      "bytes": 146460,
+      "sha256": "59702bd320065f1e0f03a8fe755b9ad0d0e3ff00f46aa9924c81f9c0b5f715a2"
+    },
+    "docs/convergence/21001/receipts/sync/rows.jsonl": {
+      "bytes": 10151,
+      "sha256": "cb2e852e28261ec3bef63a278d40ff5d1697a6604527ffff5a7622fced5a4a6a"
+    },
+    "docs/convergence/21001/receipts/sync/run.py": {
+      "bytes": 4588,
+      "sha256": "ff080db242b560a35e8c7feb8003a8e6a186d6bdd623a13c05c9cffe87c4b656"
+    },
+    "docs/convergence/21001/receipts/sync/summary.json": {
+      "bytes": 4288,
+      "sha256": "cf7548283733e7aa9d1503f60caf3ef0e50314fa1a617224fda6c6b05644df2d"
+    },
+    "docs/convergence/21001/receipts/sync/sync_cost.rs": {
+      "bytes": 3853,
+      "sha256": "be031f040438de95fee831375ccf076d5d42b9e8946759196b5ffa9433619aa5"
+    },
+    "docs/convergence/21001/receipts/sync/transitions.json": {
+      "bytes": 648,
+      "sha256": "6e056ecc71b2db2e1f1d4b531ad70ed8765bc6a89bb266edcfbac5433bb0d29c"
+    },
+    "docs/convergence/21001/receipts/sync/transitions.py": {
+      "bytes": 1965,
+      "sha256": "0f41ee2614d2d98f4e201c48b00826d3cb0d23251f727dbcfb35ea11bdc48765"
+    },
+    "docs/convergence/21001/receipts/sync/verify.py": {
+      "bytes": 1882,
+      "sha256": "e0a740784cf09777d7852185d8e885d0ee0bcda357439668ce150415f51756ee"
+    },
     "docs/convergence/ACCEPTANCE_REVIEW.md": {
       "bytes": 11487,
       "sha256": "ee58f1a171d8b976427f067ef2a5ed143c319120e53a449f9bcabfa6e6231ecf"

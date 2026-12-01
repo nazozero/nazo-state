@@ -1,0 +1,54 @@
+{
+  "source": "c0e4b1f21f1eb214c9b0a956e886fdca0f468d61",
+  "manifest_sha256": "16af64e5a21df83fbae242834de29ea0abfbea5eaad0f6396d1cfd27b2404650",
+  "core_lock_sha256": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+  "driver_sha256": "adccd79b8858cfb08802b68288c024040c0f125369182ae91e42296a48392577",
+  "runner_sha256": "6e5bf3a288fe47112e0e1b7c740932f804e510ab5e5801de8699d1bf26b692fc",
+  "client_lock_sha256": "aa7bf35ee0ee8a2070490a47dcf6555b4bc4afbb927c42cd5e98bcaa81baa6bc",
+  "client_sha256": "e30b39f8bb08ac6e640f5742ef97eb99d2b7b45d4605ab8ae5a228e8fb0e297e",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "filesystem": "/dev/vdb ext4 rw,nosuid,nodev,relatime",
+  "raw_sha256": "500d701ee446fd7e443a4a609ff34dd17ae1582987bfdcb304b7644b2b19f27f",
+  "wal": {
+    "same": {
+      "frames": 259,
+      "bytes": 7135,
+      "sha256": "828c94e50115cd8118ae38e4ddeee7fa865e1c8bd80bd95bfcd0dda2639d6be1"
+    },
+    "cross": {
+      "frames": 259,
+      "bytes": 7135,
+      "sha256": "828c94e50115cd8118ae38e4ddeee7fa865e1c8bd80bd95bfcd0dda2639d6be1"
+    }
+  },
+  "layouts": {
+    "1": {
+      "left": 0,
+      "right": 1,
+      "distinct_shard_progress_witness": false,
+      "stress_puts": 128,
+      "stress_deletes": 128,
+      "stress_snapshots": 4096,
+      "stress_present": 29,
+      "stress_empty": 4067,
+      "serialize_gated_put_read_generation": 0,
+      "serialize_gated_delete_read_empty": true,
+      "reopened_empty": true,
+      "reopened_generation": 129
+    },
+    "16": {
+      "left": 0,
+      "right": 1,
+      "distinct_shard_progress_witness": true,
+      "stress_puts": 128,
+      "stress_deletes": 128,
+      "stress_snapshots": 4096,
+      "stress_present": 257,
+      "stress_empty": 3839,
+      "serialize_gated_put_read_generation": 0,
+      "serialize_gated_delete_read_empty": true,
+      "reopened_empty": true,
+      "reopened_generation": 129
+    }
+  }
+}

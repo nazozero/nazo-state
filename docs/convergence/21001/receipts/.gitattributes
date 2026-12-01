@@ -1,0 +1,3 @@
+# Preserve measured CSV and original validation log bytes.
+memory/*.csv -text whitespace=cr-at-eol
+correctness/*.log -text whitespace=-blank-at-eof

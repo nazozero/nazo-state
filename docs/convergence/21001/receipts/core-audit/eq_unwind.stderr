@@ -1,0 +1,13 @@
+   Compiling libc v0.2.191
+   Compiling scopeguard v1.2.0
+   Compiling smallvec v1.16.6
+   Compiling parking_lot_core v0.10.0
+   Compiling lock_api v0.5.0
+   Compiling parking_lot v0.13.0
+   Compiling hashbrown v0.17.2
+   Compiling nazo-state v0.1.0 (/tmp/f21001-qa-final)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.47s
+
+thread 'main' (147) panicked at /tmp/f21001-independ/eq_unwind.rs:64:21:
+second resident key equality
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

@@ -1,0 +1,29 @@
+{
+  "source_sha": "c0e4b1f21f1eb214c9b0a956e886fdca0f468d61",
+  "tree": "728260d52c519299f9ed5c2f1de06ee32a287cb3",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5",
+  "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+  "kernel": "Linux 6.18.64 x86_64 GNU/Linux",
+  "debug_profile_debug": "0",
+  "source_sha256": {
+    "Cargo.lock": "9f2f8c4c2ab4fe9238241bd8c7751740149c0c4383deb68b2611f48cab3e9b02",
+    "Cargo.toml": "16af64e5a21df83fbae242834de29ea0abfbea5eaad0f6396d1cfd27b2404650",
+    "rust-toolchain.toml": "2005a6440b4cf56de43085410f26315d73dece6d34a6d32920669f65f33062c4",
+    "tests/owned_many.rs": "2ef928aa037e433e96c1e465f46133ac14993e7e09183c846d266375734e143a",
+    "tests/owned_many_durable.rs": "123cbf50c4be947633bf27d763956b7a138b4b2d255eabf0cd1eb0a27bf5ea30",
+    "tools/acceptance/check_owned_many_faults.py": "e720c6a432101e46c29f4fb2948cdacf43fbe0647b9848ceefe33b84dedd413d",
+    "tools/acceptance/owned_many_wal_probe.c": "58851ee84bb19aee86ca915a1e947e1264e3ac0b9b3c5fdd204215ce606b5b46",
+    "src/clock.rs": "f10f57dfe91e61be7b17944355963468ef8ec694985ffea90463f5d1e847a958",
+    "src/commit.rs": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6",
+    "src/durable.rs": "265f705e8fa5569872794daeef578d3bdc555b3e9b6227d0a122e209d77ce0ba",
+    "src/journal.rs": "45fd1ace73856cc7e78b9d2cafdcb347c30efaa2a8163055893c536571da92a9",
+    "src/lib.rs": "8233456f7d4a6b7d8b6c06e0237d9a158f2f9a06059bca5626dd6b1075460a8d",
+    "src/store.rs": "2c6aa158dab316182f109125436c27074cb3df7bc9381aba4b1a4c6d82475c0c",
+    "src/store/batch.rs": "67db52bc0dfc86898fd96866c17b8b8e4809745aa7d008bc8def193a42354039"
+  },
+  "receipt_sha256": {
+    "tests.log": "d070bd08dc0a5f0f8e8d8638885b597508a9e0533bc68efe6ddcf46ee4629d3e",
+    "faults.log": "641ec4cae11efa7b2260f4b4ce923c3529ff5173cae7c6cfc93a7270a060f38c",
+    "faults.json": "afdcd9d2a5b5b71542f7b40f97b889b8a84f569e097036caf0a1175476e2d78a"
+  }
+}

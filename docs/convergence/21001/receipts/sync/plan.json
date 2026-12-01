@@ -1,0 +1,36 @@
+{
+  "source": "c0e4b1f21f1eb214c9b0a956e886fdca0f468d61",
+  "elf_sha256": "76b244909d48321e8b0ffbe760f7083ec051dc87062e614ae74510eabbe7fadc",
+  "driver": "ff080db242b560a35e8c7feb8003a8e6a186d6bdd623a13c05c9cffe87c4b656",
+  "driver_rs": "be031f040438de95fee831375ccf076d5d42b9e8946759196b5ffa9433619aa5",
+  "filesystem": "/dev/vdb ext4 rw,nosuid,nodev,relatime",
+  "order": {
+    "1": [
+      "static",
+      "dynamic"
+    ],
+    "2": [
+      "dynamic",
+      "static"
+    ],
+    "3": [
+      "static",
+      "dynamic"
+    ],
+    "4": [
+      "dynamic",
+      "static"
+    ],
+    "5": [
+      "static",
+      "dynamic"
+    ],
+    "6": [
+      "dynamic",
+      "static"
+    ]
+  },
+  "per_arm": 2048,
+  "cpu": 6,
+  "guest_exclusive": null
+}
