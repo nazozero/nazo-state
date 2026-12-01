@@ -1,0 +1,300 @@
+--- a/src/store.rs
++++ b/src/store.rs
+@@ -91,6 +91,7 @@
+ 
+ pub(crate) struct Table<K, V> {
+     pub(crate) entries: HashTable<Record<K, V>>,
++    deadlines: DeadlineDebt,
+ }
+ 
+ // Infinity is distinct from the largest finite lower bound. Deadlines before
+@@ -109,20 +110,80 @@
+ #[repr(align(128))]
+ pub(crate) struct Shard<K, V>(pub(crate) RwLock<Table<K, V>>, AtomicU64);
+ 
+-impl<K, V> Shard<K, V> {
+-    // Called only while this shard's write guard is held. There is no competing
+-    // publisher, so lowering the bound needs no atomic read-modify-write.
++// Guarded by the table write lock. The atomic gate remains the only field swept
++// without admission. Publications through Put can leave surplus occurrences;
++// this can trigger an early sweep but never allows a late one.
++struct DeadlineDebt {
++    at_gate: usize,
++    other: u64,
++}
++
++impl DeadlineDebt {
++    const EMPTY: Self = Self {
++        at_gate: 0,
++        other: NO_EXPIRY,
++    };
++
++    #[inline]
++    fn add(&mut self, gate: &mut u64, tick: u64) {
++        match tick.cmp(gate) {
++            std::cmp::Ordering::Less => {
++                self.other = *gate;
++                self.at_gate = 1;
++                *gate = tick;
++            }
++            std::cmp::Ordering::Equal => {
++                self.at_gate = self.at_gate.saturating_add(1);
++            }
++            std::cmp::Ordering::Greater => {
++                self.other = self.other.min(tick);
++            }
++        }
++    }
++
+     #[inline]
+-    fn note_expiry(&self, origin: Instant, deadline: Option<Instant>) {
+-        if let Some(deadline) = deadline {
+-            let tick = expiry_tick(origin, deadline);
+-            if tick < self.1.load(Ordering::Relaxed) {
+-                self.1.store(tick, Ordering::Release);
++    fn withdraw(&mut self, gate: &mut u64, tick: u64) {
++        if tick == *gate && self.at_gate != usize::MAX {
++            self.at_gate -= 1;
++            if self.at_gate == 0 {
++                *gate = self.other;
++                // The fallback is only a lower bound. Its multiplicity cannot
++                // be inferred from removal of the last old occurrence.
++                if *gate != NO_EXPIRY {
++                    self.at_gate = usize::MAX;
++                }
++                self.other = NO_EXPIRY;
+             }
+         }
+     }
+ }
+ 
++impl<K, V> Shard<K, V> {
++    #[inline]
++    fn revise_expiry(
++        &self,
++        debt: &mut DeadlineDebt,
++        origin: Instant,
++        old: Option<Instant>,
++        new: Option<Instant>,
++    ) {
++        if old == new {
++            return;
++        }
++        let initial = self.1.load(Ordering::Relaxed);
++        let mut gate = initial;
++        if let Some(old) = old {
++            debt.withdraw(&mut gate, expiry_tick(origin, old));
++        }
++        if let Some(new) = new {
++            debt.add(&mut gate, expiry_tick(origin, new));
++        }
++        if initial != gate {
++            self.1.store(gate, Ordering::Release);
++        }
++    }
++}
++
+ /// A store-bound, prehashed query for a key that will be read repeatedly.
+ ///
+ /// This caches neither the value nor its location inside the table. Every call
+@@ -202,6 +263,7 @@
+                     Shard(
+                         RwLock::new(Table {
+                             entries: HashTable::with_capacity(per_shard),
++                            deadlines: DeadlineDebt::EMPTY,
+                         }),
+                         AtomicU64::new(NO_EXPIRY),
+                     )
+@@ -313,8 +375,8 @@
+             return Ok(false);
+         }
+         before_publish(&entry.key, &entry.value, expires_at)?;
+-        shard.note_expiry(self.expiry_origin, expires_at);
+-        entry.expires_at = expires_at;
++        let old = std::mem::replace(&mut entry.expires_at, expires_at);
++        shard.revise_expiry(&mut table.deadlines, self.expiry_origin, old, expires_at);
+         Ok(true)
+     }
+ 
+@@ -390,7 +452,7 @@
+         let previous = match change {
+             Change::Keep => unreachable!(),
+             Change::Put { value, expires_at } => {
+-                shard.note_expiry(self.expiry_origin, expires_at);
++                shard.revise_expiry(&mut table.deadlines, self.expiry_origin, None, expires_at);
+                 if let Some(index) = index {
+                     let entry = table.entries.get_bucket_mut(index).unwrap();
+                     entry.expires_at = expires_at;
+@@ -525,7 +587,12 @@
+                     }
+                 }
+                 Change::Put { value, expires_at } => {
+-                    self.shards[shard_ids[i]].note_expiry(self.expiry_origin, *expires_at);
++                    self.shards[shard_ids[i]].revise_expiry(
++                        &mut table.deadlines,
++                        self.expiry_origin,
++                        None,
++                        *expires_at,
++                    );
+                     if let Some(index) = index {
+                         let entry = table.entries.get_bucket_mut(index).unwrap();
+                         entry.expires_at = *expires_at;
+@@ -583,7 +650,8 @@
+             }
+             stats.examined += table.entries.len();
+             let before = table.entries.len();
+-            let mut next = None;
++            let mut next = NO_EXPIRY;
++            let mut debt = DeadlineDebt::EMPTY;
+             let expired: Vec<_> = table
+                 .entries
+                 .extract_if(|e| {
+@@ -591,17 +659,13 @@
+                         if deadline <= now {
+                             return true;
+                         }
+-                        next = Some(next.map_or(deadline, |old: Instant| old.min(deadline)));
++                        debt.add(&mut next, expiry_tick(self.expiry_origin, deadline));
+                     }
+                     false
+                 })
+                 .collect();
+-            shard.1.store(
+-                next.map_or(NO_EXPIRY, |deadline| {
+-                    expiry_tick(self.expiry_origin, deadline)
+-                }),
+-                Ordering::Release,
+-            );
++            table.deadlines = debt;
++            shard.1.store(next, Ordering::Release);
+             stats.removed += before - table.entries.len();
+             drop(table);
+             drop(expired);
+@@ -923,3 +987,127 @@
+         assert_eq!(store.resident_len(), 2);
+     }
+ }
++
++#[cfg(test)]
++mod deadline_debt_tests {
++    use super::{DeadlineDebt, NO_EXPIRY, Store, expiry_tick};
++    use std::collections::HashSet;
++    use std::sync::atomic::Ordering;
++    use std::time::Duration;
++
++    #[test]
++    fn equal_deadlines_need_the_last_member_and_an_unknown_successor_stays_conservative() {
++        let store = Store::with_shards(0, 1);
++        let gate = || store.shards[0].1.load(Ordering::Relaxed);
++        let origin = store.expiry_origin;
++        let near = origin + Duration::from_secs(60);
++        let middle = near + Duration::from_secs(60);
++        let late = middle + Duration::from_secs(60);
++        for (k, deadline) in [(0, near), (1, near), (2, middle), (3, late)] {
++            store.insert_until(k, k, deadline);
++        }
++        assert!(store.set_expiration(&0, Some(late)));
++        assert_eq!(gate(), expiry_tick(origin, near));
++        assert!(store.set_expiration(&1, None));
++        assert_eq!(gate(), expiry_tick(origin, middle));
++        // The next gate was not counted. Its cancellation cannot skip other
++        // potential members or unseen intermediate deadlines.
++        assert!(store.set_expiration(&2, None));
++        assert_eq!(gate(), expiry_tick(origin, middle));
++        assert_eq!(store.read(&3, |v| v.copied()), Some(3));
++    }
++
++    #[test]
++    fn an_overreported_put_or_delete_can_only_provoke_an_early_sweep() {
++        let store = Store::with_shards(0, 1);
++        let near = store.expiry_origin + Duration::from_secs(60);
++        let late = near + Duration::from_secs(60);
++        store.insert_until(0, 0, near);
++        store.insert_until(1, 1, near);
++        assert_eq!(store.remove(&0), Some(0));
++        store.insert_until(1, 1, near);
++        assert!(store.set_expiration(&1, Some(late)));
++        assert_eq!(
++            store.shards[0].1.load(Ordering::Relaxed),
++            expiry_tick(store.expiry_origin, near)
++        );
++    }
++
++    #[test]
++    fn bounded_history_against_resident_oracle() {
++        // Enumerate both precise setter updates and Put/Delete transitions
++        // which add the new deadline but retain their old debt. Rebuild from
++        // any of four sweep cutoffs. Zero denotes no resident finite deadline.
++        type State = ([u64; 2], u64, usize, u64);
++        let mut seen: HashSet<State> = HashSet::from([([0, 0], NO_EXPIRY, 0, NO_EXPIRY)]);
++        let mut frontier: Vec<_> = seen.iter().copied().collect();
++        for _ in 0..8 {
++            let mut next = Vec::new();
++            let mut visit = |state: State| {
++                let (keys, gate, count, other) = state;
++                for &tick in keys.iter().filter(|&&t| t != 0) {
++                    assert!(gate <= tick, "{state:?}");
++                    if tick > gate && count != usize::MAX {
++                        assert!(other <= tick, "{state:?}");
++                    }
++                }
++                let actual = keys.iter().filter(|&&t| t == gate).count();
++                assert!(actual <= count, "{state:?}");
++                if seen.insert(state) {
++                    next.push(state);
++                }
++            };
++            for (keys, first, count, other) in frontier {
++                for i in 0..2 {
++                    for tick in 0..=3 {
++                        for setter in [false, true] {
++                            let mut keys = keys;
++                            let old = std::mem::replace(&mut keys[i], tick);
++                            let mut gate = first;
++                            let mut debt = DeadlineDebt {
++                                at_gate: count,
++                                other,
++                            };
++                            if !setter || old != tick {
++                                if setter && old != 0 {
++                                    debt.withdraw(&mut gate, old);
++                                }
++                                if tick != 0 {
++                                    debt.add(&mut gate, tick);
++                                }
++                            }
++                            visit((keys, gate, debt.at_gate, debt.other));
++                        }
++                    }
++                }
++                for cutoff in 0..=3 {
++                    let mut keys = keys;
++                    let mut gate = NO_EXPIRY;
++                    let mut debt = DeadlineDebt::EMPTY;
++                    for tick in &mut keys {
++                        if *tick <= cutoff {
++                            *tick = 0;
++                        } else {
++                            debt.add(&mut gate, *tick);
++                        }
++                    }
++                    visit((keys, gate, debt.at_gate, debt.other));
++                }
++            }
++            frontier = next;
++        }
++        eprintln!("bounded oracle checked {} distinct states", seen.len());
++    }
++
++    #[test]
++    fn saturation_never_allows_withdrawal_to_create_an_early_promotion() {
++        let mut gate = 1;
++        let mut debt = DeadlineDebt {
++            at_gate: usize::MAX - 1,
++            other: 2,
++        };
++        debt.add(&mut gate, 1);
++        debt.withdraw(&mut gate, 1);
++        assert_eq!((gate, debt.at_gate), (1, usize::MAX));
++    }
++}
