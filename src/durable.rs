@@ -394,6 +394,7 @@ where
     fn append(&self, operations: &[Operation<&K, &V>]) -> io::Result<()> {
         // Serialize before taking the global journal lock. Serialization failure
         // has not modified the journal and does not poison the store.
+        self.healthy()?;
         let bytes = postcard::to_stdvec(operations).map_err(codec_error)?;
         self.journal.append(bytes)
     }
@@ -477,4 +478,42 @@ fn codec_error(error: postcard::Error) -> io::Error {
 }
 fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn failure_during_an_admitted_update_suppresses_serialization() {
+        #[derive(Deserialize)]
+        struct Probe;
+        impl Serialize for Probe {
+            fn serialize<S: serde::Serializer>(&self, _: S) -> Result<S::Ok, S::Error> {
+                panic!("serialization started after known I/O failure");
+            }
+        }
+
+        let dir = std::env::temp_dir().join(format!("nazo-fail-encode-{}", std::process::id()));
+        let mut journal = Journal::open(&dir, |_| Ok(())).unwrap();
+        journal.fail_writes();
+        let store = DurableStore {
+            inner: Store::with_shards(0, 2),
+            journal: Committer::new(journal),
+            #[cfg(feature = "fixed-clock")]
+            clock: None,
+        };
+        let original = std::fs::read(dir.join("state.wal")).unwrap();
+        let error = store
+            .update(1u8, |_| {
+                std::thread::scope(|s| s.spawn(|| store.journal.append(vec![0])).join().unwrap())
+                    .unwrap_err();
+                (Change::set(Probe), ())
+            })
+            .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::Other);
+        assert_eq!(std::fs::read(dir.join("state.wal")).unwrap(), original);
+        drop(store);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }
