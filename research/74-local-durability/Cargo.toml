@@ -1,0 +1,25 @@
+[package]
+name = "nazo-local-durability"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[workspace]
+
+[dependencies]
+nazo-state = { path = "../..", features = ["persistence"] }
+crc32fast = "=1.5.6"
+hashbrown = { version = "=0.17.2", default-features = false, features = ["inline-more"] }
+parking_lot = "=0.13.0"
+serde = { version = "1", features = ["derive"] }
+postcard = { version = "1.1", default-features = false, features = ["use-std"] }
+kevy-embedded = { version = "=7.0.0", default-features = false, features = ["core", "persist"] }
+libc = "0.2"
+hdrhistogram = { version = "=7.6.0", default-features = false }
+serde_json = "1"
+
+[profile.release]
+debug = 2
+lto = "thin"
+codegen-units = 1
