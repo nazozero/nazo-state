@@ -1,6 +1,6 @@
 # #42 有限键事务研究 Checkpoint
 
-正确性候选 [46ddc7ba](https://github.com/nazozero/nazo-state/commit/46ddc7ba67f33c03ac85a4b2b96e7930ac35e6b7) 已进入 [PR #72](https://github.com/nazozero/nazo-state/pull/72)。目标分支为 af3f425 的 convergence/42-final-engine。归档顶层引擎与此候选一致。已完成 76 个公开 API 进程和 8 个官方参照进程；由 B/A 计时翻转触发的三臂固定工作量检查正在单独记录。
+正确性候选 [46ddc7ba](https://github.com/nazozero/nazo-state/commit/46ddc7ba67f33c03ac85a4b2b96e7930ac35e6b7) 已进入 [PR #72](https://github.com/nazozero/nazo-state/pull/72)。目标分支为 af3f425 的 convergence/42-final-engine。归档顶层引擎与此候选一致。本轮已收敛，共完成 120 个新增性能进程（76 个公开 API 进程、36 个固定工作量进程、8 个四引擎参照进程）。性能变体保留为研究候选；PR #72 仅纳入错误修正，生产基线仍为 af3f425。
 
 | 用途 | 可检出的源码提交 |
 |---|---|
@@ -27,3 +27,5 @@ python3 independent-panel.py panel/results "$WORK/recalculated.json"
 ```
 
 已经发布的结果可直接从 CSV 复算；重建和重新运行适用于需要新的独立证据时。开放负载使用明确绑核，请选择实际获准的四个 CPU。大体积的 ELF、WAL 和完整原始 stdout 保留在运行环境，Git 中固定了源码、参数、每进程指标和 SHA-256。
+
+附加固定工作量的编译、六种排列和逐进程复算见 [fixed/README.md](fixed/README.md)。正式结果、制品清单与源码均为小文本。第一个证据检查点已固定在 [dcc9f377](https://github.com/nazozero/nazo-state/commit/dcc9f3775c83cb5acad5718f69ae9b7270d40400)。

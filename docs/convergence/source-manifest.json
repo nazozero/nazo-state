@@ -349,16 +349,16 @@
       "sha256": "e2b12db8fb234f14232d15cd4d5f339c9e1652042ca3b3c760f0ef72af14411a"
     },
     "research/42-reviewed-finite-keys/CHECKPOINT.md": {
-      "bytes": 2553,
-      "sha256": "48d2e5b171dd2b522e6cd40ba2634fa68d215c00cd1c3c54b62e0eb2ef84ef12"
+      "bytes": 2951,
+      "sha256": "960adb10942b703cee2aaba47da30a37cff23d59c56cbe9efe7ba5208acdb266"
     },
     "research/42-reviewed-finite-keys/REPORT.zh-CN.md": {
-      "bytes": 11892,
-      "sha256": "a5ca750516e2028cf41c20f215178611013a7380dc88ae289379d5706b8dae0b"
+      "bytes": 14678,
+      "sha256": "d165587246793937c1661ac68e165cbff9392f3c865c08158d8c3992b2c26875"
     },
     "research/42-reviewed-finite-keys/SHA256SUMS": {
-      "bytes": 3254,
-      "sha256": "911d54d3d8c648fa02462363c3960046a6690d99ac550a1e690e0a993d7c1223"
+      "bytes": 4090,
+      "sha256": "ee097228671cde45540e138c6697a90b6b28c3a1b89a0f73e26aaac769648fa9"
     },
     "research/42-reviewed-finite-keys/boundary-test.patch": {
       "bytes": 1599,
@@ -388,9 +388,49 @@
       "bytes": 4948,
       "sha256": "5c47dcae51076c7f5b100e099259d6dfc11111f0cc930b93dc57bf799f965adf"
     },
+    "research/42-reviewed-finite-keys/codegen/fixed-receipt.json": {
+      "bytes": 3827,
+      "sha256": "fc062df941a208c364723d913397afad5bc4594cc01b5feaed7908dc3c0f576b"
+    },
     "research/42-reviewed-finite-keys/codegen/receipt.json": {
       "bytes": 3827,
       "sha256": "7e81dce1e53e88cdaa3661ae8895e65793e4c3a145a030dc97191d03baccd19f"
+    },
+    "research/42-reviewed-finite-keys/fixed/README.md": {
+      "bytes": 3158,
+      "sha256": "37058ccfec4299f8f4f850f283bdfa8c65b9fd12b4a517dd787e53c5be24b3ff"
+    },
+    "research/42-reviewed-finite-keys/fixed/build.sh": {
+      "bytes": 1211,
+      "sha256": "4ce11e9a33250b86260255ec5fb195c31f664ef8ab678fd20bbca1f53a36ce4c"
+    },
+    "research/42-reviewed-finite-keys/fixed/make_driver.py": {
+      "bytes": 1381,
+      "sha256": "3e35b6919fdc18dac660f9794d63fa782411e0f3935a105ec5dc2ff54aafd85b"
+    },
+    "research/42-reviewed-finite-keys/fixed/plan.json": {
+      "bytes": 5470,
+      "sha256": "437cda73fbcd5e98dd6c882ce5f8ece60ca27a01cf0c99150d29678a0f008de7"
+    },
+    "research/42-reviewed-finite-keys/fixed/rows.csv": {
+      "bytes": 11174,
+      "sha256": "eb4942dd6b93b1e6ec1a851d95cd5e7d82c73fc0ada3cf64610d93bcca5100a8"
+    },
+    "research/42-reviewed-finite-keys/fixed/run.py": {
+      "bytes": 6328,
+      "sha256": "e9772d3a85c6325e015c5aff3585185ebcac9fd2f537020134cacd3c7b338f76"
+    },
+    "research/42-reviewed-finite-keys/fixed/summary.json": {
+      "bytes": 10025,
+      "sha256": "829aad29a3440fe37cf06dc5b675f5c3bf43f23be478e391e477f0455ae29f7d"
+    },
+    "research/42-reviewed-finite-keys/fixed/verify.py": {
+      "bytes": 3325,
+      "sha256": "3d96d4d43d7d8313a46cee14389d2fb2779dc00ba30915bae81dc87864df1dc5"
+    },
+    "research/42-reviewed-finite-keys/fixed/windows.csv": {
+      "bytes": 4526,
+      "sha256": "9feaa719144e17e1cea186226528692daf8575c1311f9f6873df48fbde221f97"
     },
     "research/42-reviewed-finite-keys/heritage-receipt.json": {
       "bytes": 6042,

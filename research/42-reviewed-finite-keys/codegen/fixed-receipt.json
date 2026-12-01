@@ -1,0 +1,113 @@
+{
+  "format": "x86-64 little-endian PIE, linked VMAs; binutils objdump/nm/readelf",
+  "inputs": {
+    "A": "6413f7cf3f6731b68d47923eee00d0891c72cb6d3d70c3db2a1bf387325a1c30",
+    "B": "bdb2a6088260729ea11ece47da040f6f2a0290d6b3bc0e2ab1f35e1603a8dd06"
+  },
+  "identical_executable_load_segments": [
+    {
+      "vma": "0x65350",
+      "file_offset": "0x64350",
+      "file_bytes": 1749024,
+      "memory_bytes": 1749024,
+      "sha256": "58b3cb2c93f4e7440ccff181ceb050eef038640c50938106d852e8fd985c0564"
+    }
+  ],
+  "identical_text": {
+    "vma": "0x65350",
+    "bytes": 1748938,
+    "sha256": "91d1351630388a2716ff1adf46ffad785223bd95db1cba82a0edd6527b62819b"
+  },
+  "identical_symbols": {
+    "phase": {
+      "symbol": "acceptance_closed::phase::<acceptance_closed::engines::Nazo>",
+      "vma": "0x6cd80",
+      "bytes": 30641,
+      "sha256": "2145b2021fab3622ca543d611b99f780636ad178849f3af285992f615ab4a6cd"
+    },
+    "changing_write_mutate": {
+      "symbol": "<nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::mutate::<(), !, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#0}, <nazo_state::store::Store<[u8; 16], alloc::vec::Vec<u8>>>::insert::{closure#1}>",
+      "vma": "0x92570",
+      "bytes": 1485,
+      "sha256": "df3a7be25cfe6e9cefa6e5f55d5fc597374d6e1845013e76aeac6a7a1f099da0"
+    },
+    "worker": {
+      "symbol": "std::sys::backtrace::__rust_begin_short_backtrace::<acceptance_closed::phase<acceptance_closed::engines::Nazo>::{closure#0}::{closure#0}, ()>",
+      "vma": "0x9d090",
+      "bytes": 13967,
+      "sha256": "c94147d5e8be577a549529bb98b44ad0296771a98e566fd9b0b58d62ccf8a234"
+    }
+  },
+  "alloc_section_count": 31,
+  "identical_alloc_section_layout": true,
+  "differing_alloc_file_backed_sections": {
+    ".note.gnu.build-id": 20,
+    ".data.rel.ro": 9
+  },
+  "source_location_changes": [
+    {
+      "location_word_vma": "0x2116d8",
+      "file": "/tmp/nazo-42-factor-20261201/snapshot/src/store.rs",
+      "source_line_A": 507,
+      "source_line_B": 510,
+      "column": 36
+    },
+    {
+      "location_word_vma": "0x2116f0",
+      "file": "/tmp/nazo-42-factor-20261201/snapshot/src/store.rs",
+      "source_line_A": 516,
+      "source_line_B": 519,
+      "column": 33
+    },
+    {
+      "location_word_vma": "0x211708",
+      "file": "/tmp/nazo-42-factor-20261201/snapshot/src/store.rs",
+      "source_line_A": 528,
+      "source_line_B": 531,
+      "column": 21
+    },
+    {
+      "location_word_vma": "0x211720",
+      "file": "/tmp/nazo-42-factor-20261201/snapshot/src/store.rs",
+      "source_line_A": 530,
+      "source_line_B": 533,
+      "column": 73
+    },
+    {
+      "location_word_vma": "0x211738",
+      "file": "/tmp/nazo-42-factor-20261201/snapshot/src/store.rs",
+      "source_line_A": 543,
+      "source_line_B": 546,
+      "column": 53
+    },
+    {
+      "location_word_vma": "0x211750",
+      "file": "/tmp/nazo-42-factor-20261201/snapshot/src/store.rs",
+      "source_line_A": 537,
+      "source_line_B": 540,
+      "column": 29
+    },
+    {
+      "location_word_vma": "0x211768",
+      "file": "/tmp/nazo-42-factor-20261201/snapshot/src/store.rs",
+      "source_line_A": 519,
+      "source_line_B": 522,
+      "column": 80
+    },
+    {
+      "location_word_vma": "0x211ae8",
+      "file": "/tmp/nazo-42-factor-20261201/snapshot/src/store.rs",
+      "source_line_A": 513,
+      "source_line_B": 516,
+      "column": 82
+    },
+    {
+      "location_word_vma": "0x212628",
+      "file": "/tmp/nazo-42-factor-20261201/snapshot/src/store.rs",
+      "source_line_A": 576,
+      "source_line_B": 579,
+      "column": 26
+    }
+  ],
+  "bounds": "Exact linked bytes and VMAs only. Runtime load address, randomized Store salt, page placement, memory system, host scheduling and timing perturbation were not controlled by this comparison."
+}

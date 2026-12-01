@@ -1,0 +1,294 @@
+{
+  "created_utc": "2026-12-01T06:52:32.500237+00:00",
+  "source_store_sha256": {
+    "A": "42fbfe23eae90b58c7a8dc713daeee991f2a7d6bf687644fae517d1574df0053",
+    "B": "f0a06434f79b2bcf31ba13dc3f07dc88a058766e71fc257f6f1a84735f6ecef5",
+    "DL": "efd3f062a27033f980435421afb53f2b95dac986dc147b0dcf63b8022914d46a"
+  },
+  "driver_sha256": "cfd25eaa7f9ccb29ddde11fe7cf1ae68559936611d0e0817553ca405f9c03d48",
+  "base_driver_sha256": "a96d33abdb636cfc98305c1f4ab75e1786ddf66c7a93af0e035275b74245a163",
+  "cargo_lock": "ceccdf6ae1122838fd7bb7b36bf5fdcaad9171b310705976b171238dcecd1783",
+  "acceptance_lock": "48daf4e1c457ac1ca3870fde4b193ee7eef2a1268ab0d1c6b48c34d63c24f5d7",
+  "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.0\nLLVM version: 23.1.5\n",
+  "elf_sha256": {
+    "A": "6413f7cf3f6731b68d47923eee00d0891c72cb6d3d70c3db2a1bf387325a1c30",
+    "B": "bdb2a6088260729ea11ece47da040f6f2a0290d6b3bc0e2ab1f35e1603a8dd06",
+    "DL": "cda68a6bd7336219a32b78aa74ae2e39c48409e0ad98c19bd02976ade8617996"
+  },
+  "cpus": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "host_affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "exclusive_cores": "unverified",
+  "lock": "/tmp/nazo-state-round5-timing.lock",
+  "raw_dir": "/tmp/nazo-42-factor-20261201/fixed-work/raw",
+  "per_worker_warmup": 256000,
+  "per_worker_measurement": 8000000,
+  "jobs": [
+    {
+      "round": 0,
+      "work": "tx2",
+      "arm": "A",
+      "slot": 0,
+      "seed": 42
+    },
+    {
+      "round": 0,
+      "work": "tx2",
+      "arm": "B",
+      "slot": 1,
+      "seed": 42
+    },
+    {
+      "round": 0,
+      "work": "tx2",
+      "arm": "DL",
+      "slot": 2,
+      "seed": 42
+    },
+    {
+      "round": 0,
+      "work": "changing_write",
+      "arm": "B",
+      "slot": 0,
+      "seed": 42
+    },
+    {
+      "round": 0,
+      "work": "changing_write",
+      "arm": "DL",
+      "slot": 1,
+      "seed": 42
+    },
+    {
+      "round": 0,
+      "work": "changing_write",
+      "arm": "A",
+      "slot": 2,
+      "seed": 42
+    },
+    {
+      "round": 1,
+      "work": "changing_write",
+      "arm": "DL",
+      "slot": 0,
+      "seed": 59
+    },
+    {
+      "round": 1,
+      "work": "changing_write",
+      "arm": "A",
+      "slot": 1,
+      "seed": 59
+    },
+    {
+      "round": 1,
+      "work": "changing_write",
+      "arm": "B",
+      "slot": 2,
+      "seed": 59
+    },
+    {
+      "round": 1,
+      "work": "tx2",
+      "arm": "A",
+      "slot": 0,
+      "seed": 59
+    },
+    {
+      "round": 1,
+      "work": "tx2",
+      "arm": "DL",
+      "slot": 1,
+      "seed": 59
+    },
+    {
+      "round": 1,
+      "work": "tx2",
+      "arm": "B",
+      "slot": 2,
+      "seed": 59
+    },
+    {
+      "round": 2,
+      "work": "tx2",
+      "arm": "B",
+      "slot": 0,
+      "seed": 76
+    },
+    {
+      "round": 2,
+      "work": "tx2",
+      "arm": "A",
+      "slot": 1,
+      "seed": 76
+    },
+    {
+      "round": 2,
+      "work": "tx2",
+      "arm": "DL",
+      "slot": 2,
+      "seed": 76
+    },
+    {
+      "round": 2,
+      "work": "changing_write",
+      "arm": "DL",
+      "slot": 0,
+      "seed": 76
+    },
+    {
+      "round": 2,
+      "work": "changing_write",
+      "arm": "B",
+      "slot": 1,
+      "seed": 76
+    },
+    {
+      "round": 2,
+      "work": "changing_write",
+      "arm": "A",
+      "slot": 2,
+      "seed": 76
+    },
+    {
+      "round": 3,
+      "work": "changing_write",
+      "arm": "A",
+      "slot": 0,
+      "seed": 93
+    },
+    {
+      "round": 3,
+      "work": "changing_write",
+      "arm": "B",
+      "slot": 1,
+      "seed": 93
+    },
+    {
+      "round": 3,
+      "work": "changing_write",
+      "arm": "DL",
+      "slot": 2,
+      "seed": 93
+    },
+    {
+      "round": 3,
+      "work": "tx2",
+      "arm": "B",
+      "slot": 0,
+      "seed": 93
+    },
+    {
+      "round": 3,
+      "work": "tx2",
+      "arm": "DL",
+      "slot": 1,
+      "seed": 93
+    },
+    {
+      "round": 3,
+      "work": "tx2",
+      "arm": "A",
+      "slot": 2,
+      "seed": 93
+    },
+    {
+      "round": 4,
+      "work": "tx2",
+      "arm": "DL",
+      "slot": 0,
+      "seed": 110
+    },
+    {
+      "round": 4,
+      "work": "tx2",
+      "arm": "A",
+      "slot": 1,
+      "seed": 110
+    },
+    {
+      "round": 4,
+      "work": "tx2",
+      "arm": "B",
+      "slot": 2,
+      "seed": 110
+    },
+    {
+      "round": 4,
+      "work": "changing_write",
+      "arm": "A",
+      "slot": 0,
+      "seed": 110
+    },
+    {
+      "round": 4,
+      "work": "changing_write",
+      "arm": "DL",
+      "slot": 1,
+      "seed": 110
+    },
+    {
+      "round": 4,
+      "work": "changing_write",
+      "arm": "B",
+      "slot": 2,
+      "seed": 110
+    },
+    {
+      "round": 5,
+      "work": "changing_write",
+      "arm": "B",
+      "slot": 0,
+      "seed": 127
+    },
+    {
+      "round": 5,
+      "work": "changing_write",
+      "arm": "A",
+      "slot": 1,
+      "seed": 127
+    },
+    {
+      "round": 5,
+      "work": "changing_write",
+      "arm": "DL",
+      "slot": 2,
+      "seed": 127
+    },
+    {
+      "round": 5,
+      "work": "tx2",
+      "arm": "DL",
+      "slot": 0,
+      "seed": 127
+    },
+    {
+      "round": 5,
+      "work": "tx2",
+      "arm": "B",
+      "slot": 1,
+      "seed": 127
+    },
+    {
+      "round": 5,
+      "work": "tx2",
+      "arm": "A",
+      "slot": 2,
+      "seed": 127
+    }
+  ]
+}
