@@ -1,0 +1,28 @@
+name: Retain verified U51 research receipts
+on:
+  push:
+    branches: [research/u51-service-49d1cd5-acceptance]
+    paths: ['research/51-service-acceptance/archive-input.json']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  retain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate and persist the original textual records
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = nazozero/nazo-state
+          test "$GITHUB_REF" = refs/heads/research/u51-service-49d1cd5-acceptance
+          R=research/51-service-acceptance
+          python3 "$R/archive.py"
+          if [ -f "$R/results/host-resource/resource.jsonl" ]; then python3 "$R/check_resource.py" "$R/results/host-resource/resource.jsonl"; fi
+          git add -- "$R/results/"
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'research(#51): retain original checksummed measurement receipts'
+          git push origin "HEAD:$GITHUB_REF"

@@ -1,0 +1,20 @@
+[
+  {
+    "run": 46658064307,
+    "artifact": 15492807244,
+    "sha256": "3f2d8241921b72b7907ff5cb205599ecf94353f032e5ce5652d8ecea4f8ad618",
+    "destination": "host-resource"
+  },
+  {
+    "run": 46659006961,
+    "artifact": 15494655780,
+    "sha256": "8414944dcda3e95527828cdccba4d6721171fb42a31544e166470452f762eeac",
+    "destination": "host-matched"
+  },
+  {
+    "run": 46659732360,
+    "artifact": 15494156262,
+    "sha256": "fff0bc725629341052bda4bc0b29155fc53986869b93d9578cbea3838c5fde03",
+    "destination": "host-trace"
+  }
+]
