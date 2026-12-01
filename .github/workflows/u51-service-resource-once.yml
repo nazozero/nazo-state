@@ -1,0 +1,53 @@
+name: U51 resource recovery and low-connection Valkey pair
+on:
+  push:
+    branches: [research/u51-service-49d1cd5-acceptance]
+    paths: ['.github/workflows/u51-service-resource-once.yml']
+permissions:
+  contents: read
+jobs:
+  measured:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      S: research/75-service
+      R: research/51-service-acceptance
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - name: Build pinned service, load and Valkey before taking measurements
+        run: |
+          set -euo pipefail
+          mkdir bin results
+          sha=49d1cd59afd024985e770cdaa101c49a762d3615
+          git fetch --no-tags --depth=1 origin "$sha"
+          git diff --exit-code "$sha" HEAD -- src Cargo.toml Cargo.lock "$S"
+          cargo +1.100.0 build --locked --release --manifest-path "$S/Cargo.toml" --features bench
+          cp "$S/target/release/nazo-service-research" bin/final
+          cp "$S/target/release/service-load" bin/load
+          git init /tmp/u51-valkey
+          git -C /tmp/u51-valkey fetch --no-tags --depth=1 https://github.com/valkey-io/valkey.git d1a551720f5feb1a2ff5b9a7b5e22520ae77eeef
+          git -C /tmp/u51-valkey checkout FETCH_HEAD
+          make -C /tmp/u51-valkey -j2 valkey-server > /tmp/u51-valkey-build.log 2>&1 || { tail -25 /tmp/u51-valkey-build.log; exit 1; }
+          cp /tmp/u51-valkey/src/valkey-server bin/valkey-server
+          { uname -a; lscpu; rustc -Vv; bin/valkey-server --version; cat /sys/fs/cgroup/cpu.max /sys/fs/cgroup/memory.max || true; } > results/environment.txt
+          sha256sum bin/* > results/binaries.sha256
+      - name: Compare four active and zero extra idle, then measure bounded resource recovery
+        run: |
+          set -euo pipefail
+          cpus=$(python3 -c 'import os; a=sorted(os.sched_getaffinity(0)); assert len(a)>=4; print(",".join(map(str,a[:4])))')
+          python3 "$R/panels.py" valkey --src "$S" --bin bin --valkey "$PWD/bin/valkey-server" --cpus "$cpus" --out results/valkey.jsonl
+          python3 "$R/resource.py" --candidate "$PWD/bin/final" --output results/resource.jsonl --study-dir "$S/round77" --cores "$cpus"
+      - name: Export bounded receipts
+        if: always()
+        run: python3 "$R/export.py"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: u51-resource-valkey-${{ github.run_id }}
+          path: results/
+          retention-days: 90

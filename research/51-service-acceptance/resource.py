@@ -59,7 +59,8 @@ def client_worker(pipe, addr, core, role, study_dir, readers, requests):
                 held.clear()
                 data["large_replies_verified"] = verified
             elif cmd == "delete":
-                assert study.command(control, b"DEL", b"large", b"victim") == 2
+                for key in (b"large", b"victim"):
+                    assert study.command(control, b"DEL", key) == 1
                 assert study.command(control, b"EXISTS", b"large", b"victim") == 0
                 stack.close()
             elif isinstance(cmd, tuple) and cmd[0] == "probe":
@@ -130,7 +131,7 @@ def main():
             pool = []
             roles = {"server": server.pid}
             sockets = {}
-            counts = {"verified_large_get": 0, "completed_normal_get": 0, "seed_del_exists": 4,
+            counts = {"verified_large_get": 0, "completed_normal_get": 0, "seed_del_exists": 5,
                       "startup_ping": 1}
             cpu_s = {}
             try:
