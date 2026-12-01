@@ -164,6 +164,10 @@
       "bytes": 3746,
       "sha256": "d5bfe95499e81fc45be193c7b341b4dfb2ea0762e143b8118358daf973658271"
     },
+    "docs/convergence/21102/PLAN.md": {
+      "bytes": 2261,
+      "sha256": "8c14dec7378dc74dbc9450c34c1148857dbe884eac93942a98b3fc9d836b411f"
+    },
     "docs/convergence/ACCEPTANCE_REVIEW.md": {
       "bytes": 11487,
       "sha256": "ee58f1a171d8b976427f067ef2a5ed143c319120e53a449f9bcabfa6e6231ecf"
@@ -449,8 +453,8 @@
       "sha256": "f2bfb453b4814b47f85c7d0e4a1f2be35b0ea432eaa49484abde9ab798a280f6"
     },
     "src/durable.rs": {
-      "bytes": 18748,
-      "sha256": "265f705e8fa5569872794daeef578d3bdc555b3e9b6227d0a122e209d77ce0ba"
+      "bytes": 18661,
+      "sha256": "3116eb0e81d6b34909a393de9223f0599cd66b08707f59d28403c0bbe8605c13"
     },
     "src/journal.rs": {
       "bytes": 20331,
@@ -465,8 +469,8 @@
       "sha256": "2c6aa158dab316182f109125436c27074cb3df7bc9381aba4b1a4c6d82475c0c"
     },
     "src/store/batch.rs": {
-      "bytes": 12365,
-      "sha256": "67db52bc0dfc86898fd96866c17b8b8e4809745aa7d008bc8def193a42354039"
+      "bytes": 14261,
+      "sha256": "414f17d4210dded2eae181be46f2ea1f52bf56364754d69ffdb1ee1be509d342"
     },
     "tests/crash.rs": {
       "bytes": 9668,

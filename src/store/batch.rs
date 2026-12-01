@@ -17,20 +17,41 @@ impl fmt::Display for TooManyWriteKeys {
 }
 impl std::error::Error for TooManyWriteKeys {}
 
-pub(crate) struct WriteItem<T> {
-    pub(crate) input: T,
+#[derive(Default, Clone, Copy)]
+struct Route {
     hash: u64,
     guard: usize,
     bucket: Option<usize>,
 }
 
+#[derive(Default)]
+struct RouteStorage {
+    pair: [Route; 2],
+    many: Vec<Route>,
+}
+
 type Guard<'a, K, V> = RwLockWriteGuard<'a, Table<K, V>>;
+
+enum Guards<'a, K, V> {
+    One([Guard<'a, K, V>; 1]),
+    Two([Guard<'a, K, V>; 2]),
+    Many(Vec<Guard<'a, K, V>>),
+}
+impl<'a, K, V> Guards<'a, K, V> {
+    fn as_slice(&mut self) -> &mut [Guard<'a, K, V>] {
+        match self {
+            Self::One(one) => one,
+            Self::Two(two) => two,
+            Self::Many(many) => many,
+        }
+    }
+}
 
 // Removed records are private to this transaction until every guard is released.
 // Restoring uses cached hashes and moves records back without invoking user code.
 struct Removals<'a, K, V> {
     // Fields drop in declaration order. Release all guards before retiring any K/V.
-    guards: Vec<Guard<'a, K, V>>,
+    guards: Guards<'a, K, V>,
     records: Vec<(usize, Record<K, V>)>,
     committed: bool,
 }
@@ -38,8 +59,9 @@ struct Removals<'a, K, V> {
 impl<K, V> Drop for Removals<'_, K, V> {
     fn drop(&mut self) {
         if !self.committed {
+            let guards = self.guards.as_slice();
             for (slot, record) in self.records.drain(..) {
-                self.guards[slot]
+                guards[slot]
                     .entries
                     .insert_unique(record.hash, record, |r| r.hash);
             }
@@ -63,98 +85,128 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
         self.remove_batch(keys, |_| Ok(()))
     }
 
-    fn write_items<T>(
+    // Routes contain only fixed-width metadata. Keep user objects in the input
+    // allocation, including superseded objects until deduplication finishes.
+    fn write_routes<'a, T>(
         &self,
-        inputs: Vec<T>,
+        inputs: &mut Vec<T>,
         key: impl Fn(&T) -> &K,
-    ) -> Result<Vec<WriteItem<T>>, TooManyWriteKeys> {
-        if inputs.len() > MAX_WRITE_KEYS {
+        storage: &'a mut RouteStorage,
+    ) -> Result<&'a mut [Route], TooManyWriteKeys> {
+        let len = inputs.len();
+        if len > MAX_WRITE_KEYS {
             return Err(TooManyWriteKeys);
         }
-        let mut items: Vec<WriteItem<T>> = Vec::with_capacity(inputs.len());
-        for input in inputs {
-            let hash = self.hash_builder.hash_one(key(&input));
-            if let Some(previous) = items
-                .iter_mut()
-                .find(|i| i.hash == hash && key(&i.input) == key(&input))
+        let routes = if len <= 2 {
+            &mut storage.pair[..len]
+        } else {
+            storage.many.resize(len, Route::default());
+            &mut storage.many
+        };
+        let mut distinct = 0;
+        for i in 0..len {
+            let hash = self.hash_builder.hash_one(key(&inputs[i]));
+            if let Some(j) = (0..distinct)
+                .find(|&j| routes[j].hash == hash && key(&inputs[j]) == key(&inputs[i]))
             {
-                previous.input = input;
+                inputs.swap(j, i);
             } else {
-                items.push(WriteItem {
-                    input,
-                    hash,
-                    guard: self.shard_for(hash),
-                    bucket: None,
-                });
+                inputs.swap(distinct, i);
+                routes[distinct].hash = hash;
+                routes[distinct].guard = self.shard_for(hash);
+                distinct += 1;
             }
         }
-        Ok(items)
+        inputs.truncate(distinct);
+        Ok(&mut routes[..distinct])
     }
 
-    fn lock_batch<T>(&self, items: &mut [WriteItem<T>]) -> Vec<Guard<'_, K, V>> {
-        let mut shards: Vec<_> = items.iter().map(|item| item.guard).collect();
+    fn lock_batch(&self, routes: &mut [Route]) -> Guards<'_, K, V> {
+        // The caller has handled empty input. Acquire only distinct shards and
+        // always take the lower shard first, regardless of input order.
+        if routes.len() <= 2 {
+            let first = routes[0].guard;
+            let last = routes[routes.len() - 1].guard;
+            let low = first.min(last);
+            let high = first.max(last);
+            for r in routes {
+                r.guard = usize::from(r.guard != low);
+            }
+            let guard = self.shards[low].0.write();
+            return if low == high {
+                Guards::One([guard])
+            } else {
+                Guards::Two([guard, self.shards[high].0.write()])
+            };
+        }
+        let mut shards: Vec<_> = routes.iter().map(|r| r.guard).collect();
         shards.sort_unstable();
         shards.dedup();
-        for item in items {
-            item.guard = shards.binary_search(&item.guard).unwrap();
+        for r in routes {
+            r.guard = shards.binary_search(&r.guard).unwrap();
         }
-        shards
-            .into_iter()
-            .map(|id| self.shards[id].0.write())
-            .collect()
+        Guards::Many(
+            shards
+                .into_iter()
+                .map(|id| self.shards[id].0.write())
+                .collect(),
+        )
     }
 
     pub(crate) fn replace_batch<E: From<TooManyWriteKeys>>(
         &self,
-        inputs: Vec<(K, V)>,
-        commit: impl FnOnce(&[WriteItem<(K, V)>]) -> Result<(), E>,
+        mut inputs: Vec<(K, V)>,
+        commit: impl FnOnce(&[(K, V)]) -> Result<(), E>,
     ) -> Result<(), E> {
-        let mut items = self.write_items(inputs, |pair| &pair.0)?;
-        if items.is_empty() {
+        let mut storage = RouteStorage::default();
+        let routes = self.write_routes(&mut inputs, |pair| &pair.0, &mut storage)?;
+        if routes.is_empty() {
             return Ok(());
         }
-        let mut retired = Vec::with_capacity(items.len());
-        let mut guards = self.lock_batch(&mut items);
-        let mut missing = vec![0; guards.len()];
-        for item in &mut items {
-            let entries = &guards[item.guard].entries;
-            item.bucket = entries.find_bucket_index(item.hash, |r| r.key == item.input.0);
-            missing[item.guard] += usize::from(item.bucket.is_none());
+        let mut locked = self.lock_batch(routes);
+        let guards = locked.as_slice();
+        let mut missing = [0u8; MAX_WRITE_KEYS];
+        for (route, (key, _)) in routes.iter_mut().zip(&inputs) {
+            route.bucket = guards[route.guard]
+                .entries
+                .find_bucket_index(route.hash, |r| &r.key == key);
+            missing[route.guard] += u8::from(route.bucket.is_none());
         }
-        for (slot, count) in missing.into_iter().enumerate() {
-            let entries = &mut guards[slot].entries;
+        for (slot, guard) in guards.iter_mut().enumerate() {
+            let count = usize::from(missing[slot]);
+            let entries = &mut guard.entries;
             if entries.capacity() - entries.len() < count {
                 entries.reserve(count, |r| r.hash);
-                // Reservation may relocate existing buckets. Only the previously
-                // present keys in this table need fresh indices.
-                for item in items
-                    .iter_mut()
-                    .filter(|i| i.guard == slot && i.bucket.is_some())
-                {
-                    item.bucket = Some(
-                        entries
-                            .find_bucket_index(item.hash, |r| r.key == item.input.0)
-                            .unwrap(),
-                    );
+                for (route, (key, _)) in routes.iter_mut().zip(&inputs) {
+                    if route.guard == slot && route.bucket.is_some() {
+                        route.bucket = Some(
+                            entries
+                                .find_bucket_index(route.hash, |r| &r.key == key)
+                                .unwrap(),
+                        );
+                    }
                 }
             }
         }
-        commit(&items)?;
-        // Replace every existing value before the first structural insertion.
-        // No user hashing, comparison, serialization or destructor during publish.
-        items.sort_unstable_by_key(|i| i.bucket.is_none());
-        for item in items {
-            let entries = &mut guards[item.guard].entries;
-            let (key, value) = item.input;
-            if let Some(index) = item.bucket {
-                let previous = entries.get_bucket_mut(index).unwrap();
-                previous.expires_at = None;
-                retired.push((key, std::mem::replace(&mut previous.value, value)));
-            } else {
-                entries.insert_unique(
-                    item.hash,
+        commit(&inputs)?;
+        // Complete all nonstructural replacements before any insertion. The
+        // input Vec now owns the old values and keys until all shards unlock.
+        for (route, (_, value)) in routes.iter().zip(&mut inputs) {
+            if let Some(index) = route.bucket {
+                let entry = guards[route.guard].entries.get_bucket_mut(index).unwrap();
+                entry.expires_at = None;
+                std::mem::swap(&mut entry.value, value);
+            }
+        }
+        // Visit missing slots backward so swap_remove can only move an already
+        // processed item. No user hashing, comparison or destruction is needed.
+        for (i, route) in routes.iter().enumerate().rev() {
+            if route.bucket.is_none() {
+                let (key, value) = inputs.swap_remove(i);
+                guards[route.guard].entries.insert_unique(
+                    route.hash,
                     Record {
-                        hash: item.hash,
+                        hash: route.hash,
                         key,
                         value,
                         expires_at: None,
@@ -163,35 +215,37 @@ impl<K: Eq + Hash, V, S: BuildHasher> Store<K, V, S> {
                 );
             }
         }
-        drop(guards);
+        drop(locked);
         Ok(())
     }
 
     pub(crate) fn remove_batch<E: From<TooManyWriteKeys>>(
         &self,
-        inputs: Vec<K>,
-        commit: impl FnOnce(&[WriteItem<K>]) -> Result<(), E>,
+        mut inputs: Vec<K>,
+        commit: impl FnOnce(&[K]) -> Result<(), E>,
     ) -> Result<usize, E> {
-        let mut items = self.write_items(inputs, |key| key)?;
-        if items.is_empty() {
+        let mut storage = RouteStorage::default();
+        let routes = self.write_routes(&mut inputs, |key| key, &mut storage)?;
+        if routes.is_empty() {
             return Ok(0);
         }
         let mut staged = Removals {
-            records: Vec::with_capacity(items.len()),
-            guards: self.lock_batch(&mut items),
+            records: Vec::with_capacity(routes.len()),
+            guards: self.lock_batch(routes),
             committed: false,
         };
+        let guards = staged.guards.as_slice();
         let now = Instant::now();
         let mut live = 0;
-        for item in &items {
-            let table = &mut staged.guards[item.guard];
-            if let Ok(found) = table.entries.find_entry(item.hash, |r| r.key == item.input) {
+        for (route, key) in routes.iter().zip(&inputs) {
+            let table = &mut guards[route.guard];
+            if let Ok(found) = table.entries.find_entry(route.hash, |r| &r.key == key) {
                 let record = found.remove().0;
                 live += usize::from(record.at(now).is_some());
-                staged.records.push((item.guard, record));
+                staged.records.push((route.guard, record));
             }
         }
-        commit(&items)?;
+        commit(&inputs)?;
         staged.committed = true;
         drop(staged);
         Ok(live)
