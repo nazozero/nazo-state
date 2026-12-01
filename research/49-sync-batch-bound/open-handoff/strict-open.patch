@@ -1,0 +1,250 @@
+--- a/acceptance/causal_open/main.rs
++++ b/acceptance/causal_open/main.rs
+@@ -148,6 +148,13 @@
+         if c.trace_cpu > 1 || (c.trace_cpu != 0 && c.trace_file.is_none()) {
+             return Err("--trace-cpu must be 0 or 1; 1 requires --trace-file".into());
+         }
++        if !matches!(c.engine.as_str(), "nazo-durable" | "kevy-durable")
++            || c.work != "write" || c.workers != 4 || c.value_bytes != 4096 || c.keys < 4
++            || c.warmup_ms == 0 || c.checkpoint_ms != 0 || c.maintenance_ms != 0
++            || c.hot_percent != 0
++        {
++            return Err("strict panel requires a durable engine, --work write, 4 workers, 4096 byte payloads, warmup and >=4 keys".into());
++        }
+         Ok(c)
+     }
+     fn value(&self) -> Value {
+@@ -173,6 +180,7 @@
+ struct Data {
+     keys: Vec<Key>,
+     values: Vec<Vec<u8>>,
++    alternate: Vec<Vec<u8>>,
+ }
+ impl Data {
+     fn new(c: &Config) -> Self {
+@@ -188,7 +196,10 @@
+             keys.push(key);
+             values.push(value);
+         }
+-        Self { keys, values }
++        let alternate = values.iter()
++            .map(|value| value.iter().map(|byte| !byte).collect())
++            .collect();
++        Self { keys, values, alternate }
+     }
+ }
+ fn mix(mut v: u64) -> u64 {
+@@ -196,6 +207,13 @@
+     v = (v ^ (v >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+     v = (v ^ (v >> 27)).wrapping_mul(0x94d049bb133111eb);
+     v ^ (v >> 31)
++}
++
++// Only this worker changes its keys. Both generators replay the same public schedule.
++fn scheduled_key(job: u64, seed: u64, workers: usize, keys: usize) -> usize {
++    let worker = (job % workers as u64) as usize;
++    let owned = 1 + (keys - 1 - worker) / workers;
++    worker + (mix(mix(job ^ seed)) as usize % owned) * workers
+ }
+ 
+ enum Engine {
+@@ -214,30 +232,7 @@
+             }
+             std::fs::create_dir_all(&c.dir).map_err(err)?;
+         }
+-        let engine = match c.engine.as_str() {
+-            "noop" => Self::Noop,
+-            "nazo" => Self::Nazo(Store::with_shards(c.keys, c.shards)),
+-            "nazo-durable" => {
+-                Self::Durable(DurableStore::open_with_shards(&c.dir, c.shards).map_err(err)?)
+-            }
+-            "kevy" | "kevy-durable" => {
+-                let mut k = KevyConfig::default()
+-                    .with_shards(c.shards)
+-                    .with_max_memory(0)
+-                    .with_ttl_reaper_manual();
+-                if durable {
+-                    k = k
+-                        .with_persist(&c.dir)
+-                        .with_appendfsync(AppendFsync::Always)
+-                        .with_auto_aof_rewrite(0, 64 << 20);
+-                }
+-                Self::Kevy(kevy_embedded::Store::open(k).map_err(err)?)
+-            }
+-            "redis" | "valkey" => Self::Resp(c.address.clone()),
+-            _ => {
+-                return Err("engine: noop|nazo|nazo-durable|kevy|kevy-durable|redis|valkey".into());
+-            }
+-        };
++        let engine = Self::open(c)?;
+         let mut client = match &engine {
+             Self::Resp(a) => Some(resp::Client::connect(a).map_err(err)?),
+             _ => None,
+@@ -287,6 +282,35 @@
+         }
+         Ok(engine)
+     }
++    // Reopening must not seed or replace any value before verification.
++    fn open(c: &Config) -> Result<Self> {
++        let durable = matches!(c.engine.as_str(), "nazo-durable" | "kevy-durable");
++        let engine = match c.engine.as_str() {
++            "noop" => Self::Noop,
++            "nazo" => Self::Nazo(Store::with_shards(c.keys, c.shards)),
++            "nazo-durable" => {
++                Self::Durable(DurableStore::open_with_shards(&c.dir, c.shards).map_err(err)?)
++            }
++            "kevy" | "kevy-durable" => {
++                let mut k = KevyConfig::default()
++                    .with_shards(c.shards)
++                    .with_max_memory(0)
++                    .with_ttl_reaper_manual();
++                if durable {
++                    k = k
++                        .with_persist(&c.dir)
++                        .with_appendfsync(AppendFsync::Always)
++                        .with_auto_aof_rewrite(0, 64 << 20);
++                }
++                Self::Kevy(kevy_embedded::Store::open(k).map_err(err)?)
++            }
++            "redis" | "valkey" => Self::Resp(c.address.clone()),
++            _ => {
++                return Err("engine: noop|nazo|nazo-durable|kevy|kevy-durable|redis|valkey".into());
++            }
++        };
++        Ok(engine)
++    }
+     fn apply(
+         &self,
+         client: &mut Option<resp::Client>,
+@@ -699,6 +723,7 @@
+     for slot in &mut trace {
+         black_box(slot).job = u64::MAX;
+     }
++    let mut odd = vec![false; (c.keys - 1 - id) / c.workers + 1];
+     let mut trace_index = 0;
+     ready.wait();
+     go.wait();
+@@ -730,17 +755,10 @@
+         }
+         let arrival=arrival_base+offset;
+         let generator_start=TRACE.then(Instant::now);
+-        let random = mix(j ^ c.seed);
+-        let k = if random % 100 < c.hot_percent {
+-            0
+-        } else {
+-            (mix(random) as usize) % c.keys
+-        };
+-        let write = if c.work == "split" {
+-            id >= c.readers
+-        } else {
+-            c.write(mix(random ^ 0xbb67ae8584caa73b))
+-        };
++        let k = scheduled_key(j, c.seed, c.workers, c.keys);
++        let local_key = k / c.workers;
++        let value = if odd[local_key] { &d.values[k] } else { &d.alternate[k] };
++        let write = true;
+         let generator_end=TRACE.then(Instant::now);
+         let cpu_before_wait = CPU.then(|| cpu_stamp(origin));
+         let before_wait = TRACE.then(Instant::now);
+@@ -761,7 +779,7 @@
+                 [&d.values[k], &d.values[second]],
+             )
+         } else {
+-            e.apply(&mut client, &d.keys[k], &d.values[k], write)
++            e.apply(&mut client, &d.keys[k], value, write)
+         };
+         let finished = Instant::now();
+         let cpu_after_api = CPU.then(|| cpu_stamp(origin));
+@@ -783,6 +801,9 @@
+                 cpu_after_api,
+             };
+             trace_index += 1;
++        }
++        if result.is_ok() {
++            odd[local_key] = !odd[local_key];
+         }
+         last_finish = finished;
+         checksum = checksum.wrapping_add(black_box(k as u64) ^ u64::from(write));
+@@ -1047,6 +1068,9 @@
+     let nominal_start=origin+Duration::from_millis(c.warmup_ms);
+     let pre_memory=if let Some(f)=&fence {
+         f.drained.wait();
++        // At low open rates the final warm request can finish before the nominal edge.
++        // Keep the fence shift nonnegative for the schedule and trace writer.
++        wait_until(nominal_start, 0);
+         Some((memory(std::process::id()),c.server_pid.map(memory)))
+     }else{
+         wait_until(nominal_start,0);
+@@ -1128,14 +1152,25 @@
+             "first_measured_start_ns":first_measured}));
+         trace_records.push(trace);
+     }
+-    let mut final_client = match engine.as_ref() {
+-        Engine::Resp(a) => Some(resp::Client::connect(a).map_err(err)?),
+-        _ => None,
++    // Derive the expected final key versions from every offered job, including warmup.
++    // Any unsuccessful job invalidates the run even when its final version happens to match.
++    let mut odd = vec![false; c.keys];
++    for job in 0..total_jobs {
++        let key = scheduled_key(job, c.seed, c.workers, c.keys);
++        odd[key] = !odd[key];
++    }
++    let verify = |store: &Engine| -> u64 {
++        (0..c.keys).filter(|&k| {
++            let value = if odd[k] { &data.alternate[k] } else { &data.values[k] };
++            store.apply(&mut None, &data.keys[k], value, false).is_err()
++        }).count() as u64
+     };
+-    let mut final_errors = 0u64;
+-    for (key, value) in data.keys.iter().zip(&data.values) {
+-        final_errors += u64::from(engine.apply(&mut final_client, key, value, false).is_err());
+-    }
++    let final_errors = verify(&engine);
++    let is_external = matches!(engine.as_ref(), Engine::Resp(_));
++    drop(Arc::try_unwrap(engine).map_err(|_| "store retained across reopen")?);
++    let reopened = Engine::open(&c)?;
++    let reopened_errors = verify(&reopened);
++    drop(reopened);
+     let completed = all.reads + all.writes - all.errors;
+     let wall_ns = last_finish
+         .max(measured_end)
+@@ -1157,7 +1192,6 @@
+     let cohort_background_cpu_ns: u64 =
+         bg_usage.iter().map(|u| u["cpu_ns"].as_u64().unwrap()).sum();
+     let cohort_cpu_ns = cohort_worker_cpu_ns + cohort_background_cpu_ns;
+-    let is_external = matches!(engine.as_ref(), Engine::Resp(_));
+     let cohort_native_cpu_ns = (!is_external).then_some(cohort_cpu_ns);
+     let cohort_client_cpu_ns = is_external.then_some(cohort_cpu_ns);
+     let rel = |t: Instant| {
+@@ -1189,6 +1223,7 @@
+         && all.errors == 0
+         && warm_errors == 0
+         && final_errors == 0
++        && reopened_errors == 0
+         && events.iter().all(|e| e["error"].is_null());
+     let trace_metadata = if let Some(file) = trace_sink {
+         let mut metadata = write_trace(file, &trace_records, &c, measured_start-nominal_start)?;
+@@ -1204,12 +1239,12 @@
+         json!({"schema":"acceptance-scheduled-response-v1","config":c.value(),"semantic_checks_pass":semantic_checks_pass,"metrics":all.value(),
+         "expected_offered":expected_measured,"expected_warmup_offered":warmup_jobs,
+         "api_calls":all.reads+all.writes,"logical_keys_accessed":all.reads+all.writes*if c.work=="tx20" {2} else {1},
+-        "write_call_contract":if c.work=="tx20" {"one successful atomic two-key transaction; one arrival and one completion"} else {"one single-key replacement"},
++        "write_call_contract":if c.work=="tx20" {"one successful atomic two-key transaction; one arrival and one completion"} else {"one durable 4KiB change on a worker-owned key, alternating across warmup and measurement"},
+         "throughput_unit":"API calls per second; tx20 counts a two-key transaction as one call; do not compare tx20 with competitors' single-key calls as equal semantics",
+         "fenced":fence_on,"nominal_warmup_backlog_ns":nominal_warmup_backlog_ns,"arrival_shift_ns":(measured_start-nominal_start).as_nanos() as u64,
+         "warmup_backlog_ns":warmup_backlog_ns,"worker_first_measured_start_ns":worker_first_measured_start_ns,
+         "cpu_accounting_qualified":cpu_accounting_qualified,"cpu_validity_rule":"unfenced: no warm overlap and process snapshot <=1ms late; fence: all warm tasks drained and both CPU snapshots end before the measurement origin, process snapshot at most 1ms before it",
+-        "warmup_errors":warm_errors,"final_payload_errors":final_errors,"checksum":checksum,
++        "warmup_errors":warm_errors,"final_payload_errors":final_errors,"reopened_payload_errors":reopened_errors,"online_and_reopened_keys_each":c.keys,"oracle_alternate_keys":odd.iter().filter(|p| **p).count(),"checksum":checksum,
+         "completed_ops_per_second_including_drain":completed as f64*1e9/wall_ns as f64,
+         "completed_ops_per_second_including_background_drain":completed as f64*1e9/all_work_ns as f64,
+         "completed_before_deadline_per_second":all.completed_in_window as f64*1000.0/c.duration_ms as f64,
+@@ -1230,7 +1265,7 @@
+         "Sleep pacing and all instrumentation are charged; noop identifies the pacing floor, never subtract it",
+         "HDR 3-digit quantiles include errors; only >=100000 observations expose p999_ns; p999_observed_ns is descriptive",
+         "Arrival windows group scheduled times; late completions are retained in their original window",
+-        "Read oracle compares complete key-specific bytes; writes preserve the same payload; this is not a linearizability proof",
++        "Changing writes toggle worker-owned keys across warmup and measurement. Full bytes verified live and after clean reopen",
+         "Memory includes generator data and histograms; external RESP server memory/CPU must also be accounted",
+         "RESP includes transport; embedded API does not; report deployment and algorithm conclusions separately",
+         "Success after fsync is configured for durable adapters; physical power-loss equivalence requires separate validation",

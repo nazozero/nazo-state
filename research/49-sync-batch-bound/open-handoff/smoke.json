@@ -1,0 +1,195 @@
+{
+  "scope": "tmpfs functional checks only; no target-media ranking, power-loss or physical durability evidence",
+  "source_commit": "af3f425c13d345e168eddb91dec60ee53baee237",
+  "rust": "1.100.0",
+  "negative_control": {
+    "engine": "nazo-durable",
+    "cohort": "drained",
+    "rate": 100,
+    "warmup_ms": 200,
+    "duration_ms": 500,
+    "warmup_jobs": 20,
+    "offered": 50,
+    "completed": 50,
+    "arrival_shift_ns": 0,
+    "warmup_backlog_ns": 0,
+    "raw_sha256": "f1cab59135ff7f818a00aa774d73d9ad6f96a33a2c9b90b3bfb75194724a31a5",
+    "binary_sha256": "328159f39287103e0f923fd5d9dbe4608080e1b8a98104601b8a0952fde920f6"
+  },
+  "negative_control_actual_signed_shift_ns": null,
+  "negative_control_trace_recorded": false,
+  "fixed_generated_main_rs_sha256": "182237caa802f44117575065f2c0521b7219dabd87d05bac68dc55d1a36134fa",
+  "fixed_runs": [
+    {
+      "engine": "nazo-durable",
+      "cohort": "drained",
+      "rate": 100,
+      "keys": 16,
+      "seed": 28976,
+      "mount": "tmpfs tmpfs",
+      "warmup_ms": 200,
+      "duration_ms": 500,
+      "warmup_jobs": 20,
+      "offered": 50,
+      "completed": 50,
+      "completed_before_deadline": 50,
+      "request_drain_ns": 0,
+      "errors": 0,
+      "online_errors": 0,
+      "reopen_errors": 0,
+      "checked_keys_per_oracle": 16,
+      "oracle_alternate_keys": 4,
+      "nominal_warmup_backlog_ns": 0,
+      "warmup_backlog_ns": 0,
+      "arrival_shift_ns": 661617,
+      "verified_trace_measured_origin_ns": 200661617,
+      "cpu_qualified": true,
+      "binary_sha256": "ad3594022724a731c333f1cf377aa7bf1e0ef2a1140c88472c3c6768c9445278",
+      "raw_sha256": "36bd3f2b2246748b9eaa07d3575f6b1f42cba3bf7e3f517cf2dd4f2f6b8cc016",
+      "p999_ns": null,
+      "cpu_field_emitted": true,
+      "trace_sha256": "8d249170f1e150c0e30921490e2f773bcaea3f749a4eaa012e9343a36a1f7211",
+      "total_trace_rows_checked": 70,
+      "first_measured_by_worker": {
+        "0": {
+          "job": 20,
+          "scheduled_ns": 200661617,
+          "api_start_run_ns": 200733154,
+          "api_start_measurement_ns": 71537
+        },
+        "1": {
+          "job": 21,
+          "scheduled_ns": 210661617,
+          "api_start_run_ns": 210760732,
+          "api_start_measurement_ns": 10099115
+        },
+        "2": {
+          "job": 22,
+          "scheduled_ns": 220661617,
+          "api_start_run_ns": 220749905,
+          "api_start_measurement_ns": 20088288
+        },
+        "3": {
+          "job": 23,
+          "scheduled_ns": 230661617,
+          "api_start_run_ns": 230761680,
+          "api_start_measurement_ns": 30100063
+        }
+      }
+    },
+    {
+      "engine": "kevy-durable",
+      "cohort": "drained",
+      "rate": 100,
+      "keys": 16,
+      "seed": 28976,
+      "mount": "tmpfs tmpfs",
+      "warmup_ms": 200,
+      "duration_ms": 500,
+      "warmup_jobs": 20,
+      "offered": 50,
+      "completed": 50,
+      "completed_before_deadline": 50,
+      "request_drain_ns": 0,
+      "errors": 0,
+      "online_errors": 0,
+      "reopen_errors": 0,
+      "checked_keys_per_oracle": 16,
+      "oracle_alternate_keys": 4,
+      "nominal_warmup_backlog_ns": 0,
+      "warmup_backlog_ns": 0,
+      "arrival_shift_ns": 817193,
+      "verified_trace_measured_origin_ns": 200817193,
+      "cpu_qualified": true,
+      "binary_sha256": "ad3594022724a731c333f1cf377aa7bf1e0ef2a1140c88472c3c6768c9445278",
+      "raw_sha256": "f2fedc3a3f06eb5cbdec651dc23285e8f080d4cbcee1c9fa970eed3884c502f6",
+      "p999_ns": null,
+      "cpu_field_emitted": true,
+      "trace_sha256": "f7f084416fd1f2f94d3afd43f2d6108aa889cda500e739c06ab82e86bfa90e5e",
+      "total_trace_rows_checked": 70,
+      "first_measured_by_worker": {
+        "0": {
+          "job": 20,
+          "scheduled_ns": 200817193,
+          "api_start_run_ns": 200891089,
+          "api_start_measurement_ns": 73896
+        },
+        "1": {
+          "job": 21,
+          "scheduled_ns": 210817193,
+          "api_start_run_ns": 210914672,
+          "api_start_measurement_ns": 10097479
+        },
+        "2": {
+          "job": 22,
+          "scheduled_ns": 220817193,
+          "api_start_run_ns": 220924444,
+          "api_start_measurement_ns": 20107251
+        },
+        "3": {
+          "job": 23,
+          "scheduled_ns": 230817193,
+          "api_start_run_ns": 230916865,
+          "api_start_measurement_ns": 30099672
+        }
+      }
+    },
+    {
+      "engine": "nazo-durable",
+      "cohort": "continuous",
+      "rate": 100000,
+      "keys": 16,
+      "seed": 28976,
+      "mount": "tmpfs tmpfs",
+      "warmup_ms": 1,
+      "duration_ms": 2,
+      "warmup_jobs": 100,
+      "offered": 200,
+      "completed": 200,
+      "completed_before_deadline": 195,
+      "request_drain_ns": 60636,
+      "errors": 0,
+      "online_errors": 0,
+      "reopen_errors": 0,
+      "checked_keys_per_oracle": 16,
+      "oracle_alternate_keys": 12,
+      "nominal_warmup_backlog_ns": 57854,
+      "warmup_backlog_ns": 57854,
+      "arrival_shift_ns": 0,
+      "verified_trace_measured_origin_ns": 1000000,
+      "cpu_qualified": false,
+      "binary_sha256": "ad3594022724a731c333f1cf377aa7bf1e0ef2a1140c88472c3c6768c9445278",
+      "raw_sha256": "6f792a77f8a939872e76dec3aaf1dffe84a2edfdbb2372a5a4d04ca19430edbb",
+      "p999_ns": null,
+      "cpu_field_emitted": false,
+      "trace_sha256": "952e99dd63d0d321cd8b10595112819ccabb5cdaa0837ddeea12d44c3af72644",
+      "total_trace_rows_checked": 300,
+      "first_measured_by_worker": {
+        "0": {
+          "job": 100,
+          "scheduled_ns": 1000000,
+          "api_start_run_ns": 1063247,
+          "api_start_measurement_ns": 63247
+        },
+        "1": {
+          "job": 101,
+          "scheduled_ns": 1010000,
+          "api_start_run_ns": 1046648,
+          "api_start_measurement_ns": 46648
+        },
+        "2": {
+          "job": 102,
+          "scheduled_ns": 1020000,
+          "api_start_run_ns": 1058986,
+          "api_start_measurement_ns": 58986
+        },
+        "3": {
+          "job": 103,
+          "scheduled_ns": 1030000,
+          "api_start_run_ns": 1104217,
+          "api_start_measurement_ns": 104217
+        }
+      }
+    }
+  ]
+}
