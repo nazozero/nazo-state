@@ -1,0 +1,893 @@
+{
+  "panel": "w3",
+  "candidate_commit": "ce9613752e4dcde5eaca050302e612e53300a7e2",
+  "packages": [
+    {
+      "file": "tools-identities-and-audit.tar.zst",
+      "sha256": "3feba00c37daf8b7abc2964768244ef7a874d6a37f398aee852d1dd1fdc6652c",
+      "bytes": 266215,
+      "inputs": {
+        "reference-build/reference-build.json": {
+          "bytes": 444089,
+          "sha256": "ec0ced6312a1f933af0fcb420421e60d47997834a34a0219a720ec153c2d9def"
+        },
+        "reference-tools/server_harness.py": {
+          "bytes": 2750,
+          "sha256": "1127fbb2f754ea5859781312b76ca7447bc00e75138a6acea970f66f08844767"
+        },
+        "reference-tools/service.py": {
+          "bytes": 8650,
+          "sha256": "bebd69d96c744fc4d3421cecdc59f7ac43ddc98610e649d121c126e7f6d28172"
+        },
+        "wire/READS-CAPACITY-BASELINE.json": {
+          "bytes": 61992,
+          "sha256": "cf16cc925e6c4e8e4835267df1152172149c8a31188734ea394352142a6ba566"
+        },
+        "wire/READS-CAPACITY-BASELINE.md": {
+          "bytes": 723,
+          "sha256": "4c97ba63567b7b044018cba93a9922d9a5d3d75494e9a9b4e271e9bb21202044"
+        },
+        "wire/READS-CAPACITY-REDIS.json": {
+          "bytes": 62632,
+          "sha256": "e7358046c3b75a065a745aca538d68403ae518165e0da152dad7583b9c3ce004"
+        },
+        "wire/READS-CAPACITY-REDIS.md": {
+          "bytes": 723,
+          "sha256": "517a60294200d8d2b26c04005879276cccde5c33f25af1dfb8aaa12e16d002b5"
+        },
+        "wire/READS-CAPACITY-VALKEY.json": {
+          "bytes": 62441,
+          "sha256": "ba31415fd3c79a357ceb1576d75bd8294c95575f3a329c75568d2f68af50a5d1"
+        },
+        "wire/READS-CAPACITY-VALKEY.md": {
+          "bytes": 723,
+          "sha256": "d42d64b74c640cb0d1dd3d899a0fd670987008ea1a5ee26927b813ca1b03d3ef"
+        },
+        "wire/READS-LATENCY-BASELINE.json": {
+          "bytes": 77085,
+          "sha256": "594218c46538d33d05f72e5f030573056e487fa2ca50f02409e4f97ec24dd059"
+        },
+        "wire/READS-LATENCY-BASELINE.md": {
+          "bytes": 759,
+          "sha256": "790d92dddb34e8a34fba4c42a2c357fe6831f599171a4293700281da43ba72f5"
+        },
+        "wire/READS-LATENCY-REDIS.json": {
+          "bytes": 77513,
+          "sha256": "a61eb8107449ccd133c3170ac6bd92fb56bba347a71efcbc220ae53ff9bfd9c5"
+        },
+        "wire/READS-LATENCY-REDIS.md": {
+          "bytes": 759,
+          "sha256": "cd40354e54ca336b8fa491a72583ad84c448bc682fdf2bf63c73531582850354"
+        },
+        "wire/READS-LATENCY-VALKEY.json": {
+          "bytes": 77442,
+          "sha256": "52a78c34a32364fcc512812b94c8da6696a2cb682f37753ee165453d721e1fb0"
+        },
+        "wire/READS-LATENCY-VALKEY.md": {
+          "bytes": 759,
+          "sha256": "e3b08d3c495338d174b4f7f25d0ac0111bf994a4fc2eb1c2f411a4dc33d308d8"
+        },
+        "wire/REPRODUCE.md": {
+          "bytes": 5130,
+          "sha256": "64aed7ed35d153a1b36e0fc180d3e51a08972fea815a7cfdf316e8e2ab1702d1"
+        },
+        "wire/W3-PRE-REG.md": {
+          "bytes": 1741,
+          "sha256": "58cf37da93dc811d283c4602c02ff400ba31a3eb27b6d245ff1d2e9474c621a3"
+        },
+        "wire/W3-REVIEW.md": {
+          "bytes": 5387,
+          "sha256": "06bea967161f919225cdfd2d5fe15cd6e81519545c616284c5ccb939895cc531"
+        },
+        "wire/WIRE-GATES.csv": {
+          "bytes": 141742,
+          "sha256": "e4760d720b33f5722427bc990c17f23907c747623885ef6f88b15674870df83a"
+        },
+        "wire/WIRE-RESULTS.zh.md": {
+          "bytes": 5204,
+          "sha256": "48f55b91a58410a04a0224ded79766fb1f5c9bff053d1c9500b8c40f5110809f"
+        },
+        "wire/audit.py": {
+          "bytes": 5915,
+          "sha256": "7966aeec7c98e23eab34acfcadfedf91beb0d7599d4748ac914bc3a680e8cb19"
+        },
+        "wire/environment.json": {
+          "bytes": 31879,
+          "sha256": "0f722e4754d9e88ade3c3f14bf03aa25d130b641256726700c3c5513493cd9f9"
+        },
+        "wire/environment.py": {
+          "bytes": 2839,
+          "sha256": "48f51167d7b099557be951833df7e5a17c180f023ee7c7c45d82ac5c6954ae73"
+        },
+        "wire/fc14-remote-blobs.json": {
+          "bytes": 2265,
+          "sha256": "ac93958370baa403d6b7cbaa371a3dd94308d27227e27a2e8abe75fb1ab5d3c0"
+        },
+        "wire/inputs-W3.sha256": {
+          "bytes": 249,
+          "sha256": "b612557a8533395ac31e95cbddb90ae3b592c94c187e0ba46a7d388b4358c398"
+        },
+        "wire/latency.py": {
+          "bytes": 6788,
+          "sha256": "72569f5d8dd628979af81137fd5eb39b8d4e85c04b7645362e6c57727e1f73ce"
+        },
+        "wire/reads.py": {
+          "bytes": 7161,
+          "sha256": "2401433c1ea3f40b17dd316d7bb6561f20dfce012a68d9b5b8be524b9c37bcc6"
+        },
+        "wire/review_final.py": {
+          "bytes": 7117,
+          "sha256": "8947d7fa0431bee915ee7208cd21ea385738f195db875948a0fb5d4e176929df"
+        },
+        "wire/run-reads.sh": {
+          "bytes": 710,
+          "sha256": "9543c0ed0687af14ec850a6980b23cedcdd6abaa2e94706aa753efff74225cae"
+        },
+        "wire/static-vs-direct-inputs.json": {
+          "bytes": 6232,
+          "sha256": "55e6820412c36dad79cc5527a473092dfc971efb9826edce2fa0eb2b6fc7f05b"
+        },
+        "wire/write_panel.py": {
+          "bytes": 8438,
+          "sha256": "e88c18826cc4f756008eb0a793de04ce4bef09e39a0c240a2dbdb902ade318d7"
+        }
+      }
+    },
+    {
+      "file": "reads-r1-memory.tar.zst",
+      "sha256": "18c362acfaf2c9c4c5a59e155a1b47a2db8fdbf48babc107c8ed3f19b54393e7",
+      "bytes": 2422967,
+      "inputs": {
+        "wire/reads/r1-memory-capacity.jsonl": {
+          "bytes": 12480,
+          "sha256": "ee0dd7ad9e83104ab8bc41d028526be196774293dbe421489d64cb918338ed15"
+        },
+        "wire/reads/r1-memory-latency-baseline-exists1.u64le.zlib": {
+          "bytes": 202448,
+          "sha256": "63d1797773f6f161a36bd6fecf7a54a185894166405af94d24aafe2d2bc0b26d"
+        },
+        "wire/reads/r1-memory-latency-baseline-get1.u64le.zlib": {
+          "bytes": 202895,
+          "sha256": "4d71e84d6269d991beb2ee24cfbb458361546e804abc975e65d6455453af48c1"
+        },
+        "wire/reads/r1-memory-latency-baseline-two.u64le.zlib": {
+          "bytes": 206473,
+          "sha256": "73ad9afcac2c32af5905ce452660c234676162bba8a649f00a7fc31124407b3f"
+        },
+        "wire/reads/r1-memory-latency-dynamic-exists1.u64le.zlib": {
+          "bytes": 203522,
+          "sha256": "49e2528c63dd63cde2dd853f365f1533bb3236a5a833de5a028cf1a210ad4702"
+        },
+        "wire/reads/r1-memory-latency-dynamic-get1.u64le.zlib": {
+          "bytes": 205951,
+          "sha256": "c25ae6d5ec5dcaed9959c4f45837d6759fefebf46a2f244d7d43d910e702d7fe"
+        },
+        "wire/reads/r1-memory-latency-dynamic-two.u64le.zlib": {
+          "bytes": 207041,
+          "sha256": "9159f47602e9d7cb769fc388f651f22e2258eccb155a9b2de19a89c6dad60879"
+        },
+        "wire/reads/r1-memory-latency-redis-exists1.u64le.zlib": {
+          "bytes": 209719,
+          "sha256": "64032bc95b966a19ef251f6783613d66579d8427714ca0967e40af2a7b97c9f4"
+        },
+        "wire/reads/r1-memory-latency-redis-get1.u64le.zlib": {
+          "bytes": 207735,
+          "sha256": "7a2fe1bd87bf88c61c57608133b56a9a46f1bd7375e021c97285d562eec81fed"
+        },
+        "wire/reads/r1-memory-latency-redis-two.u64le.zlib": {
+          "bytes": 202305,
+          "sha256": "e24c4e6e714efccf8d3fb517f269c5863c9a64f24b2e3fbd6f6c36a9dd0e522f"
+        },
+        "wire/reads/r1-memory-latency-valkey-exists1.u64le.zlib": {
+          "bytes": 217533,
+          "sha256": "ee2bd245d8d67b25c4839ab18fe3849a42b9bc99b0b899564207d061fcc514ad"
+        },
+        "wire/reads/r1-memory-latency-valkey-get1.u64le.zlib": {
+          "bytes": 202029,
+          "sha256": "abbb57a48fe0649c1489e490faddbe79f8040e0c589747ff189ae785aa05ce55"
+        },
+        "wire/reads/r1-memory-latency-valkey-two.u64le.zlib": {
+          "bytes": 209220,
+          "sha256": "db03c7b57baee5c70e9a642e9dcbe8dd89c87183a65ee7c7a0be8dabf13ba2c8"
+        },
+        "wire/reads/r1-memory-latency.jsonl": {
+          "bytes": 16073,
+          "sha256": "0c7d320316de19b4a543ffb969e9a795ad9ede2f123f91068f23ab42b1a98219"
+        }
+      }
+    },
+    {
+      "file": "reads-r1-sync.tar.zst",
+      "sha256": "a146b340c1d2f34b1b17ae1cb8a0515b8665e6ac9701521509e3810c30354876",
+      "bytes": 2413323,
+      "inputs": {
+        "wire/reads/r1-sync-capacity.jsonl": {
+          "bytes": 13059,
+          "sha256": "e4cb0e5d83124194bee79da8f3ce1bc4152871822614a7d58705a414048ba12f"
+        },
+        "wire/reads/r1-sync-latency-baseline-exists1.u64le.zlib": {
+          "bytes": 212248,
+          "sha256": "434f57b5943bd582f8e680cd00fba97dc33084fa509ced96c56c85bb71f66702"
+        },
+        "wire/reads/r1-sync-latency-baseline-get1.u64le.zlib": {
+          "bytes": 209117,
+          "sha256": "1b50f8437f8615fa4cf894d1f287ef19e6519691b676d3dfd77539ad1317cf4f"
+        },
+        "wire/reads/r1-sync-latency-baseline-two.u64le.zlib": {
+          "bytes": 217953,
+          "sha256": "95fcf6febca7e9f34a59746cad345790ef05123d030dca5dcf304f049b463630"
+        },
+        "wire/reads/r1-sync-latency-dynamic-exists1.u64le.zlib": {
+          "bytes": 200544,
+          "sha256": "a5bf1640d4f28cd9b648e0903fc26d57008216e29ca7a3f8bc4e61503ac578e2"
+        },
+        "wire/reads/r1-sync-latency-dynamic-get1.u64le.zlib": {
+          "bytes": 215343,
+          "sha256": "50841f9a73aaff21f0ed130c6563748ccfd941d280d2ffbd0684dbb66346183c"
+        },
+        "wire/reads/r1-sync-latency-dynamic-two.u64le.zlib": {
+          "bytes": 198726,
+          "sha256": "fe27a9c610549be14dbb81498b926c40dae2b8a39a460bf29bdebb15f44332fb"
+        },
+        "wire/reads/r1-sync-latency-redis-exists1.u64le.zlib": {
+          "bytes": 198676,
+          "sha256": "47df5df63213444386c77bcf6d34f943cc9f58a1810b7de44afdbda0e19e4b3c"
+        },
+        "wire/reads/r1-sync-latency-redis-get1.u64le.zlib": {
+          "bytes": 204623,
+          "sha256": "c9856518ffa4109e0f86176402431f9995111f5b11bb057393b9ec424d9d074c"
+        },
+        "wire/reads/r1-sync-latency-redis-two.u64le.zlib": {
+          "bytes": 194555,
+          "sha256": "4e27a32adeed75162c0289cac79f28dc0274b6011b62ae45735a8ff4c82a7f1c"
+        },
+        "wire/reads/r1-sync-latency-valkey-exists1.u64le.zlib": {
+          "bytes": 207945,
+          "sha256": "e0c9720ba286c5301fe8df650ba53bad5ce62aa106bbd4c0f23fdfdeec679ea5"
+        },
+        "wire/reads/r1-sync-latency-valkey-get1.u64le.zlib": {
+          "bytes": 198126,
+          "sha256": "1a29595b3e032d07d794298d9df11766c8295ba8f24bf6257d5bc7dfc16f847c"
+        },
+        "wire/reads/r1-sync-latency-valkey-two.u64le.zlib": {
+          "bytes": 209052,
+          "sha256": "55d7b218f74c559b9e6f30b531ecf7952fd822b6c006fb99c1b4c616c5efeba4"
+        },
+        "wire/reads/r1-sync-latency.jsonl": {
+          "bytes": 16597,
+          "sha256": "ce50c04289161ed78bec219cd44c086c53592e7a044078f79e6a7d9e0b1ca247"
+        }
+      }
+    },
+    {
+      "file": "reads-r2-memory.tar.zst",
+      "sha256": "1221c4f946e39071c53414a03d3c86a9f9ef845462a1180f0e6bb129a4319ba0",
+      "bytes": 2416265,
+      "inputs": {
+        "wire/reads/r2-memory-capacity.jsonl": {
+          "bytes": 12571,
+          "sha256": "c3b4cb0522681e2ea7da71d152a504f744ec9309e6c9fcad57a5960a452abe8e"
+        },
+        "wire/reads/r2-memory-latency-baseline-exists1.u64le.zlib": {
+          "bytes": 196242,
+          "sha256": "cb2262fcfb3fa69c95e0a0056d84ad2f804f2c1cd56d1557cbf7cee4f9aef385"
+        },
+        "wire/reads/r2-memory-latency-baseline-get1.u64le.zlib": {
+          "bytes": 202436,
+          "sha256": "2a9d94b26bb43400fd137d9e1f3d013cfa390d4a46cf04233fdf996a69c3f520"
+        },
+        "wire/reads/r2-memory-latency-baseline-two.u64le.zlib": {
+          "bytes": 210807,
+          "sha256": "89730885e8d51c195e28534902ade2115960760379ce694646fdc55c6a8f1567"
+        },
+        "wire/reads/r2-memory-latency-dynamic-exists1.u64le.zlib": {
+          "bytes": 209956,
+          "sha256": "e9b85d90ad8874d6b4b4a6c7f0b4a1bc3cfb74f2f6a60641c52e21805448c871"
+        },
+        "wire/reads/r2-memory-latency-dynamic-get1.u64le.zlib": {
+          "bytes": 205682,
+          "sha256": "f7f9291ca1a3607ec8f18b22c96e19af5975b88ab7cc17a5f95294a7916419d6"
+        },
+        "wire/reads/r2-memory-latency-dynamic-two.u64le.zlib": {
+          "bytes": 197858,
+          "sha256": "484c55bc67c36717dc115bfee98b13641b1988da91a965492ef9487634b16c89"
+        },
+        "wire/reads/r2-memory-latency-redis-exists1.u64le.zlib": {
+          "bytes": 205078,
+          "sha256": "9343bc4c022d888208459aa2699965d231f1debcb49a89add0ea8e146a54a98d"
+        },
+        "wire/reads/r2-memory-latency-redis-get1.u64le.zlib": {
+          "bytes": 207775,
+          "sha256": "826eb27e88495b9cd47c0825c904fd454ae79d23081a9658f4e50d22251de12a"
+        },
+        "wire/reads/r2-memory-latency-redis-two.u64le.zlib": {
+          "bytes": 206287,
+          "sha256": "c843c7cd3f5830c0128b163c4b60b7360e2d737a2a2ff794d6d25d9ea7cdc277"
+        },
+        "wire/reads/r2-memory-latency-valkey-exists1.u64le.zlib": {
+          "bytes": 212187,
+          "sha256": "a0d601af3e1568194700f83de7bf469ab0791c9fb2f8a63f434c45394aad4fd8"
+        },
+        "wire/reads/r2-memory-latency-valkey-get1.u64le.zlib": {
+          "bytes": 207075,
+          "sha256": "faa3b067773e50d181c9a5ebeb47f0ce2071437fad847b62154baceb2482d233"
+        },
+        "wire/reads/r2-memory-latency-valkey-two.u64le.zlib": {
+          "bytes": 209491,
+          "sha256": "ae8d48597aadcccd6ae835d156bb689a8c901e7e82344324df993d86cf506d66"
+        },
+        "wire/reads/r2-memory-latency.jsonl": {
+          "bytes": 16113,
+          "sha256": "e20fca131e6db40814e8a7f15841eb30b67fd168d07a000dae20bac7a9a68f19"
+        }
+      }
+    },
+    {
+      "file": "reads-r2-sync.tar.zst",
+      "sha256": "42d9930014ea55871a58ed591a4614de1aa29cdec38fd5085630cab7bba8293e",
+      "bytes": 2385899,
+      "inputs": {
+        "wire/reads/r2-sync-capacity.jsonl": {
+          "bytes": 13119,
+          "sha256": "1740ce70a92ab8b91e391cd5d792c5716feec622e89827ac01e44f622f636e40"
+        },
+        "wire/reads/r2-sync-latency-baseline-exists1.u64le.zlib": {
+          "bytes": 202613,
+          "sha256": "c6bf2855e139e75b3c7af654c83efe2b5f4fe3250e922bff0c5c2ee327c21ef1"
+        },
+        "wire/reads/r2-sync-latency-baseline-get1.u64le.zlib": {
+          "bytes": 206341,
+          "sha256": "9ca8e98d8b5ec7e8a2947056460cb611293ff06c97a83a777b671f25ea05100d"
+        },
+        "wire/reads/r2-sync-latency-baseline-two.u64le.zlib": {
+          "bytes": 206006,
+          "sha256": "0db3332fc8111440013ffba50d81c8540fe4e56198a8caf3e2849503603e75dd"
+        },
+        "wire/reads/r2-sync-latency-dynamic-exists1.u64le.zlib": {
+          "bytes": 197033,
+          "sha256": "1db10aedd1a2dae16e4cfbe0ef83e6a0acd232eedab92b680209cc8054a1d971"
+        },
+        "wire/reads/r2-sync-latency-dynamic-get1.u64le.zlib": {
+          "bytes": 205778,
+          "sha256": "4e5c969890b2da905f3133983f04d1d9c415ca3554fb0aaa17f73b186e1baa51"
+        },
+        "wire/reads/r2-sync-latency-dynamic-two.u64le.zlib": {
+          "bytes": 208343,
+          "sha256": "beefaa17d7ac5a3a445ae4957ec55220c658751d6095e79f19910a6a0826d0e1"
+        },
+        "wire/reads/r2-sync-latency-redis-exists1.u64le.zlib": {
+          "bytes": 199100,
+          "sha256": "337d778dd5f36aa79dc9b6d669ced2ff39828aa86e3cfd15fea63eb4c123e265"
+        },
+        "wire/reads/r2-sync-latency-redis-get1.u64le.zlib": {
+          "bytes": 202149,
+          "sha256": "46ca18f3e966104ffd08131a4df976b38f417c83599ac21b756b5335f5260b5e"
+        },
+        "wire/reads/r2-sync-latency-redis-two.u64le.zlib": {
+          "bytes": 203451,
+          "sha256": "9e62549ec731530dfaf97bced296d6dbac0220763ad9d1f4c9e32ca9816d319e"
+        },
+        "wire/reads/r2-sync-latency-valkey-exists1.u64le.zlib": {
+          "bytes": 201184,
+          "sha256": "cd99a3e6ae31a6aaa85fdf594eaf0ab3de03f1003d2c0758d63ead483d9d125a"
+        },
+        "wire/reads/r2-sync-latency-valkey-get1.u64le.zlib": {
+          "bytes": 205428,
+          "sha256": "a8738f0f2aaf179cd2fe325e39cfe259b671dc277457d2b5bf39650f40696e7a"
+        },
+        "wire/reads/r2-sync-latency-valkey-two.u64le.zlib": {
+          "bytes": 201177,
+          "sha256": "f21ee63a95e9d8674eddeaa2db9ae8d6975c064df4001a25c4539a7e7a5bdc8c"
+        },
+        "wire/reads/r2-sync-latency.jsonl": {
+          "bytes": 16630,
+          "sha256": "369b4226f4068fca5cef95d8ea6f63a89e47d5ce0d9d91a18cc0e2fa5580136a"
+        }
+      }
+    },
+    {
+      "file": "reads-r3-memory.tar.zst",
+      "sha256": "2f535a15b84dc93bca4a23124e478534ebf5e229e9119abd14d0e4551d770350",
+      "bytes": 2423489,
+      "inputs": {
+        "wire/reads/r3-memory-capacity.jsonl": {
+          "bytes": 12543,
+          "sha256": "70bcdecc6679f8fe8507cd2bc332bfadc84ccf5ecebf379492d827f81a27725d"
+        },
+        "wire/reads/r3-memory-latency-baseline-exists1.u64le.zlib": {
+          "bytes": 204096,
+          "sha256": "130d1f28e311019fdef4708c26bd414b9a53a550aad2e495b6b5fa88c7e39fb1"
+        },
+        "wire/reads/r3-memory-latency-baseline-get1.u64le.zlib": {
+          "bytes": 203535,
+          "sha256": "e123b24df2dea63f868243438d2fb838d20cc743399287512112ce8e31fde6ec"
+        },
+        "wire/reads/r3-memory-latency-baseline-two.u64le.zlib": {
+          "bytes": 211544,
+          "sha256": "75f9402f58958a17225c9df82520d5e164ab89b5f5746cc44bce8ab719c89d4c"
+        },
+        "wire/reads/r3-memory-latency-dynamic-exists1.u64le.zlib": {
+          "bytes": 211869,
+          "sha256": "3727dbba15a46ac4fc4007a6d6185d506d622964d3bd37a1f0e326a5d780e44e"
+        },
+        "wire/reads/r3-memory-latency-dynamic-get1.u64le.zlib": {
+          "bytes": 200967,
+          "sha256": "989fa6ccc9b696a600a21eaaccd9ba777f5f176e52e662cc6a0359a39569c2d8"
+        },
+        "wire/reads/r3-memory-latency-dynamic-two.u64le.zlib": {
+          "bytes": 205809,
+          "sha256": "22e280c3f8353e6e73edf1eb9dc746b2e8a70cb9083d6ac0456014de6196e114"
+        },
+        "wire/reads/r3-memory-latency-redis-exists1.u64le.zlib": {
+          "bytes": 202586,
+          "sha256": "5304be340cf1ff52634f088770e3c2aa824aa92730bb94ba8b057ae8ff46ca38"
+        },
+        "wire/reads/r3-memory-latency-redis-get1.u64le.zlib": {
+          "bytes": 207240,
+          "sha256": "e96238af29c8df956da28b854889fc7348481482e9994da2e99bb7a897cf9905"
+        },
+        "wire/reads/r3-memory-latency-redis-two.u64le.zlib": {
+          "bytes": 210952,
+          "sha256": "5ec073c1cf099c5870f4cb5e937144e3afabedf2ddd53af372a2dc2ba297a5c2"
+        },
+        "wire/reads/r3-memory-latency-valkey-exists1.u64le.zlib": {
+          "bytes": 210406,
+          "sha256": "2159eafc29725a9c1be314af1cf0daaef2e49f18ba06947d607cf0089ebe5bb9"
+        },
+        "wire/reads/r3-memory-latency-valkey-get1.u64le.zlib": {
+          "bytes": 206975,
+          "sha256": "b17c8ba00631fb31f38941938a902ed0cafdbd8bb2de4402ebd41bf663c08e5e"
+        },
+        "wire/reads/r3-memory-latency-valkey-two.u64le.zlib": {
+          "bytes": 201467,
+          "sha256": "d5856f7eccd40f76f82a53d6e81c4fb049f9ee20a633b17f6dd7883a6b475a47"
+        },
+        "wire/reads/r3-memory-latency.jsonl": {
+          "bytes": 16118,
+          "sha256": "e96dd5f94c0be3ba4fa82853bd3e2ca623e03f2b9ffb0386b98d57fee8491705"
+        }
+      }
+    },
+    {
+      "file": "reads-r3-sync.tar.zst",
+      "sha256": "8defede832a56b1cefd2040a1ac51b26987e364b44bf4e762abeb9b24cfad610",
+      "bytes": 2394019,
+      "inputs": {
+        "wire/reads/r3-sync-capacity.jsonl": {
+          "bytes": 13128,
+          "sha256": "f03fbc48feed6cf5f4f4f5f078586b12eb43f03487f1030b6062a9f9bf09f337"
+        },
+        "wire/reads/r3-sync-latency-baseline-exists1.u64le.zlib": {
+          "bytes": 209210,
+          "sha256": "f8c8334a5fbaba9f30508c2f61c3b830f077cedb4436f25c24d8cdef938c9bf3"
+        },
+        "wire/reads/r3-sync-latency-baseline-get1.u64le.zlib": {
+          "bytes": 215715,
+          "sha256": "00c6dd0ff3ad5e6eb518610b8230e4d7edd9115e30e14dc8a40d17093434c1e5"
+        },
+        "wire/reads/r3-sync-latency-baseline-two.u64le.zlib": {
+          "bytes": 214651,
+          "sha256": "586cf3e7c56982f4c3b2b7c9c4b17168865e46e67b5c6aa88f90ff068cd09554"
+        },
+        "wire/reads/r3-sync-latency-dynamic-exists1.u64le.zlib": {
+          "bytes": 204156,
+          "sha256": "48af4d9e8eadfda7dd68ece8677e587f0de97e32bc43eb7c201f39118e584b7c"
+        },
+        "wire/reads/r3-sync-latency-dynamic-get1.u64le.zlib": {
+          "bytes": 213806,
+          "sha256": "f104eed884f3d8493f8856372a475c098610b221f28f3b57cdfba82dcb635e51"
+        },
+        "wire/reads/r3-sync-latency-dynamic-two.u64le.zlib": {
+          "bytes": 198211,
+          "sha256": "4841ba7f1e4d8d980b737d971333d2a6122d4acdf918e6d93cb9381d75d13fd2"
+        },
+        "wire/reads/r3-sync-latency-redis-exists1.u64le.zlib": {
+          "bytes": 192707,
+          "sha256": "7854d712b63ea99cbb3c14d1376b8e5187cf75a3bbe77194df17aee71f9a4347"
+        },
+        "wire/reads/r3-sync-latency-redis-get1.u64le.zlib": {
+          "bytes": 197667,
+          "sha256": "bb08b4a1ad524c888cc139e202825edacd0a52a3b2b2a55a781e928154628b7e"
+        },
+        "wire/reads/r3-sync-latency-redis-two.u64le.zlib": {
+          "bytes": 199572,
+          "sha256": "a5e0dbefba1c8a144dcece82bb2fb20a2c56017417d12a18e4161445083d1f4b"
+        },
+        "wire/reads/r3-sync-latency-valkey-exists1.u64le.zlib": {
+          "bytes": 199262,
+          "sha256": "5786b5dffc194709961491baca831e4af910bdbb736478baf0e648cc15125e3f"
+        },
+        "wire/reads/r3-sync-latency-valkey-get1.u64le.zlib": {
+          "bytes": 201940,
+          "sha256": "b52daa974c4a421277e24f99898f3d1f37897874a6f53720a3f959cb0f015ee3"
+        },
+        "wire/reads/r3-sync-latency-valkey-two.u64le.zlib": {
+          "bytes": 201581,
+          "sha256": "441f7f169b8e184761437b696e468648595ded4f8adbb48ecb33f88ba279fc5e"
+        },
+        "wire/reads/r3-sync-latency.jsonl": {
+          "bytes": 16642,
+          "sha256": "6a5af8e36492be7405b8ba3724e31c38fa3295060cc020c605bdb0dfe2fa5e47"
+        }
+      }
+    },
+    {
+      "file": "reads-r4-memory.tar.zst",
+      "sha256": "fda8f69daad13087a049aac4cca28c3524f1a79a47ca1642c78107e98e59298b",
+      "bytes": 2370524,
+      "inputs": {
+        "wire/reads/r4-memory-capacity.jsonl": {
+          "bytes": 12556,
+          "sha256": "f01309e02d50ae5b324f425adc7b8bd796c17cbee6fee57aee421b27ad24cb77"
+        },
+        "wire/reads/r4-memory-latency-baseline-exists1.u64le.zlib": {
+          "bytes": 197264,
+          "sha256": "94aebb7dc236ad8102f299f694e4a1b50ae72faa4c75e24f135b4e0d4363a152"
+        },
+        "wire/reads/r4-memory-latency-baseline-get1.u64le.zlib": {
+          "bytes": 197623,
+          "sha256": "500fc347812a52ff1d90465cc91e4e08c6ec8d9fcf49a027cc96d622a1a791af"
+        },
+        "wire/reads/r4-memory-latency-baseline-two.u64le.zlib": {
+          "bytes": 192588,
+          "sha256": "abd18cf07d9e88a71d5aa530a58b330d8a8f76accdcd9c80c4193cf376047076"
+        },
+        "wire/reads/r4-memory-latency-dynamic-exists1.u64le.zlib": {
+          "bytes": 206290,
+          "sha256": "8bc7a394540afad3984b5156628571b97592fc5ce760a56f877834bc35e86280"
+        },
+        "wire/reads/r4-memory-latency-dynamic-get1.u64le.zlib": {
+          "bytes": 210278,
+          "sha256": "8b819e37fb61664509539e69c69e978f8f1d325d0f9f2988b786ddb81d3de67d"
+        },
+        "wire/reads/r4-memory-latency-dynamic-two.u64le.zlib": {
+          "bytes": 207338,
+          "sha256": "eeec3846c99b1fd95906b4c81a352ccee93b54299c2c7cd3b80a032ee67a0d33"
+        },
+        "wire/reads/r4-memory-latency-redis-exists1.u64le.zlib": {
+          "bytes": 195684,
+          "sha256": "e6dffdd57b8876bc2b904f59e766b0658300ec05268122f0c4e986dbd34ef74a"
+        },
+        "wire/reads/r4-memory-latency-redis-get1.u64le.zlib": {
+          "bytes": 194626,
+          "sha256": "430ef1501d1d122d01d5682b5d0b2563ec2cca71619bbe4741ab9c0a30d3eeab"
+        },
+        "wire/reads/r4-memory-latency-redis-two.u64le.zlib": {
+          "bytes": 202416,
+          "sha256": "d7ebe00746a5af37e46dd6e77d36037b4811e9667529ec6f47ff54663e7ddb21"
+        },
+        "wire/reads/r4-memory-latency-valkey-exists1.u64le.zlib": {
+          "bytes": 208520,
+          "sha256": "c1806901e80f41fec1f5d9ef3481ab61e5e706f64bffd89daf7d916d4fa7ba7a"
+        },
+        "wire/reads/r4-memory-latency-valkey-get1.u64le.zlib": {
+          "bytes": 206224,
+          "sha256": "893e06c7f738df607d859d1d23ae71bb3fbf7d72b78343b092c04f89c1b7a050"
+        },
+        "wire/reads/r4-memory-latency-valkey-two.u64le.zlib": {
+          "bytes": 204855,
+          "sha256": "e49f788e56bae3cf0b5721c3dd29d2f1bf1ce76eadece2366de39980aa7a3e88"
+        },
+        "wire/reads/r4-memory-latency.jsonl": {
+          "bytes": 16129,
+          "sha256": "506654ba07339ef2434dc98fa31f9a810784ab443eb7c35fb5e8518d0ade16a9"
+        }
+      }
+    },
+    {
+      "file": "reads-r4-sync.tar.zst",
+      "sha256": "3493e58e559cc1fd7c5459d71776ef221bc0819c24a96503c8d705123e7694de",
+      "bytes": 2301863,
+      "inputs": {
+        "wire/reads/r4-sync-capacity.jsonl": {
+          "bytes": 13108,
+          "sha256": "0363a6cea64dedfa6ea24187203b6650ff5d7f107f3e76d791d8b884353542d8"
+        },
+        "wire/reads/r4-sync-latency-baseline-exists1.u64le.zlib": {
+          "bytes": 195796,
+          "sha256": "e8f37dd544228f8e10ed92708c61b4e4bbab10cb950581ad95bb1873119880d4"
+        },
+        "wire/reads/r4-sync-latency-baseline-get1.u64le.zlib": {
+          "bytes": 197119,
+          "sha256": "efef24150762602e296740c458fb4c0a7c07f884f0dc80246be59f4166d2f8b7"
+        },
+        "wire/reads/r4-sync-latency-baseline-two.u64le.zlib": {
+          "bytes": 193503,
+          "sha256": "765ac814f0cc598d9cc69e3c095c316603fe46514b444e5602611a3c34215ade"
+        },
+        "wire/reads/r4-sync-latency-dynamic-exists1.u64le.zlib": {
+          "bytes": 194527,
+          "sha256": "5c3bde4c1007746e84478a044f24dd59d6431c7e976da4b8a807ed5face6c222"
+        },
+        "wire/reads/r4-sync-latency-dynamic-get1.u64le.zlib": {
+          "bytes": 197738,
+          "sha256": "5f810f0fec7161fd479402c0e02fe1cd14b95e2a1226a371256d2ca917044a78"
+        },
+        "wire/reads/r4-sync-latency-dynamic-two.u64le.zlib": {
+          "bytes": 190621,
+          "sha256": "1eed436188c9df200fe73d6d22169d7085d4782b5bd4f8b41917da13182bf134"
+        },
+        "wire/reads/r4-sync-latency-redis-exists1.u64le.zlib": {
+          "bytes": 197843,
+          "sha256": "da251c5f4e6f7f7620777e963ad9ed9a93f065ab9d98067e18e977b5b26d865d"
+        },
+        "wire/reads/r4-sync-latency-redis-get1.u64le.zlib": {
+          "bytes": 199050,
+          "sha256": "1866cdd8700a908a72620a8f1376eeedaf0ef466c4e02df3c253a35545b8e5ff"
+        },
+        "wire/reads/r4-sync-latency-redis-two.u64le.zlib": {
+          "bytes": 195977,
+          "sha256": "5c400de9642207b48477ff97491f86c5ff55d2c4deb32b2a1e8de25eb938c46d"
+        },
+        "wire/reads/r4-sync-latency-valkey-exists1.u64le.zlib": {
+          "bytes": 200786,
+          "sha256": "3751e150eca168df1da821fca17ee36527f79e63acb5a051559b578fe64c9bcb"
+        },
+        "wire/reads/r4-sync-latency-valkey-get1.u64le.zlib": {
+          "bytes": 193794,
+          "sha256": "29df3dba6fffe45f90ffed10436d24e81b461ae49a75331a382342767b379d79"
+        },
+        "wire/reads/r4-sync-latency-valkey-two.u64le.zlib": {
+          "bytes": 200248,
+          "sha256": "cd0633b5a23f1ae5e99bfb6892e348a8b6d874bbd48c5f90c19c51ac41d55494"
+        },
+        "wire/reads/r4-sync-latency.jsonl": {
+          "bytes": 16612,
+          "sha256": "010f30b165cff2dbca877b76d39278dbdbc5d2977ae61faf732bb8ec9465f324"
+        }
+      }
+    },
+    {
+      "file": "reads-r5-memory.tar.zst",
+      "sha256": "39bb692dfde1bf06f61c9c1661f7bb4a84c6520005bc574e9b9fa0bcb11b6681",
+      "bytes": 2341579,
+      "inputs": {
+        "wire/reads/r5-memory-capacity.jsonl": {
+          "bytes": 12569,
+          "sha256": "8043438597a127aa95272cdf6a8f1b607c42f1efecc48343cff647af59f54764"
+        },
+        "wire/reads/r5-memory-latency-baseline-exists1.u64le.zlib": {
+          "bytes": 194930,
+          "sha256": "f0160bec546fee58134f119c6cbb810a3aeaa1d5192c0858df4c4a1a4310dedd"
+        },
+        "wire/reads/r5-memory-latency-baseline-get1.u64le.zlib": {
+          "bytes": 204940,
+          "sha256": "a7cb0ce65a0322c3f64fed453588c8efb2205b8084b67c8d86532971537243fa"
+        },
+        "wire/reads/r5-memory-latency-baseline-two.u64le.zlib": {
+          "bytes": 196773,
+          "sha256": "6661eb1d38efb4b7062c99ce136728daa96db34f1c5153e6a6ca94260a81cf72"
+        },
+        "wire/reads/r5-memory-latency-dynamic-exists1.u64le.zlib": {
+          "bytes": 202572,
+          "sha256": "fbfb2311f706ada683f56cfd10aa1223a9815e7a7412d4b5bfb81420ae8746f5"
+        },
+        "wire/reads/r5-memory-latency-dynamic-get1.u64le.zlib": {
+          "bytes": 199061,
+          "sha256": "6397ad398662433bdd9696f3770cd26035b68e2120cc87c2fcbc289d84b74fab"
+        },
+        "wire/reads/r5-memory-latency-dynamic-two.u64le.zlib": {
+          "bytes": 202182,
+          "sha256": "03bd7b82da4a626ccac56c700f9bdbe6f3da16521910dbb826dac3c23001de86"
+        },
+        "wire/reads/r5-memory-latency-redis-exists1.u64le.zlib": {
+          "bytes": 198280,
+          "sha256": "c68ea510d6c16cf19292efd17e31f4c16b551639c70a772ec71f4899ead6ce7c"
+        },
+        "wire/reads/r5-memory-latency-redis-get1.u64le.zlib": {
+          "bytes": 198978,
+          "sha256": "9eb0bee1b8a3ef77f01d6cc75247ca4d7f5799534fa654b138223267f2ead33a"
+        },
+        "wire/reads/r5-memory-latency-redis-two.u64le.zlib": {
+          "bytes": 194696,
+          "sha256": "d9624a40c02c117193e8d65f0ba482defa1ad3526b1f956e2dc1088cf7779184"
+        },
+        "wire/reads/r5-memory-latency-valkey-exists1.u64le.zlib": {
+          "bytes": 202517,
+          "sha256": "5057335dbadd1f17e2d3ac07a69e211f1f7947b41181316af8cbf8acc68a463e"
+        },
+        "wire/reads/r5-memory-latency-valkey-get1.u64le.zlib": {
+          "bytes": 204044,
+          "sha256": "e30f42b745e2a409e303f43fe7f4fe0879c9a02adefc9c89f3a2286364c77b70"
+        },
+        "wire/reads/r5-memory-latency-valkey-two.u64le.zlib": {
+          "bytes": 197635,
+          "sha256": "c5c3c41a91f715dd33cc5aefddde4abb6703698a26a17a9a1fa5f34c431a0c94"
+        },
+        "wire/reads/r5-memory-latency.jsonl": {
+          "bytes": 16110,
+          "sha256": "a28bb4b27bd9aea890511d3ce0840cd3526d082c4199a28592898b367187df9a"
+        }
+      }
+    },
+    {
+      "file": "reads-r5-sync.tar.zst",
+      "sha256": "b7d7ae10e68004029e762a6aca129f9b7f461fd68e570d3b2111a8d9c8052068",
+      "bytes": 2365831,
+      "inputs": {
+        "wire/reads/r5-sync-capacity.jsonl": {
+          "bytes": 13104,
+          "sha256": "d5ef2d4ba045da1f806ff483eec23499e727e1c114b9f87b98df68ce3bac8677"
+        },
+        "wire/reads/r5-sync-latency-baseline-exists1.u64le.zlib": {
+          "bytes": 202440,
+          "sha256": "6ef214a85b70dcb0bb1b46639a4cb09dccdd4fdfce67371f3cff4c63f303fd58"
+        },
+        "wire/reads/r5-sync-latency-baseline-get1.u64le.zlib": {
+          "bytes": 201220,
+          "sha256": "2542a0768045f26bc0691f614878d25006c5eca01dfbcadc837ee443dc6e5475"
+        },
+        "wire/reads/r5-sync-latency-baseline-two.u64le.zlib": {
+          "bytes": 202719,
+          "sha256": "c9c9c4b8e7de427d8b9d8cf9e02b3698bc51fc3e60951994fc099912f043668a"
+        },
+        "wire/reads/r5-sync-latency-dynamic-exists1.u64le.zlib": {
+          "bytes": 199926,
+          "sha256": "642854925eab428f4c5855ab0e08f3467df761393ec3430edeb33e6b10c93a14"
+        },
+        "wire/reads/r5-sync-latency-dynamic-get1.u64le.zlib": {
+          "bytes": 206296,
+          "sha256": "12f11687c9282b7d5023112503f7de2045959d5d7cef8dcba67464bba39dd688"
+        },
+        "wire/reads/r5-sync-latency-dynamic-two.u64le.zlib": {
+          "bytes": 195508,
+          "sha256": "01c4db57a5b591f0251db6aca107aba894f4a91819e9d382cf45c06412601acf"
+        },
+        "wire/reads/r5-sync-latency-redis-exists1.u64le.zlib": {
+          "bytes": 199495,
+          "sha256": "c6f5f0863f24acacdd30dbca00df7454e121ad102d4190f8c5ec5fa659db1647"
+        },
+        "wire/reads/r5-sync-latency-redis-get1.u64le.zlib": {
+          "bytes": 192758,
+          "sha256": "7455bfad682e73a108aab5be94067c7eb25cce1eec7461bf26ffaeb89a3d35d2"
+        },
+        "wire/reads/r5-sync-latency-redis-two.u64le.zlib": {
+          "bytes": 197576,
+          "sha256": "58219081ea23109ba51a26b7b59da10f5edfe8f9fd1e8541f5e9033f1d445a5f"
+        },
+        "wire/reads/r5-sync-latency-valkey-exists1.u64le.zlib": {
+          "bytes": 214941,
+          "sha256": "c8c25850c123a3365b3b8750fe37884abaf4ca5b0d2d330bb6eb05450073b18f"
+        },
+        "wire/reads/r5-sync-latency-valkey-get1.u64le.zlib": {
+          "bytes": 202389,
+          "sha256": "09f34b2c192681487635a7e148eca3bc07d1bdec56bef568e9732c25d1c19319"
+        },
+        "wire/reads/r5-sync-latency-valkey-two.u64le.zlib": {
+          "bytes": 203958,
+          "sha256": "0d3df326db9138cf15010902049fbe17fe40235282f1862654efe377f1aca528"
+        },
+        "wire/reads/r5-sync-latency.jsonl": {
+          "bytes": 16635,
+          "sha256": "940f6199c81d30521fa64e9efa1839d6fb5c3762a856f13b62720707263fe472"
+        }
+      }
+    },
+    {
+      "file": "reads-r6-memory.tar.zst",
+      "sha256": "e4f76d0fbe8a23584ba1c9b421502e5d1d34f6a998f85441fc3fee1f0b4f5e5c",
+      "bytes": 2340162,
+      "inputs": {
+        "wire/reads/r6-memory-capacity.jsonl": {
+          "bytes": 12539,
+          "sha256": "98f51476f488a789a3b3bbf69799af9037f42620d3fa548f6213d5abb9ac07f9"
+        },
+        "wire/reads/r6-memory-latency-baseline-exists1.u64le.zlib": {
+          "bytes": 190884,
+          "sha256": "8e1e915a29361ffddb9f9ab7af38155f93c9c034a95a2d37b9772ec10a2acf34"
+        },
+        "wire/reads/r6-memory-latency-baseline-get1.u64le.zlib": {
+          "bytes": 203841,
+          "sha256": "0de52fa518dfff8019d2dbe0a8ed9c9f298d5339f7e1d6cd96319467c9a5ca53"
+        },
+        "wire/reads/r6-memory-latency-baseline-two.u64le.zlib": {
+          "bytes": 205234,
+          "sha256": "d21c2d955dc7316fb9a5386922e13ae373a72b183c06d11de95be847d2f9a3b4"
+        },
+        "wire/reads/r6-memory-latency-dynamic-exists1.u64le.zlib": {
+          "bytes": 198307,
+          "sha256": "7f73c38439267473c69ee7d8998eaf38c5f5667d66d49e7b3d89d0767f17ba85"
+        },
+        "wire/reads/r6-memory-latency-dynamic-get1.u64le.zlib": {
+          "bytes": 204855,
+          "sha256": "f695578554880fcfb7b255403a2bdde7063102fb82f717ec036e9c2f099459be"
+        },
+        "wire/reads/r6-memory-latency-dynamic-two.u64le.zlib": {
+          "bytes": 203750,
+          "sha256": "d43d21e929d2782b3d38cf1d298ac071960c8278e6c926829b6ba7e1f95a86ab"
+        },
+        "wire/reads/r6-memory-latency-redis-exists1.u64le.zlib": {
+          "bytes": 198052,
+          "sha256": "ea0cdbe2ea7aa234190152e170806eec187e907f63686ab0bb090035828e85b4"
+        },
+        "wire/reads/r6-memory-latency-redis-get1.u64le.zlib": {
+          "bytes": 199881,
+          "sha256": "cf4ad8d4d74897f143c0297e1b6057bf2bcfe4e483f5de22623f39f82c2f469b"
+        },
+        "wire/reads/r6-memory-latency-redis-two.u64le.zlib": {
+          "bytes": 196752,
+          "sha256": "a752018a035b7cb97b920b4117b81f43b35066e5240394f88133f632ce056a91"
+        },
+        "wire/reads/r6-memory-latency-valkey-exists1.u64le.zlib": {
+          "bytes": 201393,
+          "sha256": "3b99d193bdf755ee069056f6aa311a27e3a30ca743dac3c5a528b8bbe15d6011"
+        },
+        "wire/reads/r6-memory-latency-valkey-get1.u64le.zlib": {
+          "bytes": 198430,
+          "sha256": "1a30bc413ca8da58eedfb98ff030d63f86986b98e925f146f9ad07f135d5e837"
+        },
+        "wire/reads/r6-memory-latency-valkey-two.u64le.zlib": {
+          "bytes": 193259,
+          "sha256": "17bad78f249a432dea1f42febfe22e820dd426af1b789142842831e65bb287ad"
+        },
+        "wire/reads/r6-memory-latency.jsonl": {
+          "bytes": 16089,
+          "sha256": "a59fde02439a1081a735e95c5658d671d9f4fe1383865a92545dbd265381a2e1"
+        }
+      }
+    },
+    {
+      "file": "reads-r6-sync.tar.zst",
+      "sha256": "bcd773afe99db93c5eaad6610ab92d20beea9f0a6b70826749452cbdb5709d35",
+      "bytes": 2334313,
+      "inputs": {
+        "wire/reads/r6-sync-capacity.jsonl": {
+          "bytes": 13112,
+          "sha256": "c5750d92c146d031a0838d728ffc902b1dc0bab9c6cc9d07e44d2bac6d75f81f"
+        },
+        "wire/reads/r6-sync-latency-baseline-exists1.u64le.zlib": {
+          "bytes": 201850,
+          "sha256": "000a3cc76c2973470d4fe50bf61b5d276304d208864311f3f3b49a42a4bb6a6e"
+        },
+        "wire/reads/r6-sync-latency-baseline-get1.u64le.zlib": {
+          "bytes": 200668,
+          "sha256": "e66677d45bde9cac19dd7c0b0a26e3865ff5cc89eea7637d34a6f4535e3ce6f2"
+        },
+        "wire/reads/r6-sync-latency-baseline-two.u64le.zlib": {
+          "bytes": 205038,
+          "sha256": "fe2b4cc72a501bd83bc05b45ea4da3e13b797a164f82b6ea61477fa65bd7c7c5"
+        },
+        "wire/reads/r6-sync-latency-dynamic-exists1.u64le.zlib": {
+          "bytes": 200081,
+          "sha256": "85830bf1f0465a5bb47accd995e06cbc0157922a3086f39c7ab46b3a3a063aae"
+        },
+        "wire/reads/r6-sync-latency-dynamic-get1.u64le.zlib": {
+          "bytes": 200049,
+          "sha256": "479d1cf0559d9fd1c9ab83ce5b61076f8e7b4f00c639277ac2666a5b58654614"
+        },
+        "wire/reads/r6-sync-latency-dynamic-two.u64le.zlib": {
+          "bytes": 205617,
+          "sha256": "479f003a5219bd7d0e09b71c620380064a8fdfa6ddb7b6cf60f7bddc267fee78"
+        },
+        "wire/reads/r6-sync-latency-redis-exists1.u64le.zlib": {
+          "bytes": 206386,
+          "sha256": "fdb98fa3a4049f6305a108b5386613656d583a358a80b282a0ed24220cd3f07e"
+        },
+        "wire/reads/r6-sync-latency-redis-get1.u64le.zlib": {
+          "bytes": 196157,
+          "sha256": "abd269d909c6429e5c0cf022bf078f80c9ea3c194932825861329a47b1af1423"
+        },
+        "wire/reads/r6-sync-latency-redis-two.u64le.zlib": {
+          "bytes": 189296,
+          "sha256": "6472bdeec8d0bbc6b165b1ecaffed8a651f0b95ebe5145fdb53e36a93aa332d9"
+        },
+        "wire/reads/r6-sync-latency-valkey-exists1.u64le.zlib": {
+          "bytes": 192414,
+          "sha256": "3a105297200ce695227b7f541956fd8c66bc371fa3ae37b58da811ab0d1a89fa"
+        },
+        "wire/reads/r6-sync-latency-valkey-get1.u64le.zlib": {
+          "bytes": 198936,
+          "sha256": "70c326ef543807cc4e28b4c4c2f754ba31051de6ef4522e90bcff066703389d5"
+        },
+        "wire/reads/r6-sync-latency-valkey-two.u64le.zlib": {
+          "bytes": 191996,
+          "sha256": "2cfbe4dbf06744f5a938492d58a64b8418976029c0b9b428b6843fd7d55a58e6"
+        },
+        "wire/reads/r6-sync-latency.jsonl": {
+          "bytes": 16629,
+          "sha256": "21d94845609365463f0bcacfc6f7f0e5c8f59f5cf2a416ae0ea34532b737ad42"
+        }
+      }
+    }
+  ]
+}
